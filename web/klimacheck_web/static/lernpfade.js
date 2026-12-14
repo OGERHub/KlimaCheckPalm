@@ -5,7 +5,8 @@ globalThis.KCLernpfade = (() => {
  const interfaceLanguage=()=>globalThis.KCSprache?.sprache?.()==='en'?'en':'de';
  const editorText=(key,args)=>globalThis.KCSprache?.t('ui.learning.editor.'+key,args)??key;
  const editorError=(key,args)=>Object.assign(Error(editorText(key,args)),{code:key});
- const ACTIONS = ['ansehen', 'baum', 'rechteck', 'vergleichen'];
+ const ACTIONS = ['ansehen', 'baum', 'rechteck', 'vergleichen', 'planen', 'messen'];
+ const lernbilder=new Set(['kursort','kursesensor','kurszeit','kursvergleich']);
  const imageName = /^[a-f0-9]{64}\.png$/;
  const clone = value => JSON.parse(JSON.stringify(value));
  const text = value => value?.[globalThis.KCSprache?.sprache?.()]?.trim() || value?.de?.trim() || value?.en?.trim() || '';
@@ -144,12 +145,16 @@ globalThis.KCLernpfade = (() => {
   node('p',explanation,help);
   return help;
  }
- function illustration(root,graphic){
-  const custom=imageName.test(graphic);
+ function bildURL(graphic){
   const lang=globalThis.KCSprache?.sprache?.()||'de';
+  if(imageName.test(graphic))return '/lernpfad-bild/'+graphic;
+  if(lernbilder.has(graphic))return '/lernpfad-illustration/'+graphic+'?sprache='+encodeURIComponent(lang);
+  return '/groessen/'+encodeURIComponent(graphic)+'.svg?sprache='+encodeURIComponent(lang);
+ }
+ function illustration(root,graphic){
   const img=node('img',null,root);img.className='lp-illustration';img.loading='lazy';
-  img.src=custom?'/lernpfad-bild/'+graphic:'/groessen/'+encodeURIComponent(graphic)+'.svg?sprache='+encodeURIComponent(lang);
-  img.alt=editorText(custom?'uploaded_image':'graphic_'+graphic);
+  img.src=bildURL(graphic);
+  img.alt=editorText(imageName.test(graphic)?'uploaded_image':'graphic_'+graphic);
  }
  function fileChooser(root,label,accept){
   const input=node('input',null,root);input.type='file';input.accept=accept;input.hidden=true;
@@ -333,7 +338,7 @@ globalThis.KCLernpfade = (() => {
     const actions=node('fieldset',null,extras);node('legend',editorText('map_actions'),actions);
     for(const action of ACTIONS){
      const n=node('input',null,node('label',message('action.'+
-       {ansehen:'view',baum:'tree',rechteck:'unseal',vergleichen:'compare'}[action],action),actions));
+       {ansehen:'view',baum:'tree',rechteck:'unseal',vergleichen:'compare',planen:'plan',messen:'measure'}[action],action),actions));
      n.type='checkbox';n.checked=s.aktionen.includes(action);
      n.onchange=()=>{s.aktionen=ACTIONS.filter(a=>a===action?n.checked:s.aktionen.includes(a));state.source=null};
     }
@@ -494,7 +499,7 @@ globalThis.KCLernpfade = (() => {
    const all={...templates,...custom};
    const path=all[pref.id];
    const id=select(form,editorText('assignment_path'),[['',editorText('none')],...Object.entries(all).map(([k,p])=>[k,name(p)||k])],pref.id);
-   id.onchange=()=>{pref.id=id.value;show()};
+   id.onchange=()=>{pref.id=id.value;delete pref.aktionen;show()};
    if(!path)return;
    const project=select(form,editorText('assignment_project'),[['',editorText('assignment_choose_project')],...Object.entries(projects)],pref.projekt);
    if(pref.projekt&&!project.value)project.append(new Option(pref.projekt,pref.projekt,false,true));
@@ -511,7 +516,7 @@ globalThis.KCLernpfade = (() => {
     }
     const checkPair=async()=>{
      const [a,b]=[pref.basis,pref.massnahme];
-     if(!a||!b){status.textContent=path.schritte.some(s=>s.aktionen.includes('vergleichen'))?editorText('assignment_choose_pair'):'';return}
+     if(!a||!b){status.textContent=path.schritte.some(s=>(pref.aktionen?.[s.id]??s.aktionen).includes('vergleichen'))?editorText('assignment_choose_pair'):'';return}
      try{
       const answer=await api('/api/admin/lernpfad/paar?'+new URLSearchParams({projekt:forProject,basis:a,massnahme:b}));
       if(req!==antwort||a!==pref.basis||b!==pref.massnahme)return;
@@ -553,7 +558,7 @@ globalThis.KCLernpfade = (() => {
       if(!login){result.textContent='';return}
       const z=accounts.find(a=>a.login===login);
       try{
-       const check=await api('/api/admin/lernpfad/zugang?'+new URLSearchParams({profil:profilId,login}));
+       const check=await api('/api/admin/lernpfad/zugang',{profil:profilId,login});   // Login im Rumpf, nicht in der URL
        if(user.value!==login)return;
        result.textContent={project_unavailable:editorText('assignment_project_unavailable'),
         missing_pair:editorText('assignment_missing_pair'),
@@ -578,5 +583,5 @@ globalThis.KCLernpfade = (() => {
   show();
   return {lesen:()=>pref.id?clone(pref):null};
  }
- return {dialog,message,text,bibliothek,verwalten,markdown,markdownLesen,inhaltRendern,imageName,formatMarkdown};
+ return {dialog,message,text,bibliothek,verwalten,markdown,markdownLesen,inhaltRendern,imageName,bildURL,formatMarkdown};
 })();

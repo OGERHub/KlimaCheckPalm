@@ -22,8 +22,8 @@ radiation_model_mod, urban_surface_mod).
 from __future__ import annotations
 
 import csv
-import json
 import os
+import sys
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -73,7 +73,9 @@ ALBEDO = ("albedo_pars", 0)                                   # Breitband-Albedo
 # Rauigkeit rw = z0 / roughness_concrete (0,001 m) in den Wärmeübergang nach TUF3D ein,
 # httc = rw·(11,8 + 4,2·Ueff) − 4 (usm_surface_energy_balance). 0,02 m hieße dort etwa 20-fachen
 # konvektiven Übergang; die ENVI-met-Zahl ist für diese Formulierung nicht kalibriert.
-PALM_GEBAEUDE_Z0 = 0.001
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+from klimacheck_core import materialbestand  # noqa: E402
+PALM_GEBAEUDE_Z0 = materialbestand.quellwert("palm:gebaeudetyp:1", "building_pars[18]")   # Materialdatenbank
 PALM_GEBAEUDE_Z0_HERKUNFT = ("PALM 25.10.1 urban_surface_mod building_pars z0 (alle building_type) "
                              "[palm_source25101]; ENVI-met-RoughnessLength nicht übernommen")
 KLASSEN_MIT_REGEL = ("PROFILE", "WALL", "PLANT3D", "PLANT", "GREENING")
@@ -516,8 +518,9 @@ def _palm_gattungen() -> frozenset[str]:
 
 @lru_cache(maxsize=1)
 def _baumbibliothek() -> dict:
-    f = _WURZEL / "core" / "klimacheck_core" / "baumbibliothek.json"
-    return json.loads(f.read_text(encoding="utf-8"))["gattungen"] if f.exists() else {}
+    sys.path.insert(0, str(_WURZEL / "core"))
+    from klimacheck_core.palm_baum import bibliothek            # Literaturwerte aus der Materialdatenbank
+    return bibliothek()["gattungen"]
 
 
 def _gattung(texte: list[str]) -> tuple[str | None, str]:

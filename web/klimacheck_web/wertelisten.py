@@ -4,6 +4,7 @@ from . import sprachmodul
 
 
 RECHTE = {
+    "materialien_bearbeiten": "permission.edit_materials",
     "szenarien_bearbeiten": "permission.edit_scenarios",
     "szenarien_loeschen": "permission.delete_scenarios",
     "importieren": "permission.import",
@@ -15,6 +16,7 @@ RECHTE = {
     "plaene_hochladen": "permission.upload_plans",
     "laeufe_loeschen": "permission.delete_runs",
     "diagnose": "permission.diagnostics",
+    "palm_bearbeiten": "permission.palm_edit",
 }
 
 WERKZEUGE = {

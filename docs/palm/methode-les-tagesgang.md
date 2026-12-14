@@ -1,8 +1,12 @@
 # Methode: LES eines Schulhofs über den Tag mit PALM
 
-Diese Beschreibung dokumentiert den implementierten Rechenweg für PALM 25.10.1.
-Die grundlegende Wahl von Offline-Nesting und dynamischem Treiber steht in
-[ADR 0003](../adr/0003-les-tagesgang-offline-nesting.md).
+Stand: 11.11.2026, ergänzt bis 14.11.2026 (gemessener Antrieb 4.5, Gelände 6.2, Ausgabe und
+Verortung 7, Patch 8). Diese Beschreibung fasst die Methode zusammen, die am
+11.11.2026 aus PALM-Doku, PALM-Quelltext und Literatur abgeleitet und mit dem
+Projektleiter festgelegt wurde. Das Arbeitsprotokoll mit allen Zwischenschritten,
+Irrwegen und Prüfungen steht in [sparsamer-aufbau-100m.md](sparsamer-aufbau-100m.md).
+Die Entscheidung als solche ist in [ADR 0003](../adr/0003-les-tagesgang-offline-nesting.md)
+festgehalten.
 
 PALM-Fundstellen beziehen sich auf PALM 25.10.1, Commit `d0c15822`
 ([PALM-Quelltext und -Doku](../literatur/literatur.md#palm_src_docs_25_10)). Die
@@ -20,7 +24,11 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
   Advektion und Transport im Gebiet wirksam sein. Projektleiter: Ab einer
   Sonnenhöhe von etwa 30° ist auch ENVI-met nicht mehr stabil geschichtet.
 - **Modell:** PALM mit USM/BSM, LSM, RTM, PCM und BIO ([ADR 0002](../adr/0002-palm-vorrang.md)).
-  Der aktuelle Rechenweg verwendet LES. Weitere Modellkonfigurationen sind nach 0.1 vorgesehen.
+  Es wird LES gerechnet. RANS ist aus Kostengründen verworfen, siehe
+  [Stand und nächste Schritte](stand-und-naechste-schritte.md).
+- **Rechner:** hal2, 8 Prozesse auf den P-Kernen. Das ist auf diesem Rechner
+  der schnellste Weg (Messreihe 2026-11-10). Die Kernzahl wird nicht weiter
+  untersucht (Projektentscheidung).
 - **Testszene:** die eingefrorene Legacy-Szene v0.8 auf 100 × 100 m bei 1 m,
   dieselbe wie in allen bisherigen Läufen. Der Import echter Standortdaten
   (Helios) folgt erst danach (Projektentscheidung: eine Baustelle nach der
@@ -328,7 +336,7 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 | Turbulenzmodell | `1.5-order` (LES) | |
 | Oberflächen-Vorlauf | `spinup_time` = 86400 s; Mittel und Amplitude aus Tmin/Tmax | Der Vorlauf ist mit Offline-Nesting im Code vorgesehen (`nesting_offl_mod.f90`, Zeilen 407 und 3016) |
 | Strahlung | `clear-sky`, RTM mit Reflexionen | |
-| Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,3, `plant_canopy_transpiration = .T.` (seit 11.11.2026); ohne Krone kein PCM (PCM0013) | |
+| Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,15 (PALM-Vorgabe; bis 06.12.2026 0,3 ohne Quelle), `plant_canopy_transpiration = .T.` (ab 11.11.2026, externe Prüfung E7); ohne Krone kein PCM (PCM0013) | |
 | Komfort | BIO, `thermal_comfort = .T.`; Ausgabe `bio_mrt*`, `bio_utci*`, `bio_perct*` | |
 | Ausgabe | Schnitte in zu(1) = 0,5 m und zu(2) = 1,5 m über dem tiefsten Punkt, Mittel über 1800 s; ab 14.11.2026 zusätzlich geländefolgend: Maske 1 (`mask_k_over_surface` = 1, 2: 0,5 und 1,5 m über Grund) für u, v, w, Θ, q und die 2D-Diagnosen `theta_2m*`, `ta_2m*`, `qv_2m*`, `wspeed_10m*` | Über Gelände liegen die festen Schnitte im Boden (`data_output_mask.f90`, Zeilen 309–326; `topography_mod.f90`, Zeile 1854); die Maske gibt PALM nur in der LES aus, die 2D-Diagnosen auch im Vorlauf (`time_integration_spinup.f90`, Zeilen 494–498). Im Vorlauf (Oberflächenmodus) zeigen `theta_2m*`, `ta_2m*`, `qv_2m*` und `wspeed_10m*` nur das Anfangsprofil: Der Vorlauf setzt Θ allein in der ersten Gitterschicht über den Oberflächen und rechnet keine Strömung (`time_integration_spinup.f90`, Zeilen 277–310), die Diagnosen interpolieren bei dz = 1 m zwischen den darüberliegenden Ebenen (`calc_2m_temperature`, `calc_2m_mixing_ratio`, `calc_wind_10m` in `diagnostic_output_quantities_mod.f90`); geprüft an `kc_opendata_steinmuehle_dc_alle_ofl_3` (`theta_2m*` überall 29,00 °C = `pt_surface`) |
 | Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832; ältere nicht eingepasste ENVI-met-Pakete EPSG:32632, neue werden als 25832 gebaut); `origin_x/y` aus `origin_lat/lon` der Szene; `rotation_angle` modulo 360° | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
@@ -338,7 +346,7 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 Der PALM-Code bleibt außerhalb des Repos (GPL). Beide Korrekturen an PALM-meteo stehen als ein Patch in
 `install/patches/palm_meteo_25.10.1_klimacheck.patch` (GPL-3.0-or-later) und werden von
 `install/03_palm_meteo.sh` angewendet, die Originale als `.orig` neben den Dateien. Die ersten
-Die mitgelieferten Patches liegen unter `install/patches/`.
+Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
 
 1. **PALM-meteo `synthetic.py`, `interp_next_time`:**
    - Fehler: Eine Liste wird mit einem Datum indiziert. Ab dem zweiten
@@ -353,7 +361,7 @@ Die mitgelieferten Patches liegen unter `install/patches/`.
      Streckhöhen 2–60 m in Schritten von 0,1 m: keine Abweichung.
 3. **Beide Fehler** stehen unverändert auch in PALM-meteo 2.8.2 (PyPI). Ein
    Entwurf für die Meldung an die Entwickler liegt unter
-   im internen Entwicklungsbestand; die Release-Fassung enthält den verwendeten Patch.
+   `~/dev/_palm_runs/patches/ISSUE_palmmeteo_entwurf.md` und ist noch nicht eingereicht.
 4. **Nicht genutzt:**
    - `winddamp` (PALM-meteo) dämpft auch am Rand die unterste Zelle bis auf
      null, obwohl die Beschreibung von Wänden im Anfangsfeld spricht.
@@ -458,9 +466,9 @@ Die mitgelieferten Patches liegen unter `install/patches/`.
   UTCI 39,78/39,75 °C). Alle unter den Schwellen aus 6.3. Die Abweichungen liegen in der Größe des
   Puffervergleichs, also auf dem Niveau der turbulenten Schwankung der Momentanwerte; ein Einfluss
   von `winddamp` auf den Hof ist nicht nachweisbar. Die Laufzeit (3858 s gegen 2113 s bei gleicher
-  Zeitschrittzahl) ist wegen gleichzeitiger Rechnerlast nicht aussagekräftig.
+  Zeitschrittzahl) ist wegen gleichzeitiger Last auf hal2 nicht aussagekräftig.
 - Erledigt: Vergleichslauf Stufe 1 gegen Stufe 2 (6.3). Offen: Laufzeit des vollen Tages, zeitlich gemittelte Ausgabe von T_mrt und UTCI. BIO bietet sie an: `bio_mrt*_xy_av` und `bio_utci*_xy_av` (`biometeorology_mod.f90`, Zeile 655 ff.). UTCI wird dabei aus gemittelten Eingangsgrößen berechnet, nicht als Mittel der Momentanwerte. Ab sofort schreibt `fall_bauen.py` beide aus.
-- RANS gehört nicht zum freigegebenen Funktionsumfang von 0.1. Die Parametrisierung erweiterter LES-/RANS-Arbeiten wird nach dem Release bearbeitet. PALM rechnet RANS mit expliziter Diffusion, der Zeitschritt ist begrenzt durch 0,125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, Zeile 279 ff.). Gemessen bei 1 m: 0,034 s (RANS `tke-l`) gegen 0,24–0,29 s (LES).
+- RANS bleibt ausgeschlossen. PALM rechnet RANS mit expliziter Diffusion, der Zeitschritt ist begrenzt durch 0,125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, Zeile 279 ff.). Gemessen bei 1 m: 0,034 s (RANS `tke-l`) gegen 0,24–0,29 s (LES).
 - Schwelle für die Konvergenz der Puffer.
 - Sonnensegel als Maßnahme im statischen Treiber.
 - Import der Helios-Standortdaten über `core/klimacheck_core/palm_treiber.py`

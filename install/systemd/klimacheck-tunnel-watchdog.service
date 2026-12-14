@@ -20,3 +20,4 @@ NoNewPrivileges=yes
 RestrictSUIDSGID=yes
 StandardOutput=journal
 StandardError=journal
+

@@ -1,11 +1,12 @@
-# web – Ist-/Plan-Oberfläche (KlimaCheck Web 0.1.0)
+# web – Weboberfläche (KlimaCheck Web 0.2.0)
 
 Bedienung in der Oberfläche unter „Hilfe“ und im Repository als [Anleitung auf Deutsch](../docs/web/de/anleitung.md)
 oder [User manual (English)](../docs/web/en/anleitung.md).
 
 Lokale Weboberfläche: Standortpaket laden, Szenarien mit Maßnahmen anlegen,
 daraus PALM-LES-Fälle bauen und starten, Ergebnisse im Hof ansehen und
-Szenarien vergleichen. FastAPI stellt die API und die HTML/JavaScript-Oberfläche bereit. Rechenkern ist PALM.
+Szenarien vergleichen. Aufbau nach `legacy/klimacheck-v0.8/app` (FastAPI, ein
+Prozess, statisches HTML/JavaScript), Rechenkern ist PALM.
 
 ## Zweisprachige Webhilfe
 
@@ -56,9 +57,9 @@ Eine gemeinsame venv für Strang 2 (Import, Export, Fallbau, Web) unter
 `~/dev/klimacheck/.venv`; das Systempython bleibt unberührt:
 
 ```bash
-bash scripts/venv_anlegen.sh --test   # anlegen und alle Tests ausführen
+bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test   # anlegen und alle Tests ausführen
 # PALM-Umgebung laden, damit palmrun im PATH ist, dann:
-web/starten.sh                        # http://127.0.0.1:8008
+~/dev/klimacheck/web/starten.sh                        # http://127.0.0.1:8008
 ```
 
 `starten.sh` nutzt immer die Repo-venv (`KC_VENV` überschreibt den Ort), auch wenn
@@ -75,10 +76,11 @@ Umgebungsvariablen (Daten- und Arbeitsordner in `core/klimacheck_core/ablage.py`
 | `KC_JOBS` | `$KC_PALM_ARBEIT/JOBS` | PALM-Jobordner (`palmrun` sucht dort; `core/klimacheck_core/ablage.py`) |
 | `KC_PALM_ARBEIT` | `~/dev/_palm_runs` | Arbeitsordner von `palmrun` |
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |
-| `KC_PALMRUN_OPTIONEN` | `-c gfortran_default -a "d3#" -X 8 -v -z` | |
+| `KC_PALMRUN_OPTIONEN` | `-c gfortran_parallel -a "d3#" -X 8 -v -z` | `-a` setzt `palmteile` bei LES je Teil selbst; Konfiguration aus `core/klimacheck_core/laufzeit.py` (`PALM_KONFIG`), 0.1 rechnet mit `gfortran_default` |
+| `KC_SICHERUNG_MIN` | `60` | Abstand der Sicherungspunkte von LES-Läufen in Minuten Wandzeit ([Laufverwaltung](../docs/laufverwaltung.md#sicherungspunkte-les-in-teilen)) |
 | `KC_PYTHON` | Python des Servers | für `fall_bauen.py` (netCDF4, pyproj, rasterio, geopandas) |
 
-Daten liegen außerhalb des Repositorys; die gemeinsamen Regeln stehen in [AGENTS.md](../AGENTS.md).
+Daten liegen außerhalb des Repositorys (CLAUDE.md: keine Geodaten im Repo).
 
 ## Tests
 
@@ -91,8 +93,13 @@ ungültige Maßnahmen werden nicht gespeichert, h_max über alle Szenarien, Schu
 vor Pfadangaben in Namen, Fallnamen ohne Überschreiben, Laufstatus, Kernausschnitt
 und Nord-Süd-Orientierung der PALM-Ausgabe.
 
-## Funktionsumfang und Grenzen
+## Noch nicht enthalten
 
-Die aktuelle Freigabe und verbleibende Grenzen stehen in [STATE.md](../STATE.md).
-Projekte, Zugänge, Szenariofreigaben und Lernpfade sind in der
-[Bedienanleitung](../docs/web/de/anleitung.md) beschrieben.
+Sonnensegel (folgen mit dem Static-Driver-Ausbau), Projekt-Reiter (Schritte aus `projekt.py`),
+Gruppensitzungen (getrennter Zustand je Gruppe), Datenkorrektur unvollständiger
+Bäume in der Oberfläche (gehört zur Nachdigitalisierung in QGIS).
+
+## Ziel und Prüfanforderungen des ursprünglichen Plans
+
+Ziel der Oberfläche und Gruppenbetrieb aus der Planung vom 10.11.2026:
+[legacy/planung-eigener-kern/web-ziel-und-pruefanforderungen.md](../legacy/planung-eigener-kern/web-ziel-und-pruefanforderungen.md).

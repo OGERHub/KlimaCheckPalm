@@ -39,3 +39,5 @@ def standort_setzen(argv, datei=None) -> dict:
         d.update(neu)
         datei.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return neu
+
+

@@ -1,6 +1,6 @@
 # ARCHITECTURE – verbindlicher Aufbau
 
-KlimaCheck 0.1.0. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
+Stand 05.12.2026, Version 0.2.0. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
 verworfene Alternativen: [DECISIONS.md](DECISIONS.md). Was davon umgesetzt ist: [STATE.md](STATE.md).
 
 ## Grundsatz
@@ -40,18 +40,36 @@ getrennt. Vertrag: [Modellexport](spec/modellexport.md).
 
 | Strang | Ordner | Aufgabe | darf importieren |
 | --- | --- | --- | --- |
-| A Kern | `core/klimacheck_core` | Standortpaket lesen, statischer Treiber, Vegetation, Szenarien, Antrieb, Gitter, UTCI, Schatten, Ablagepfade | nur sich selbst |
-| B Standort | `site/` | Landesadapter (offene Daten HE, NRW), ENVI-met-Import, Standort- und Antriebsrezepte, Projektläufer, Datenmanifest | `core`; der Projektläufer zusätzlich `web` (Batch, Export) |
-| C Oberfläche | `web/klimacheck_web` | Weboberfläche, Batchläufer, Ergebnisse, Berichte, Ablegen, Herunterladen | `core` |
-| Fallbau | `validation/palm/les_tag` | `fall_bauen.py`: PALM-Treiber, Namelist, PALM-meteo-Konfiguration | `core` |
+| A Kern | `core/klimacheck_core` | Standortpaket lesen, statischer Treiber, Vegetation, Szenarien, Antrieb, Gitter, UTCI, Ablagepfade | nur sich selbst |
+| B Standort | `site/` | Landesadapter (offene Daten HE, NRW), ENVI-met-Import, Standort- und Antriebsrezepte, Projektläufer, Datenmanifest | `core`; das Sprachmodul aus `web` für Ausgaben; der Projektläufer zusätzlich `web` (Batch, Export) |
+| C Oberfläche | `web/klimacheck_web` | Weboberfläche, Batchläufer, Ergebnisse, Berichte, Ablegen, Herunterladen | `core`; dazu `fall_bauen.py` aus dem Fallbau (Import in `speicher.py`) und die Landesadapter aus `site/` als eigene Prozesse (OpenData-Import, `opendata.py`) |
+| Fallbau | `validation/palm/les_tag` | `fall_bauen.py`: PALM-Treiber, Namelist, PALM-meteo-Konfiguration | `core`; das Sprachmodul aus `web` für das Baulog |
 
 - **Schnittstelle zwischen Standort und Kern** ist allein das Standortpaket ([spec/standortpaket.md](spec/standortpaket.md)):
   Raster in EPSG:25832, `paket.json` (Lage, Drehung), `materialien.json`.
 - **PALM, PALM-meteo, palm_csd** (GPL-3.0) laufen außerhalb des Repositorys mit festem Quellstand
   (PALM 25.10.1, Commit `d0c15822`); Änderungen am externen Code sind auf die PALM-meteo-Patches in `install/patches/` beschränkt.
-- Die frühere Kernentwicklung bleibt im internen Entwicklungsarchiv erhalten.
+- `legacy/` (v0.8) ist eingefroren ([ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)).
 
 ### Gemeinsamer Materialbestand (Entwicklung v2)
+
+Der integrierte [Materialeditor](spec/materialeditor.md) trennt die mitgelieferte
+Systembasis und Nutzerfassungen unter `KC_DATEN/gemeinsam/materialien/`.
+Bei gleicher stabiler Kennung gewinnt die Nutzerdefinition vollständig; ohne
+Anpassung gilt die Systembasis. Speichern ersetzt nur `entwurf.json` je Kennung
+mit einem Bearbeitungszähler, ohne neue Hashrevision. Alte Hashrevisionen bleiben lesbar.
+Die Bibliothek ändert keine Zuordnungen automatisch.
+Szenariomaßnahmen binden vollständige Eintragsstände; ältere Zuweisungen enthalten bereits Prüfsummen.
+`materialprofile.py` übersetzt diese in Paket-Materialsätze. Web und CLI
+verwenden denselben Szenariokern. Das Bauprotokoll nennt die eingesetzten
+Revisionen; alte Fälle laden keine aktuellen Bibliothekswerte nach.
+
+Neue Materialzuweisungen enthalten den vollständigen gewählten Arbeitsstand ohne
+Revisionshash. Beim Auflösen erzeugt der Kern die Prüfsumme für die Modellumsetzung;
+der Fallbau hält sie im konkreten eingefrorenen Simulationsfall fest. Flüchtige
+Vorschauprüfsummen sind keine gespeicherten Bibliotheksrevisionen.
+Der Webeditor hat keinen Schreibweg zur Originaldatenbank. Fachliche Systemkorrekturen
+bleiben der begründeten, quellenbelegten und versionierten Adminpflege vorbehalten.
 
 `core/klimacheck_core/materialdatenbank.json` führt vorhandene Stoffe, Aufbauten,
 Boden/Wasser und 1D-/3D-Pflanzen in einem Datenmodell mit Herkunft je Eigenschaft
@@ -64,19 +82,18 @@ Ziel (Festlegung 21.11.2026): Die Datenbank wird der einzige gepflegte Ort aller
 Parametrisierungen; PALM ist das Referenzsystem und hat Vorrang. Werte anderer Modellfamilien
 (ENVI-met, SOLWEIG, MITRAS als Beispiel) sind eigene Kalibrierungen und werden nicht 1:1
 übertragen; ein leichter eigener Kern oder SOLWEIG soll später dieselbe Parametrisierung lesen.
-Der Bestand ist geteilt: Der versionierte Teil enthält PALM, SOLWEIG, Katalog, Legacy und die
-belegten Projektmaterialien als flache Einträge (`material:`, `aufbau:`, `boden:`,
-`pflanze_1d:`, ENVI-met-Kennung nur als Zuordnung); alles aus einer ENVI-met-Datenbank steht im
-lokalen Teil `<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json`. Lader und Vorrang:
-`core/klimacheck_core/materialbestand.py`.
+Seit 07.12.2026 ist die Datenbank die einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9). Sie
+enthält PALM-Tabellen mit Zeilenbeleg, SOLWEIG, Katalog, Legacy, Projektannahmen (`annahme:`), Baumwerte mit
+Literaturbeleg und die belegten Projektmaterialien als flache Einträge (`material:`, `aufbau:`, `boden:`,
+`pflanze_1d:`, ENVI-met-Kennung nur als Zuordnung); ENVI-met-Datenbankwerte enthält sie nicht (der frühere lokale
+ENVI-met-Teil ist entfernt). Lader, Werte und Vorrang: `core/klimacheck_core/materialbestand.py`. Fallbau
+(`palm_treiber.py`: Albedotypen, Vegetationsrauigkeit, Fensteranteil, Belagaufbau), Baumgenerator (`palm_baum.py`),
+Weboberfläche, Laufmappe und Hilfe lesen von dort; der Belagkatalog verweist mit `db:<Kennung>#<Eigenschaft>` auf
+Einträge. Ein Test meldet Materialwerte, die im Code stehen statt in der Datenbank.
 
-Dies ist zunächst ein extrahierter Referenzbestand, noch kein vollständiger
-Szenenresolver. Produktive Adapter, Fallbau und Weboberfläche nutzen ihre bisherigen
-Eingaben. Die Umstellung auf diesen Bestand ist ein eigener späterer Schritt mit
-Nachweis unveränderter Modelleingaben; keine neue Modellphysik wird damit eingeführt.
-
-Schema 0.2 unterscheidet ursprüngliche Quellenextraktion und spätere Aufbereitung
-gespeicherter Rohangaben (`--bestand`, ohne externe Quellenzugriffe). SI-Vorwerte,
+Schema 0.2 unterscheidet die Ersterstellung aus allen Quellen (17.11.2026, im git-Verlauf) und die spätere
+Aufbereitung des gespeicherten Bestands ohne externe Quellenzugriffe; eine neue PALM-Version wird mit `--palm`
+verglichen und nur bewusst übernommen. SI-Vorwerte,
 Schichtbelege, Varianten und offene Literatur-/Normalisierungsfragen werden dabei
 explizit geprüft beziehungsweise ausgewiesen; fehlende Daten werden nicht ersetzt.
 
@@ -86,7 +103,7 @@ produktive Fallbau-/GUI-Wege aufgerufen. Antrieb und thermische Initialisierung
 sind dadurch noch nicht vollständig physikalisch aufgelöst. Der Parallelvergleich
 verwendet denselben vorhandenen PALM-Adapter; Transportparität und unabhängige
 Modellvalidierung sind getrennte Nachweise. Vertrag und Fortschritt:
-[Referenzzustand](spec/referenzzustand.md).
+[Referenzzustand](spec/referenzzustand.md), [Homogenisierungsbericht](docs/homogenisierung.md).
 
 ## Vom Ort zum Ergebnis
 
@@ -98,7 +115,7 @@ Ergebnis  Bericht, Szenario-Paket, Analysepaket → projekte/<p>/ergebnisse/<fal
 ```
 
 Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgabe), Fallweg in
-[Werkzeuge zum Fallbau](docs/werkzeuge.md).
+[STATE.md](STATE.md#software-4-wie-ein-fall-entsteht).
 
 ## Daten
 
@@ -119,6 +136,17 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
 ## Betrieb
 
 - Nur Linux (Debian/Ubuntu); Einrichtung mit `install/` ([install/README.md](install/README.md)).
+- Klassischer Installer und Terminalverwaltung verwenden `install/ablauf.py`
+  als gemeinsamen Schrittplan. Öffentliche Konfiguration, private Ablaufstände
+  neben der Umgebungsdatei und ausdrücklich bestätigte Aktionen sind getrennt.
+  Der Assistent führt keine Rechteerhöhung und keine automatischen Datenumzüge
+  aus. [Installationsanalyse](docs/installationsanalyse.md)
+- Die gemeinsame Ablage hat einen geführten Einrichtungsdialog mit lokalem
+  öffentlichem Ablageplan, manuellen Systemschritten und Gegenprobe beider
+  Knoten. Hinterlegte Pläne ergänzen die Startprüfung um Einbindungs- und
+  Pfadzuordnung. SSH-Vertrauensstellung ist ein eigener optionaler Dialog;
+  sie verschlüsselt keinen daneben laufenden NFS-Verkehr.
+  [Geführte Netzeinrichtung](docs/installations-netz.md)
 - Betriebsanleitungen erteilen Agenten keine Installations- oder Rechtefreigabe.
   Das generelle Verbot privilegierter Ausführung steht in [AGENTS.md](AGENTS.md#arbeitsweise).
   Die vorbereiteten Watchdog-/Dienständerungen sind noch unabhängig auf Sicherheit
@@ -129,28 +157,20 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   jeweiligen Dienst, keine PALM-/Netzwerk-/Rechnerneustarts. Einrichtung als
   geprüftes Paket, Aktivierung außerhalb des Repositorys erst nach konkreter
   Pfadfreigabe. [Netzbetrieb](docs/web/de/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
-- Ein Rechenrechner mit Webserver (`web/starten.sh`, Port 8008); Browser im lokalen Netz mit
+- Ein Rechenrechner mit Webserver (`web/starten.sh`); Browser im lokalen Netz mit
   Zugangsschlüssel ([docs/web/de/netzbetrieb.md](docs/web/de/netzbetrieb.md)).
 - Darstellung, Unterrichtsauswahl und Webrechte sind getrennt. JSON-Profile (`KC_PROFILE`) werden
-  über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; zunächst
-  gilt das kompatible offene Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
+  über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; jedes
+  Profil durchläuft dieselbe Prüfung, nur der Admin arbeitet ohne Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
   [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md).
-- Optionaler öffentlicher Betrieb hinter dem vorhandenen HTTPS-Tunnel: `KC_PUBLIC_MODE=1`,
-  Webserver nur auf `127.0.0.1`; individuelle Zugangstokens ordnen Personen oder Gruppen
-  vorhandenen Profilen, einer Liste freigegebener Projekte sowie Startprojekt und Startszenario zu.
-  Weitere Projekte öffnen mit `ist`; Szenarien gemäß Profil, Projekte außerhalb der Liste auch an der API gesperrt.
-  Adminübersicht „Zuletzt gesehen“ und persistenter Besuchsverlauf aus bestehender Profilabfrage,
-  ohne neuen Browser-Timer; separate `benutzer_history.json` neben der Nutzerkonfiguration.
-  JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
-  keine Änderung an Modellverfahren. Szenarioschutz gilt auch im gemeinsamen LAN-Zugang.
-  [Tokenzugang](docs/web/de/unterrichtsprofile.md#individuelle-zugangstokens).
-- Persönliche Konten im öffentlichen Betrieb beantragen den Zugang mit E-Mail und
-  Alias. Die Administration weist das Profil zu, schaltet das Konto frei und gibt
-  das Token weiter. Die stabile `zugangs_id` verbindet Konto und private
-  Arbeitsräume. Die Referenzauswahl liegt zentral in `KC_BENUTZER`. Arbeitsräume
-  referenzieren das gemeinsame Standortpaket und halten eigene Szenarien,
-  Rezepte und Fälle. Projektbezogene Gruppentokens bleiben als eigener Zugangsweg
-  verfügbar. [Arbeitsräume und Referenzen](docs/web/de/arbeitsraeume-und-referenzen.md).
+- Zugang: Jede Anfrage braucht einen Zugang mit Login und Passwort (Zugangsmodell 2) oder die Admin-Anmeldung;
+  der Webserver lauscht nur auf `127.0.0.1`, von außen über den HTTPS-Tunnel. Zugänge, Projekteigentum, Bereiche,
+  Freigaben und die privaten Register stehen in der Zugangsdatei `KC_BENUTZER` (`version: 2`); ohne gültige Datei
+  startet der Webdienst nicht, zur Laufzeit sperrt sie alle außer dem Admin. Modus ohne Anmeldung, LAN-Schlüssel
+  (Schritt A) und Zugangsmodell 1 mit Tokens, Selbstregistrierung und Einzelfreigaben (Schritt C) sind am
+  13.12.2026 entfallen. Adminübersicht „Zuletzt gesehen“ und persistenter Besuchsverlauf aus der bestehenden
+  Profilabfrage, ohne neuen Browser-Timer; separate `benutzer_history.json` neben der Zugangsdatei.
+  [Zugänge](docs/web/de/zugaenge.md).
 - Szenarien erhalten vorgelagert Ersteller, Typ und Tags. Neue Arbeiten privat;
   Freigaben je Zugang trennen Lesen und Bearbeiten; fremde Originale im Standard
   geschützt, gemeinsame Bearbeitung ausdrücklich durch Admin freigebbar.
@@ -185,3 +205,21 @@ Drei Teile sollen getrennt liegen können: der **Webserver** (Oberfläche, Szena
 - **Später (etwa V3):** der Nutzerteil auch lokal beim Nutzer.
 - Ausgearbeitetes Konzept mit Auftrags- und Statusdateien, Rollen und Reihenfolge:
   [Verteilter Betrieb](docs/verteilter-betrieb.md).
+
+
+## Entwicklung und Veröffentlichung (04.12.2026)
+
+Die führende Entwicklung bleibt `main` mit ihrer bisherigen Git-Abstammung.
+Die öffentliche Fassung 0.1.0 ist eine gezielt zusammengestellte Ausgabe dieses
+Bestands. Historische Entscheidungen und eingefrorener Legacy-Code verbleiben
+in der Entwicklung. Übernahmen und ausgelassene Release-Unterlagen werden
+getrennt dokumentiert.
+
+Der Archivstatus von Standorten und Projekten liegt pro Eintrag in
+`KC_DATEN/gemeinsam/projektarchiv.json`. Archivieren verändert die Auswahl,
+nicht Standortpakete, Szenarien oder Ergebnisse. Berechtigte Direktzugriffe
+bleiben möglich. [Bedienung](docs/web/de/zugaenge.md#standorte-und-projekte-archivieren)
+
+Betreiberhinweise werden über `KC_DATENSCHUTZ` sprachabhängig bereitgestellt;
+ihre ausgelieferten Fassungen bestimmen die Kenntnisnahme bei der Anmeldung.
+[Konfiguration](docs/web/de/netzbetrieb.md#betreiberangaben-für-die-eigene-installation)

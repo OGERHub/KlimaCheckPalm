@@ -1,10 +1,10 @@
 # Gemeinsame Materialdatenbank
 
-Aufteilung: Der offene Teil im Repository enthält PALM, SOLWEIG, Katalog, Legacy und die belegten Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`). ENVI-met-Datenbankwerte, die daraus abgeleiteten Legacy-Reduktionen und die ENVI-met-Prüfungen stehen nur im lokalen Teil `<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json` (Lader: `klimacheck_core.materialbestand`). Für PALM gelten PALM- und Literaturwerte; ENVI-met-Werte sind keine Parametrisierungsquelle.
+Einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9): PALM-Tabellen mit Zeilenbeleg, belegte Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`), Baumwerte mit Literaturbeleg (`pflanze:palm:*`), Projektannahmen (`annahme:*`), SOLWEIG, Katalog und Legacy. Der Code liest die Werte über `klimacheck_core.materialbestand`; der Belagkatalog verweist auf Einträge. ENVI-met-Datenbankwerte gehören nicht dazu (der frühere lokale ENVI-met-Teil ist seit 07.12.2026 entfernt). Aktualisieren nur bewusst mit `scripts/materialdatenbank_extrahieren.py` (aufbereiten; `--palm` vergleicht mit einem PALM-Quellbaum).
 
 Extraktion: 2026-11-17T21:42:07.393372+00:00; Ausgangscommit `5064e5278840ac182ae3109a39686f7039d8ec3a`.
 
-Dieser Stand fuehrt vorhandene Definitionen in einem Datenmodell zusammen. Herkunft bleibt je Eigenschaft erhalten. Modelltypen sind Zuordnungen; eine gleiche Bezeichnung behauptet keine physikalische Gleichheit. Die produktiven Adapter und die GUI lesen weiterhin ihre bisherigen Dateien.
+Herkunft bleibt je Eigenschaft erhalten. Modelltypen sind Zuordnungen; eine gleiche Bezeichnung behauptet keine physikalische Gleichheit.
 
 Die vollstaendige maschinenlesbare Fassung steht in [materialdatenbank.json](../core/klimacheck_core/materialdatenbank.json); Struktur: [Schema](../spec/materialdatenbank.schema.json).
 
@@ -31,9 +31,9 @@ Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist. Quellp
 | material | 277 |
 | modellparameter | 14 |
 | oberflaeche | 80 |
-| optik | 42 |
+| optik | 43 |
 | pflanze_1d | 3 |
-| pflanze_3d | 87 |
+| pflanze_3d | 90 |
 | wasser | 7 |
 
 ## Aktuelle Katalogoberflaechen
@@ -60,12 +60,43 @@ Dies sind aufgeloeste Katalogvorgaben, keine Werte einer bereits gebauten realen
 | tennenbelag | 0.33 | 0.91 | 0.05 | palm:belagaufbau:15; palm:soil_pars:2 |
 | wasser | 0.06 | 0.95 | 0.001 |  |
 
-## Einordnung
+## Konsistenz der aktuellen Nutzung
 
-Der Bestand dokumentiert Parameter mit Quellen und Prüfsummen. Er ist noch kein
-produktiver Szenenresolver. Die aktuelle Schnittstelle beschreibt der
-[Referenzzustandsvertrag](../spec/referenzzustand.md). Aus dieser Sammlung folgt
-keine empirische Validierung eines Modelllaufs.
+Die folgenden Befunde beschreiben den historischen Quellen-/Nutzungsstand der ursprünglichen Extraktion. Spätere Korrekturen und ihr aktueller Prüfstatus stehen im [Homogenisierungsbericht](homogenisierung.md#offene-schritte-und-abnahmekriterien); alte Befunde werden hier nicht als neue Prüfung ausgegeben.
+
+### N02: nachgewiesene_Inkonsistenz
+
+Der OpenData-Rasterizer hat eine eigene CODES-Tabelle ohne: tartan, kunstrasen, tennenbelag, granit_fahrbahn, granit_parktasche.
+
+Beleg: [site/gemeinsam/scripts/modellkarte_aktualisieren.py:27](../site/gemeinsam/scripts/modellkarte_aktualisieren.py); [site/gemeinsam/scripts/modellkarte_aktualisieren.py:78](../site/gemeinsam/scripts/modellkarte_aktualisieren.py); [core/klimacheck_core/materialkatalog_v0_1.json:115](../core/klimacheck_core/materialkatalog_v0_1.json).
+
+Konsequenz: Diese Namen sind im Katalog vorhanden, werden beim Nachkartieren ueber diesen Rasterizer aber als unbekannt gemeldet; der dokumentierte Standard bleibt dort bestehen. Die Web-Massnahmen verwenden den Katalog und sind ein anderer Weg. Keine Aussage ueber bereits gebaute konkrete Projekte.
+
+### R01: dokumentierte_Modellreduktion
+
+Legacy-Hof uebernimmt Materialnamen als PALM-Klassen, nicht die urspruenglichen thermischen Koeffizienten und Albedos.
+
+Beleg: [validation/palm/legacy_standort.py:33](../validation/palm/legacy_standort.py); [legacy/klimacheck-v0.8/app/core.py:48](../legacy/klimacheck-v0.8/app/core.py).
+
+Konsequenz: Die gleiche Hofgeometrie ist bisher kein Beleg fuer materialgleiche Legacy-/PALM-Rechnungen. Die Datenbank behaelt die Ausgangswerte und diese Zuordnung getrennt nachvollziehbar.
+
+### R02: dokumentierte_Modellreduktion
+
+Saeulenpflanzen nutzen im aktuellen PALM-Import abhaengig von KC_Klasse Pocock-LAI, konstante Hecken-LAD oder palm_csd-Profil. GREENING ersetzt ENVI-met-Substrat/Pflanze durch PALM-Gruendachvorgaben.
+
+Beleg: [site/gemeinsam/scripts/envimet_parameter.py:566](../site/gemeinsam/scripts/envimet_parameter.py); [site/gemeinsam/scripts/envimet_parameter.py:633](../site/gemeinsam/scripts/envimet_parameter.py).
+
+Konsequenz: Urspruengliche Blatt-/Wurzelprofile und Begruenungsstoffe sind fuer die gemeinsame Referenz erhalten; Modellgleichwertigkeit folgt aus dem bestehenden Import nicht.
+
+### R03: dokumentierte_Modellreduktion
+
+Bei flaechenhafter Pflanze bzw. Gehölz ersetzt der Standortadapter die Profil-Albedo durch die Vegetationsklasse; Albedo 0 wird bewusst als keine Vorgabe behandelt.
+
+Beleg: [site/gemeinsam/scripts/envimet_standort.py:90](../site/gemeinsam/scripts/envimet_standort.py); [site/gemeinsam/scripts/envimet_standort.py:109](../site/gemeinsam/scripts/envimet_standort.py).
+
+Konsequenz: Profilwerte allein beschreiben nicht die wirksame Zelloptik. Der spaetere Szenenresolver muss Profil/Pflanze gemeinsam auswerten und Nullwert-Semantik explizit erhalten.
+
+Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimmen mit den gelesenen PALM-Tabellen ueberein. Das ist ein Konsistenznachweis, keine Modellvalidierung.
 
 ## Noch offene Nachweise
 
@@ -76,34 +107,28 @@ keine empirische Validierung eines Modelllaufs.
 - Keine automatische Gleichsetzung von Stoffen allein wegen gleicher Namen und keine Behauptung identischer Modellphysik. Effektive PALM-Schichtwerte und reduzierte Legacy-Speichertiefen bleiben entsprechend benannt.
 - Wasser: PALM-Oberflaechenvorgaben und thermische Stoffkonstanten sind vorhanden, aber daraus wurde weder eine Wassertiefe noch ein unbelegtes 1D-Wassertemperaturprofil konstruiert.
 
-## Wiederholen
+## Aktualisieren
 
-Die Parameterlisten werden ueber den bestehenden Leser eingelesen; Reihenfolge und Korrekturbehandlung sind festgelegt. SOLWEIG wird nur mit `--hole-solweig` heruntergeladen, an den festgehaltenen Commits. Keine Installation und keine Ausfuehrung fremden Codes.
-
-```bash
-.venv/bin/python -B scripts/materialdatenbank_extrahieren.py \
-  --palm /pfad/zu/palm \
-  --listen "$KC_DATEN/gemeinsam/listen" \
-  --solweig-quellen /tmp/klimacheck-materialquellen --hole-solweig
-```
-
-ENVI-met-Teil aus den aktuellen Listen neu lesen, PALM/SOLWEIG aus dem gespeicherten Bestand (kein Netz nötig):
+Die Datenbank ist die Quelle; sie wird nicht mehr aus allen Quellen neu erzeugt. Die Ersterstellung (17.11.2026) steht im git-Verlauf.
 
 ```bash
-.venv/bin/python -B scripts/materialdatenbank_extrahieren.py --bestand core/klimacheck_core/materialdatenbank.json \
-  --listen "$KC_DATEN/gemeinsam/listen"
+python3 scripts/materialdatenbank_extrahieren.py                              # Bestand aufbereiten und prüfen
+python3 scripts/materialdatenbank_extrahieren.py --palm ~/dev/_palm_src/<PALM>  # PALM-Tabellen vergleichen
+python3 scripts/materialdatenbank_extrahieren.py --palm ~/dev/_palm_src/<PALM> --uebernehmen
 ```
-
-Das Ausgangscommit bezeichnet den vorhandenen Repositorystand; der noch uncommittete Extraktor ist zusaetzlich mit seiner eigenen SHA-256 unter den Quellen erfasst.
 
 ## Auswahl und Nachweis
 
-Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise aus Projektlisten sind uebernommen und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus der ENVI-met-Datenbank stehen nur im lokalen Teil; ihre Weitergaberechte sind nicht geklaert. Keine fremden Programmdateien wurden ins Repository kopiert.
+Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise aus Projektlisten sind uebernommen und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus der ENVI-met-Datenbank sind nicht enthalten. Keine fremden Programmdateien wurden ins Repository kopiert.
 
 ## Verzeichnis aller Definitionen
 
 | Kennung | Kategorie | Name | Eigenschaften | Ausgangsschichten |
 | --- | --- | --- | ---: | ---: |
+| `annahme:granitpflaster_albedo` | optik | Granitpflaster mit dunklen Fugen (Schätzung) | 1 | 0 |
+| `annahme:kronendichte:dicht` | pflanze_3d | Kronendichteklasse dicht | 1 | 0 |
+| `annahme:kronendichte:licht` | pflanze_3d | Kronendichteklasse licht | 1 | 0 |
+| `annahme:kronendichte:mittel` | pflanze_3d | Kronendichteklasse mittel | 1 | 0 |
 | `aufbau:asphalt_road` | aufbau | Asphalt Road | 2 | 0 |
 | `aufbau:basalt_brick_road` | aufbau | Basalt Brick Road | 2 | 0 |
 | `aufbau:brick_road_yellow_stones` | aufbau | Brick road (yellow stones) | 2 | 0 |
@@ -754,7 +779,6 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `palm:packages/palm/model/src/plant_canopy_model_mod.f90` | 25.10.1 | `58111ccc3c26aa6a7e739294285aaecf391ce649dfd2524f22fe376acdb00d54` |
 | `palm:packages/static_driver/palm_csd/palm_csd/data/tree_defaults.csv` | 25.10.1 | `3a980089ae3d8a74f89b8ca723e9a34eb5b08d68115d3d81969c126e3f754635` |
 | `palm:packages/static_driver/palm_csd/palm_csd/data/value_defaults.csv` | 25.10.1 | `5ff1e5556fb70a32b7858a278530093678131821469f67c606d758ce23b7b968` |
-| `repository:core/klimacheck_core/baumbibliothek.json` | Repository-/Dateistand | `e578b4ca9d27292cc62bed00a20ac7a876ed547db3190f03a8c5f139e2cd07ea` |
 | `projektlisten:pflanzen_zuordnung.csv` | Repository-/Dateistand | `68985e0e9f6fd4ad7d8ce75250f9f4d18dc5ef167743376e559545bc909d95aa` |
 | `projektlisten:material_quellen.csv` | Repository-/Dateistand | `2f4cb8fb3c7cc09f7f2bf72331d8f807a1801f4ae389afa3902cc3dba3941038` |
 | `repository:core/klimacheck_core/materialkatalog_v0_1.json` | Repository-/Dateistand | `5181369628da869f9d5239a0c9d30eb17647edfbeff6c6d9a0e00917ac1a4d56` |
@@ -772,14 +796,15 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `solweig_UMEP:SOLWEIG/landcoverclasses_2016a.txt` | 0a4b7f97391ac1b9188ee49aa76f078bb3d389de | `98ca44fe1f4dc9bea17898a880db496ddbc62ed340f5ea9b83768f0ed6187117` |
 | `solweig_UMEP-processing:processor/parametersforsolweig.json` | a7798db1698c29fa5ba667e082e7ad564c20e8e8 | `d6c623b56d19b5f83b051c7c70a4a0dc7fd826f8bd806b0553e1536e8618cb98` |
 | `solweig_solweig:pysrc/solweig/data/default_materials.json` | c76dacf48dcdac9decda1353348a68df4789482b | `d6b8ecf2ac576b10acac79f4070e2c55a5726655e65268039973cf903e02b23e` |
-| `repository:scripts/palm_materialwerte.py` | Repository-/Dateistand | `36581aec8fe44cf4d06ce8c004e1c226ebc862c8dff1f6bafc5dda4216b2931f` |
-| `repository:web/klimacheck_web/static/index.html` | Repository-/Dateistand | `0717ebd480cb8f0e93a836f61f039f73cac1fda094adbc1c75cbd014d63a7097` |
+| `repository:DECISIONS.md` | Repository-/Dateistand | `07beb21b5f4bffb29badc9e9c5cbe5892f72befa1b8d911b829de6aa4823bd74` |
+| `repository:docs/literatur/literatur.bib` | Repository-/Dateistand | `cc8415938448cc803a8d52e710450b6a3ca34676cf3b6a1249890b3a8c6c268b` |
+| `repository:docs/external-review.md` | Repository-/Dateistand | `1c0b224edfe1430a59c99854e8e9180acbb61691cf0809b27bed7af76148f827` |
 
 Wissenschaftliche und Software-Referenzen: [PALM-Quellstand](literatur/literatur.md#palm_source25101), [UMEP-processing](literatur/literatur.md#umep_processing_source), [UMEP-Referenzklassen](literatur/literatur.md#umep_materialquelle2026), [experimenteller SOLWEIG-Port](literatur/literatur.md#solweig_port_materialquelle2026). Die Dateiquellen und Uebertragungen stehen eigenschaftsbezogen in der JSON-Datei.
 
 ## Aufbereitung und freigegebene Fixliste
 
-Aufbereitung: 2026-11-21T12:26:35.387399+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `49965cead3f2fa52080d5b4836960a6a9d8128d784e8b6c3bfb5405cd910190c`.
+Aufbereitung: 2026-12-07T10:16:25.838363+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `f8acaf94a8d0dc98784cad8c18d2c614aec41a7fd8243ed9dd0a5f05d917a727`.
 
 Bei einer Bestandsaufbereitung bleiben Datum, Commit und Quellenhashes der ursprünglichen Extraktion erhalten. Keine erneute Sichtung externer Quellen, keine neue Literaturrecherche, keine Modellvalidierung. Der Eingangsbestand ist über seine SHA-256 in `aufbereitung` belegt.
 
@@ -810,6 +835,10 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 
 | Eintrag | Betroffene normalisierte Eigenschaften | Angegebene Literaturstellen; ungeprüft |
 | --- | --- | --- |
+| `annahme:granitpflaster_albedo` | albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `annahme:kronendichte:dicht` | lad | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `annahme:kronendichte:licht` | lad | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `annahme:kronendichte:mittel` | lad | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `aufbau:asphalt_road` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 2 (asphalt); radiation_model_mod albedo_pars; dort zitiert: Masson et al. (2002) |
 | `aufbau:asphalt_road` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 2 (asphalt); radiation_model_mod albedo_pars; dort zitiert: Oke (1987) |
 | `aufbau:basalt_brick_road` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 4 (sett); radiation_model_mod albedo_pars; dort zitiert: own estimation; PALM-Klasse, Material nicht gemessen |
@@ -1474,8 +1503,8 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 
 | Eintrag | Feld | Konkreter Grund |
 | --- | --- | --- |
-| `aufbau:schule_buero_aussenwand_wdvs` | eigenschaften | Schichtaufbau; Eigenschaften bei den Schichtmaterialien |
-| `aufbau:schule_buero_flachdach` | eigenschaften | Schichtaufbau; Eigenschaften bei den Schichtmaterialien |
+| `aufbau:schule_buero_aussenwand_wdvs` | eigenschaften | Schichtdefinition; Eigenschaften liegen bei den referenzierten Materialien. |
+| `aufbau:schule_buero_flachdach` | eigenschaften | Schichtdefinition; Eigenschaften liegen bei den referenzierten Materialien. |
 | `klimacheck:laufvorgaben` | eigenschaften | Modell-/Initialisierungsparameter im Originalformat; keine gemeinsamen Stoffeigenschaften definiert. |
 | `palm:belagaufbau:1` | eigenschaften | Schichtdefinition; Eigenschaften liegen bei den referenzierten Materialien. |
 | `palm:belagaufbau:10` | eigenschaften | Schichtdefinition; Eigenschaften liegen bei den referenzierten Materialien. |

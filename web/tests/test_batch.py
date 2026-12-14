@@ -286,6 +286,62 @@ class Batch(unittest.TestCase):
         self.assertIn("export PATH=/b/bin:", t)
         self.assertIn("-m klimacheck_web.ablegen kc_a_1 --git) >> /j/kc_a_1/ablegen.log 2>&1 || true", t)
 
+    def test_zuschnitt_nach_erfolg_vor_fertig_und_ablegen(self):
+        """Phase 3b Punkt 4: Zuschnitt nur im Erfolgszweig, vor FERTIG/ablegen, nie bei GESICHERT oder Abbruch."""
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp) / "kc_z_1"
+            job.mkdir()
+            for modus in (None, "les"):
+                if modus:
+                    (job / "kc_z_1_fall.json").write_text(json.dumps({"modus": modus}), encoding="utf-8")
+                for log in (None, "batch.log"):
+                    with self.subTest(modus=modus, log=log):
+                        t = lauf_block("kc_z_1", job, Path("/p"), "-c x", Path("/v"), False, log=log)
+                        subprocess.run(["bash", "-n", "-c", t], check=True)          # gültige Shell
+                        z = t.index("-m klimacheck_core.zuschnitt " + shlex.quote(str(job)))
+                        self.assertLess(t.index("palmrun finished"), z)
+                        self.assertLess(z, t.index(f"touch {shlex.quote(str(job))}/FERTIG"))
+                        self.assertLess(z, t.index("-m klimacheck_web.ablegen"))
+                        self.assertLess(z, t.index(f"else touch {shlex.quote(str(job))}/ABGEBROCHEN"))
+                        self.assertEqual(t.count("klimacheck_core.zuschnitt"), 1)
+                        self.assertIn("zuschnitt.log 2>&1 || ", t)
+                        self.assertIn("Zuschnitt fehlgeschlagen" if log else "|| true; touch", t)
+                        if modus == "les":                                       # GESICHERT-Zweig davor, ohne Zuschnitt
+                            self.assertLess(t.index(f"touch {shlex.quote(str(job))}/GESICHERT"), z)
+
+    def test_rans_abschluss_prueft_modellzeit_und_frische_windausgaben(self):
+        from netCDF4 import Dataset
+        from klimacheck_web.batch import rans_lauf_fertig
+
+        fall = "kc_rans"
+        job = self.sp.k.jobs / fall
+        (job / "MONITORING").mkdir(parents=True)
+        (job / "OUTPUT").mkdir()
+        (job / f"{fall}_fall.json").write_text(json.dumps({"modus": "rans", "rans": {"end_time_s": 900}}))
+        start = job / ".rans-laufstart"
+        start.touch()
+        rc = job / "MONITORING" / f"{fall}_rc.000"
+        rc.write_text("1 10 000:00:00.56  0.0002D\n")
+        self.assertFalse(rans_lauf_fertig(job, fall))
+        rc.write_text("1 25000 000:15:00.02  0.0340D\n")
+        self.assertFalse(rans_lauf_fertig(job, fall))
+        for art, names in (("xy", ("u_xy", "v_xy")), ("pr", ("u", "v"))):
+            datei = job / "OUTPUT" / f"{fall}_{art}.000.nc"
+            with Dataset(datei, "w") as nc:
+                nc.createDimension("time", 1)
+                for name in names:
+                    nc.createVariable(name, "f4", ("time",))[:] = [1]
+        self.assertTrue(rans_lauf_fertig(job, fall))
+        os.utime(datei, (1, 1))
+        self.assertFalse(rans_lauf_fertig(job, fall))
+        palmrun = job / "palmrun-test"
+        palmrun.write_text("#!/usr/bin/env bash\nprintf '%s\\n' 'ID: PAC0318' 'palmrun finished'\n")
+        palmrun.chmod(0o700)
+        skript = lauf_block(fall, job, job, "", job, False, palmrun=str(palmrun))
+        subprocess.run(["bash", "-c", skript], check=True, capture_output=True)
+        self.assertTrue((job / "ABGEBROCHEN").exists())
+        self.assertFalse((job / "FERTIG").exists())
+
     def test_ohne_palmrun_kein_start(self):
         self.sp.k.palmrun = ""
         with self.assertRaises(ValueError) as e:
@@ -353,6 +409,27 @@ class Batch(unittest.TestCase):
             self.assertEqual(fehler.exception.code, "msg.run.already_queued")
         self.assertEqual([e["fall"] for e in ws.eintraege(self.sp.k)], [fall])
 
+    def test_kindprozess_erhaelt_datenpfade_aus_konfig_statt_geerbter_umgebung(self):
+        fall='kc_konfig_ablage';job=self.sp.k.jobs/fall;job.mkdir(parents=True)
+        prozess=mock.MagicMock();prozess.pid=987654
+        e={'fall':fall,'sprache':'de'}
+        with mock.patch.dict(os.environ, {'KC_DATEN':str(self.r/'falsche_daten'),
+                                         'KC_PAKETE':str(self.r/'falsche_pakete')}), \
+             mock.patch.object(ws.subprocess,'Popen',return_value=prozess) as start, \
+             mock.patch.object(ws.rs,'prozesskennung',return_value='synthetisch'):
+            try:
+                ws._starten(self.sp.k,e,1,1,0)
+                env=start.call_args.kwargs['env']
+                for key,attr in (('KC_DATEN','daten'),('KC_PAKETE','pakete'),('KC_SZENARIEN','szenarien'),
+                                 ('KC_PROTOKOLL','protokoll'),('KC_JOBS','jobs'),('KC_BATCHES','batches')):
+                    self.assertEqual(env[key],str(getattr(self.sp.k,attr)))
+                with mock.patch.dict(os.environ,env,clear=True):
+                    ablage_konfig=Konfig(palmrun='/bin/true')
+                self.assertEqual(ablage_konfig.daten,self.sp.k.daten)
+                self.assertEqual(ablage_konfig.pakete,self.sp.k.pakete)
+            finally:
+                ws._KINDER.pop(prozess.pid,None)
+
     def test_warteschlange_sichert_pid_vor_erster_kindphase(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Event
@@ -402,6 +479,120 @@ class Batch(unittest.TestCase):
                 ws._KINDER.pop(fake_pid, None)
         self.assertEqual(ws.status(job)["zustand"], "done")
 
+    def test_lauf_anhalten_und_fortsetzen(self):
+        """Pausieren hält die ganze Sitzung an (SIGSTOP), Fortsetzen lässt sie weiterlaufen; die Reservierung
+        bleibt bestehen, die Pausendauer wird gezählt (Festlegung 06.12.2026)."""
+        import subprocess
+        import time
+
+        def zustand(pid):
+            return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        job = self.r / "jobs" / "kc_pause_1"
+        job.mkdir()
+        p = subprocess.Popen(["sleep", "30"], start_new_session=True)
+        self.addCleanup(p.kill)
+        try:
+            ws.status_setzen(job, zustand="running", pid=p.pid, pid_start=ws.rs.prozesskennung(p.pid), kerne=2)
+            st = ws.anhalten(self.sp.k, "kc_pause_1", True)
+            self.assertTrue(st["angehalten"])
+            time.sleep(0.2)
+            self.assertEqual(zustand(p.pid), "T")
+            self.assertEqual(ws.anhalten(self.sp.k, "kc_pause_1", True)["angehalten"], st["angehalten"])  # idempotent
+            st = ws.anhalten(self.sp.k, "kc_pause_1", False)
+            self.assertIsNone(st["angehalten"])
+            self.assertGreaterEqual(st["pausen_s"], 0.0)
+            time.sleep(0.2)
+            self.assertIn(zustand(p.pid), ("S", "R"))
+            self.assertEqual(ws.status(job)["kerne"], 2)                 # Reservierung unverändert
+        finally:
+            p.kill()
+            p.wait()
+        with self.assertRaises(ws.Meldung):
+            ws.anhalten(self.sp.k, "kc_pause_1", True)                     # läuft nicht mehr
+
+    def test_sichern_und_ab_sicherung_weiterrechnen(self):
+        """LES rechnet über palmteile; ein gesicherter oder abgebrochener Lauf mit Sicherung wird ab der Sicherung
+        wieder eingereiht, ohne pmeteo (Festlegung 06.12.2026)."""
+        st = self.bt.anlegen("teile", "hof", self.eintraege()[:1])
+        fall = st["eintraege"][0]["fall"]
+        job = self.r / "jobs" / fall
+        with self.assertRaises(ws.Meldung):
+            ws.sichern(self.sp.k, fall)                                  # wartet nur, läuft nicht
+        self.abarbeiten([fall])
+        self.assertTrue(ws.status(job)["teile"])                         # palmteile markiert den Lauf
+        self.assertEqual(self.sp.lauf_status(fall)["zustand"], "fertig")
+        self.assertIn("klimacheck_web.palmteile", (job / "ausfuehren.sh").read_text())
+        self.assertIn("d3# restart svfout", (job / "palmrun.log").read_text())
+        with self.assertRaises(ws.Meldung):
+            ws.weiterrechnen(self.sp.k, fall)                            # fertig bleibt fertig
+        (job / "FERTIG").unlink()
+        ws.status_setzen(job, zustand="saved", sicherung={"modellzeit_s": 1800.0, "endzeit_s": 3600.0})
+        with self.assertRaises(ws.Meldung):
+            ws.weiterrechnen(self.sp.k, fall)                            # keine Restart-Daten
+        (job / "RESTART").mkdir(exist_ok=True)
+        (job / "RESTART" / f"{fall}_d3d.000").write_text("x")
+        (job / "INPUT").mkdir(exist_ok=True)
+        (job / "INPUT" / f"{fall}_p3d").write_text("initializing_actions = 'read_from_file',\nend_time = 3600.0,\n")
+        self.assertEqual(self.sp.lauf_status(fall)["zustand"], "gesichert")
+        self.assertEqual(self.sp.lauf_status(fall)["sicherung"]["modellzeit_s"], 1800.0)
+        d = ws.weiterrechnen(self.sp.k, fall)
+        self.assertTrue(d["fortsetzen"])
+        (job / "pmeteo.log").unlink(missing_ok=True)
+        self.abarbeiten([fall])
+        self.assertEqual(self.sp.lauf_status(fall)["zustand"], "fertig")
+        self.assertFalse((job / "pmeteo.log").exists())                  # Fortsetzung ohne pmeteo
+        log = (job / "palmrun.log").read_text()
+        self.assertIn("d3r restart", log)
+        self.assertTrue((job / "INPUT" / f"{fall}_p3dr").exists())
+        self.assertEqual(list((job / "RESTART").iterdir()), [])          # nach dem Ende gelöscht
+
+    def test_sichern_nur_mit_sicherungspunkten(self):
+        """Vor dem Restart-Einbau gestartete Läufe schreiben keine Restart-Daten; DO_STOP_NOW würde sie ohne
+        Sicherung beenden. sichern() lehnt sie ab (06.12.2026: kc_humf_ist_1, kc_mof_sapflow_ist_2)."""
+        import subprocess
+        job = self.r / "jobs" / "kc_alt_1"
+        job.mkdir()
+        (job / "kc_alt_1_fall.json").write_text(json.dumps({"modus": "les"}))
+        p = subprocess.Popen(["sleep", "30"], start_new_session=True)
+        self.addCleanup(p.kill)
+        ws.status_setzen(job, zustand="running", pid=p.pid, pid_start=ws.rs.prozesskennung(p.pid), kerne=2)
+        with self.assertRaises(ws.Meldung) as m:
+            ws.sichern(self.sp.k, "kc_alt_1")
+        self.assertEqual(m.exception.code, "msg.run.save_not_possible")
+        self.assertFalse((job / ".sichern").exists())
+        self.assertIsNone(ws.status(job).get("sichern_angefordert"))
+        ws.status_setzen(job, teile=True)
+        self.assertTrue(ws.sichern(self.sp.k, "kc_alt_1")["sichern_angefordert"])
+        self.assertTrue((job / ".sichern").exists())
+        p.kill(); p.wait()
+
+    def test_warteschlange_gibt_sprache_der_anfrage_an_den_lauf(self):
+        """Logs in der Sprache der startenden Person (Festlegung 05.12.2026, Weg 1): einreihen merkt sich die
+        Sprache der Webanfrage, _starten setzt KC_SPRACHE für Fallbau, Lauf und Ablage."""
+        from klimacheck_web import sprachmodul
+        job = self.r / "jobs" / "kc_sprache_1"
+        job.mkdir()
+        marke = sprachmodul.ANFRAGE.set("en")
+        try:
+            d = ws.einreihen(self.sp.k, "kc_sprache_1")
+        finally:
+            sprachmodul.ANFRAGE.reset(marke)
+        self.assertEqual(d["sprache"], "en")
+        umgebungen = []
+
+        def popen(argv, **kwargs):
+            umgebungen.append(kwargs.get("env") or {})
+            prozess = mock.MagicMock()
+            prozess.pid = 424242
+            return prozess
+        with mock.patch.object(ws.subprocess, "Popen", side_effect=popen), \
+             mock.patch.object(ws.rs, "prozesskennung", return_value="test"):
+            try:
+                ws._starten(self.sp.k, d, 1, 0, 0)
+            finally:
+                ws._KINDER.pop(424242, None)
+        self.assertEqual(umgebungen[0]["KC_SPRACHE"], "en")
+
     def test_warteschlange_zulassung_und_reihenfolge(self):
         faelle = []
         for n in (1, 2, 3):
@@ -439,6 +630,50 @@ class Batch(unittest.TestCase):
              mock.patch.object(ws.rs, "momentaufnahme", return_value={}):
             ws.durchgang(self.sp.k)                                          # unmögliche Anforderung: Grund, kein Hängen
         self.assertEqual(ws.status(self.r / "jobs" / "kc_w_3")["message"]["code"], "msg.run.cores_exceed_budget")
+
+    def test_warteschlange_override_pause_und_position(self):
+        k = self.sp.k
+        for fall in ("pausiert", "normal", "manuell", "entfernt"):
+            job = k.jobs / fall
+            job.mkdir()
+            if fall == "manuell":
+                ws.einreihen(k, fall, bauen=["fallbau"])
+                continue
+            (job / f"{fall}_fall.json").write_text(json.dumps({"pmeteo_noetig": False}))
+            self.sp.lauf_starten(fall)
+        ws.pausieren(k, "pausiert", True)
+        self.assertTrue(self.sp.lauf_status("pausiert")["pausiert"])
+        ws.verschieben(k, "entfernt", vorn=True)
+        self.assertEqual(ws.eintraege(k)[0]["fall"], "entfernt")
+        ws.verschieben(k, "entfernt", vorn=False)
+        self.assertEqual(ws.eintraege(k)[-1]["fall"], "entfernt")
+        ws.entfernen(k, "entfernt")
+        self.assertTrue((k.jobs / "entfernt" / "entfernt_fall.json").exists())
+
+        self.sp.lauf_starten("manuell", ressourcen_override=True)
+        ws.pausieren(k, "manuell", True)
+        ws.pausieren(k, "manuell", False)
+        self.assertFalse(ws.eintrag(k, "manuell").get("ressourcen_override"))
+        for _ in range(2):
+            self.sp.lauf_starten("manuell", ressourcen_override=True)
+        self.assertEqual([e["fall"] for e in ws.eintraege(k)], ["pausiert", "normal", "manuell"])
+        self.assertEqual(self.sp.lauf_status("manuell")["message"]["code"], "msg.run.override_pending")
+
+        reservierung = {"id": "manuell", "gruppe": 1, "kerne": 8, "ram": ws.rs.GIB, "reserve": 0}
+        def aufnahme(belegt, g, proc):
+            self.assertEqual(belegt, [reservierung])
+            return {"physische_kerne": 10, "belegte_kerne": 8, "ram_gesamt": 64 * ws.rs.GIB,
+                    "ram_verfuegbar": ws.rs.GIB, "ram_offen_reserviert": ws.rs.GIB}
+        with mock.patch.object(ws.rs, "momentaufnahme", side_effect=aufnahme) as messen, \
+                mock.patch.object(ws, "_starten", return_value=reservierung) as starten:
+            ws.durchgang(k)
+        self.assertEqual(starten.call_count, 1)
+        self.assertEqual(starten.call_args.args[1]["fall"], "manuell")
+        self.assertEqual(starten.call_args.args[1]["bauen"], ["fallbau"])
+        self.assertEqual(messen.call_count, 1)
+        self.assertEqual([m["code"] for m in ws.status(k.jobs / "normal")["reasons"]],
+                         ["msg.run.wait_cores", "msg.run.wait_ram"])
+        self.assertEqual(self.sp.lauf_status("pausiert")["message"]["code"], "msg.run.queue_paused")
 
 
 if __name__ == "__main__":

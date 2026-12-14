@@ -9,3 +9,4 @@ geopandas>=0.14
 scipy>=1.14        # palm_csd-Baumgenerator (PALM-Bäume)
 pydantic>=2.9
 pythermalcomfort>=3.8,<5   # UTCI-Nachbearbeitung im Oberflächenmodus (MIT)
+pyyaml>=6.0          # nur scripts/palm_katalog_erzeugen.py (PALM-Dokumentationsdatenbank lesen)

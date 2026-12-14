@@ -8,25 +8,24 @@ data/tree_defaults.csv. Der Code wird zur Laufzeit aus der PALM-Installation gel
 (KC_PALM_CSD, Vorgabe ~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd)
 und nicht in dieses Repository übernommen.
 
-Reihenfolge je Parameter: Wert der Maßnahme > projekteigene Baumbibliothek
-(baumbibliothek.json, nur mit Literaturquelle) > palm_csd-Vorgabe. Die Herkunft jedes
-Parameters wird mitgeführt.
+Reihenfolge je Parameter: Wert der Maßnahme > projekteigene Baumbibliothek (Literaturwerte in der
+Materialdatenbank, pflanze:palm:<Gattung>, nur Eigenschaften mit Literaturbeleg) > palm_csd-Vorgabe. Die Herkunft
+jedes Parameters wird mitgeführt.
 """
 from __future__ import annotations
 
-import json
 import os
 import sys
 from functools import lru_cache
 from pathlib import Path
 
+from . import materialbestand
 from .meldungen import Laufzeitfehler, Meldung
 
 import numpy as np
 
 PALM_CSD = Path(os.environ.get(
     "KC_PALM_CSD", "~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd")).expanduser()
-BIBLIOTHEK = Path(__file__).with_name("baumbibliothek.json")
 PARAMETER = ("hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form")
 FORMEN = {1: "Kugel/Ellipsoid", 2: "Zylinder", 3: "Kegel", 4: "umgekehrter Kegel",
           5: "Paraboloid", 6: "umgekehrtes Paraboloid"}   # vegetation.Tree.shape in palm_csd
@@ -53,7 +52,22 @@ def verfuegbar() -> bool:
 
 @lru_cache(maxsize=1)
 def bibliothek() -> dict:
-    return json.loads(BIBLIOTHEK.read_text(encoding="utf-8"))
+    """Baumbibliothek aus der Materialdatenbank: je Gattung die Parameter mit Literaturbeleg, dazu Art und Quelle
+    (früher core/klimacheck_core/baumbibliothek.json; ADR 0006, Entscheidung 9)."""
+    aus = {}
+    for ident, r in materialbestand.eintraege().items():
+        if not ident.startswith("pflanze:palm:"):
+            continue
+        werte, quellen = {}, []
+        for k in PARAMETER:
+            e = r["eigenschaften"].get(k) or {}
+            lit = [b["literatur"] for b in e.get("belege", []) if b.get("literatur")]
+            if lit:
+                werte[k] = int(e["wert"]) if k == "form" else e["wert"]
+                quellen += lit
+        if werte:
+            aus[r["name"]] = {**werte, "art": r.get("art"), "quelle": "; ".join(dict.fromkeys(quellen))}
+    return {"gattungen": aus}
 
 
 def gattungen() -> list[dict]:
@@ -81,10 +95,14 @@ def aufgeloest(p: dict) -> tuple[dict, dict]:
     eigen = bibliothek()["gattungen"].get(ref.species.strip(), {})
     palm = {"hoehe": ref.height, "kronendurchmesser": ref.crown_diameter, "stammdurchmesser": ref.trunk_diameter,
             "lai": ref.lai_summer, "form": ref.shape}
+    quellobjekt = p.get("quellobjekt")
+    quelle = quellobjekt.get("quelle") if isinstance(quellobjekt, dict) else None
+    massfelder = quellobjekt.get("massfelder") if isinstance(quelle, str) else None
     werte, herkunft = {"typ": typ}, {}
     for k in PARAMETER:
         if p.get(k) is not None:
-            werte[k], herkunft[k] = p[k], "Maßnahme"
+            werte[k] = p[k]
+            herkunft[k] = quelle if isinstance(massfelder, list) and k in massfelder else "Maßnahme"
         elif eigen.get(k) is not None:
             werte[k], herkunft[k] = eigen[k], f"Baumbibliothek ({eigen.get('quelle', 'Quelle fehlt')})"
         else:
@@ -139,3 +157,4 @@ def lad_flaeche(hoehe, lai, dz: float, zelle: float):
     typ = ma.masked_where(h.mask, np.ones(h.shape))
     lad, _, _ = gen.process_patch(h, typ, lai_m)
     return ma.filled(lad, 0.0).astype(np.float32)
+

@@ -33,9 +33,12 @@ PROFILE_ID = "0100LS"
 BASE_PROFILE_ID = "0100LO"
 PROFILE_NAME = "MOF Laubstreu auf Lehm"
 SOIL_ID = "HLOAM1"
-ALBEDO = 0.08
-EMISSIVITY = 0.94
-Z0_M = 0.005
+# PALM bare soil (vegetation_type 1) aus der Materialdatenbank (ADR 0006, Entscheidung 9)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+from klimacheck_core import materialbestand  # noqa: E402
+ALBEDO = materialbestand.wert("palm:vegetation_pars:1", "albedo")
+EMISSIVITY = materialbestand.wert("palm:vegetation_pars:1", "emissivitaet")
+Z0_M = materialbestand.wert("palm:vegetation_pars:1", "z0m")
 
 
 def _materialien(paket: Path) -> tuple[np.ndarray, dict]:
@@ -56,8 +59,8 @@ def _materialien(paket: Path) -> tuple[np.ndarray, dict]:
         "soil_type": 2, "albedo": ALBEDO, "emissivity": EMISSIVITY, "z0": Z0_M,
         "herkunft": "PALM 25.10.1, vegetation_type 1 (bare soil / medium); Modellproxy für die optischen und aerodynamischen Oberflächenparameter. Keine Messung der Laubstreu.",
         "parameter_quellen": {
-            "albedo": {"wert": ALBEDO, "einheit": "1", "quelle": "PALM 25.10.1 bare soil / medium, albedo 0.08 (materialien_palm.json)", "geltungsbereich": "kurzwellige Oberflächenalbedo der kartierten Laubstreuzellen; Modellproxy"},
-            "emissivity": {"wert": EMISSIVITY, "einheit": "1", "quelle": "PALM 25.10.1 bare soil / medium, emissivity 0.94 (materialien_palm.json)", "geltungsbereich": "langwelliger Emissionsgrad der kartierten Laubstreuzellen; Modellproxy"},
+            "albedo": {"wert": ALBEDO, "einheit": "1", "quelle": f"PALM 25.10.1 bare soil / medium, albedo {ALBEDO} (Materialdatenbank palm:vegetation_pars:1)", "geltungsbereich": "kurzwellige Oberflächenalbedo der kartierten Laubstreuzellen; Modellproxy"},
+            "emissivity": {"wert": EMISSIVITY, "einheit": "1", "quelle": f"PALM 25.10.1 bare soil / medium, emissivity {EMISSIVITY} (Materialdatenbank palm:vegetation_pars:1)", "geltungsbereich": "langwelliger Emissionsgrad der kartierten Laubstreuzellen; Modellproxy"},
             "z0": {"wert": Z0_M, "einheit": "m", "quelle": "PALM 25.10.1 vegetation_type 1, vegetation_pars z0", "geltungsbereich": "aerodynamische Rauigkeitslänge der kartierten Laubstreuzellen; Modellvorgabe als Proxy"},
             "soil_type": {"wert": 2, "einheit": "PALM-Klassencode", "quelle": "PALM 25.10.1 bare soil / medium", "geltungsbereich": "mineralischer Lehm unter der Auflage"},
         },

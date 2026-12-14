@@ -18,7 +18,7 @@
   "vh": {
    "text_key": "field.paint_vegetation.height_m",
    "kurz": "Höhe der gemalten Vegetation in Metern.",
-   "text": "Oberkante der Baumzellen bzw. der Hecke. Eine Höhe über der bisher höchsten Oberkante des Standorts erhöht h_max und damit das Gitter aller Simulationen des Standorts.",
+   "text": "Oberkante der Baumzellen oder Hecke. Eine höhere Vegetation kann h_max und damit das Gitter neu vorbereiteter Fälle im Projekt erhöhen. Vorhandene Fälle behalten ihr gebautes Gitter.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Vegetation: Höhe"
   },
@@ -53,7 +53,7 @@
   "bart": {
    "text_key": "field.tree.density",
    "kurz": "Dichteklasse der Krone (licht, mittel, dicht).",
-   "text": "Die Klasse legt die Blattflächendichte der Krone fest (Werte im Materialkatalog, Annahme). Dichtere Kronen werfen mehr Schatten und verdunsten mehr.",
+   "text": "Die Klasse legt die Blattflächendichte der Modellkrone fest. Die Werte im Materialkatalog sind Annahmen. Schatten, Wind und Transpiration hängen zusätzlich von Kronengeometrie, Wetter und Rechenart ab.",
    "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
    "titel": "Baum: Dichte"
   },
@@ -94,29 +94,29 @@
   },
   "windmin": {
    "text_key": "field.simulation.wind_min_ms",
-   "kurz": "Mindestwind dieses Falls in m/s (nur mit Messreihe); die Reihe selbst bleibt unverändert.",
-   "text": "Stunden mit schwächerem gemessenem Wind werden auf diesen Wert angehoben. Vorgabe 2 m/s; das macht stille Tage windiger als gemessen. 0 lässt den Wind, wie er ist; ob die LES mit Offline-Nesting bei Windstille stabil läuft, wird noch geprüft.",
+   "kurz": "Mindestwind dieses Falls in m/s bei einer Zeitreihe. Die Reihe selbst bleibt unverändert.",
+   "text": "Stunden mit schwächerem Reihenwind werden für diesen Fall angehoben. Die Vorgabe ist 2 m/s. Mit 0 bleibt der Reihenwind erhalten. Prüfe bei LES auch bei schwachem Wind die Antriebs- und Randbedingungen. Die separate Windbegrenzung der UTCI-Auswertung gilt weiter.",
    "quelle": "palm/antrieb-wege.md#49-schwachwind-und-windstille",
    "titel": "Mindestwind"
   },
   "modus": {
    "text_key": "field.simulation.mode",
-   "kurz": "LES: aufgelöste Strömung (Stunden). Oberfläche: nur Vorlauf der Oberflächen (Minuten).",
-   "text": "LES rechnet 24 h Vorlauf der Oberflächen, danach die Strömung im LES-Fenster mit Rändern aus PALM-meteo. Der Oberflächenmodus rechnet nur den Vorlauf: Luft und Wind sind vorgegeben, nur Strahlung und Oberflächen werden gerechnet. Oberflächentemperatur, Strahlungstemperatur und gefühlte Hitze gelten für diese Bedingungen; ihre Übereinstimmung mit Messungen ist gesondert zu prüfen. Änderungen der örtlichen Luft und des Windes werden dabei nicht berechnet.",
+   "kurz": "LES berechnet die Strömung. Die Oberflächenrechnung verwendet vorgegebene Luft und Wind.",
+   "text": "LES verwendet standardmäßig 24 Stunden Oberflächenvorlauf und anschließend das gewählte Strömungsfenster. Im PALM-Expertenmodus kann der Vorlauf geändert werden. Die Oberflächenrechnung berechnet Strahlung und Oberflächen bei vorgegebener Luft und Wind. Ihre Modellwerte sind unter diesen Bedingungen zu interpretieren. Die Laufzeit hängt von Gebiet, Gitter, Physik und Rechner ab.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Modus"
   },
   "puffer": {
    "text_key": "field.simulation.buffer_factor",
    "kurz": "Homogener Rasen um das Gebiet, als Vielfaches der höchsten Oberkante (Vorgabe 2).",
-   "text": "Luvseitig Faktor · h_max, leeseitig das Doppelte, seitlich die Hälfte. Mit Faktor 2 lief die LES stabil und schneller als mit 5. Die Laufzeit wächst etwa mit der Fläche.",
+   "text": "Anströmseitig Faktor · h_max, abströmseitig das Doppelte und seitlich die Hälfte. Der Fallbau kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern. Ein größerer Puffer erhöht die Zahl der Rechenzellen. Verwende für einen Maßnahmenvergleich denselben Faktor und dieselbe Windrichtung.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Puffer"
   },
   "kontext": {
    "text_key": "field.simulation.context_m",
    "kurz": "Ring echter Umgebung um den Hof in Metern, der mitgerechnet wird.",
-   "text": "Nachbargebäude und -flächen werfen Schatten und lenken den Wind; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts. Größer heißt langsamer.",
+   "text": "Bezieht die im Standortpaket vorhandene Umgebung ein, etwa Nachbargebäude und Flächen. Diese können Schatten und Strömung im Kern beeinflussen. Die Auswertung verwendet weiterhin den Kern. Prüfe, wie viel Umgebung für die Fragestellung erfasst ist.",
    "quelle": "palm/schattenkontext.md",
    "titel": "Umgebung"
   },
@@ -130,14 +130,14 @@
   "sonneab": {
    "text_key": "field.simulation.sun_elevation_min_deg",
    "kurz": "Mindest-Sonnenhöhe in Grad für das LES-Fenster (Vorgabe 30).",
-   "text": "Unter dieser Sonnenhöhe wird keine LES gerechnet; die Oberflächen laufen im Vorlauf trotzdem den ganzen Tag.",
+   "text": "Der Winkel bestimmt das nach Sonnenhöhe gewählte Zeitfenster. Es wird auf ganze Ortsstunden gerundet. Der Oberflächenvorlauf wird separat festgelegt. Prüfe das tatsächliche Fenster in der Fallübersicht.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Mindest-Sonnenhöhe"
   },
   "von": {
    "text_key": "field.simulation.start_local_h",
    "kurz": "Beginn des LES-Fensters (Ortszeit), wenn nicht nach Sonnenhöhe.",
-   "text": "Ganze Stunde Ortszeit. Jede LES-Stunde kostet Stunden Rechenzeit.",
+   "text": "Beginn in ganzen Ortsstunden bei einem festen Zeitfenster. Die benötigte Rechenzeit hängt von der Modellkonfiguration und dem Rechner ab.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Fenster von"
   },
@@ -185,8 +185,8 @@
   },
   "emittel": {
    "text_key": "field.results.averages_enabled",
-   "kurz": "30-Minuten-Mittel statt Momentanwerte zeigen.",
-   "text": "Momentanwerte einzelner Zellen sind durch Turbulenz unruhig; für Aussagen Flächenmittel und gemittelte Größen verwenden.",
+   "kurz": "Zeitmittel über das Ausgabeintervall statt Momentanwerte zeigen.",
+   "text": "Wählt verfügbare gemittelte Eingänge oder Ausgaben. KlimaCheck-UTCI wird aus den gemittelten meteorologischen Eingängen neu berechnet. Fehlen Mittelwerte im Vergleichslauf, kann die Anzeige auf einen gekennzeichneten Momentanwert zurückgreifen.",
    "quelle": "anleitung.md#10-ergebnisse",
    "titel": "Mittelwerte"
   },
@@ -270,7 +270,7 @@
   "af_wind_10m": {
    "text_key": "field.forcing.wind_10m_ms",
    "kurz": "Windgeschwindigkeit in 10 m Höhe in m/s; 0 = windstill.",
-   "text": "Fester Wind für den ganzen Tag, logarithmisches Profil durch 10 m mit der Rauigkeit z0. Im Oberflächenmodus geht er in die UTCI ein; bei 0 ist die LES noch ungetestet.",
+   "text": "Fester Wind für den Idealtag mit einem logarithmischen Profil durch 10 m und der Rauigkeit z0. Der Oberflächenmodus verwendet ihn für die Luftvorgabe und UTCI. Die UTCI-Auswertung begrenzt den Wind separat. Für LES sind Antrieb und Randbedingungen auf Eignung zu prüfen.",
    "quelle": "anleitung.md#7-wetter-meteo-profil",
    "titel": "Wind 10 m"
   },
@@ -290,8 +290,8 @@
   },
   "af_wasser_t": {
    "text_key": "field.forcing.water_temperature_c",
-   "kurz": "Wassertemperatur der Wasserflächen in °C; leer = Standortwert.",
-   "text": "Ohne Wert bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen. Bei gemessenem Antrieb gilt das Tagesmittel der Messreihe.",
+   "kurz": "Temperatur der Wasserflächen in °C. Eine Eingabe gilt für den vorbereiteten Fall.",
+   "text": "Der Fallbau verwendet zuerst die eigene Falleingabe, dann ein verfügbares Tagesmittel des Wassersensors der Messreihe, den Wert im Wetterprofil oder im Standort. Fehlt alles, gilt die dokumentierte Jahreszeitenannahme. Der Assistent kann diese Annahme als Vorschlag eintragen. Prüfe den Wert vor dem Speichern.",
    "quelle": "anleitung.md#7-wetter-meteo-profil",
    "titel": "Wassertemperatur"
   },

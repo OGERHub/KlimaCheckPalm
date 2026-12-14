@@ -10,7 +10,7 @@ nicht behauptet. Bestehende Verträge für [Standort](standortpaket.md) und
 Version 0.2 speichert Prüfstatus, Grenzen und Materialursprung als
 sprachunabhängige Codes. Die kanonische Darstellung und der SHA-256-Wert ändern
 sich gegenüber 0.1. Prüfsummen sind innerhalb derselben Version vergleichbar.
-[Meldungscodes](../docs/i18n/README.md#meldungen)
+[Fallbau-Prüfbogen](../docs/i18n/sprachmodul-2b-fallbau.md#e-modellexport-referenzzustand-referenzzustandpy)
 
 ## Inhalt und Bedeutung
 

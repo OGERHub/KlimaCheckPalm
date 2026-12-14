@@ -185,6 +185,21 @@ class SingleRunReport(unittest.TestCase):
                     run_report.create_report(self.job, "demo", self.output)
         self.assertFalse(self.output.exists())
 
+    def test_plant_canopy_limitations(self):
+        """ADR 0006: fixed soil moisture of crown transpiration and omitted pcm_* outputs appear as limitations."""
+        self.prepare()
+        record = json.loads(self.build_record.read_text())
+        record.update(pcm_aktiv=True, transpiration=True)
+        self.build_record.write_text(json.dumps(record))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.output))
+        self.assertIn("pcm_transpiration_fixed_soil_moisture", report.limitations)
+        self.assertNotIn("plant_canopy_outputs_omitted", report.limitations)
+        record.update(pcm_aktiv=False, ausgabe={"stufe": "standard", "ausgelassen": [{"groesse": "pcm_lad"}]})
+        self.build_record.write_text(json.dumps(record))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports2"))
+        self.assertEqual(report.limitations[-1], "plant_canopy_outputs_omitted")
+        self.assertNotIn("pcm_transpiration_fixed_soil_moisture", report.limitations)
+
     def test_schema_is_current_and_requires_version(self):
         schema = WEB.parent / "spec/run-report.schema.json"
         self.assertEqual(json.loads(schema.read_text()), report_data.RunReport.model_json_schema())
@@ -194,6 +209,27 @@ class SingleRunReport(unittest.TestCase):
         data.pop("schema_version")
         with self.assertRaises(ValidationError):
             report_data.RunReport.model_validate_json(json.dumps(data))
+
+    def test_report_contains_research_parameters_in_both_languages(self):
+        from klimacheck_core import fallrezept
+
+        self.prepare()
+        quelle = self.root / "static.nc"
+        quelle.touch()
+        parameter = {"dz_m": 2, "output_interval_s": 900}
+        recipe = fallrezept.vorbereiten(fall="demo", jobs=self.job.parent,
+            eingaben={"quelle": str(quelle)}, werte={"palm": parameter})
+        pfad = fallrezept.speichern(recipe)
+        meta = json.loads(self.build_record.read_text())
+        meta["fallrezept"] = {"sha256": checksum(pfad)}
+        self.build_record.write_text(json.dumps(meta))
+        target = run_report.create_report(self.job, "demo", self.output)
+        report = self.read_report(target)
+        self.assertEqual(report.run.case_recipe.version, 2)
+        self.assertEqual(report.run.case_recipe.palm_parameters, parameter)
+        for sprache, label in (("de", "Abstand der Ausgaben"), ("en", "Output interval")):
+            html = (target / f"{target.name}.{sprache}.html").read_text()
+            self.assertIn(f"<dt>{label}</dt><dd>900</dd>", html)
 
     def test_source_change_prevents_publication(self):
         self.prepare()
@@ -330,6 +366,9 @@ class SingleRunReport(unittest.TestCase):
         self.assertIn("PALM Modellvorgabe; 1; Laubstreuzellen", sheet.materials[0].origin)
         material_source = next(s for s in sheet.sources if s.path.endswith("materialien.json"))
         self.assertEqual(material_source.sha256, checksum(materials))
+        repo_sources = {s.path for s in sheet.sources if s.context == "repository"}
+        self.assertIn("core/klimacheck_core/materialkatalog_v0_1.json", repo_sources)
+        self.assertIn("core/klimacheck_core/materialdatenbank.json", repo_sources)
         self.assertIn("OUTPUT/demo_xy.000.nc", sheet.output_files)
         materials.write_text("{}")
         for lang, heading, value in (("de", "Materialgrundlagen", "0,375"), ("en", "Material inputs", "0.375")):

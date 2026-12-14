@@ -7,7 +7,7 @@ Release-/Lizenzübersicht aller Produkte. Direkt gelesene Quellstände sind in
 sind getrennte Belege; eine Modellbeschreibung allein ist kein Nachweis für
 jede einzelne Verfahrensvariante.
 
-Das Ziel ist in Modell- und Implementierungsziel (internes Archiv)
+Das Ziel ist in [Modell- und Implementierungsziel](../../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md)
 festgehalten; die [Zuordnung](zuordnung-bausteine.md) enthält sämtliche Kennungen.
 
 ## Die konkrete QGIS-Referenz: SOLWEIG + URock + SpatialTC

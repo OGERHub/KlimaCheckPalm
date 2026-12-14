@@ -1,0 +1,89 @@
+datei,pfad_1_0,pfad_1_1,wert_1_0,wert_1_1,bemerkung
+batch,name,batch_id,,,
+batch,standort,site_id,,,
+batch,erstellt,created_at_utc,,,
+batch,notiz,note,,,Freitext mit Sprachkennung
+batch,eintraege,entries,,,
+batch,eintraege[].nr,entries[].index,,,
+batch,eintraege[].fall,entries[].case_id,,,
+batch,eintraege[].szenario,entries[].scenario_name,ist,baseline,
+batch,eintraege[].profil,entries[].forcing_name,,,Entscheid 22.11.: Dublette zu einstellungen.antrieb; nur noch forcing_name
+batch,eintraege[].einstellungen,entries[].settings,,,
+batch,eintraege[].einstellungen.modus,entries[].settings.mode,les|oberflaeche,les|surface,
+batch,eintraege[].einstellungen.puffer,entries[].settings.buffer_factor,,,
+batch,eintraege[].einstellungen.kontext,entries[].settings.context_m,,,
+batch,eintraege[].einstellungen.sonne_ab,entries[].settings.sun_elevation_min_deg,,,
+batch,eintraege[].einstellungen.winddamp,entries[].settings.winddamp,,,
+batch,eintraege[].einstellungen.transpiration,entries[].settings.transpiration_enabled,,,
+batch,eintraege[].einstellungen.baeume_weglassen,entries[].settings.skip_incomplete_trees,,,
+batch,eintraege[].einstellungen.ensemble,entries[].settings.ensemble,,,
+batch,eintraege[].einstellungen.tag,entries[].settings.date,,,
+batch,eintraege[].einstellungen.von,entries[].settings.start_local_h,,,
+batch,eintraege[].einstellungen.bis,entries[].settings.end_local_h,,,
+batch,eintraege[].einstellungen.antrieb,entries[].forcing_name,,,zusammengeführt mit profil
+batch,eintraege[].einstellungen.antrieb_reihe,entries[].settings.forcing_series,,,
+batch,eintraege[].fallrezept,entries[].case_recipe,,,Inhalt codes-rezepte.csv
+batch,eintraege[].laufkennzeichnung,entries[].run_label,,,Inhalt codes-rezepte.csv
+batch,eintraege[].befehl,entries[].command,,,
+batch,eintraege[].schaetzung_min,entries[].estimate_min,,,
+batch,schaetzung_min,estimate_min,,,
+batch,skript,script_path,,,
+batch,log,log_path,,,
+batch,start_befehl,start_command,,,
+profil,werte.<groesse>,values.<quantity>,,,Namen wie antrieb.* in codes-fall.csv
+profil,erstellt,created_at_utc,,,
+reihe,quelle,source,,,
+reihe,quelle.art,source.kind,TRY,TRY,
+reihe,quelle.datei,source.file,,,
+reihe,quelle.sha256,source.sha256,,,
+reihe,quelle.kopf,source.header,,,
+reihe,quelle.jahr,source.year,,,
+reihe,station,station_path,,,Entscheid 22.11.: bei Stationsreihen
+reihe,station,source_label,TRY <datei>,TRY <datei>,Entscheid 22.11.: bei TRY
+reihe,inx,inx_file,,,
+reihe,vorlage,simx_template_file,,,
+reihe,tage,dates,,,
+reihe,zeit_station_utc,station_utc_offset_h,,,
+reihe,zeit_modell_utc,model_utc_offset_h,,,
+reihe,gesamt,full_series,,,antrieb.py:148
+reihe,wind_min,wind_min_ms,,,
+reihe,richtung,wind_direction_deg,,,
+reihe,richtung_herkunft,wind_direction_method,--richtung,cli_option,Entscheid 22.11.
+reihe,richtung_herkunft,wind_direction_method,Vektormittel der Richtung … 6–20 Uhr MESZ,speed_weighted_vector_mean_6_20_local,Entscheid 22.11.
+reihe,druck_hpa,pressure_hpa,,,
+reihe,strahlung,radiation,aus der Quelle,from_source,
+reihe,strahlung,radiation,keine (PALM rechnet clear-sky),clear_sky,
+reihe,wasser,water_temperature_file,,,
+reihe,wind_angehoben,wind_raised_hours,,,
+reihe,kontrolle_rh_aus_x_max_abweichung,check_rh_from_x_max_deviation_pct,,,Gegenprobe Magnus
+reihe,dwd.strahlung,dwd.radiation,,,
+reihe,dwd.druck,dwd.pressure,,,
+reihe,dwd.*.zip,dwd.*.zip,,,
+reihe,dwd.*.sha256,dwd.*.sha256,,,
+reihe,dwd.*.produktdatei,dwd.*.product_file,,,
+reihe,dwd.*.produkt,dwd.*.product,sd|tu,sd|tu,DWD
+reihe,dwd.*.station_id,dwd.*.station_id,,,
+reihe,dwd.*.spalten,dwd.*.columns,,,Werte DWD-Spaltennamen
+reihe,dwd.*.zeit,dwd.*.time_basis,UTC,UTC,
+reihe,dwd.*.zeilen,dwd.*.rows,,,
+reihe,dwd.*.qn,dwd.*.qn,,,DWD
+reihe,dwd.*.von,dwd.*.from_utc,,,
+reihe,dwd.*.bis,dwd.*.to_utc,,,
+reihe,stunden,hours,,,
+reihe,stunden[].modellzeit,hours[].model_time,,,
+reihe,stunden[].stationszeit,hours[].station_time,,,
+reihe,stunden[].utc,hours[].utc,,,
+reihe,stunden[].t_c,hours[].t_c,,,
+reihe,stunden[].rh,hours[].rh_pct,,,
+reihe,stunden[].wind_gemessen,hours[].wind_measured_ms,,,
+reihe,stunden[].wind,hours[].wind_ms,,,
+reihe,stunden[].richtung_gemessen,hours[].wind_direction_measured_deg,,,
+reihe,stunden[].q_gkg,hours[].q_gkg,,,
+reihe,stunden[].p_hpa,hours[].p_hpa,,,
+reihe,stunden[].wasser_c,hours[].water_temperature_c,,,
+reihe,stunden[].sw_global,hours[].sw_global_wm2,,,Entscheid 22.11.: Einheit immer
+reihe,stunden[].sw_dif,hours[].sw_dif_wm2,,,
+reihe,stunden[].sw_dir,hours[].sw_dir_wm2,,,
+reihe,stunden[].lw,hours[].lw_wm2,,,
+reihe,stunden[].bedeckung_achtel,hours[].cloud_cover_octa,,,
+reihe,stunden[].il,hours[].il,,,TRY-Spalte IL

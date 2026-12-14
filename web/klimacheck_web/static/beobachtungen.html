@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="ui.observations.page_title">KlimaCheck · Messung und Modell</title>
+<style>
+:root{color:#193739;background:#f4f8f7;font:16px/1.5 system-ui,sans-serif}
+body{max-width:70rem;margin:auto;padding:1rem}
+header,.zeile{display:flex;flex-wrap:wrap;align-items:end;gap:.7rem 1rem}
+header{justify-content:space-between;align-items:center}
+h1{margin:.4em 0}section,details{background:#fff;border:1px solid #c6d8d6;border-radius:.65rem;padding:1rem;margin:1rem 0}
+h2{font-size:1.2rem;margin:.1rem 0 .65rem}
+label{display:grid;gap:.25rem}label.wahl{display:flex}button,input,select{font:inherit;max-width:100%;padding:.28rem .4rem}
+button{color:#123c45;background:#e6f4f2;border:1px solid #8da7a5;border-radius:.35rem;cursor:pointer}
+a{color:#14596a}summary{cursor:pointer;font-weight:650}[hidden]{display:none!important}
+.scroll{overflow:auto;max-height:34rem}table{border-collapse:collapse;width:100%;font-size:.92em}th,td{text-align:left;padding:.35rem .65rem;border-bottom:1px solid #c6d8d6}
+th{position:sticky;top:0;background:#e6f2f1}.fehler{color:#8e2631}
+</style>
+<script src="/sprache.js" defer></script><script src="/beobachtungen.js" defer></script>
+</head>
+<body>
+<header><a href="/" data-i18n="ui.login.main">Zur Oberfläche</a><span id="sprachwahl"></span></header>
+<h1 data-i18n="ui.observations.title">Messung und Modell</h1>
+<section>
+<h2 data-i18n="ui.pipeline.project">Projekt</h2>
+<div class="zeile">
+<label><span data-i18n="ui.pipeline.project">Projekt</span> <select id="obs-projekt"></select></label>
+<label><span data-i18n="ui.observations.example_day">Tag für synthetisches Beispiel</span> <input id="obs-tag" type="date" value="2026-06-27" required></label>
+<a id="obs-beispiel" data-i18n="ui.observations.example_download">Synthetische Beispiel-CSV</a>
+<button type="button" id="obs-demo" hidden data-i18n="ui.observations.example_import">Beispielreihe übernehmen</button>
+</div>
+</section>
+<details id="obs-import" hidden>
+<summary data-i18n="ui.observations.import">Beobachtungen importieren</summary>
+<form id="obs-import-form">
+<p data-i18n="ui.observations.import_hint">Verwende die Spalten aus der Beispiel-CSV. Gib Zeitstempel mit UTC-Offset und Mittelungsdauer in Sekunden an.</p>
+<div class="zeile">
+<label><span data-i18n="ui.observations.csv">CSV-Datei</span><input id="obs-datei" type="file" accept=".csv,text/csv" required></label>
+<label><span data-i18n="ui.observations.source">Quelle oder Messgruppe</span><input id="obs-quelle" maxlength="500" required></label>
+<label><span data-i18n="ui.observations.license">Lizenz oder Nutzungsfreigabe</span><input id="obs-lizenz" maxlength="500" required></label>
+<label><span data-i18n="ui.observations.method">Gerät, Aufstellung und Aufbereitung</span><input id="obs-methode" maxlength="500" required></label>
+<label><span data-i18n="ui.observations.acquired">Datei erhalten am</span><input id="obs-erfasst" type="date" required></label>
+<label class="wahl"><input id="obs-synthetisch" type="checkbox"><span data-i18n="ui.observations.synthetic">Synthetisch</span></label>
+<button data-i18n="ui.observations.import">Beobachtungen importieren</button>
+</div>
+</form>
+</details>
+<section>
+<h2 data-i18n="ui.observations.compare">Beobachtungen mit einem Lauf vergleichen</h2>
+<form id="obs-vergleich" class="zeile">
+<label><span data-i18n="ui.observations.series">Beobachtungsreihe</span><select id="obs-reihe" required></select></label>
+<label><span data-i18n="ui.pipeline.case_id">Fallkennung</span><select id="obs-fall" required></select></label>
+<label><span data-i18n="ui.comparison.quantity">Größe</span><select id="obs-groesse">
+<option value="tsurf" data-i18n="ui.observations.surface">Oberflächentemperatur</option>
+<option value="ta2m" data-i18n="ui.observations.air">Lufttemperatur in 2 m Höhe</option>
+</select></label>
+<label><span data-i18n="ui.observations.tolerance">Max. Zeitversatz (s)</span><input id="obs-toleranz" type="number" min="0" max="3600" value="60" required></label>
+<button data-i18n="ui.observations.compare_button">Vergleichen</button>
+</form>
+<p id="obs-status" role="status"></p>
+<p id="obs-herkunft"></p>
+<div class="scroll"><table id="obs-ergebnis" hidden><thead><tr id="obs-spalten"></tr></thead><tbody id="obs-werte"></tbody></table></div>
+</section>
+</body></html>

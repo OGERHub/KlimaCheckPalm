@@ -1,0 +1,74 @@
+"""Standardfälle für den Einstieg (ADR 0006, Festlegung 07.12.2026).
+
+Ein Standardfall ist eine benannte Vorgabe auf dem vollen PALM-Katalog: Rechenart, Ausgabestufe und
+-intervall sowie Pflichtangaben. Gewählt wird er mit dem PALM-Parameter ``standard_case`` im Fallrezept;
+``anwenden`` schreibt die Vorgaben ausdrücklich in die PALM-Parameter, damit das Rezept ohne Nachschlagen
+nachvollziehbar bleibt. Eigene Werte im Rezept gehen den Vorgaben vor.
+
+„Volle Physik“ ist die LES-Vorlage von validation/palm/les_tag/fall_bauen.py (P3D): Offline-Nesting mit
+Turbulenzgenerator, Strahlung mit Reflexionen und Raytracing, Land- und Stadtoberfläche, Pflanzenmodell mit
+Transpiration, Biometeorologie; ohne Wolkenphysik. Aufstellung in ADR 0006.
+"""
+from __future__ import annotations
+
+from .meldungen import Meldung
+
+FAELLE = {
+    # Schülerlabor: Oberflächenmodus wie bisher
+    "school_lab": dict(modus="oberflaeche", palm={"output_level": "minimal", "output_interval_s": 3600},
+                       pflicht=(), kronen_pflicht=False, hinweise=()),
+    # Klimaanpassung Stadt (KAM-Schulhof, Liebig): volle Physik; Pflanzenmodell nur mit Kronen
+    "urban_adaptation": dict(modus="les", palm={"output_level": "standard", "output_interval_s": 3600},
+                             pflicht=(), kronen_pflicht=False, hinweise=()),
+    # Bestandsklima Wald (MOF): volle Physik; Bodenfeuchte als statischer Startwert aus der Messung, von Hand
+    # als acht Schichtwerte; ohne Kronen kein Wald. PALM rechnet die Kronentranspiration mit fester
+    # Bodenfeuchte (plant_canopy_model_mod.f90 Z. 334–336), deshalb der Hinweis im Bauprotokoll.
+    "forest_stand": dict(modus="les", palm={"output_level": "standard", "output_interval_s": 3600},
+                         pflicht=("soil_moisture",), kronen_pflicht=True,
+                         hinweise=("pcm_transpiration_fixed_soil_moisture",)),
+    # Experte: keine Vorgaben
+    "expert": dict(modus=None, palm={}, pflicht=(), kronen_pflicht=False, hinweise=()),
+}
+
+
+# In welchen Arbeitsabläufen der Weboberfläche ein Standardfall wählbar ist (web: entdecken, unterricht,
+# wissenschaft). Der Wald verlangt Bodenfeuchte-Schichtwerte aus dem PALM-Expertenmodus, deshalb nur Forschung.
+ABLAEUFE = {"school_lab": ("unterricht", "wissenschaft"), "urban_adaptation": ("unterricht", "wissenschaft"),
+            "forest_stand": ("wissenschaft",), "expert": ("wissenschaft",)}
+
+
+def formular() -> dict:
+    """Standardfälle für das Fallformular: Rechenart, Abläufe, Vorgaben und Pflichtangaben."""
+    return {code: {"modus": f["modus"], "ablaeufe": list(ABLAEUFE[code]), "palm": dict(f["palm"]),
+                   "pflicht": list(f["pflicht"])} for code, f in FAELLE.items()}
+
+
+def nur_standardfall(werte: dict | None, ablauf: str) -> bool:
+    """True, wenn die PALM-Parameter nur einen im Ablauf wählbaren Standardfall enthalten."""
+    return bool(werte) and set(werte) == {"standard_case"} and ablauf in ABLAEUFE.get(werte["standard_case"], ())
+
+
+def anwenden(werte: dict, modus: str) -> dict:
+    """PALM-Parameter mit den Vorgaben des gewählten Standardfalls; ohne standard_case unverändert."""
+    code = werte.get("standard_case")
+    if code is None:
+        return dict(werte)
+    fall = FAELLE.get(code)
+    if fall is None or (fall["modus"] is not None and fall["modus"] != modus):
+        raise Meldung("msg.case_recipe.standard_case_invalid",
+                      f"Standardfall {code} gibt es nicht oder passt nicht zur Rechenart {modus}",
+                      standard_case=str(code), mode=modus)
+    fehlt = [p for p in fall["pflicht"] if p not in werte]
+    if fehlt:
+        raise Meldung("msg.case_recipe.standard_case_requires", f"Standardfall {code} verlangt {fehlt[0]}",
+                      standard_case=code, parameter=fehlt[0])
+    return {**fall["palm"], **werte}
+
+
+def bericht(werte: dict) -> dict | None:
+    """Standardfall für das Bauprotokoll: Code, Pflicht zu Kronen, Hinweise."""
+    code = werte.get("standard_case")
+    if code is None:
+        return None
+    f = FAELLE[code]
+    return {"code": code, "kronen_pflicht": f["kronen_pflicht"], "hinweise": list(f["hinweise"])}

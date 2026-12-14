@@ -35,9 +35,9 @@ def schaetzung_min(les_minuten: float, puffer=2.0, tabelle: dict | None = None) 
 # Zahl der physischen Leistungskerne: bei Hybrid-Prozessoren (Intel P/E, Linux /sys/devices/cpu_core)
 # nur die P-Kerne, sonst alle physischen Kerne; Hyperthreads zählen nicht. Abgerundet auf eine
 # Zweierpotenz, weil die Gitterpunkte je Richtung Vielfache von 8 sind (core.domain) und PALM das Gebiet
-# in npex × npey Teile zerlegt; höchstens KC_KERNE. Ohne Erkennung 8.
+# in npex × npey Teile zerlegt; höchstens KC_KERNE. Ohne Erkennung 8 (hal2: 8 P-Kerne, i9-14900HX).
 # PALM rechnet im Gleichschritt, der langsamste Prozess bestimmt das Tempo; auf E-Kernen brachen Läufe am
-# 11.11.2026 ab (docs/palm/methode-les-tagesgang.md). Mehr als die P-Kerne nur nach Messung.
+# 11.11.2026 ab (docs/palm/stand-und-naechste-schritte.md). Mehr als die P-Kerne nur nach Messung.
 # Messung 14.11.2026 (validation/palm/kerne_test.sh, Steinmühle, Puffer 5, 216 x 320 x 80 Punkte, 5 LES-Minuten
 # ab 12 Uhr, 876 Schritte): 8 Prozesse 2,59 min Wandzeit je LES-Minute, 16 Prozesse 2,66; 16 bringen nichts.
 KERNE_VORGABE = 8
@@ -80,8 +80,24 @@ def kerne(obergrenze: int | None = None, sysfs: Path = Path("/sys/devices")) -> 
     return p
 
 
+# --- PALM-Übersetzung (ADR 0006, 07.12.2026) ----------------------------------------------------------------------
+# KlimaCheck 0.2 rechnet mit der Konfiguration gfortran_parallel (install/02b_palm_parallel.sh): Die PALM-Flächenausgabe
+# legt ihre Datei immer mit NF90_NETCDF4 + NF90_MPIIO an (surface_data_output_mod.f90 Z. 1297–1300), das verlangt
+# paralleles NetCDF. 0.1 bleibt seriell (gfortran_default). Einzige Stelle für Webserver, Installer und Testskripte.
+PALM_KONFIG = "gfortran_parallel"
+
+
+def palmrun_optionen(n: int | None = None) -> str:
+    """Vorgabe für KC_PALMRUN_OPTIONEN; -a setzt palmteile bei LES je Teil selbst."""
+    return f'-c {PALM_KONFIG} -a "d3#" -X {n or kerne()} -v -z'
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kerne"]:                    # Shell: install/lib.sh
         print(kerne())
+    elif sys.argv[1:] == ["palm-konfig"]:            # Shell: Installer und Testskripte
+        print(PALM_KONFIG)
+    elif sys.argv[1:] == ["palmrun-optionen"]:
+        print(palmrun_optionen())
     else:
-        sys.exit("Aufruf: python3 core/klimacheck_core/laufzeit.py kerne")
+        sys.exit("Aufruf: python3 core/klimacheck_core/laufzeit.py kerne|palm-konfig|palmrun-optionen")

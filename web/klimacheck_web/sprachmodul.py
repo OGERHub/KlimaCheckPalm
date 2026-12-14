@@ -1,4 +1,4 @@
-"""Sprachmodul (docs/i18n/README.md): Texte nach Schlüssel, mit Rückfall auf Deutsch.
+"""Sprachmodul (ADR 0005, docs/i18n/sprachmodul-plan.md): Texte nach Schlüssel, mit Rückfall auf Deutsch.
 
 Grammatik der Sprachdateien i18n/<sprache>.json: ein flaches JSON-Objekt Schlüssel → Text. Ein Text ist eine
 format()-Vorlage mit benannten Platzhaltern {name} (name: snake_case, [a-z][a-z0-9_]*), ohne Umwandlung (!r) und ohne
@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import string
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 
@@ -160,6 +161,24 @@ def kommandozeilensprache(angabe: str | None = None) -> str:
     import os
     wahl = angabe or os.environ.get("KC_SPRACHE") or RUECKFALL
     return wahl if wahl in sprachen() else RUECKFALL
+
+
+# Oberflächensprache der laufenden Webanfrage (Middleware in server.py). Prozesse, die eine Webanfrage startet
+# (Fallbau, Lauf, Ablage, OpenData-Import), schreiben ihre Logs in dieser Sprache (Festlegung 05.12.2026, Weg 1).
+ANFRAGE: ContextVar[str | None] = ContextVar("kc_anfragesprache", default=None)
+
+
+def startsprache() -> str:
+    """Sprache für einen gestarteten Prozess: Sprache der Webanfrage, sonst KC_SPRACHE, sonst Deutsch."""
+    return kommandozeilensprache(ANFRAGE.get())
+
+
+def mit_sprache(umgebung: dict | None = None, sprache: str | None = None) -> dict:
+    """Prozessumgebung mit KC_SPRACHE (angegebene Sprache, sonst startsprache())."""
+    import os
+    env = dict(os.environ if umgebung is None else umgebung)
+    env["KC_SPRACHE"] = kommandozeilensprache(sprache) if sprache else startsprache()
+    return env
 
 
 def argv_sprache(argv=None) -> str:

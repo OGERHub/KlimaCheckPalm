@@ -52,7 +52,7 @@ und der dort beschriebenen Serie. Beim Legacy-Hof lassen sich die Nummern aus
 dem Screenshot dagegen nicht fachlich unterscheiden. Bei fehlendem Wetter
 sollte „Wetter nicht in den Metadaten vorhanden“ erscheinen. „Wetter noch nicht
 gewählt“ ist ausschließlich passend, wenn dieser Zustand ausdrücklich belegt ist.
-[Bestandsaufnahme](../../laufverwaltung.md)
+[Bestandsaufnahme](../../pipeline-pruefung.md#welche-und-wofür)
 
 ## Vorschlag für Tabelle und Details
 

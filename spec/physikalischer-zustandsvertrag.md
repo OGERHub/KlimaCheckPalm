@@ -4,7 +4,7 @@ Stand: 10.11.2026. Verbindliche Spezifikation der physikalischen **Grundvariante
 Eingänge, Zustände, Schließungen und Aussagegrenzen. Sie gilt unabhängig
 davon, ob ein Baustein als PALM-Routine, über einen Adapter oder als eigene
 Implementierung ausgeführt wird; die Quelle legt P0.4 der
-Umsetzungsfolge (internes Archiv) fest. Die hier gewählten
+[Umsetzungsfolge](../legacy/planung-eigener-kern/palm-prioritaet/umsetzungsfolge.md) fest. Die hier gewählten
 Verfahren sind begründete Kandidaten und werden dort mit den
 PALM-USM/BSM-eigenen Zweigen verglichen. Externe Ersatzgrößen wie
 `reference_exposed` beschreiben zugleich, was ein entkoppelter PALM-Baustein

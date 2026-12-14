@@ -9,7 +9,8 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 
 - **PALM rechnet die Physik** (PALM 25.10.1: LES, USM/BSM, RTM, LSM, PCM, BIO;
   [ADR 0002](docs/adr/0002-palm-vorrang.md)). KlimaCheck entwickelt keinen eigenen Strömungslöser und keine eigene
-  Energiebilanz. Eigene Rechnungen gibt es nur für Auswertung und Vorschau (UTCI, Schatten) und sind benannt.
+  Energiebilanz. Eigene Rechnungen gibt es nur für die Auswertung (UTCI; Sonnenstunden aus der PALM-Strahlung
+  `rtm_rad_inswdir_up`) und sind benannt. Eine eigene Schattenrechnung gibt es nicht mehr (DECISIONS 05.12.2026).
 - **Wetterantrieb, Initialisierung und Auswertegeometrie bleiben getrennt.**
 - **Vergleiche nur bei gleichem Gitter:** Alle Szenarien eines Standorts rechnen mit derselben Domainhöhe
   (h_max über alle Szenarien), damit Differenzen keine Gitterwirkung enthalten.
@@ -43,6 +44,7 @@ empirisch abgesichert. Die Klarstellung ändert keine Rechnung oder Modellannahm
 | Puffer aus homogenem Rasen um den Hof, in der Oberfläche ausgeblendet | Gebäude nicht am Rand, Vorlauf für die Turbulenz | [Methode 6.3](docs/palm/methode-les-tagesgang.md#63-puffer) |
 | UTCI rechnet KlimaCheck (`klimacheck_core.komfort`) aus PALM-Feldern in 1,5 m, in beiden Modi; PALM-BIO-Werte nur zum Vergleich; gefühlte Temperatur als PT, nicht PET | eine Formel für beide Rechenarten | `web/klimacheck_web/ergebnisse.py`, [Auswertung](docs/auswertung-konzept.md) |
 | Koordinaten ENVI-met: EPSG:32632 als 25832 mit unveränderten Zahlen; Meridiankonvergenz hingenommen | kleine Lage- und Drehungsfehler; Lage Liebig manuell bestätigt, Stonemill aus offenen Daten (21.11.2026) | [ENVI-met-Adapter](docs/envimet-adapter.md), Aufgaben (internes Archiv) |
+| Eigenes Bodenprofil aus einem einzelnen Bodenstoff (ohne eigene Schichten, mit vollständiger Hydraulik): gleichförmige Säule über alle 8 PALM-Bodenschichten; soil_type bleibt Pflicht (PALM DRV0023), seine hydraulischen Werte werden von den Schichtwerten überschrieben | Annahme, wie bisher bei den PALM-Bodenarten; keine Tiefenstruktur des Stoffs; vom Projektleiter freigegeben (13.12.2026) | DECISIONS 13.12.2026, `core/klimacheck_core/materialprofile.py` (`paketdefinition`) |
 | Basismodelle Liebig und Steinmühle (ENVI-met) ohne Nachkartierung | bewusste Herkunftslücke | DECISIONS 13.11.2026 |
 
 ## Nicht zulässig

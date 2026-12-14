@@ -1,2 +1,0 @@
-# Context lines in external unified patches intentionally contain whitespace.
-*.patch -whitespace

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import tempfile
@@ -32,7 +33,7 @@ METHODS = ("masked_above_ground", "xy_level", "les_diagnostics", "surface_prescr
 TEXT_KEYS = {
     "report.title", "report.mode", "report.recipe", "report.version",
     "report.issued", "report.metrics", "report.sources", "report.limitations", "report.mode.surface",
-    "report.mode.les", "report.temporal.instantaneous", "report.height.surface", "report.area.core",
+    "report.mode.les", "report.mode.rans", "report.temporal.instantaneous", "report.height.surface", "report.area.core",
     "report.unit.degc", "report.unit.seconds", "report.unit.hours", "report.file", "report.axis_origin",
     "report.build_origin", "report.variable", "report.sha256", "report.not_available",
     "report.limitation.surface_mode_relative_only", "report.limitation.metrics_core_area_output_height",
@@ -95,6 +96,11 @@ def render(report: RunReport, language: str) -> str:
     ]
     if report.run_sheet is not None:
         parts.append(render_sheet(report.run_sheet, language, text, number))
+    if run.case_recipe is not None and run.case_recipe.palm_parameters:
+        parts.append(f"<h2>{text('ui.palm.title')}</h2><dl>")
+        for key, value in run.case_recipe.palm_parameters.items():
+            parts.append(term(f"ui.palm.parameter.{key}", escape(json.dumps(value, ensure_ascii=False))))
+        parts.append("</dl>")
     parts.append(f"<h2>{text('report.metrics')}</h2>")
     sources = {run.case.source.path: run.case.source}
     if run.case_recipe is not None:

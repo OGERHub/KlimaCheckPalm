@@ -8,7 +8,7 @@ den ausdrücklich genannten offenen Punkt, keine generell fehlende Methode.
 
 Siehe [Bausteinzuordnung](zuordnung-bausteine.md),
 [Modellübersicht](mikroklimamodelle.md) und
-[Modellgrundlagen](../../SCIENCE.md).
+[Modell- und Implementierungsziel](../../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md).
 
 <a id="noauthor_effects_nodate"></a>
 
@@ -724,6 +724,18 @@ Gehrke, K. F., et al. (2021). Modeling of land–surface interactions in the PAL
 
 GEO4PALM contributors (2025). *GEO4PALM: geprüfter öffentlicher Quellstand*. https://github.com/dongqi-DQ/GEO4PALM/tree/782807ec836500fa465dd002fc32a05bbba727a5 — Commit-API und fixierte README am 14.11.2026 erneut HTTP 200: HEAD 782807ec836500fa465dd002fc32a05bbba727a5 vom 24.11.2025. GPL-3.0 laut Repository. README, run_config_static.py und util/tools/palm_domain_utility.py selektiv statisch gelesen. Domänen-GUI und Präprozessor belegt; kein aktueller PALM-25.10.1-End-to-End-Betrieb geprüft, keine laufende Nutzung daraus abgeleitet.
 
+<a id="nrw_dom1"></a>
+
+**`nrw_dom1`**
+
+Geobasis NRW (o. J.). *Digitales Oberflächenmodell, Rasterweite 1 m, Einzelkacheln*. https://www.opengeodata.nrw.de/produkte/geobasis/hm/dom1_tiff/dom1_tiff/ — Amtliche GeoTIFF-Einzelkacheln, EPSG:25832, Datenlizenz Deutschland – Zero – Version 2.0.
+
+<a id="nrw_ndom50"></a>
+
+**`nrw_ndom50`**
+
+Geobasis NRW (o. J.). *Normalisiertes Digitales Oberflächenmodell 50*. https://www.opengeodata.nrw.de/produkte/geobasis/hm/ndom50_tiff/ndom50_tiff/ — Download der GeoTIFF-Einzelkacheln.
+
 <a id="gmd_artikeltypen"></a>
 
 **`gmd_artikeltypen`**
@@ -825,6 +837,24 @@ Hellsten, A., Ketelsen, K., Sühring, M., Auvinen, M., Maronga, B., Knigge, C., 
 **`linux_cgroup_v2`**
 
 Heo, T. (2015). *Control Group v2*. https://docs.kernel.org/admin-guide/cgroup-v2.html — Autor und Datumszeile Oktober 2015 laut Kopf der laufend gepflegten Primaerdokumentation. Geprueft: Vererbung an Kindprozesse, cgroup.events, memory.max und memory.oom.group
+
+<a id="hvbg_oberflaechenmodelle"></a>
+
+**`hvbg_oberflaechenmodelle`**
+
+Hessische Verwaltung für Bodenmanagement und Geoinformation (o. J.). *Dreidimensionale Oberflächeninformationen*. https://hvbg.hessen.de/landesvermessung/geotopographie/3d-daten/digitale-oberflaechenmodelle — Beschreibung der digitalen Oberflächenmodelle und kostenloser Download von DOM1.
+
+<a id="hvbg_wcs_qgis"></a>
+
+**`hvbg_wcs_qgis`**
+
+Hessische Verwaltung für Bodenmanagement und Geoinformation (o. J.). *Kurzanleitung zum Einbinden eines Web Coverage Service (WCS) Version 2.xx in QGIS*. https://hvbg.hessen.de/sites/hvbg.hessen.de/files/2025-04/anleitung_wcs2.0_qgis_v1-bf.pdf — Hessische WCS-Dienste, Beispiel DOM1 sowie DGM1-Direktabruf.
+
+<a id="hlnug_hlbk"></a>
+
+**`hlnug_hlbk`**
+
+Hessisches Landesamt für Naturschutz, Umwelt und Geologie (o. J.). *Hessische Lebensraum- und Biotopkartierung (HLBK) ab 2014*. https://www.hlnug.de/themen/naturschutz/lebensraeume-und-biotopkartierungen/biotopkartierungen/hessische-lebensraum-und-biotopkartierung-hlbk-ab-2014 — Kartiermethodik und Verweise auf Natureg sowie Shapefile-Downloads.
 
 <a id="hmkb_einwilligung"></a>
 
@@ -1060,6 +1090,18 @@ Kotthaus, S., Smith, T. E. L., Wooster, M. J., & Grimmond, C. S. B. (2014). Deri
 
 Krayenhoff, E. S., & Voogt, J. A. (2007). A microscale three-dimensional urban energy balance model for studying surface temperatures. *Boundary-Layer Meteorology, 123*, 433–461. https://doi.org/10.1007/s10546-006-9153-6
 
+<a id="schwalmtal_obstbaeume"></a>
+
+**`schwalmtal_obstbaeume`**
+
+Kreis Viersen (o. J.). *Obstbäume Schwalmtal*. https://data.gov.de/suche/daten/obstbaume-schwalmtalbb28f — GovData-Metadaten für öffentliche Obstbäume mit Verweis auf den WFS.
+
+<a id="viersen_baumkataster"></a>
+
+**`viersen_baumkataster`**
+
+Kreis Viersen (o. J.). *Bäume Stadt Viersen*. https://data.gov.de/suche/daten/baume-stadt-viersen — GovData-Metadaten mit Verweis auf den gemeinsamen Baum-WFS am Niederrhein.
+
 <a id="dwd_try_basis_v001"></a>
 
 **`dwd_try_basis_v001`**
@@ -1113,6 +1155,12 @@ Lagelouze, T., Rome, S., Hidalgo, J., Bigot, S., Bernard, J., & Creutin, J. D. (
 **`lalic2004`**
 
 Lalic, B., & Mihailovic, D. T. (2004). An empirical relation describing leaf-area density inside the forest for environmental modeling. *Journal of Applied Meteorology, 43*(4), 641–645. https://doi.org/10.1175/1520-0450(2004)043%3C0641:AERDLD%3E2.0.CO;2 — Bibliografische Angaben geprueft 2026-11-11 (eNauka). LAD-Profil 'LM2004' in palm_csd, auch fuer Einzelbaeume (add_tree_to_3d_fields)
+
+<a id="nrw_streuobstkarte"></a>
+
+**`nrw_streuobstkarte`**
+
+Landesamt für Natur, Umwelt und Klima Nordrhein-Westfalen (o. J.). *Streuobstwiesenbestände in Nordrhein-Westfalen*. https://streuobst.naturschutzinformationen.nrw.de/streuobst/de/karte — Öffentliche Karte der Streuobstflächen.
 
 <a id="le_sensitivity_2024"></a>
 
@@ -1412,7 +1460,13 @@ PALM Developers (o. J.). *PALM Model System v25.04: plant canopy model source co
 
 **`PALMDevelopers25_10Documentation`**
 
-PALM Developers (o. J.). *PALM Model System 25.10: Namelists and model configuration*. https://docs.palm-model.org/25.10/Reference/LES_Model/Namelists/ — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+PALM Developers (o. J.). *PALM Model System 25.10: Namelists and model configuration*. https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/ — Versionierte Primärdokumentation der Namelist-Parameter; URL, Zeitsteuerung und Bodenschichten am 2026-12-04 geprüft.
+
+<a id="PALMDevelopers25_10GetStarted"></a>
+
+**`PALMDevelopers25_10GetStarted`**
+
+PALM Developers (o. J.). *PALM Model System 25.10: Get Started*. https://docs.palm-model.com/25.10/Get_Started/
 
 <a id="PALMDevelopers25_10_1LSMSource"></a>
 
@@ -1431,6 +1485,12 @@ PALM Developers (o. J.). *PALM Model System v25.10.1: plant canopy model source 
 **`PALMDevelopers25_10_1RTMSource`**
 
 PALM Developers (o. J.). *PALM Model System v25.10.1: radiation model source code* [Versioned Fortran source code]. https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.10.1/packages/palm/model/src/radiation_model_mod.f90 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+
+<a id="PALMDevelopersEvaluationVDI"></a>
+
+**`PALMDevelopersEvaluationVDI`**
+
+PALM Developers (o. J.). *Evaluation of PALM*. https://palm.muk.uni-hannover.de/trac/wiki/doc/tec/evaluation — Evaluierung der Revision 4113 nach VDI 3783 Blatt 9 mit Referenzfällen.
 
 <a id="palm_docs"></a>
 
@@ -1454,13 +1514,13 @@ PALM Developers (o. J.). *PALM Trac: Technical documentation*. https://palm.muk.
 
 **`palm_csd_25_10`**
 
-PALM Developers (2025). *palm_csd – PALM create static driver, mitgeliefert mit PALM 25.10.1 (packages/static_driver/palm_csd)*. — Gelesener Quellstand, Commit d0c15822: palm_csd/vegetation.py (CanopyGenerator.generate_tree, add_tree_to_3d_fields, Tree.shape), data/tree_defaults.csv (Kopf: Kronendurchmesser, Hoehe, Stammdurchmesser aus Berliner Baumstatistik; LAI, Kronenverhaeltnis, Profilparameter als 'missing' markiert), docs/vegetation.md. GPLv3, nicht Teil des Repos.
+PALM Developers (2025). *palm_csd – PALM create static driver, mitgeliefert mit PALM 25.10.1 (packages/static_driver/palm_csd)*. — Lokal gelesen in ~/dev/_palm_src, Commit d0c15822: palm_csd/vegetation.py (CanopyGenerator.generate_tree, add_tree_to_3d_fields, Tree.shape), data/tree_defaults.csv (Kopf: Kronendurchmesser, Hoehe, Stammdurchmesser aus Berliner Baumstatistik; LAI, Kronenverhaeltnis, Profilparameter als 'missing' markiert), docs/vegetation.md. GPLv3, nicht Teil des Repos.
 
 <a id="palm_src_docs_25_10"></a>
 
 **`palm_src_docs_25_10`**
 
-PALM Developers (2025). *PALM model system 25.10.1, mitgelieferte Dokumentation (packages/palm/model/docs/content) und Quellcode*. — Gelesener Quellstand, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6 (git get-tar-commit-id). Zitierte Dateien sind in docs/palm/methode-les-tagesgang.md mit Pfad angegeben. Kein Teil des Repos (GPLv3).
+PALM Developers (2025). *PALM model system 25.10.1, mitgelieferte Dokumentation (packages/palm/model/docs/content) und Quellcode*. — Lokal gelesen in ~/dev/_palm_src, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6 (git get-tar-commit-id). Zitierte Dateien sind in docs/palm/sparsamer-aufbau-100m.md mit Pfad angegeben. Kein Teil des Repos (GPLv3).
 
 <a id="lczwizard_code2026"></a>
 
@@ -1564,6 +1624,12 @@ Radović, J., Belda, M., Bureš, M., Eben, K., Geletič, J., Jura, J., Krč, P.,
 
 Rayner, D., Lindberg, F., Kukulies, J., Thorsson, S., & Wallenberg, N. (2021). *Urban climate data for Gothenburg, 1983–2020 (Version 1)* [Datensatz, University of Gothenburg / Swedish National Data Service]. https://doi.org/10.5878/a2h2-4s63
 
+<a id="region_frankfurt_streuobst"></a>
+
+**`region_frankfurt_streuobst`**
+
+Regionalverband FrankfurtRheinMain (o. J.). *Info Streuobst-Kataster*. https://mapview.region-frankfurt.de/maps/resources/apps/streuobstkataster/info.html — Öffentliche Kartenabfrage und Export mit Berechtigung.
+
 <a id="resler2017"></a>
 
 **`resler2017`**
@@ -1665,6 +1731,60 @@ Sinsel, T., Schöneberger, P., Simon, H., & Bruse, M. (2026). Comparative valida
 **`W4412383645`**
 
 Smolenaars, W. J., Vignola, R., Sommerauer, W. J.-W., Paparrizos, S., Garcia, M. d. P., & Bolt, B. v. d. (2025). Dialogue or Decision‐Making: Exploring the Role of Modelling in Adaptation Pathways Development and Its Links With Participation. *Sustainable Development*. https://doi.org/10.1002/sd.70081 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+
+<a id="bad_nauheim_streuobstwiesen"></a>
+
+**`bad_nauheim_streuobstwiesen`**
+
+Stadt Bad Nauheim (o. J.). *Streuobstwiesen in Bad Nauheim*. https://www.bad-nauheim.de/streuobstwiesen — Kommunales Obstbaum-WebGIS.
+
+<a id="dortmund_baumkataster"></a>
+
+**`dortmund_baumkataster`**
+
+Stadt Dortmund (o. J.). *Baumkataster*. https://open-data.dortmund.de/explore/dataset/baumkataster/export/ — Downloadseite des städtischen Baumkatasters.
+
+<a id="frankfurt_baumkataster_op"></a>
+
+**`frankfurt_baumkataster_op`**
+
+Stadt Frankfurt am Main (2025). *Baumkataster OP*. https://offenedaten.frankfurt.de/dcat/dataset/de-he-frankfurtam-baumkataster_op.html — Datensatzbeschreibung mit CSV-Ressource und Datenstand August 2024.
+
+<a id="koeln_baumkataster_wfs"></a>
+
+**`koeln_baumkataster_wfs`**
+
+Stadt Köln, Amt für Landschaftspflege und Grünflächen (o. J.). *Baumkataster - Stadt Köln*. https://www.govdata.de/suche/daten/baumkataster-stadt-koln?ids=71a1e8f4-59f9-446e-9c79-d894631e494f — Amtliche Datensatzmetadaten bei GovData. WFS, Datenlizenz Deutschland – Zero – Version 2.0, tägliche Aktualisierung.
+
+<a id="koeln_statjahrbuch2024_stadtgebiet"></a>
+
+**`koeln_statjahrbuch2024_stadtgebiet`**
+
+Stadt Köln, Amt für Stadtentwicklung und Statistik (2025). *Statistisches Jahrbuch Köln 2024: Stadtgebiet und Flächennutzung*. https://www.stadt-koeln.de/mediaasset/content/pdf15/statistik-jahrbuch/statistisches_jahrbuch_2024_koeln__kap_0_stadtgebiet_und_flaechennutzung.pdf — Kölner Statistische Nachrichten 7/2025, S. 9: Lage des Kölner Doms und räumliche Ausdehnung des Stadtgebiets.
+
+<a id="muenster_baumkataster"></a>
+
+**`muenster_baumkataster`**
+
+Stadt Münster (o. J.). *Digitales Baumkataster Münster*. https://www.govdata.de/suche/daten/digitales-baumkataster-munster?ids=a563b9ee-8564-471e-8c6e-449706fbc69f&ids=f312c8de-1c08-436a-8ee0-b27d740b9fa6 — GovData-Metadaten und Ressourcenlinks.
+
+<a id="nidda_streuobstkonzept"></a>
+
+**`nidda_streuobstkonzept`**
+
+Stadt Nidda (o. J.). *Streuobst-Konzept*. https://www.nidda.de/leben/infrastruktur/klima-umwelt-wasser/umwelt/streuobstwiesen/streuobst-konzept/ — Kommunale Aktivitäten und mögliche Katastererfassung.
+
+<a id="remscheid_solingen_kronenumringe_2025"></a>
+
+**`remscheid_solingen_kronenumringe_2025`**
+
+Stadt Wuppertal (o. J.). *Einzelbaum Kronenumringe aus Luftbildern (2025) Remscheid und Solingen*. https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-remscheid-und-solingen — GovData-Metadaten zu den Daten der Forschungskooperation DigiTalZwilling4D.
+
+<a id="wuppertal_kronenumringe_2025"></a>
+
+**`wuppertal_kronenumringe_2025`**
+
+Stadt Wuppertal (o. J.). *Einzelbaum Kronenumringe aus Luftbildern (2025) Wuppertal*. https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-wuppertal — GovData-Metadaten zum GeoPackage mit abgeleiteten Kronenpolygonen.
 
 <a id="steuri2025icuc"></a>
 
@@ -1858,6 +1978,12 @@ VDI (2022). *VDI 3787 Blatt 2:2022-06 Umweltmeteorologie – Methoden zur human-
 
 Verlag der Österreichischen Akademie der Wissenschaften (o. J.). *GW-Unterricht: Elektronisches Journal* [Offizielles Zeitschriftenprofil]. https://austriaca.at/gw-unterricht — Originalprofil geprüft: externe Doubleblind-Begutachtung der Rubriken Fachdidaktik, Fachwissenschaft und Unterrichtspraxis; Open Access und CC BY 4.0 ab Heft 177. Aktuelle Gebühren, Bearbeitungszeiten und konkrete Einreichfristen nicht geprüft
 
+<a id="marburg_fachdienst_stadtgruen"></a>
+
+**`marburg_fachdienst_stadtgruen`**
+
+Verwaltungsportal Hessen (o. J.). *Fachdienst 67 – Stadtgrün*. https://verwaltungsportal.hessen.de/behoerde?org_id=L100001_360250916 — Zuständigkeit für das Baumkataster in Marburg.
+
 <a id="vila2015class"></a>
 
 **`vila2015class`**
@@ -1959,6 +2085,18 @@ Winkler, M., & Stadler, S. (2026). *Integration of PALM as a Masterportal-Add-on
 **`winkler2024palm4ugui`**
 
 Winkler, M., Stadler, S., Radon, J., & Henning, J. (2023). PALM-4U GUI: A cloud based user-friendly graphical user interface for the urban climate model PALM-4U. In *Proceedings of Building Simulation 2023: 18th Conference of IBPSA* (S. 1231–1238). https://doi.org/10.26868/25222708.2023.1670 — Original-PDF bs2023_1670.pdf erneut gelesen: Introduction, Functionalities, Results und Conclusion, insbesondere PDF-S. 1, 2–4, 6–8. Gedruckte Seitenzählung 1231–1238 berichtigt. Evaluation des Stands Dezember 2022 und sieben Partnerstudien; keine Prüfung heutigen Cloudbetriebs. Metadatenjahr 2023 beibehalten.
+
+<a id="wmo_wmdr_sunshine"></a>
+
+**`wmo_wmdr_sunshine`**
+
+World Meteorological Organization (2020). *WMDR Code List: Sunshine duration (ObservedVariableAtmosphere/270)*. https://codes.wmo.int/wmdr/ObservedVariableAtmosphere/270 — Geprüft: Definition als Gesamtzeit eines Tages, in der die direkte Sonnenbestrahlungsstärke den Schwellenwert für Sonnenschein erreicht oder überschreitet; Schwelle 120 W m-2 direkte Sonnenbestrahlungsstärke. Eintrag angenommen 29.04.2020
+
+<a id="wmo_no8_2024"></a>
+
+**`wmo_no8_2024`**
+
+World Meteorological Organization (2024). *Guide to Instruments and Methods of Observation (WMO-No. 8), 2024 edition. Volume I, Chapter 8: Measurement of sunshine duration*. https://community.wmo.int/node/37733 — Geprüft: Übersichtsseite der WMO nennt die Ausgabe 2024 und Kapitel 8 „Measurement of sunshine duration“. Wortlaut von Kapitel 8 nicht gelesen; die Schwelle 120 W/m² ist über wmo_wmdr_sunshine belegt. **ZU PRÜFEN**: ob Kapitel 8 eine Grenze von 3° Sonnenhöhe vorgibt
 
 <a id="wouters2019class4gl"></a>
 
@@ -2102,6 +2240,7 @@ von Code, Daten oder Verfahren.
 - [`ammoneit2024computermodeling`](#ammoneit2024computermodeling): Verlagsmetadaten und Autorenabstract geprüft; Online-Erstveröffentlichung 30.08.2023, Heftjahr 2024. ZU PRUEFEN: Volltext, detaillierter Kursablauf und Instrumente; Volltextabruf über das verwendete Webwerkzeug mit HTTP 403 gescheitert. Keine Stichproben- oder Testkennwerte aus Sekundärquellen übernommen
 - [`ammoneit2022dissertation`](#ammoneit2022dissertation): ZU PRUEFEN: Originalvolltext und Instrumente. Metadatennachweis im Fachportal Pädagogik, FId 3403581, geprüft; Primärziel open.uni-marburg.de/handle/10.17192/z2022.0106 lieferte einen Bot-Schutz. Nur als offene Vertiefungsquelle verzeichnet, keine Ergebnisbehauptungen daraus abgeleitet
 - [`ammoneit_krell2024digitalesmodellieren`](#ammoneit_krell2024digitalesmodellieren): Verlagsinhaltsverzeichnis (Beginn Druckseite 464) und Autorenabstract (PDF-Seite 6) geprüft. ZU PRUEFEN: Artikelvolltext, Endseite und etwaiger DOI. Nur als Nachweis thematisch passender Publikationspraxis verwendet, nicht als empirischer Wirksamkeitsbeleg
+- [`wmo_no8_2024`](#wmo_no8_2024): Geprüft: Übersichtsseite der WMO nennt die Ausgabe 2024 und Kapitel 8 „Measurement of sunshine duration“. Wortlaut von Kapitel 8 nicht gelesen; die Schwelle 120 W/m² ist über wmo_wmdr_sunshine belegt. ZU PRUEFEN: ob Kapitel 8 eine Grenze von 3° Sonnenhöhe vorgibt
 - [`jors_profil`](#jors_profil): Geprüft: FAQ Do I have to pay to publish in this journal? bestätigt eine APC, möglichen Erlassantrag und gegebenenfalls Steuern. ZU PRUEFEN: aktuell geltender Betrag; keine Preisangabe aus Sekundärverzeichnissen übernommen
 - [`elsevier_research_elements`](#elsevier_research_elements): Originalübersicht geprüft: SoftwareX für Forschungssoftware und Anwendung, Software Impacts für kurze Softwareanwendungsbeiträge, MethodsX für methodische Fortschritte; Peer Review. ZU PRUEFEN: Detailrichtlinien, Gebühren und konkrete Umfangsgrenzen. SoftwareX-Guide über ScienceDirect mit HTTP 403 nicht zugänglich
 - [`Yan2026Sensitivity`](#Yan2026Sensitivity): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
@@ -2123,7 +2262,6 @@ von Code, Daten oder Verfahren.
 - [`Buo2026Cool`](#Buo2026Cool): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`BrookLawson2026PCMLSMCoupling`](#BrookLawson2026PCMLSMCoupling): Conference abstract; 23–26 February 2026; PDF pages 30–31. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`PALMDevelopers25_04Documentation`](#PALMDevelopers25_04Documentation): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`PALMDevelopers25_10Documentation`](#PALMDevelopers25_10Documentation): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`PALMDevelopers25_04PCMSource`](#PALMDevelopers25_04PCMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`PALMDevelopers25_10_1PCMSource`](#PALMDevelopers25_10_1PCMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`PALMDevelopers25_10_1RTMSource`](#PALMDevelopers25_10_1RTMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).

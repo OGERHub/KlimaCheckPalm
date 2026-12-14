@@ -91,7 +91,7 @@ exit 0
     def test_root_ohne_originalnutzer_braucht_explizites_ziel(self):
         r,l=self.aufruf('einrichten',root=True)
         self.assertEqual(r.returncode,2)
-        self.assertIn('--nutzer creu einrichten',r.stderr)
+        self.assertIn('--nutzer kcbetrieb einrichten',r.stderr)
         self.assertEqual(l,[],'Ohne Ziel keine Dienst- oder Installationsaktion')
         r,l=self.aufruf(['--nutzer','testperson','einrichten'],root=True)
         self.assertEqual(r.returncode,0,r.stderr)

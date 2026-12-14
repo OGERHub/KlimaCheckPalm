@@ -9,6 +9,7 @@ erst am Ende <fall>_roh.sha256; fertig ist es also, wenn die .sha256 da ist. Gep
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import shlex
 import subprocess
@@ -19,7 +20,10 @@ from pathlib import Path
 
 from . import run_report
 from .ablegen import ziel_ordner
+from .ergebnisse import _NC_SPERRE
 from klimacheck_core.meldungen import Meldung
+from klimacheck_core.modellexport import domain_schreiben
+from klimacheck_core.szenario import anwenden
 
 REPO = Path(__file__).resolve().parents[2]
 LAUF_PAKET = REPO / "site" / "gemeinsam" / "scripts" / "lauf_paket.py"
@@ -88,6 +92,62 @@ def ergebnisse_zip(sp, fall: str) -> Path:
                     z.write(p, f"{fall}/{p.relative_to(erg).as_posix()}")
             for relativ, inhalt in berichtsdateien.items():
                 z.writestr(f"{fall}/{relativ.as_posix()}", inhalt)
+    except BaseException:
+        ziel.unlink(missing_ok=True)
+        raise
+    return ziel
+
+
+def modellpaket_zip(sp, standort, szenario, *, quellen_des_basisstandorts=False):
+    """Exportiert den bearbeiteten Auswertekern, das Basispaket und verfügbare Projektquellen."""
+    s, _ = sp.standort(standort)
+    sz = sp.szenario(standort, szenario)
+    if not sp.kartierungsstatus(standort, sz):
+        sz.pop('kartierung_bestaetigt', None)
+    modell, _ = anwenden(s, sz['massnahmen'], sp.katalog)
+    projekt = sp._projekt(standort)
+    basis = sp.standort_ordner(standort)
+    pakete = [('paket', sp.paket_ordner(standort)), ('eingaben', projekt / 'eingaben')]
+    if basis != projekt and quellen_des_basisstandorts:
+        pakete.append(('basisquellen/eingaben', basis / 'eingaben'))
+    dateien = {}
+    for prefix, root in pakete:
+        for p in sorted(root.rglob('*')):
+            rel = p.relative_to(root)
+            if p.is_file() and all(not t.startswith('.') for t in rel.parts) and not p.is_symlink():
+                dateien[f'{prefix}/{rel.as_posix()}'] = p
+    for prefix, root in (('', projekt), ('basisquellen/', basis)):
+        if prefix and (basis == projekt or not quellen_des_basisstandorts):
+            continue
+        herkunft = root / 'HERKUNFT.md'
+        if herkunft.is_file() and not herkunft.is_symlink():
+            dateien[prefix + 'HERKUNFT.md'] = herkunft
+
+    fd, name = tempfile.mkstemp(prefix='klimacheck-modellpaket-', suffix='.zip')
+    os.close(fd)
+    ziel = Path(name)
+    try:
+        with tempfile.TemporaryDirectory(prefix='klimacheck-modell-') as temp:
+            arbeit = Path(temp)
+            domain = arbeit / 'modell.nc'
+            with _NC_SPERRE:
+                domain_schreiben(domain, modell, sp.katalog, metadaten={'standort': standort, 'szenario': szenario})
+            (arbeit / 'szenario.json').write_text(json.dumps(sz, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            dateien['modell.nc'] = domain
+            dateien['szenario.json'] = arbeit / 'szenario.json'
+            with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED, compresslevel=2) as archiv:
+                summen = []
+                for rel, p in sorted(dateien.items()):
+                    h = hashlib.sha256()
+                    with p.open('rb') as quelle, archiv.open(rel, 'w', force_zip64=True) as datei:
+                        for block in iter(lambda: quelle.read(1 << 20), b''):
+                            h.update(block)
+                            datei.write(block)
+                    digest = h.hexdigest()
+                    if p.name == 'original.gpkg' and p.parent.name.startswith('gpkg_') and p.parent.name != f'gpkg_{digest}':
+                        raise Meldung('msg.vector.checksum_changed', 'Die Prüfsumme einer GeoPackage-Quelldatei hat sich geändert')
+                    summen.append(f'{digest}  {rel}\n')
+                archiv.writestr('PRUEFSUMMEN.sha256', ''.join(summen))
     except BaseException:
         ziel.unlink(missing_ok=True)
         raise

@@ -39,6 +39,18 @@
    "beleg": "GetCapabilities, AccessConstraints und Fees; Ebenen he_dop_rgb, he_dop_cir vorhanden, daneben he_dop20_rgb (gelesen 2026-11-13)",
    "katalog": "https://gdk.gdi-de.org/geonetwork/srv/api/records/421f2251-2ae6-8a06-c664-a40778ac2ce7"
   },
+  "dom1": {
+   "art": "wcs",
+   "titel": "INSPIRE-WCS HE Höhenlage-Gitter-Coverage DOM1",
+   "url": "https://inspire-hessen.de/raster/dom1/ows",
+   "coverage": "dom1",
+   "format": "GeoTIFF, 1 m",
+   "wcs_format": "image/tiff",
+   "lizenz": "dl-de/zero-2-0",
+   "hoehenbezug": "DHHN2016 (m NHN)",
+   "beleg": "Amtliche INSPIRE-Metadaten und HVBG-Anleitung WCS 2.xx in QGIS, gelesen 2026-12-05",
+   "katalog": "https://www.geoportal.hessen.de/mapbender/php/mod_exportIso19139.php?url=https%3A%2F%2Fwww.geoportal.hessen.de%2Fmapbender%2Fphp%2Fmod_dataISOMetadata.php%3FoutputFormat%3Diso19139%26id%3Dacb6269d-db21-4b6d-8329-de291b6e8180"
+  },
   "dgm1": {
    "art": "wcs",
    "titel": "INSPIRE-WCS HE Höhenlage-Gitter-Coverage DGM1",
@@ -50,7 +62,7 @@
    "lizenz_merkmal": "dl-de/zero-2-0",
    "beleg": "GetCapabilities, Fees: „Datenlizenz Deutschland – Zero – Version 2.0“; DescribeCoverage he_dgm1: EPSG:25832, Ausdehnung 411000–587000 / 5471000–5724000; Probeabruf 100 × 100 m an der Steinmühle als GeoTIFF (gelesen 2026-11-13; Aufruf vom Projektleiter)",
    "katalog": "https://gdk.gdi-de.org/geonetwork/srv/api/records/3f7eff3c-2dd4-421e-a25d-775205a3c92b",
-   "bemerkung": "wird noch nicht übernommen"
+   "hoehenbezug": "DHHN2016 (m NHN)"
   }
  }
 }

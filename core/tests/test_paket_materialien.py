@@ -154,6 +154,21 @@ class Materialien(unittest.TestCase):
         self.assertEqual(float(f["building_transmissivity"][0, y, 0]), FILL_F)
         self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.15, 0.075, 0.075]))
 
+    def test_begruenung_behaelt_typfenster_ohne_eigenen_satz(self):
+        """Ein eigener Gebäudesatz an einer Zelle ändert den Fensteranteil anderer Gebäude nicht
+        (Prüfbericht 14.11.2026, E1): Typ 2 behält 0,25 Fenster, Wand = 1 − Fenster − Grün."""
+        import types
+        from klimacheck_core.palm_treiber import I_FENSTER, I_WAND, begruenung
+        s = types.SimpleNamespace(form=(1, 2), gruen_eg=np.array([[0.0, 0.2]]), gruen_og=None, gruen_dach=None)
+        typ = np.array([[2, 2]])
+        ohne = begruenung(s, typ, None)[0]["building_fraction"]
+        fen = {i: np.full((1, 2), np.nan) for i in range(3)}
+        fen[0][0, 0] = 0.3                                   # eigener Satz nur an Zelle 0
+        mit = begruenung(s, typ, fen)[0]["building_fraction"]
+        for bf in (ohne, mit):
+            self.assertAlmostEqual(float(bf[I_FENSTER[0]][0, 1]), 0.25, 6)
+            self.assertAlmostEqual(float(bf[I_WAND[0]][0, 1]), 0.55, 6)
+
     def test_puffer_und_ausschnitt_bei_drehung(self):
         from klimacheck_core.domain import ausschneiden, mit_puffer
         s = paket(drehung=74.23)
@@ -185,12 +200,6 @@ class Materialien(unittest.TestCase):
         ecken = [list(map(float, modell_zu_welt(s, u, v))) for u, v in ((3, 0), (5, 0), (5, 2), (3, 2))]
         b, _ = anwenden(s, [{"typ": "belag", "material": "sand", "viereck": ecken}], K)
         self.assertEqual(int((b.boden_code != s.boden_code).sum()), 4)   # Zeilen 2–3, Spalten 3–4
-
-    def test_schatten_folgt_drehung(self):
-        from klimacheck_core.schatten import transmission
-        s0, s1 = paket(0.0), paket(90.0)
-        # Gitter um 90° gedreht: Sonne aus Süd (180°) im Modell = Sonne aus 90° im ungedrehten Gitter
-        np.testing.assert_allclose(transmission(s1, K, 30.0, 180.0), transmission(s0, K, 30.0, 90.0))
 
     def test_albedo_typ_naechster(self):
         t, a = albedo_typ(0.4)

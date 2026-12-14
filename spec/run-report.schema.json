@@ -116,7 +116,8 @@
         "mode": {
           "enum": [
             "les",
-            "surface"
+            "surface",
+            "rans"
           ],
           "title": "Mode",
           "type": "string"
@@ -785,9 +786,27 @@
           "$ref": "#/$defs/Source"
         },
         "version": {
-          "const": 1,
+          "enum": [
+            1,
+            2
+          ],
           "title": "Version",
           "type": "integer"
+        },
+        "palm_parameters": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Palm Parameters"
         },
         "case_id": {
           "pattern": "^[A-Za-z0-9_]{1,80}$",
@@ -1426,7 +1445,9 @@
       "items": {
         "enum": [
           "surface_mode_relative_only",
-          "metrics_core_area_output_height"
+          "metrics_core_area_output_height",
+          "pcm_transpiration_fixed_soil_moisture",
+          "plant_canopy_outputs_omitted"
         ],
         "type": "string"
       },

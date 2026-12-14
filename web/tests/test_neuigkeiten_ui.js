@@ -26,20 +26,4 @@ async function tick(){await new Promise(r=>setImmediate(r))}
  await c.KCNeuigkeiten.starten();assert.equal(body.children.length,3);assert(calls.every(([u,o])=>u==='/api/neuigkeiten'&&!o.method),'Keine Lesestatistik oder Veröffentlichung vom Nutzer');
  console.log('Neuigkeiten: Textschutz, einmaliges Anzeigen, Wiederöffnen und ungestörte Zeichenarbeit geprüft.');
 
- const ids=['freigaben_projekt','freigaben_ansicht','freigaben_suche','freigaben_liste','freigaben_teilen','freigaben_entziehen','freigaben_status','freigaben','freigaben_laden','freigaben_alle'];
- const elements=Object.fromEntries(ids.map(id=>[id,new Element()]));elements.freigaben_ansicht.value='offen';
- const daten=[{fall:'eins',projekt:'hof',szenario:'ist',ersteller:'A',typ:'referenz',tags:['baum'],freigegeben:false},{fall:'zwei',projekt:'anders',szenario:'ist',ersteller:'B',typ:'unterricht',tags:[],freigegeben:false}];
- let fail=false;const writes=[];
- const g={URLSearchParams,document:{getElementById:id=>elements[id],createElement:t=>new Element(t)},Option:class extends Element{constructor(t,v){super('option');this.textContent=t;this.value=v}},
-  fetch:async(url,o={})=>{if(url==='/api/admin/session')return{ok:true,json:async()=>({admin:false})};if(o.method){writes.push(JSON.parse(o.body));if(fail)return{ok:false,json:async()=>({detail:'Konflikt'})}}
-   return{ok:true,json:async()=>({faelle:daten})}}};
- vm.createContext(g);vm.runInContext(source('freigaben.js'),g);await tick();assert.equal(elements.freigaben_liste.children.length,0,'Ohne Admin keine Freigabeliste laden');
- await g.KCFreigaben.laden();assert.equal(elements.freigaben_liste.children.length,2);
- elements.freigaben_alle.checked=true;elements.freigaben_alle.onchange();
- elements.freigaben_projekt.value='hof';elements.freigaben_projekt.oninput();assert(elements.freigaben_teilen.disabled,'Filter verwirft versteckte Auswahl');
- elements.freigaben_alle.checked=true;elements.freigaben_alle.onchange();elements.freigaben_teilen.onclick();await tick();
- assert.deepEqual(writes[0],{faelle:['eins'],freigegeben:true});
- elements.freigaben_projekt.value='hof';elements.freigaben_projekt.oninput();elements.freigaben_alle.checked=true;elements.freigaben_alle.onchange();fail=true;
- elements.freigaben_entziehen.onclick();await tick();assert.equal(writes[1].freigegeben,false);assert.equal(elements.freigaben_status.textContent,'Konflikt');
- console.log('Freigabeeingang: ausschließlich sichtbare Auswahl, Freigabe, Rücknahme und Fehlermeldung geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});

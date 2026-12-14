@@ -1,0 +1,902 @@
+datei,zeile,funktion,schicht,verwendung,dict_schluessel,platzhalter,vorlage,gruppe
+web/klimacheck_web/ablegen.py,57,_git,2,return,,,kein git im Datenordner,text
+web/klimacheck_web/ablegen.py,84,ablegen,2,dict,status,,"nicht fertig, übersprungen",text
+web/klimacheck_web/ablegen.py,119,ablegen,2,dict,hinweis,,"Spiegel zum Lesen. Rohausgabe (NetCDF, Treiber) bleibt auf dem Server; ihre Prüfsummen stehen im Bericht unter lauf.pruefsummen.",text
+web/klimacheck_web/ablegen.py,142,auswahl,2,raise SystemExit,,b d,Batch {b}: {d} fehlt,meldung
+web/klimacheck_web/ablegen.py,158,main,2,cli,,,fertige Fälle dieses Batches; mehrfach,konsole_cli
+web/klimacheck_web/ablegen.py,159,main,2,cli,,,fertige Fälle dieses Projekts (standort_id),konsole_cli
+web/klimacheck_web/ablegen.py,160,main,2,cli,,,alle fertigen Fälle in KC_JOBS,konsole_cli
+web/klimacheck_web/ablegen.py,161,main,2,cli,,,Textdateien des Ordners ins Daten-git eintragen,konsole_cli
+web/klimacheck_web/ablegen.py,165,main,2,konsole error,,,"genau eines: <fall>, --batch/--projekt oder --alle",konsole_cli
+web/klimacheck_web/ablegen.py,168,main,2,konsole print,,faelle,{faelle} Fälle,konsole_cli
+web/klimacheck_web/batch.py,57,fall_konfig,2,raise ValueError,,,Zugeordnetes Fallrezept fehlt,meldung
+web/klimacheck_web/batch.py,61,fall_konfig,2,raise ValueError,,,Fallrezept gehört zu einem anderen Job,meldung
+web/klimacheck_web/batch.py,65,fall_konfig,2,raise ValueError,,,Fallrezept enthält keine Startkonfiguration; neuen Fall mit Ausführung vorbereiten,meldung
+web/klimacheck_web/batch.py,124,lauf_block,2,sonst,,,"# Oberflächenmodus: kein dynamischer Treiber, kein pmeteo
+",text
+web/klimacheck_web/batch.py,128,lauf_block,2,sonst,,bindir,"export PATH={bindir}:""$PATH""   # palmrun ruft palmbuild u. a. aus seinem Ordner
+",text
+web/klimacheck_web/batch.py,158,_ordner,2,raise ValueError,,,"Batchname: a–z, 0–9, _ (höchstens 32 Zeichen)",meldung
+web/klimacheck_web/batch.py,164,_lesen,2,raise ValueError,,name,Batch {name!r} unbekannt,meldung
+web/klimacheck_web/batch.py,180,anlegen,2,raise ValueError,,name,Batch {name!r} gibt es schon,meldung
+web/klimacheck_web/batch.py,182,anlegen,2,raise ValueError,,,Batch ohne Einträge,meldung
+web/klimacheck_web/batch.py,185,anlegen,2,raise ValueError,,MAX_EINTRAEGE,höchstens {MAX_EINTRAEGE} Einträge je Batch,meldung
+web/klimacheck_web/batch.py,193,anlegen,2,raise ValueError,,fremd,unbekannte Einstellungen {fremd},meldung
+web/klimacheck_web/batch.py,221,anlegen,2,konsole protokolliere,,skript p2,"# geplant, im Skript {skript}: {p2}",konsole_cli
+web/klimacheck_web/batch.py,231,skript,2,zuweisung kopf,,name standort erstellt,# KlimaCheck-Batch {name} · Standort {standort} · angelegt {erstellt},text
+web/klimacheck_web/batch.py,232,skript,2,zuweisung kopf,,eintraege,"# {eintraege} Fälle, Parallelität nach freien Kernen und RAM.",text
+web/klimacheck_web/batch.py,234,skript,2,zuweisung kopf,,,# Starten (läuft ohne Web-Oberfläche weiter):,text
+web/klimacheck_web/batch.py,238,skript,2,zuweisung kopf,,,"# Abbrechen (nur dieser Batch, andere PALM-Läufe bleiben):",text
+web/klimacheck_web/batch.py,241,skript,2,zuweisung kopf,,,"# Ein Fall, der abbricht, hält den Batch nicht an; der nächste Fall folgt.",text
+web/klimacheck_web/batch.py,242,skript,2,zuweisung kopf,,,# Fälle dürfen parallel rechnen. Der gemeinsame Scheduler reserviert Kerne und RAM je Fall.,text
+web/klimacheck_web/batch.py,243,skript,2,zuweisung kopf,,,# Bei Ressourcenmangel wird gewartet; keine automatische Beendigung wegen Speicherverbrauch.,text
+web/klimacheck_web/batch.py,248,skript,2,zuweisung kopf,,,"if [ ""${{1:-}}"" != ""--fall"" ]; then",text
+web/klimacheck_web/batch.py,264,skript,2,sonst,,nr eintraege fall szenario profil p6,# --- Fall {nr}/{eintraege}: {fall} · Szenario {szenario} · Profil {profil} · {p6},text
+web/klimacheck_web/batch.py,284,skript,2,sonst,,,"if [ ""${{1:-}}"" = ""--fall"" ]; then",text
+web/klimacheck_web/batch.py,308,starten,2,raise ValueError,,name,Batch {name!r} läuft schon,meldung
+web/klimacheck_web/batch.py,311,starten,2,raise ValueError,,,Batch wurde schon gestartet; für einen neuen Durchgang neuen Batch anlegen,meldung
+web/klimacheck_web/batch.py,323,starten,2,zuweisung ?,,p1,Aktiv: {p1}; Batchfälle starten bei freien Kernen und ausreichendem RAM,text
+web/klimacheck_web/batch.py,356,loeschen,2,raise ValueError,,name,Batch {name!r} läuft; erst abbrechen (Befehl im Skriptkopf),meldung
+web/klimacheck_web/batch.py,375,main,2,cli,,,JSON-Datei (anlegen) oder Batchname,konsole_cli
+web/klimacheck_web/batch.py,384,main,2,konsole print,,skript start_befehl,"angelegt: {skript}
+starten:  {start_befehl}",konsole_cli
+web/klimacheck_web/benutzer.py,38,oeffentlich,2,raise ValueError,,,KC_PUBLIC_MODE muss 0 oder 1 sein,meldung
+web/klimacheck_web/benutzer.py,50,registrierungsdaten,2,raise ValueError,,,Bitte eine gültige E-Mail-Adresse angeben,meldung
+web/klimacheck_web/benutzer.py,53,registrierungsdaten,2,raise ValueError,,,"Alias: 1–60 Zeichen, ohne E-Mail-Adresse oder HTML",meldung
+web/klimacheck_web/benutzer.py,80,pruefe,2,raise ValueError,,,Nutzerkonfiguration: Objekt benutzer erwartet,meldung
+web/klimacheck_web/benutzer.py,89,pruefe,2,raise ValueError,,,Ungültiger Referenzkatalog oder Arbeitsraum,meldung
+web/klimacheck_web/benutzer.py,94,pruefe,2,raise ValueError,,,"Kennung: 1–200 Zeichen, keine Rand-Leerzeichen oder Steuerzeichen",meldung
+web/klimacheck_web/benutzer.py,98,pruefe,2,raise ValueError,,,"Nutzereintrag: token, profil, sitzungsrevision sowie projekt/startszenario erwartet",meldung
+web/klimacheck_web/benutzer.py,102,pruefe,2,raise ValueError,,,Ungültiges Nutzerkonto,meldung
+web/klimacheck_web/benutzer.py,105,pruefe,2,raise ValueError,,,Registrierungsadresse doppelt oder nicht normalisiert,meldung
+web/klimacheck_web/benutzer.py,109,pruefe,2,raise ValueError,,,Ungültige dauerhafte Zugangskennung,meldung
+web/klimacheck_web/benutzer.py,111,pruefe,2,raise ValueError,,,Projekt und Startszenario müssen gemeinsam zugewiesen werden,meldung
+web/klimacheck_web/benutzer.py,114,pruefe,2,raise ValueError,,ort,"{ort}: 1–24 Zeichen a–z, 0–9, _",meldung
+web/klimacheck_web/benutzer.py,118,pruefe,2,raise ValueError,,,Freigegebene Projekte: Liste eindeutiger Projektkennungen erforderlich,meldung
+web/klimacheck_web/benutzer.py,120,pruefe,2,raise ValueError,,,Das Startprojekt muss zu den freigegebenen Projekten gehören,meldung
+web/klimacheck_web/benutzer.py,123,pruefe,2,raise ValueError,,,Szenariofreigaben müssen zu freigegebenen Projekten gehören,meldung
+web/klimacheck_web/benutzer.py,126,pruefe,2,raise ValueError,,,Szenariofreigabe: sichtbar und bearbeitbar erforderlich,meldung
+web/klimacheck_web/benutzer.py,130,pruefe,2,raise ValueError,,,Szenariofreigabe: eindeutige Szenariokennungen erforderlich,meldung
+web/klimacheck_web/benutzer.py,132,pruefe,2,raise ValueError,,,Mindestens ein sichtbares Szenario; Bearbeiten setzt Sichtbarkeit voraus,meldung
+web/klimacheck_web/benutzer.py,134,pruefe,2,raise ValueError,,,Das Ist-Szenario bleibt schreibgeschützt,meldung
+web/klimacheck_web/benutzer.py,136,pruefe,2,raise ValueError,,,Das Startszenario muss sichtbar sein,meldung
+web/klimacheck_web/benutzer.py,139,pruefe,2,raise ValueError,,,Zugangstoken: automatisch generiertes Token mit mindestens 22 Zeichen erforderlich,meldung
+web/klimacheck_web/benutzer.py,141,pruefe,2,raise ValueError,,,Zugangstokens müssen eindeutig sein,meldung
+web/klimacheck_web/benutzer.py,144,pruefe,2,raise ValueError,,,Ungültige Profilkennung,meldung
+web/klimacheck_web/benutzer.py,146,pruefe,2,raise ValueError,,,Sitzungsrevision: positive ganze Zahl erforderlich,meldung
+web/klimacheck_web/benutzer.py,150,pruefe,2,raise ValueError,,,Ungültige Eigentums-/Archivverwaltung,meldung
+web/klimacheck_web/benutzer.py,154,pruefe,2,raise ValueError,,,Ungültige Zuordnung in der Eigentumsverwaltung,meldung
+web/klimacheck_web/benutzer.py,156,pruefe,2,raise ValueError,,,Unbekannte Eigentumsangabe,meldung
+web/klimacheck_web/benutzer.py,158,pruefe,2,raise ValueError,,,Unvollständige Eigentums-/Archivangabe,meldung
+web/klimacheck_web/benutzer.py,160,pruefe,2,raise ValueError,,,Ungültige Ergebnisfreigabe,meldung
+web/klimacheck_web/benutzer.py,164,pruefe,2,raise ValueError,,,Ungültige Kopiervorlage,meldung
+web/klimacheck_web/benutzer.py,185,_nur_modell1,2,raise ValueError,,was,{was} gibt es im Zugangsmodell 2 nicht mehr (docs/web/zugaenge.md),meldung
+web/klimacheck_web/benutzer.py,203,verwalten,2,raise ValueError,,,Die Zugangsverwaltung braucht das Zugangsmodell 2 (scripts/zugaenge_migrieren.py),meldung
+web/klimacheck_web/benutzer.py,205,verwalten,2,raise Konflikt,,,Zugänge wurden inzwischen geändert; bitte neu laden,meldung
+web/klimacheck_web/benutzer.py,216,projekt_registrieren,2,raise KeinZugang,,,Diese Vorlage ist für den Zugang nicht freigegeben,meldung
+web/klimacheck_web/benutzer.py,233,hinweise_bestaetigen,2,raise KeinZugang,,,Zugang nicht gefunden,meldung
+web/klimacheck_web/benutzer.py,239,hinweise_bestaetigen,2,raise KeinZugang,,,Zugang nicht gefunden,meldung
+web/klimacheck_web/benutzer.py,249,registrieren,2,aufruf _nur_modell1,,,Die Selbstregistrierung,text
+web/klimacheck_web/benutzer.py,253,registrieren,2,raise ValueError,,,Derzeit können keine weiteren Registrierungen angenommen werden,meldung
+web/klimacheck_web/benutzer.py,267,arbeitsraum_registrieren,2,aufruf _nur_modell1,,,Der Arbeitsraum alter Art,text
+web/klimacheck_web/benutzer.py,270,arbeitsraum_registrieren,2,raise KeinZugang,,,Das Konto ist nicht mehr freigegeben,meldung
+web/klimacheck_web/benutzer.py,272,arbeitsraum_registrieren,2,raise KeinZugang,,,Die Vorlage ist nicht mehr als Referenz freigegeben,meldung
+web/klimacheck_web/benutzer.py,275,arbeitsraum_registrieren,2,raise ValueError,,,Der Arbeitsraum ist bereits zugeordnet,meldung
+web/klimacheck_web/benutzer.py,283,speichern,2,aufruf _nur_modell1,,,Das Speichern der alten Nutzerliste,text
+web/klimacheck_web/benutzer.py,285,speichern,2,raise Konflikt,,,Nutzer wurden inzwischen geändert; bitte neu laden,meldung
+web/klimacheck_web/benutzer.py,288,speichern,2,raise ValueError,,kennung,{kennung}: zugewiesenes Profil existiert nicht,meldung
+web/klimacheck_web/benutzer.py,293,speichern,2,raise ValueError,,,Registrierungsadressen werden über den Registrierungsweg angelegt,meldung
+web/klimacheck_web/benutzer.py,315,loeschen,2,aufruf _nur_modell1,,,Das Selbstlöschen,text
+web/klimacheck_web/benutzer.py,326,_namen_entfernen,2,zuweisung ?,,,Ehemaliger Zugang,text
+web/klimacheck_web/benutzer.py,335,szenario_registrieren,2,raise KeinZugang,,,Neue Szenarien nur im eigenen Projekt oder in Legacy,meldung
+web/klimacheck_web/benutzer.py,340,szenario_registrieren,2,raise KeinZugang,,,Zugang oder Projektzuordnung inzwischen geändert,meldung
+web/klimacheck_web/benutzer.py,349,szenario_registrieren,2,raise ValueError,,,Für dieses Szenario ist bereits ein Ersteller erfasst,meldung
+web/klimacheck_web/benutzer.py,365,laeufe_freigeben,2,aufruf _nur_modell1,,,Die Einzelfreigabe von Läufen,text
+web/klimacheck_web/benutzer.py,368,laeufe_freigeben,2,dict,kennung,,Altbestand – Ersteller nicht erfasst,text
+web/klimacheck_web/benutzer.py,375,archivieren,2,raise ValueError,,,Ungültige Archivaktion,meldung
+web/klimacheck_web/benutzer.py,385,archivieren,2,raise Verboten,,,Läufe des Legacy-Stamms bleiben in der Übersicht,meldung
+web/klimacheck_web/benutzer.py,387,archivieren,2,raise Verboten,,,Nur eigene Arbeiten können archiviert werden,meldung
+web/klimacheck_web/benutzer.py,389,archivieren,2,dict,kennung,,Altbestand – Ersteller nicht erfasst,text
+web/klimacheck_web/benutzer.py,418,_signatur,2,raise KeinZugang,,,Sitzungsschlüssel ist nicht eingerichtet,meldung
+web/klimacheck_web/benutzer.py,438,szenariokennung,2,raise ValueError,,,Für neue Szenarien sind Typ und mindestens ein Tag erforderlich,meldung
+web/klimacheck_web/benutzer.py,468,anmelden,2,raise KeinZugang,,,Zugangstoken ungültig oder kein gültiges Profil zugeordnet,meldung
+web/klimacheck_web/benutzer.py,512,aufloesen,2,raise KeinZugang,,,Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar,meldung
+web/klimacheck_web/benutzer.py,515,,2,zuweisung SEITE,,,"<!doctype html><html lang=""de""><head><meta charset=""utf-8"">
+<meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KlimaCheck – Anmelden</title>
+<style>html{{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}}body{{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}}
+input,button{{font:inherit;padding:.5rem}}input{{width:100%;box-sizing:border-box;margin:.6rem 0}}input[type=checkbox]{{width:auto;margin-right:.5rem}}.hinweise{{display:block;margin:.8rem 0;line-height:1.5}}#m{{color:#a8231c}}</style>
+</head><body><h1>KlimaCheck</h1><p>Bitte das persönliche Zugangstoken oder das Token deiner Gruppe eingeben.</p>
+<form id=""f""><label>Zugangstoken <input id=""s"" type=""password"" autocomplete=""current-password"" required></label>
+<p><a href=""/datenschutz"" target=""_blank"" rel=""noopener"">Impressum und Datenschutzhinweise</a> <small>(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
+<div id=""hinweisblock"" hidden><label class=""hinweise""><input id=""hinweise"" type=""checkbox"">Ich habe die Hinweise zur Kenntnis genommen. Beim Löschen meines Zugangs bleiben Projekte und Ergebnisse sowie deren offene Lizenzen erhalten.</label></div>
+<button>Anmelden</button></form><p id=""m"" role=""status""></p><a href=""/admin"">Admin-Anmeldung</a>
+<details><summary>Zugang beantragen</summary>
+<form id=""registrierung""><label>E-Mail-Adresse <input id=""regmail"" type=""email"" autocomplete=""email"" maxlength=""254"" required></label>
+<label>Arbeitsalias <input id=""regalias"" autocomplete=""nickname"" maxlength=""60"" required></label>
+<p>Die Adresse dient der Administration zur Zuordnung. In der Anwendung arbeitest du unter deinem Alias.</p>
+<label class=""hinweise""><input id=""reghinweise"" type=""checkbox"" required>Ich habe die oben verlinkten Datenschutzhinweise zur Kenntnis genommen.</label>
+<button>Registrierung anfragen</button><p id=""regmeldung"" role=""status""></p></form></details>
+<script>document.getElementById('f').onsubmit=async e=>{{e.preventDefault();const m=document.getElementById('m');
+try{{const r=await fetch('/api/anmelden',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+body:JSON.stringify({{schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked}})}});
+if(r.ok){{location.href='/'}}else{{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt';
+ if(r.status===409&&d.hinweise_noetig){{const h=document.getElementById('hinweise');document.getElementById('hinweisblock').hidden=false;h.required=true;h.focus()}}}}}}
+catch(e){{m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}}}};
+document.getElementById('registrierung').onsubmit=async e=>{{
+ e.preventDefault();const form=e.currentTarget,b=form.querySelector('button'),m=document.getElementById('regmeldung');b.disabled=true;
+ try{{const r=await fetch('/api/registrieren',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{
+  email:document.getElementById('regmail').value,alias:document.getElementById('regalias').value,
+  hinweise_gelesen:document.getElementById('reghinweise').checked}})}});
+  const d=await r.json();m.textContent=r.ok?d.meldung:d.detail||'Registrierung nicht möglich';if(r.ok)form.reset()
+ }}catch(e){{m.textContent='Registrierung ist derzeit nicht erreichbar.'}}finally{{b.disabled=false}}
+}};</script><script src=""/anmeldelink.js""></script></body></html>",text
+web/klimacheck_web/benutzer.py,547,,2,zuweisung SEITE_V2,,,"<!doctype html><html lang=""de""><head><meta charset=""utf-8"">
+<meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KlimaCheck – Anmelden</title>
+<style>html{{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}}body{{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}}
+input,button{{font:inherit;padding:.5rem}}input{{width:100%;box-sizing:border-box;margin:.6rem 0}}input[type=checkbox]{{width:auto;margin-right:.5rem}}.hinweise{{display:block;margin:.8rem 0;line-height:1.5}}#m{{color:#a8231c}}</style>
+</head><body><h1>KlimaCheck</h1><p>Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
+<form id=""f""><label>Login <input id=""l"" autocomplete=""username"" autocapitalize=""none"" spellcheck=""false"" required></label>
+<label>Passwort <input id=""s"" type=""password"" autocomplete=""current-password"" required></label>
+<p><a href=""/datenschutz"" target=""_blank"" rel=""noopener"">Impressum und Datenschutzhinweise</a> <small>(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
+<div id=""hinweisblock"" hidden><label class=""hinweise""><input id=""hinweise"" type=""checkbox"">Ich habe die Hinweise zur Kenntnis genommen.</label></div>
+<button>Anmelden</button></form><p id=""m"" role=""status""></p>
+<p>Noch kein Zugang? Bitte bei der Projektleitung melden.</p><a href=""/admin"">Admin-Anmeldung</a>
+<script>document.getElementById('f').onsubmit=async e=>{{e.preventDefault();const m=document.getElementById('m');
+try{{const r=await fetch('/api/anmelden',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+body:JSON.stringify({{login:document.getElementById('l').value,schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked}})}});
+if(r.ok){{location.href='/'}}else{{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt';
+ if(r.status===409&&d.hinweise_noetig){{const h=document.getElementById('hinweise');document.getElementById('hinweisblock').hidden=false;h.required=true;h.focus()}}}}}}
+catch(e){{m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}}}};</script></body></html>",text
+web/klimacheck_web/bericht.py,35,,3,zuweisung UTCI_KLASSEN,,,keine/leichte Kältebelastung und darunter,schicht3
+web/klimacheck_web/bericht.py,35,,3,zuweisung UTCI_KLASSEN,,,keine thermische Belastung,schicht3
+web/klimacheck_web/bericht.py,36,,3,zuweisung UTCI_KLASSEN,,,mäßige Wärmebelastung,schicht3
+web/klimacheck_web/bericht.py,36,,3,zuweisung UTCI_KLASSEN,,,starke Wärmebelastung,schicht3
+web/klimacheck_web/bericht.py,37,,3,zuweisung UTCI_KLASSEN,,,sehr starke Wärmebelastung,schicht3
+web/klimacheck_web/bericht.py,37,,3,zuweisung UTCI_KLASSEN,,,extreme Wärmebelastung,schicht3
+web/klimacheck_web/bericht.py,40,,3,zuweisung GRENZEN,,,"Bodenfeuchte: Startwert 0,25 m³/m³ in allen Schichten, keine Messung (docs/palm/antrieb-wege.md, 2.4).",schicht3
+web/klimacheck_web/bericht.py,41,,3,zuweisung GRENZEN,,,"Materialien und Vegetation sind Zuordnungen aus Kartierung und Katalog, keine Messungen.",schicht3
+web/klimacheck_web/bericht.py,42,,3,zuweisung GRENZEN,,,"Oberflächenmodus: Luft und Wind sind vorgegeben, nur Strahlung und Oberflächen werden gerechnet; Ergebnisse nur relativ zwischen Varianten deuten.",schicht3
+web/klimacheck_web/bericht.py,44,,3,zuweisung GRENZEN,,,Kennzahlen gelten für das Untersuchungsgebiet (Kern ohne Puffer) und die Ausgabehöhe der jeweiligen Größe.,schicht3
+web/klimacheck_web/bericht.py,213,_kenn_html,3,return,,fehler,"<p class=""warn"">Kennzahlen nicht berechnet: {fehler}</p>",schicht3
+web/klimacheck_web/bericht.py,216,_kenn_html,3,liste t,,,"<p class=""warn"">Oberflächenmodus: Luft und Wind sind vorgegeben, nicht berechnet. Θ zeigt die Vorgabe der untersten Höhe. Die 2-m- und 10-m-Diagnosen von PALM (theta_2m*, ta_2m*, qv_2m*, wspeed_10m*) bleiben im Vorlauf auf dem Anfangsprofil und fehlen deshalb hier (ergebnisse.OFL_ANFANGSWERT). Aussagekräftig sind T_mrt, Oberflächentemperatur und UTCI relativ zwischen Varianten.</p>",schicht3
+web/klimacheck_web/bericht.py,225,_kenn_html,3,aufruf _tabelle,,,Ortszeit (h),schicht3
+web/klimacheck_web/bericht.py,230,_kenn_html,3,liste t,,,"<p>UTCI-Klassen, Anteil der Zellen in %</p>",schicht3
+web/klimacheck_web/bericht.py,231,_kenn_html,3,aufruf _tabelle,,,Ortszeit (h),schicht3
+web/klimacheck_web/bericht.py,232,_kenn_html,3,return,,,<p>Keine Kenngrößen in der Ausgabe gefunden.</p>,schicht3
+web/klimacheck_web/bericht.py,244,_lauf_html,3,zuweisung teile,,,<p>Keine.</p>,schicht3
+web/klimacheck_web/bericht.py,247,_lauf_html,3,liste teile,,,"<h2 id=""szenario"">Szenario</h2>",schicht3
+web/klimacheck_web/bericht.py,249,_lauf_html,3,liste teile,,,<p>Keine Maßnahmen (Bestand).</p>,schicht3
+web/klimacheck_web/bericht.py,251,_lauf_html,3,liste teile,,,<details><summary>Umsetzungsbericht der Maßnahmen</summary><pre>,schicht3
+web/klimacheck_web/bericht.py,254,_lauf_html,3,liste teile,,,<p>Szenario-Paket (GIS-Fassung): ,schicht3
+web/klimacheck_web/bericht.py,254,_lauf_html,3,liste teile,,p1 p2,"<code>{p1}_szenario_paket/</code>, Szenario-SHA-256 <code>{p2}</code>",schicht3
+web/klimacheck_web/bericht.py,255,_lauf_html,3,liste teile,,,nicht vorhanden,schicht3
+web/klimacheck_web/bericht.py,256,_lauf_html,3,liste teile,,,"<h2 id=""antrieb"">Antrieb</h2>",schicht3
+web/klimacheck_web/bericht.py,259,_lauf_html,3,liste teile,,,<h2>Alle Fallangaben</h2><details><summary>fall.json</summary><pre>,schicht3
+web/klimacheck_web/bericht.py,268,_seite,3,return,,titel STIL titel_ erstellt werkzeug code_stand vorspann inhalt,"<!DOCTYPE html><html lang=""de""><head><meta charset=""utf-8""><title>{titel}</title><style>{STIL}</style></head><body><h1>{titel_}</h1><p>Erstellt {erstellt} mit <code>{werkzeug}</code>, Code-Stand <code>{code_stand}</code>. Einmalig geschrieben; die Prüfsummen unten und in der .sha256-Datei machen Änderungen erkennbar.</p>{vorspann}{inhalt}</body></html>
+",schicht3
+web/klimacheck_web/bericht.py,275,,3,zuweisung INHALT,,,Eingaben und Herkunft,schicht3
+web/klimacheck_web/bericht.py,277,,3,zuweisung INHALT,,,Prüfsummen,schicht3
+web/klimacheck_web/bericht.py,295,_schreiben,3,raise FileExistsError,,p,{p} gibt es schon; Berichte werden nie überschrieben,schicht3
+web/klimacheck_web/bericht.py,313,bericht,3,zuweisung inhalt,,,"<h2 id=""kennzahlen"">Kennzahlen im Untersuchungsgebiet</h2>",schicht3
+web/klimacheck_web/bericht.py,316,bericht,3,zuweisung inhalt,,,"<h2 id=""pruefsummen"">Prüfsummen</h2>",schicht3
+web/klimacheck_web/bericht.py,327,bericht,3,zuweisung vorspann,,fall,"<p class=""warn"">Zweite Fassung für einen älteren Lauf, ergänzt um Eingaben und Herkunft, Materialgrundlagen und Ausgaben. Die erste Fassung <code>{fall}_bericht.html</code> bleibt unverändert; Kennzahlen und Prüfsummen sind hier neu berechnet.</p>",schicht3
+web/klimacheck_web/bericht.py,341,zweite_fassung,3,dict,status,,keine erste Fassung; regulär beim Ablegen,schicht3
+web/klimacheck_web/bericht.py,364,vergleich,3,zuweisung teile,,,"<h2>Vergleichbarkeit</h2><p>B − A ist nur als Maßnahmenwirkung deutbar, wenn alles außer dem Szenario gleich ist.</p>",schicht3
+web/klimacheck_web/bericht.py,373,vergleich,3,aufruf _tabelle,,,Ortszeit A (h),schicht3
+web/klimacheck_web/bericht.py,376,vergleich,3,liste teile,,,"<p class=""warn"">Keine Unterschiede berechnet: ",schicht3
+web/klimacheck_web/bericht.py,377,vergleich,3,aufruf _e,,,keine gemeinsamen Größen,schicht3
+web/klimacheck_web/bericht.py,381,vergleich,3,sonst,,,<h2>Prüfsummen</h2>,schicht3
+web/klimacheck_web/bericht.py,395,main,3,cli,,,zweite Fassung <fall>_bericht_v2.* neben der ersten (ältere Läufe); FALL 'alle' = alle fertigen,schicht3
+web/klimacheck_web/bericht.py,411,main,3,dict,status,__name__ e,Fehler: {__name__}: {e},schicht3
+web/klimacheck_web/bericht.py,415,main,3,raise SystemExit,,ja,Jobordner fehlt: {ja},schicht3
+web/klimacheck_web/bericht.py,420,main,3,raise SystemExit,,jb,Jobordner fehlt: {jb},schicht3
+web/klimacheck_web/besuche.py,25,pruefe,2,raise ValueError,,,History: version=1 und Liste besuche erwartet,meldung
+web/klimacheck_web/besuche.py,29,pruefe,2,raise ValueError,,,History: ungültiger Besuchseintrag,meldung
+web/klimacheck_web/besuche.py,31,pruefe,2,raise ValueError,,,History: Besuchskennung muss eindeutig sein,meldung
+web/klimacheck_web/besuche.py,34,pruefe,2,raise ValueError,,,History: Kennung und Projektliste erwartet,meldung
+web/klimacheck_web/besuche.py,37,pruefe,2,raise ValueError,,,History: Zeitstempel mit Zeitzone erwartet,meldung
+web/klimacheck_web/besuche.py,56,_laden,2,zuweisung ?,,e,History konnte nicht gelesen werden: {e}. Aktuelle Kontakte bleiben nur im Arbeitsspeicher.,text
+web/klimacheck_web/besuche.py,79,_speichern,2,zuweisung ?,,e,History konnte nicht gespeichert werden: {e}. Aktuelle Kontakte bleiben nur im Arbeitsspeicher.,text
+web/klimacheck_web/ergebnisse.py,65,,2,dict,bio_perct,,Gefühlte Temperatur PT (°C),text
+web/klimacheck_web/ergebnisse.py,68,,2,dict,tsurf,,Oberflächentemperatur (°C),text
+web/klimacheck_web/ergebnisse.py,72,,2,dict,shf,,Fühlbarer Wärmestrom (W/m²),text
+web/klimacheck_web/ergebnisse.py,73,,2,dict,qsws,,Latenter Wärmestrom (W/m²),text
+web/klimacheck_web/ergebnisse.py,74,,2,dict,ghf,,Bodenwärmestrom (W/m²),text
+web/klimacheck_web/ergebnisse.py,151,,2,zuweisung VORSCHAU_HINWEIS,,," – Vorschau aus dem laufenden Lauf (xy-Schnitt, über höherem Gelände ohne Wert)",text
+web/klimacheck_web/ergebnisse.py,202,_vorschau_feld,2,raise ValueError,,groesse,Größe {groesse!r} gibt es in der Vorschau nicht,meldung
+web/klimacheck_web/ergebnisse.py,277,meta,2,dict,ofl,," – Modellwert, Luft und Wind vorgegeben",text
+web/klimacheck_web/ergebnisse.py,280,meta,2,zuweisung zusatz,,, – nachberechnet aus der LES-Ausgabe,text
+web/klimacheck_web/ergebnisse.py,282,meta,2,zuweisung ?,,," – vorgegeben: 10-m-Wind des Meteo-Profils, im Vorlauf nicht berechnet",text
+web/klimacheck_web/ergebnisse.py,284,meta,2,zuweisung ?,,,Θ unterste Höhe (°C),text
+web/klimacheck_web/ergebnisse.py,284,meta,2,zuweisung ?,,, – im Vorlauf vorgegebene Luft,text
+web/klimacheck_web/ergebnisse.py,340,_rohliste,2,zuweisung lage,,,", an der Oberfläche bzw. 2 m/10 m über Grund",text
+web/klimacheck_web/ergebnisse.py,342,_rohliste,2,zuweisung lage,,h,", {h}. Gitterebene über Grund (geländefolgend)",text
+web/klimacheck_web/ergebnisse.py,344,_rohliste,2,zuweisung lage,,h,", Ebene {h:g} m über dem tiefsten Punkt",text
+web/klimacheck_web/ergebnisse.py,345,_rohliste,2,zuweisung zusatz,,," – im Oberflächenmodus Anfangsprofil, im Vorlauf nicht fortgeschrieben",text
+web/klimacheck_web/ergebnisse.py,357,_roh,2,raise ValueError,,art,Ausgabeart {art!r} unbekannt,meldung
+web/klimacheck_web/ergebnisse.py,360,_roh,2,raise ValueError,,art fall,Keine {art}-Ausgabe für {fall},meldung
+web/klimacheck_web/ergebnisse.py,365,_roh,2,raise ValueError,,name name_,{name} fehlt in {name_},meldung
+web/klimacheck_web/ergebnisse.py,383,homogen,2,raise ValueError,,fall,{fall}: keine gültige Luftvorgabe in der untersten Ausgabehöhe,meldung
+web/klimacheck_web/ergebnisse.py,399,_utci_oberflaeche,2,raise ValueError,,fall t,{fall}: keine xy-Ausgabe zur T_mrt-Zeit {t:.0f} s,meldung
+web/klimacheck_web/ergebnisse.py,515,raumbezug,2,raise ValueError,,,Kernmaske fehlt,meldung
+web/klimacheck_web/ergebnisse.py,522,raumbezug,2,raise ValueError,,,EPSG-Code fehlt im gespeicherten Static,meldung
+web/klimacheck_web/ergebnisse.py,530,raumbezug,2,raise ValueError,,,Raumbezug enthält ungültige Zahlen,meldung
+web/klimacheck_web/ergebnisse.py,534,raumbezug,2,dict,quelle,,Gespeicherter INPUT-Static und Kernmaske,text
+web/klimacheck_web/ergebnisse.py,536,raumbezug,2,dict,hinweis,,Projizierter Raumbezug dieses Falls nicht verfügbar: ,text
+web/klimacheck_web/ergebnisse.py,547,feld,2,raise ValueError,,groesse,Größe {groesse!r} unbekannt,meldung
+web/klimacheck_web/ergebnisse.py,557,feld,2,raise ValueError,,art fall,Keine {art}-Ausgabe für {fall},meldung
+web/klimacheck_web/ergebnisse.py,606,tiefe,2,raise ValueError,,fall,{fall}: keine Bodentemperatur in der Ausgabe (Fall vor Version 0.9.7 gebaut),meldung
+web/klimacheck_web/export.py,39,georeferenz,3,raise ValueError,,fall form form_,{fall}: Kern {form} passt nicht zum Standort {form_}; Lage unbekannt,schicht3
+web/klimacheck_web/export.py,121,exportieren,3,raise ValueError,,fall,{fall}: keine exportierbaren Größen in der Ausgabe,schicht3
+web/klimacheck_web/export.py,137,exportieren,3,liste fehlt,,g,{g}: nicht in der Ausgabe,schicht3
+web/klimacheck_web/export.py,169,exportieren,3,liste liste,,g fall vergleich gv,"{g}_minus_vergleich.tif  {fall} − {vergleich} ({gv}), gleiche Ortszeit",schicht3
+web/klimacheck_web/export.py,171,exportieren,3,liste fehlt,,g vergleich,{g}: im Vergleich {vergleich} nicht vorhanden,schicht3
+web/klimacheck_web/export.py,176,exportieren,3,dict,art,,Fläche,schicht3
+web/klimacheck_web/export.py,180,exportieren,3,liste liste,,,messpunkte.gpkg  Messpunkte und Flächen (Ebene messpunkte),schicht3
+web/klimacheck_web/export.py,181,exportieren,3,liste liste,,,"tagesgang.csv  Tagesgang je Messpunkt und Größe (name, groesse, ortszeit h, wert; Fläche = Mittel)",schicht3
+web/klimacheck_web/export.py,183,exportieren,3,aufruf write_text,,stempel fall,"KlimaCheck-Export {stempel}
+Simulation: {fall}",schicht3
+web/klimacheck_web/export.py,184,exportieren,3,aufruf write_text,,code epsg,"
+Code: {code}
+Koordinaten: EPSG:{epsg}; ein Band je Ausgabezeit (Bandname = Ortszeit).
+Stile: <größe>.qml mit derselben festen Farbskala wie die Weboberfläche (groessen.json); QGIS lädt sie
+beim Hinzufügen der Ebene. Werte ohne Umrechnung wie in der Weboberfläche angezeigt; Gebäude ohne Wert.
+
+",schicht3
+web/klimacheck_web/export.py,187,exportieren,3,aufruf write_text,,,"
+
+Nicht exportiert:
+",schicht3
+web/klimacheck_web/laufmappe.py,77,paketstand,3,dict,beleg,,Kopie beim Fallbau (<fall>_paketstand/),schicht3
+web/klimacheck_web/laufmappe.py,80,paketstand,3,dict,beleg,,kein Standortpaket gefunden,schicht3
+web/klimacheck_web/laufmappe.py,80,paketstand,3,dict,beleg,,kein Paketlauf,schicht3
+web/klimacheck_web/laufmappe.py,87,paketstand,3,dict,beleg,p1,Prüfsumme aus dem Fallrezept stimmt ({p1}),schicht3
+web/klimacheck_web/laufmappe.py,88,paketstand,3,dict,beleg,,Prüfsumme aus dem Fallrezept passt zu keinem vorhandenen Paketstand: nicht mehr belegbar,schicht3
+web/klimacheck_web/laufmappe.py,90,paketstand,3,dict,beleg,,Bauzeit unbekannt: nicht belegbar,schicht3
+web/klimacheck_web/laufmappe.py,95,paketstand,3,dict,beleg,bau name,nach Bauzeit {bau:%d.%m.%Y %H:%M} zugeordnet: {name} (kein Prüfsummenbeleg),schicht3
+web/klimacheck_web/laufmappe.py,98,paketstand,3,dict,beleg,,"Paket nach dem Bau geändert, keine Sicherung des alten Stands: nicht mehr belegbar",schicht3
+web/klimacheck_web/laufmappe.py,99,paketstand,3,dict,beleg,bau,nach Bauzeit {bau:%d.%m.%Y %H:%M}: aktuelles Paket (kein Prüfsummenbeleg),schicht3
+web/klimacheck_web/laufmappe.py,114,_paket_html,3,zuweisung t,,beleg,<p>Stand für diesen Lauf: {beleg}.</p>,schicht3
+web/klimacheck_web/laufmappe.py,120,_paket_html,3,dict,wasser_t_quelle,,Quelle der Wassertemperatur,schicht3
+web/klimacheck_web/laufmappe.py,124,_paket_html,3,liste t,,,<p>Kein Paketrezept.</p>,schicht3
+web/klimacheck_web/laufmappe.py,138,_paket_html,3,liste t,,,"<details><summary>Paketbericht: Lage, Zellen, Zuordnung der Sätze</summary>",schicht3
+web/klimacheck_web/laufmappe.py,140,_paket_html,3,liste t,,paket d,<p>Heutiges Paket: <code>{paket}</code>; die Werte unten stammen aus <code>{d}</code>.</p>,schicht3
+web/klimacheck_web/laufmappe.py,152,_wetter_html,3,zuweisung beleg,,,Kennung aus dem Webprofil des Laufs,schicht3
+web/klimacheck_web/laufmappe.py,158,_wetter_html,3,zuweisung ?,,,nach dem Namen der Messreihe gefunden,schicht3
+web/klimacheck_web/laufmappe.py,163,_wetter_html,3,liste t,,,"<details open><summary>Herkunft der Messreihe (HERKUNFT.md)</summary><pre style=""white-space:pre-wrap"">",schicht3
+web/klimacheck_web/laufmappe.py,166,_wetter_html,3,liste t,,,"<p class=""warn"">Zur Messreihe fehlt HERKUNFT.md.</p>",schicht3
+web/klimacheck_web/laufmappe.py,168,_wetter_html,3,liste t,,,"<p class=""warn"">Quelle der Messreihe nicht eindeutig gefunden; Werte stehen im Abschnitt Antrieb.</p>",schicht3
+web/klimacheck_web/laufmappe.py,170,_wetter_html,3,liste t,,name,"<p>Wetterprofil <b>{name}</b>: synthetischer Tagesgang aus Tmin/Tmax, Feuchte und Wind (Werte im Abschnitt Antrieb), keine Messung.</p>",schicht3
+web/klimacheck_web/laufmappe.py,183,_schichten_kurz,3,liste teile,,bod p2 p3,"{bod} Bodenschicht(en), Porenraum {p2}, Feldkapazität {p3}",schicht3
+web/klimacheck_web/laufmappe.py,185,_schichten_kurz,3,return,,,PALM-Vorgabe des Typs,schicht3
+web/klimacheck_web/laufmappe.py,189,_material_html,3,zuweisung t,,,"<p>Werte, die PALM für die Flächen und Gebäude bekommt. „PALM-Vorgabe“ heißt: im Treiber nicht gesetzt, PALM nimmt den Wert seines Flächen- bzw. Gebäudetyps. Herkunft je Satz aus dem Paket; die Einordnung jedes einzelnen Werts (PALM, Literatur, Festlegung, Modellaufbau) liefert <code>scripts/paket_herkunft_pruefen.py</code>.</p>",schicht3
+web/klimacheck_web/laufmappe.py,198,_material_html,3,liste t,,,<h3>Flächen (Bodensätze des Pakets)</h3>,schicht3
+web/klimacheck_web/laufmappe.py,199,_material_html,3,aufruf _tab,,,Emissivität,schicht3
+web/klimacheck_web/laufmappe.py,207,_material_html,3,liste t,,,"<h3>Gebäude (Wand- und Dachsätze)</h3><p>Schichten von außen nach innen: Material, Dicke, Wärmeleitfähigkeit λ in W/(m K), Wärmekapazität ρc in J/(m³ K). Seit 21.11.2026 bekommen Gebäude z0 = 0,001 m (PALM-Vorgabe); vorher kam z0 aus ENVI-met und der Wärmeübergang an den Wänden war 10- bis 20-fach zu hoch. Die Tabelle zeigt den Stand dieses Laufs.</p>",schicht3
+web/klimacheck_web/laufmappe.py,211,_material_html,3,aufruf _tab,,,Emissivität,schicht3
+web/klimacheck_web/laufmappe.py,213,_material_html,3,liste t,,p1,<p>Keine paketeigenen Materialsätze: {p1}. Pakete aus offenen Daten nutzen nur den Materialkatalog.</p>,schicht3
+web/klimacheck_web/laufmappe.py,232,_material_html,3,liste t,,p1,<h3>{p1}</h3><p>PALM-Typwerte aus dem PALM-Quelltext: ,schicht3
+web/klimacheck_web/laufmappe.py,234,_material_html,3,aufruf _tab,,,Emissivität,schicht3
+web/klimacheck_web/laufmappe.py,236,_material_html,3,liste t,,,<p>Katalogbeläge auf einem Paket mit eigenen Sätzen bekommen seit 22.11.2026 den PALM-Unterbau ihres Typs (Treiber: belag_unterbau_ergaenzt).</p>,schicht3
+web/klimacheck_web/laufmappe.py,242,,3,zuweisung AUSGABEN,,,<fall>_bericht.html / .json / .sha256,schicht3
+web/klimacheck_web/laufmappe.py,242,,3,zuweisung AUSGABEN,,,"dieser Bericht, maschinenlesbar und mit Prüfsummen; nie überschrieben",schicht3
+web/klimacheck_web/laufmappe.py,243,,3,zuweisung AUSGABEN,,,"Fallangaben, Fallrezept, Kennzeichnung, Antrieb, Szenario, PALM-Namelist (parin), Kopf und Rechenzeit",schicht3
+web/klimacheck_web/laufmappe.py,244,,3,zuweisung AUSGABEN,,,Textdateien des Standortpakets zur Bauzeit (ab 22.11.2026),schicht3
+web/klimacheck_web/laufmappe.py,245,,3,zuweisung AUSGABEN,,,GIS-Fassung des Szenarios (nur bei Maßnahmen),schicht3
+web/klimacheck_web/laufmappe.py,246,,3,zuweisung AUSGABEN,,,"Untersuchungsgebiet: je Größe ein GeoTIFF (ein Band je Ausgabezeit) mit QGIS-Stil (.qml), Messpunkte als GeoPackage, Tabellen als CSV, Erklärung in LIESMICH.txt",schicht3
+web/klimacheck_web/laufmappe.py,248,,3,zuweisung AUSGABEN,,,"SHA-256 jeder abgelegten Datei, Code-Stand, Fehler beim Ablegen",schicht3
+web/klimacheck_web/laufmappe.py,249,,3,zuweisung AUSGABEN,,,"eigene Notiz zum Lauf; änderbar, daher nicht in ablage.json",schicht3
+web/klimacheck_web/laufmappe.py,250,,3,zuweisung AUSGABEN,,,alle Lauf-Dateien mit NetCDF; Prüfung gegen diesen Bericht mit lauf_paket.py pruefen,schicht3
+web/klimacheck_web/laufmappe.py,255,_ausgaben_html,3,zuweisung t,,,"<p>Die Rohausgabe (NetCDF, Treiber) bleibt im Jobordner des Servers. Nach dem Lauf werden die Ergebnisse in den Datenordner abgelegt",schicht3
+web/klimacheck_web/laufmappe.py,262,_ausgaben_html,3,liste t,,,"<details><summary>LIESMICH.txt des Analysepakets</summary><pre style=""white-space:pre-wrap"">",schicht3
+web/klimacheck_web/laufmappe.py,278,abschnitte,3,zuweisung teile,,,"<h2 id=""eingaben"">Eingaben und Herkunft</h2><h3>Standortpaket</h3>",schicht3
+web/klimacheck_web/laufmappe.py,280,abschnitte,3,zuweisung teile,,p1 p2,<p>Kein Standortpaket (Art {p1}); Quelle <code>{p2}</code>.</p>,schicht3
+web/klimacheck_web/laufmappe.py,281,abschnitte,3,zuweisung teile,,,<h3>Wetter</h3>,schicht3
+web/klimacheck_web/laufnotiz.py,70,pruefen,2,raise ValueError,,text TEXT_MAX,"Notiz zu lang ({text} Zeichen, höchstens {TEXT_MAX})",meldung
+web/klimacheck_web/laufnotiz.py,72,pruefen,2,raise ValueError,,ZWECK_MAX,Zweck zu lang (höchstens {ZWECK_MAX} Zeichen),meldung
+web/klimacheck_web/laufnotiz.py,74,pruefen,2,raise ValueError,,TAGS_MAX TAG_MAX,"Höchstens {TAGS_MAX} Tags mit je bis zu {TAG_MAX} Zeichen, ohne Komma",meldung
+web/klimacheck_web/lieferung.py,63,ergebnisse_zip,2,raise ValueError,,fall fall_,{fall}: noch nicht abgelegt (python -m klimacheck_web.ablegen {fall_}),meldung
+web/klimacheck_web/lieferung.py,78,roh_packen,2,raise ValueError,,fall fall_,{fall}: kein Laufbericht; zuerst python -m klimacheck_web.bericht {fall_},meldung
+web/klimacheck_web/lieferung.py,79,roh_packen,2,sonst,,,läuft,text
+web/klimacheck_web/lieferung.py,80,roh_packen,2,raise ValueError,,fall,{fall} läuft noch,meldung
+web/klimacheck_web/modellexport.py,18,schreiben,2,raise ValueError,,,Dieser Fall besitzt keinen eingefrorenen Domainzustand; keine Rekonstruktion aus dem aktuellen Projekt,meldung
+web/klimacheck_web/modellexport.py,20,schreiben,2,raise ValueError,,,Gespeicherter Domainzustand verändert; Export gesperrt,meldung
+web/klimacheck_web/modellexport.py,22,schreiben,2,raise ValueError,,,Vollständiges Eingabearchiv vor dem Start oder nach Laufende exportieren; der Meteotreiber könnte gerade entstehen,meldung
+web/klimacheck_web/modellexport.py,26,schreiben,2,raise ValueError,,,"Kein unverändertes, beim Bau gebundenes Fallrezept vorhanden",meldung
+web/klimacheck_web/modellexport.py,28,schreiben,2,raise ValueError,,,Gespeicherter Domainzustand verändert; Export gesperrt,meldung
+web/klimacheck_web/modellexport.py,30,schreiben,2,raise ValueError,,,Unbekanntes Exportformat,meldung
+web/klimacheck_web/neuigkeiten.py,17,entwurf,2,raise ValueError,,,"Neuigkeit benötigt Titel, Text und Hilfelink",meldung
+web/klimacheck_web/neuigkeiten.py,20,entwurf,2,raise ValueError,,,Ungültige Neuigkeit: ,meldung
+web/klimacheck_web/neuigkeiten.py,22,entwurf,2,raise ValueError,,,Titel und Text dürfen nicht leer sein,meldung
+web/klimacheck_web/neuigkeiten.py,26,entwurf,2,raise ValueError,,,Hilfelink muss auf /hilfe oder einen Hilfeabschnitt verweisen,meldung
+web/klimacheck_web/neuigkeiten.py,36,_lesen,2,dict,titel,,Eigene Szenarien und geschützte Referenzen,text
+web/klimacheck_web/neuigkeiten.py,37,_lesen,2,dict,text,,Neue Szenarien gehören Ihrem Zugang. Bearbeiten Sie geschützte Referenzen als eigene Kopie. Typ und Tags erleichtern die Übersicht. Vor Änderungen werden Szenarioversionen gesichert; fertige Ergebnisse kann die Administration lesend freigeben.,text
+web/klimacheck_web/neuigkeiten.py,41,_lesen,2,raise ValueError,,,Neuigkeitendatei ist ungültig,meldung
+web/klimacheck_web/neuigkeiten.py,46,_lesen,2,raise ValueError,,,Veröffentlichung ist ungültig,meldung
+web/klimacheck_web/neuigkeiten.py,49,_lesen,2,raise ValueError,,,Veröffentlichungskennung ist ungültig,meldung
+web/klimacheck_web/neuigkeiten.py,59,speichern,2,raise ValueError,,,Unbekannte Neuigkeitenaktion,meldung
+web/klimacheck_web/neuigkeiten.py,63,speichern,2,raise Konflikt,,,Neuigkeiten wurden inzwischen geändert; bitte neu laden,meldung
+web/klimacheck_web/pipeline.py,69,lauftitel,2,dict,liebig,,Liebigstraße,text
+web/klimacheck_web/pipeline.py,69,lauftitel,2,dict,opendata_steinmuehle,,OpenData Steinmühle,text
+web/klimacheck_web/pipeline.py,70,lauftitel,2,dict,steinmuehle,,Steinmühle,text
+web/klimacheck_web/pipeline.py,71,lauftitel,2,dict,dc_baeume,,Bäume,text
+web/klimacheck_web/pipeline.py,72,lauftitel,2,dict,dc_kombi,,Bäume und Entsiegelung,text
+web/klimacheck_web/pipeline.py,73,lauftitel,2,dict,oberflaeche,,Oberflächenrechnung,text
+web/klimacheck_web/pipeline.py,76,lauftitel,2,aufruf get,,,Ohne Projekt,text
+web/klimacheck_web/pipeline.py,77,lauftitel,2,aufruf get,,,Szenario unbekannt,text
+web/klimacheck_web/pipeline.py,131,_zweck,2,return,,,Bestehender technischer Prüflauf,text
+web/klimacheck_web/pipeline.py,131,_zweck,2,return,,,Kein neuer Lauf nötig; vorhandene Ergebnisse behalten.,text
+web/klimacheck_web/pipeline.py,134,_zweck,2,return,,,Für Eingabeparität nicht erforderlich; für Streuungsabschätzung neben dem Ist-Lauf begründet.,text
+web/klimacheck_web/pipeline.py,135,_zweck,2,dict,dc_entsiegelung,,Wirkung der Entsiegelung,text
+web/klimacheck_web/pipeline.py,136,_zweck,2,dict,dc_baeume,,Wirkung sechs zusätzlicher Parameterbäume,text
+web/klimacheck_web/pipeline.py,137,_zweck,2,dict,dc_kombi,,Gemeinsame Wirkung von Entsiegelung und sechs Bäumen,text
+web/klimacheck_web/pipeline.py,138,_zweck,2,dict,dc_alle,,Gesamtvariante einschließlich Gebäudeänderungen und Begrünung,text
+web/klimacheck_web/pipeline.py,141,_zweck,2,return,,,Für Eingabeparität nicht erforderlich; für den dokumentierten Maßnahmenvergleich begründet.,text
+web/klimacheck_web/pipeline.py,143,_zweck,2,return,,,Älterer synthetischer Demonstrationsfall,text
+web/klimacheck_web/pipeline.py,143,_zweck,2,return,,,Für den neuen 50-m-Referenzfall kein zusätzlicher Langlauf nötig.,text
+web/klimacheck_web/pipeline.py,146,_zweck,2,return,,,"Fachlicher Zweck gesondert; vor Maßnahmenvergleich gleichen Antrieb, Zeitraum und Gitter sicherstellen.",text
+web/klimacheck_web/pipeline.py,148,_zweck,2,return,,,Liebig-Istzustand unter der festgelegten Wetterlage,text
+web/klimacheck_web/pipeline.py,149,_zweck,2,return,,,Laufenden Fall fertig rechnen lassen; keine Voraussetzung für den technischen 50-m-Vergleich.,text
+web/klimacheck_web/pipeline.py,150,_zweck,2,return,,,Vorhandenen Bezugsfall nutzen; erneuter Lauf nur bei geänderten Eingaben.,text
+web/klimacheck_web/pipeline.py,159,uebersicht,2,liste fehler,,datei,{datei}: ungültige Batchstruktur,meldung
+web/klimacheck_web/pipeline.py,173,uebersicht,2,liste fehler,,datei,{datei}: ungültiger Batcheintrag,meldung
+web/klimacheck_web/pipeline.py,177,uebersicht,2,liste fehler,,datei,{datei}: ungültiger Fallname,meldung
+web/klimacheck_web/pipeline.py,189,uebersicht,2,liste fehler,,fall,{fall}: ungültige Fallmetadaten,meldung
+web/klimacheck_web/pipeline.py,197,uebersicht,2,liste fehler,,fall e,{fall}: ungültiges Fallrezept: {e},meldung
+web/klimacheck_web/pipeline.py,254,uebersicht,2,zuweisung empfehlung,,,"Nach hinterlegtem Zweck beurteilen; Vergleichbarkeit von Antrieb, Zeitraum und Gitter prüfen.",text
+web/klimacheck_web/pipeline.py,255,uebersicht,2,zuweisung rastergrund,,,Gitter aus den gespeicherten Fallmetadaten,text
+web/klimacheck_web/pipeline.py,256,uebersicht,2,zuweisung rastergrund,,,Noch nicht gebaut; das endgültige Gitter entsteht beim Fallbau,text
+web/klimacheck_web/pipeline.py,257,uebersicht,2,zuweisung rastergrund,,,Keine Gitterangabe in den vorhandenen Fallmetadaten,text
+web/klimacheck_web/pipeline.py,298,uebersicht,2,liste fehler,,e,RAM-Status nicht lesbar: {e},meldung
+web/klimacheck_web/pipeline.py,311,uebersicht,2,dict,grenze,,Zweck aus eingefrorenen Metadaten; Empfehlungen gelten für den technischen Referenzvergleich. Keine Prüfung von Simulationsergebnissen und keine automatische Abbruch-/Löschentscheidung.,text
+web/klimacheck_web/plan.py,32,name_aus,2,raise ValueError,,,Dateiname ohne verwendbare Zeichen,meldung
+web/klimacheck_web/plan.py,119,bild,2,raise ValueError,,name,{name}: kein Koordinatensystem,meldung
+web/klimacheck_web/plan.py,158,pfad,2,raise ValueError,,,Planname ungültig,meldung
+web/klimacheck_web/plan.py,163,pfad,2,raise FileNotFoundError,,name,Plan {name} nicht vorhanden,meldung
+web/klimacheck_web/plan.py,171,ablegen,2,raise ValueError,,,"Nur GeoTIFF (.tif). Fotos und PDF erst in QGIS georeferenzieren (Layer › Georeferenzierer, Ausgabe GeoTIFF), siehe Hilfe, Anleitung „Plan als Vorlage“.",meldung
+web/klimacheck_web/plan.py,174,ablegen,2,raise ValueError,,,Leere Datei,meldung
+web/klimacheck_web/plan.py,176,ablegen,2,raise ValueError,,p1,Plan größer als {p1} MB,meldung
+web/klimacheck_web/plan.py,181,ablegen,2,raise ValueError,,dateiname,"{dateiname}: kein Koordinatensystem. Erst in QGIS georeferenzieren (Ausgabe GeoTIFF mit Ziel-KBS, z. B. EPSG:25832).",meldung
+web/klimacheck_web/plan.py,184,ablegen,2,raise ValueError,,dateiname,{dateiname}: keine Georeferenz (Einheitstransformation),meldung
+web/klimacheck_web/plan.py,189,ablegen,2,raise ValueError,,dateiname e,{dateiname}: kein lesbares GeoTIFF ({e}),meldung
+web/klimacheck_web/plan.py,191,ablegen,2,raise ValueError,,dateiname,{dateiname}: Plan überdeckt das Gebiet des Standorts nicht (Koordinatensystem prüfen),meldung
+web/klimacheck_web/plan.py,210,ablegen,2,dict,verwendung,,"nur Zeichenvorlage, nicht Teil des Modells",text
+web/klimacheck_web/profile.py,39,,2,dict,szenarien_bearbeiten,,"Szenarien anlegen, gestalten und zurücknehmen",schicht4
+web/klimacheck_web/profile.py,40,,2,dict,szenarien_loeschen,,Szenarien löschen,schicht4
+web/klimacheck_web/profile.py,41,,2,dict,exportieren,,Export und Herunterladen,schicht4
+web/klimacheck_web/profile.py,41,,2,dict,rechnen,,Simulationen vorbereiten und starten,schicht4
+web/klimacheck_web/profile.py,42,,2,dict,batch,,"Batches anlegen, starten und löschen",schicht4
+web/klimacheck_web/profile.py,43,,2,dict,wetter_bearbeiten,,Wetterparameter bearbeiten und Profile speichern,schicht4
+web/klimacheck_web/profile.py,44,,2,dict,plaene_hochladen,,Pläne hochladen,schicht4
+web/klimacheck_web/profile.py,44,,2,dict,laeufe_loeschen,,Simulationen löschen,schicht4
+web/klimacheck_web/profile.py,45,,2,dict,diagnose,,"Logs, Befehle und Randprofile ansehen",schicht4
+web/klimacheck_web/profile.py,46,,2,dict,belag,,Beläge,schicht4
+web/klimacheck_web/profile.py,47,,2,dict,baum_entfernen,,Baum entfernen,schicht4
+web/klimacheck_web/profile.py,48,,2,dict,palm_baum_entfernen,,PALM-Baum entfernen,schicht4
+web/klimacheck_web/profile.py,48,,2,dict,fassadengruen,,Fassade begrünen,schicht4
+web/klimacheck_web/profile.py,49,,2,dict,dachgruen,,Dach begrünen,schicht4
+web/klimacheck_web/profile.py,50,,2,dict,gebaeude_aendern,,Gebäude ändern,schicht4
+web/klimacheck_web/profile.py,51,,2,dict,pt,,PT (nicht PET),schicht4
+web/klimacheck_web/profile.py,51,,2,dict,ofl,,Oberflächentemperatur,schicht4
+web/klimacheck_web/profile.py,53,,2,dict,tiefe,,Bodentemperatur nach Tiefe,schicht4
+web/klimacheck_web/profile.py,53,,2,dict,schatten,,Schattenwurf und Sonnenstunden,schicht4
+web/klimacheck_web/profile.py,81,sitzungsschluessel,2,raise ValueError,,,KC_SITZUNG_SCHLUESSEL: mindestens 32 Zeichen (scripts/geheimnisse.py sitzungsschluessel),meldung
+web/klimacheck_web/profile.py,87,admin_cookie,2,raise ValueError,,,Kein Sitzungsschlüssel: KC_SITZUNG_SCHLUESSEL setzen (scripts/geheimnisse.py sitzungsschluessel),meldung
+web/klimacheck_web/profile.py,120,_objekt,2,raise ValueError,,ort p2,{ort}: erwartet {p2},meldung
+web/klimacheck_web/profile.py,127,_liste,2,raise ValueError,,ort,{ort}: null (= alle) oder Liste von Kennungen,meldung
+web/klimacheck_web/profile.py,129,_liste,2,raise ValueError,,ort,{ort}: doppelte oder unbekannte Kennungen,meldung
+web/klimacheck_web/profile.py,136,rechenwerte,2,raise ValueError,,profil,Rechenprofil {profil!r} unbekannt,meldung
+web/klimacheck_web/profile.py,147,assistent_pruefen,2,raise ValueError,,,Assistent: lernmodus braucht true/false,meldung
+web/klimacheck_web/profile.py,150,text,2,raise ValueError,,,Assistent: Text fehlt oder ist zu lang,meldung
+web/klimacheck_web/profile.py,154,assistent_pruefen,2,raise ValueError,,,Assistent: zwei bis fünf vorhandene Bausteine auswählen,meldung
+web/klimacheck_web/profile.py,165,assistent_pruefen,2,raise ValueError,,,Assistent: Aktionen brauchen eine explizite Liste,meldung
+web/klimacheck_web/profile.py,167,assistent_pruefen,2,raise ValueError,,,Assistent: unbekannter Baustein oder Grafik,meldung
+web/klimacheck_web/profile.py,170,assistent_pruefen,2,raise ValueError,,,"Assistent: Überblick zuerst, Prüfen zuletzt; jeden Baustein höchstens einmal",meldung
+web/klimacheck_web/profile.py,174,assistent_pruefen,2,raise ValueError,,,Assistent: unbekannte Feldbeschriftung,meldung
+web/klimacheck_web/profile.py,183,pruefe,2,raise ValueError,,,version = 1 und mindestens ein Profil nötig,meldung
+web/klimacheck_web/profile.py,185,pruefe,2,raise ValueError,,,Aktives Profil fehlt,meldung
+web/klimacheck_web/profile.py,188,pruefe,2,raise ValueError,,,"Profilkennung: 1–32 Zeichen a–z, 0–9, _",meldung
+web/klimacheck_web/profile.py,191,pruefe,2,raise ValueError,,name,{name}: Titel nötig (bis 200 Zeichen),meldung
+web/klimacheck_web/profile.py,197,pruefe,2,raise ValueError,,,Unbekannter Arbeitsablauf,meldung
+web/klimacheck_web/profile.py,199,pruefe,2,raise ValueError,,,Darstellung: einfach/ausfuehrlich und wechsel = true/false,meldung
+web/klimacheck_web/profile.py,203,pruefe,2,raise ValueError,,,baumparameter_frei: true oder false,meldung
+web/klimacheck_web/profile.py,208,pruefe,2,raise ValueError,,,rechte muss eine explizite Liste sein,meldung
+web/klimacheck_web/profile.py,211,pruefe,2,raise ValueError,,,Rechnung: unbekannte Vorgabe,meldung
+web/klimacheck_web/profile.py,217,pruefe,2,raise ValueError,,k,Rechnung: {k} braucht einen Einzelwert,meldung
+web/klimacheck_web/profile.py,219,pruefe,2,raise ValueError,,k,Rechnung: {k} ist nicht endlich,meldung
+web/klimacheck_web/profile.py,221,pruefe,2,raise ValueError,,k,Rechnung: {k} braucht true/false,meldung
+web/klimacheck_web/profile.py,224,pruefe,2,raise ValueError,,k,Rechnung: {k} braucht eine ganze Zahl,meldung
+web/klimacheck_web/profile.py,230,pruefe,2,raise ValueError,,k,Rechnung: {k} braucht eine Zahl,meldung
+web/klimacheck_web/profile.py,235,pruefe,2,raise ValueError,,,Rechnung: tag = JJJJ-MM-TT,meldung
+web/klimacheck_web/profile.py,238,pruefe,2,raise ValueError,,k,Rechnung: {k} braucht eine Kennung oder null,meldung
+web/klimacheck_web/profile.py,240,pruefe,2,raise ValueError,,,Rechnung: modus = les/oberflaeche,meldung
+web/klimacheck_web/profile.py,242,pruefe,2,raise ValueError,,,"Rechnung: Puffer 0,25 bis 10",meldung
+web/klimacheck_web/profile.py,244,pruefe,2,raise ValueError,,,"Rechnung: Umgebung 0 bis 300, Ensemble 0 bis 99",meldung
+web/klimacheck_web/profile.py,246,pruefe,2,raise ValueError,,,Rechnung: 0 <= von < bis <= 24,meldung
+web/klimacheck_web/profile.py,250,pruefe,2,raise ValueError,,,baumvorlagen: null oder Liste,meldung
+web/klimacheck_web/profile.py,257,pruefe,2,raise ValueError,,,Baumvorlage: ungültige oder doppelte id,meldung
+web/klimacheck_web/profile.py,260,pruefe,2,raise ValueError,,,Baumvorlage: Name und massnahme nötig,meldung
+web/klimacheck_web/profile.py,263,pruefe,2,raise ValueError,,,Baumvorlage: Baumparameter ohne Position,meldung
+web/klimacheck_web/profile.py,267,pruefe,2,raise ValueError,,,Baumvorlage: unbekannte Parameter,meldung
+web/klimacheck_web/profile.py,273,pruefe,2,raise ValueError,,,PALM-Baumvorlage: Gattung nötig,meldung
+web/klimacheck_web/profile.py,277,pruefe,2,raise ValueError,,k,PALM-Baumvorlage: {k} muss > 0 sein,meldung
+web/klimacheck_web/profile.py,279,pruefe,2,raise ValueError,,,PALM-Baumvorlage: form = 1 bis 6,meldung
+web/klimacheck_web/profile.py,299,speichern,2,raise Konflikt,,,Profile wurden inzwischen geändert; bitte neu laden,meldung
+web/klimacheck_web/profile.py,385,massnahmen_pruefen,2,raise Verboten,,,Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben,meldung
+web/klimacheck_web/profile.py,387,massnahmen_pruefen,2,raise Verboten,,,Dieses Material ist im Unterrichtsprofil nicht freigegeben,meldung
+web/klimacheck_web/profile.py,392,massnahmen_pruefen,2,raise Verboten,,,Baum oder Parameter sind im Unterrichtsprofil nicht freigegeben,meldung
+web/klimacheck_web/profile.py,402,einstellungen,2,raise Verboten,,k,Unbekannte Recheneinstellung {k},meldung
+web/klimacheck_web/profile.py,404,einstellungen,2,raise Verboten,,k,Recheneinstellung {k} ist durch das Unterrichtsprofil festgelegt,meldung
+web/klimacheck_web/profile.py,408,einstellungen,2,raise Verboten,,,Entdecken verwendet ausschließlich die Oberflächenrechnung,meldung
+web/klimacheck_web/profile.py,410,einstellungen,2,raise Verboten,,,Diese Wetterlage ist im Unterrichtsprofil nicht freigegeben,meldung
+web/klimacheck_web/profile.py,431,fall_pruefen,2,raise Verboten,,,Simulation ohne lesbare Projektzuordnung,meldung
+web/klimacheck_web/profile.py,434,fall_pruefen,2,raise Verboten,,,Simulation gehört nicht zu einem freigegebenen Projekt,meldung
+web/klimacheck_web/profile.py,446,start_pruefen,2,raise Verboten,,,Vorbereiteter Altfall: Start durch Admin oder im offenen Profil,meldung
+web/klimacheck_web/profile.py,449,start_pruefen,2,raise Verboten,,,Eigene Wetterwerte sind nicht freigegeben,meldung
+web/klimacheck_web/profile.py,479,pruefe_anfrage,2,raise Verboten,,p1,Nicht freigegeben: {p1},meldung
+web/klimacheck_web/profile.py,481,pruefe_anfrage,2,raise Verboten,,,Diese Aktion ist im Unterrichtsprofil nicht freigegeben,meldung
+web/klimacheck_web/profile.py,484,pruefe_anfrage,2,raise Verboten,,,Diagnose ist nicht freigegeben,meldung
+web/klimacheck_web/profile.py,486,pruefe_anfrage,2,raise Verboten,,,Export ist nicht freigegeben,meldung
+web/klimacheck_web/profile.py,488,pruefe_anfrage,2,raise Verboten,,,Batches sind nicht freigegeben,meldung
+web/klimacheck_web/profile.py,492,pruefe_anfrage,2,raise Verboten,,,Projekt ist nicht freigegeben,meldung
+web/klimacheck_web/profile.py,498,pruefe_anfrage,2,raise Verboten,,,Auswertung ist nicht freigegeben,meldung
+web/klimacheck_web/profile.py,500,pruefe_anfrage,2,raise Verboten,,,Auswertung ist nicht freigegeben,meldung
+web/klimacheck_web/profile.py,502,pruefe_anfrage,2,raise Verboten,,,Schattenauswertung ist nicht freigegeben,meldung
+web/klimacheck_web/profile.py,504,pruefe_anfrage,2,raise Verboten,,,Wetterlage ist nicht freigegeben,meldung
+web/klimacheck_web/profile.py,508,pruefe_anfrage,2,raise Verboten,,,Batch gehört nicht zu einem freigegebenen Projekt,meldung
+web/klimacheck_web/profile.py,517,pruefe_anfrage,2,raise Verboten,,,Nur die freigegebene Wetterlage darf angezeigt werden,meldung
+web/klimacheck_web/profile.py,527,pruefe_anfrage,2,raise Verboten,,,Simulationen vorbereiten ist nicht freigegeben,meldung
+web/klimacheck_web/profile.py,533,pruefe_anfrage,2,raise Verboten,,,Simulationen starten ist nicht freigegeben,meldung
+web/klimacheck_web/schnitte.py,26,_fall,2,raise ValueError,,,Schnitte sind nur für fertig abgeschlossene Simulationen verfügbar,meldung
+web/klimacheck_web/schnitte.py,29,_fall,2,raise ValueError,,,Räumliche Luftschnitte sind nur für LES-Läufe verfügbar,meldung
+web/klimacheck_web/schnitte.py,32,_fall,2,raise ValueError,,,Ungültige Zellweite im eingefrorenen Fall,meldung
+web/klimacheck_web/schnitte.py,35,_fall,2,raise ValueError,,,Kernmaske fehlt oder ist leer,meldung
+web/klimacheck_web/schnitte.py,39,_fall,2,raise ValueError,,,Schnittauswertung benötigt eine rechteckige Kernmaske,meldung
+web/klimacheck_web/schnitte.py,49,_datei,2,raise ValueError,,,Keine räumliche 3D-Ausgabe vorhanden; vorhandene XY-Ebenen ergeben kein Luftvolumen,meldung
+web/klimacheck_web/schnitte.py,55,_layout,2,raise ValueError,,g,{g}: keine vierdimensionale Volumenausgabe,meldung
+web/klimacheck_web/schnitte.py,57,_layout,2,raise ValueError,,g v,{g}: Einheit {v!r} wird nicht ohne Annahme umgerechnet,meldung
+web/klimacheck_web/schnitte.py,64,_layout,2,raise ValueError,,g d,{g}: nicht zuordenbare Koordinate {d},meldung
+web/klimacheck_web/schnitte.py,67,_layout,2,raise ValueError,,d,{d}: Koordinate nicht in Metern,meldung
+web/klimacheck_web/schnitte.py,70,_layout,2,raise ValueError,,d,{d}: Koordinaten sind nicht endlich und streng aufsteigend,meldung
+web/klimacheck_web/schnitte.py,80,_layout,2,raise ValueError,,g p2,{g}: keine {p2}-Position im Auswertebereich,meldung
+web/klimacheck_web/schnitte.py,85,_layout,2,raise ValueError,,g,{g}: X/Y/Z-Koordinaten unvollständig,meldung
+web/klimacheck_web/schnitte.py,92,meta,2,dict,hoehenbezug,,Z über dem PALM-Modellnullpunkt,text
+web/klimacheck_web/schnitte.py,99,meta,2,raise ValueError,,,3D-Ausgabe hat keine eindeutigen vollständigen Zeitpunkte,meldung
+web/klimacheck_web/schnitte.py,102,meta,2,liste ?,,name,"Die gewählte 3D-Datei {name} enthält keines der Luftvolumenfelder theta, q, u, v, w. Eine Datei mit Bodentemperatur oder Strahlungswerten allein reicht für diese Schnitte nicht aus.",meldung
+web/klimacheck_web/schnitte.py,118,feld,2,raise ValueError,,,Größe oder Schnittachse nicht verfügbar,meldung
+web/klimacheck_web/schnitte.py,120,feld,2,raise ValueError,,,Position und Zeit müssen endlich sein,meldung
+web/klimacheck_web/schnitte.py,125,feld,2,raise ValueError,,,Diese Größe fehlt in der 3D-Ausgabe,meldung
+web/klimacheck_web/schnitte.py,130,feld,2,raise ValueError,,,Diese Position ist kein gespeicherter Gitterpunkt,meldung
+web/klimacheck_web/schnitte.py,133,feld,2,raise ValueError,,,Keine vollständigen Ausgabezeitpunkte,meldung
+web/klimacheck_web/schnitte.py,136,feld,2,raise ValueError,,,Keine 3D-Ausgabe zur gewählten Uhrzeit,meldung
+web/klimacheck_web/server.py,69,nutzerprofil,2,raise Verboten,,,Privater Arbeitsraum ist keinem bestehenden Gruppenzugang zuweisbar,meldung
+web/klimacheck_web/server.py,86,zuordnung_v2,2,raise KeinZugang,,,Zugang der Ansicht gibt es nicht mehr,meldung
+web/klimacheck_web/server.py,94,zuordnung_v2,2,raise KeinZugang,,,Dem Zugang ist kein vorhandenes Unterrichtsprofil zugeordnet,meldung
+web/klimacheck_web/server.py,112,v2_anfrage_pruefen,2,aufruf get,,,beobachter,text
+web/klimacheck_web/server.py,112,v2_anfrage_pruefen,2,raise Verboten,,,"Dieser Zugang sieht alles, ändert aber nichts",meldung
+web/klimacheck_web/server.py,113,v2_anfrage_pruefen,2,raise Verboten,,,Admin-Ansicht als Zugang: nur lesend,meldung
+web/klimacheck_web/server.py,118,v2_anfrage_pruefen,2,raise Verboten,,,Protokolle bitte herunterladen,meldung
+web/klimacheck_web/server.py,127,v2_anfrage_pruefen,2,raise Verboten,,,Standortpläne pflegt der Eigentümer des Projekts,meldung
+web/klimacheck_web/server.py,129,v2_anfrage_pruefen,2,raise Verboten,,,Vorlage ist schreibgeschützt. Zuerst als eigenes Projekt kopieren (Meine Arbeit).,meldung
+web/klimacheck_web/server.py,158,konto_anfrage_pruefen,2,raise Verboten,,,Gemeinsame Wetterprofile werden vom Admin gepflegt,meldung
+web/klimacheck_web/server.py,160,konto_anfrage_pruefen,2,raise Verboten,,,Gemeinsame Standortpläne werden vom Admin gepflegt,meldung
+web/klimacheck_web/server.py,162,konto_anfrage_pruefen,2,raise Verboten,,,Protokolle bitte herunterladen,meldung
+web/klimacheck_web/server.py,166,konto_anfrage_pruefen,2,raise Verboten,,,Referenz ist schreibgeschützt. Zuerst einen eigenen Arbeitsraum anlegen.,meldung
+web/klimacheck_web/server.py,173,projektzuordnung_pruefen,2,raise ValueError,,,Ein zugewiesenes Projekt ist im Unterrichtsprofil nicht freigegeben,meldung
+web/klimacheck_web/server.py,175,projektzuordnung_pruefen,2,raise ValueError,,,Das zugewiesene Startszenario existiert im Projekt nicht,meldung
+web/klimacheck_web/server.py,178,projektzuordnung_pruefen,2,raise ValueError,,,Eine Szenariofreigabe enthält ein nicht vorhandenes Szenario,meldung
+web/klimacheck_web/server.py,185,projekt_anfrage_pruefen,2,raise Verboten,,,Dieser Zugang ist auf seine zugewiesenen Projekte begrenzt,meldung
+web/klimacheck_web/server.py,192,projekt_anfrage_pruefen,2,raise Verboten,,,Batch gehört nicht zum zugewiesenen Projekt,meldung
+web/klimacheck_web/server.py,211,fall_zuordnung,2,raise ValueError,,,Fall ohne lesbare Projekt-/Szenariozuordnung,meldung
+web/klimacheck_web/server.py,264,pruefen,2,raise Verboten,,,Szenario ist für diesen Zugang schreibgeschützt; zuerst eine Kopie anlegen,meldung
+web/klimacheck_web/server.py,265,pruefen,2,raise Verboten,,,Szenario ist für diesen Zugang nicht sichtbar,meldung
+web/klimacheck_web/server.py,275,szenario_anfrage_pruefen,2,raise Verboten,,,Frühere Szenarioversionen sind nur für den Ersteller und Admins zugänglich,meldung
+web/klimacheck_web/server.py,282,szenario_anfrage_pruefen,2,raise Verboten,,,Dieser Modelllauf ist privat oder nur lesend freigegeben,meldung
+web/klimacheck_web/server.py,287,szenario_anfrage_pruefen,2,raise Verboten,,,Batch enthält nicht freigegebene Modellläufe,meldung
+web/klimacheck_web/server.py,351,_fehler,2,raise HTTPException,,__name__ e,Programmfehler {__name__}: {e},meldung
+web/klimacheck_web/server.py,389,zugang_pruefen,2,dict,detail,,Fremder Ursprung nicht erlaubt,text
+web/klimacheck_web/server.py,400,zugang_pruefen,2,dict,detail,,Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar,text
+web/klimacheck_web/server.py,426,zugang_pruefen,2,dict,detail,e,Profil oder Anfrage ungültig: {e},text
+web/klimacheck_web/server.py,427,zugang_pruefen,2,dict,kennung,,Gemeinsamer LAN-Zugang,text
+web/klimacheck_web/server.py,437,zugang_pruefen,2,dict,detail,,Zugangsverwaltung nicht lesbar; Szenarioschutz kann nicht geprüft werden,text
+web/klimacheck_web/server.py,450,zugang_pruefen,2,raise Verboten,,,Arbeitsraum ist privat,meldung
+web/klimacheck_web/server.py,455,zugang_pruefen,2,dict,detail,e,Szenariozugang ungültig: {e},text
+web/klimacheck_web/server.py,460,zugang_pruefen,2,dict,detail,,Zugangsverwaltung nicht lesbar,text
+web/klimacheck_web/server.py,476,zugang_pruefen,2,dict,detail,,Zugangsschlüssel fehlt oder ist falsch: /anmelden,text
+web/klimacheck_web/server.py,509,registrieren,2,raise HTTPException,,,Bitte die Datenschutzhinweise zur Kenntnis nehmen,meldung
+web/klimacheck_web/server.py,516,registrieren,2,raise HTTPException,,,Registrierung ist derzeit nicht verfügbar,meldung
+web/klimacheck_web/server.py,517,registrieren,2,dict,meldung,,Registrierungsanfrage erhalten. Die Administration prüft sie und gibt den Zugang frei.,text
+web/klimacheck_web/server.py,536,_hinweise_nachfragen,2,dict,detail,,Die Datenschutzhinweise wurden geändert. ,text
+web/klimacheck_web/server.py,537,_hinweise_nachfragen,2,dict,detail,,"Bitte Impressum und Datenschutzhinweise einmal zur Kenntnis nehmen, das Kästchen markieren und erneut anmelden.",text
+web/klimacheck_web/server.py,556,anmelden,2,raise HTTPException,,,Zu viele Versuche. Bitte eine Minute warten.,meldung
+web/klimacheck_web/server.py,561,anmelden,2,raise KeinZugang,,,kein Profil,meldung
+web/klimacheck_web/server.py,565,anmelden,2,raise HTTPException,,,Login oder Passwort falsch,meldung
+web/klimacheck_web/server.py,582,anmelden,2,raise HTTPException,,,Zugangstoken ungültig oder kein gültiges Profil zugeordnet,meldung
+web/klimacheck_web/server.py,594,anmelden,2,raise HTTPException,,,Zugangsschlüssel falsch,meldung
+web/klimacheck_web/server.py,595,anmelden,2,raise HTTPException,,,Auf dem Server ist kein Zugangsschlüssel (KC_ZUGANG) gesetzt,meldung
+web/klimacheck_web/server.py,616,eigener_zugang_loeschen,2,raise HTTPException,,,Kein individueller Tokenzugang im LAN-Modus,meldung
+web/klimacheck_web/server.py,618,eigener_zugang_loeschen,2,raise HTTPException,,,Zugänge verwaltet die Administration; bitte dort melden,meldung
+web/klimacheck_web/server.py,622,eigener_zugang_loeschen,2,raise HTTPException,,,Gültige Nutzeranmeldung erforderlich,meldung
+web/klimacheck_web/server.py,744,admin_anmelden,2,raise HTTPException,,,Bitte eine Minute warten,meldung
+web/klimacheck_web/server.py,747,admin_anmelden,2,raise HTTPException,,,Adminpasswort falsch,meldung
+web/klimacheck_web/server.py,748,admin_anmelden,2,raise HTTPException,,,KC_ADMIN_PASSWORT ist auf dem Server noch nicht gesetzt,meldung
+web/klimacheck_web/server.py,816,aendern,2,raise ValueError,,,Unbekannte Aktion,meldung
+web/klimacheck_web/server.py,841,admin_ansicht,2,raise HTTPException,,,Zugang gibt es nicht,meldung
+web/klimacheck_web/server.py,864,ergebnisfreigaben,2,dict,zustand,,Teilausgabe – Lauf nicht abgeschlossen,text
+web/klimacheck_web/server.py,865,ergebnisfreigaben,2,aufruf get,ersteller,,Altbestand – Ersteller nicht erfasst,text
+web/klimacheck_web/server.py,880,freigeben,2,raise ValueError,,,Eine bis 200 verschiedene Simulationen auswählen,meldung
+web/klimacheck_web/server.py,884,freigeben,2,raise ValueError,,,Nur Modellläufe mit fertiger oder vorhandener Teilausgabe können freigegeben werden,meldung
+web/klimacheck_web/server.py,900,admin_benutzer_speichern,2,raise ValueError,,,Zugangsmodell 2: Zugänge über Admin → Zugänge verwalten,meldung
+web/klimacheck_web/server.py,905,admin_benutzer_speichern,2,raise ValueError,,,Als Referenz ein Projekt mit eigenem Basismodell auswählen,meldung
+web/klimacheck_web/server.py,911,zuordnung,2,raise ValueError,,,Private Arbeitsräume werden durch ihr Konto verwaltet,meldung
+web/klimacheck_web/server.py,914,zuordnung,2,raise ValueError,,,Das Startszenario ist für diesen Zugang nicht sichtbar,meldung
+web/klimacheck_web/server.py,964,admin_katalog,2,zuweisung baumhinweis,,e,Baumbibliothek kann nicht vollständig aufgelöst werden: {e}. Gespeicherte Vorlagen bleiben erhalten.,text
+web/klimacheck_web/server.py,1072,arbeitsraum_anlegen,2,raise HTTPException,,,Freigegebenes Nutzerkonto mit Modellierungsrecht erforderlich,meldung
+web/klimacheck_web/server.py,1076,arbeitsraum_anlegen,2,raise HTTPException,,,Bitte ein Basismodell aus der Referenzbibliothek wählen,meldung
+web/klimacheck_web/server.py,1079,arbeitsraum_anlegen,2,raise HTTPException,,,Titel: 1–100 Zeichen ohne Steuerzeichen,meldung
+web/klimacheck_web/server.py,1085,anlegen,2,raise ValueError,,,Arbeitsraumkennung ist bereits vergeben. Bitte erneut versuchen.,meldung
+web/klimacheck_web/server.py,1099,projekt_als_kopie,2,raise HTTPException,,,Titel: 1–100 Zeichen ohne Steuerzeichen,meldung
+web/klimacheck_web/server.py,1101,projekt_als_kopie,2,raise HTTPException,,,Diese Vorlage ist für den Zugang nicht freigegeben,meldung
+web/klimacheck_web/server.py,1112,anlegen,2,raise ValueError,,,Projektkennung nicht frei. Bitte erneut versuchen.,meldung
+web/klimacheck_web/server.py,1124,meine_arbeit,2,raise HTTPException,,,Persönlicher Zugang oder Gruppenzugang erforderlich,meldung
+web/klimacheck_web/server.py,1158,meine_arbeit,2,zuweisung stand,,,Im Batch vorgesehen,text
+web/klimacheck_web/server.py,1159,meine_arbeit,2,zuweisung stand,,,Rezept gespeichert,text
+web/klimacheck_web/server.py,1159,meine_arbeit,2,zuweisung stand,,,Fall ohne Eingaben,text
+web/klimacheck_web/server.py,1190,szenario_loeschen,2,raise HTTPException,,,Szenarien werden archiviert; Originaldateien bleiben erhalten,meldung
+web/klimacheck_web/server.py,1203,ordnen,2,raise ValueError,,,Ist bleibt als Referenz erhalten,meldung
+web/klimacheck_web/server.py,1306,_projekt_ordner,2,raise ValueError,,o,Pläne gibt es nur für Standorte im Datenordner ({o} fehlt),meldung
+web/klimacheck_web/server.py,1458,lesen,2,raise ValueError,,,höchstens 20 Messpunkte,meldung
+web/klimacheck_web/server.py,1506,pfad,2,raise ValueError,,fall,{fall}: Rohpaket noch nicht gepackt,meldung
+web/klimacheck_web/server.py,1526,groessen_bild,2,raise HTTPException,,,keine solche Grafik,meldung
+web/klimacheck_web/server.py,1645,speichern,2,raise ValueError,,,Unbekannter Arbeitsablauf,meldung
+web/klimacheck_web/server.py,1650,speichern,2,raise Verboten,,,Simulationen vorbereiten ist nicht freigegeben,meldung
+web/klimacheck_web/server.py,1653,speichern,2,raise ValueError,,,Entdecken verwendet ausschließlich die Oberflächenrechnung,meldung
+web/klimacheck_web/server.py,1658,speichern,2,raise ValueError,,,Prüfsumme der Rezeptvorlage fehlt,meldung
+web/klimacheck_web/server.py,1661,speichern,2,raise ValueError,,,Vorlage gehört zu einem anderen Projekt/Szenario; neuen Fall einstellen,meldung
+web/klimacheck_web/server.py,1679,speichern,2,raise Verboten,,,Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: ,meldung
+web/klimacheck_web/server.py,1681,speichern,2,raise Verboten,,,Eigene Wetterwerte sind nicht freigegeben,meldung
+web/klimacheck_web/server.py,1759,log_oeffnen,2,raise HTTPException,,,Im Editor öffnen geht nur am Server selbst; hier: herunterladen,meldung
+web/klimacheck_web/server.py,1768,log_datei,2,raise HTTPException,,name,{name} gibt es noch nicht,meldung
+web/klimacheck_web/server.py,1809,faelle,2,aufruf get,ersteller,,Altbestand – Ersteller nicht erfasst,text
+web/klimacheck_web/server.py,1816,fall_loeschen,2,raise HTTPException,,,Endgültiges Löschen nur durch Admin mit genauer Fallkennung; sonst archivieren,meldung
+web/klimacheck_web/server.py,1833,ordnen,2,raise ValueError,,,Laufende oder wartende Simulationen bleiben in der aktiven Übersicht,meldung
+web/klimacheck_web/server.py,1888,lesen,2,raise ValueError,,vergleich groesse,{vergleich}: Größe {groesse!r} nicht in der Ausgabe,meldung
+web/klimacheck_web/server.py,1891,lesen,2,raise ValueError,,vergleich groesse,{vergleich}: keine Ausgabe für {groesse},meldung
+web/klimacheck_web/server.py,1894,lesen,2,raise ValueError,,vergleich ortszeit,{vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit,meldung
+web/klimacheck_web/server.py,1897,lesen,2,raise ValueError,,shape shape_,Kern {shape} und {shape_} verschieden: Fälle nicht vergleichbar,meldung
+web/klimacheck_web/server.py,1934,rechnen,2,raise ValueError,,,Uhrzeit 0 bis 24,meldung
+web/klimacheck_web/server.py,1967,_reihe,2,raise ValueError,,fall groesse,{fall}: Größe {groesse!r} nicht in der Ausgabe,meldung
+web/klimacheck_web/server.py,2003,lesen,2,raise ValueError,,fall,"{fall}: keine Energiebilanz in der Ausgabe (rad_net*, shf*, qsws*, ghf*)",meldung
+web/klimacheck_web/server.py,2016,lesen,2,raise ValueError,,,1 bis 20 Messpunkte oder Flächen,meldung
+web/klimacheck_web/server.py,2020,lesen,2,zuweisung ?,,vergleich,Vergleich {vergleich} hat diese Größe nicht; Tagesgang ohne Vergleich.,text
+web/klimacheck_web/server.py,2024,lesen,2,zuweisung ?,,vergleich,Vergleich {vergleich} ohne 30-min-Mittel: dort Momentanwerte.,text
+web/klimacheck_web/speicher.py,112,protokolliere,2,konsole print,,,Protokoll nicht schreibbar:,konsole_cli
+web/klimacheck_web/speicher.py,151,fall_profile,2,dict,hinweis,,Oberflächenmodus: PALM nutzt diese Profile nicht; im Vorlauf gilt pt = Mittel + Amplitude · cos(Zenitwinkel),text
+web/klimacheck_web/speicher.py,153,fall_profile,2,dict,hinweis,,Zeiten Ortszeit; PALM-meteo interpoliert zwischen den Stunden,text
+web/klimacheck_web/speicher.py,159,log_oeffnen,2,raise ValueError,,pfad,{pfad} gibt es noch nicht,meldung
+web/klimacheck_web/speicher.py,174,lauf_log,2,raise ValueError,,datei LOGDATEIEN,Log {datei!r} unbekannt; erlaubt {LOGDATEIEN},meldung
+web/klimacheck_web/speicher.py,217,lauf_bericht_datei,2,raise ValueError,,fall,Zu {fall} gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf,meldung
+web/klimacheck_web/speicher.py,255,projekt_anlegen,2,raise ValueError,,,"Projektname: 1–24 Zeichen a–z, 0–9, _",meldung
+web/klimacheck_web/speicher.py,258,projekt_anlegen,2,raise ValueError,,name,Projekt {name} gibt es schon,meldung
+web/klimacheck_web/speicher.py,270,projekt_anlegen,2,dict,titel,name ref,Projekt {name} am Standort {ref},text
+web/klimacheck_web/speicher.py,309,_sid,2,raise ValueError,,sid,Standort {sid!r} unbekannt,meldung
+web/klimacheck_web/speicher.py,323,_sz_datei,2,raise ValueError,,,"Szenarioname: 1–24 Zeichen a–z, 0–9, _",meldung
+web/klimacheck_web/speicher.py,335,szenario,2,raise ValueError,,name,Szenario {name!r} gibt es nicht,meldung
+web/klimacheck_web/speicher.py,348,_speichern,2,raise ValueError,,,Szenariosicherung liegt außerhalb des Projekts,meldung
+web/klimacheck_web/speicher.py,368,szenario_versionen,2,raise ValueError,,,Szenariosicherung liegt außerhalb des Projekts,meldung
+web/klimacheck_web/speicher.py,378,szenario_version,2,raise ValueError,,,Ungültige Szenarioversion,meldung
+web/klimacheck_web/speicher.py,381,szenario_version,2,raise ValueError,,,Szenariosicherung liegt außerhalb des Projekts,meldung
+web/klimacheck_web/speicher.py,384,szenario_version,2,raise ValueError,,,Sicherung verändert: Prüfsumme stimmt nicht,meldung
+web/klimacheck_web/speicher.py,390,neues_szenario,2,raise ValueError,,name,Szenario {name!r} existiert bereits,meldung
+web/klimacheck_web/speicher.py,402,szenario_beschreiben,2,raise ValueError,,,Der Ist-Zustand bekommt keine Beschreibung; eine Variante anlegen,meldung
+web/klimacheck_web/speicher.py,404,szenario_beschreiben,2,raise ValueError,,,"Beschreibung höchstens 2000, Lernziel höchstens 300 Zeichen",meldung
+web/klimacheck_web/speicher.py,414,loesche_szenario,2,raise ValueError,,,Ist-Zustand kann nicht gelöscht werden,meldung
+web/klimacheck_web/speicher.py,421,massnahme,2,raise ValueError,,,"Maßnahmen nur in einem Szenario, nicht im Ist-Zustand",meldung
+web/klimacheck_web/speicher.py,436,rueckgaengig,2,raise ValueError,,,Keine Maßnahme zum Zurücknehmen,meldung
+web/klimacheck_web/speicher.py,522,fall_loeschen,2,raise ValueError,,fall,{fall!r} ist kein mit KlimaCheck gebauter Fall; nicht gelöscht,meldung
+web/klimacheck_web/speicher.py,524,fall_loeschen,2,raise ValueError,,fall,{fall!r} liegt nicht im Jobordner,meldung
+web/klimacheck_web/speicher.py,526,fall_loeschen,2,raise ValueError,,fall,{fall!r} läuft noch; erst nach Ende oder Abbruch löschen,meldung
+web/klimacheck_web/speicher.py,577,messreihen,2,dict,strahlung,p1,aus der Quelle ({p1}),text
+web/klimacheck_web/speicher.py,578,messreihen,2,dict,strahlung,,keine (PALM rechnet clear-sky),text
+web/klimacheck_web/speicher.py,593,messreihe_pfad,2,raise ValueError,,kennung,Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py oder reihe_bauen.py),meldung
+web/klimacheck_web/speicher.py,601,messreihe_tag,2,raise ValueError,,kennung tag,Messreihe {kennung}: keine Stunden am {tag},meldung
+web/klimacheck_web/speicher.py,628,antrieb,2,raise ValueError,,name,Meteo-Profil {name!r} gibt es nicht,meldung
+web/klimacheck_web/speicher.py,632,antrieb_speichern,2,raise ValueError,,,"Profilname: 1–24 Zeichen a–z, 0–9, _ (nicht 'heisser_tag')",meldung
+web/klimacheck_web/speicher.py,639,antrieb_speichern,2,raise ValueError,,,Wassertemperatur: 0 bis 40 °C,meldung
+web/klimacheck_web/speicher.py,644,antrieb_speichern,2,raise ValueError,,,"Profil: t_min < t_max, rh_min < rh_max, Wind >= 0 (0 = windstill), z0 > 0",meldung
+web/klimacheck_web/speicher.py,657,szenario_import,2,raise ValueError,,,Szenario-Datei ohne Liste 'massnahmen',meldung
+web/klimacheck_web/speicher.py,661,szenario_import,2,raise ValueError,,name,Szenario {name!r} existiert bereits,meldung
+web/klimacheck_web/speicher.py,738,_freier_fall,2,raise ValueError,,fall,Fallname {fall} länger als 80 Zeichen (PALM run_identifier),meldung
+web/klimacheck_web/speicher.py,776,fall_vorbereiten,2,raise ValueError,,,Messreihe kann nicht durch ideale Wetterwerte ersetzt werden,meldung
+web/klimacheck_web/speicher.py,778,fall_vorbereiten,2,raise ValueError,,,"Meteo-Profil oder Messreihe, nicht beides",meldung
+web/klimacheck_web/speicher.py,780,fall_vorbereiten,2,raise ValueError,,,Mindestwind nur mit Messreihe,meldung
+web/klimacheck_web/speicher.py,783,fall_vorbereiten,2,raise ValueError,,reihe,Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py),meldung
+web/klimacheck_web/speicher.py,841,rezept_wetter_pruefen,2,raise ValueError,,,"Wetter: Min < Max, Feuchte 0–100 %, Wind ≥ 0, Rauigkeit > 0, Richtung 0–360°",meldung
+web/klimacheck_web/speicher.py,843,rezept_wetter_pruefen,2,raise ValueError,,,Wassertemperatur: 0–40 °C,meldung
+web/klimacheck_web/speicher.py,845,rezept_wetter_pruefen,2,raise ValueError,,,Wetterzeitpunkte müssen ganze Stunden sein,meldung
+web/klimacheck_web/speicher.py,857,rezept_kopieren,2,raise ValueError,,,Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen,meldung
+web/klimacheck_web/speicher.py,861,rezept_kopieren,2,raise ValueError,,,Messreihe besitzt keine idealen Wetterparameter,meldung
+web/klimacheck_web/speicher.py,893,fall_rezept,2,raise ValueError,,,Rezept gehört nicht zu diesem Jobordner,meldung
+web/klimacheck_web/speicher.py,912,rezept_bauen,2,raise ValueError,,,Abgeschlossener Lauf bleibt unverändert; ein neues Fallrezept verwenden,meldung
+web/klimacheck_web/speicher.py,917,rezept_bauen,2,raise ValueError,,,Dieser Fall wird bereits gebaut,meldung
+web/klimacheck_web/speicher.py,924,_rezept_bauen,2,raise ValueError,,,Fall bereits gebaut; Starten in der Simulationstabelle,meldung
+web/klimacheck_web/speicher.py,929,_rezept_bauen,2,raise ValueError,,,Dieser Fall gehört zu einem Batch; bitte dort bauen und starten,meldung
+web/klimacheck_web/speicher.py,942,_rezept_bauen,2,raise RuntimeError,,p1,"fall_bauen fehlgeschlagen:
+{p1}",meldung
+web/klimacheck_web/speicher.py,951,_fall,2,raise ValueError,,fall,Fall {fall!r} unbekannt,meldung
+web/klimacheck_web/speicher.py,957,palmrun_pruefen,2,raise ValueError,,,"palmrun nicht gefunden: Server mit PALM im PATH starten, KC_PALMRUN setzen oder bash install/04_klimacheck.sh ausführen und web/starten.sh neu starten",meldung
+web/klimacheck_web/speicher.py,967,_lauf_starten,2,raise ValueError,,,Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden,meldung
+web/klimacheck_web/speicher.py,969,_lauf_starten,2,raise ValueError,,fall,Fall {fall!r} nicht gebaut,meldung
+web/klimacheck_web/speicher.py,971,_lauf_starten,2,raise ValueError,,fall,Fall {fall!r} läuft bereits oder ist fertig,meldung
+web/klimacheck_web/speicher.py,980,_lauf_starten,2,aufruf write_text,,,"#!/bin/bash
+# Lauf innerhalb der Ressourcenobergrenzen
+",text
+web/klimacheck_web/speicher.py,984,_lauf_starten,2,aufruf write_text,,,"#!/bin/bash
+# Einzelstart über gemeinsamen Ressourcenscheduler
+",text
+web/klimacheck_web/speicher.py,987,_lauf_starten,2,aufruf write_text,,,"Warte auf Ressourcenprüfung
+",text
+web/klimacheck_web/vorschau.py,67,lesen,2,raise FileNotFoundError,,tmp,keine PLOT2D_XY-Dateien in {tmp},meldung
+web/klimacheck_web/vorschau.py,86,lesen,2,raise ValueError,,,"PLOT2D_XY: Reihenfolge passt nicht zur Namelist (data_output, section_xy)",meldung
+web/klimacheck_web/zugaenge.py,47,passwort_hash,2,raise ValueError,,,Passwort: 8 bis 200 Zeichen,meldung
+web/klimacheck_web/zugaenge.py,83,zugang_neu,2,raise ValueError,,,"Loginname: Kleinbuchstaben, Ziffern, _ . -; 2 bis 40 Zeichen",meldung
+web/klimacheck_web/zugaenge.py,92,pruefe,2,raise ValueError,,,Nutzerdatei hat nicht das Zugangsmodell 2,meldung
+web/klimacheck_web/zugaenge.py,96,pruefe,2,raise ValueError,,b,Bereich {b!r}: Kennung und Name erforderlich,meldung
+web/klimacheck_web/zugaenge.py,98,pruefe,2,raise ValueError,,b obergruppe,Bereich {b}: Obergruppe {obergruppe} fehlt,meldung
+web/klimacheck_web/zugaenge.py,102,pruefe,2,raise ValueError,,key,Zugang {key!r}: Schlüssel muss der Loginname sein,meldung
+web/klimacheck_web/zugaenge.py,105,pruefe,2,raise ValueError,,key feld,Zugang {key}: Feld {feld} fehlt,meldung
+web/klimacheck_web/zugaenge.py,107,pruefe,2,raise ValueError,,key bereich,Zugang {key}: Bereich {bereich} nicht angelegt,meldung
+web/klimacheck_web/zugaenge.py,109,pruefe,2,raise ValueError,,key,Zugang {key}: doppelte id,meldung
+web/klimacheck_web/zugaenge.py,112,pruefe,2,raise ValueError,,key,Zugang {key}: Schalter müssen wahr/falsch sein,meldung
+web/klimacheck_web/zugaenge.py,116,pruefe,2,raise ValueError,,key,Zugang {key}: Eintrag zu den Datenschutzhinweisen ungültig,meldung
+web/klimacheck_web/zugaenge.py,119,pruefe,2,raise ValueError,,sid,Projekt {sid!r}: ungültige Kennung,meldung
+web/klimacheck_web/zugaenge.py,121,pruefe,2,raise ValueError,,sid,Projekt {sid}: Eigentümer ist kein Zugang,meldung
+web/klimacheck_web/zugaenge.py,123,pruefe,2,raise ValueError,,sid p2,Projekt {sid}: Freigabe {p2!r} unbekannt,meldung
+web/klimacheck_web/zugaenge.py,125,pruefe,2,raise ValueError,,sid p2,Projekt {sid}: Bereich {p2} nicht angelegt,meldung
+web/klimacheck_web/zugaenge.py,128,pruefe,2,raise ValueError,,,Legacy-Stamm: Listen erwartet,meldung
+web/klimacheck_web/zugaenge.py,234,klonen,2,raise ValueError,,,Loginname ist vergeben,meldung
+web/klimacheck_web/zugaenge.py,259,_sitzungssignatur,2,raise KeinZugang,,,Server ohne Adminpasswort: keine Sitzungen,meldung
+web/klimacheck_web/zugaenge.py,282,anmelden,2,raise KeinZugang,,,Login oder Passwort falsch,meldung
+web/klimacheck_web/zugaenge.py,284,anmelden,2,raise KeinZugang,,,Login oder Passwort falsch,meldung
+web/klimacheck_web/zugaenge.py,304,aufloesen,2,raise KeinZugang,,,Anmeldung erforderlich,meldung
+web/klimacheck_web/zugaenge.py,342,projekt_eintragen,2,raise ValueError,,,Projektkennung ist vergeben,meldung
+web/klimacheck_web/zugaenge.py,361,zugang,2,raise ValueError,,login,Zugang {login} gibt es nicht,meldung
+web/klimacheck_web/zugaenge.py,366,profil_ok,2,raise ValueError,,pid,Profil {pid} gibt es nicht,meldung
+web/klimacheck_web/zugaenge.py,372,verwalten,2,raise ValueError,,,Loginname ist vergeben,meldung
+web/klimacheck_web/zugaenge.py,388,verwalten,2,raise ValueError,,feld,{feld}: wahr oder falsch,meldung
+web/klimacheck_web/zugaenge.py,393,verwalten,2,raise ValueError,,,"Alias: 1–60 Zeichen, keine E-Mail-Adresse, kein HTML",meldung
+web/klimacheck_web/zugaenge.py,403,verwalten,2,raise ValueError,,,Zugang besitzt Projekte: zuerst Eigentum übertragen,meldung
+web/klimacheck_web/zugaenge.py,407,verwalten,2,zuweisung ?,,,Ehemaliger Zugang,text
+web/klimacheck_web/zugaenge.py,412,verwalten,2,raise ValueError,,,Projektkennung ungültig,meldung
+web/klimacheck_web/zugaenge.py,422,verwalten,2,raise ValueError,,,"Bereichskennung: a–z, 0–9, _",meldung
+web/klimacheck_web/zugaenge.py,425,verwalten,2,raise ValueError,,,Bereichsname: 1–80 Zeichen,meldung
+web/klimacheck_web/zugaenge.py,430,verwalten,2,raise ValueError,,,Obergruppe ergäbe einen Kreis,meldung
+web/klimacheck_web/zugaenge.py,436,verwalten,2,raise ValueError,,,Der Bereich Allgemein bleibt,meldung
+web/klimacheck_web/zugaenge.py,439,verwalten,2,raise ValueError,,,Bereich ist noch zugeordnet,meldung
+web/klimacheck_web/zugaenge.py,445,verwalten,2,raise ValueError,,feld,{feld}: Liste von Kennungen,meldung
+web/klimacheck_web/zugaenge.py,448,verwalten,2,raise ValueError,,,Das Legacy-Ist gehört immer zum Stamm,meldung
+web/klimacheck_web/zugaenge.py,450,verwalten,2,raise ValueError,,aktion,Unbekannte Aktion {aktion!r},meldung
+web/klimacheck_web/zugaenge.py,482,migrieren,2,raise ValueError,,p1,Plan nennt den Bestandszugang {p1}… nicht,meldung
+web/klimacheck_web/zugaenge.py,492,migrieren,2,dict,aktion,,übernommen,text
+web/klimacheck_web/zugaenge.py,503,migrieren,2,raise ValueError,,sid eig,Projekt {sid}: Eigentümer {eig} ist kein Zugang im Plan,meldung
+web/klimacheck_web/zugaenge.py,513,migrieren,2,raise ValueError,,nach,Verschieben nach {nach}: Projekt fehlt im Plan,meldung
+web/klimacheck_web/zugaenge.py,524,migrieren,2,liste ?,,,Arbeitsräume/Referenzen im Bestand: im Plan als Projekte abbilden,meldung
+web/klimacheck_web/zugang.py,77,,2,zuweisung SEITE,,,"<!DOCTYPE html>
+<html lang=""de""><head><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1"">
+<title>KlimaCheck – Anmelden</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:0 1rem;color:#222}}
+input,button{{font:inherit;padding:.4rem .6rem}}input{{width:100%;box-sizing:border-box;margin:.5rem 0}}
+#m{{color:#a00;min-height:1.2em}}</style></head><body>
+<h1>KlimaCheck</h1>
+<p>Dieser Rechner greift über das Netz auf den KlimaCheck-Server zu. Bitte den Zugangsschlüssel
+eingeben (steht auf dem Server in <code>~/.config/klimacheck/umgebung.sh</code>, Zeile
+<code>KC_ZUGANG</code>).</p>
+<form id=""f""><input id=""s"" type=""password"" autocomplete=""current-password"" placeholder=""Zugangsschlüssel"" autofocus>
+<button>Anmelden</button></form><p id=""m""></p>
+<script>
+document.getElementById('f').onsubmit=async e=>{{e.preventDefault();
+ const r=await fetch('/api/anmelden',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+  body:JSON.stringify({{schluessel:document.getElementById('s').value}})}});
+ if(r.ok){{location.href='/'}}else{{const d=await r.json().catch(()=>({{}}));document.getElementById('m').textContent=d.detail||'Abgelehnt'}}}};
+</script><script src=""/anmeldelink.js""></script></body></html>
+",text
+core/klimacheck_core/antrieb.py,64,linearer_tagesgang,5a,raise ValueError,,,Uhrzeiten von Min und Max müssen verschieden sein und in 0–23 liegen,meldung
+core/klimacheck_core/antrieb.py,131,index,5a,raise ValueError,,t p2 p3,Antriebsreihe deckt {t:%Y-%m-%d %H:%M} UTC nicht ab ({p2:%Y-%m-%d %H:%M} bis {p3:%Y-%m-%d %H:%M}),meldung
+core/klimacheck_core/antrieb.py,164,reihe_ausschnitt,5a,raise ValueError,,tag,Reihe deckt {tag} mit Vortag und Folgetag nicht lückenlos ab,meldung
+core/klimacheck_core/antrieb.py,171,reihe_ausschnitt,5a,aufruf update,,,"Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, Falltag 6–20 Uhr MESZ",text
+core/klimacheck_core/antrieb.py,175,reihe_ausschnitt,5a,raise ValueError,,,Mindestwind: 0 bis 10 m/s,meldung
+core/klimacheck_core/antrieb.py,177,reihe_ausschnitt,5a,raise ValueError,,,Mindestwind neu setzen geht nur mit wind_gemessen in jeder Stunde,meldung
+core/klimacheck_core/antrieb.py,194,reihe_laden,5a,raise ValueError,,pfad,{pfad}: Stunden nicht lückenlos,meldung
+core/klimacheck_core/antrieb.py,311,synthetic_yaml,5a,aufruf _synthetic_text,,f,# Erzeugt von klimacheck_core.antrieb ({f}),text
+core/klimacheck_core/antrieb.py,328,synthetic_yaml_reihe,5a,zuweisung kopf,,quelle richtung,# Erzeugt von klimacheck_core.antrieb aus der Messreihe {quelle}; Richtung {richtung:g} Grad,text
+core/klimacheck_core/antrieb.py,340,strahlung_reihe,5a,raise ValueError,,,Antriebsreihe ohne Strahlung,meldung
+core/klimacheck_core/antrieb.py,389,les_fenster,5a,raise ValueError,,mindest_hoehe,Sonne erreicht {mindest_hoehe}° an diesem Tag nicht,meldung
+core/klimacheck_core/domain.py,75,vertikales_gitter,5a,raise ValueError,,,"Streckfaktor über 1,12 (PALM-Doku: Diskretisierungsfehler)",meldung
+core/klimacheck_core/domain.py,89,vertikales_gitter,5a,raise RuntimeError,,,Höhenstufen PALM und PALM-meteo weichen ab (DRV0005),meldung
+core/klimacheck_core/domain.py,153,ausschneiden,5a,raise ValueError,,p1 form,Ausschnitt {p1} außerhalb des Rasters {form},meldung
+core/klimacheck_core/fallrezept.py,30,_felder,5a,raise ValueError,,name soll,{name}: Felder müssen vollständig {soll} sein,meldung
+core/klimacheck_core/fallrezept.py,36,rechnung,5a,raise ValueError,,,Unbekannte Rechenparameter im Fallrezept,meldung
+core/klimacheck_core/fallrezept.py,41,rechnung,5a,raise ValueError,,k,{k}: wahr oder falsch erforderlich,meldung
+core/klimacheck_core/fallrezept.py,44,rechnung,5a,raise ValueError,,k,{k}: ganze Zahl erforderlich,meldung
+core/klimacheck_core/fallrezept.py,47,rechnung,5a,raise ValueError,,k,{k}: endliche Zahl erforderlich,meldung
+core/klimacheck_core/fallrezept.py,53,rechnung,5a,raise ValueError,,,tag: gültiges Datum JJJJ-MM-TT erforderlich,meldung
+core/klimacheck_core/fallrezept.py,55,rechnung,5a,raise ValueError,,,Modus oder Pufferstufe ungültig,meldung
+core/klimacheck_core/fallrezept.py,57,rechnung,5a,raise ValueError,,,Zeitfenster oder UTC-Versatz ungültig,meldung
+core/klimacheck_core/fallrezept.py,62,rechnung,5a,raise ValueError,,k unten oben,{k}: außerhalb {unten} bis {oben},meldung
+core/klimacheck_core/fallrezept.py,64,rechnung,5a,raise ValueError,,,kontext: Zahl erforderlich,meldung
+core/klimacheck_core/fallrezept.py,66,rechnung,5a,raise ValueError,,,minuten: größer null und höchstens das gewählte Zeitfenster,meldung
+core/klimacheck_core/fallrezept.py,68,rechnung,5a,raise ValueError,,,Ensemble und verkürzte LES nur im LES-Modus,meldung
+core/klimacheck_core/fallrezept.py,74,_pfad,5a,raise ValueError,,,Nichtleerer Dateipfad erforderlich,meldung
+core/klimacheck_core/fallrezept.py,84,pruefen,5a,raise ValueError,,,Nicht unterstützte Fallrezeptversion,meldung
+core/klimacheck_core/fallrezept.py,86,pruefen,5a,raise ValueError,,,"Fallkennung: 1–80 Buchstaben, Ziffern oder Unterstriche",meldung
+core/klimacheck_core/fallrezept.py,92,pruefen,5a,raise ValueError,,,Genau eine Basis und genau ein Wetterantrieb erforderlich,meldung
+core/klimacheck_core/fallrezept.py,94,pruefen,5a,raise ValueError,,,Szenario nur mit Standortpaket,meldung
+core/klimacheck_core/fallrezept.py,96,pruefen,5a,raise ValueError,,,Mindestwind nur mit Messreihe,meldung
+core/klimacheck_core/fallrezept.py,99,pruefen,5a,raise ValueError,,,Projekt-/Domain-/Szenariokennung fehlt,meldung
+core/klimacheck_core/fallrezept.py,102,pruefen,5a,raise ValueError,,,Domain widerspricht der Laufkennzeichnung,meldung
+core/klimacheck_core/fallrezept.py,104,pruefen,5a,raise ValueError,,,Unbekanntes Ausgabeprofil,meldung
+core/klimacheck_core/fallrezept.py,107,pruefen,5a,raise ValueError,,,Notizen: Textwerte mit gültigen Schlüsseln erforderlich,meldung
+core/klimacheck_core/fallrezept.py,110,pruefen,5a,raise ValueError,,k,{k} widerspricht der Projektzuordnung,meldung
+core/klimacheck_core/fallrezept.py,119,pruefen,5a,raise ValueError,,,Ausführungsangaben müssen vollständig sein,meldung
+core/klimacheck_core/fallrezept.py,124,pruefen,5a,raise ValueError,,,Ungültige Eingabeprüfsummen,meldung
+core/klimacheck_core/fallrezept.py,150,eingaben_pruefen,5a,raise ValueError,,,Erforderliche Eingabedatei fehlt,meldung
+core/klimacheck_core/fallrezept.py,155,eingaben_pruefen,5a,raise ValueError,,,Eingaben seit Rezeptvorbereitung verändert: ,meldung
+core/klimacheck_core/fallrezept.py,166,_neu,5a,raise ValueError,,p,Bereits eingefrorene Datei unterscheidet sich: {p},meldung
+core/klimacheck_core/fallrezept.py,176,_wetter,5a,raise ValueError,,,Unbekannte Felder im idealen Wetter,meldung
+core/klimacheck_core/fallrezept.py,178,_wetter,5a,raise ValueError,,,Wetterparameter müssen endliche Zahlen sein,meldung
+core/klimacheck_core/fallrezept.py,197,vorbereiten,5a,raise ValueError,,,Eindeutige Basis und Wetterantrieb erforderlich,meldung
+core/klimacheck_core/fallrezept.py,201,vorbereiten,5a,raise ValueError,,,Ungültiges Szenario,meldung
+core/klimacheck_core/fallrezept.py,213,vorbereiten,5a,raise ValueError,,k,{k}: JSON-Objekt erforderlich,meldung
+core/klimacheck_core/fallrezept.py,233,vorbereiten,5a,raise ValueError,,,Basis des Fallrezepts fehlt,meldung
+core/klimacheck_core/fallrezept.py,236,vorbereiten,5a,raise ValueError,,ziel,Eingefrorene Eingabe unterscheidet sich: {ziel},meldung
+core/klimacheck_core/fallrezept.py,252,speichern,5a,raise ValueError,,p,Bereits eingefrorenes Fallrezept unterscheidet sich: {p},meldung
+core/klimacheck_core/fallrezept.py,261,laden,5a,raise ValueError,,,Fallrezept seit Vorbereitung verändert; neue Vorbereitung erforderlich,meldung
+core/klimacheck_core/komfort.py,25,,5a,zuweisung QUELLE,,,"UTCI-Polynom nach Bröde et al. (2012) über pythermalcomfort.models.utci (Tartarini und Schiavon 2020), limit_inputs=True",text
+core/klimacheck_core/komfort.py,59,utci,5a,raise RuntimeError,,,pythermalcomfort fehlt: in der Projekt-venv pip install -r web/requirements.txt,meldung
+core/klimacheck_core/laufkennzeichnung.py,9,_text,5a,raise ValueError,,feld,{feld}: 1–80 Zeichen erforderlich,meldung
+core/klimacheck_core/laufkennzeichnung.py,11,_text,5a,raise ValueError,,feld,{feld}: keine Steuerzeichen oder HTML,meldung
+core/klimacheck_core/laufkennzeichnung.py,20,pruefen,5a,raise ValueError,,,Tags: Liste mit höchstens 20 Einträgen,meldung
+core/klimacheck_core/laufkennzeichnung.py,29,erstellen,5a,zuweisung zweck,,,Maßnahmenvergleich,text
+core/klimacheck_core/laufkennzeichnung.py,31,erstellen,5a,dict,baum,,bäume,text
+core/klimacheck_core/laufkennzeichnung.py,31,erstellen,5a,dict,palm_baum,,bäume,text
+core/klimacheck_core/laufkennzeichnung.py,31,erstellen,5a,dict,belag,,beläge,text
+core/klimacheck_core/laufkennzeichnung.py,32,erstellen,5a,dict,dachgruen,,dachbegrünung,text
+core/klimacheck_core/laufkennzeichnung.py,32,erstellen,5a,dict,fassadengruen,,fassadenbegrünung,text
+core/klimacheck_core/laufkennzeichnung.py,37,erstellen,5a,zuweisung tags,,,prüffall,text
+core/klimacheck_core/laufkennzeichnung.py,46,lesen,5a,raise ValueError,,,Ungültige Laufkennzeichnung,meldung
+core/klimacheck_core/laufkennzeichnung.py,48,lesen,5a,raise ValueError,,,Laufkennzeichnung ohne Zweck oder Tags,meldung
+core/klimacheck_core/materialbestand.py,77,aufteilen,5a,dict,hinweis,,"ENVI-met-Datenbankinhalte; nicht weitergeben, nicht versionieren. Nur Nachvollzug und Rückübertragung.",text
+core/klimacheck_core/materialbestand.py,97,aufteilen,5a,raise ValueError,,p1,Offener Teil: Belege ohne Quelle {p1},meldung
+core/klimacheck_core/materialbestand.py,99,aufteilen,5a,raise ValueError,,,Offener Teil belegt Werte mit einer ENVI-met-Datenbank,meldung
+core/klimacheck_core/materialbestand.py,103,aufteilen,5a,raise ValueError,,p1,Offener Teil verweist auf ENVI-met-Einträge: {p1},meldung
+core/klimacheck_core/materialbestand.py,116,zusammenfuehren,5a,raise ValueError,,p1,Kennungen in beiden Teilen: {p1},meldung
+core/klimacheck_core/modellexport.py,37,_neu,5a,raise FileExistsError,,p,{p} bereits vorhanden,meldung
+core/klimacheck_core/modellexport.py,57,domain_schreiben,5a,raise ValueError,,,Domainraster müssen dieselbe zweidimensionale Form besitzen,meldung
+core/klimacheck_core/modellexport.py,59,domain_schreiben,5a,raise ValueError,,,Nur endliche numerische Domainraster erlaubt,meldung
+core/klimacheck_core/modellexport.py,63,domain_schreiben,5a,zuweisung stufe,,,"Standort nach Maßnahmen, vor PALM-Puffer und Fallanpassungen",text
+core/klimacheck_core/modellexport.py,86,domain_schreiben,5a,zuweisung bedeutung,,,"Kennung/Code, keine Stoffeigenschaft",text
+core/klimacheck_core/modellexport.py,88,domain_schreiben,5a,zuweisung orientierung,,,Zeile 0 Norden im Modellrahmen,text
+core/klimacheck_core/modellexport.py,97,domain_laden,5a,raise ValueError,,,Kein gespeicherter KlimaCheck-Domainzustand,meldung
+core/klimacheck_core/modellexport.py,117,_materialien,5a,dict,hinweis,,Kein eigener Paketsatz. PALM-Typ und Fallanpassungen gesondert beachten.,text
+core/klimacheck_core/modellexport.py,160,domain_gpkg,5a,dict,stufe,,Standort nach Maßnahmen,text
+core/klimacheck_core/modellexport.py,199,_nc_kopie,5a,raise ValueError,,name dtype,Nicht unterstützter NetCDF-Datentyp: {name}: {dtype},meldung
+core/klimacheck_core/modellexport.py,226,eingaben_schreiben,5a,raise ValueError,,name,Eingabearchiv unvollständig: {name} fehlt,meldung
+core/klimacheck_core/modellexport.py,229,eingaben_schreiben,5a,raise ValueError,,,LES-Meteotreiber noch nicht erzeugt; vollständiger Export erst nach dessen Vorbereitung,meldung
+core/klimacheck_core/modellexport.py,236,eingaben_schreiben,5a,raise ValueError,,,Eingabeverweis außerhalb des Jobordners; kein Export,meldung
+core/klimacheck_core/modellexport.py,241,eingaben_schreiben,5a,zuweisung hinweis,,,Vollständige gespeicherte Falleingaben; keine Ergebnisdaten und kein ausführbares PALM-Jobverzeichnis. Originaldateien in /dateien bytegetreu; NetCDF-Felder zusätzlich lesbar unter /modell.,text
+core/klimacheck_core/modellexport.py,264,eingaben_schreiben,5a,raise ValueError,,name,Eingabe während Export verändert: {name},meldung
+core/klimacheck_core/palm_baum.py,36,_vegetation,5a,raise RuntimeError,,PALM_CSD,palm_csd nicht gefunden unter {PALM_CSD} (KC_PALM_CSD setzen),meldung
+core/klimacheck_core/palm_baum.py,70,_typ,5a,raise ValueError,,gattung,Gattung {gattung!r} nicht in palm_csd tree_defaults,meldung
+core/klimacheck_core/palm_baum.py,84,aufgeloest,5a,zuweisung ?,,,Maßnahme,text
+core/klimacheck_core/palm_baum.py,105,lad_bad,5a,raise ValueError,,x y,"PALM-Baum bei ({x}, {y}) außerhalb des Gebiets",meldung
+core/klimacheck_core/palm_treiber.py,79,begruenung,5a,liste befunde,,p1 p2,Fassadengrün {p1}: {p2} Zellen über 1 − Fensteranteil,meldung
+core/klimacheck_core/palm_treiber.py,90,begruenung,5a,liste befunde,,p1,Dachgrün: {p1} Zellen über 1 − Fensteranteil (Glasdach),meldung
+core/klimacheck_core/palm_treiber.py,182,gruendach_unterbau,5a,raise ValueError,,,"Gründach auf Metalldach, aber kein Dachsatz mit unkritischer Außenschicht im Paket",meldung
+core/klimacheck_core/palm_treiber.py,195,gruendach_text,5a,return,,satz name zellen leitwert GRUEN_LEITWERT_MAX ersatz ersatz_name ersatz_leitwert,"Gründach auf Dachsatz {satz} ({name}), {zellen} Zellen: Außenschicht lambda/Dicke {leitwert} W/(m²K) > {GRUEN_LEITWERT_MAX:g}; Dachschichten unter Grün aus Satz {ersatz} ({ersatz_name}, {ersatz_leitwert} W/(m²K)), sonst instabile Kopplung Grün–Dach in PALM",text
+core/klimacheck_core/palm_treiber.py,249,parameterfelder,5a,raise ValueError,,code lagen NZ_SOIL,"Bodensatz {code}: {lagen} Schichten, PALM verlangt {NZ_SOIL}",meldung
+core/klimacheck_core/palm_treiber.py,280,parameterfelder,5a,raise ValueError,,code lagen NZW,"Gebäudesatz {code}: {lagen} Schichten, PALM verlangt {NZW}",meldung
+core/klimacheck_core/palm_treiber.py,291,parameterfelder,5a,raise ValueError,,code fl NZW,"Gebäudesatz {code}: {fl} Fensterschichten, PALM verlangt {NZW}",meldung
+core/klimacheck_core/palm_treiber.py,368,belag_unterbau,5a,raise ValueError,,pavement_type,pavement_type {pavement_type}: kein PALM-Belagaufbau in der Materialdatenbank,meldung
+core/klimacheck_core/palm_treiber.py,376,belag_unterbau,5a,raise ValueError,,pavement_type,pavement_type {pavement_type}: Belagaufbau ohne Schichten,meldung
+core/klimacheck_core/palm_treiber.py,398,pids_felder,5a,raise ValueError,,,"Standortpaket nicht verwendbar:
+  ",meldung
+core/klimacheck_core/palm_treiber.py,481,pids_felder,5a,raise ValueError,,,"Begrünung nicht verwendbar:
+  ",meldung
+core/klimacheck_core/palm_treiber.py,596,rauigkeit_text,5a,zuweisung gleich,,, (Wert bleibt gleich; PALM prüft mit >=),text
+core/klimacheck_core/palm_treiber.py,597,rauigkeit_text,5a,return,,name vegetation_type zellen z0_m z0_palm_m gleich grenze_m dz,"PALM begrenzt die Rauigkeit: {name} (vegetation_type {vegetation_type}), {zellen} Zellen, z0 {z0_m} -> {z0_palm_m} m{gleich}; Grenze 0,5 · z_mo = {grenze_m} m bei dz {dz:g} m (allow_roughness_limitation)",text
+core/klimacheck_core/referenzvergleich.py,24,vergleiche_felder,5a,raise ValueError,,,Toleranzen müssen endlich und nicht negativ sein,meldung
+core/klimacheck_core/referenzvergleich.py,63,palm_parallel,5a,dict,pruefung,,Transportparität mit demselben bestehenden PALM-Adapter,text
+core/klimacheck_core/referenzvergleich.py,66,palm_parallel,5a,dict,grenze,,Keine unabhängige Modellvalidierung; kein Vergleich mit archiviertem Static Driver,text
+core/klimacheck_core/referenzvergleich.py,100,static_vergleichen,5a,dict,grenze,,Kein Vergleich mit neuem Referenzzustand und keine Ergebnis-/Laufstatusprüfung,text
+core/klimacheck_core/referenzzustand.py,28,number,5a,raise TypeError,,__name__,Kein JSON-Wert: {__name__},meldung
+core/klimacheck_core/referenzzustand.py,48,einfrieren,5a,raise ValueError,,name,{name}: nur endliche numerische Rasterwerte erlaubt,meldung
+core/klimacheck_core/referenzzustand.py,89,take,5a,raise ValueError,,ident,Materialreferenz fehlt: {ident},meldung
+core/klimacheck_core/referenzzustand.py,112,_definitionen,5a,raise ValueError,,key,{key}: Katalog und Materialbestand haben andere Modellzuordnungen,meldung
+core/klimacheck_core/referenzzustand.py,123,_definitionen,5a,raise ValueError,,key,{key}: Katalog und Materialbestand haben andere Parameterüberschreibungen,meldung
+core/klimacheck_core/referenzzustand.py,136,_definitionen,5a,raise ValueError,,gattung,Pflanzengattung fehlt im Materialbestand: {gattung},meldung
+core/klimacheck_core/referenzzustand.py,157,aufloesen,5a,raise ValueError,,,"Standort nicht auflösbar:
+",meldung
+core/klimacheck_core/referenzzustand.py,178,aufloesen,5a,dict,laufbloecke_pruefstatus,,Originalkonfigurationen; physikalische Vollständigkeit nicht geprüft,text
+core/klimacheck_core/referenzzustand.py,180,aufloesen,5a,dict,grenzen,,Kein vollständiger thermischer/meteorologischer Laufzustand,text
+core/klimacheck_core/referenzzustand.py,181,aufloesen,5a,dict,grenzen,,Keine nachgelagerten Puffer-/Rauigkeits-/Wassertemperaturanpassungen,text
+core/klimacheck_core/referenzzustand.py,182,aufloesen,5a,dict,grenzen,,Keine unabhängige Modellvalidierung,text
+core/klimacheck_core/ressourcen.py,31,umgebung,5a,raise ValueError,,,Ungültige Ressourcengrenzen,meldung
+core/klimacheck_core/ressourcen.py,72,speicherbedarf,5a,raise ValueError,,,Für die Speicherabschätzung fehlt ein gültiges dreidimensionales Gitter,meldung
+core/klimacheck_core/ressourcen.py,80,speicherbedarf,5a,raise ValueError,,,Ungültige Oberflächenangaben für Speicherabschätzung,meldung
+core/klimacheck_core/ressourcen.py,90,speicherbedarf,5a,dict,grundlage,,Angenommene Feldzahlen; keine gemessene oder garantierte PALM-Speicherobergrenze,text
+core/klimacheck_core/ressourcen.py,119,zulassung,5a,raise ValueError,,,Kernzahl muss eine positive ganze Zahl sein,meldung
+core/klimacheck_core/ressourcen.py,126,zulassung,5a,raise ValueError,,kerne budget,"{kerne} Kerne angefordert, Rechnerbudget nur {budget}",meldung
+core/klimacheck_core/ressourcen.py,128,zulassung,5a,raise ValueError,,,Geschätzter RAM-Bedarf passt grundsätzlich nicht neben die Mindestreserve,meldung
+core/klimacheck_core/ressourcen.py,131,zulassung,5a,liste gruende,,belegte_kerne kerne budget,"Kerne: {belegte_kerne} belegt, {kerne} benötigt, Budget {budget}",meldung
+core/klimacheck_core/ressourcen.py,133,zulassung,5a,liste gruende,,,RAM: real verfügbarer Speicher reicht neben geschätztem Bedarf und freizuhaltender Reserve nicht,meldung
+core/klimacheck_core/ressourcen.py,134,zulassung,5a,dict,hinweis,,Kerne und RAM verfügbar,text
+core/klimacheck_core/ressourcen.py,151,tabelle,5a,raise ValueError,,,Ungültige Reservierungstabelle,meldung
+core/klimacheck_core/ressourcen.py,162,reservieren,5a,raise ValueError,,,Dieser Lauf ist bereits reserviert,meldung
+core/klimacheck_core/ressourcen.py,180,kernanforderung,5a,raise ValueError,,,palmrun-Optionen benötigen genau eine positive Prozesszahl -X,meldung
+core/klimacheck_core/ressourcen.py,194,main,5a,konsole error,,,Nutzbefehl hinter -- fehlt,konsole_cli
+core/klimacheck_core/ressourcen.py,238,main,5a,konsole print,,,Speicherhinweis: reale freie Reserve unterschritten; weitere Starts bleiben gesperrt. Bestehende Simulationen werden nicht automatisch beendet.,konsole_cli
+core/klimacheck_core/standort.py,100,pruefe,5a,liste f,,,veg_typ und veg_hoehe nur gemeinsam,meldung
+core/klimacheck_core/standort.py,105,pruefe,5a,liste f,,,gebaeude_hoehe enthält NaN,meldung
+core/klimacheck_core/standort.py,107,pruefe,5a,liste f,,p1,{p1} Gebäudezellen mit Bodenmaterial (erwartet Code 0),meldung
+core/klimacheck_core/standort.py,111,pruefe,5a,liste f,,doppelt,Paket-Materialcodes überschneiden den Katalog: {doppelt},meldung
+core/klimacheck_core/standort.py,119,pruefe,5a,liste f,,name fehlt,{name}: Codes ohne Gebäudesatz in materialien: {fehlt},meldung
+core/klimacheck_core/standort.py,121,pruefe,5a,liste f,,name p2,{name}: {p2} Zellen ohne Gebäude,meldung
+core/klimacheck_core/standort.py,124,pruefe,5a,liste f,,p1,{p1} Zellen ohne Gebäude und ohne Material (Code 0),meldung
+core/klimacheck_core/standort.py,127,pruefe,5a,liste f,,katalog_version unbekannt,Materialcodes nicht im Katalog {katalog_version}: {unbekannt},meldung
+core/klimacheck_core/standort.py,129,pruefe,5a,liste f,,katalog_version katalog_version_,"Paket nennt Katalog {katalog_version}, geladen ist {katalog_version_}",meldung
+core/klimacheck_core/standort.py,131,pruefe,5a,liste f,,,"herkunft enthält Werte außer 1, 2, 3",meldung
+core/klimacheck_core/standort.py,134,pruefe,5a,liste f,,,"veg_typ enthält Werte außer 0, 1, 2, 3",meldung
+core/klimacheck_core/standort.py,136,pruefe,5a,liste f,,,Bestandszellen (veg_typ 3) ohne LAI (veg_lai),meldung
+core/klimacheck_core/standort.py,140,pruefe,5a,liste f,,p1,{p1} Vegetationszellen ohne Höhe,meldung
+core/klimacheck_core/standort.py,142,pruefe,5a,liste f,,p1,{p1} Vegetationszellen auf Gebäuden,meldung
+core/klimacheck_core/standort.py,148,pruefe,5a,liste f,,name,{name}: Anteile außerhalb 0–1,meldung
+core/klimacheck_core/standort.py,150,pruefe,5a,liste f,,name p2,{name}: {p2} Zellen ohne Gebäude,meldung
+core/klimacheck_core/standort.py,152,pruefe,5a,liste f,,,gruen_dach_art: nur 1 (intensiv) oder 2 (extensiv),meldung
+core/klimacheck_core/standort.py,155,pruefe,5a,liste f,,i,"PALM-Baum {i}: gattung, x, y nötig",meldung
+core/klimacheck_core/standort.py,158,pruefe,5a,liste f,,i,PALM-Baum {i}: Maße müssen > 0 sein,meldung
+core/klimacheck_core/standort.py,163,pruefe,5a,liste f,,i x y fehlt,"Baum {i} ({x:.1f}, {y:.1f}): fehlende Angaben {fehlt} – wird nicht ergänzt",meldung
+core/klimacheck_core/standort.py,166,pruefe,5a,liste f,,i hoehe kronenansatz kronenradius,"Baum {i}: unplausible Maße (Höhe {hoehe}, Ansatz {kronenansatz}, Radius {kronenradius})",meldung
+core/klimacheck_core/standort.py,168,pruefe,5a,liste f,,i dichte,Baum {i}: Dichteklasse {dichte!r} unbekannt,meldung
+core/klimacheck_core/standort.py,198,raster,5a,raise ValueError,,name zelle_m p3,{name}: Raster passt nicht zu Zellgröße {zelle_m} m und Drehung {p3}°,meldung
+core/klimacheck_core/standort.py,202,raster,5a,raise ValueError,,name epsg epsg_,"{name}: CRS EPSG:{epsg}, Paket verlangt EPSG:{epsg_}",meldung
+core/klimacheck_core/standort.py,206,raster,5a,raise ValueError,,name c f name_ c_ f_,"{name}: Ursprung ({c}, {f}) weicht von {name_} ({c_}, {f_}) ab; Raster wären gegeneinander verschoben",meldung
+core/klimacheck_core/standort.py,300,schreibe_paket,5a,dict,hoehenbezug,,nur Höhen über Grund,text
+core/klimacheck_core/szenario.py,71,_flaeche,5a,raise ValueError,,typ p2,{typ} braucht genau eines von {p2},meldung
+core/klimacheck_core/szenario.py,73,_flaeche,5a,raise ValueError,,,"polygon = [[x, y], …] mit mindestens 3 Ecken",meldung
+core/klimacheck_core/szenario.py,75,_flaeche,5a,raise ValueError,,,"viereck = [[x, y], [x, y], [x, y], [x, y]]",meldung
+core/klimacheck_core/szenario.py,77,_flaeche,5a,raise ValueError,,,"kreis = [x, y, r] mit r > 0",meldung
+core/klimacheck_core/szenario.py,80,_flaeche,5a,raise ValueError,,,"rechteck = [x0, y0, x1, y1] mit x0 < x1, y0 < y1",meldung
+core/klimacheck_core/szenario.py,124,_code,5a,raise ValueError,,name katalog_version,Material {name!r} nicht im Katalog {katalog_version},meldung
+core/klimacheck_core/szenario.py,130,pruefe_massnahme,5a,raise ValueError,,typ TYPEN,Unbekannte Maßnahme {typ!r}; erlaubt: {TYPEN},meldung
+core/klimacheck_core/szenario.py,137,pruefe_massnahme,5a,raise ValueError,,p1 VEG_ARTEN,vegetation_zellen: art {p1!r}; erlaubt {VEG_ARTEN},meldung
+core/klimacheck_core/szenario.py,139,pruefe_massnahme,5a,raise ValueError,,,vegetation_zellen: hoehe > 0 nötig,meldung
+core/klimacheck_core/szenario.py,144,pruefe_massnahme,5a,raise ValueError,,typ,{typ}: anteil 0 bis 1,meldung
+core/klimacheck_core/szenario.py,146,pruefe_massnahme,5a,raise ValueError,,p1 GESCHOSSE,fassadengruen: geschoss {p1!r}; erlaubt {GESCHOSSE},meldung
+core/klimacheck_core/szenario.py,148,pruefe_massnahme,5a,raise ValueError,,p1 DACHARTEN,dachgruen: art {p1!r}; erlaubt {DACHARTEN},meldung
+core/klimacheck_core/szenario.py,157,pruefe_massnahme,5a,raise ValueError,,,gebaeude_aendern: x und y nötig,meldung
+core/klimacheck_core/szenario.py,159,pruefe_massnahme,5a,raise ValueError,,,"gebaeude_aendern: mindestens eines von hoehe, gebaeudetyp, wand, dach",meldung
+core/klimacheck_core/szenario.py,164,pruefe_massnahme,5a,raise ValueError,,k,palm_baum: {k} fehlt,meldung
+core/klimacheck_core/szenario.py,167,pruefe_massnahme,5a,raise ValueError,,k,palm_baum: {k} muss > 0 sein,meldung
+core/klimacheck_core/szenario.py,169,pruefe_massnahme,5a,raise ValueError,,,palm_baum: form 1–6,meldung
+core/klimacheck_core/szenario.py,175,pruefe_massnahme,5a,raise ValueError,,k,baum: {k} fehlt,meldung
+core/klimacheck_core/szenario.py,177,pruefe_massnahme,5a,raise ValueError,,,baum: 0 <= kronenansatz < hoehe und kronenradius > 0,meldung
+core/klimacheck_core/szenario.py,180,pruefe_massnahme,5a,raise ValueError,,dichte dichten,baum: Dichteklasse {dichte!r} unbekannt ({dichten}),meldung
+core/klimacheck_core/szenario.py,183,pruefe_massnahme,5a,raise ValueError,,typ,{typ}: x und y nötig,meldung
+core/klimacheck_core/szenario.py,189,_gebaeudewerte,5a,raise ValueError,,typ HOEHE_MAX,{typ}: hoehe über 0 bis {HOEHE_MAX:g} m,meldung
+core/klimacheck_core/szenario.py,191,_gebaeudewerte,5a,raise ValueError,,typ,{typ}: gebaeudetyp 1–6 (PALM building_type),meldung
+core/klimacheck_core/szenario.py,194,_gebaeudewerte,5a,raise ValueError,,typ k,{typ}: {k} ist ein Materialcode >= 0,meldung
+core/klimacheck_core/szenario.py,203,_gebaeude_setzen,5a,raise ValueError,,typ k c p4,{typ}: {k} = {c} ist kein Gebäudesatz dieses Standorts ({p4}),meldung
+core/klimacheck_core/szenario.py,255,anwenden,5a,raise ValueError,,i typ,Maßnahme {i}: {typ} trifft kein Gebäude,meldung
+core/klimacheck_core/szenario.py,270,anwenden,5a,raise ValueError,,i,Maßnahme {i}: Neubau trifft keine Zelle (Fläche kleiner als eine Zelle?),meldung
+core/klimacheck_core/szenario.py,291,anwenden,5a,raise ValueError,,i,Maßnahme {i}: Abriss trifft kein Gebäude,meldung
+core/klimacheck_core/szenario.py,306,anwenden,5a,raise ValueError,,i,Maßnahme {i}: an dieser Stelle steht kein Gebäude,meldung
+core/klimacheck_core/szenario.py,317,anwenden,5a,raise ValueError,,i,Maßnahme {i}: Baum außerhalb des Gebiets,meldung
+core/klimacheck_core/szenario.py,319,anwenden,5a,raise ValueError,,i,Maßnahme {i}: Baumstamm steht auf einem Gebäude,meldung
+core/klimacheck_core/szenario.py,323,anwenden,5a,aufruf dict,,,Szenario: geplant,text
+core/klimacheck_core/szenario.py,328,anwenden,5a,aufruf Baum,,,Szenario: geplant,text
+core/klimacheck_core/szenario.py,333,anwenden,5a,raise ValueError,,i,Maßnahme {i}: kein PALM-Baum innerhalb von 2 m,meldung
+core/klimacheck_core/szenario.py,338,anwenden,5a,raise ValueError,,i,Maßnahme {i}: kein Baum vorhanden,meldung
+core/klimacheck_core/szenario.py,342,anwenden,5a,raise ValueError,,i p2,Maßnahme {i}: kein Baum innerhalb von {p2} m,meldung
+core/klimacheck_core/szenario_paket.py,165,schreiben,5a,raise FileExistsError,,ziel,{ziel} gibt es schon; ein Szenario-Paket wird nicht überschrieben,meldung
+core/klimacheck_core/szenario_paket.py,183,schreiben,5a,aufruf dict,,,Szenario minus Basis,text
+core/klimacheck_core/szenario_paket.py,190,schreiben,5a,dict,hinweis,,Abgeleitet aus dem eingefrorenen Szenario; Referenz bleibt das Szenario und der Static Driver. QGIS-Änderungen werden nicht automatisch in den Fall übernommen.,text

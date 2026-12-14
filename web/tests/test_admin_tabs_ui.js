@@ -50,75 +50,163 @@ console.log('Untertabs: unabhängige Gruppen, Tastatur und unveränderte Eingabe
 
 async function zugangsanzeige(){
  const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
- const werte=new Map(),aufrufe=[];
- let verwaltungsfehler=null;
- const element=()=>({checked:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},append(...kinder){this.children.push(...kinder)},
-  replaceChildren(...kinder){this.children=kinder},add(kind){this.children.push(kind)},querySelectorAll(){return []}});
+ const werte=new Map(),aufrufe=[],ereignisse=new Map();
+ let verwaltungsfehler=null,texte=en;
+ const nachfahren=e=>(e.children||[]).flatMap(kind=>[kind,...nachfahren(kind)]);
+ const element=(tag='div')=>({tagName:tag.toUpperCase(),children:[],dataset:{},classList:{add(){}},
+  ...(tag==='input'?{checked:false,value:''}:tag==='details'?{open:false}:{}),
+  focus(){this.focused=true},setAttribute(k,v){this[k]=v},append(...kinder){this.children.push(...kinder)},
+  replaceChildren(...kinder){this.children=kinder},add(kind){this.children.push(kind)},
+  querySelectorAll(selector){const tags=selector.toUpperCase().split(',');return nachfahren(this).filter(e=>tags.includes(e.tagName))}});
  const feld=id=>{if(!werte.has(id))werte.set(id,element());return werte.get(id)};
- const daten={modell:2,revision:'test',bereiche:{haupt:{name:'Allgemein',obergruppe:null}},
-  zugaenge:[{login:'eigner',profil:'offen',bereich:'haupt',nur_zugewiesen:true,startprojekt:'hof'}],
-  profile:[{id:'offen',name:'offen'}],
-  projekte:{hof:{eigentuemer:'eigner',bereich:'haupt',szenariofreigaben:{eigner:{sichtbar:['west'],bearbeitbar:['west']}}}},
+ feld('zugaenge2').append(...['za_nutzer','za_neu','za_detail'].map(feld));
+ feld('projektverwaltung').append(...['pv_projekte','pv_bearbeiten'].map(feld));
+ feld('za_detail').append(feld('za_detailkopf'),feld('nutzer_speichern'));
+ // Regressionstest Schritt 2: Kennung und Titel verschieden; angezeigt wird „Titel (Kennung)“, gespeichert die Kennung.
+ const daten={modell:3,revision:'test',
+  zugaenge:[{login:'eigner',nutzervorlage:'offen',abweichungen:{profil:{darstellung:{modus:'ausfuehrlich'}}},gast:false,startprojekt:'hof'},
+   {login:'zweit',nutzervorlage:'sus',abweichungen:{},gast:true}],
+  profile:[{id:'offen',titel:'KAM-Liebig',expertenmodus:true,nutzer:1,abweichend:1},{id:'sus',titel:'Schülerinnen und Schüler',expertenmodus:false,nutzer:1,abweichend:0}],
+  projekte:{hof:{titel:'Hof',projektleitung:'eigner',mitglieder:['eigner'],geteilt_mit:[],variantenauswahl:{},kopie_von:null,ist_bestaetigt:null}},
   katalog:[{id:'hof',name:'Hof',szenarien:['ist','west']},{id:'park',name:'Park',szenarien:['ist']}],
-  startauswahl:{eigner:['hof','park']},
-  legacy:{stamm_szenarien:[],stamm_laeufe:[]},legacy_szenarien:[],legacy_laeufe:[]};
- const ctx={document:{createElement:element,getElementById:feld},Option:class {constructor(text,value){Object.assign(this,{text,value})}},
-  KCSprache:{t:(k,params={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>params[n]??m)},
+  staende:{hof:[{name:'ist',ersteller:null,kopie_von:null},{name:'west',ersteller:'eigner',kopie_von:'ist'}],park:[{name:'ist',ersteller:null,kopie_von:null}]},
+  startauswahl:{eigner:['hof','park'],zweit:[]}};
+ const ctx={document:{createElement:element,getElementById:feld,addEventListener:(name,fn)=>ereignisse.set(name,fn)},
+  Option:class {constructor(text,value){Object.assign(this,{text,value})}},
+  KCSprache:{t:(k,params={})=>(texte[k]||k).replace(/\{(\w+)\}/g,(m,n)=>params[n]??m)},
   fetch:async (url,options)=>{
    aufrufe.push({url,options});
    if(options.method==='POST'&&verwaltungsfehler)return {ok:false,json:async()=>verwaltungsfehler};
    if(options.method==='POST'){
     const a=JSON.parse(options.body);
-    if(a.aktion==='zugang_aendern')Object.assign(daten.zugaenge[0],a.daten);
+    if(a.aktion==='zugang_aendern'){const {rechte,profil,...rest}=a.daten;Object.assign(daten.zugaenge[0],rest);
+     if(rechte)daten.zugaenge[0].abweichungen={rechte:Object.fromEntries(Object.entries(rechte).filter(([,v])=>v))};}  // wie der Server: nur Abweichungen
    }
    return {ok:true,json:async()=>url.endsWith('/session')?{}:daten}
   }};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/zugaenge.js'),'utf8'),ctx);
  assert.equal(await ctx.KCZugaenge.laden(),true);
- const [konto]=feld('za_zugaenge').children;
- const [modus,start]=konto.children[1].children[0].children;
- const [,eigentumshinweis]=konto.children[6].children;
- assert.equal(modus['aria-label'],'Access mode');
- assert.equal(modus.value,'zugewiesen');
- assert.deepEqual(start.children.map(o=>o.value),['','hof']);
- assert.equal(eigentumshinweis.hidden,false);
- assert.equal(eigentumshinweis.textContent,'Creating scenarios in an owned project requires standard access.');
-
- const [projekt,panel]=feld('za_projekte').children;
- projekt.children.at(-1).children[1].onclick();
- const [zugang,freigabe]=panel.children[0].children[0].children;
- zugang.value='eigner';
- zugang.onchange();
- assert.match(freigabe.children[0].textContent,/“Assigned projects only” is active/);
-
- modus.value='standard';
- modus.onchange();
- assert.deepEqual(start.children.map(o=>o.value),['','hof','park']);
- assert.equal(start.value,'hof');
- assert.equal(eigentumshinweis.hidden,true);
- await konto.children.at(-1).children[0].onclick();
+ assert.equal(feld('projektverwaltung').hidden,false);
+ const [zeile]=feld('za_nutzer').children;
+ assert.equal(zeile.children[2].textContent,'KAM-Liebig (offen)');
+ assert.equal(zeile.children[3].textContent,'1');                 // Zahl der Abweichungen
+ assert.equal(feld('za_detail').hidden,true);
+ zeile.children[0].children[0].onclick();                         // Nutzer wählen
+ assert.equal(feld('za_detail').hidden,false);
+ const kopf=()=>feld('za_detailkopf').children;
+ const [rolle,alias,start]=kopf()[1].children.map(l=>l.children[1]);
+ assert.deepEqual(rolle.children.map(o=>[o.value,o.text]),[['offen','KAM-Liebig (offen)'],['sus','Schülerinnen und Schüler (sus)']]);
+ assert.equal(rolle.value,'offen');assert.equal(alias.value,'eigner');
+ // Startprojekt: Wahl unter Mitglieds- und geteilten Projekten, ohne „Automatisch“
+ assert.equal(start['aria-label'],'Start project');
+ assert.deepEqual(start.children.map(o=>o.value),['hof','park']);assert.equal(start.value,'hof');
+ assert.equal(kopf()[2].children[0].textContent,'Member of: Hof (hof) · lead');
+ const [gastLabel,,expertLabel]=kopf()[3].children;const gast=gastLabel.children[0],experte=expertLabel.children[0];
+ assert.equal(gast['aria-label'],'Guest setting for eigner');assert.equal(gast.checked,false);
+ assert.equal(experte.checked,false);assert.equal(experte.disabled,false);
+ assert.equal(experte['aria-label'],'PALM expert mode for eigner');
+ // Expertenmodus nur in Rollen mit Expertenmodus
+ rolle.value='sus';rolle.onchange();assert.equal(experte.disabled,true);assert.equal(experte.checked,false);
+ rolle.value='offen';rolle.onchange();assert.equal(experte.disabled,false);
+ start.value='park';experte.checked=true;
+ await feld('nutzer_speichern').onclick();
  const aenderung=JSON.parse(aufrufe.at(-1).options.body);
  assert.equal(aenderung.aktion,'zugang_aendern');
- assert.equal(aenderung.daten.nur_zugewiesen,false);
- assert.equal(aenderung.daten.startprojekt,'hof');
- const [,neuGezeichnet]=feld('za_projekte').children;
- assert.match(neuGezeichnet.children[0].children[0].children[1].children[0].textContent,/owner role applies/);
- assert.match(html,/<details class="za-zugriffshilfe">/);
- console.log('Zugangsverwaltung: Zugriffsmodus, Eigentumshinweis, Startprojekt und Speichern geprüft.');
+ assert.equal(aenderung.daten.nutzervorlage,'offen');
+ assert.equal(aenderung.daten.startprojekt,'park');
+ assert.equal(aenderung.daten.gast,false);
+ for(const alt of ['bereich','beobachter','nur_zugewiesen','alias'])assert.equal(alt in aenderung.daten,false,alt);
+ assert.deepEqual(aenderung.daten.rechte,{palm_bearbeiten:true});
+ assert.equal(feld('za_nutzer').children.find(z=>z.dataset.login==='eigner').children[5].textContent,'✓');
+ assert.equal(feld('za_detail').hidden,false);                    // Auswahl bleibt nach dem Speichern
+ assert.doesNotMatch(html,/za-zugriffshilfe|id="za_klon"|id="za_zugaenge"|id="neuekennung"|id="profilvorlage"|id="kopieren"|id="za_projekte"|id="za_bereiche"|id="za_legacy"/);
+ console.log('Nutzerverwaltung: Titel (Kennung), Auswahl, Expertenmodus je Rolle, Gast, Mitglied in, Startprojekt und Speichern geprüft.');
 
- const [login,profil,bereich,observer,create]=feld('za_neu').children;
- assert.equal(login.placeholder,'new username, e.g. eschick');
- assert.equal(profil.children[0].text,'Open');assert.equal(profil.value,'offen');
- assert.equal(bereich.children[0].text,'General');assert.equal(bereich.value,'haupt');
- assert.equal(observer.children[0]['aria-label'],'Observer');assert.equal(create.textContent,'Create account');
+ // Reiter Projekte: Tabelle nach Skizze, Bearbeiten mit Leitung, Mitgliedern, Teilen und Ständen
+ const projektzeilen=()=>feld('pv_projekte').children;
+ assert.deepEqual(projektzeilen().map(z=>z.dataset.projekt),['hof','park']);
+ assert.deepEqual(projektzeilen()[0].children.slice(1).map(z=>z.textContent),['eigner','1','1','–']);
+ assert.equal(projektzeilen()[1].children[1].textContent,'— admin only —');
+ assert.equal(feld('pv_bearbeiten').hidden,true);
+ projektzeilen()[0].children[0].children[0].onclick();
+ const pv=()=>feld('pv_bearbeiten').children;
+ assert.equal(feld('pv_bearbeiten').hidden,false);
+ assert.equal(pv()[0].textContent,'Edit project: Hof (hof)');
+ const [titelLabel,leitungLabel]=pv()[1].children;const titel=titelLabel.children[1],leitung=leitungLabel.children[1];
+ assert.equal(titel.value,'Hof');
+ assert.deepEqual(leitung.children.map(o=>o.value),['','eigner']);     // Gäste leiten nicht
+ const mitgliedWahl=pv()[3].children[0];
+ assert.deepEqual(mitgliedWahl.children.map(o=>o.value),['','zweit']);
+ const mitgliedZeile=pv()[4].children[1].children[0];
+ assert.equal(mitgliedZeile.dataset.mitglied,'eigner');assert.equal(mitgliedZeile.children[3].children[0].disabled,true);   // Leitung bleibt
+ const teilen=pv()[7].children[0];
+ assert.deepEqual(teilen.children.map(o=>o.value),['keine','alle','auswahl']);assert.equal(teilen.value,'keine');
+ assert.deepEqual(pv()[11].children.map(li=>li.textContent),['ist','↳ west · eigner']);
+ teilen.value='alle';
+ await pv()[12].children[0].onclick();
+ assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body),{aktion:'projekt_setzen',revision:'test',
+  daten:{projekt:'hof',titel:'Hof',projektleitung:'eigner',geteilt_mit:'alle'}});
+ const neuesMitglied=pv()[3].children[0];neuesMitglied.value='zweit';await neuesMitglied.onchange();
+ assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{projekt:'hof',login:'zweit'});
+ assert.equal(JSON.parse(aufrufe.at(-1).options.body).aktion,'mitglied_hinzufuegen');
+ console.log('Reiter Projekte: Tabelle, Leitung ohne Gäste, Mitglieder, Teilen und Variantenbaum geprüft.');
+
+ const [login,profil,guest,passwort,wiederholung,create]=feld('za_neu').children;
+ assert.equal(login.placeholder,'new username, e.g. mmuster');
+ assert.equal(profil.children[0].text,'KAM-Liebig (offen)');assert.equal(profil.value,'offen');
+ assert.equal(guest.children[1],' Guest (read-only)');assert.equal(create.textContent,'Create account');
+ assert.equal(passwort.type,'password');assert.equal(wiederholung.type,'password');
+ assert.equal(wiederholung['aria-label'],'Repeat password');
+ const vorPasswort=aufrufe.length;
+ passwort.value='Eigenes§7';
+ await create.onclick();
+ assert.equal(aufrufe.length,vorPasswort);
+ assert.equal(feld('za_meldung').textContent,'The two passwords do not match.');
+ assert.equal(wiederholung.focused,true);
+ passwort.value='';
  login.value='beispiel';await create.onclick();
- assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{login:'beispiel',profil:'offen',bereich:'haupt',beobachter:false});
+ assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{login:'beispiel',nutzervorlage:'offen',gast:false});
  assert.equal(feld('za_meldung').textContent,'Account created.');
  verwaltungsfehler={detail:'Loginname ist vergeben',
   message:{code:'msg.access.login_name_taken',params:{login:'beispiel'},text:'The login name beispiel is already taken.'}};
  await create.onclick();
  assert.equal(feld('za_meldung').textContent,'The login name beispiel is already taken.');
  assert.equal(feld('za_meldung').className,'fehler');
+ verwaltungsfehler=null;
+ passwort.value=wiederholung.value='Eigenes§7';
+ await create.onclick();
+ assert.equal(JSON.parse(aufrufe.at(-1).options.body).daten.passwort,'Eigenes§7');
+
+ const kontoaktionen=()=>kopf()[4].children;
+ const [,wechsel]=kontoaktionen();
+ const [,neu,bestaetigung,setzen]=wechsel.children;
+ const vorWechsel=aufrufe.length;
+ neu.value='Anderes#9';bestaetigung.value='Anderes#8';
+ await setzen.onclick();
+ assert.equal(aufrufe.length,vorWechsel);
+ bestaetigung.value=neu.value;
+ await setzen.onclick();
+ const reset=JSON.parse(aufrufe.at(-1).options.body);
+ assert.equal(reset.aktion,'passwort_neu');
+ assert.deepEqual(reset.daten,{login:'eigner',passwort:'Anderes#9'});
+ assert.equal(feld('za_passwort').hidden,true);
+
+ // Sprachwechsel: offene Eingaben bleiben (Nutzer und Projekt)
+ const [,offen,,entfernen]=kontoaktionen();
+ offen.open=true;offen.children[1].value='Eigenes§7';
+ pv()[7].children[0].value='auswahl';
+ entfernen.onclick();
+ const vorWechselDerSprache=aufrufe.length;
+ texte=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/de.json'),'utf8'));
+ ereignisse.get('kc-sprache')();
+ const [,offenDanach,,entfernenDanach]=kontoaktionen();
+ assert.equal(offenDanach.children[0].textContent,'Passwort neu');
+ assert.equal(offenDanach.open,true);
+ assert.equal(offenDanach.children[1].value,'Eigenes§7');
+ assert.equal(pv()[0].textContent,'Projekt bearbeiten: Hof (hof)');
+ assert.equal(pv()[7].children[0].value,'auswahl');
+ entfernenDanach.onclick();
+ assert.equal(aufrufe.length,vorWechselDerSprache);
 }
 zugangsanzeige().catch(e=>{console.error(e);process.exitCode=1});
 

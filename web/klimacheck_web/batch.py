@@ -56,6 +56,24 @@ def fall_konfig(k, fall, job, rezeptinfo=None, *, start_erforderlich=True):
     return replace(k, **a)
 
 
+def run_control(k, job: Path) -> Path | None:
+    """Zuletzt aktualisiertes RUN_CONTROL zur Konfiguration des Falls."""
+    from .palmteile import arbeitskataloge
+
+    try:
+        fk = fall_konfig(k, job.name, job, start_erforderlich=False)
+    except (OSError, ValueError):
+        fk = k  # Für die Statusanzeige kann die Serverkonfiguration als Rückfall dienen.
+    dateien = []
+    for katalog in arbeitskataloge(Path(fk.palm_arbeit), getattr(fk, "palmrun_optionen", "")):
+        for datei in katalog.glob(f"{job.name}.*/RUN_CONTROL"):
+            try:
+                dateien.append((datei.stat().st_mtime_ns, datei))
+            except FileNotFoundError:
+                continue  # palmrun räumt am Teilende den Arbeitsordner auf.
+    return max(dateien)[1] if dateien else None
+
+
 def jetzt() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -74,28 +92,97 @@ def palmrun_befehl(fall: str, palmrun: str, palmrun_optionen: str) -> str:
     return f"{shlex.quote(palmrun)} -r {fall} {palmrun_optionen}"
 
 
+def _modus(job: Path, fall: str) -> str | None:
+    bau = job / f"{fall}_fall.json"
+    return json.loads(bau.read_text(encoding="utf-8")).get("modus") if bau.is_file() else None
+
+
+def teile_befehl(fall: str, job: Path, palm_arbeit: Path, palmrun: str, palmrun_optionen: str,
+                 fortsetzen: bool = False) -> str:
+    """LES in Teilen mit Sicherungspunkten (klimacheck_web.palmteile, docs/laufverwaltung.md)."""
+    q = shlex.quote
+    return (f"cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.palmteile {q(fall)} --job {q(str(job))} "
+            f"--palm-arbeit {q(str(palm_arbeit))} --palmrun {q(palmrun)} --optionen {q(palmrun_optionen)}"
+            + (" --fortsetzen" if fortsetzen else ""))
+
+
 def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
-                 pmeteo: bool, palmrun: str = "palmrun") -> list[str]:
+                 pmeteo: bool, palmrun: str = "palmrun", fortsetzen: bool = False) -> list[str]:
     """Die Befehle eines Laufs als kopierbare Zeilen (wie in lauf_block), für Protokoll und Anzeige."""
     q = shlex.quote
     aus = []
-    if pmeteo:
+    if pmeteo and not fortsetzen:
         aus.append(f". {q(str(pmeteo_venv / 'bin' / 'activate'))} && {pmeteo_befehl(fall, job)}")
         if (job / f"{fall}_strahlung.json").exists():
             aus.append(strahlung_befehl(fall, job))
-    aus.append(f"cd {q(str(palm_arbeit))} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
+    if _modus(job, fall) == "les":
+        aus.append(teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen))
+    else:
+        aus.append(f"cd {q(str(palm_arbeit))} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
     return aus
 
 
+def rans_lauf_fertig(job: Path, fall: str) -> bool:
+    """Prüft die Modellzeit und die frische Wind- und Profilausgabe eines RANS-Laufs."""
+    from .pipeline import modellsekunden
+
+    bau = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+    start_ns = (job / ".rans-laufstart").stat().st_mtime_ns
+    ende = bau["rans"]["end_time_s"]
+    kontrollzeit = None
+    kontrollen = (job / "MONITORING").glob(f"{fall}_rc*")
+    for datei in sorted(kontrollen, key=lambda pfad: pfad.stat().st_mtime_ns, reverse=True):
+        if datei.is_file() and datei.stat().st_mtime_ns >= start_ns:
+            with datei.open("rb") as quelle:
+                offset = max(0, datei.stat().st_size - 65536)
+                quelle.seek(offset)
+                zeilen = quelle.read().decode(errors="replace").splitlines()
+            kontrollzeit = modellsekunden(zeilen[bool(offset):])
+            if kontrollzeit is not None:
+                break
+    print(f"RANS RUN_CONTROL: erreicht {kontrollzeit!r} s, geplant {ende:g} s")
+    if kontrollzeit is None or kontrollzeit + 0.01 < ende:
+        return False
+    from .ergebnisse import Dataset
+
+    for art, variablen in (("xy", {"u_xy", "v_xy"}), ("pr", {"u", "v"})):
+        dateien = (job / "OUTPUT").glob(f"{fall}_{art}*.nc")
+        for datei in sorted(dateien, reverse=True):
+            if datei.stat().st_mtime_ns < start_ns:
+                continue
+            with Dataset(datei) as nc:
+                # Profilausgaben verwenden je nach PALM-Konfiguration u/v oder u*/v*.
+                namen = {name.rstrip("*") for name in nc.variables}
+                if variablen <= namen and len(nc.dimensions.get("time", ())) > 0:
+                    break
+        else:
+            from . import sprachmodul
+            print(sprachmodul.text("cli.batch.rans_output_missing", {"kind": art, "variables": ", ".join(sorted(variablen))},
+                                   sprachmodul.kommandozeilensprache()))
+            return False
+    return True
+
+
+def zuschnitt_befehl(job: Path) -> str:
+    """Zuschnitt und Komprimierung der fertigen Ausgabe (ADR 0006, Schritt 4; klimacheck_core.zuschnitt).
+
+    Läuft nur nach erfolgreichem letztem PALM-Teil, vor FERTIG und ablegen, damit Prüfsummen in Bericht und
+    Datenablage für die zugeschnittenen Dateien gelten. Aus web/ mit core/ im Suchpfad, wie ablegen."""
+    q = shlex.quote
+    return (f"(cd {q(str(WEB))} && PYTHONPATH={q(str(WEB.parent / 'core'))} "
+            f"{q(sys.executable)} -m klimacheck_core.zuschnitt {q(str(job))})")
+
+
 def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
-               pmeteo: bool, log: str | None = None, palmrun: str = "palmrun") -> str:
-    """Bash-Abschnitt für einen Fall: pmeteo (nur LES), palmrun, Ende als FERTIG oder ABGEBROCHEN.
-    Gemeinsam für Einzelstart und Batch, damit beide gleich enden."""
+               pmeteo: bool, log: str | None = None, palmrun: str = "palmrun", fortsetzen: bool = False) -> str:
+    """Bash-Abschnitt für einen Fall: pmeteo (nur LES), PALM, Ende als FERTIG, GESICHERT oder ABGEBROCHEN.
+    Gemeinsam für Einzelstart und Batch, damit beide gleich enden. LES rechnet in Teilen mit Sicherungspunkten
+    (palmteile); fortsetzen: ohne pmeteo ab der letzten Sicherung."""
     q = shlex.quote
     j = q(str(job))
     lg = (lambda s: f'log {s}\n') if log else (lambda s: "")
-    t = f"rm -f {j}/FERTIG {j}/ABGEBROCHEN {j}/.protokolliert\n"
-    if pmeteo:
+    t = f"rm -f {j}/FERTIG {j}/ABGEBROCHEN {j}/GESICHERT {j}/.protokolliert\n"
+    if pmeteo and not fortsetzen:
         befehl = pmeteo_befehl(fall, job)
         t += (lg(q(f"{fall}: {befehl}")) +
               f". {q(str(pmeteo_venv / 'bin' / 'activate'))}\n"
@@ -107,15 +194,38 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
               f"if [ $rc -ne 0 ]; then touch {j}/ABGEBROCHEN; " +
               (f"log {q(fall + ': pmeteo oder Strahlung fehlgeschlagen, siehe pmeteo.log')}; " if log else "") +
               ("return 0; fi\n" if log else "exit 1; fi\n"))
-    else:
-        t += "# Oberflächenmodus: kein dynamischer Treiber, kein pmeteo\n"
+    bau = job / f"{fall}_fall.json"
+    rans = not pmeteo and bau.is_file() and json.loads(bau.read_text(encoding="utf-8")).get("modus") == "rans"
+    pruefung = ""
+    if rans:
+        t += f"touch {j}/.rans-laufstart || exit 1\n"
+        auswerten = q("import sys; from pathlib import Path; from klimacheck_web.batch import rans_lauf_fertig; "
+                     "sys.exit(not rans_lauf_fertig(Path(sys.argv[1]), sys.argv[2]))")
+        pruefung = (f" && [ \"$palm_rc\" -eq 0 ] && ! grep -q 'PAC0318' {j}/palmrun.log"
+                    f" && (cd {q(str(WEB))} && {q(sys.executable)} -c {auswerten} {j} {q(fall)})"
+                    f" >> {j}/palmrun.log 2>&1")
     befehl = palmrun_befehl(fall, palmrun, palmrun_optionen)
     bindir = str(Path(palmrun).parent) if "/" in palmrun else ""
+    les = not rans and _modus(job, fall) == "les"
+    if les:                                   # Teile mit Sicherungspunkten; palmteile schreibt palmrun.log selbst
+        befehl = teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen)
+        start = f"({befehl}) < /dev/null >> {j}/palmteile.log 2>&1\npalm_rc=$?\n"
+        gesichert = (f"if [ \"$palm_rc\" -eq 3 ]; then touch {j}/GESICHERT; "
+                     + (f"log {q(fall + ': gesichert')}; " if log else "") + "el")
+        pruefung = f" && [ \"$palm_rc\" -eq 0 ]"
+    else:
+        start = f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\npalm_rc=$?\n"
+        gesichert = ""
     t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
           (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
-          f"cd {q(str(palm_arbeit))}\n"
-          f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\n"
-          f"if grep -q 'palmrun finished' {j}/palmrun.log; then touch {j}/FERTIG; "
+          f"cd {q(str(palm_arbeit))}\n" + start +
+          f"{gesichert}if grep -q 'palmrun finished' {j}/palmrun.log{pruefung}; then "
+          # Zuschnitt (ADR 0006, Schritt 4): ein Fehler lässt die Rohdateien unverändert (Rückleseprüfung vor dem
+          # Ersetzen, Manifest je Datei); der Lauf bleibt fertig, die Leser nehmen je Datei die passende Kernmaske.
+          f"{zuschnitt_befehl(job)} >> {j}/zuschnitt.log 2>&1 || "
+          + (f"log {q(fall + ': Zuschnitt fehlgeschlagen, Ausgabe bleibt ungeschnitten, siehe zuschnitt.log')}; "
+             if log else "true; ") +
+          f"touch {j}/FERTIG; "
           + (f"log {q(fall + ': fertig')}; " if log else "") +
           # Ergebnisse in den Datenordner (docs/ablage.md, Schicht 2); Fehler stören den Lauf nicht
           f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen {q(fall)} --git) "
@@ -208,13 +318,16 @@ class Batches:
         return self.status(name)
 
     # --- starten, Status, Liste, löschen -------------------------------------------------
-    def starten(self, name: str) -> dict:
+    def starten(self, name: str, *, fall_pruefen=None) -> dict:
         """Nur für ältere, nie gestartete Batches: deren geplante Fälle einreihen."""
         self.sp.lokaler_auftrag()
         d = self._lesen(name)
         offen = [e for e, z in zip(d["eintraege"], self._zustaende(d)) if z == "geplant"]
         if not offen:
             raise Meldung("msg.batch.nothing_planned", f"Batch {name!r} hat keine geplanten Fälle", batch_id=name)
+        if fall_pruefen is not None:
+            for e in offen:
+                fall_pruefen(e["fall"])
         for e in offen:
             self.sp.palmrun_pruefen(fall_konfig(self.sp.k, e["fall"], self.sp.k.jobs / e["fall"], e.get("fallrezept")))
         for e in offen:

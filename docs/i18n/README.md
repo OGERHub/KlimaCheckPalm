@@ -74,3 +74,19 @@ Die Tests prüfen Katalogform, Platzhalter, Sprachrückfall, Wertelisten,
 Bedientexte und Meldungscodes direkt an den aktuellen Quellen. Die Webhilfe
 wird mit `python3 web/hilfe_bauen.py` erzeugt. Die englischen Hilfequellen
 führen einen Quellhash der jeweils abgeglichenen deutschen Fassung.
+
+## Historische Migrationsunterlagen im Entwicklungsrepository
+
+Der frühere [Sprachmodul-Plan](sprachmodul-plan.md), die Prüfbögen und CSV-Inventare
+bleiben hier als datierte Entwicklungsnachweise erhalten. Ihre früheren
+Generatoraufrufe und Meldungsregister beschreiben den damaligen Stand. Für die
+aktuelle Prüfung gelten die oben genannten Aufrufe; sie benötigen diese Dateien
+nicht. Die Veröffentlichungskopie kann die historischen Unterlagen auslassen.
+
+## Regeln (entschieden)
+
+Die unveränderte Migrationsübersicht vom 22.11.2026 (internes Archiv)
+erhält die damals beschlossenen Code- und Datenregeln einschließlich ihrer
+Fundstellen. Umsetzung und aktueller Prüfstand ergeben sich aus Code, Verträgen
+und den oben genannten Prüfungen; frühere Planungsstände gelten nicht als neue
+Abnahme.

@@ -18,6 +18,7 @@ from rasterio.transform import from_origin
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from standort_konfig import ROOT, GPKG   # noqa: E402
+from texte import T  # noqa: E402
 OUT=ROOT/'data'
 sys.path.insert(0,str(Path(__file__).parent))
 from import_referenzen import AOI  # noqa: E402  (Hof + 50 m)
@@ -130,4 +131,4 @@ def effective_and_report():
 
 if __name__=='__main__':
  try: print(json.dumps(effective_and_report(),ensure_ascii=False,indent=2))
- except Exception as exc:print('FEHLER:',str(exc),file=sys.stderr);sys.exit(2)
+ except Exception as exc:print(T('cli.site.error', error=str(exc)),file=sys.stderr);sys.exit(2)

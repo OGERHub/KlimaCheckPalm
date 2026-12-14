@@ -17,6 +17,7 @@ Nichts wird erfunden: fehlgeschlagene Quellen stehen im Status, nie als leere La
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -37,6 +38,7 @@ from shapely.geometry import shape  # noqa: E402
 
 ROOT = imp.ROOT                       # Standortordner (KC_SITE_ROOT)
 import laender  # noqa: E402
+from texte import T  # noqa: E402
 
 ALKIS_HE = laender.url("he", "alkis")   # Quellenrezept site/gemeinsam/laender/he.json
 
@@ -62,9 +64,7 @@ def fetch_alkis_he():
     (ROOT / 'inputs').mkdir(exist_ok=True)
     (ROOT / 'inputs' / 'alkis_capabilities.xml').write_bytes(cap)
     typ = nutzung_typ(cap)
-    erg = quellen.fetch_alkis(ALKIS_HE, typ, f'HVBG Hessen ALKIS Vereinfacht {typ}')
-    erg['featuretyp'] = typ
-    return erg
+    return quellen.fetch_alkis(ALKIS_HE, typ, f'HVBG Hessen ALKIS Vereinfacht {typ}', capabilities=cap)
 
 
 def gebaeude_zeilen(fc: dict) -> list:
@@ -87,25 +87,37 @@ def cache_passt(raw: Path, aoi) -> bool:
     marke = raw / 'aoi.json'
     if not list(raw.glob('page_*.gml')) or not marke.exists():
         return False
-    return [round(v, 1) for v in json.loads(marke.read_text())] == [round(v, 1) for v in aoi]
+    if [round(v, 1) for v in json.loads(marke.read_text())] != [round(v, 1) for v in aoi]:
+        return False
+    manifest = raw / 'wfs_download_manifest.json'
+    if manifest.is_file():
+        seiten = json.loads(manifest.read_text()).get('pages', [])
+        return bool(seiten) and all((p := raw/s['file']).is_file() and
+                                    hashlib.sha256(p.read_bytes()).hexdigest() == s['sha256'] for s in seiten)
+    return True  # Altdaten ohne Abrufbeleg bleiben lesbar und gelten als ungeprüft.
 
 
 def download_buildings_he(*, force=False):
     from hessen_wfs import fetch_hessen_wfs, load_inspire_pages
     raw = ROOT / 'inputs' / 'hessen_wfs'
+    manifest = raw / 'wfs_download_manifest.json'
     if force or not cache_passt(raw, imp.AOI):
-        for alt in raw.glob('page_*.gml'):
-            alt.unlink()
-        fetch_hessen_wfs(imp.AOI, raw)
+        dateien, abruf = fetch_hessen_wfs(imp.AOI, raw)
         (raw / 'aoi.json').write_text(json.dumps(list(imp.AOI)))
-    fc, info = load_inspire_pages(raw, imp.AOI)
-    if not fc['features']:
-        raise ValueError('Hessen WFS: keine Gebäude im Untersuchungsgebiet')
-    count = imp.output('gebauede_amtlich', gebaeude_zeilen(fc))
+    else:
+        abruf = json.loads(manifest.read_text()) if manifest.is_file() else {}
+        dateien = [raw / s['file'] for s in abruf['pages']] if 'pages' in abruf else None
+    fc, info = load_inspire_pages(raw, imp.AOI, dateien=dateien)
+    rows = gebaeude_zeilen(fc)
+    if info['warnings'] or any(p['hoehe_m'] is None for _, p in rows):
+        from wfs_abruf import Unvollstaendig
+        raise Unvollstaendig('LoD2 enthält Gebäude ohne modellierbare Geometrie oder Höhe', abruf.get('feature_count', 0))
+    count = imp.output('gebauede_amtlich', rows)
     quellen.save_json(ROOT / 'data' / 'lod2_3d_oberflaechen.json', {'source_crs': 'EPSG:25832', 'surfaces': info['surfaces']})
     ohne = sum(1 for f in fc['features'] if f['properties'].get('measuredHeight') is None)
-    return {'buildings': count, 'ohne_hoehe': ohne, 'raw_surfaces_3d': info['3d_surface_count'],
-            'files': info['files'], 'warnings': len(info['warnings'])}
+    return {'buildings': count, 'uebernommen': count, 'ohne_hoehe': ohne, 'raw_surfaces_3d': info['3d_surface_count'],
+            'files': info['files'], 'warnings': len(info['warnings']), 'abruf': abruf,
+            'status': abruf.get('status') if abruf.get('status') in quellen.ABGESCHLOSSEN else 'UNVERIFIED'}
 
 
 def run(argv=None):
@@ -119,49 +131,51 @@ def run(argv=None):
                     help='Mitte als geografische Breite und Länge (WGS84), statt --mitte')
     ap.add_argument('--fenster', type=float, metavar='M', help='Kantenlänge des Importgebiets in m (Vorgabe standort.json)')
     args = ap.parse_args(argv)
-    print('Importgebiet', [round(v, 1) for v in imp.AOI], f'({imp.AOI[2]-imp.AOI[0]:.0f} x {imp.AOI[3]-imp.AOI[1]:.0f} m), Mitte',
-          imp.KONFIG.get('mitte_epsg25832'), flush=True)
+    print(T('cli.site.import_area', area=str([round(v, 1) for v in imp.AOI]), width=f'{imp.AOI[2]-imp.AOI[0]:.0f}',
+            height=f'{imp.AOI[3]-imp.AOI[1]:.0f}', centre=str(imp.KONFIG.get('mitte_epsg25832'))), flush=True)
     if not imp.GPKG.exists():
         from gpkg_anlegen import anlegen
-        print('GeoPackage fehlt, leere Vorlage angelegt:', anlegen(imp.GPKG), flush=True)
+        print(T('cli.site.gpkg_created', path=str(anlegen(imp.GPKG))), flush=True)
     else:
         from gpkg_anlegen import gebiet_aktualisieren
         if gebiet_aktualisieren(imp.GPKG):
-            print('Untersuchungsgebiet auf', [round(v, 1) for v in imp.AOI], 'gesetzt', flush=True)
-    steps = [('lod2_hessen', lambda: download_buildings_he(force=args.force_lod2)), ('osm', quellen.download_osm),
-             ('alkis_nutzung_hessen', fetch_alkis_he)]
+            print(T('cli.site.study_area_set', area=str([round(v, 1) for v in imp.AOI])), flush=True)
+    steps = [('lod2_hessen', lambda: download_buildings_he(force=args.force_lod2), laender.url('he', 'lod2'), True),
+             ('osm', quellen.download_osm, 'OpenStreetMap / Overpass', True),
+             ('alkis_nutzung_hessen', fetch_alkis_he, ALKIS_HE, False)]
     if args.nur_osm:
         steps = [steps[1]]
     elif args.ohne_alkis:
         steps = steps[:2]
     checks = {}
-    for name, fn in steps:
-        print(f'\n--- {name} ---', flush=True)
-        try:
-            res = fn()
-            checks[name] = {'status': 'OK', 'result': res}
-            print(json.dumps(res, ensure_ascii=False, default=str)[:1000], flush=True)
-        except Exception as exc:
-            checks[name] = {'status': 'FAILED', 'error': str(exc), 'error_type': type(exc).__name__}
-            print(f'FEHLER {name}: {type(exc).__name__}: {exc}', file=sys.stderr, flush=True)
+    report = {'checked_at_utc': datetime.now(timezone.utc).isoformat(), 'site': imp.KONFIG['name'],
+              'aoi_epsg25832': imp.AOI, 'mitte_epsg25832': imp.KONFIG.get('mitte_epsg25832'),
+              'fenster_m': imp.KONFIG.get('fenster_m'), 'datasources': checks,
+              'hof': 'PROVISORISCH' if 'provisorisch' in imp.HOF.read_text(encoding='utf-8') else 'vermessen',
+              'warning': 'Datenstand/Materialzuordnung ungeprüft. Default-Pflaster bleibt für Lücken.'}
+    dgm_gebiet = imp.KONFIG.get('dgm1_gebiet_epsg25832', imp.AOI)
+    if not args.nur_osm and imp.KONFIG.get('dgm1'):
+        from dgm1 import abrufen
+        steps.insert(0, ('dgm1', lambda: abrufen('HE', ROOT, dgm_gebiet), laender.url('he', 'dgm1'), True))
+    if not args.nur_osm and imp.KONFIG.get('dgm1') and imp.KONFIG.get('dom1'):
+        from dgm1 import abrufen
+        steps.append(('dom1', lambda: abrufen('HE', ROOT, dgm_gebiet, 'dom1'), laender.url('he', 'dom1'), False))
+    quellen.abrufschritte(steps, report, gebiete={'dgm1': dgm_gebiet, 'dom1': dgm_gebiet})
     try:
         material = effective_and_report()
         checks['bodenmaterial_1m'] = {'status': 'OK', 'result': {k: material[k] for k in (
             'fallback_anteil_boden_prozent', 'nachkartierte_bodenflaeche_m2', 'fallback_flaeche_m2') if k in material}}
     except Exception as exc:
         checks['bodenmaterial_1m'] = {'status': 'FAILED', 'error': str(exc)}
-    report = {'checked_at_utc': datetime.now(timezone.utc).isoformat(), 'site': imp.KONFIG['name'],
-              'aoi_epsg25832': imp.AOI, 'mitte_epsg25832': imp.KONFIG.get('mitte_epsg25832'),
-              'fenster_m': imp.KONFIG.get('fenster_m'), 'datasources': checks,
-              'hof': 'PROVISORISCH' if 'provisorisch' in imp.HOF.read_text(encoding='utf-8') else 'vermessen',
-              'warning': 'Datenstand/Materialzuordnung ungeprüft. Default-Pflaster bleibt für Lücken.'}
-    quellen.save_json(ROOT / 'data' / 'autoimport_status.json', report)
-    print('\nSTATUS:', ROOT / 'data' / 'autoimport_status.json')
-    if checks.get('osm', {}).get('status') != 'OK':
+    quellen.save_json(ROOT / 'data' / 'autoimport_status.json', report, atomar=True)
+    print('\n' + T('cli.site.status_file', path=str(ROOT / 'data' / 'autoimport_status.json')))
+    if checks['osm']['status'] in quellen.ABRUFFEHLER:
         return 2
-    if not args.nur_osm and checks.get('lod2_hessen', {}).get('status') != 'OK':
+    if not args.nur_osm and checks['lod2_hessen']['status'] in quellen.ABRUFFEHLER:
         return 3
-    return 0
+    if 'dgm1' in checks and checks['dgm1']['status'] != 'OK':
+        return 5
+    return 0 if checks['bodenmaterial_1m']['status'] == 'OK' else 4
 
 
 if __name__ == '__main__':

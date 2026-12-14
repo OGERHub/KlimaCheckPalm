@@ -44,9 +44,11 @@ def _fortschritt(arbeitsdateien, fallmeta):
         modus, fenster = fallmeta.get("modus"), fallmeta.get("les_ortszeit")
         vorlauf = t < 0 or modus == "oberflaeche"
         anteil = None
-        if vorlauf and (modus == "oberflaeche" or (modus == "les" and fallmeta.get("fallrezept"))):
-            anteil = (86400 + t) / 86400
-        elif not vorlauf and modus == "les":
+        if vorlauf and (modus == "oberflaeche" or (modus in ("les", "rans") and fallmeta.get("fallrezept"))):
+            vorlauf_s = fallmeta.get("oberflaechenvorlauf_s", 86400)
+            if isinstance(vorlauf_s, (int, float)) and vorlauf_s > 0:
+                anteil = (vorlauf_s + t) / vorlauf_s
+        elif not vorlauf and modus in ("les", "rans"):
             minuten = fallmeta.get("les_minuten")
             if isinstance(minuten, (float, int)) and minuten > 0:
                 ende = minuten * 60
@@ -60,7 +62,7 @@ def _fortschritt(arbeitsdateien, fallmeta):
         nullzeit = fallmeta.get("zeit_null_ortszeit")
         if not isinstance(nullzeit, (int, float)) and isinstance(fenster, list) and len(fenster) == 2:
             nullzeit = fenster[1 if modus == "oberflaeche" else 0]
-        return {"phase": "Vorlauf" if vorlauf else "LES" if modus == "les" else "Rechnung",
+        return {"phase": "Vorlauf" if vorlauf else modus.upper() if modus in ("les", "rans") else "Rechnung",
                 "anteil": None if anteil is None else max(0.0, min(1.0, anteil)),
                 "simulierte_zeit_s": t,
                 "ortszeit_h": nullzeit + t / 3600 if isinstance(nullzeit, (int, float)) else None,
@@ -81,7 +83,7 @@ def lauftitel(projekt, szenario, modus, ensemble=None, titel=None, *, sprache="d
                  "dc_kombi": "trees_and_unsealing", "dc_alle": "combined_variant"}
     standort = namen.get(projekt, projekt) or text("no_project")
     variante = text(szenarien[szenario]) if szenario in szenarien else szenario or text("unknown_scenario")
-    verfahren = "LES" if modus == "les" else text("surface_mode" if modus == "oberflaeche" else "unknown_mode")
+    verfahren = modus.upper() if modus in ("les", "rans") else text("surface_mode" if modus == "oberflaeche" else "unknown_mode")
     teile = [standort, variante, verfahren]
     if type(ensemble) is int and ensemble > 0:
         teile.append(text("random_sequence", {"number": ensemble}))
@@ -103,7 +105,7 @@ def _objekt(pfad, warnung, item, kind, *, listenschluessel=None):
         return None
 
 
-def _palm_jobs(proc, arbeitsordner):
+def _palm_jobs(proc, arbeitskataloge):
     aus = {}
     if not proc.exists():
         return aus
@@ -114,7 +116,7 @@ def _palm_jobs(proc, arbeitsordner):
             if (p / "comm").read_text().strip() != "palm":
                 continue
             cwd = Path(os.readlink(p / "cwd"))
-            if cwd.parent == arbeitsordner / "tmp":
+            if cwd.parent.resolve() in arbeitskataloge:
                 fall = cwd.name.rsplit(".", 1)[0]
                 gruppe = aus.setdefault(fall, {"pids": [], "dateien": set()})
                 gruppe["pids"].append(int(p.name))
@@ -165,6 +167,12 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                        item=item, kind=kind, nur_protokoll={"diagnostic_detail": diagnose}))
 
     jobs, batches = Path(konfig.jobs), Path(konfig.batches)
+    lokal = getattr(konfig, "rolle", None) == "gesamt"
+    wartende = [e for e in ws.eintraege(konfig) if
+                (ws.status(jobs / e["fall"]) or {}).get("zustand") == ws.WARTEND] if lokal else []
+    wartende = {e["fall"]: {"position": position, "pausiert": e.get("pausiert") is True,
+                          "ressourcen_override": e.get("ressourcen_override") is True}
+                for position, e in enumerate(wartende, 1)}
     meldungen, batchliste, zuordnung = [], [], {}
     for datei in sorted(batches.glob("*/batch.json")):
         name = datei.parent.name
@@ -192,7 +200,10 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
             zuordnung.setdefault(fall, []).append({"name": name, "aktiv": aktiv, "pausiert": pausiert,
                                                    "position": position, "anzahl": len(eintraege), "eintrag": e,
                                                    "standort": d.get("standort"), "notiz": d.get("notiz", "")})
-    palm = _palm_jobs(proc, Path(konfig.palm_arbeit))
+    from .batch import run_control
+    from .palmteile import arbeitskataloge
+    kataloge = {p.resolve() for p in arbeitskataloge(Path(konfig.palm_arbeit), getattr(konfig, "palmrun_optionen", ""))}
+    palm = _palm_jobs(proc, kataloge)
     ordner = {p.name for p in jobs.iterdir() if p.is_dir()} if jobs.exists() else set()
     faelle = []
     for fall in sorted(ordner | set(zuordnung) | set(palm)):
@@ -258,6 +269,10 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                       "grid_not_built" if status in OFFEN and not d else "grid_missing")
         rastergrund = sprachmodul.text(f"ui.pipeline.{rastercode}", sprache=sprache)
         gruppe = palm.get(fall, {})
+        kontrolle = gruppe.get("dateien", ())
+        if not kontrolle and status == "laeuft":
+            if datei := run_control(konfig, job):
+                kontrolle = (datei,)
         wartegrund = None
         if status == "wartet" and st:
             wartegrund = sprachmodul.wartetext(st, sprache)
@@ -283,8 +298,9 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                            any((job / "OUTPUT").glob(f"{fall}_xy*.nc")) or
                            any(p.exists() for p in (Path(konfig.palm_arbeit) / "tmp").glob(f"{fall}.*/PLOT2D_XY_000000"))),
                        "gebaut": bool(d), "rezept_gespeichert": bool(rezept),
-                       "fortschritt": _fortschritt(gruppe["dateien"], d) if gruppe else None,
+                       "fortschritt": _fortschritt(kontrolle, d),
                        "wartegrund": wartegrund,
+                       "warteschlange": wartende.get(fall) if status == "wartet" else None,
                        "batchfolge": [{k: b[k] for k in ("name", "position", "anzahl", "aktiv", "pausiert")} for b in refs],
                        "gitter": d.get("zellen"), "dx_m": d.get("dx_m"), "gitter_hinweis": rastergrund,
                        "laufkennzeichnung": kenn,
@@ -301,12 +317,18 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
     except (OSError, ValueError) as e:
         melden(Meldung("msg.run.ram_status_unreadable", "RAM-Status nicht lesbar",
                        nur_protokoll={"diagnostic_detail": str(e)}))
+    if getattr(konfig, "rolle", None) != "web" and getattr(konfig, "pmeteo_venv", None):
+        from .installationsstand import fehlende_patches       # nur anzeigen; das Protokoll schreibt der Serverstart
+        for name in fehlende_patches(konfig.pmeteo_venv):
+            m = Meldung("msg.install.pmeteo_patch_missing", "PALM-meteo-Patch nicht angewendet", patch=name)
+            meldungen.append({**m.objekt(), "text": sprachmodul.meldungstext(m.code, m.params, sprache)})
     from klimacheck_core.ressourcen import physische_kerne
     try:
         physisch = len(physische_kerne())
     except OSError:
         physisch = None
     return {"zeit_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "warteschlange_verwaltbar": lokal,
             "faelle": faelle, "batches": batchliste, "zaehler": dict(Counter(f["status"] for f in faelle)),
             "offene_faelle": sum(f["offen"] for f in faelle), "jobordner": len(ordner),
             "fehler": [m["text"] for m in meldungen], "messages": meldungen,

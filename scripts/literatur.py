@@ -143,7 +143,7 @@ def render(entries: list[dict[str, str]]) -> str:
     lines = ["# Literatur (APA 7)", "", "Stand: 10.11.2026. Quelle ist `literatur.bib`; diese Ansicht wird mit",
              "`python3 scripts/literatur.py --write` erzeugt. Jede Kennung hat einen", "direkt verlinkbaren Eintrag. Bibliografische Prüfung, Codeprüfung und",
              "Modellvalidierung sind unterschiedliche Nachweise. **ZU PRÜFEN** bezeichnet", "den ausdrücklich genannten offenen Punkt, keine generell fehlende Methode.", "",
-             "Siehe [Bausteinzuordnung](zuordnung-bausteine.md),", "[Modellübersicht](mikroklimamodelle.md) und", "[Modellgrundlagen](../../SCIENCE.md).", ""]
+             "Siehe [Bausteinzuordnung](zuordnung-bausteine.md),", "[Modellübersicht](mikroklimamodelle.md) und", "[Modell- und Implementierungsziel](../../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md).", ""]
     for e in sorted(entries, key=lambda x: (plain(x.get("author", "")).casefold(), x.get("year", ""), x["key"])):
         lines += [f'<a id="{e["key"]}"></a>', "", f'**`{e["key"]}`**', "", apa(e), ""]
     lines += ["## Verbleibende Prüfvermerke", "", "Diese Liste wird aus den Einträgen erzeugt; sie behauptet keine Nichtverfügbarkeit", "von Code, Daten oder Verfahren.", ""]

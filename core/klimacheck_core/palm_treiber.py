@@ -14,7 +14,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from . import kronenvolumen
+from . import kronenvolumen, materialbestand
 from .meldungen import Meldung, sammelmeldung
 from .standort import Standort, standortbefunde
 from .vegetation import zlad_achse  # noqa: F401  (früher hier definiert)
@@ -52,8 +52,9 @@ def kronen_lad_bad(s: Standort, katalog: dict, dz: float):
     return lad_bad_feld(s, katalog, dz)
 
 
-# Fensteranteil der Wände je PALM-Gebäudetyp 1–7 (urban_surface_mod.f90, PALM 25.10.1, Zeile 6616–6619)
-FENSTER_ANTEIL = {1: 0.18, 2: 0.25, 3: 0.29, 4: 0.18, 5: 0.25, 6: 0.29, 7: 0.0}
+# Fensteranteil der Wände je PALM-Gebäudetyp 1–7 aus der Materialdatenbank (palm:gebaeudetyp:<t>, building_pars[1]
+# „window fraction above ground floor level“, urban_surface_mod.f90 usm_define_pars; gleich building_pars[22] im EG)
+FENSTER_ANTEIL = materialbestand.palm_tabelle("gebaeudetyp", "building_pars[1]", quelle=True)
 # Indizes in building_fraction (Zeile 300–310): Wand EG/OG/Dach, Fenster EG/OG/Dach, Grün EG/OG/Dach
 I_WAND, I_FENSTER, I_GRUEN = (0, 1, 2), (3, 4, 5), (6, 7, 8)
 
@@ -62,8 +63,9 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
     """building_fraction (9, y, x) und building_general_pars (2, y, x) aus den Grün-Rastern.
 
     Je begrünter Fläche werden Wand, Fenster und Grün gemeinsam gesetzt, damit ihre Summe 1 ist
-    (PALM bricht sonst mit USM0011 ab): Fenster = Vorgabe des Gebäudetyps (oder fenster[stufe]
-    aus paket-eigenen Gebäudesätzen, Stufe 0 EG, 1 OG, 2 Dach), Grün = Anteil, Wand = Rest.
+    (PALM bricht sonst mit USM0011 ab): Fenster = Vorgabe des Gebäudetyps, in Zellen mit paket-eigenem
+    Gebäudesatz dessen Wert (fenster[stufe], Stufe 0 EG, 1 OG, 2 Dach; NaN = kein eigener Satz, dann gilt die
+    Typvorgabe bzw. beim Dach 0), Grün = Anteil, Wand = Rest.
     Unbegrünte Flächen bleiben Füllwert (Vorgaben des Gebäudetyps).
     """
     ny, nx = s.form
@@ -74,7 +76,7 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
     for stufe, raster in ((0, s.gruen_eg), (1, s.gruen_og)):
         if raster is None:
             continue
-        win = fenster[stufe] if fenster is not None else win_typ
+        win = win_typ if fenster is None else np.where(np.isnan(fenster[stufe]), win_typ, fenster[stufe])
         sel = raster > 0
         zu = sel & (raster > 1.0 - win + 1e-6)
         if zu.any():
@@ -89,7 +91,7 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
         zellen["fassade_eg" if stufe == 0 else "fassade_og"] = int(sel.sum())
     if s.gruen_dach is not None:
         sel = s.gruen_dach > 0
-        wd = fenster[2] if fenster is not None else np.zeros(s.form)
+        wd = np.zeros(s.form) if fenster is None else np.nan_to_num(fenster[2], nan=0.0)
         zu = sel & (s.gruen_dach > 1.0 - wd + 1e-6)
         if zu.any():
             n = int(zu.sum())
@@ -108,21 +110,16 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
 
 
 # --- Paket-eigene Materialsätze -> PALM-Parameterfelder (PIDS, PALM 25.10.1) -------------------
-# Breitband-Albedo der PALM-Albedotypen 1–42 (radiation_model_mod.f90, albedo_pars Spalte 0).
-ALBEDO_TYP = {1: 0.06, 2: 0.19, 3: 0.23, 4: 0.23, 5: 0.25, 6: 0.14, 7: 0.17, 8: 0.19, 9: 0.14, 10: 0.18,
-              11: 0.43, 12: 0.32, 13: 0.19, 14: 0.77, 15: 0.77, 16: 0.82, 17: 0.08, 18: 0.25, 19: 0.08,
-              20: 0.35, 21: 0.30, 22: 0.25, 23: 0.30, 24: 0.15, 25: 0.20, 26: 0.12, 27: 0.12, 28: 0.12,
-              29: 0.20, 30: 0.31, 31: 0.08, 32: 0.33, 33: 0.17, 34: 0.60, 35: 0.30, 36: 0.07, 37: 0.12,
-              38: 0.17, 39: 0.48, 40: 0.60, 41: 0.30, 42: 0.07}
+# Breitband-Albedo der PALM-Albedotypen 1–42 aus der Materialdatenbank (palm:albedo_pars:<t>, radiation_model_mod.f90
+# albedo_pars Spalte 0, mit Zeilenbeleg)
+ALBEDO_TYP = materialbestand.palm_tabelle("albedo_pars", "albedo")
 # Indizes (land_surface_model_mod.f90, PALM 25.10.1, Zeile 417–443)
 NV, NP, NW, NS, NA = 12, 4, 7, 8, 7          # vegetation_pars, pavement_pars, water_pars, soil_pars, albedo_pars
 V_LAI, V_Z0, V_EMIS, P_Z0, P_EMIS, W_Z0, W_EMIS = 1, 4, 11, 0, 3, 1, 6
-# vegetation_pars-Vorgaben je vegetation_type: (z0, z0h = z0q) in m (land_surface_model_mod.f90, PALM 25.10.1,
-# Zeile 447–466, Spalten ind_v_z0 = 4 und ind_v_z0qh = 5)
-VEG_Z0 = {1: (0.005, 0.5e-4), 2: (0.10, 0.001), 3: (0.03, 0.3e-4), 4: (2.0, 2.0), 5: (2.0, 2.0), 6: (2.0, 2.0),
-          7: (2.0, 2.0), 8: (0.47, 0.47e-2), 9: (0.013, 0.013e-2), 10: (0.034, 0.034e-2), 11: (0.5, 0.5e-2),
-          12: (0.17, 0.17e-2), 13: (1.3e-3, 1.3e-4), 14: (0.83, 0.83e-2), 15: (0.10, 0.10e-2), 16: (0.25, 0.25e-2),
-          17: (2.0, 2.0), 18: (1.10, 1.10)}
+# vegetation_pars-Vorgaben je vegetation_type: (z0, z0h = z0q) in m aus der Materialdatenbank
+# (palm:vegetation_pars:<t>, land_surface_model_mod.f90, Spalten ind_v_z0 = 4 und ind_v_z0qh = 5)
+VEG_Z0 = {t: (z0, materialbestand.wert(f"palm:vegetation_pars:{t}", "z0h"))
+          for t, z0 in materialbestand.palm_tabelle("vegetation_pars", "z0m").items()}
 SOIL_PARS = ("alpha_vangenuchten", "l_vangenuchten", "n_vangenuchten", "hydraulic_conductivity",
              "saturation_moisture", "field_capacity", "wilting_point", "residual_moisture")
 NZ_SOIL = 8                                  # dz_soil_default (Pflicht, sobald Belag aus dem Treiber kommt)
@@ -235,6 +232,19 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
     typen = {"pavement_type": np.full((ny, nx), FILL_I1, np.int8), "vegetation_type": np.full((ny, nx), FILL_I1, np.int8),
              "water_type": np.full((ny, nx), FILL_I1, np.int8), "soil_type": np.full((ny, nx), FILL_I1, np.int8)}
     bericht = {"boden_saetze": 0, "gebaeude_saetze": 0, "albedo_abweichung_max": 0.0}
+    revisionen = []
+    for bereich, raster in (('boden', s.boden_code), ('boden', s.boden_profil_code),
+                            ('gebaeude', s.wand_code), ('gebaeude', s.dach_code)):
+        if raster is None:
+            continue
+        for code in np.unique(raster):
+            bibliothek = m.get(bereich, {}).get(str(int(code)), {}).get('bibliothek')
+            if bibliothek:
+                eintrag = dict(bibliothek, bereich=bereich, code=int(code))
+                if eintrag not in revisionen:
+                    revisionen.append(eintrag)
+    if revisionen:
+        bericht['materialrevisionen'] = revisionen
     for code, sz in m.get("boden", {}).items():
         sel = (s.boden_code == int(code)) & ~geb
         if not sel.any():
@@ -283,7 +293,7 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
              "building_roughness_length": np.full((3, ny, nx), F, np.float32),
              "building_transmissivity": np.full((3, ny, nx), F, np.float32),
              "building_fraction": np.full((9, ny, nx), F, np.float32)}
-        fenster = {i: np.zeros((ny, nx)) for i in range(3)}
+        fenster = {i: np.full((ny, nx), np.nan) for i in range(3)}   # NaN: kein eigener Satz, Typvorgabe gilt
         for raster, typen_idx, stufen in ((s.wand_code, (0, 1), (0, 1)), (s.dach_code, (2,), (2,))):
             if raster is None:
                 continue
@@ -324,13 +334,15 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                             g["building_thickness"][ti, k][sel] = ts[k]
                         g["building_albedo_type"][ti][sel] = a_t
                         g["building_emissivity"][ti][sel] = em
-                    g["building_roughness_length"][st][sel] = sz["z0"]
+                    if sz.get('z0') is not None:
+                        g["building_roughness_length"][st][sel] = sz['z0']
                     if sz.get("transmissivitaet") is not None and not palm_fenster:
                         g["building_transmissivity"][st][sel] = sz["transmissivitaet"]
-                    g["building_fraction"][t][sel] = 1.0 - w
-                    g["building_fraction"][t + 3][sel] = w
-                    g["building_fraction"][t + 6][sel] = 0.0
-                    fenster[st][sel] = w
+                    if sz.get('fenster') is not None or not sz.get('fensteranteil_palm_vorgabe'):
+                        g["building_fraction"][t][sel] = 1.0 - w
+                        g["building_fraction"][t + 3][sel] = w
+                        g["building_fraction"][t + 6][sel] = 0.0
+                        fenster[st][sel] = w
         ersetzt, bericht["gruendach_unterbau"] = gruendach_unterbau(s, gs, geb)
         for c, (sel, e) in ersetzt.items():           # nur die thermischen Dachschichten (Index 2); Wandanteil ist 0
             for k, lg in enumerate(gs[e]["schichten"]):
@@ -381,8 +393,7 @@ def belag_unterbau(pavement_type: int) -> tuple[tuple[float, float], ...]:
     PALM 25.10.1, Z. 3216–3263); ganz leere Zellen behalten lambda_h = 0 und brechen im Spinup mit
     SIGFPE ab (lsm_timestep, Z. 5992).
     """
-    from .materialbestand import laden
-    e = laden()["eintraege"]
+    e = materialbestand.eintraege()
     r = e.get(f"palm:belagaufbau:{pavement_type}")
     if r is None:
         raise Meldung("msg.case_build.pavement_build_up_missing",
@@ -459,6 +470,34 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
             for c in (pav, veg, wat):
                 c[neu] = FILL_I1
         a[neu] = b[neu]
+    if s.boden_profil_code is not None:
+        paketsaetze = (s.materialien or {}).get("boden", {})
+        aktiv = (s.boden_profil_code > 0) & ((pav > 0) | (veg > 0))
+        for code in np.unique(s.boden_profil_code[aktiv]):
+            sel = aktiv & (s.boden_profil_code == code)
+            key = str(int(code))
+            if "soil_pars" in par:
+                par["soil_pars"][..., sel] = FILL_F
+            if (satz := paketsaetze.get(key)) is not None:
+                soil[sel] = satz.get("soil_type", 2)
+                lagen = satz.get("schichten", [])
+                if lagen and len(lagen) != NZ_SOIL:
+                    raise Meldung("msg.case_build.soil_set_layer_count", f"Bodensatz {code}: falsche Schichtzahl",
+                                  code=int(code), layer_count=len(lagen), required_count=NZ_SOIL)
+                for k, lage in enumerate(lagen):
+                    if lage["art"] == "pavement":
+                        continue
+                    for i, name in enumerate(SOIL_PARS):
+                        if lage.get(name) is not None:
+                            par["soil_pars"][i, k][sel] = lage[name]
+            else:
+                palm = katalog["materialien"][key]["palm"]
+                soil[sel] = katalog["unterbau_belag"]["soil_type"] if "pavement_type" in palm else palm.get("soil_type", 2)
+    if s.boden_typ is not None:
+        sel = (s.boden_typ > 0) & ((pav > 0) | (veg > 0))
+        soil[sel] = s.boden_typ[sel]
+        if "soil_pars" in par:
+            par["soil_pars"][..., sel] = FILL_F  # PALM nutzt den gewählten Typ statt der hydraulischen Paketschichten
     unterbau = unterbau_ergaenzen(par, pav)
     frac = np.full((3, ny, nx), FILL_F, np.float32)
     frac[:, ~geb] = 0.0
@@ -468,6 +507,11 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     bid = gebaeude_ids(geb)
     zlad, lad, bad, vbericht = kronen_lad_bad(s, katalog, dz)
     terrain = s.gelaende if s.gelaende is not None else np.zeros(s.form)
+    origin_z = 0.0
+    if s.gelaende_ursprung_m_nhn is not None:
+        tiefster_punkt = float(terrain.min())
+        terrain = terrain - tiefster_punkt
+        origin_z = s.gelaende_ursprung_m_nhn + tiefster_punkt
     if s.kronen_lad is not None:
         zlad, lad, bad = kronenvolumen.verschieben(lad, bad, terrain, dz)
     lad = np.where(lad > 0, lad, FILL_F).astype(np.float32)
@@ -522,9 +566,11 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     }
     if s.kronen_lad is not None:
         bericht["lad_vertikalbezug"] = "model_grid"
+    if s.gelaende_ursprung_m_nhn is not None:
+        bericht["gelaende_ursprung_m_nhn"] = origin_z
     return {"felder": felder, "bericht": bericht,
             "meta": {"origin_lat": s.breite, "origin_lon": s.laenge, "origin_x": s.x0, "origin_y": s.y0,
-                     "epsg": s.epsg, "title": f"KlimaCheck {s.name}"}}
+                     "origin_z": origin_z, "epsg": s.epsg, "title": f"KlimaCheck {s.name}"}}
 
 
 def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
@@ -534,7 +580,7 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
     nc = Dataset(pfad, "w", format="NETCDF4")
     nc.title = m["title"]; nc.Conventions = "CF-1.7"
     nc.origin_lat, nc.origin_lon = m["origin_lat"], m["origin_lon"]
-    nc.origin_x, nc.origin_y, nc.origin_z = m["origin_x"], m["origin_y"], 0.0
+    nc.origin_x, nc.origin_y, nc.origin_z = m["origin_x"], m["origin_y"], m.get("origin_z", 0.0)
     # PALM verlangt 0–360° (DRV0041, netcdf_data_input_init); −0,39° (Stonemill) = 359,61° im Uhrzeigersinn
     if ergebnis["bericht"].get("lad_vertikalbezug") == "model_grid":
         nc.lad_vertical_reference = "model_grid"

@@ -8,14 +8,20 @@ hilfe() {
   cat <<'HILFE'
 Aufruf: bash install/installieren.sh [--interaktiv] [--rolle web|rechner|gesamt]
                                      [--archiv DATEI] [--dienst nein|vorbereiten|starten]
-Ohne Optionen am Terminal fragt der Installer nach Rolle und Pfaden.
+Ohne Optionen am Terminal öffnet sich der textgrafische Installationsassistent.
+--assistent [Optionen] startet ihn ausdrücklich; --text wählt die Zeilenansicht.
+--interaktiv verwendet weiterhin den bisherigen Frage-Antwort-Dialog.
 Mit --rolle lässt er sich über Umgebungsvariablen steuern (siehe install/README.md).
 --ja installiert fehlende Systempakete über apt. Mit --interaktiv bleibt der Dialog aktiv.
 HILFE
 }
 
+if { [ "$#" -eq 0 ] && [ -t 0 ]; } || [ "${1:-}" = --assistent ]; then
+  if [ "${1:-}" = --assistent ]; then shift; fi
+  exec python3 "$H/assistent.py" "$@"
+fi
+
 dialog=0; rolle=""; dienst=""; archiv=""; apt=()
-if [ "$#" -eq 0 ] && [ -t 0 ]; then dialog=1; fi
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --hilfe|-h|--help) hilfe; exit 0;;
@@ -62,7 +68,7 @@ case "${KC_ROLLE:-gesamt}" in
         frage KC_PALM_ARBEIT "Lokaler PALM-Arbeitsordner" "${KC_PALM_ARBEIT:-${KC_DEV:-$HOME/dev}/_palm_runs}"
         frage KC_KERNE "Anzahl PALM-Prozesse" "${KC_KERNE:-$(python3 "$H/../core/klimacheck_core/laufzeit.py" kerne 2>/dev/null || echo 8)}"
       else
-        frage KC_HOST "Adresse des Webdienstes" "${KC_HOST:-127.0.0.1}"
+        KC_HOST=127.0.0.1          # nur dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy (Schritt A)
         frage KC_PORT "Port des Webdienstes" "${KC_PORT:-8008}"
         export KC_HOST KC_PORT
       fi
@@ -74,9 +80,6 @@ esac
 install_vorgaben
 dienst=${dienst:-nein}
 case "$dienst" in nein|vorbereiten|starten) ;; *) echo "Ungültige Dienstauswahl: $dienst" >&2; exit 2;; esac
-if [ "$KC_ROLLE" = gesamt ] && [ "$dienst" != nein ]; then
-  echo "Die Dienstauswahl gilt für Web- und Rechenknoten." >&2; exit 2
-fi
 if [ "$KC_ROLLE" != gesamt ]; then
   python3 "$H/konfiguration.py" vorpruefen
   printf 'Rolle: %s\nDatenablage: %s\nJobordner: %s\nAufträge und Batches: %s\nLokale Umgebung: %s\nBenutzerdienst: %s\n' \
@@ -89,35 +92,34 @@ if [ "$dialog" -eq 1 ]; then
   case "$bestaetigt" in j|J|ja|Ja|JA) ;; *) echo "Einrichtung abgebrochen."; exit 0;; esac
 fi
 
-archiv_option=()
-if [ -n "$archiv" ]; then archiv_option=(--archiv "$archiv"); fi
+# Der Assistent und die klassische Schnittstelle verwenden denselben Schrittplan.
+plan_datei=$(mktemp)
+trap 'rm -f "$plan_datei"' EXIT
+plan_optionen=(--rolle "$KC_ROLLE" --dienst "$dienst")
+if [ -n "$archiv" ]; then plan_optionen+=(--archiv "$archiv"); fi
+if [ "${#apt[@]}" -gt 0 ]; then plan_optionen+=(--systempakete-installieren); fi
+python3 "$H/ablauf.py" "${plan_optionen[@]}" > "$plan_datei"
 log "KlimaCheck-Installation: $KC_ROLLE, Repository $KC_REPO"
-bash "$H/01_systempakete.sh" "${apt[@]}" || {
-  [ "$?" -ne 3 ] || fehler "Systempakete fehlen (siehe oben), dann erneut starten"
-  exit 1
-}
-if [ "$KC_ROLLE" = web ]; then
-  bash "$H/02_palm.sh" --nur-csd "${archiv_option[@]}"
-else
-  bash "$H/02_palm.sh" "${archiv_option[@]}"
-  bash "$H/03_palm_meteo.sh"
-fi
-bash "$H/04_klimacheck.sh"
-if [ "$KC_ROLLE" = gesamt ]; then
-  bash "$H/pruefen.sh"
-  log "Erstinstallation: bash install/pruefen.sh --rauchtest. Start: bash web/starten.sh"
-  log "Bestehende Daten umziehen: siehe install/README.md."
-else
-  bash "$H/pruefen.sh"
-  if [ "$dienst" != nein ]; then
-    unit=$(python3 "$H/konfiguration.py" dienst)
-    log "Benutzerdienst vorbereitet: $unit"
-    if [ "$dienst" = starten ]; then
-      lauf systemctl --user daemon-reload
-      lauf systemctl --user enable --now "${unit##*/}"
-      lauf systemctl --user is-active "${unit##*/}"
+while IFS= read -r -d '' schritt && IFS= read -r -d '' anzahl; do
+  befehl=()
+  for ((i=0; i<anzahl; i++)); do
+    IFS= read -r -d '' argument
+    befehl+=("$argument")
+  done
+  if "${befehl[@]}"; then
+    if [ "$schritt" = dienst ]; then log "Benutzerdienst vorbereitet"; fi
+  else
+    rc=$?
+    if [ "$schritt" = systempakete ] && [ "$rc" -eq 3 ]; then
+      fehler "Systempakete fehlen (siehe oben), dann erneut starten"
     fi
+    exit "$rc"
   fi
+done < "$plan_datei"
+if [ "$KC_ROLLE" = gesamt ]; then
+  log "Installation geprüft. Gesamttest: bash install/pruefen.sh; Rechentest: bash install/rauchtest.sh"
+  log "Start: bash web/starten.sh; bestehende Daten umziehen: siehe install/README.md."
+else
   log "Fertig. Im Vordergrund: bash install/knoten_starten.sh $KC_ROLLE (mit KC_UMGEBUNG=$KC_UMGEBUNG)"
   if [ "$KC_ROLLE" = web ]; then
     log "Zum Koppeln dieselbe Schlüsseldatei vertraulich auf den Rechenknoten übertragen: $KC_KNOTENSCHLUESSEL"

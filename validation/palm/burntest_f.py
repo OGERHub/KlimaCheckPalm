@@ -42,6 +42,11 @@ FLAECHENFELDER = ("buildings_2d", "building_type", "pavement_type", "vegetation_
                   "albedo_pars")
 
 
+def fehlwerte_gleich(a: np.ndarray, b: np.ndarray) -> bool:
+    """Gleiche Form und Fehlwerte (NaN) an denselben Zellen; die Anzahl allein reicht nicht
+    (Prüfbericht 14.11.2026, E7: [1, NaN] gegen [NaN, 2] darf nicht als gleich gelten)."""
+    return a.shape == b.shape and bool(np.array_equal(np.isnan(a), np.isnan(b)))
+
 def bericht(teil: str, name: str, daten: dict, zeilen: list[str]) -> None:
     ZIEL.mkdir(parents=True, exist_ok=True)
     (ZIEL / f"{teil}_{name}.json").write_text(json.dumps(daten, ensure_ascii=False, indent=1, default=float) + "\n",
@@ -197,10 +202,10 @@ def auswertung(a) -> int:
                     if kelvin:
                         roh = roh - 273.15
                     f, _ = ergebnisse.feld(job, fall, g, k)
-                    b = tif.read(k + 1).astype(float)
+                    b = np.ma.filled(tif.read(k + 1, masked=True).astype(float), np.nan)
                     dmax = max(dmax, float(np.nanmax(np.abs(f - roh))) if np.isfinite(f - roh).any() else 0.0)
                     tmax = max(tmax, float(np.nanmax(np.abs(b - f))) if np.isfinite(b - f).any() else 0.0)
-                    if np.isnan(f).sum() != np.isnan(roh).sum():
+                    if not (fehlwerte_gleich(f, roh) and fehlwerte_gleich(b, f)):
                         ok = False
             ok &= dmax < 1e-3 and tmax < 1e-3
             daten[g] = {"max_feld": dmax, "max_geotiff": tmax}

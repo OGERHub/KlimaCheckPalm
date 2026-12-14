@@ -3,24 +3,27 @@
 var KCProfil = (() => {
  let stand=null, beobachter=null,bibliothek=new Set(),namen=new Map();
  const elem=id=>document.getElementById(id);
- const werkzeuge={kreis:'belag',rechteck:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern'};
- const gruppe=g=>({utci:'utci',bio_utci:'utci',bio_perct:'pt',bio_mrt:'mrt',tsurf:'ofl',ta2m:'luft',ta_2m:'luft',wind:'wind',bilanz:'bilanz',tiefe:'tiefe',rad_net:'bilanz',shf:'bilanz',qsws:'bilanz',ghf:'bilanz'}[g.replace(/_av$/,'')]||'weitere');
+ function textKey(name,deutsch,params){
+  const key='ui.profile_ui.'+name,wert=globalThis.KCSprache?.t(key,params);
+  return wert&&wert!==key?wert:deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>params?.[n]??m);
+ }
+ const werkzeuge={rechteck:'belag',bodenprofil:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern'};
+ const gruppe=g=>({utci:'utci',bio_utci:'utci',bio_perct:'pt',bio_mrt:'mrt',sw_dir:'schatten',direct_sun:'schatten',sun_hours:'schatten',tsurf:'ofl',ta2m:'luft',ta_2m:'luft',wind:'wind',bilanz:'bilanz',tiefe:'tiefe',rad_net:'bilanz',shf:'bilanz',qsws:'bilanz',ghf:'bilanz'}[g.replace(/_av$/,'')]||'weitere');
  const aktiv=()=>stand&&!stand.admin;
  const auswahl=(feld,w)=>!aktiv()||stand.profil.unterricht[feld]===null||stand.profil.unterricht[feld].includes(w);
  const startzuordnung=()=>stand&&!stand.admin?stand.start||null:null;
  const recht=r=>!(startzuordnung()&&r==='projekte_verwalten')&&(!aktiv()||stand.profil.rechte.includes(r));
- const frei=k=>!aktiv()||stand.offen||stand.profil.rechnung.veraenderbar===null||stand.profil.rechnung.veraenderbar.includes(k);
+ const frei=k=>!aktiv()||stand.profil.rechnung.veraenderbar===null||stand.profil.rechnung.veraenderbar.includes(k);
  function weg(el,an){if(el)el.classList.toggle('profil-weg',!!an)}
- function darstellung(wunsch){if(!stand)return false;const d=stand.profil.darstellung;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
- function kartentitel(){const d=stand?.profil.darstellung;return d?.kartentitel??(d?.ablauf==='entdecken'?'schoolyard':'study_area')}
- function hatLernpfad(){return !!stand?.lernpfad||stand?.profil.darstellung.assistent?.lernmodus===true}
+ function darstellung(wunsch){if(!stand)return false;const d=stand.profil?.darstellung;if(!d)return !!stand.admin&&wunsch===true;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
+ function kartentitel(){const d=stand?.profil?.darstellung;return d?.kartentitel??(d?.ablauf==='entdecken'?'schoolyard':'study_area')}
+ function hatLernpfad(){return !!stand?.lernpfad||stand?.profil?.darstellung.assistent?.lernmodus===true}
  function werkzeug(w){return w==='info'||(stand?.szenarioschutz===1&&recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
  function groesse(g){return auswahl('auswertungen',gruppe(g))}
- function gefuehrt(){return !!(aktiv()&&!stand.offen)}
  function baum(m){
   if(!aktiv()||!['baum','palm_baum'].includes(m.typ)||stand.profil.unterricht.baumvorlagen===null)return m;
   const id=elem('baumvorlage').value,t=stand.profil.unterricht.baumvorlagen.find(t=>t.id===id&&t.massnahme.typ===m.typ);
-  if(!t)throw Error('Eine freigegebene Baumvorlage wählen.');
+  if(!t)throw Error(textKey('tree_required',"Eine freigegebene Baumvorlage wählen."));
   if(stand.profil.unterricht.baumparameter_frei){
    const basis={...t.massnahme},felder=m.typ==='baum'?['hoehe','kronenansatz','kronenradius','dichte','art']:['hoehe','kronendurchmesser','lai'];
    for(const k of felder){delete basis[k];if(m[k]!==undefined)basis[k]=m[k]}
@@ -52,15 +55,15 @@ var KCProfil = (() => {
    const name=lokal&&lokal!==key?lokal:namen.get(latein);
    let anzeige=o.dataset.name;
    if(einfach&&name&&anzeige===latein)anzeige=latein==='Default'||name===latein?name:name+' ('+latein+')';
-   o.textContent=anzeige+(o.dataset.zusatz||'')+(o.dataset.bibliothek==='1'?' · Bibliothekswerte':'')}
+   o.textContent=anzeige+(o.dataset.zusatz||'')+(o.dataset.bibliothek==='1'?' · '+textKey('library_values',"Bibliothekswerte"):'')}
  }
  function baumkatalog(g){bibliothek=new Set(g.filter(v=>v.projektwerte).map(v=>v.gattung));namen=new Map(g.map(v=>[v.gattung,v.bezeichnung??v.deutsch]));baumnamenSetzen();const s=elem('part');bibliotheksfarbe(s);s.addEventListener('change',()=>bibliotheksfarbe(s))}
  function einstellungen(b){
-  if(!aktiv()||stand.offen)return b;
+  if(!aktiv())return b;
   const aus={...b};Object.entries(stand.rechnung).forEach(([k,v])=>{if(!frei(k))aus[k]=v});return aus;
  }
  function rechenfelder(){
-  if(!aktiv()||stand.offen)return;
+  if(!aktiv())return;
   const ids={puffer:'puffer',transpiration:'transpiration',kontext:'kontext',von:'von',bis:'bis',tag:'tag',modus:'modus',winddamp:'winddamp',baeume_weglassen:'weglassen',sonne_ab:'sonneab'};
   Object.entries(ids).forEach(([k,id])=>{const e=elem(id),v=stand.rechnung[k];if(!e)return;
    if(e.type==='checkbox')e.checked=!!v;else if(v!==null)e.value=v;e.disabled=!frei(k)});
@@ -82,20 +85,18 @@ var KCProfil = (() => {
  function sichtbarkeit(){
   if(!stand)return;
   if(elem('leerprojektneu'))elem('leerprojektneu').hidden=!stand.leerprojekt;
+  if(elem('opendataneu'))elem('opendataneu').hidden=!stand.opendata_import;
   const sicher=stand.szenarioschutz===1;if(elem('schutzversion'))elem('schutzversion').hidden=sicher;
   if(!sicher)for(const id of ['szneu','szimport','szbeschreiben','szloeschen','zurueck','rechnen','nurbauen','rezeptneu','rezeptbau','bdstart']){if(elem(id))elem(id).disabled=true}
-  document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>{
-   weg(e,!werkzeug(e.dataset.w));
-   if(gefuehrt()&&['p3d','p3dweg'].includes(e.dataset.w))e.classList.remove('adv');
-  });
-  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
+  document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>weg(e,!werkzeug(e.dataset.w)));
+  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen',vektorupload:'plaene_hochladen',modellpaketexport:'exportieren'};
   const projektwahl=elem('standort').selectedOptions[0];
   const bereich=projektwahl?.dataset.bereich;
-  const referenz=stand.konto&&(bereich==='referenz'||!!stand.beobachter||!!stand.ansicht_als);   // Zugangsmodell 2: nur lesend
-  const zugewiesen=bereich==='zugewiesen';
-  const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu'];
+  const referenz=stand.konto&&(bereich==='geteilt'||!!stand.ansicht_als);   // Zugangsmodell 3: geteilt heißt nur lesen
+  const zugewiesen=bereich==='mitglied';
+  const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu','vektorupload','modellpaketexport'];
   Object.entries(zuordnung).forEach(([id,r])=>{
-   const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&stand.modell===2&&bereich==='meine_arbeit'&&!referenz);
+   const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&bereich==='leitung'&&!referenz);
    weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam
        ||((referenz||zugewiesen)&&referenzAktionen.includes(id))||(zugewiesen&&id==='szloeschen'));
   });
@@ -105,12 +106,19 @@ var KCProfil = (() => {
   if(elem('szneueinstellungen'))elem('szneueinstellungen').hidden=!kopieAnlegen&&!(neuesSzenario&&recht('importieren'));
   if(elem('szversionskopie'))elem('szversionskopie').hidden=!kopieAnlegen||elem('szversionenladen').disabled;
   if(elem('szzuweisungshinweis'))elem('szzuweisungshinweis').hidden=!zugewiesen;
-  if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.nur_zugewiesen&&recht('szenarien_bearbeiten'));
+  if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.gast&&recht('szenarien_bearbeiten'));
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
   document.querySelectorAll('[data-start],[data-archiv],[data-notiz]').forEach(e=>weg(e,zugewiesen||(e.hasAttribute('data-start')&&!recht('rechnen'))));
   weg(elem('modellexport'),!recht('exportieren'));
-  weg(elem('falleinstellen'),referenz||zugewiesen||!recht('rechnen'));
+  const fallPlanen=!referenz&&!zugewiesen&&recht('rechnen');
+  if(elem('falleinstellen'))elem('falleinstellen').hidden=!fallPlanen;
+  if(elem('modellflussplanen'))elem('modellflussplanen').disabled=!projektwahl||!fallPlanen;
+  if(elem('palmexpertebox')){
+   elem('palmexpertebox').hidden=!stand.palm_bearbeiten||!fallPlanen;
+   if(elem('palmexpertebox').hidden)elem('palmexperte').checked=false;
+  }
   if(elem('lernpfadstart'))elem('lernpfadstart').hidden=!hatLernpfad();
+  if(elem('kursleitunglink'))elem('kursleitunglink').hidden=!stand.kursprojekte?.length;
   weg(elem('rezeptbearbeiten'),referenz||zugewiesen||!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));
@@ -124,45 +132,61 @@ var KCProfil = (() => {
   weg(elem('ergebniskarte_mrt'),!auswahl('auswertungen','mrt'));weg(elem('ergebniskarte_ofl'),!auswahl('auswertungen','ofl'));
   const gitter=elem('einzelkarten'),n=[...gitter.children].filter(e=>!e.classList.contains('profil-weg')).length;
   gitter.style.gridTemplateColumns=`repeat(${Math.max(1,n)},minmax(0,1fr))`;
-  const ansicht=elem('ansicht');[...ansicht.options].filter(o=>['schatten','sonnenstunden'].includes(o.value)).forEach(o=>o.disabled=!auswahl('auswertungen','schatten'));
-  if(ansicht.selectedOptions[0]?.disabled)ansicht.value='material';
  }
+ function identitaetZeigen(){
+  const anzeige=elem('profilname');
+  if(!stand||!anzeige)return;
+  if(stand.admin){            // Admin ohne „Ansicht als“: kein Profil (Schritt B, DECISIONS 13.12.2026)
+   anzeige.textContent=textKey('identity_admin','Admin');
+   return;
+  }
+  const profil=stand.profil?.titel;
+  const login=stand.login||stand.ansicht_als,alias=stand.alias;
+  const name=alias&&login&&alias!==login?`${alias} (${login})`:alias||login;
+  const werte={account:name||textKey('shared_access','Gemeinsamer Zugang'),profile:profil};
+  if(stand.ansicht_als){
+   anzeige.textContent=textKey('identity_preview','Ansicht als {account} · Profil {profile} · nur lesend',werte);
+   return;
+  }
+  anzeige.textContent=stand.gast
+   ?textKey('identity_guest','{account} · Profil {profile} · {role}',{...werte,role:seitentext('ui.access_admin.guest','Gast (nur lesen)')})
+   :textKey('identity','{account} · Profil {profile}',werte);
+ }
+ // Die Materialauswahl des Profils schränkt nur Katalog- und Paketmaterialien ein; eigene liefert der Server nur mit Recht.
+ function materialErlaubt(o){return !!o.dataset?.bibliothek||auswahl('materialien',o.dataset?.profilMaterial||o.value)}
  function anwenden(){
   if(!stand)return;
-  const profilname=stand.alias?stand.alias+' · '+stand.profil.titel:stand.profil.titel;
-  elem('profilname').textContent=stand.ansicht_als
-   ?seitentext('ui.site.preview_read_only',`Ansicht als ${stand.ansicht_als} · nur lesend`,{login:stand.ansicht_als})
-   :profilname+(stand.beobachter?' · '+seitentext('ui.access_admin.observer','Beobachter'):'');
+  identitaetZeigen();
   if(elem('meinearbeit'))elem('meinearbeit').hidden=stand.arbeitsuebersicht!==true;
   if(stand.konto&&elem('logeditor')){
    elem('logeditor').textContent=(globalThis.kcD??String)('Herunterladen');elem('logeditor').title=(globalThis.kcD??String)('Ganzes Log herunterladen');
    elem('logtext').title=(globalThis.kcD??String)('Doppelklick: herunterladen');
   }
-  elem('adminlink').title=stand.admin?'Admin angemeldet':'Profilverwaltung';
-  if(elem('zugangloeschen'))elem('zugangloeschen').hidden=!stand.zugang_loeschbar;
-  const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.value))o.remove()});
+  elem('adminlink').title=stand.admin?textKey('admin_signed_in',"Admin angemeldet"):textKey('admin_panel',"Profilverwaltung");
+  const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!materialErlaubt(o))o.remove()});
   if([...s.options].some(o=>o.value===alt))s.value=alt;
   sichtbarkeit();kurztexte();baumnamenSetzen();
  }
  async function abmelden(){
   const r=await fetch('/api/abmelden',{method:'POST',cache:'no-store'});
-  if(!r.ok)throw Error('Abmeldung fehlgeschlagen. Bitte erneut versuchen.');
+  if(!r.ok)throw Error(textKey('sign_out_failed',"Abmeldung fehlgeschlagen. Bitte erneut versuchen."));
   location.assign('/anmelden');
  }
- async function zugangLoeschen(){
-  const r=await fetch('/api/zugang',{method:'DELETE',cache:'no-store'});
-  if(!r.ok)throw Error('Zugang konnte nicht gelöscht werden. Bitte erneut versuchen.');
-  location.assign('/anmelden');
- }
- async function laden(){const r=await fetch('/api/profil?besuch=neu',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||'Unterrichtsprofil nicht lesbar');stand=d;return d}
+ // Besuchskennung nur in der Kopfzeile X-KC-Besuch, nie in der URL (Zugriffsprotokoll, Tunnel-Journal; Nacharbeit 13.12.2026)
+ async function laden(){const r=await fetch('/api/profil',{cache:'no-store',headers:{'X-KC-Besuch':'neu'}}),d=await r.json();if(!r.ok)throw Error(d.detail||textKey('profile_unreadable',"Unterrichtsprofil nicht lesbar"));stand=d;return d}
  function beobachten(){
   if(beobachter)return;
   beobachter=new MutationObserver(()=>{sichtbarkeit();kurztexte()});
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
-  setInterval(async()=>{try{const r=await fetch('/api/profil'+(stand.besuch?'?besuch='+encodeURIComponent(stand.besuch):''),{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
+  setInterval(async()=>{try{const r=await fetch('/api/profil',{cache:'no-store',...(stand.besuch?{headers:{'X-KC-Besuch':stand.besuch}}:{})});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
- return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
+ if(typeof document!=='undefined')document.addEventListener('kc-sprache',()=>{
+  identitaetZeigen();
+  const link=elem('adminlink');if(link)link.title=stand?.admin?textKey('admin_signed_in','Admin angemeldet'):textKey('admin_panel','Profilverwaltung');
+  if(elem('part')&&elem('baumvorlage'))baumnamenSetzen();
+ });
+ return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
-         gruppe,auswahl,recht,_setzen:d=>{stand=d}};
+         gruppe,auswahl,recht,materialErlaubt,_setzen:d=>{stand=d}};
 })();
 if(typeof module!=='undefined')module.exports=KCProfil;

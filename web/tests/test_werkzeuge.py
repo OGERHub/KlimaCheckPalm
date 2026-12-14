@@ -40,7 +40,7 @@ class TestWerkzeuge(unittest.TestCase):
         englisch = w.werkzeuge(sprache="en")
         self.assertEqual([g["titel"] for g in englisch],
                          ["Setup", "Site data", "Simulation", "Diagnostics and analysis", "Documentation",
-                          "Methods report"])
+                          "Completed experiment scripts (for reference)", "Methods report"])
         self.assertEqual(deutsch[0]["titel"], "Einrichtung")
         for gruppe_de, gruppe_en in zip(deutsch, englisch, strict=True):
             for de, en in zip(gruppe_de["eintraege"], gruppe_en["eintraege"], strict=True):

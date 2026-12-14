@@ -13,10 +13,13 @@ from citygml_import import parse_file
 
 
 def _iter_sources(source):
-    source = Path(source)
-    if not source.exists():
-        raise FileNotFoundError(source)
-    paths = sorted(p for p in source.rglob('*') if p.is_file()) if source.is_dir() else [source]
+    if isinstance(source, (list, tuple)):
+        paths = [Path(p) for p in source]
+    else:
+        source = Path(source)
+        if not source.exists():
+            raise FileNotFoundError(source)
+        paths = sorted(p for p in source.rglob('*') if p.is_file()) if source.is_dir() else [source]
     for p in paths:
         if p.suffix.lower() in ('.gml', '.xml'):
             yield (p.name, p)

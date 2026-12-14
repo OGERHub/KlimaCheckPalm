@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""Gemeinsame Materialdatenbank aus vorhandenen Definitionen extrahieren.
+"""Importwerkzeug der Materialdatenbank (ADR 0006, Entscheidung 9).
 
-Liest ausschließlich explizite Quellen; startet keine Modelle und verändert keine
-Eingabedatei. Bestehende PALM-Tabellen- und ENVI-met-Listenleser werden verwendet.
-Die Ausgabe wird noch von keinem produktiven Modellpfad eingelesen.
+Die Materialdatenbank (core/klimacheck_core/materialdatenbank.json) ist die einzige Quelle der Materialwerte; dieses
+Skript schreibt sie nur bei bewussten Aktualisierungen:
+
+  aufbereiten (Vorgabe)      gespeicherten Bestand neu aufbereiten und prüfen (Einheiten, Belege); liest keine
+                             externen Quellen und lässt gepflegte Einträge (Projektmaterialien, Annahmen) unverändert
+  --palm <Quellbaum>         PALM-Tabellen eines PALM-Quellbaums mit den palm:*-Einträgen vergleichen und die
+                             Unterschiede melden (neue PALM-Version); mit --uebernehmen die palm:*-Einträge ersetzen
+
+Die Ersterstellung aus allen Quellen (17.11.2026, PALM, Projektlisten, Katalog, Legacy, SOLWEIG) steht im git-Verlauf;
+ihre Leser bleiben als Funktionen erhalten. ENVI-met-Datenbankwerte gehören nicht in die Datenbank (07.12.2026).
 """
 from __future__ import annotations
 
@@ -29,7 +36,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "site/gemeinsam/scripts"))
 sys.path.insert(0, str(REPO / "core"))
-from palm_materialwerte import tabelle  # noqa: E402
 from klimacheck_core import materialbestand as mb  # noqa: E402
 from klimacheck_core.ablage import wurzel as kc_daten  # noqa: E402
 import envimet_parameter as ep  # noqa: E402
@@ -230,6 +236,21 @@ class Database:
                                   umfang=scope, belege=evidence, status="extrahiert"))
 
 
+def tabelle(text: str, name: str) -> tuple[list[list[float]], int]:
+    """Zeilen einer RESHAPE-Tabelle 'name = RESHAPE( (/ … /), (/ n, m /) )' und ihre Startzeile
+    (übernommen aus dem entfallenen scripts/palm_materialwerte.py)."""
+    m = re.search(rf"::\s*{name}\s*=\s*RESHAPE\(\s*\(/(.*?)/\)\s*,\s*\(/\s*(\d+)\s*,\s*(\d+)\s*/\)", text, re.S)
+    if not m:
+        raise SystemExit(f"Tabelle {name} nicht gefunden")
+    zeile = text[: m.start()].count("\n") + 1
+    rumpf = re.sub(r"!.*", "", m.group(1))
+    zahlen = [float(z.replace("_wp", "").replace("E", "e")) for z in re.findall(r"[-0-9.]+(?:E[-+]?\d+)?_wp", rumpf)]
+    n, k = int(m.group(2)), int(m.group(3))
+    if len(zahlen) != n * k:
+        raise SystemExit(f"{name}: {len(zahlen)} Zahlen statt {n} × {k}")
+    return [zahlen[i * n:(i + 1) * n] for i in range(k)], zeile
+
+
 def table_rows(text, name):
     rows, start = tabelle(text, name)
     m = re.search(rf"::\s*{name}\s*=\s*RESHAPE\(\s*\(/(.*?)/\)\s*,", text, re.S)
@@ -399,16 +420,7 @@ def extract_csd(db,root,version,license_name):
             else:
                 rec=db.record("palm:csd:wertebereiche","modellparameter","palm_csd Wertebereiche und Vorgaben")
                 db.put(rec,row["variable"],{k:scalar(v) if v!="None" else None for k,v in row.items() if k!="variable"},ev,"siehe Kommentar","modellvorgabe",raw=True)
-    p=REPO/"core/klimacheck_core/baumbibliothek.json";sid=db.source(p);data=json.loads(p.read_text())
-    for genus,values in data["gattungen"].items():
-        rec=db.records.get("pflanze:palm:"+genus)
-        if rec is None:raise ValueError(f"Projektgattung {genus} fehlt in palm_csd")
-        line=next(i for i,l in enumerate(p.read_text().splitlines(),1) if '"'+genus+'"' in l)
-        ev=db.evidence(sid,line,json_pointer="/gattungen/"+genus,literatur=values.get("quelle",""))
-        for key,value in values.items():
-            if key in ("quelle","art"):continue
-            db.put(rec,key,value,ev,status="literaturgestuetzter_projektwert")
-        if values.get("art"):rec["art"]=values["art"]
+    # Literaturwerte je Gattung (früher baumbibliothek.json) werden in der Datenbank gepflegt, nicht hier gelesen.
 
 
 def extract_envimet(db,lists):
@@ -983,13 +995,6 @@ def audit_usage(db):
         path=REPO/relative;sid=db.source(path)
         ln=next(i for i,l in enumerate(path.read_text().splitlines(),1) if needle in l)
         return db.evidence(sid,ln)
-    generator=literal_constants(REPO/"scripts/palm_materialwerte.py")
-    displayed=generator["GRENZEN"][0];actual=db.rules["palm_bodengitter"]["untergrenzen_m"]
-    if any(abs(a-b)>1e-8 for a,b in zip(displayed,actual)):
-        db.note("N01","nachgewiesene_Inkonsistenz",
-            f"Web-Materialabzug beschriftet Belagsschichten mit {displayed} m; PALM verwendet {actual} m.",
-            [ref("scripts/palm_materialwerte.py","GRENZEN ="),db.rules["palm_bodengitter"]["belege"][0],ref("web/klimacheck_web/static/index.html","function schichtGrafik")],
-            "Die Tiefenbeschriftung der Materialhilfe stimmt nicht mit dem Rechengitter ueberein. Die aktiven PALM-Eingabeschichtdicken werden hierdurch nicht geaendert; der neue Abzug verwendet die Originalwerte. Bestehende Anzeige nicht gepatcht.")
     catalog=json.loads((REPO/"core/klimacheck_core/materialkatalog_v0_1.json").read_text())["materialien"]
     codes=raster_materialcodes((REPO/"site/gemeinsam/scripts/modellkarte_aktualisieren.py").read_text(), {"materialien":catalog})
     missing=[v["name"] for v in catalog.values() if v["name"] not in codes]
@@ -1013,79 +1018,77 @@ def audit_usage(db):
     db.rules["konsistenzpruefung"]={"albedo_typen":len(alb),"vegetationsrauigkeiten":len(z0),"status":"zahlenweise identisch zum gelesenen PALM-Quellstand", "belege":[ref("core/klimacheck_core/palm_treiber.py","ALBEDO_TYP ="),ref("core/klimacheck_core/palm_treiber.py","VEG_Z0 =")]}
 
 
+def _palm_werte(r):
+    w = {k: p.get("wert") for k, p in r.get("eigenschaften", {}).items()}
+    w.update({"quellparameter." + k: p.get("wert") for k, p in r.get("quellparameter", {}).items()})
+    if r.get("schichten"):
+        w["schichten"] = [(l.get("dicke_m"), l.get("material_ref")) for l in r["schichten"]]
+    return w
+
+
+def palm_vergleich(bestand, root):
+    """PALM-Tabellen aus root gegen die palm:*-Einträge des Bestands: (neu, fehlt, geaendert, frisch)."""
+    db = Database()
+    extract_palm(db, root)
+    frisch = {k: v for k, v in db.records.items() if k.startswith("palm:")}
+    alt = {k: v for k, v in bestand["eintraege"].items() if k.startswith("palm:")}
+    geaendert = {}
+    for k in sorted(set(frisch) & set(alt)):
+        a, b = _palm_werte(alt[k]), _palm_werte(frisch[k])
+        d = {x: (a.get(x), b.get(x)) for x in sorted(set(a) | set(b)) if a.get(x) != b.get(x)}
+        if d:
+            geaendert[k] = d
+    return sorted(set(frisch) - set(alt)), sorted(set(alt) - set(frisch)), geaendert, (db, frisch)
+
+
 def main():
-    ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--palm",type=Path)
-    ap.add_argument("--listen",type=Path)
-    ap.add_argument("--solweig-quellen",type=Path)
-    ap.add_argument("--bestand",type=Path,help="Gespeicherte Rohangaben aufbereiten; keine externen Quellen erneut lesen")
-    ap.add_argument("--hole-solweig",action="store_true",help="Die festgehaltenen Originaldateien in --solweig-quellen herunterladen; kein Installieren/Ausfuehren")
+    ap=argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ziel",type=Path,default=REPO/"core/klimacheck_core/materialdatenbank.json")
     ap.add_argument("--bericht",type=Path,default=REPO/"docs/materialdatenbank.md")
-    ap.add_argument("--lokal",type=Path,default=None,help="ENVI-met-Teil (Vorgabe: <KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json)")
-    ap.add_argument("--daten",type=Path,default=None,help="Datenordner mit projekte/*/paket/bericht.json (Vorgabe KC_DATEN)")
+    ap.add_argument("--palm",type=Path,help="PALM-Quellbaum: PALM-Tabellen vergleichen")
+    ap.add_argument("--uebernehmen",action="store_true",help="mit --palm: palm:*-Einträge durch den Quellbaum ersetzen")
     args=ap.parse_args()
-    args.lokal=args.lokal or mb.lokaler_pfad()
-    args.daten=args.daten or kc_daten()
+    original_bytes=args.ziel.read_bytes()
+    result=json.loads(original_bytes)
+    if args.palm:
+        neu,fehlt,geaendert,(pdb,frisch)=palm_vergleich(result,args.palm.expanduser())
+        print(json.dumps(dict(neu=neu,fehlt=fehlt,geaendert=geaendert),ensure_ascii=False,indent=1,default=str))
+        if not args.uebernehmen:
+            return 1 if (neu or fehlt or geaendert) else 0
+        result["eintraege"]={**{k:v for k,v in result["eintraege"].items() if not k.startswith("palm:")},**frisch}
+        result["quellen"]={**result["quellen"],**{k:v for k,v in pdb.sources.items() if k.startswith("palm:")}}
+    if args.uebernehmen and not args.palm:
+        ap.error("--uebernehmen nur mit --palm")
     db=Database()
-    if args.bestand:
-        if args.palm or args.solweig_quellen or args.hole_solweig:
-            ap.error("--bestand darf nur mit --listen (ENVI-met-Teil neu lesen) kombiniert werden")
-        original_bytes=args.bestand.read_bytes()
-        result=json.loads(original_bytes)
-        if result.get("teil")=="offen":
-            if not args.lokal.exists():ap.error(f"Lokaler ENVI-met-Teil fehlt: {args.lokal}")
-            lokal_bytes=args.lokal.read_bytes()
-            original_bytes+=lokal_bytes
-            result=mb.zusammenfuehren(result,json.loads(lokal_bytes))
-        db.sources=result["quellen"];db.records=result["eintraege"];db.rules=result["regeln"]
-        db.coverage=result["abdeckung"];db.findings=result["befunde"]
-        previous=result.get("aufbereitung",{})
-        if args.listen:                                  # ENVI-met-Teil aus den aktuellen Listen neu lesen
-            for k in [k for k in db.records if k.startswith("envimet:")]:del db.records[k]
-            for k in [k for k in db.rules if k.startswith("envimet_")]:del db.rules[k]
-            db.coverage=[c for c in db.coverage if not c["komponente"].startswith("ENVI-met")]
-            previous={**previous,"einheitenkorrekturen":[c for c in previous.get("einheitenkorrekturen",[]) if not c["id"].startswith("envimet:")]}
-            extract_envimet(db,args.listen)
-    else:
-        if not all([args.palm,args.listen,args.solweig_quellen]):
-            ap.error("Ohne --bestand sind --palm, --listen und --solweig-quellen erforderlich")
-        if args.hole_solweig:fetch_solweig(args.solweig_quellen)
-        extract_palm(db,args.palm);extract_envimet(db,args.listen);extract_catalog(db);extract_legacy(db);extract_solweig(db,args.solweig_quellen);audit_usage(db)
-        db.source(Path(__file__))
-        commit=subprocess.run(["git","rev-parse","HEAD"],cwd=REPO,capture_output=True,text=True,check=True).stdout.strip()
-        result=dict(erstellt_utc=datetime.now(timezone.utc).isoformat(),repo_commit=commit,
-                    zweck="Extrahierter gemeinsamer Parameterbestand; noch kein produktiver Szenenresolver und keine empirische Validierung",
-                    groessen=UNITS,quellen=db.sources,eintraege=db.records,regeln=db.rules,abdeckung=db.coverage,befunde=db.findings)
-        previous={}
-    for k in [k for k in db.records if k.split(":")[0] in set(PROJEKT_KATEGORIE.values())]:del db.records[k]  # abgeleitet, wird neu gebildet
+    db.sources=result["quellen"];db.records=result["eintraege"];db.rules=result["regeln"]
+    db.coverage=result["abdeckung"];db.findings=result["befunde"]
+    previous=result.get("aufbereitung",{})
+    # Die belegten Projektmaterialien (material:, aufbau:, boden:, pflanze_1d:) werden in der Datenbank gepflegt;
+    # projekt_eintraege bildete sie bei der Ersterstellung aus den ENVI-met-Projektmodellen und läuft nicht mehr.
     changes=prepare_database(db)
     issues=check_database(db)
     if issues:raise ValueError("\n".join(issues))
-    projekt_eintraege(db,args.daten)
     result["schema_version"]="0.2"
     result["eintraege"]=dict(sorted(db.records.items()))
-    result["aufbereitung"]=dict(
+    result["aufbereitung"]=dict(previous,
         zeitpunkt_utc=datetime.now(timezone.utc).isoformat(),
-        modus="gespeicherter_Bestand" if args.bestand else "Quellenextraktion",
+        modus="palm_uebernommen" if args.palm else "gespeicherter_Bestand",
         extraktor_sha256=sha(Path(__file__)),
-        eingangsbestand_sha256=hashlib.sha256(original_bytes).hexdigest() if args.bestand else None,
-        externe_quellen_erneut_gelesen=not bool(args.bestand),
+        eingangsbestand_sha256=hashlib.sha256(original_bytes).hexdigest(),
+        externe_quellen_erneut_gelesen=bool(args.palm),
         einheitenkorrekturen=previous.get("einheitenkorrekturen",[])+changes)
     result["abdeckung"]=db.coverage
-    offen,lokal=mb.aufteilen(result)
-    args.ziel.parent.mkdir(parents=True,exist_ok=True);args.ziel.write_text(json.dumps(offen,ensure_ascii=False,indent=1,allow_nan=False)+"\n")
-    args.lokal.parent.mkdir(parents=True,exist_ok=True);args.lokal.write_text(json.dumps(lokal,ensure_ascii=False,indent=1,allow_nan=False)+"\n")
+    offen=mb.ohne_envimet(result)
+    args.ziel.write_text(json.dumps(offen,ensure_ascii=False,indent=1,allow_nan=False)+"\n")
     write_report(offen,args.bericht)
-    write_report(result,args.lokal.with_suffix(".md"),lokal=True)
-    print(json.dumps(dict(offen=len(offen["eintraege"]),lokal=len(lokal["eintraege"]),lokal_pfad=str(args.lokal)),ensure_ascii=False))
-    print(json.dumps(dict(eintraege=len(db.records),kategorien=dict(Counter(r["kategorie"] for r in db.records.values())),quellen=len(db.sources)),ensure_ascii=False))
+    print(json.dumps(dict(eintraege=len(offen["eintraege"]),kategorien=dict(Counter(r["kategorie"] for r in offen["eintraege"].values())),quellen=len(offen["quellen"])),ensure_ascii=False))
+    return 0
 
 
-def write_report(data,path,lokal=False):
-    lines=["# Gemeinsame Materialdatenbank"+(" (mit lokalem ENVI-met-Teil, nicht weitergeben)" if lokal else ""), "",
-           "Aufteilung: Der offene Teil im Repository enthält PALM, SOLWEIG, Katalog, Legacy und die belegten Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`). ENVI-met-Datenbankwerte, die daraus abgeleiteten Legacy-Reduktionen und die ENVI-met-Prüfungen stehen nur im lokalen Teil `<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json` (Lader: `klimacheck_core.materialbestand`). Für PALM gelten PALM- und Literaturwerte; ENVI-met-Werte sind keine Parametrisierungsquelle.", "",f"Extraktion: {data['erstellt_utc']}; Ausgangscommit `{data['repo_commit']}`.","",
-           "Dieser Stand fuehrt vorhandene Definitionen in einem Datenmodell zusammen. Herkunft bleibt je Eigenschaft erhalten. Modelltypen sind Zuordnungen; eine gleiche Bezeichnung behauptet keine physikalische Gleichheit. Die produktiven Adapter und die GUI lesen weiterhin ihre bisherigen Dateien.","",
+def write_report(data,path):
+    lines=["# Gemeinsame Materialdatenbank", "",
+           "Einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9): PALM-Tabellen mit Zeilenbeleg, belegte Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`), Baumwerte mit Literaturbeleg (`pflanze:palm:*`), Projektannahmen (`annahme:*`), SOLWEIG, Katalog und Legacy. Der Code liest die Werte über `klimacheck_core.materialbestand`; der Belagkatalog verweist auf Einträge. ENVI-met-Datenbankwerte gehören nicht dazu (der frühere lokale ENVI-met-Teil ist seit 07.12.2026 entfernt). Aktualisieren nur bewusst mit `scripts/materialdatenbank_extrahieren.py` (aufbereiten; `--palm` vergleicht mit einem PALM-Quellbaum).", "",f"Extraktion: {data['erstellt_utc']}; Ausgangscommit `{data['repo_commit']}`.","",
+           "Herkunft bleibt je Eigenschaft erhalten. Modelltypen sind Zuordnungen; eine gleiche Bezeichnung behauptet keine physikalische Gleichheit.","",
            "Die vollstaendige maschinenlesbare Fassung steht in [materialdatenbank.json](../core/klimacheck_core/materialdatenbank.json); Struktur: [Schema](../spec/materialdatenbank.schema.json).", "", "## Umfang", "", "| Komponente | Zusaetzliche Eintraege | Tatsaechlicher Umfang |", "| --- | ---: | --- |"]
     for c in data["abdeckung"]:lines.append(f"| {c['komponente']} | {c['eintraege']} | {c['umfang']} |")
     lines += ["", "## Gemeinsame Eintraege", "", "Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist. Quellparameter bleiben daneben mit Originaleinheit erhalten. `vorherige_angaben` dokumentiert abweichende Ausgangswerte; Auswahl der aktuellen Projektlisten erfolgt durch den vorhandenen ENVI-met-Leser. `schichten` beschreibt den Ausgangsaufbau; `adapter_aufgeloest` dessen vorhandene PALM-Reduktion. JSON-null bedeutet fehlend/unaufgeloest, nicht den Zahlenwert 0. Nicht positive thermische Platzhalter bleiben im Originalparameter erhalten, werden aber nicht als verwendbarer Stoffwert ausgegeben.","", "| Kategorie | Zahl |", "| --- | ---: |"]
@@ -1095,13 +1098,18 @@ def write_report(data,path,lokal=False):
         if not rec["id"].startswith("klimacheck:oberflaeche:"):continue
         values=rec["eigenschaften"]
         lines.append(f"| {rec['name']} | {values['albedo']['wert']} | {values['emissivitaet']['wert']} | {values['z0m']['wert']} | {'; '.join(rec.get('referenzen',{}).get(k,'') for k in ['aufbau','boden']).strip('; ')} |")
+    lines += ["", "## Konsistenz der aktuellen Nutzung", "", "Die folgenden Befunde beschreiben den historischen Quellen-/Nutzungsstand der ursprünglichen Extraktion. Spätere Korrekturen und ihr aktueller Prüfstatus stehen im [Homogenisierungsbericht](homogenisierung.md#offene-schritte-und-abnahmekriterien); alte Befunde werden hier nicht als neue Prüfung ausgegeben.", ""]
+    def cite(ev):
+        src=data["quellen"][ev["quelle"]];label=src["pfad"]+":"+str(ev["zeile"])
+        if src["familie"]=="repository":target="../"+src["pfad"]
+        elif src.get("url"):target=src["url"]+"#L"+str(ev["zeile"])
+        else:return "`"+(src.get("lesepfad") or src["pfad"])+":"+str(ev["zeile"])+"`"
+        return f"[{label}]({target})"
+    for finding in data["befunde"]:
+        lines += [f"### {finding['id']}: {finding['art']}", "", finding["befund"], "", "Beleg: "+"; ".join(cite(ev) for ev in finding["belege"])+".", "", "Konsequenz: "+finding["konsequenz"], ""]
     tested=data["regeln"]["konsistenzpruefung"]
-    lines += [f"Zahlenweiser Gegencheck: {tested['albedo_typen']} hinterlegte Albedotypen und {tested['vegetationsrauigkeiten']} Rauigkeitspaare stimmen mit den gelesenen PALM-Tabellen ueberein. Das ist ein Konsistenznachweis, keine Modellvalidierung.", "", "## Noch offene Nachweise", "", "- Keine Rechnung einer realen Domain und kein Vergleich mit Messungen ausgefuehrt. Bestehende Ergebnisdateien oder laufende Pipelines wurden nicht gelesen oder veraendert.", "- Der Szenenresolver ist der naechste Schritt: konkrete Kombinationen aus Oberflaeche, Untergrund, Pflanze, Gebaeudeflaeche und Laufbedingungen sind noch nicht in einen vollstaendigen Fallzustand eingefroren.", "- Beim ENVI-met-3D-Katalog sind skalare Geometrie-/Blatteigenschaften und Metadaten erhalten; die urspruenglichen Voxelmatrizen wurden nicht als neue Pflanzendarstellung uebernommen. PALM-Pflanzen bleiben parametrische Vorlagen mit sechs Formkennungen und versioniertem Generatorbezug.", "- Unabhaengige Literaturpruefung aller urspruenglichen Datenbankangaben ist nicht Bestandteil dieser Extraktion. Die Literaturstatus der Projektlisten bleiben erhalten; nicht belegte Annahmen werden nicht aufgewertet.", "- Keine automatische Gleichsetzung von Stoffen allein wegen gleicher Namen und keine Behauptung identischer Modellphysik. Effektive PALM-Schichtwerte und reduzierte Legacy-Speichertiefen bleiben entsprechend benannt.", "- Wasser: PALM-Oberflaechenvorgaben und thermische Stoffkonstanten sind vorhanden, aber daraus wurde weder eine Wassertiefe noch ein unbelegtes 1D-Wassertemperaturprofil konstruiert.", "", "## Wiederholen", "", "Die Parameterlisten werden ueber den bestehenden Leser eingelesen; Reihenfolge und Korrekturbehandlung sind festgelegt. SOLWEIG wird nur mit `--hole-solweig` heruntergeladen, an den festgehaltenen Commits. Keine Installation und keine Ausfuehrung fremden Codes.", "", "```bash", ".venv/bin/python -B scripts/materialdatenbank_extrahieren.py \\", "  --palm /pfad/zu/palm \\", "  --listen /pfad/zu/KC_DATEN/gemeinsam/listen \\", "  --solweig-quellen /tmp/klimacheck-materialquellen --hole-solweig", "```", "", "ENVI-met-Teil aus den aktuellen Listen neu lesen, PALM/SOLWEIG aus dem gespeicherten Bestand (kein Netz nötig):", "", "```bash", ".venv/bin/python -B scripts/materialdatenbank_extrahieren.py --bestand core/klimacheck_core/materialdatenbank.json \\", "  --listen /pfad/zu/KC_DATEN/gemeinsam/listen", "```", "", "Das Ausgangscommit bezeichnet den vorhandenen Repositorystand; der noch uncommittete Extraktor ist zusaetzlich mit seiner eigenen SHA-256 unter den Quellen erfasst."]
-    lines += ["", "## Auswahl und Nachweis", "", "Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise aus Projektlisten sind uebernommen und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus der ENVI-met-Datenbank stehen nur im lokalen Teil; ihre Weitergaberechte sind nicht geklaert. Keine fremden Programmdateien wurden ins Repository kopiert."]
-    if lokal:
-      lines += ["", "## Adapterluecken der vollstaendigen Klassenprobe", "", "Die Probe verwendet Anzahl 1 je Kennung und keine reale Domain. Damit wird keine Aussage ueber tatsaechlich betroffene Zellen oder Laeufe getroffen.", ""]
-      for message in data["regeln"]["envimet_adapter_pruefung"]["luecken"]:lines.append("- "+str(message))
-      lines += ["",f"Zusaetzlich sind {len(data['regeln'].get('envimet_quellbloecke_ohne_kennung',[]))} Originalbloecke ohne Materialkennung unter `regeln.envimet_quellbloecke_ohne_kennung` erhalten. Sie sind keine referenzierbaren Materialdefinitionen und werden nicht still mit einer erfundenen ENVI-met-Kennung versehen."]
+    lines += [f"Zahlenweiser Gegencheck: {tested['albedo_typen']} hinterlegte Albedotypen und {tested['vegetationsrauigkeiten']} Rauigkeitspaare stimmen mit den gelesenen PALM-Tabellen ueberein. Das ist ein Konsistenznachweis, keine Modellvalidierung.", "", "## Noch offene Nachweise", "", "- Keine Rechnung einer realen Domain und kein Vergleich mit Messungen ausgefuehrt. Bestehende Ergebnisdateien oder laufende Pipelines wurden nicht gelesen oder veraendert.", "- Der Szenenresolver ist der naechste Schritt: konkrete Kombinationen aus Oberflaeche, Untergrund, Pflanze, Gebaeudeflaeche und Laufbedingungen sind noch nicht in einen vollstaendigen Fallzustand eingefroren.", "- Beim ENVI-met-3D-Katalog sind skalare Geometrie-/Blatteigenschaften und Metadaten erhalten; die urspruenglichen Voxelmatrizen wurden nicht als neue Pflanzendarstellung uebernommen. PALM-Pflanzen bleiben parametrische Vorlagen mit sechs Formkennungen und versioniertem Generatorbezug.", "- Unabhaengige Literaturpruefung aller urspruenglichen Datenbankangaben ist nicht Bestandteil dieser Extraktion. Die Literaturstatus der Projektlisten bleiben erhalten; nicht belegte Annahmen werden nicht aufgewertet.", "- Keine automatische Gleichsetzung von Stoffen allein wegen gleicher Namen und keine Behauptung identischer Modellphysik. Effektive PALM-Schichtwerte und reduzierte Legacy-Speichertiefen bleiben entsprechend benannt.", "- Wasser: PALM-Oberflaechenvorgaben und thermische Stoffkonstanten sind vorhanden, aber daraus wurde weder eine Wassertiefe noch ein unbelegtes 1D-Wassertemperaturprofil konstruiert.", "", "## Aktualisieren", "", "Die Datenbank ist die Quelle; sie wird nicht mehr aus allen Quellen neu erzeugt. Die Ersterstellung (17.11.2026) steht im git-Verlauf.", "", "```bash", "python3 scripts/materialdatenbank_extrahieren.py                              # Bestand aufbereiten und prüfen", "python3 scripts/materialdatenbank_extrahieren.py --palm ~/dev/_palm_src/<PALM>  # PALM-Tabellen vergleichen", "python3 scripts/materialdatenbank_extrahieren.py --palm ~/dev/_palm_src/<PALM> --uebernehmen", "```"]
+    lines += ["", "## Auswahl und Nachweis", "", "Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise aus Projektlisten sind uebernommen und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus der ENVI-met-Datenbank sind nicht enthalten. Keine fremden Programmdateien wurden ins Repository kopiert."]
     lines += ["", "## Verzeichnis aller Definitionen", "", "| Kennung | Kategorie | Name | Eigenschaften | Ausgangsschichten |", "| --- | --- | --- | ---: | ---: |"]
     for ident,r in data["eintraege"].items():lines.append(f"| `{ident}` | {r['kategorie']} | {r['name'].replace('|','/').replace(chr(10),' ')} | {len(r['eigenschaften'])} | {len(r.get('schichten',[]))} |")
     lines += ["", "## Quellen", "", "Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. XLSX-Verweise nennen Blatt und Zeile; Code und Text Zeilen; JSON zusaetzlich den Objektpfad.", "", "| Quelle | Version | SHA-256 |", "| --- | --- | --- |"]
@@ -1162,4 +1170,4 @@ def correction_report(data):
     return lines
 
 
-if __name__=="__main__":main()
+if __name__=="__main__":raise SystemExit(main())

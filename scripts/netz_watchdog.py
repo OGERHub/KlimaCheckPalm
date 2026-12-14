@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,7 +28,11 @@ LOKAL = 'http://127.0.0.1:8008/api/admin/session'
 METRIKEN = 'http://127.0.0.1:20241/metrics'
 BEREIT = 'http://127.0.0.1:20241/ready'
 INTERNET = 'https://www.cloudflare.com/cdn-cgi/trace'
-OEFFENTLICH = 'https://palm.spatialmodeling.org/api/admin/session'
+# Öffentlich der Sprachkatalog statt /api/admin/session (Härtung 13.12.2026): ohne Anmeldung erreichbar und nicht
+# unter /admin bzw. /api/admin/*, die eine Cloudflare-Access-Regel sperren kann. Nur der Anfang wird gelesen
+# (komprimiert angefordert); der Katalog ist sonst rund 370 KB groß.
+OEFFENTLICH = 'https://palm.spatialmodeling.org/api/sprache/de'
+KATALOGANFANG = b'{"sprache":"de",'
 
 
 def pruefabruf(url):
@@ -40,15 +45,24 @@ def pruefabruf(url):
                 return None
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), KeinRedirect())
         anfrage = urllib.request.Request(url, headers={
-            'User-Agent': 'KlimaCheck-Watchdog/1.0', 'Cache-Control': 'no-cache'})
+            'User-Agent': 'KlimaCheck-Watchdog/1.0', 'Cache-Control': 'no-cache', 'Accept-Encoding': 'gzip'})
         try:
             antwort = opener.open(anfrage, timeout=3)
         except urllib.error.HTTPError as e:
             antwort = e
         with antwort as r:
-            daten = r.read(256 * 1024).decode('utf-8', errors='replace')
+            pfad = urllib.parse.urlsplit(url).path
+            roh = r.read(4096 if pfad == '/api/sprache/de' else 256 * 1024)
+            if (getattr(r, 'headers', None) or {}).get('Content-Encoding') == 'gzip':
+                try:
+                    roh = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(roh, 256 * 1024)
+                except zlib.error:
+                    roh = b''
+            daten = roh.decode('utf-8', errors='replace')
             aus = {'http': r.code}
-            if urllib.parse.urlsplit(url).path == '/api/admin/session':
+            if pfad == '/api/sprache/de':
+                aus['anwendung'] = roh.startswith(KATALOGANFANG)
+            elif pfad == '/api/admin/session':
                 try:
                     d = json.loads(daten)
                     aus['anwendung'] = isinstance(d, dict) and type(d.get('admin')) is bool

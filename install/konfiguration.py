@@ -14,63 +14,99 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO / "core"))
-from klimacheck_core import auftraege  # noqa: E402
+sys.path[:0] = [str(REPO / "core"), str(REPO / "web")]
+from klimacheck_core import auftraege, laufzeit  # noqa: E402
+from klimacheck_web import sprachmodul  # noqa: E402
 
 GEMEINSAM = ("KC_DATEN", "KC_JOBS", "KC_BATCHES", "KC_PAKETE", "KC_SZENARIEN")
+# Entfallen mit Schritt A der Nutzerverwaltung (DECISIONS 13.12.2026): kein Modus ohne Anmeldung, kein LAN-Schlüssel.
+# Zeilen damit werden nicht geduldet (web/starten.sh, Installer); scripts/umgebung_bereinigen.py entfernt sie.
+ENTFALLEN = ("KC_PUBLIC_MODE", "KC_ZUGANG")
+_ALTZEILE = re.compile(r"^\s*(?:export\s+)?(" + "|".join(ENTFALLEN) + r")=")
+SPRACHE: str | None = None
+
+
+def T(key: str, **params) -> str:
+    return sprachmodul.text(f"cli.config.{key}", params, sprachmodul.kommandozeilensprache(SPRACHE))
+
+
+def altzeilen(datei: Path) -> list[tuple[int, str]]:
+    """Zeilen einer Umgebungsdatei, die eine entfallene Variable setzen: (Zeilennummer, Name), ohne Werte."""
+    return [(i, m[1]) for i, z in enumerate(Path(datei).read_text(encoding="utf-8").splitlines(), 1)
+            if (m := _ALTZEILE.match(z))]
+
+
+def altzeilen_pruefen():
+    """Abbruch, wenn die Umgebungsdatei oder die Prozessumgebung eine entfallene Variable enthält."""
+    datei = os.environ.get("KC_UMGEBUNG")
+    funde = altzeilen(datei) if datei and Path(datei).is_file() else []
+    if funde:
+        raise ValueError(T("obsolete_line", datei=datei, stellen=", ".join(f"{datei}:{n} ({name})" for n, name in funde)))
+    gesetzt = [name for name in ENTFALLEN if name in os.environ]
+    if gesetzt:
+        raise ValueError(T("obsolete_env", names=", ".join(gesetzt)))
+
+
+def host_pruefen():
+    """Der Webdienst lauscht nur auf 127.0.0.1; andere Rechner erreichen ihn über HTTPS-Tunnel oder Proxy."""
+    if (os.environ.get("KC_HOST") or "127.0.0.1") != "127.0.0.1":
+        raise ValueError(T("host_local_only", host=os.environ["KC_HOST"]))
 
 
 def pfad(name, vorgabe=None):
     wert = os.environ.get(name) or vorgabe
     if not wert or not Path(wert).is_absolute() or any(c in str(wert) for c in "\n\r"):
-        raise ValueError(f"{name} braucht einen absoluten Pfad")
+        raise ValueError(T("abs_path", name=name))
     return Path(wert)
 
 
 def ausserhalb(name, datei, wurzeln):
     if any(datei.resolve().is_relative_to(p.resolve()) for p in wurzeln):
-        raise ValueError(f"{name} muss außerhalb der gemeinsamen Ablage liegen: {datei}")
+        raise ValueError(T("outside_shared", name=name, path=str(datei)))
 
 
 def schluessel(pruefen=True):
     ziel = pfad("KC_KNOTENSCHLUESSEL")
     if ziel.is_symlink():
-        raise ValueError(f"Knotenschlüssel muss eine lokale reguläre Datei sein: {ziel}")
+        raise ValueError(T("key_regular", path=str(ziel)))
     if ziel.exists():
         info = ziel.stat()
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-            raise ValueError(f"Knotenschlüssel muss dem Dienstbenutzer gehören und privat sein (chmod 600): {ziel}")
+            raise ValueError(T("key_private", path=str(ziel)))
         auftraege.schluessel_laden(ziel)
     elif pruefen or os.environ["KC_ROLLE"] == "rechner":
-        raise ValueError(f"Knotenschlüssel fehlt: {ziel}. Die lokale Kopie des Webknotens wird benötigt.")
+        raise ValueError(T("key_missing", path=str(ziel)))
     else:
         return ziel
     return None
 
 
 def gemeinsame_pfade(*, bereit):
+    altzeilen_pruefen()
     rolle = os.environ["KC_ROLLE"]
+    from netzablage import installationsgrenze
+    installationsgrenze(pfad("KC_UMGEBUNG"), os.environ, rolle)
     wurzeln = [pfad(name) for name in GEMEINSAM]
     daten, jobs, batches, pakete, szenarien = wurzeln
     repo = REPO.resolve()
     for name, ordner in zip(GEMEINSAM, wurzeln):
         if ordner != ordner.resolve():
-            raise ValueError(f"{name} braucht den auf beiden Knoten identischen, aufgelösten Pfad: {ordner.resolve()}")
+            raise ValueError(T("resolved_path", name=name, path=str(ordner.resolve())))
         if ordner.is_relative_to(repo) or repo.is_relative_to(ordner):
-            raise ValueError(f"{name} und das Code-Repository brauchen getrennte Ablagen: {ordner}")
+            raise ValueError(T("separate_repo", name=name, path=str(ordner)))
         muss_existieren = bereit or name == "KC_DATEN" or not ordner.is_relative_to(daten)
         pruefpfad = ordner
         if not muss_existieren:
             while not pruefpfad.exists():
                 pruefpfad = pruefpfad.parent
         if not pruefpfad.is_dir() or not os.access(pruefpfad, os.R_OK | os.W_OK | os.X_OK):
-            raise ValueError(f"{name} muss auf der bereitgestellten Datenablage les- und schreibbar sein: {ordner}")
+            raise ValueError(T("read_write", name=name, path=str(ordner)))
 
     vertraulich = ("KC_UMGEBUNG", "KC_KNOTENSCHLUESSEL")
     for name in vertraulich:
         ausserhalb(name, pfad(name), (*wurzeln, repo))
     if len({pfad(name).resolve() for name in vertraulich}) != len(vertraulich):
-        raise ValueError("Umgebungsdatei und Knotenschlüssel brauchen verschiedene Pfade")
+        raise ValueError(T("distinct_secrets"))
     for name in ("KC_VENV", "KC_PALM_CSD", "KC_PALM_SRC"):
         ausserhalb(name, pfad(name), wurzeln)
     if os.environ.get("KC_INSTALL_LOG"):
@@ -80,12 +116,8 @@ def gemeinsame_pfade(*, bereit):
                    (*wurzeln, repo))
         port = os.environ.get("KC_PORT") or "8008"
         if not port.isascii() or not port.isdecimal() or not 1 <= int(port) <= 65535:
-            raise ValueError("KC_PORT muss zwischen 1 und 65535 liegen")
-        modus = os.environ.get("KC_PUBLIC_MODE") or "0"
-        if modus not in {"0", "1"}:
-            raise ValueError("KC_PUBLIC_MODE muss 0 oder 1 sein")
-        if modus == "1" and os.environ.get("KC_HOST", "127.0.0.1") != "127.0.0.1":
-            raise ValueError("KC_PUBLIC_MODE=1 benötigt KC_HOST=127.0.0.1")
+            raise ValueError(T("port_range"))
+        host_pruefen()
     if rolle == "rechner":
         for name in ("KC_PALM_BUILD", "KC_PALM_ARBEIT", "KC_PMETEO", "KC_PMETEO_VENV"):
             ausserhalb(name, pfad(name), wurzeln)
@@ -93,17 +125,17 @@ def gemeinsame_pfade(*, bereit):
         # PALM liest Pfade als einzelne Wörter und expandiert sie in Shellbefehlen.
         for name in ("KC_JOBS", "KC_PALM_ARBEIT", "KC_PALM_BUILD", "KC_PALM_SRC"):
             if not re.fullmatch(r"[\w./-]+", str(pfad(name))):
-                raise ValueError(f"{name} enthält für PALM unzulässige Pfadzeichen")
+                raise ValueError(T("palm_chars", name=name))
         kerne = os.environ["KC_KERNE"]
         if not re.fullmatch(r"[1-9][0-9]*", kerne):
-            raise ValueError("KC_KERNE muss eine positive Prozesszahl sein")
+            raise ValueError(T("cores_positive"))
     schlange = batches / ".auftraege"
     for ordner in (daten / "projekte", daten / "gemeinsam", daten / "gemeinsam/klima",
                    daten / "gemeinsam/klima/meteo", daten / "protokoll", schlange,
                    *(schlange / teil for teil in auftraege.ORDNER)):
         if ordner.is_symlink() or ((bereit or ordner.exists()) and
                                    (not ordner.is_dir() or not os.access(ordner, os.R_OK | os.W_OK | os.X_OK))):
-            raise ValueError(f"Gemeinsamer Ordner fehlt, ist verlinkt oder nicht schreibbar: {ordner}")
+            raise ValueError(T("shared_dir_invalid", path=str(ordner)))
 
 
 def ablage_anlegen():
@@ -117,7 +149,7 @@ def ablage_anlegen():
 
 def schreiben(ziel, inhalt, mode, *, ersetzen=True):
     if ziel.is_symlink():
-        raise ValueError(f"Dateiziel darf kein symbolischer Link sein: {ziel}")
+        raise ValueError(T("no_symlink", path=str(ziel)))
     ziel.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=ziel.parent, delete=False) as tmp:
         temp = Path(tmp.name)
@@ -133,7 +165,46 @@ def schreiben(ziel, inhalt, mode, *, ersetzen=True):
             temp.unlink(missing_ok=True)
 
 
+def zugangsdatei_anlegen():
+    """Ersteinrichtung (Schritt C, DECISIONS 13.12.2026): leere Zugangsdatei im Zugangsmodell 3 anlegen, damit der
+    Webdienst startet und sich der Admin anmelden kann. Eine vorhandene Datei (auch ein Symlink) bleibt unberührt;
+    der Rechenknoten braucht keine. Rückgabe: angelegte Datei oder None."""
+    if os.environ["KC_ROLLE"] == "rechner":
+        return None
+    datei = pfad("KC_BENUTZER", Path.home() / ".config/klimacheck/benutzer_profile.json")
+    if datei.exists() or datei.is_symlink():
+        return None
+    from klimacheck_web import zugaenge
+    try:
+        schreiben(datei, json.dumps(zugaenge.leer(), ensure_ascii=False, indent=2) + "\n", 0o600, ersetzen=False)
+    except FileExistsError:
+        return None
+    print(T("access_file_created", path=str(datei)))
+    return datei
+
+
+def profildatei_anlegen():
+    """Ersteinrichtung (Schritt B, DECISIONS 13.12.2026): Unterrichtsprofildatei aus der mitgelieferten Vorlage
+    anlegen, damit der Webdienst startet (kein Rückfall auf die Vorlage zur Laufzeit). Eine vorhandene Datei (auch
+    ein Symlink) bleibt unberührt; der Rechenknoten braucht keine. Rückgabe: angelegte Datei oder None."""
+    if os.environ["KC_ROLLE"] == "rechner":
+        return None
+    from klimacheck_core import ablage
+    from klimacheck_web import profile
+    daten = pfad("KC_DATEN", str(Path(ablage.VORGABE).expanduser()))
+    datei = pfad("KC_PROFILE", str(daten / "gemeinsam/unterrichtsprofile.json"))
+    if datei.exists() or datei.is_symlink():
+        return None
+    try:
+        schreiben(datei, profile.VORLAGE.read_text(encoding="utf-8"), 0o600, ersetzen=False)
+    except FileExistsError:
+        return None
+    print(T("profile_file_created", path=str(datei)))
+    return datei
+
+
 def umgebung_schreiben():
+    altzeilen_pruefen()
     rolle = os.environ["KC_ROLLE"]
     ziel = pfad("KC_UMGEBUNG")
     env = os.environ
@@ -145,14 +216,13 @@ def umgebung_schreiben():
     werte["KC_SPRACHE"] = env.get("KC_SPRACHE") or "de"
     if rolle != "web":
         werte.update({name: env[name] for name in rechen_namen})
-        werte["KC_PALMRUN_OPTIONEN"] = f'-c gfortran_default -a "d3#" -X {env["KC_KERNE"]} -v -z'
+        werte["KC_PALMRUN_OPTIONEN"] = env.get("KC_PALMRUN_OPTIONEN") or laufzeit.palmrun_optionen(int(env["KC_KERNE"]))
     if rolle != "gesamt":
         werte["KC_KNOTENSCHLUESSEL"] = env["KC_KNOTENSCHLUESSEL"]
     if rolle != "rechner":
-        for name in ("KC_HOST", "KC_PORT", "KC_PUBLIC_MODE", "KC_BENUTZER", "KC_DATENSCHUTZ"):
+        for name in ("KC_HOST", "KC_PORT", "KC_ABARBEITER", "KC_BENUTZER", "KC_DATENSCHUTZ"):
             if name in env:
                 werte[name] = env[name]
-        werte["KC_ZUGANG"] = env.get("KC_ZUGANG") or secrets.token_urlsafe(18)
         werte["KC_SITZUNG_SCHLUESSEL"] = env.get("KC_SITZUNG_SCHLUESSEL") or secrets.token_urlsafe(36)
     verwaltet = set(werte) | set(rechen_namen) | {"KC_PALMRUN_OPTIONEN"}
     altes = ziel.read_text(encoding="utf-8").splitlines() if ziel.exists() else []
@@ -175,15 +245,33 @@ def umgebung_schreiben():
     schreiben(ziel, inhalt, 0o600)
 
 
-def palm_konfiguration(aktion, ziel, vorlage=None):
+def _geraet(ordner: Path) -> int:
+    p = ordner
+    while not p.exists():
+        p = p.parent
+    return p.stat().st_dev
+
+
+def palm_konfiguration(aktion, ziel, vorlage=None, *, fast_io=None):
     jobs = os.environ["KC_JOBS"]
     arbeit = os.environ["KC_PALM_ARBEIT"]
+    if fast_io is None:
+        # PALMs .palm.iofiles verlinkt BININ/SVFIN beim Fortsetzen (d3r) per Hardlink (in:lnpe) nach %fast_io_catalog;
+        # im Einzelrechnerbetrieb müssen %base_data (KC_JOBS) und %fast_io_catalog auf demselben Dateisystem liegen.
+        if os.environ.get("KC_ROLLE") != "rechner" and _geraet(Path(jobs)) != _geraet(Path(arbeit)):
+            fast_io = str(Path(jobs).parent / "palm_tmp")
+        else:
+            fast_io = arbeit + "/tmp"
+    else:
+        fast_io = str(fast_io)
+    if aktion != "palm-pruefen":
+        Path(fast_io).mkdir(parents=True, exist_ok=True)
     werte = {
         "base_directory": arbeit,
         "base_data": jobs,
         "user_source_path": jobs + "/$run_identifier/USER_CODE",
-        "fast_io_catalog": arbeit + "/tmp",
-        "restart_data_path": arbeit + "/tmp",
+        "fast_io_catalog": fast_io,
+        "restart_data_path": fast_io,
         "output_data_path": jobs,
         "local_jobcatalog": jobs + "/$run_identifier/LOG_FILES",
     }
@@ -196,7 +284,7 @@ def palm_konfiguration(aktion, ziel, vorlage=None):
         if not treffer or (name := treffer[1]) not in werte:
             continue
         if name in gesetzt:
-            raise ValueError(f"Mehrfacher PALM-Pfadeintrag %{name} in {quelle}")
+            raise ValueError(T("palm_duplicate", name=name, path=str(quelle)))
         gesetzt.add(name)
         if treffer[2] != werte[name]:
             aenderungen.append(name)
@@ -206,7 +294,7 @@ def palm_konfiguration(aktion, ziel, vorlage=None):
         zeilen.append(f"%{name:<20} {werte[name]}")
     if aktion == "palm-pruefen":
         if aenderungen:
-            raise ValueError(f"PALM-Pfade in {ziel} stimmen nicht: {', '.join(aenderungen)}")
+            raise ValueError(T("palm_mismatch", path=str(ziel), names=", ".join(aenderungen)))
         return
     if ziel == quelle and not aenderungen:
         return
@@ -215,37 +303,60 @@ def palm_konfiguration(aktion, ziel, vorlage=None):
         sicherung = ziel.with_name(ziel.name + ".vor-knoten")
         if not sicherung.exists():
             schreiben(sicherung, quelle.read_text(encoding="utf-8"), mode, ersetzen=False)
-        print(f"PALM-Pfade angepasst. Ursprüngliche Konfiguration: {sicherung}")
+        print(T("palm_adjusted", path=str(sicherung)))
     schreiben(ziel, "\n".join(zeilen) + "\n", mode)
 
 
 def dienst_pfad():
-    name = "web" if os.environ["KC_ROLLE"] == "web" else "rechenknoten"
+    name = "rechenknoten" if os.environ["KC_ROLLE"] == "rechner" else "web"
     basis = pfad("XDG_CONFIG_HOME", Path.home() / ".config")
     return basis / "systemd/user" / f"klimacheck-{name}.service"
+
+
+def dienst_inhalt():
+    def literal(wert):
+        return '"' + str(wert).replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%") + '"'
+
+    rolle = os.environ["KC_ROLLE"]
+    vorlage = (REPO / "install/systemd" / ("klimacheck-web.service.in" if rolle == "gesamt"
+                                          else "klimacheck-knoten.service.in")).read_text(encoding="utf-8")
+    if rolle == "gesamt":
+        vorlage = "# Erstellt von install/installieren.sh\n" + vorlage
+    werte = {"NAME": "Webknoten" if rolle == "web" else "Rechenknoten",
+             "UMGEBUNG": literal("KC_UMGEBUNG=" + str(pfad("KC_UMGEBUNG"))),
+             "START": literal(str(REPO / "install/knoten_starten.sh").replace("$", "$$")),
+             "ROLLE": rolle}
+    if rolle == "gesamt":
+        werte.update(WEB=literal(str(REPO / "web")),
+                     START=literal(str(REPO / "web/starten.sh").replace("$", "$$")),
+                     PRUEFUNG=literal(str(REPO / "scripts/betriebsstand_pruefen.py").replace("$", "$$")),
+                     REPO=literal(str(REPO).replace("$", "$$")))
+    return re.sub(r"@(\w+)@", lambda m: werte[m[1]], vorlage)
+
+
+def dienst_pruefen():
+    ziel = dienst_pfad()
+    if ziel.is_symlink() or not ziel.is_file() or ziel.read_text(encoding="utf-8") != dienst_inhalt():
+        raise ValueError(T("service_profile_mismatch", path=str(ziel)))
+    print(ziel)
 
 
 def dienst_schreiben():
     ziel = dienst_pfad()
     ausserhalb("systemd-Benutzerdienst", ziel, [pfad(name) for name in GEMEINSAM])
-
-    def literal(wert):
-        return '"' + str(wert).replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%") + '"'
-
-    vorlage = (REPO / "install/systemd/klimacheck-knoten.service.in").read_text(encoding="utf-8")
-    rolle = os.environ["KC_ROLLE"]
-    werte = {"NAME": "Webknoten" if rolle == "web" else "Rechenknoten",
-             "UMGEBUNG": literal("KC_UMGEBUNG=" + str(pfad("KC_UMGEBUNG"))),
-             "START": literal(str(REPO / "install/knoten_starten.sh").replace("$", "$$")),
-             "ROLLE": rolle}
-    inhalt = re.sub(r"@(\w+)@", lambda m: werte[m[1]], vorlage)
+    inhalt = dienst_inhalt()
     if ziel.exists():
         alt = ziel.read_text(encoding="utf-8")
         if alt == inhalt:
             print(ziel)
             return
         if not alt.startswith("# Erstellt von install/installieren.sh\n"):
-            raise ValueError(f"Vorhandenen Benutzerdienst zuerst separat sichern und entfernen: {ziel}")
+            raise ValueError(T("service_exists", path=str(ziel)))
+        # Derselbe Dienstname ist kein zusätzlicher Instanzdienst. Auch eine
+        # verwaltete Hauptinstanz darf durch eine Testumgebung nicht übernommen werden.
+        neu_umgebung = next(z for z in inhalt.splitlines() if z.startswith("Environment="))
+        if neu_umgebung not in alt.splitlines():
+            raise ValueError(T("service_profile_mismatch", path=str(ziel)))
     schreiben(ziel, inhalt, 0o644)
     print(ziel)
 
@@ -284,21 +395,27 @@ async def web_pruefen():
     try:
         await asyncio.wait_for(app(scope, empfangen, senden), timeout=15)
     except TimeoutError as e:
-        raise ValueError(f"Webanfrage {pfad} hat das Zeitlimit überschritten") from e
+        raise ValueError(T("web_timeout", path=pfad)) from e
     if not fertig.is_set() or status != 200:
-        raise ValueError(f"Webanfrage {pfad} fehlgeschlagen (HTTP-Status {status})")
+        raise ValueError(T("web_status", path=pfad, status=status))
     katalog = json.loads(antwort)
     if katalog.get("sprache") != "de" or not katalog.get("texte"):
-        raise ValueError(f"Webanfrage {pfad} hat keinen Sprachkatalog geliefert")
+        raise ValueError(T("web_no_catalog", path=pfad))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None):
+    global SPRACHE
+    sprache = sprachmodul.argv_sprache(argv)
+    SPRACHE = sprache
+    parser = argparse.ArgumentParser(description=sprachmodul.text("cli.config.description", sprache=sprache))
     parser.add_argument("aktion", choices=("vorpruefen", "daten", "ablage-anlegen", "umgebung",
-                                          "palm-schreiben", "palm-pruefen", "dienst", "web-pruefen"))
-    parser.add_argument("palm_ziel", nargs="?", type=Path)
-    parser.add_argument("palm_vorlage", nargs="?", type=Path)
-    args = parser.parse_args()
+                                          "palm-schreiben", "palm-pruefen", "dienst", "dienst-pruefen", "web-pruefen"),
+                        help=sprachmodul.text("cli.config.action", sprache=sprache))
+    parser.add_argument("palm_ziel", nargs="?", type=Path, help=sprachmodul.text("cli.config.palm_target", sprache=sprache))
+    parser.add_argument("palm_vorlage", nargs="?", type=Path, help=sprachmodul.text("cli.config.palm_template", sprache=sprache))
+    parser.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
+    args = parser.parse_args(argv)
+    SPRACHE = args.sprache
     try:
         if args.aktion in ("vorpruefen", "daten"):
             gemeinsame_pfade(bereit=args.aktion == "daten")
@@ -315,16 +432,20 @@ def main():
                     except FileExistsError:
                         schluessel()
             umgebung_schreiben()
+            zugangsdatei_anlegen()
+            profildatei_anlegen()
         elif args.aktion == "dienst":
             dienst_schreiben()
+        elif args.aktion == "dienst-pruefen":
+            dienst_pruefen()
         elif args.aktion == "web-pruefen":
             asyncio.run(web_pruefen())
         else:
             if args.palm_ziel is None:
-                parser.error("PALM-Konfigurationsdatei fehlt")
+                parser.error(T("palm_file_missing"))
             palm_konfiguration(args.aktion, args.palm_ziel, args.palm_vorlage)
     except (OSError, ValueError) as e:
-        print(f"FEHLER: {e}", file=sys.stderr)
+        print(T("error", error=str(e)), file=sys.stderr)
         return 1
     return 0
 

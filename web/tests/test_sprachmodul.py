@@ -24,7 +24,8 @@ GRUPPEN = {"Komfort": "comfort", "Luft": "air", "Oberfläche": "surface", "Strah
            "Energiebilanz": "energy_balance"}
 VARIANTEN = {"quantity.variant.radiation_model_spinup", "quantity.variant.surface_mode_prescribed_air",
              "quantity.variant.instantaneous", "quantity.variant.recomputed_from_les",
-             "quantity.variant.prescribed_10m_wind", "quantity.variant.prescribed_air"}
+             "quantity.variant.prescribed_10m_wind", "quantity.variant.prescribed_air",
+             "quantity.variant.run_sum_wmo"}
 SONDERTITEL = {"quantity.wind.title_prescribed", "quantity.theta.title_lowest_level"}
 
 
@@ -142,25 +143,144 @@ class Sprachdateien(unittest.TestCase):
             (doku / "fr" / deutsch.name).write_text("# Guide\n", encoding="utf-8")
             self.assertEqual(hilfe_bauen.quelle(deutsch, "fr"), "<h1>Guide</h1>")
 
-    def test_englische_hilfe_verwendet_alle_vier_abgeglichenen_quellen(self):
+    def test_englische_hilfen_verwenden_abgeglichene_quellen(self):
         from web import hilfe_bauen
 
         ueberschriften = {
             "kurzanleitung.md": "KlimaCheck Web – Quick guide",
             "anleitung.md": "KlimaCheck Web – User manual",
             "betriebsanleitung.md": "Operation: your work, references and results",
-            "netzbetrieb.md": "KlimaCheck on a local network: server and browser on separate computers",
+            "netzbetrieb.md": "KlimaCheck on a network: server and browser on separate computers",
+            "adminhilfe.md": "Admin help",
         }
-        for pfad in hilfe_bauen.QUELLEN:
+        for pfad in (*hilfe_bauen.QUELLEN, hilfe_bauen.ADMIN):
             with self.subTest(datei=pfad.name):
                 hilfe_bauen.pruefe_englischen_quellstand(pfad)
                 html = hilfe_bauen.quelle(pfad, "en")
                 self.assertIn(f"<h1>{ueberschriften[pfad.name]}</h1>", html)
                 self.assertNotIn('<div lang="de">', html)
                 self.assertNotIn("source-sha256", html)
+                deutsch = hilfe_bauen.quelle(pfad, "de")
+                self.assertEqual(re.findall(r'<h[1-4] id="([^"]+)"', deutsch),
+                                 re.findall(r'<h[1-4] id="([^"]+)"', html))
         handbuch = hilfe_bauen.quelle(hilfe_bauen.QUELLEN[1], "en")
         self.assertIn('<h2 id="schaltflaechen">12. Buttons</h2>', handbuch)
-        self.assertIn('<a href="#netzbetrieb">Network operation</a>', handbuch)
+        netz = hilfe_bauen.quelle(hilfe_bauen.DOKU / "de" / "netzbetrieb.md", "en")
+        self.assertIn('<a href="/hilfe?sprache=en#anleitung">user manual</a>', netz)
+
+    def test_modellbau_tutorial_in_beiden_sprachen_erreichbar(self):
+        from web import hilfe_bauen
+
+        anleitung = hilfe_bauen.QUELLEN[1]
+        startseite = (hilfe_bauen.ZIEL.parent / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/hilfe#modellbau"', startseite)
+        for sprache, titel, schritt in (("de", "Modellbau", "Als Ist-Zustand bestätigen"),
+                                      ("en", "Build the model", "Confirm as existing conditions")):
+            with self.subTest(sprache=sprache):
+                handbuch = hilfe_bauen.quelle(anleitung, sprache)
+                ueberschrift = f'<h3 id="modellbau">{titel}</h3>'
+                self.assertEqual(handbuch.count(ueberschrift), 1)
+                diagramm = handbuch.split(ueberschrift, 1)[1].split("</ol>", 1)[0]
+                self.assertIn('<ol class="hilfe-ablauf">', diagramm)
+                self.assertEqual(diagramm.count("<li>"), 4)
+                self.assertIn(schritt, handbuch.split(ueberschrift, 1)[1])
+
+    def test_nutzerhilfe_ablauf_und_ordnungsanker_in_beiden_sprachen(self):
+        from web import hilfe_bauen
+
+        with tempfile.TemporaryDirectory() as t, patch.object(hilfe_bauen, "ZIEL", Path(t) / "hilfe.html"):
+            for sprache, datei, ordnung, beispiel in (
+                ("de", "hilfe.html", "Ordnung halten", "Zwei passende Läufe"),
+                ("en", "hilfe.en.html", "Keep your work organised", "Two comparable runs"),
+            ):
+                with self.subTest(sprache=sprache), redirect_stdout(StringIO()):
+                    hilfe_bauen.seite(sprache)
+                    html = (Path(t) / datei).read_text(encoding="utf-8")
+                    self.assertIn(f'<h3 id="ordnung-halten">{ordnung}</h3>', html)
+                    self.assertGreaterEqual(html.count(f'<a href="#ordnung-halten">{ordnung}</a>'), 2)
+                    self.assertEqual(html.count('<ol class="hilfe-ablauf">'), 3)
+                    self.assertIn(f"<strong>{beispiel}</strong>", html)
+                    self.assertIn("@media print", html)
+
+    def test_abschnittslinks_zeigen_auf_die_tatsaechliche_ueberschrift(self):
+        from web import hilfe_bauen
+
+        for sprache, titel, verweis in (
+            ("de", "Laden und Vergleichen", "laden-und-vergleichen"),
+            ("en", "Loading and comparing", "loading-and-comparing"),
+        ):
+            with self.subTest(sprache=sprache):
+                anker = "laden-und-vergleichen"
+                html = hilfe_bauen.umsetzen(f"### {titel}\n\n[Weiter](#{verweis})", sprache)
+                self.assertIn(f'<h3 id="{anker}">', html)
+                self.assertIn(f'<a href="#{anker}">Weiter</a>', html)
+        link = hilfe_bauen.inline("[Zum Einstieg](anleitung.md#2-start)", "de")
+        self.assertIn('href="#einsteigen"', link)
+
+    def test_hilfenavigation_aendert_die_datenschutzfassung_nicht(self):
+        from web import hilfe_bauen
+
+        for sprache in ("de", "en"):
+            with self.subTest(sprache=sprache):
+                html = hilfe_bauen.quelle(hilfe_bauen.DATENSCHUTZ, sprache)
+                self.assertIn("<h2>", html)
+                self.assertNotIn("<h2 id=", html)
+
+    def test_admin_referenz_deckt_verwaltungspfade_in_beiden_sprachen_ab(self):
+        from web import hilfe_bauen
+
+        server = (PAKET / "server.py").read_text(encoding="utf-8")
+        routen = {(m.upper(), p) for m, p in re.findall(
+            r'^@app\.(get|post|put|patch|delete)\("(/api/admin/[^"]+)"\)', server, re.M)}
+        self.assertIn(("GET", "/api/admin/pipeline"), routen)
+        adminseite = (PAKET / "static" / "admin.html").read_text(encoding="utf-8")
+        self.assertIn('href="/hilfe/admin"', adminseite)
+        for sprache, titel in (("de", "API-Referenz"), ("en", "API reference")):
+            with self.subTest(sprache=sprache):
+                html = hilfe_bauen.quelle(hilfe_bauen.ADMIN, sprache)
+                self.assertIn(f'<h2 id="admin-referenz">{titel}</h2>', html)
+                dokumentiert = re.findall(r"<td><code>(GET|POST|PUT|PATCH|DELETE) (/api/admin/[^<]+)</code></td>", html)
+                self.assertCountEqual(dokumentiert, routen)
+
+    def test_admin_rezepte_stehen_in_beiden_sprachen_vor_der_referenz(self):
+        from web import hilfe_bauen
+
+        for sprache, titel, beispiel in (
+            ("de", "Admin-Rezepte für den Alltag", "API-Beispiel"),
+            ("en", "Everyday admin recipes", "API example"),
+        ):
+            with self.subTest(sprache=sprache):
+                html = hilfe_bauen.quelle(hilfe_bauen.ADMIN, sprache)
+                self.assertIn(f'<h2 id="admin-rezepte">{titel}</h2>', html)
+                rezepte, _ = html.split('<h2 id="admin-referenz">', 1)
+                abschnitte = re.split(r'<h3 id="rezept-[^"]+">[^<]+</h3>', rezepte)
+                self.assertEqual(len(abschnitte), 9)
+                for abschnitt in abschnitte[1:]:
+                    self.assertIn(f"<details>\n<summary>{beispiel}</summary>", abschnitt)
+                    self.assertRegex(abschnitt, r"<code>(GET|POST|DELETE) /api/")
+
+    def test_hilfeseiten_sind_getrennt_und_alte_admin_links_bleiben_erreichbar(self):
+        from web import hilfe_bauen
+
+        with tempfile.TemporaryDirectory() as t, patch.object(hilfe_bauen, "ZIEL", Path(t) / "hilfe.html"):
+            for sprache, suffix in (("de", ""), ("en", ".en")):
+                with self.subTest(sprache=sprache), redirect_stdout(StringIO()):
+                    hilfe_bauen.seite(sprache)
+                    hilfe_bauen.adminseite(sprache)
+                    nutzer = (Path(t) / f"hilfe{suffix}.html").read_text(encoding="utf-8")
+                    admin = (Path(t) / f"hilfe_admin{suffix}.html").read_text(encoding="utf-8")
+                    self.assertIn(f'href="/hilfe/admin?sprache={sprache}#admin-rezepte"', nutzer)
+                    self.assertNotIn("<td><code>POST /api/admin/", nutzer)
+                    self.assertIn('<a href="#rezept-fortschritt">', admin)
+                    self.assertIn('<a href="#admin-referenz">', admin)
+                    self.assertIn("<code>systemctl --user start klimacheck-web.service</code>", admin)
+                    self.assertNotIn('id="modellbau"', admin)
+                    for seite in (nutzer, admin):
+                        ziele = set(re.findall(r'href="#([^"]+)"', seite))
+                        kennungen = re.findall(r' id="([^"]+)"', seite)
+                        self.assertEqual(len(kennungen), len(set(kennungen)))
+                        anker = set(kennungen)
+                        self.assertFalse(ziele - anker)
 
     def test_hilfe_literatur_ohne_interne_pruefvermerke(self):
         from web import hilfe_bauen
@@ -263,9 +383,12 @@ class WertelistenAbdeckung(unittest.TestCase):
                                        ("Auswertung", profile.AUSWERTUNGEN, wertelisten.AUSWERTUNGEN)):
             self.assertEqual(set(ausgabe), set(quelle))
             self.assertEqual(wertelisten.beschriftungen(ausgabe, "de"), quelle)
+            en = sm.laden("en")
             for code, text in quelle.items():
                 with self.subTest(gruppe=gruppe, code=code):
                     self.assertEqual(self.de[ausgabe[code]], text)
+                    self.assertIsInstance(en.get(ausgabe[code]), str)
+                    self.assertTrue(en[ausgabe[code]].strip())
 
     def test_materiallabels(self):
         for name, key in wertelisten.MATERIALIEN.items():
@@ -343,6 +466,16 @@ class Oberflaeche(unittest.TestCase):
                     self.assertIn(key, en)
                     self.assertEqual(sm.platzhalter(de[key]), sm.platzhalter(en[key]))
 
+    def test_palm_parameter_haben_hilfe_in_beiden_sprachen(self):
+        from klimacheck_core.palm_parameter import FELDER
+
+        for sprache in ("de", "en"):
+            with self.subTest(sprache=sprache):
+                katalog = sm.laden(sprache)
+                prefix = "ui.palm.parameter_help."
+                self.assertEqual({k.removeprefix(prefix) for k in katalog if k.startswith(prefix)}, set(FELDER))
+                self.assertTrue(all(katalog[prefix + key].strip() for key in FELDER))
+
     def test_deutscher_rueckfall_gleich_katalog(self):
         """Ohne geladenen Katalog zeigt das Skript seinen deutschen Text; er muss dem deutschen Katalog entsprechen."""
         de = sm.laden("de")
@@ -360,10 +493,10 @@ class Seitentexte(unittest.TestCase):
     """data-i18n in index.html: Schlüssel in DE und EN; der deutsche Text im HTML gleicht dem Katalog."""
 
     def test_einfuehrung_in_allen_anmeldevarianten(self):
-        from klimacheck_web import benutzer, zugang
+        from klimacheck_web import benutzer
 
         de, en = sm.laden("de"), sm.laden("en")
-        for seite in (benutzer.SEITE, benutzer.SEITE_V2, zugang.SEITE):
+        for seite in (benutzer.SEITE_V2,):          # LAN-Schlüssel (Schritt A) und Tokenseite (Schritt C) entfallen
             with self.subTest(anmeldung=seite.split('<form', 1)[0][-120:]):
                 self.assertIn(f'<p data-i18n="ui.login.intro">{de["ui.login.intro"]}</p>', seite)
                 self.assertIn("data-sprachwahl-browser", seite)
@@ -439,6 +572,47 @@ class Laufzeittexte(unittest.TestCase):
                     self.assertIn(text, quelle)
                     self.assertIn(quelle[text], en)
         self.assertGreater(gefunden, 0)
+
+
+class Startsprache(unittest.TestCase):
+    """Prozesse übernehmen die Sprache der Webanfrage (Festlegung 05.12.2026, Weg 1)."""
+
+    def test_anfrage_vor_umgebung(self):
+        with patch.dict("os.environ", {"KC_SPRACHE": "de"}):
+            marke = sm.ANFRAGE.set("en")
+            try:
+                self.assertEqual(sm.startsprache(), "en")
+                self.assertEqual(sm.mit_sprache({})["KC_SPRACHE"], "en")
+            finally:
+                sm.ANFRAGE.reset(marke)
+            self.assertEqual(sm.startsprache(), "de")
+            self.assertEqual(sm.mit_sprache({}, "en")["KC_SPRACHE"], "en")
+            self.assertEqual(sm.mit_sprache({}, "xx")["KC_SPRACHE"], sm.RUECKFALL)
+
+    def test_logtexte_in_beiden_sprachen(self):
+        for schluessel, params in (("cli.case_build.case_in", {"case_id": "f", "path": "/j"}),
+                                   ("cli.site.bytes_read", {"source": "x", "bytes": 1}), ("doc.provenance.title", {})):
+            self.assertNotEqual(sm.text(schluessel, params, "de"), sm.text(schluessel, params, "en"), schluessel)
+
+    def test_verwaltungs_cli_hilfe_in_beiden_sprachen(self):
+        import subprocess
+        repo = PAKET.parents[1]
+        aufrufe = (
+            ([sys.executable, "-m", "klimacheck_web.export", "--help"], repo / "web", "cli.export.description"),
+            ([sys.executable, str(repo / "scripts/geheimnisse.py"), "--help"], repo, "cli.secrets.description"),
+            ([sys.executable, str(repo / "scripts/zugang_passwort.py"), "--help"], repo, "cli.password.description"),
+            ([sys.executable, str(repo / "scripts/fall_ableiten.py"), "--help"], repo, "cli.derive.description"),
+            ([sys.executable, str(repo / "install/beispiel.py"), "--help"], repo, "cli.example.description"),
+            ([sys.executable, str(repo / "install/konfiguration.py"), "--help"], repo, "cli.config.description"),
+        )
+        for cmd, cwd, key in aufrufe:
+            for sprache in ("de", "en"):
+                with self.subTest(cmd=cmd[-2], sprache=sprache):
+                    r = subprocess.run([*cmd[:-1], "--sprache", sprache, "--help"], cwd=cwd,
+                                       capture_output=True, text=True, check=True)
+                    norm = " ".join(r.stdout.split())
+                    self.assertIn(sm.text(key, sprache=sprache), norm)
+            self.assertNotEqual(sm.text(key, sprache="de"), sm.text(key, sprache="en"), key)
 
 
 if __name__ == "__main__":

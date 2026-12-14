@@ -4,7 +4,7 @@
     python3 envimet_standort.py <modell.inx> <Liste> [<Liste> ...] [--lage lage.json] [--ziel <ordner>]
                                 [--bericht bericht.json] [--standardprofil 0200LO] [--name NAME]
 
-Ohne --ziel wird nur gebaut und geprüft (core.standort.pruefe); --ziel braucht rasterio.
+Ohne --ziel wird nur gebaut und geprüft (core.standort.pruefe); --ziel braucht rasterio (hal2).
 --lage: Ausgabe von envimet_lage.py (Drehung, Modellecke, EPSG der Referenz); ohne sie gelten
 modelRotation und realworldLowerLeft der INX (beim Liebig-Modell 15,6 m daneben).
 

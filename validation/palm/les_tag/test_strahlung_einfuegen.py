@@ -39,11 +39,15 @@ class TestSchreiben(unittest.TestCase):
         except ImportError:
             self.skipTest("braucht netCDF4 (PALM-meteo-venv)")
         self.Dataset = Dataset
-        self.d = Path(tempfile.mkdtemp())
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.d = Path(temp.name)
         self.nc = self.d / "f_dynamic"
         with Dataset(self.nc, "w") as nc:
             nc.createDimension("time", 3)
-            nc.createVariable("time", "f4", ("time",))[:] = [0.0, 3600.0, 7200.0]
+            time = nc.createVariable("time", "f4", ("time",))
+            time.units = 'seconds since 2026-06-27 08:00:00 +02:00'
+            time[:] = [0.0, 3600.0, 7200.0]
         self.js = self.d / "f_strahlung.json"
         self.js.write_text(json.dumps(S))
 
@@ -57,6 +61,13 @@ class TestSchreiben(unittest.TestCase):
             self.assertEqual(nc["rad_sw_in"][:].tolist(), [300.0, 400.0, 500.0])
         with self.assertRaises(SystemExit):
             se.einfuegen(self.nc, self.js)                       # zweimal: Abbruch
+
+    def test_abweichender_zeitursprung_laesst_treiber_unveraendert(self):
+        self.js.write_text(json.dumps(dict(S, origin_utc='2026-06-27 05:00:00')))
+        vorher = self.nc.read_bytes()
+        with self.assertRaisesRegex(SystemExit, 'UTC-Ursprung.*weicht'):
+            se.einfuegen(self.nc, self.js)
+        self.assertEqual(self.nc.read_bytes(), vorher)
 
 
 if __name__ == "__main__":

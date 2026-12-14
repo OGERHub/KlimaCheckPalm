@@ -11,12 +11,13 @@ from pathlib import Path
 
 
 DATEI = Path(__file__).with_name("lernpfade.json")
-AKTIONEN = frozenset({"ansehen", "baum", "rechteck", "vergleichen"})
-GRAFIKEN = frozenset({"", "gebaeude", "utci", "begruenung", "baum", "palmbaum",
+AKTIONEN = frozenset({"ansehen", "baum", "rechteck", "vergleichen", "planen", "messen"})
+LERNBILDER = frozenset({"kursort", "kursesensor", "kurszeit", "kursvergleich"})
+GRAFIKEN = LERNBILDER | frozenset({"", "gebaeude", "utci", "begruenung", "baum", "palmbaum",
                      "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"})
 KENNUNG = re.compile(r"[a-z0-9_]{1,48}")
 BEZUG = re.compile(r"[A-Za-z0-9_.-]{1,200}")
-FALL = re.compile(r"[A-Za-z0-9_]{1,64}")
+FALL = re.compile(r"[A-Za-z0-9_]{1,80}")   # Fallnamen bis 80 Zeichen (PALM run_identifier)
 BILD = re.compile(r"[0-9a-f]{64}\.png")
 BILD_MAX = 5 * 1024 * 1024
 
@@ -129,14 +130,31 @@ def pruefen(pfade):
     return pfade
 
 
+def wirksam(pfad, zuordnung):
+    """Kursbezogene Auswahl kann nur vorhandene Aktionen ausblenden."""
+    auswahl = zuordnung.get("aktionen", {})
+    return {**pfad, "schritte": [{**s, "aktionen": auswahl.get(s["id"], s["aktionen"])}
+                                for s in pfad["schritte"]]}
+
+
 def zuordnung_pruefen(zuordnung, pfade):
-    _objekt(zuordnung, ("id", "projekt", "basis", "massnahme"))
+    felder = ("id", "projekt", "basis", "massnahme")
+    _objekt(zuordnung, felder + (("aktionen",) if isinstance(zuordnung, dict) and "aktionen" in zuordnung else ()))
     kennung, projekt, *paare = (zuordnung[k] for k in ("id", "projekt", "basis", "massnahme"))
     if not isinstance(kennung, str) or kennung not in pfade:
         raise ValueError("Unknown learning path")
     if not isinstance(projekt, str) or not BEZUG.fullmatch(projekt) or projekt.startswith("."):
         raise ValueError("Choose a project for the learning path")
-    braucht_paar = any("vergleichen" in s["aktionen"] for s in pfade[kennung]["schritte"])
+    pfad = pfade[kennung]
+    erlaubt = {s["id"]: s["aktionen"] for s in pfad["schritte"]}
+    auswahl = zuordnung.get("aktionen", {})
+    if not isinstance(auswahl, dict) or any(
+        id not in erlaubt or not isinstance(aktionen, list) or
+        any(not isinstance(a, str) or a not in erlaubt[id] for a in aktionen) or len(set(aktionen)) != len(aktionen)
+        for id, aktionen in auswahl.items()
+    ):
+        raise ValueError("Choose only existing actions from the specified learning step")
+    braucht_paar = any("vergleichen" in s["aktionen"] for s in wirksam(pfad, zuordnung)["schritte"])
     if braucht_paar or any(paare):
         if (len(set(v for v in paare if isinstance(v, str))) != 2 or
                 any(not isinstance(v, str) or not FALL.fullmatch(v) for v in paare)):

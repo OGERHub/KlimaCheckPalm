@@ -1,0 +1,373 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KlimaCheck – Admin help</title><style>
+body{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.55}
+header p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem}
+nav ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}
+nav a{display:block;background:#eef3f3;border-radius:.35rem;padding:.45rem .65rem}
+nav h2{font-size:.92rem;margin:0;color:#315b63}
+.hilfe-navigation section{margin:1rem 0}
+.hilfe-navigation section ul{margin:.4rem 0}
+main :target{scroll-margin-top:1rem}
+details{padding:.5rem .75rem;border:1px solid #d5dfe0;border-radius:.45rem;margin:1rem 0}
+summary{cursor:pointer;font-weight:650}
+table{display:block;overflow-x:auto;border-collapse:collapse;margin:8px 0}td,th{border:1px solid #d5dfe0;padding:4px 7px;vertical-align:top;text-align:left;font-size:.9rem}
+th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}code{background:#f0f3f3;padding:0 3px}
+.q{color:#5c7177;font-size:.85em}h1{border-bottom:2px solid #173b46}h2{margin-top:2rem}
+.hilfe-weiterleitung:not(:target){display:none}
+.hilfe-ablauf{display:flex;gap:1.75rem;list-style:none;padding:0;margin:1.25rem 0 1.5rem}
+.hilfe-ablauf li{position:relative;display:grid;align-content:start;gap:.35rem;flex:1;min-width:0;
+background:#eef6f5;border:1px solid #9ab9b6;border-top:4px solid #286762;border-radius:.45rem;padding:.8rem}
+.hilfe-ablauf strong{color:#173b46}
+.hilfe-ablauf span{font-size:.9rem;overflow-wrap:anywhere}
+.hilfe-ablauf li+li::before{content:"";position:absolute;top:50%;left:-1.6rem;width:1.25rem;border-top:2px solid #286762}
+.hilfe-ablauf li+li::after{content:"";position:absolute;top:calc(50% - .24rem);left:-.83rem;width:.45rem;height:.45rem;
+border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
+@media screen and (max-width:650px){
+ .hilfe-ablauf{flex-direction:column}
+ .hilfe-ablauf li+li::before{top:-1.75rem;left:1.1rem;width:auto;height:1.35rem;border:0;border-left:2px solid #286762}
+ .hilfe-ablauf li+li::after{top:-.9rem;left:.88rem;transform:rotate(135deg)}
+}
+@media print{
+ body{font-size:10pt;max-width:none;margin:0;padding:0;color:#111}
+ header p,.hilfe-navigation,.hilfe-weiterleitung,footer{display:none!important}
+ h1,h2,h3,h4{break-after:avoid}
+ thead{display:table-header-group}
+ table{display:table;width:100%}tr,.hilfe-ablauf{break-inside:avoid}
+ .hilfe-ablauf li{background:white}
+}
+</style></head><body>
+<header><p><span><a href="/admin">Back to admin</a> · <a href="/hilfe?sprache=en">User help</a></span><span><a href="?sprache=de" data-hilfe-sprache hreflang="de" lang="de">Deutsch</a> · <a href="?sprache=en" data-hilfe-sprache hreflang="en" lang="en">English</a></span></p><h1>Admin help</h1></header>
+<details open class="hilfe-navigation"><summary>Contents</summary><nav aria-label="Contents"><ul><li><a href="#admin-rezepte">Admin recipes</a></li><li><a href="#rezept-zugaenge">Create a project and set its lead and members</a></li><li><a href="#rezept-rollen">Edit a role and let individual users deviate</a></li><li><a href="#rezept-lernpfade">Create a learning path and assign it to a course</a></li><li><a href="#rezept-fortschritt">Find a case and read its progress</a></li><li><a href="#rezept-fallsteuerung">Prepare, build and control a case</a></li><li><a href="#rezept-fallarchiv">Archive or delete a case</a></li><li><a href="#rezept-auswertung">Compare runs and analyse statistics</a></li><li><a href="#rezept-verlauf">Review visits and queue history</a></li><li><a href="#admin-referenz">API reference</a></li><li><a href="#admin-befehle">Terminal commands</a></li><li><a href="#admin-betrieb">Operations and administration</a></li><li><a href="#netzbetrieb">Network operation</a></li></ul></nav></details>
+<main>
+<h2 id="admin-rezepte">Everyday admin recipes</h2>
+<p>Use paths on the same instance where you signed in. Replace placeholders such as <code>PROJECT</code> and <code>CASE_ID</code> in the API examples. The JSON examples are the request bodies for the indicated endpoints.</p>
+<h3 id="rezept-zugaenge">Create a project and set its lead and members</h3>
+<ol>
+<li>Under <b>Admin → Users</b>, choose a login and role, tick <b>Guest (read-only)</b> if needed and select <b>Create account</b>. Enter a chosen password in both fields. Leaving both fields empty generates an initial password shown once.
+<li>Under <b>Admin → Projects</b>, select <b>+ New project …</b>, choose title, ID, site and <b>Project lead</b>, then select <b>Create</b>. Click a row to open an existing project.
+<li>Under <b>Members</b>, add further accounts with <b>+ Member …</b>. Members see the project's variants and completed runs; until step 4 only the project lead creates variants and starts runs. <b>×</b> removes a member; the lead always stays a member.
+<li>Under <b>Share</b>, decide who may read the baseline and copy it into a project of their own: <b>nobody</b>, <b>all</b> (signed-in accounts except guests) or a <b>selection</b>. Shared accounts are not members. <b>Save</b> stores title, lead and sharing.
+<li>On the <b>Users</b> tab, <b>Member of</b> lists the user's projects. Choose the **Start project<b> there and select </b>Save user<b>. Use </b>View as** to check visibility. Check editing rights by signing in normally with the account.
+</ol>
+<details>
+<summary>API example</summary>
+<p>Read the revision with <code>GET /api/admin/zugaenge</code>. With <code>POST /api/admin/zugaenge</code> and the revision from the latest response, set the lead and add a member.</p>
+<pre>
+{
+  &quot;aktion&quot;: &quot;projekt_setzen&quot;,
+  &quot;revision&quot;: &quot;REVISION&quot;,
+  &quot;daten&quot;: {&quot;projekt&quot;: &quot;PROJECT&quot;, &quot;titel&quot;: &quot;TITLE&quot;, &quot;projektleitung&quot;: &quot;ACCOUNT&quot;, &quot;geteilt_mit&quot;: []}
+}
+</pre>
+<pre>
+{&quot;aktion&quot;: &quot;mitglied_hinzufuegen&quot;, &quot;revision&quot;: &quot;REVISION&quot;, &quot;daten&quot;: {&quot;projekt&quot;: &quot;PROJECT&quot;, &quot;login&quot;: &quot;ACCOUNT2&quot;}}
+</pre>
+<p><code>geteilt_mit</code> is <code>"alle"</code> or a list of logins. A guest cannot lead a project.</p>
+</details>
+<h3 id="rezept-rollen">Edit a role and let individual users deviate</h3>
+<ol>
+<li>Open <b>Admin → Roles</b>. The table shows each role as “Title (ID)” with the number of its users and of those with deviations. Clicking a row opens <b>Edit role</b> below.
+<li>Create a new role with <b>+ New role …</b>: the dialog asks for template (Primary school, Participation, Pupils, Teacher, Research), title and ID. Or use <b>Copy</b> on the selected role. The ID stays fixed. A title already used by another role is rejected, also in different capitalisation or with extra spaces. <b>Remove</b> works only for a role without users.
+<li>In the editor, set display, learning path, selection, trees, simulation and permissions, then select <b>Save</b> below. The message underneath states for each changed field how many users of the role the change affects immediately; users who deviate in that field keep their value.
+<li>The table <b>Role fields and deviating users</b> lists the role value of each field and “deviates for N users”. <b>Show</b> lists these users with their value. <b>Apply role value</b> (per user or for all) states before <b>Confirm</b> which permissions are added or removed, and takes effect immediately. The table refers to the saved state of the role.
+<li>For an individual user, open <b>Admin → Users</b>. The column **Deviations (fields)** names the fields in which the user deviates from the role. Clicking the user opens the same editor; the role's fields are grey, deviating ones are marked with <b>Revert deviation</b>. <b>Save user</b> saves only the deviations; the role stays unchanged.
+<li>Only the admin grants <b>PALM expert mode</b> to a user, and only in a role with expert mode (Research). The user can hide it and show it again after a warning.
+</ol>
+<details>
+<summary>API example</summary>
+<p>Save a role: <code>GET /api/admin/profile</code> returns the configuration and revision; send both, changed, to <code>POST /api/admin/profile</code>. Set a user's deviations with <code>POST /api/admin/zugaenge</code> and <code>zugang_aendern</code>; <code>profil</code> replaces all field deviations, <code>{}</code> reverts them.</p>
+<pre>
+{
+  &quot;aktion&quot;: &quot;zugang_aendern&quot;,
+  &quot;revision&quot;: &quot;REVISION&quot;,
+  &quot;daten&quot;: {
+    &quot;login&quot;: &quot;KONTO&quot;,
+    &quot;profil&quot;: {&quot;darstellung&quot;: {&quot;modus&quot;: &quot;ausfuehrlich&quot;}}
+  }
+}
+</pre>
+</details>
+<h3 id="rezept-lernpfade">Create a learning path and assign it to a course</h3>
+<ol>
+<li>Open <b>Admin → Learning paths</b>. Select <b>Start from scratch</b> or copy a template as a new path. In the <b>Guided form</b>, choose the content language and enter a title and the first task. Select <b>Save path</b> to add it to the library.
+<li>Under <b>Admin → Roles → Learning path</b>, select the role, path and project. If a step compares results, choose a suitable baseline and intervention run. Check the pair validation and select <b>Save</b>.
+<li>Use <b>Assign to a person or group</b> to assign the saved profile to an existing account. Check that the account can open the project and both runs where applicable. Then open the learning path while signed in as that account.
+</ol>
+<details>
+<summary>API example</summary>
+<p>Get a template structure from <code>lernpfadvorlagen</code> with <code>GET /api/admin/katalog</code>. Send an edited copy as <code>inhalt</code>, with a new <code>id</code> and the profile revision, to <code>POST /api/admin/lernpfad</code>. Fetch <code>GET /api/admin/profile</code> again. In the returned configuration, set <code>id</code>, <code>projekt</code>, <code>basis</code> and <code>massnahme</code> in <code>profile[PROFILE].darstellung.lernpfad</code>, then send the full configuration and <code>revision</code> to <code>POST /api/admin/profile</code>. Use <code>null</code> for <code>basis</code> and <code>massnahme</code> when no pair is needed. Use <code>POST /api/admin/lernpfad/zugang</code> with <code>{"profil": PROFILE, "login": ACCOUNT}</code> in the body to check access for the account; never put the login in the URL.</p>
+</details>
+<h3 id="rezept-fortschritt">Find a case and read its progress</h3>
+<ol>
+<li>Under <b>Admin → Simulations</b>, select <b>Refresh overview</b>. <b>Running now</b> shows case IDs, phases and the latest available progress. Queued cases appear below with their wait reason. To find completed cases, enable <b>Show completed cases and input artefacts</b>.
+<li>In the main interface, select the project and find the case in the site's simulation list. <b>Log</b> opens the run log when diagnostics are available. Use <code>fall_bauen.log</code> for input preparation and <code>palmrun.log</code> for PALM.
+</ol>
+<details>
+<summary>API example</summary>
+<p><code>GET /api/admin/pipeline?sprache=en</code> returns the cross-project overview with <code>faelle</code>. <code>GET /api/faelle?standort=PROJECT</code> lists the project's visible runs. Track one run using <code>GET /api/lauf?fall=CASE_ID</code>. Check <code>zustand</code> and <code>fortschritt.phase</code>. An <code>anteil</code> of <code>0.5</code> means 50% of the current phase. <code>rest_h</code> is an estimate in hours once there is enough timing data. If <code>fortschritt</code> is <code>null</code>, check the run status, current step or wait reason.</p>
+</details>
+<h3 id="rezept-fallsteuerung">Prepare, build and control a case</h3>
+<ol>
+<li>In the main interface, select a project and scenario. <b>Plan</b> opens the assistant for weather and simulation settings. Save the case recipe and record the case ID.
+<li><b>Build inputs only</b> prepares the inputs for inspection. **Start with this recipe** builds the inputs and submits the case to the queue. Check the pipeline to see whether it is waiting or running.
+<li>Under <b>Admin → Simulations</b>, pause, resume or remove a queued case. For a running case, use <b>Pause</b> or <b>Resume</b> in the main simulation table. A paused run still occupies resources. For a supported LES run, use <b>Stop and save</b> to stop at a checkpoint and <b>Continue from save point</b> to resume later.
+</ol>
+<details>
+<summary>API example</summary>
+<p><code>GET /api/fall/formular</code> returns <code>vorgaben</code> and <code>veraenderbar</code>. To create a recipe, send <code>standort</code>, <code>szenario</code>, a <code>rechnung</code> object and your chosen <code>antrieb</code> or <code>antrieb_reihe</code> to <code>POST /api/fall/formular</code>. The response contains <code>fall</code> and <code>sha256</code>. To build the inputs first, send this request to <code>POST /api/fall/ausfuehren</code>.</p>
+<pre>
+{&quot;fall&quot;: &quot;CASE_ID&quot;, &quot;sha256&quot;: &quot;RECIPE_HASH&quot;, &quot;starten&quot;: false}
+</pre>
+<p>Set <code>starten</code> to <code>true</code> to submit the case for execution. To queue a case whose inputs have already been built, send <code>{"fall":"CASE_ID"}</code> to <code>POST /api/lauf</code>. <code>POST /api/lauf/sichern</code> and <code>POST /api/lauf/weiterrechnen</code> also take <code>fall</code>.</p>
+</details>
+<h3 id="rezept-fallarchiv">Archive or delete a case</h3>
+<ol>
+<li>In the site's simulation list, check the completed case's full ID. Choose <b>Archive</b> to remove it from the active overview. In the <b>Archive</b> view, choose <b>Restore</b> to bring it back.
+<li>To remove the job directory, first back up the inputs, outputs and logs you need. Finish or cancel the case and clear it from the queue. Deleting the case removes the job directory and these files.
+</ol>
+<p>An <b>input artefact</b> in the pipeline has a case folder but no valid case metadata, readable recipe or associated batch request. A valid recipe whose case has yet to be built is <b>prepared</b>. These folders can appear in the pipeline while absent from the regular run list. The deletion API requires the metadata file of a built case. If the association is missing, check the request, metadata and any result archive before deciding how to handle the folder.</p>
+<details>
+<summary>API example</summary>
+<p><code>POST /api/fall/archiv</code> with <code>{"fall":"CASE_ID","archiviert":true}</code> removes the case from the active overview. Set <code>archiviert</code> to <code>false</code> to restore it. To delete the job directory as an administrator, use <code>DELETE /api/fall?fall=CASE_ID&amp;bestaetigung=CASE_ID</code>. Both IDs must match. The server checks that the case was built, is in the jobs directory and is neither running nor queued.</p>
+</details>
+<h3 id="rezept-auswertung">Compare runs and analyse statistics</h3>
+<ol>
+<li>Under <b>Results → Compare simulations</b>, choose the baseline as <b>A</b> and the intervention run as <b>B</b>. Check weather, simulation mode, grid and model local time. Attributing a change to the intervention requires comparable simulation conditions.
+<li>The table shows each run's mean, <b>A − B</b> with percentiles, and for UTCI the area share exposed to strong heat stress. A positive temperature difference <b>A − B</b> means B is cooler. Save the findings with <b>Comparison report</b> or download the spatial fields with <b>Export for QGIS</b> for further analysis.
+<li>Across multiple runs, select the same quantity, model local time, time averaging and analysis area. Record each case ID, purpose, weather and random realisation where applicable. Compare the statistics per run and flag missing outputs.
+</ol>
+<details>
+<summary>API example</summary>
+<p><code>GET /api/ergebnis/meta?fall=BASE_RUN</code> lists the available quantities and output times. For a saved single-run report, <code>GET /api/lauf/bericht?fall=BASE_RUN&amp;datei=json</code> returns the statistics under <code>kennzahlen.groessen</code>. For each quantity, <code>zeiten</code> contains model local times and, where available, <code>mittel</code>, <code>median</code>, <code>p5</code> and <code>p95</code>. To generate a paired report, send <code>{"fall":"BASE_RUN","vergleich":"SCENARIO_RUN"}</code> to <code>POST /api/lauf/vergleichsbericht</code>. Retrieve it with <code>GET /api/lauf/vergleichsbericht?fall=BASE_RUN&amp;vergleich=SCENARIO_RUN&amp;datei=json</code>. The report shows both model local times for each output index. Check that the times match before interpreting the difference.</p>
+</details>
+<h3 id="rezept-verlauf">Review visits and queue history</h3>
+<ol>
+<li>Open <b>Admin → Users → Last seen</b> and refresh. Under <b>Visit history</b>, filter by account or group and time range. The timestamps record when the page was opened or reloaded and the last browser contact.
+<li>To inspect a run, change to <code>web/</code> and run <code>../.venv/bin/python -m klimacheck_web.warteschlange protokoll CASE_ID -n 50</code>. The queue log records scheduling events. See the case logs for computation steps and errors.
+</ol>
+<details>
+<summary>API example</summary>
+<p><code>GET /api/admin/praesenz</code> returns <code>kontakte</code> and <code>besuche</code>. Filter by account and period in the client. To inspect the PALM log, use <code>GET /api/lauf/log?fall=CASE_ID&amp;datei=palmrun.log&amp;zeilen=100</code>.</p>
+</details>
+<h2 id="admin-referenz">API reference</h2>
+<p>Use the web API of the intended KlimaCheck instance. <code>/docs</code> provides the interactive reference, and <code>/openapi.json</code> provides the machine-readable schema. For administrative requests, sign in at <code>/admin</code>. An API client can use the sign-in endpoint and keep the returned session cookie for requests to the same instance. Session status is also available before admin sign-in. Cross-origin write requests are rejected.</p>
+<p>In the signed-in browser, open <code>/api/admin/pipeline?sprache=en</code> and insert a case ID from the pipeline into <code>/api/lauf?fall=CASE_ID</code>. <code>zustand</code> shows the run status. <code>fortschritt.anteil</code> ranges from 0 to 1 and refers to the current computation phase. <code>fortschritt: null</code> means a progress value is currently unavailable. <code>sprache=de</code> selects German for the pipeline.</p>
+<p><code>GET</code> reads the current state. <code>POST</code> uses JSON with <code>Content-Type: application/json</code> for form and configuration actions. Image upload takes raw bytes. Where <code>revision</code> is required, send the value from the preceding read response. On HTTP 409, read the current state again before applying any changes. Where available, application messages include <code>message.code</code>, <code>message.params</code> and <code>message.text</code>. For admin requests, HTTP 401 indicates missing or invalid sign-in. HTTP 403 indicates that the action or origin was denied.</p>
+<h3 id="verwaltungspfade">Administration endpoints</h3>
+<p>The <b>Input</b> column lists query parameters for <code>GET</code> and body fields for <code>POST</code>. OpenAPI provides the typed fields and their defaults.</p>
+<table><tr><th>Method and path</th><th>Input</th><th>Purpose</th></tr><tr><td><code>GET /api/admin/session</code></td><td>–</td><td>Check the current session</td></tr><tr><td><code>POST /api/admin/anmelden</code></td><td><code>passwort</code></td><td>Start an admin session</td></tr><tr><td><code>POST /api/admin/abmelden</code></td><td>–</td><td>Sign out of the admin session in the client</td></tr><tr><td><code>GET /api/admin/zugaenge</code></td><td>–</td><td>Read access model 3 accounts, projects, members and states</td></tr><tr><td><code>POST /api/admin/zugaenge</code></td><td><code>aktion</code>, <code>daten</code>, <code>revision</code></td><td>Manage accounts, project lead, members and sharing. See the actions below.</td></tr><tr><td><code>POST /api/admin/ansicht</code></td><td><code>login</code> (<code>null</code> to stop)</td><td>Start or stop a read-only preview</td></tr><tr><td><code>GET /api/admin/praesenz</code></td><td>–</td><td>Read last contact and visit history</td></tr><tr><td><code>GET /api/admin/profile</code></td><td>–</td><td>Read profile configuration and revision</td></tr><tr><td><code>POST /api/admin/profile</code></td><td><code>konfiguration</code>, <code>revision</code></td><td>Save profile configuration</td></tr><tr><td><code>GET /api/admin/katalog</code></td><td><code>sprache</code> (optional)</td><td>Read options and templates for the admin editor</td></tr><tr><td><code>GET /api/admin/lernpfad</code></td><td><code>profil</code></td><td>Read a profile's learning path assignment</td></tr><tr><td><code>POST /api/admin/lernpfad</code></td><td><code>id</code>, <code>inhalt</code>, <code>revision</code></td><td>Save a custom learning path</td></tr><tr><td><code>GET /api/admin/lernpfad/paar</code></td><td><code>projekt</code>, <code>basis</code>, <code>massnahme</code></td><td>Check a baseline and intervention run pair</td></tr><tr><td><code>POST /api/admin/lernpfad/zugang</code></td><td><code>profil</code>, <code>login</code> in the body</td><td>Check learning path access using the account's existing grants</td></tr><tr><td><code>POST /api/admin/lernpfad/bild</code></td><td>Raw image bytes</td><td>Save an image for a learning path</td></tr><tr><td><code>GET /api/admin/projektarchiv</code></td><td>–</td><td>List sites and projects with their archive status</td></tr><tr><td><code>POST /api/admin/projektarchiv</code></td><td><code>projekt</code>, <code>archiviert</code></td><td>Archive or restore a project</td></tr><tr><td><code>GET /api/admin/pipeline</code></td><td><code>sprache</code> (optional)</td><td>Read the pipeline and compute resources</td></tr><tr><td><code>POST /api/admin/warteschlange</code></td><td><code>fall</code>, <code>aktion</code></td><td>Manage the queue on a single computer. See the actions below.</td></tr><tr><td><code>GET /api/admin/neuigkeiten</code></td><td>–</td><td>Read the draft, published announcement and revision</td></tr><tr><td><code>POST /api/admin/neuigkeiten</code></td><td><code>entwurf</code>, <code>revision</code>, <code>aktion</code></td><td>Save a draft (<code>entwurf</code>), publish (<code>veroeffentlichen</code>) or withdraw (<code>zurueckziehen</code>)</td></tr><tr><td><code>POST /api/admin/beobachtungen</code></td><td><code>standort</code>, <code>dateiname</code>, <code>csv</code>, <code>quelle</code>, <code>lizenz</code>, <code>methode</code>, <code>erfasst_am</code>, <code>synthetisch</code></td><td>Import an observation series with its provenance</td></tr></table>
+<p><code>POST /api/admin/warteschlange</code> accepts <code>pausieren</code>, <code>fortsetzen</code>, <code>vorn</code>, <code>hinten</code>, <code>entfernen</code> and <code>override</code>. <code>override</code> allows a start without CPU and RAM admission checks. <code>pausieren</code> and <code>fortsetzen</code> apply to queued cases. To control an active case, use <code>POST /api/lauf/anhalten</code> with <code>fall</code> and <code>angehalten</code>.</p>
+<h3 id="aktionen-für-zugangsmodell-3">Actions for access model 3</h3>
+<p>For <code>POST /api/admin/zugaenge</code>, <code>daten</code> contains the fields for the selected action.</p>
+<table><tr><th>Action</th><th>Required fields in <code>daten</code></th><th>Additional fields in <code>daten</code></th></tr><tr><td><code>zugang_anlegen</code></td><td><code>login</code>, <code>nutzervorlage</code></td><td><code>alias</code>, <code>gast</code>, <code>passwort</code></td></tr><tr><td><code>zugang_aendern</code></td><td><code>login</code></td><td><code>nutzervorlage</code> (role ID), <code>rechte</code> (deviations from the role, e.g. <code>{"palm_bearbeiten": true}</code>), <code>profil</code> (all field deviations, replaces the previous ones, e.g. <code>{"darstellung": {"modus": "ausfuehrlich"}}</code>; <code>{}</code> reverts all), <code>alias</code>, <code>aktiv</code>, <code>gast</code>, <code>startprojekt</code> (a project the account is a member of or that is shared with it)</td></tr><tr><td><code>passwort_neu</code></td><td><code>login</code></td><td><code>passwort</code></td></tr><tr><td><code>zugang_entfernen</code></td><td><code>login</code></td><td>–</td></tr><tr><td><code>projekt_setzen</code></td><td><code>projekt</code></td><td><code>titel</code>, <code>projektleitung</code> (login or <code>null</code>), <code>geteilt_mit</code> (<code>"alle"</code> or a list of logins)</td></tr><tr><td><code>mitglied_hinzufuegen</code></td><td><code>projekt</code>, <code>login</code></td><td>–</td></tr><tr><td><code>mitglied_entfernen</code></td><td><code>projekt</code>, <code>login</code></td><td>–</td></tr></table>
+<p>Changing a password ends the account's existing sessions. When <code>passwort</code> is omitted on creation or reset, the response shows the generated random password once in <code>startpasswort</code>. An account that leads projects can only be removed after the lead has been transferred. The project lead is always a member and cannot be removed.</p>
+<h2 id="admin-befehle">Terminal commands</h2>
+<p>Start the configured systemd user service from the account that runs the web service. Run the scripts from the repository of the intended instance. <code>KC_UMGEBUNG</code> selects the environment file for the manual web launcher and the queue. For the password tool, <code>KC_BENUTZER</code> selects the account file.</p>
+<table><tr><th>Command</th><th>Purpose</th></tr><tr><td><code>systemctl --user start klimacheck-web.service</code></td><td>Start the configured web service</td></tr><tr><td><code>bash web/starten.sh</code></td><td>Start the web server manually in the foreground</td></tr><tr><td><code>bash install/pruefen.sh</code></td><td>Check the configured installation</td></tr><tr><td><code>.venv/bin/python scripts/pipeline_ansehen.py --jobs &lt;JOBS&gt; --batches &lt;BATCHES&gt; --palm-arbeit &lt;PALM_ARBEIT&gt;</code></td><td>Print the pipeline as JSON</td></tr><tr><td><code>.venv/bin/python scripts/zugang_passwort.py &lt;login&gt; --eingeben</code></td><td>Set an account password. Omit <code>--eingeben</code> to generate a random password.</td></tr><tr><td><code>python3 scripts/geheimnisse.py adminpasswort --schreiben</code></td><td>Set the admin password</td></tr><tr><td><code>python3 scripts/geheimnisse.py sitzungsschluessel --schreiben</code></td><td>Set the session key</td></tr></table>
+<p>For queue commands, change to <code>web/</code> and append the subcommand to <code>../.venv/bin/python -m klimacheck_web.warteschlange</code>. Select the message language with <code>--sprache en</code> or <code>--sprache de</code>.</p>
+<table><tr><th>Subcommand</th><th>Effect</th></tr><tr><td><code>liste</code>, <code>protokoll [&lt;fall&gt;] [-n 50]</code></td><td>Read the queue and its log</td></tr><tr><td><code>einreihen &lt;fall&gt;</code>, <code>vorn &lt;fall&gt;</code>, <code>entfernen &lt;fall&gt;</code></td><td>Queue, prioritise or remove a case</td></tr><tr><td><code>anhalten &lt;fall&gt;</code>, <code>fortsetzen &lt;fall&gt;</code>, <code>abbrechen &lt;fall&gt;</code></td><td>Pause, resume or cancel an active run</td></tr><tr><td><code>sichern &lt;fall&gt;</code>, <code>weiterrechnen &lt;fall&gt;</code></td><td>Stop an LES after a checkpoint or requeue it from the latest checkpoint</td></tr><tr><td><code>durchgang</code>, <code>abarbeiten</code></td><td>Run one scheduling pass or process the queue continuously</td></tr><tr><td><code>lauf &lt;fall&gt;</code></td><td>Run one queued case in its own process. The queue worker calls this command internally.</td></tr></table>
+<p>Further commands are listed in the web tool directory at <code>/werkzeuge</code> and in Run management <span class="q">(Project documentation)</span>.</p>
+<h2 id="admin-betrieb">Operations and administration</h2>
+<p><b>Runs</b> opens the pipeline and queue. <b>Learning paths</b> opens the template library. <b>Roles</b> controls tools, permissions and course assignments. <b>Sites and projects</b> manages the archive. <b>Users</b> covers accounts with their deviations from the role and shows where they are members. <b>Projects</b> sets lead, members and sharing. Use <b>JSON</b> to exchange profile configurations and <b>Announcements</b> to manage published messages.</p>
+<h3 id="pipeline">Simulation pipeline in the admin area</h3>
+<p>After admin sign-in, <b>Simulations · full pipeline</b> shows all projects together, including running and waiting cases, batches awaiting a start, prepared individual cases and, optionally, completed cases or input artefacts. <b>Running now</b> shows the phase, progress, model time where PALM provides it, and the timestamp of the latest progress reading. The percentage refers to the displayed phase. <b>Waiting or scheduled next</b> includes cases waiting for resources, active batches with cases still to run, and cases that need to be started. Batch position is the position in the saved list. Parallel admission has no guaranteed global start order. Use <b>Refresh overview</b> to take a new snapshot.</p>
+<p>On a single-machine installation, use <b>Pause</b>, <b>Resume</b>, <b>Move to front</b>, <b>Move to end</b>, or <b>Remove from queue</b> in this list. For a built or queued case, choose <b>Start without CPU/RAM check</b> to release that case for the next worker cycle. The action is recorded in the queue log. Run management <span class="q">(Project documentation)</span></p>
+<p>Runs are grouped by domain. Coloured labels distinguish sites and case content. <b>Domain</b>, <b>Purpose</b>, <b>Content / tags</b> and the archive filter combine on the loaded snapshot. New domains, purposes and tags appear automatically. Each colour is derived from the category ID and stays fixed when filtering. Several categories can share a colour. Colours always accompany text and carry no quality rating.</p>
+<p>Older cases without a saved classification show <b>Assigned automatically for display</b>. Values generated when the case was created have a separate provenance label. Readable run titles appear above technical IDs. The trailing sequence numbers identify runs and have no meaning as random-sequence or experimental-variant numbers. <b>Run details</b> groups classification, model and weather, grid and outputs, and execution and provenance. Expand the separate JSON view for technical data. <b>Compare two runs</b> highlights differences and missing values. Matching displayed values alone are insufficient evidence of identical model inputs. Grid details are shown as cell counts and cell width in metres. For pending builds, the page indicates that the final grid is created during the build. It also identifies missing historical grid details. This view reads metadata without opening model fields or reconstructing grids.</p>
+<p><b>Roles</b> groups the display, learning path, selection, tree, simulation and permission settings. Accounts are under <b>Users</b>; project lead, members and sharing are under <b>Projects</b>. Changes are saved through the relevant action. Use <b>Last seen</b> and <b>Visit history</b> to review visits. Time filters apply to the selected period.</p>
+<p><b>Refresh overview</b> reads metadata and process states only. An orphaned process ID is excluded from the running-batch count. Data errors remain visible. The overview also shows physical cores, the budget after reserving two cores, the number of PALM processes, available RAM and the minimum reserve. The endpoint <code>GET /api/admin/pipeline</code> requires a valid admin sign-in. See the pipeline assessment <span class="q">(Project documentation)</span> for an inventory and its limitations.</p>
+<h3 id="ersteller-und-altbestand">Creators and legacy work</h3>
+<p>Project lead, membership and sharing determine who can see which work (see the project recipe at the top of this help). Individual run grants no longer exist; they belonged to the earlier token model (model 1), which was removed on 13 December 2026.</p>
+<p>Earlier work without a recorded creator is labelled legacy work. Missing types and tags are labelled “classification pending”. Completed cases are protected against restarting. Technical deletion of a case requires admin access and the exact case ID as confirmation and is separate from day-to-day organisation.</p>
+<p>The creator record remains in the private account file. The model geometry contains no personal identifier from it. After removing an account, its display name in the file becomes “Former account”. Its opaque association and work are retained and publication still requires an explicit action. An account that still leads projects can only be removed after the lead has been transferred.</p>
+<h3 id="neuigkeiten-veröffentlichen">Publish announcements</h3>
+<p><b>Admin → Announcements</b> provides fields for a title, message and optional link to the web help. <b>Preview</b> shows the text. <b>Save draft</b> keeps it private. <b>Publish</b> creates a new announcement with a new ID each time it is published. Draft edits leave the current announcement visible. <b>Withdraw publication</b> removes it from future requests, with no remote changes to already open browser windows.</p>
+<h3 id="installation">Installation and paths</h3>
+<p>For initial setup on a new computer, use <code>bash install/installieren.sh</code> to set up PALM, PALM-meteo and the Python virtual environment and check the installation. On a computer that already has PALM, use <code>bash install/04_klimacheck.sh</code>. See Installation <span class="q">(Project documentation)</span>. The setup installs the packages in <code>&lt;repo&gt;/.venv</code> and writes the paths to <code>~/.config/klimacheck/umgebung.sh</code>. The <code>web/starten.sh</code> script reads this file, so it can find <code>palmrun</code> even when the PALM environment has yet to be loaded.</p>
+<pre>
+~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
+</pre>
+<p><b>From other computers.</b> The web server listens on <code>127.0.0.1</code> only; other computers reach it through an HTTPS tunnel or proxy. Every request needs an account with username and password or the admin sign-in, including on the server itself. The former LAN operation with <code>KC_HOST=0.0.0.0</code> and the shared key <code>KC_ZUGANG</code> was removed on 13 December 2026. If <code>KC_PUBLIC_MODE</code> or <code>KC_ZUGANG</code> is still in the environment file, <code>starten.sh</code> stops and names the file and line; <code>scripts/umgebung_bereinigen.py</code> removes them. On another computer, the log action appears as <b>Download</b>. See <a href="#netzbetrieb">Network operation</a> for the full procedure.</p>
+<p>The <code>starten.sh</code> script always uses the repository’s Python virtual environment, even if another one is active. The following environment variables set the directories and other defaults.</p>
+<table><tr><th>Variable</th><th>Default</th><th>Contents</th></tr><tr><td><code>KC_DATEN</code></td><td><code>~/klimacheck_daten</code></td><td>Root of the data directory <span class="q">(Project documentation)</span>. The standard subdirectories apply wherever their own environment variable is unset.</td></tr><tr><td><code>KC_PAKETE</code></td><td><code>$KC_DATEN/pakete</code></td><td>Site packages in the legacy layout. Projects use <code>$KC_DATEN/projekte/&lt;id&gt;/paket</code>.</td></tr><tr><td><code>KC_SZENARIEN</code></td><td><code>$KC_DATEN/szenarien</code></td><td>Scenarios by site in the legacy layout. Projects use <code>varianten/</code>. Weather profiles are in <code>$KC_DATEN/gemeinsam/klima/meteo</code>.</td></tr><tr><td><code>KC_JOBS</code></td><td><code>$KC_PALM_ARBEIT/JOBS</code></td><td>PALM job directory</td></tr><tr><td><code>KC_PALM_ARBEIT</code></td><td><code>~/dev/_palm_runs</code></td><td>Working directory for <code>palmrun</code>, including <code>tmp/</code></td></tr><tr><td><code>KC_PMETEO_VENV</code></td><td><code>~/dev/_palm_meteo/.venv</code></td><td>Python virtual environment with <code>pmeteo</code></td></tr><tr><td><code>KC_PALM_CSD</code></td><td><code>~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd</code></td><td>PALM tree generator</td></tr><tr><td><code>KC_PROTOKOLL</code></td><td><code>$KC_DATEN/protokoll/web.jsonl</code></td><td>Action log</td></tr><tr><td><code>KC_HOST</code></td><td><code>127.0.0.1</code></td><td>Web server address. Only <code>127.0.0.1</code> is allowed; other values stop the start.</td></tr><tr><td><code>KC_PORT</code></td><td><code>8008</code></td><td>Web server port</td></tr><tr><td><code>KC_IMPRESSUM</code></td><td><code>~/.config/klimacheck/impressum.json</code></td><td>Name, website and contact information for the footer</td></tr></table>
+<p>The command <code>web/starten.sh --name "…" --web "…" --kontakt "…"</code> writes the operator’s details to <code>KC_IMPRESSUM</code> and shows them in the footer. The file retains existing values for any omitted options. <b>Advanced</b> shows the <b>Tools</b> link at the top. The tools page lists commands from docs/werkzeuge.md <span class="q">(Project documentation)</span> and from site recipes. Use the filter to find and copy a command. Commands run separately from this page.</p><div id="netzbetrieb"><h2>KlimaCheck on a network: server and browser on separate computers</h2>
+<p>KlimaCheck 0.2.0 listens on <code>127.0.0.1</code> only (<code>web/starten.sh</code>). Other computers reach the web server through an HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an account <span class="q">(Project documentation)</span> with username and password, or the admin sign-in, including on the server itself (decision of 13 December 2026 <span class="q">(Project documentation)</span>). A short version is in the <a href="/hilfe?sprache=en#anleitung">user manual</a>, section 1.</p>
+<h3 id="entfallen-seit-13122026">Removed on 13 December 2026</h3>
+<ul>
+<li>the mode without sign-in and its switch <code>KC_PUBLIC_MODE</code>;
+<li>the shared LAN key <code>KC_ZUGANG</code> with the <code>kc_zugang</code> cookie, the <code>X-KC-Zugang</code> header and the key page;
+<li>any <code>KC_HOST</code> address other than <code>127.0.0.1</code>;
+<li>access model 1 (tokens per person or group, self-registration, the direct link <code>/anmelden#token=…</code>,
+<p>individual run grants).</p>
+</ul>
+<p>If the environment contains <code>KC_PUBLIC_MODE</code> (whatever its value) or <code>KC_ZUGANG</code>, <code>web/starten.sh</code> stops. The message names the file and line, in German and English, without the value. The installer also stops and no longer writes these variables; <code>install/umgebung_ableiten.sh</code> does not copy them. To remove them:</p>
+<pre>
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh             # lists the lines, changes nothing
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwenden  # with backup and checksums
+</pre>
+<p>The script prints only line numbers and names, never values. The backup is stored in the backup location next to the file as <code>sicherungen/&lt;UTC time&gt;-bereinigung/umgebung.sh</code> (section “Backups” below, kept for 30 days).</p>
+<h3 id="auf-dem-server-bei-jedem-start">On the server, at every start</h3>
+<p>In production the user service <code>klimacheck-web.service</code> starts the web server (see <a href="#dienste-und-erreichbarkeits-watchdog">services</a>). By hand:</p>
+<pre>
+~/dev/klimacheck/web/starten.sh
+# KlimaCheck: http://127.0.0.1:8008 (this computer; other computers through an HTTPS tunnel or proxy)
+</pre>
+<p>Before starting, <code>web/starten.sh</code> checks the account file (<code>KC_BENUTZER</code>, default <code>~/.config/klimacheck/benutzer_profile.json</code>). If it is missing, still uses model 1 or is invalid, the start stops (exit 2). The message names the file and gives a hint, in German and English, without any contents. There is no silent fallback to an empty file. The initial setup (<code>bash install/04_klimacheck.sh</code>) creates an empty account file in access model 3; the admin then signs in and creates accounts and projects. A file in model 2 stops the start with the conversion command.</p>
+<p>Next, <code>web/starten.sh</code> checks the teaching profile file (<code>KC_PROFILE</code>, default <code>$KC_DATEN/gemeinsam/unterrichtsprofile.json</code>). If it is missing, still contains the removed key <code>aktiv</code> or is invalid, the start also stops (exit 2, German and English). The initial setup creates it from the bundled template; <code>scripts/profildatei_umstellen.py</code> removes <code>aktiv</code> from an existing file or creates a missing one (dry run first; with <code>--anwenden</code> it makes a backup and prints checksums).</p>
+<p>PALM runs do not depend on the web server; they continue when the server restarts.</p>
+<h3 id="von-einem-anderen-rechner">From another computer</h3>
+<ol>
+<li>Open the public HTTPS address of the tunnel in the browser.
+<li>The “Sign in” page asks for the account's username and password; the admin signs in at <code>/admin</code>.
+<li>Work as on the server. Differences: in the log, “Open in editor” becomes “Download”, and the QGIS export arrives as a ZIP download on this computer.
+</ol>
+<h3 id="was-man-wissen-sollte">What to know</h3>
+<ul>
+<li>The admin creates accounts (accounts <span class="q">(Project documentation)</span>); what an account may do is set by its user template
+<p>(teaching profiles <span class="q">(Project documentation)</span>) and the account's own adjustments. Admin access is separate.</p>
+<li>Computation runs only on the server, one at a time: a batch waits until no other PALM run is active.
+<p>More browsers do not speed anything up; they share the machine.</p>
+<li>Sign-in is required on the server itself as well (<code>http://127.0.0.1:8008</code>). Admin actions still need the
+<p>separate admin password.</p>
+</ul>
+<h3 id="betreiberangaben-für-die-eigene-installation">Provider details for your installation</h3>
+<p>Place the notices for your operation in a local directory and set <code>KC_DATENSCHUTZ</code> in the web service environment to that directory. Create <code>datenschutz.html</code> for German and optionally <code>datenschutz.en.html</code> for English. The sign-in notice and its acknowledgement use these files. Other provider details for the interface are taken from the JSON file <code>KC_IMPRESSUM</code>.</p>
+<pre>
+export KC_DATENSCHUTZ=&quot;$HOME/.config/klimacheck/datenschutz&quot;
+</pre>
+<h3 id="schutz-hinter-dem-tunnel-21112026">Protection behind the tunnel (21 November 2026)</h3>
+<p>The tunnel delivers requests through <code>127.0.0.1</code>. By default, uvicorn uses the sender address from <code>X-Forwarded-For</code> (<code>proxy_headers</code>, <code>FORWARDED_ALLOW_IPS=127.0.0.1,::1</code>), so the app already sees the public address. The following protections do not rely on this behaviour alone. See the finding and correction <span class="q">(Project documentation)</span>.</p>
+<ul>
+<li><b>Tunnel requests are treated as remote.</b> A request with a <code>Cf-Connecting-Ip</code>,
+<p><code>Cf-Ray</code>, <code>X-Forwarded-For</code> or <code>Forwarded</code> header is treated as originating outside the host (<code>zugang.lokal</code>), for example for “Open in editor”.</p>
+<li><b>Sender address for restrictions and logs:</b> Requests from the local tunnel use
+<p><code>Cf-Connecting-Ip</code> (<code>zugang.absender</code>). The limit after five incorrect admin passwords per minute is thus applied per browser.</p>
+<li><b>Dedicated session key:</b> <code>KC_SITZUNG_SCHLUESSEL</code> (at least 32 characters)
+<p>signs administrator and user sessions. The administrator password is only stored as a hash in <code>KC_ADMIN_PASSWORT_HASH</code>. Both have been required since 13 December 2026. If either is missing or invalid, <code>web/starten.sh</code> aborts with a message that names only the variable. A plain-text <code>KC_ADMIN_PASSWORT</code> is no longer accepted, not even as a session key. <code>scripts/umgebung_bereitschaft.py</code> reports both as “ok” or “nicht ok” without showing values.</p>
+<li><b>No API documentation:</b> <code>/docs</code>, <code>/redoc</code> and <code>/openapi.json</code> do not exist,
+<p>not even for signed-in users.</p>
+<li><b>Sign-in attempts in the action log:</b> Every minute, one summary entry
+<p><code>anmeldeversuche</code> in <code>KC_PROTOKOLL</code> counts failed administrator and account sign-ins, new lockouts and rejected requests (429). Administrator sign-ins are recorded as <code>admin_angemeldet</code>. Neither includes the address or login.</p>
+<li><b>Access log</b> (security trail): uvicorn writes the time (UTC), sender
+<p>address, method, path without query and status to <code>KC_ZUGRIFFSPROTOKOLL</code> instead of the journal. The default is <code>zugriffe.log</code> next to <code>KC_PROTOKOLL</code> (mode 0600). The file is rotated daily at midnight UTC and kept for 14 days. Rotation and each start delete older files. The global journal retention is unchanged; access lines from before the switch remain in the journal until its retention removes them.</p>
+<li><b>No identifiers in URLs:</b> The visit identifier is sent to <code>/api/profil</code> as
+<p>the header <code>X-KC-Besuch</code>; the administration's learning path check takes the login in the body (<code>POST /api/admin/lernpfad/zugang</code>). No identifier therefore appears in the access log or in the tunnel's journal, which names the target URL when a request fails.</p>
+<li><b>System journal with a time limit (system setting):</b> Otherwise journald
+<p>limits retention by size only. A limit of 14 days covers lines from cloudflared, the watchdog and start-up messages. Set it once with root rights:</p>
+</ul>
+<pre>
+  sudo install -d -m 0755 /etc/systemd/journald.conf.d
+  printf &#x27;[Journal]\nMaxRetentionSec=14day\n&#x27; | sudo tee /etc/systemd/journald.conf.d/klimacheck-frist.conf
+  sudo systemctl restart systemd-journald
+</pre>
+<p>Check without root: <code>systemd-analyze cat-config systemd/journald.conf | grep MaxRetentionSec</code>. If the limit is missing, <code>scripts/umgebung_bereitschaft.py</code> reports a note without failing the check.</p>
+<ul>
+<li><b>Clean-up run:</b> At start-up and then daily, the server enforces all
+<p>retention periods without any action by the administrator (<code>klimacheck_web/loeschlauf.py</code>, <code>KC_LOESCHLAUF=1</code> from <code>web/starten.sh</code>): entries with a login in the action log 90 days after the account's last sign-in, visit history 90 days, access log 14 days. Each run writes one <code>loeschlauf</code> entry to <code>KC_PROTOKOLL</code> with counts only. A failure appears in the journal and in the administration overview (account management, visits). To count in advance without changing anything: <code>PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen &lt;KC_PROTOKOLL&gt;</code>.</p>
+<li><b>Backups:</b> Copies of the account file, visit history, profile file, logs
+<p>and environment file are kept only in the folder <code>sicherungen/</code> next to the file concerned, one folder <code>&lt;UTC time&gt;-&lt;occasion&gt;/</code> per backup with <code>SHA256SUMS</code> (<code>klimacheck_web/sicherungen.py</code>). The clean-up run deletes them 30 days after creation, so a rollback from a backup is possible for 30 days. The operating scripts (<code>geheimnisse.py</code>, <code>umgebung_bereinigen.py</code>, <code>profildatei_umstellen.py</code>, installation assistant) back up there; in a maintenance window use <code>python3 scripts/sicherung.py sichern --anlass wartungsfenster &lt;files&gt;</code>. Older copies next to the files (<code>*.vor-*</code>, <code>*.modell1-*</code>, <code>sicherung-*/</code>) are moved there with the time from their name by <code>python3 scripts/sicherung.py einsammeln &lt;folder&gt;</code> (first without, then with <code>--anwenden</code>); <code>… bestand &lt;location&gt;</code> shows age and size, never contents.</p>
+</ul>
+<p>For the one-time switch to a hash and key, run the command below and restart the web server afterwards. This ends all sessions.</p>
+<pre>
+python3 scripts/geheimnisse.py adminpasswort --schreiben    # asks for a new password and creates its hash and a session key
+</pre>
+<p>When rewriting the environment file, <code>install/04_klimacheck.sh</code> keeps the <code>KC_HOST</code>, <code>KC_PORT</code>, <code>KC_ADMIN_PASSWORT(_HASH)</code> and <code>KC_SITZUNG_SCHLUESSEL</code> lines. It creates a session key if one is missing.</p>
+<h4 id="adminbereich-hinter-cloudflare-access">Administration behind Cloudflare Access</h4>
+<p>Optionally, the administration area can also be locked in front of the application. Only people who authenticate with Cloudflare Access can then reach <code>/admin</code> and <code>/api/admin/*</code>. The administrator password remains a second step. Since 13 December 2026 the watchdog checks the public route through <code>/api/sprache/de</code>, so it needs no exception. The local check through <code>127.0.0.1</code> does not pass through Cloudflare.</p>
+<ol>
+<li>First install the new watchdog (<code>install/watchdog_einrichten.py</code>, see <a href="#einrichtung-nach-freigabe">Setup after approval</a>). The old one still checks <code>/api/admin/session</code> publicly and would treat the tunnel as failing once the rule is active.
+<li>In the Cloudflare dashboard under Zero Trust, Access, Applications, create a “Self-hosted” application for the domain <code>palm.spatialmodeling.org</code> with the two paths <code>admin</code> and <code>api/admin/*</code>. Use one application for both paths, so that the administration page can also make its API calls after sign-in.
+<li>Add a policy with the action “Allow” and the administrators’ email addresses as the condition. A one-time PIN by email is sufficient as the sign-in method.
+<li>Check in a private browser window and with:
+</ol>
+<pre>
+   curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; https://palm.spatialmodeling.org/api/admin/session   # 302 or 403: Access is active
+   curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; https://palm.spatialmodeling.org/api/sprache/de      # 200: application and watchdog path open
+</pre>
+<p>The user interface and <code>/anmelden</code> remain reachable without Access. Then confirm that the watchdog journal (<code>journalctl -u klimacheck-tunnel-watchdog.service</code>) shows no 401/403 finding for a few minutes.</p>
+<p>To revert, delete the Access application in the dashboard. Nothing changes in KlimaCheck.</p>
+<h3 id="zugang-von-außen-optionen-offen-nachrangig-stand-15112026">External access: options (open, lower priority, as of 15 November 2026)</h3>
+<p>This section records options considered on 15 November 2026, before optional token access. At that time they were undecided and unimplemented. The later application-level access is linked above. A university computer needs a fixed address and firewall clearance from university IT. Home DSL needs a public IPv4 address, which is often unavailable with DS-Lite or carrier NAT. For public operation both require HTTPS and dedicated accounts. Options without port forwarding were:</p>
+<table><tr><th>Approach</th><th>Suitable for</th></tr><tr><td>WireGuard-based mesh VPN, app on klimacheck-server and each client</td><td>Small stable team, with KlimaCheck as deployed</td></tr><tr><td>Tunnel from klimacheck-server to a rented server with HTTPS and sign-in</td><td>Broader access, requires accounts in KlimaCheck</td></tr><tr><td>Provider-operated tunnel service</td><td>Quick setup. Traffic passes through the provider, so review data protection</td></tr><tr><td>Static mirror of results (layer 2, Data storage <span class="q">(Project documentation)</span>)</td><td>Read and download access</td></tr><tr><td>Web interface on a data centre VM, computation on klimacheck-server</td><td>Ongoing operation, involving university IT</td></tr></table>
+<p>The proposal was a mesh VPN for the team and a static results mirror, with public access for school classes as a separate project with HTTPS, accounts, roles and a data protection plan.</p>
+<h3 id="probleme">Troubleshooting</h3>
+<table><tr><th>Symptom</th><th>Cause and remedy</th></tr><tr><td>Start stops: “… sets <code>KC_PUBLIC_MODE</code> (or <code>KC_ZUGANG</code>), which is no longer supported”</td><td>Obsolete line; remove it with <code>scripts/umgebung_bereinigen.py</code> (the message contains the command)</td></tr><tr><td>Start stops: “… is set in the process environment”</td><td>Run <code>unset KC_PUBLIC_MODE</code> or <code>unset KC_ZUGANG</code> in the calling shell</td></tr><tr><td>Start stops: “KC_HOST=… is not allowed”</td><td>Remove <code>KC_HOST</code> or set <code>127.0.0.1</code>; other computers connect through a tunnel or proxy</td></tr><tr><td>Another computer cannot reach the server</td><td>Check the tunnel (<code>systemctl status cloudflared</code>, watchdog below)</td></tr><tr><td>Sign-in page instead of the interface, even on the server</td><td>Intended: sign in with username and password or as admin</td></tr></table>
+<h3 id="dienste-und-erreichbarkeits-watchdog">Services and availability watchdog</h3>
+<p><b>Status on 19 November 2026:</b> The service implementation has been prepared. Independent security review and deployment remain separate open tasks. The administrative commands below document the operator's manual work. Agents may not escalate privileges, test privileged access or ask for passwords. See the working rules <span class="q">(Project documentation)</span>.</p>
+<h4 id="gemeinsame-dienstbefehle">Common service commands</h4>
+<p>Run these in the repository as a regular user. The script requests <code>sudo</code> only for required system service actions.</p>
+<pre>
+# In the KlimaCheck checkout
+bash scripts/dienste.sh status
+bash scripts/dienste.sh start
+bash scripts/dienste.sh stop
+bash scripts/dienste.sh neustart
+</pre>
+<p><code>stop</code> first stops both watchdog timers and any checks in progress, then the website and Cloudflare. <code>neustart</code> follows that order before starting the website, tunnel and existing watchdog timers again. Simulations and batches keep running. Before migrating to services, the script can control the standalone background web process that belongs to this repository. It avoids broad process commands such as <code>pkill</code> and <code>killall</code>. It explicitly reports watchdogs that are missing.</p>
+<p>Once the external installation paths below have been approved, run this once:</p>
+<pre>
+bash scripts/dienste.sh einrichten
+</pre>
+<p>The script can also be invoked with <code>sudo</code>. It switches back to the original <code>SUDO_USER</code> and sets that user's session bus to manage user services. In a root shell without that context, explicitly name the regular account:</p>
+<pre>
+bash scripts/dienste.sh --nutzer kcbetrieb einrichten
+</pre>
+<p>The script rejects <code>root</code> as the web user. On another machine substitute the regular login for <code>kcbetrieb</code>. The required administrative actions prompt for a password in the terminal. The script does not store it.</p>
+<p>Setup installs the prepared service files, enables continued operation after sign-out and automatic startup, stops the individual old web process and starts the suite under service management. This briefly restarts the web server and tunnel. Existing service files with different contents are preserved. If the old background web server is still running while a web unit exists but is inactive, <code>start</code> refuses to start a second server and directs the operator to the one-time migration.</p>
+<h4 id="dienste-im-einzelnen">Individual services</h4>
+<p>A background process can run outside service management. The existing Cloudflare tunnel is the system service <code>cloudflared.service</code>. <code>Restart=on-failure</code> restarts a process that has exited with a failure. It does not detect an active process that has lost its connection. <code>WatchdogSec</code> alone also requires the monitored service to send suitable heartbeats. See the <a href="#lit_systemd_service">systemd documentation</a>.</p>
+<p>The new templates add the <code>klimacheck-web.service</code> user service and separate watchdogs for the web server and tunnel. These only take effect after installation and activation. The web service still uses <code>web/starten.sh</code> and the existing <code>~/.config/klimacheck/umgebung.sh</code>, with the same sign-in process. <code>KillMode=process</code> lets PALM and batch child processes continue during a web server restart. Before the first start, stop the specific old web process on port 8008 to free the port.</p>
+<p><b>Start lock (since 13 December 2026).</b> Before every start, including a restart by the watchdog, <code>scripts/betriebsstand_pruefen.py</code> checks the production worktree. If a tracked file differs from the commit, the service does not start and the journal lists the files (<code>journalctl --user -u klimacheck-web</code>). Untracked files do not count. To resolve it, save the changes (<code>git diff &gt; file</code>), reset them and start the service. A running service is not stopped; the lock applies at the next start.</p>
+<p>After setup, use these commands to manage the services:</p>
+<pre>
+systemctl --user start klimacheck-web.service
+systemctl --user status klimacheck-web --no-pager
+systemctl --user restart klimacheck-web
+journalctl --user -u klimacheck-web -f
+systemctl status cloudflared --no-pager
+sudo systemctl restart cloudflared
+journalctl -u cloudflared -f
+</pre>
+<h4 id="was-geprüft-und-wiederhergestellt-wird">Checks and recovery</h4>
+<p>Operational settings call for one check per minute, three consecutive errors of the same type before acting, a minimum interval of 15 minutes between actions and at most three restart attempts in an hour. A measurement gap of more than three minutes resets the error sequence. These settings are safeguards rather than empirically optimised thresholds. Each DNS or HTTP check has a five-second limit, including its resolver process.</p>
+<table><tr><th>Finding</th><th>Behaviour</th></tr><tr><td>Local API responds correctly</td><td>Web process reachable. High load alone does not trigger a restart</td></tr><tr><td>Local API repeatedly unresponsive, no unusual load</td><td>Restart only the <code>klimacheck-web</code> user service</td></tr><tr><td>Public API responds correctly (<code>/api/sprache/de</code>, start of the language catalogue)</td><td>Public route reachable even if some tunnel metrics are missing</td></tr><tr><td>Public API fails, local API and independent internet check work</td><td>Apply the limited tunnel restart policy after consecutive errors</td></tr><tr><td>Internet check and public route fail</td><td>Log a network or DNS failure and avoid restart loops</td></tr><tr><td>Redirect, 401/403/404/429</td><td>Log an access or configuration problem. A restart cannot change a security rule</td></tr><tr><td>High CPU, memory or I/O pressure</td><td>Log overload and defer automatic recovery</td></tr></table>
+<p>The tunnel watchdog runs as a system service with a root-owned copy of the script under <code>/usr/local/libexec</code>. It can restart only <code>cloudflared.service</code>. The web watchdog runs as the user and can restart only that user's web service. Both leave simulations, case startup, Wi-Fi and computer startup alone. A failed state file results in no automatic action, and the restart limits stay in force.</p>
+<p>Measurements include UTC time, time since the previous check, response times and HTTP status, active tunnel connections, request counts, load, available RAM and Linux PSI for CPU, memory and I/O. Response bodies, tokens, personal identifiers and model fields are excluded from the logs. Request count differences show actual traffic so that missing registration messages alone are insufficient evidence of a complete outage. See the <a href="#lit_cloudflare_tunnel_observability">Cloudflare documentation</a> for the tunnel metrics.</p>
+<p>The PSI safeguards use CPU waiting time of at least 50%, full memory pressure of at least 5%, full I/O pressure of at least 20%, or actually available RAM below 20% of total RAM. These assumptions avoid hasty restarts during load spikes. Interface responsiveness and memory bandwidth can still be affected.</p>
+<p>The watchdogs send no emails or other messages. Measurements are in the journal, and the latest state is in a bounded JSON file. The watchdogs run on the same computer. External alerting for a total host or internet outage requires a separate outside check.</p>
+<pre>
+systemctl list-timers klimacheck-tunnel-watchdog.timer
+journalctl -u klimacheck-tunnel-watchdog.service -f
+systemctl --user list-timers klimacheck-web-watchdog.timer
+journalctl --user -u klimacheck-web-watchdog.service -f
+</pre>
+<h4 id="einrichtung-nach-freigabe">Setup after approval</h4>
+<p>First prepare the package and observe without changing services:</p>
+<pre>
+python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --vorbereiten /tmp/kc-watchdog-paket
+python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/kc-watchdog-probe.json
+</pre>
+<p>The package contains six specific files and a SHA-256 manifest. It preserves existing destinations. Installation needs explicit approval for <code>/usr/local/libexec/klimacheck-netz-watchdog.py</code>, the two <code>klimacheck-tunnel-watchdog</code> units in <code>/etc/systemd/system/</code> and the three web and watchdog units in <code>~/.config/systemd/user/</code>. The state files will be in <code>/var/lib/klimacheck-watchdog/</code> and <code>~/.local/state/klimacheck-watchdog/</code>.</p>
+<pre>
+sudo python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --installieren
+sudo systemctl daemon-reload
+systemctl --user daemon-reload
+# Only after stopping the specific old web process:
+systemctl --user enable --now klimacheck-web.service klimacheck-web-watchdog.timer
+sudo systemctl enable --now klimacheck-tunnel-watchdog.timer
+</pre>
+<p>The installer leaves activation to the operator and preserves existing service files with different contents. For the user service to keep running after sign-out, an existing user manager or an explicitly configured <code>loginctl enable-linger kcbetrieb</code> is also required. This requires separate operational approval. To pause automatic recovery, stop the relevant timers. The two main services and PALM runs stay active.</p>
+<h4 id="vorlagen-und-bestehende-installationshinweise">Templates and existing installation notices</h4>
+<p>Neutral HTML templates are provided in install/vorlagen/datenschutz.html <span class="q">(Project documentation)</span> and install/vorlagen/datenschutz.en.html <span class="q">(Project documentation)</span>. The operator completes their details in separate files under <code>KC_DATENSCHUTZ</code>. The internal development repository retains its existing installation notices; the reconciliation does not replace them with neutral templates. The public copy supplies the general notices.</p></div><h2 id="literatur">References</h2><ul><li id="lit_systemd_service">systemd-Projekt (o. J.). *systemd.service: Service unit configuration*. https://www.freedesktop.org/software/systemd/man/262/systemd.service.html</li><li id="lit_cloudflare_tunnel_observability">Cloudflare (o. J.). *Observability*. https://developers.cloudflare.com/tunnel/observability/</li></ul>
+</main><footer><p class="q">Generated from the project documentation (docs/web) by web/hilfe_bauen.py.</p></footer>
+<script>
+function hilfeAbschnittAktualisieren(){
+ const anker=location.hash;
+ for(const link of document.querySelectorAll('[data-hilfe-sprache]'))link.hash=anker;
+ const umzug=document.getElementById(anker.slice(1));
+ if(umzug?.classList.contains('hilfe-weiterleitung'))location.replace(umzug.firstElementChild.href);
+}
+addEventListener('hashchange',hilfeAbschnittAktualisieren);
+hilfeAbschnittAktualisieren();
+</script></body></html>

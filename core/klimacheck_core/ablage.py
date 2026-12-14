@@ -11,7 +11,7 @@ import hashlib
 import os
 from pathlib import Path
 
-VORGABE = "~/klimacheck_daten"           # außerhalb des Code-Repositories
+VORGABE = "~/klimacheck_daten"           # außerhalb von dev/; auf hal2 setzt umgebung.sh /datadisk/klimacheck_daten
 
 
 def wurzel() -> Path:

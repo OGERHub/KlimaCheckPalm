@@ -1,4 +1,4 @@
-# Vorgelagertes Fallrezept, Version 1
+# Vorgelagertes Fallrezept, Versionen 1 und 2
 
 `<fall>_rezept.json` ist die verbindliche Eingabe des Fallbaus. Es liegt vor dem
 Lesen der Modellgeometrie und vor dem Schreiben von PALM-Eingaben vor. Das spätere
@@ -21,7 +21,7 @@ typisierte Parameter und den Text in der gewählten Sprache unter `message`.
 Dateifehler darf der Dateiname angezeigt werden. Serverpfade und die
 technischen Details der JSON-Dekodierung stehen im Protokoll.
 Die Feldnamen in einer Liste erwarteter JSON-Schlüssel entsprechen dem
-gespeicherten Rezeptvertrag. [Meldungscodes](../docs/i18n/README.md#meldungen)
+gespeicherten Rezeptvertrag. [Meldungsregister](../docs/i18n/meldungscodes.csv)
 
 ## Felder
 
@@ -30,14 +30,14 @@ gespeicherten Rezeptvertrag. [Meldungscodes](../docs/i18n/README.md#meldungen)
 | `version`, `fall`, `jobs` | Vertragsversion, Fallkennung, Jobwurzel |
 | `projekt` | Projektkennung, Domain/Basismodell, Szenarioname |
 | `eingaben` | Paket oder Legacy-Static, eingefrorenes Szenario, ideales Wetter oder Messreihe |
-| `rechnung` | Sämtliche bisherigen Fallbauparameter mit aufgelösten Vorgaben |
+| `rechnung` | Sämtliche bisherigen Fallbauparameter mit aufgelösten Vorgaben, in Version 2 zusätzlich `palm` |
 | `ausgabe` | ausdrücklich gewähltes Ausgabeprofil `standard-v1` der bisherigen Vorlagen |
 | `ausfuehrung` | PALM-Arbeitsordner, palmrun und dessen Optionen, pmeteo-Umgebung; `null` bei reinem CLI-Fallbau ohne Startkonfiguration |
 | `laufkennzeichnung` | Domain, Zweck, Tags und deren Herkunft |
 | `notizen` | zusätzliche Textmetadaten, keine Überschreibung von Rechenparametern |
 | `pruefsummen` | SHA-256 der verwendeten Eingabedateien, einschließlich Abwesenheit optionaler Paketdateien |
 
-Die Rechenvorgaben stehen ausschließlich in `fallrezept.VORGABEN`. Zeitangaben
+Die bisherigen Rechenvorgaben stehen in `fallrezept.VORGABEN`. Zeitangaben
 sind Ortszeit mit ausdrücklichem UTC-Versatz. Räumliche Werte sind Meter,
 Pufferfaktoren ausdrücklich Vielfache von h_max. `hmax=null` heißt Maximum aus
 der gewählten Szene; bei Web/Projektvorbereitung wird der standortweite Anker
@@ -46,6 +46,41 @@ Fenster erst aus Datum und Lage berechnet. `wasser_temperatur=null` übernimmt
 die vorhandene Wetter-/Messreihenregel; erforderliche fehlende Werte bleiben
 ein Fehler. `wind_min` dokumentiert eine bereits vorab angewandte
 Messreihenaufbereitung, keine zweite Windanhebung im Fallbauer.
+
+### PALM-Parameter für Forschungsläufe
+
+`rechnung.palm` enthält geprüfte Abweichungen von den Vorgaben aus
+`core/klimacheck_core/palm_parameter.py`. Der Fallbauer verwendet dasselbe Objekt
+für die Namelist, die vertikalen Modellstufen und die PALM-meteo-Eingaben.
+Ein Rezept ohne dieses Objekt hat Version 1. Beim Kopieren und Bauen bestehender
+Version-1-Rezepte bleiben deren Dateien und Prüfsummen erhalten.
+
+| Gruppe | Einstellbare Werte |
+| --- | --- |
+| Gitter | Horizontale Zellteilung auf Standortpaketen, `dz`, Streckung, feiner Bereich und Domainhöhe |
+| Atmosphäre und Numerik (LES) | Temperaturgradient oberhalb der Mischungsschicht, obere Grenze des logarithmischen Windprofils, LES-Turbulenzschließung, Anregungsstörungen, Rayleigh-Dämpfung und maximaler Zeitschritt |
+| Zeit und Ausgabe | Oberflächenvorlauf, atmosphärische Einlaufphase, Ausgabeintervall, Mittelungsfenster Ausgabeumfang `output_level` und Standardfall `standard_case` (`school_lab`, `urban_adaptation`, `forest_stand` mit Pflicht `soil_moisture` und Kronen, `expert`; die Vorgaben des Standardfalls stehen danach ausdrücklich in den Parametern; Ausgabestufen `minimal` für Oberfläche und RANS, `standard` oder `all` für die LES; Vorgabe je Rechenart; Stufen nach [ADR 0006](../docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md)) |
+| Strahlung, Boden und Vegetation | Strahlungsintervall und Reflexionen, Anfangstemperatur und Feuchte in acht Bodenschichten, tiefe Bodentemperatur und Kronenwiderstand |
+
+Die optionale horizontale Zellteilung übernimmt die Daten der ursprünglichen
+Zelle flächentreu in ihre Unterzellen. Sie erhöht die Rechenauflösung. Die räumliche
+Information des Standortpakets bestimmt weiterhin die aufgelöste Eingabegeometrie.
+Unterschiedliche Rechengitter bleiben durch die Prüfung vor Karten- und
+Berichtsvergleichen erkennbar. `rechnung.modus=rans` verwendet experimentell
+`TKE-l` mit konstanten Anfangsprofilen und periodischen Seitenrändern. Die
+Vorgabe von 15 Minuten wird im Rezept gespeichert. Die Rechenart steht im
+Forschungsablauf zur Verfügung. [Annahmen und Referenzfälle](../docs/palm/experten-referenzfaelle.md)
+
+Der Oberflächenvorlauf zählt bis Modellzeit null. Die atmosphärische Einlaufphase
+beginnt danach und verschiebt den Beginn der LES-Ausgaben. Der Fallbauer prüft
+Ausgabe- und Mittelungsintervalle gegen das tatsächliche Zeitfenster. Für
+Bodenfeuchte und Bodentemperatur verwenden beide Rechenwege die Mittelpunkte der
+acht PALM-Standardbodenschichten. Details zur PALM-Zeitsteuerung und den
+Bodenschichten stehen in der [Namelist-Referenz](../docs/literatur/literatur.md#PALMDevelopers25_10Documentation).
+
+Das Bauprotokoll nennt die gespeicherten Abweichungen und die Prüfsummen der
+erzeugten Namelist und, in der LES, der PALM-meteo-Konfiguration. Der Laufbericht
+zeigt die im Rezept eingestellten Forschungsparameter.
 
 JSON-Eingaben werden vor dem Bau neben dem Rezept eingefroren. Basisraster
 werden nicht kopiert oder in das Code-Repository aufgenommen: ihre Dateien

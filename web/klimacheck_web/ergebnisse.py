@@ -49,11 +49,52 @@ from . import sprachmodul
 _NC_SPERRE = threading.RLock()
 
 
+def ausgabezyklen(pfad) -> list[Path]:
+    """Alle Zyklen einer PALM-Ausgabedatei (<name>.000.nc, .001.nc …), älteste zuerst.
+
+    Ein LES-Lauf in Teilen (palmteile, Sicherungspunkte) schreibt je Teil einen neuen Zyklus mit den folgenden
+    Ausgabezeiten; zusammen ergeben sie die ganze Zeitachse."""
+    import glob
+    import re
+    p = Path(pfad)
+    m = re.fullmatch(r"(.+)\.(\d{3})\.nc", p.name)
+    if not m:
+        return [p]
+    teile = sorted(p.parent.glob(f"{glob.escape(m.group(1))}.[0-9][0-9][0-9].nc"))
+    return teile or [p]
+
+
+class _Zyklen:
+    """MFDataset mit nc[name] wie netCDF4.Dataset (Dataset.__getitem__ setzt Gruppen voraus, die MFDataset nicht hat)."""
+
+    def __init__(self, mf):
+        self._mf = mf
+
+    def __getattr__(self, name):
+        return getattr(self._mf, name)
+
+    def __getitem__(self, name):
+        return self._mf.variables[name]
+
+
 @contextmanager
 def Dataset(pfad, *a, **k):
-    """netCDF4.Dataset unter der Sperre _NC_SPERRE; Nutzung wie netCDF4.Dataset in einem with-Block."""
+    """netCDF4.Dataset unter der Sperre _NC_SPERRE; Nutzung wie netCDF4.Dataset in einem with-Block.
+
+    Lesend über alle Zyklen einer PALM-Ausgabe (ausgabezyklen): netCDF4.MFDataset hängt die Zeitachse und alle
+    zeitabhängigen Variablen aneinander, zeitunabhängige Variablen und Attribute stammen aus dem ersten Zyklus.
+    PALM schreibt klassisches netCDF (CDF-2), das MFDataset lesen kann."""
     from netCDF4 import Dataset as _Dataset
     with _NC_SPERRE:
+        teile = ausgabezyklen(pfad) if a in ((), ("r",)) and not k else [pfad]   # nur lesend zusammensetzen
+        if len(teile) > 1:
+            from netCDF4 import MFDataset
+            nc = MFDataset([str(t) for t in teile], aggdim="time")
+            try:
+                yield _Zyklen(nc)
+            finally:
+                nc.close()
+            return
         with _Dataset(pfad, *a, **k) as nc:
             yield nc
 
@@ -75,6 +116,11 @@ GROESSEN = {
     "shf": ("xy", "shf*_xy", "W/m²"),
     "qsws": ("xy", "qsws*_xy", "W/m²"),
     "ghf": ("xy", "ghf*_xy", "W/m²"),
+    # Direkte Sonne auf Boden und Dächer aus dem PALM-Strahlungsmodell (3D-Ausgabe rtm_rad_inswdir_up,
+    # radiation_model_mod.f90 Z. 9155, 19350): je Säule genau eine gültige Oberflächenzelle, sonst Füllwert.
+    "sw_dir": ("3d", "rtm_rad_inswdir_up", "W/m²"),
+    "direct_sun": ("3d", "rtm_rad_inswdir_up", "%"),
+    "sun_hours": ("3d", "rtm_rad_inswdir_up", "h"),
 }
 
 
@@ -89,11 +135,42 @@ def _datei(job: Path, fall: str, art: str) -> Path | None:
     return d[-1] if d else None
 
 
+def _kern(job: Path, fall: str, d: Path | None) -> np.ndarray:
+    """Kernmaske passend zum waagerechten Gitter der gelesenen Datei d (ADR 0006, Schritt 4).
+
+    Zugeschnittene Läufe: Ausschnitt der vollen <fall>_kern.npy laut Manifest <fall>_ausgabe.json
+    (zuschnitt.kernmaske_fuer_datei); ungeschnittene Läufe, Dateien ohne Manifesteintrag oder d None:
+    volle <fall>_kern.npy. raumbezug() und _vorschau_feld() nutzen weiter die volle Maske."""
+    if d is None:
+        return np.load(job / f"{fall}_kern.npy")
+    from klimacheck_core import zuschnitt
+    return zuschnitt.kernmaske_fuer_datei(job, fall, Path(d))
+
+
+def _inswdir_bezug(job: Path, fall: str, d: Path) -> list[float] | None:
+    """Gebietsmaximum von rtm_rad_inswdir_up je Ausgabezeit aus dem Manifest, über alle Zyklen von d.
+
+    Der Zuschnitt schneidet die unverschatteten Puffer- und Dachflächen weg, die bisher den Bezug für
+    direct_sun lieferten; er sichert das Maximum der vollen Domain vorher je Zyklusdatei. Fehlt ein
+    Eintrag (ungeschnittener Lauf), None: dann gilt wie bisher das Maximum der Datei."""
+    from klimacheck_core import zuschnitt
+    m = zuschnitt.manifest_laden(job, fall)
+    if not m:
+        return None
+    werte: list[float] = []
+    for teil in ausgabezyklen(d):
+        w = ((m.get("dateien") or {}).get(f"OUTPUT/{teil.name}") or {}).get("rtm_rad_inswdir_up_max_w_m2")
+        if w is None:
+            return None
+        werte.extend(float(x) for x in w)
+    return werte
+
+
 def _art(job: Path, fall: str, groesse: str) -> str:
     art = GROESSEN[groesse][0]
     if art == "av" and groesse in ("theta", "wind", "ta2m") and _datei(job, fall, "av") is None:
         return "xy"                                      # Oberflächenmodus: nur Momentanwerte
-    if groesse == "utci" and _datei(job, fall, "3d") is not None:
+    if groesse == "utci" and _rechenart(job, fall) != "rans" and _datei(job, fall, "3d") is not None:
         d = _datei(job, fall, "xy")
         if d is not None and not _hat(d, "bio_mrt*_xy") and _hat(d, "theta_xy"):
             return "ofl"                                 # Oberflächenmodus: Luft und Wind vorgegeben
@@ -102,6 +179,11 @@ def _art(job: Path, fall: str, groesse: str) -> str:
         if d is None or not _hat(d, "bio_mrt*_xy"):
             return "3d"                                  # Oberflächenmodus: T_mrt aus rtm_mrt
     return art
+
+
+# Annahme für ältere Oberflächenfälle ohne 10-m-Wind in den Fallangaben: Vorgabewind des Idealtags (2 m/s,
+# klimacheck_core.antrieb, Feld wind_10m). Neue Fallrezepte schreiben den Wind in die Fallangaben.
+OFL_WIND_ANNAHME_MS = 2.0
 
 
 def _ofl_wind(job: Path, fall: str) -> float | None:
@@ -118,7 +200,7 @@ def _ofl_wind(job: Path, fall: str) -> float | None:
     fj = json.loads(f.read_text(encoding="utf-8"))
     if fj.get("modus") != "oberflaeche":
         return None
-    return float((fj.get("antrieb") or {}).get("wind_10m", 2.0))
+    return float((fj.get("antrieb") or {}).get("wind_10m", OFL_WIND_ANNAHME_MS))
 
 
 def _hat(d: Path, name: str) -> bool:
@@ -138,7 +220,9 @@ def _name(groesse: str, art: str) -> str | None:
         return "u_xy"
     if groesse in ("utci", "utci_av") and art in ("xy", "av"):
         return "bio_mrt*_xy"
-    return "rtm_mrt" if art in ("3d", "ofl") else GROESSEN[groesse][1]
+    if art == "ofl" or (groesse == "bio_mrt" and art == "3d"):
+        return "rtm_mrt"
+    return GROESSEN[groesse][1]
 
 
 # --- Vorschau laufender Fälle (PLOT2D_XY, ohne netCDF4) ---------------------------------------------
@@ -259,7 +343,7 @@ def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tu
 
 def entsprechung(m: dict, groesse: str) -> str | None:
     """Größe eines Vergleichsfalls (meta m), die zu `groesse` passt: dieselbe, sonst ohne Mittelung (der
-    Oberflächenmodus hat keine 30-min-Mittel, etwa utci_av -> utci); None, wenn es keine gibt."""
+    Oberflächenmodus hat keine Zeitmittel, etwa utci_av -> utci); None, wenn es keine gibt."""
     if groesse in m["groessen"]:
         return groesse
     if groesse.endswith("_av") and groesse[:-3] in m["groessen"]:
@@ -293,11 +377,15 @@ def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
             titel = "title"
             zusatz = {"3d": "radiation_model_spinup", "ofl": "surface_mode_prescribed_air"}.get(
                 art, "instantaneous" if art != standardart else None)
+            if art == "3d" and not ofl:
+                zusatz = "instantaneous"
+            if g == "sun_hours":
+                zusatz = "run_sum_wmo"
             if g in ("utci", "utci_av") and art in ("xy", "av"):
                 zusatz = "recomputed_from_les"
             if g == "wind" and art == "xy" and _ofl_wind(job, fall) is not None:
                 titel, zusatz = "title_prescribed", "prescribed_10m_wind"
-            if g == "theta" and art == "xy":               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
+            if g == "theta" and art == "xy" and ofl:               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
                 titel, zusatz = "title_lowest_level", "prescribed_air"
             aus["groessen"][g] = groessentitel(g, sprache, titel=titel,
                                               zusatz=f"quantity.variant.{zusatz}" if zusatz else None)
@@ -305,6 +393,7 @@ def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
     if "ofl" in aus["art"].values():
         aus["zeiten"]["ofl"] = aus["zeiten"].get("3d", [])
     aus["tiefe"] = "t_soil" in vorhanden.get("3d", set())      # Bodentemperatur nach Tiefe (ab 0.9.7)
+    aus["palm_schatten"] = "rtm_rad_inswdir_up" in vorhanden.get("3d", set())
     # Erweitert: alle ausgegebenen Felder roh (PALM-Name, Einheit, Datei, Ebene); normal nur die Größen oben,
     # Θ nur noch erweitert, wenn es die Lufttemperatur 2 m gibt
     aus["experte"] = (["theta"] if "ta2m" in aus["groessen"] else []) + [g for g in BILANZ if g in aus["groessen"]]
@@ -316,7 +405,7 @@ def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
     return aus
 
 
-# Bezeichnung der Rohausgabe nach Datei: Momentanwert zum Ausgabezeitpunkt oder 30-Minuten-Mittel
+# Bezeichnung der Rohausgabe nach Datei: Momentanwert zum Ausgabezeitpunkt oder Mittel über das Ausgabeintervall
 # (averaging_interval = 1800 s in fall_bauen.py); xy = waagerechte Ebene auf fester Höhe, mask = geländefolgend
 ROH_ARTEN = ("xy", "av", "mask", "mask_av")
 ROH_MITTEL = ("av", "mask_av")
@@ -331,13 +420,17 @@ ROH_MITTEL = ("av", "mask_av")
 OFL_ANFANGSWERT = ("theta_2m*", "ta_2m*", "qv_2m*", "wspeed_10m*")
 
 
-def _oberflaeche(job: Path, fall: str) -> bool:
+def _rechenart(job: Path, fall: str) -> str | None:
     import json
     f = job / f"{fall}_fall.json"
     try:
-        return json.loads(f.read_text(encoding="utf-8")).get("modus") == "oberflaeche"
+        return json.loads(f.read_text(encoding="utf-8")).get("modus")
     except (OSError, ValueError):
-        return False
+        return None
+
+
+def _oberflaeche(job: Path, fall: str) -> bool:
+    return _rechenart(job, fall) == "oberflaeche"
 
 
 def _rohliste(job: Path, fall: str, art: str, sprache: str) -> list[tuple[str, str]]:
@@ -347,7 +440,7 @@ def _rohliste(job: Path, fall: str, art: str, sprache: str) -> list[tuple[str, s
         return []
     aus = []
     ofl = _oberflaeche(job, fall)
-    zeitart = sprachmodul.text("quantity_raw.mean_30min" if art in ROH_MITTEL else "quantity.variant.instantaneous",
+    zeitart = sprachmodul.text("quantity_raw.mean_output_interval" if art in ROH_MITTEL else "quantity.variant.instantaneous",
                               sprache=sprache)
     with Dataset(d) as nc:
         for name, v in nc.variables.items():
@@ -380,7 +473,7 @@ def _roh(job: Path, fall: str, groesse: str, zeit: int) -> tuple[np.ndarray, flo
     d = _datei(job, fall, art)
     if d is None:
         raise Meldung("msg.results.no_output_kind", f"Keine {art}-Ausgabe für {fall}", case_id=fall, output_kind=art)
-    kern = np.load(job / f"{fall}_kern.npy")
+    kern = _kern(job, fall, d)
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
     with Dataset(d) as nc:
         if name not in nc.variables:
@@ -412,9 +505,10 @@ def _utci_oberflaeche(job: Path, fall: str, zeit: int) -> tuple[np.ndarray, floa
     k = _komfort()
     rh_aus_q, utci = k.rh_aus_q, k.utci
     tmrt, t = feld(job, fall, "bio_mrt", zeit)
-    kern = np.load(job / f"{fall}_kern.npy")
+    d = _datei(job, fall, "xy")
+    kern = _kern(job, fall, d)
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
-    with Dataset(_datei(job, fall, "xy")) as nc:
+    with Dataset(d) as nc:
         zt = np.asarray(nc["time"][:], dtype=float)
         i = int(np.argmin(np.abs(zt - t)))
         if abs(zt[i] - t) > 60.0:
@@ -429,7 +523,7 @@ def _utci_oberflaeche(job: Path, fall: str, zeit: int) -> tuple[np.ndarray, floa
         th, q = homogen(schicht("theta_xy"), fall), homogen(schicht("q_xy"), fall)
     ta = th - 273.15 - 0.0098 * zu                          # wie PALM-BIO: Θ, trockenadiabatisch
     fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
-    wind = float((fj.get("antrieb") or {}).get("wind_10m", 2.0))
+    wind = float((fj.get("antrieb") or {}).get("wind_10m", OFL_WIND_ANNAHME_MS))
     return utci(ta, tmrt, wind, rh_aus_q(q, ta)), t
 
 
@@ -472,7 +566,8 @@ def _maske(job: Path, fall: str, av: bool, t: float) -> dict | None:
         vc = 0.5 * (v + np.roll(v, -1, axis=0))
         wc = 0.5 * (roh("w", k - 1) + roh("w", k)) if "w" in nc.variables else np.zeros_like(uc)
         return {"th": roh("theta", k), "q": roh("q", k), "ws": np.sqrt(uc ** 2 + vc ** 2 + wc ** 2),
-                "u": u, "v": v, "hoehe": (MASKE_EBENE - 0.5) * dz}
+                "u": u, "v": v, "hoehe": (MASKE_EBENE - 0.5) * dz,
+                "kern": _kern(job, fall, d)}                 # Ausschnitt der Maskendatei (Zuschnitt)
 
 
 def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, float]:
@@ -483,9 +578,10 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
     (bio_mrt*_xy derselben Datei). Θ → T trockenadiabatisch wie PALM-BIO.
     """
     k = _komfort()
-    kern = np.load(job / f"{fall}_kern.npy")
+    d = _datei(job, fall, art)
+    kern = _kern(job, fall, d)
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
-    with Dataset(_datei(job, fall, art)) as nc:
+    with Dataset(d) as nc:
         t = float(nc["time"][zeit])
         zu = np.asarray(nc["zu_xy"][:], dtype=float)
         k15 = int(np.argmin(np.abs(zu - 1.5)))
@@ -514,19 +610,22 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
         if diagnosen:
             felder.update(ta2=roh("ta_2m*_xy"), q2=roh("qv_2m*_xy"), ws10=roh("wspeed_10m*_xy"))
     m = _maske(job, fall, art == "av", t)                  # 1. geländefolgend in 1,5 m (Maske), wenn vorhanden
+    kerne = dict.fromkeys(felder, kern)
     if m is not None:
         felder.update(th=m["th"], q=m["q"], ws=m["ws"]); hoehe = m["hoehe"]
+        kerne.update(th=m["kern"], q=m["kern"], ws=m["kern"])
     aus = {}
     for n, a in felder.items():
-        a = a[: kern.shape[0], : kern.shape[1]]
-        aus[n] = a[kern].reshape(ny, nx)[::-1]
+        kn = kerne[n]
+        a = a[: kn.shape[0], : kn.shape[1]]
+        aus[n] = a[kn].reshape(ny, nx)[::-1]
     if m is None and diagnosen:                            # 2. geländefolgende Diagnosen 2 m / 10 m
         return k.utci(aus["ta2"], aus["mrt"], aus["ws10"], k.rh_aus_q(aus["q2"], aus["ta2"])), t
     ta = aus["th"] - 273.15 - 0.0098 * hoehe               # 3. feste xy-Ebene (über höherem Gelände leer)
     return k.utci(ta, aus["mrt"], k.wind_auf_10m(aus["ws"], hoehe), k.rh_aus_q(aus["q"], ta)), t
 
 
-def raumbezug(job: Path, fall: str) -> dict:
+def raumbezug(job: Path, fall: str, *, mit_form=False) -> dict:
     """Kernursprung aus gespeichertem Static-Header und Maske; keine Rasterfelder laden."""
     try:
         import json
@@ -551,9 +650,12 @@ def raumbezug(job: Path, fall: str) -> dict:
         if not np.isfinite([dx, ost, nord, winkel]).all() or dx <= 0:
             raise ValueError("Raumbezug enthält ungültige Zahlen")
         t = np.radians(winkel);u, v = xs.min()*dx, ys.min()*dx
-        return {"epsg": epsg, "x0": float(ost+u*np.cos(t)+v*np.sin(t)),
-                "y0": float(nord-u*np.sin(t)+v*np.cos(t)), "drehung_grad": winkel, "dx_m": dx,
-                "quelle": "Gespeicherter INPUT-Static und Kernmaske"}
+        bezug = {"epsg": epsg, "x0": float(ost+u*np.cos(t)+v*np.sin(t)),
+                 "y0": float(nord-u*np.sin(t)+v*np.cos(t)), "drehung_grad": winkel, "dx_m": dx,
+                 "quelle": "Gespeicherter INPUT-Static und Kernmaske"}
+        if mit_form:
+            bezug['form'] = (int(k.any(axis=1).sum()), int(k.any(axis=0).sum()))
+        return bezug
     except (OSError, ValueError, KeyError, AttributeError, TypeError) as e:
         return {"hinweis": "Projizierter Raumbezug dieses Falls nicht verfügbar: "+str(e)}
 
@@ -571,12 +673,12 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
     """Gespeicherten Raumbezug und, sobald Felder vorliegen, deren Rasterform prüfen."""
     from klimacheck_core.meldungen import Meldung
 
-    if form_a != form_b:
-        raise Meldung("msg.results.cores_differ", f"Kern {form_a} und {form_b} verschieden: Fälle nicht vergleichbar",
-                      shape=list(form_a), other_shape=list(form_b))
     if "epsg" not in raum_a or "epsg" not in raum_b:
         raise Meldung("msg.results.georeference_unavailable", "Raumbezug für den Vergleich fehlt",
                       nur_protokoll={"diagnostic_detail": {"a": raum_a.get("hinweis"), "b": raum_b.get("hinweis")}})
+    if form_a != form_b:
+        raise Meldung("msg.results.cores_differ", f"Kern {form_a} und {form_b} verschieden: Fälle nicht vergleichbar",
+                      shape=list(form_a), other_shape=list(form_b))
     # Ohne Feldform lässt sich bereits die affine Transformation ab der Südwestecke prüfen.
     zeilen = form_a[0] if form_a is not None else 0
     if raum_a["epsg"] != raum_b["epsg"] or not np.allclose(
@@ -591,6 +693,119 @@ def mrt_spalten(a: np.ndarray) -> np.ndarray:
     spalten = np.where(a > 100.0, a, -1.0).max(axis=0)
     spalten[spalten < 0] = np.nan
     return spalten
+
+
+SONNENSTUNDEN_DNI_SCHWELLE = 120.0   # WMO: DNI > 120 W/m² (literatur.bib: wmo_wmdr_sunshine, wmo_no8_2024)
+SONNENSTUNDEN_MIN_HOEHE_GRAD = 3.0   # Annahme: keine Rückrechnung über sin(h) unter 3° (Quelle ZU PRUEFEN, DECISIONS 05.12.)
+_SONNEN_CACHE: dict[tuple[str, int], dict] = {}
+
+
+def inswdir_spalten(a: np.ndarray) -> np.ndarray:
+    """Direkte Sonnenstrahlung (W/m²) auf Boden und Dächer je Säule aus rtm_rad_inswdir_up."""
+    spalten = np.where(np.isfinite(a) & (a >= 0.0) & (a < 1e5), a, -1.0).max(axis=0)
+    spalten[spalten < 0.0] = np.nan
+    return spalten
+
+
+def _ursprung_und_lage(job: Path, fall: str, nc) -> tuple:
+    """(origin_utc als naive UTC-datetime, breite, laenge) aus NetCDF, <fall>_fall.json oder Static Driver."""
+    import json
+    import re
+    from datetime import datetime
+    fj_pfad = job / f"{fall}_fall.json"
+    fj = json.loads(fj_pfad.read_text(encoding="utf-8")) if fj_pfad.is_file() else {}
+    roh_zeit = str(getattr(nc, "origin_time", "") or fj.get("origin_utc", "")).strip()
+    m = re.match(r"(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})", roh_zeit)
+    if not m:
+        raise Meldung("msg.results.missing_origin_time", f"{fall}: Referenzzeit (origin_time) fehlt für Sonnenstand",
+                      case_id=fall)
+    origin = datetime.fromisoformat(m.group(1).replace(" ", "T"))
+    lat, lon = fj.get("origin_lat"), fj.get("origin_lon")
+    if lat is None or lon is None:
+        st = job / "INPUT" / f"{fall}_static"
+        if st.is_file():
+            with Dataset(st) as snc:
+                lat = getattr(snc, "origin_lat", lat)
+                lon = getattr(snc, "origin_lon", lon)
+    if lat is None or lon is None:                       # keine stille Ersatzlage: falsche Sonnenhöhe
+        raise Meldung("msg.results.missing_origin_location",
+                      f"{fall}: geografische Lage (origin_lat, origin_lon) fehlt für den Sonnenstand", case_id=fall)
+    return origin, float(lat), float(lon)
+
+
+def _schrittweiten_s(job: Path, fall: str, zeiten: np.ndarray) -> np.ndarray:
+    """Intervalldauer (s) je Ausgabeschritt; bei einem einzelnen Schritt aus dt_data_output der Namelist."""
+    import re
+    if len(zeiten) >= 2:
+        d = np.diff(zeiten)
+        positiv = d[d > 0]
+        erst = float(np.median(positiv)) if positiv.size else 1800.0
+        return np.concatenate(([erst], np.where(d > 0, d, erst)))
+    p3d = job / "INPUT" / f"{fall}_p3d"
+    if p3d.is_file():
+        m = re.search(r"dt_data_output\s*=\s*([0-9.]+)", p3d.read_text(encoding="utf-8", errors="replace"))
+        if m:
+            return np.array([float(m.group(1))])
+    return np.array([1800.0])
+
+
+def sonnenstunden_daten(job: Path, fall: str) -> dict:
+    """Sonnenstunden (h) im Kern aus rtm_rad_inswdir_up: Tagessumme (letzte max. 24 h) und kumulative Kurve.
+
+    Schwelle nach WMO (DNI = Wert / sin(Sonnenhöhe) > 120 W/m²); unter 3° Sonnenhöhe zählt keine Sonne (Annahme).
+    Sonnenhöhe nach derselben PALM-Formel wie core.antrieb.sonnenhoehe (radiation_model_mod.f90, calc_zenith).
+    """
+    import math
+    import sys
+    from datetime import timedelta
+    d = _datei(job, fall, "3d")
+    if d is None or not _hat(d, "rtm_rad_inswdir_up"):
+        raise Meldung("msg.results.output_variable_missing", "rtm_rad_inswdir_up fehlt in 3d-Ausgabe",
+                      variable="rtm_rad_inswdir_up", output_kind="3d")
+    schluessel = (str(d.resolve()), d.stat().st_mtime_ns)
+    with _NC_SPERRE:
+        if schluessel in _SONNEN_CACHE:
+            return _SONNEN_CACHE[schluessel]
+    kern_pfad = Path(__file__).resolve().parents[2] / "core"
+    if str(kern_pfad) not in sys.path:
+        sys.path.insert(0, str(kern_pfad))
+    from klimacheck_core.antrieb import sonnenhoehe
+
+    kern = _kern(job, fall, d)
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+    with Dataset(d) as nc:
+        zeiten = np.asarray(nc["time"][:], dtype=float)
+        origin, lat, lon = _ursprung_und_lage(job, fall, nc)
+        dt_h = _schrittweiten_s(job, fall, zeiten) / 3600.0
+        # Bei Vorläufen über 24 h zählt für die Tagessumme höchstens das letzte 24-Stunden-Fenster.
+        fenster_start = float(zeiten[-1]) - 86400.0 if len(zeiten) else 0.0
+        summe = np.zeros((ny, nx), dtype=float)
+        kurve = np.zeros((len(zeiten), ny, nx), dtype=float)
+        gueltig = np.zeros((ny, nx), dtype=bool)
+        laufend = np.zeros((ny, nx), dtype=float)
+        var = nc["rtm_rad_inswdir_up"]
+        for k, ts in enumerate(zeiten):
+            col = inswdir_spalten(np.ma.filled(var[k], np.nan).astype(float))
+            a = col[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)[::-1]
+            ist_ok = np.isfinite(a)
+            gueltig |= ist_ok
+            utc = origin + timedelta(seconds=float(ts))
+            sek = utc.hour * 3600.0 + utc.minute * 60.0 + utc.second + utc.microsecond / 1e6
+            sh = sonnenhoehe(lat, lon, utc.timetuple().tm_yday, sek)
+            if sh >= SONNENSTUNDEN_MIN_HOEHE_GRAD:
+                dni = np.where(ist_ok, a / math.sin(math.radians(sh)), 0.0)
+                zuwachs = (dni > SONNENSTUNDEN_DNI_SCHWELLE).astype(float) * float(dt_h[k])
+                laufend = laufend + zuwachs
+                if len(zeiten) == 1 or float(ts) > fenster_start + 1.0:
+                    summe = summe + zuwachs
+            kurve[k] = np.where(gueltig, laufend, np.nan)
+    summe = np.where(gueltig, summe, np.nan)
+    erg = {"summe": summe, "kurve": kurve, "zeiten": [float(x) for x in zeiten]}
+    with _NC_SPERRE:
+        if len(_SONNEN_CACHE) >= 16:
+            _SONNEN_CACHE.pop(next(iter(_SONNEN_CACHE)))
+        _SONNEN_CACHE[schluessel] = erg
+    return erg
 
 
 def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray, float]:
@@ -608,10 +823,14 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
         return _utci_oberflaeche(job, fall, zeit)
     if groesse in ("utci", "utci_av"):
         return _utci_les(job, fall, art, zeit)
-    kern = np.load(job / f"{fall}_kern.npy")                # PALM-Orientierung, Zeile 0 = Süden
+    if groesse == "sun_hours":
+        d_sonne = sonnenstunden_daten(job, fall)
+        zeiten_s = d_sonne["zeiten"]
+        return d_sonne["summe"].copy(), float(zeiten_s[zeit])
     d = _datei(job, fall, art)
     if d is None:
         raise Meldung("msg.results.no_output_kind", f"Keine {art}-Ausgabe für {fall}", case_id=fall, output_kind=art)
+    kern = _kern(job, fall, d)                              # PALM-Orientierung, Zeile 0 = Süden
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
     with Dataset(d) as nc:
         t = float(nc["time"][zeit])
@@ -620,7 +839,7 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
         def schnitt(name):
             a = np.ma.filled(nc[name][zeit], np.nan).astype(float)
             if a.ndim == 3:
-                if name == "theta_xy" and art == "xy":       # Oberflächenmodus: vorgegebene Luft unten
+                if name == "theta_xy" and art == "xy" and _oberflaeche(job, fall):       # Oberflächenmodus: vorgegebene Luft unten
                     a = a[0]
                 else:
                     a = a[k15] if name in ("theta_xy", "u_xy", "v_xy") else a[0]
@@ -630,11 +849,24 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
         m = _maske(job, fall, art == "av", t) if groesse in ("theta", "wind") and art in ("xy", "av") else None
         if m is not None:                                 # LES: geländefolgend 1,5 m über Grund
             a = m["ws"] if groesse == "wind" else m["th"] - 273.15
-            f = a[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)
+            km = m["kern"]                                  # Ausschnitt der Maskendatei
+            f = a[: km.shape[0], : km.shape[1]][km].reshape(ny, nx)
         elif groesse == "wind" and _ofl_wind(job, fall) is not None:
             f = np.full((ny, nx), _ofl_wind(job, fall))  # Oberflächenmodus: vorgegeben, einheitlich
         elif groesse == "wind":
             f = np.hypot(schnitt("u_xy"), schnitt("v_xy"))
+        elif art == "3d" and groesse in ("sw_dir", "direct_sun"):
+            col = inswdir_spalten(np.ma.filled(nc["rtm_rad_inswdir_up"][zeit], np.nan).astype(float))
+            if groesse == "direct_sun":
+                # Bezugswert aus PALM selbst: unverschattete waagerechte Fläche im Gesamtgebiet (Dach/Puffer).
+                # Zugeschnittene Läufe: Maximum der vollen Domain aus dem Manifest, sonst Maximum der Datei.
+                bezug = _inswdir_bezug(job, fall, d)
+                if bezug is not None and len(bezug) == np.asarray(nc["time"][:]).size:
+                    mx = float(bezug[zeit])
+                else:
+                    mx = float(np.nanmax(col)) if np.isfinite(col).any() else 0.0
+                col = np.clip(col / mx * 100.0, 0.0, 100.0) if mx > 1e-6 else np.where(np.isfinite(col), 0.0, np.nan)
+            f = col[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)
         elif art == "3d":                                 # rtm_mrt (K), 0 außerhalb der MRT-Boxen
             a = np.ma.filled(nc["rtm_mrt"][zeit], np.nan).astype(float)
             a = mrt_spalten(a)
@@ -660,7 +892,7 @@ def tiefe(job: Path, fall: str, ort: dict) -> dict:
     d = _datei(job, fall, "3d")
     if d is None or not _hat(d, "t_soil"):
         raise Meldung("msg.results.no_soil_temperature", f"{fall}: keine Bodentemperatur in der Ausgabe (Fall vor Version 0.9.7 gebaut)", case_id=fall, min_version="0.9.7")
-    kern = np.load(job / f"{fall}_kern.npy")
+    kern = _kern(job, fall, d)
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
     with Dataset(d) as nc:
         z = [round(abs(float(v)), 3) for v in nc["zs_3d"][:]]

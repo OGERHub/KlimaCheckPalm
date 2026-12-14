@@ -1,9 +1,12 @@
 /* Oberflächensprache (Schicht 1): Auswahl, Katalog vom Server, Texte mit {platzhalter}.
-   Rückfall Deutsch liefert der Server (/api/sprache/<code>). Gespeichert wird nur die Wahl im Browser. */
+   Rückfall Deutsch liefert der Server (/api/sprache/<code>). Ohne aktive Wahl gilt die Browsersprache; gespeichert
+   (Cookie kc_sprache2 und lokale Ablage) wird nur eine aktive Umstellung. Die alte lokale Ablage kc_sprache entstand
+   früher auch ohne Umstellen; sie hat keine Wirkung mehr und wird entfernt (das alte Cookie löscht der Server). */
 'use strict';
 globalThis.KCSprache=(()=>{
- const SCHLUESSEL='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
+ const SCHLUESSEL='kc_sprache2',ALT='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
  function gespeichert(){
+  try{if(localStorage.getItem(ALT)!==null)localStorage.removeItem(ALT)}catch(e){}
   try{return localStorage.getItem(SCHLUESSEL)}catch(e){return null}
  }
  function browsersprache(verfuegbar){
@@ -23,7 +26,7 @@ globalThis.KCSprache=(()=>{
   if(r.status===404&&code&&code!==RUECKFALL)r=await abruf(RUECKFALL);
   if(!r.ok)throw Error('Sprachkatalog '+(code||RUECKFALL)+' nicht ladbar');
   let daten=await r.json();
-  if(!code&&document.getElementById('sprachwahl')?.hasAttribute('data-sprachwahl-browser')){
+  if(!code){   // ohne aktive Wahl gilt die Browsersprache, auf jeder Seite
    const wahl=browsersprache(daten.sprachen);
    if(wahl!==daten.sprache){
     const lokal=await abruf(wahl);
@@ -32,13 +35,16 @@ globalThis.KCSprache=(()=>{
   }
   texte=daten.texte;sprachen=daten.sprachen;aktiv=daten.sprache;
   quelle=Object.fromEntries(Object.entries(daten.laufzeit||{}).map(([k,v])=>[v,k]));document.documentElement.lang=aktiv;
+  return aktiv}
+ // kc_sprache2 (Cookie, 1 Jahr, und lokale Ablage) nur, wenn jemand die Sprache aktiv umstellt (Datenschutzhinweise).
+ function merken(){
   try{localStorage.setItem(SCHLUESSEL,aktiv)}catch(e){}
-  document.cookie=SCHLUESSEL+'='+aktiv+';path=/;SameSite=Lax;max-age=31536000';return aktiv}
+  document.cookie=SCHLUESSEL+'='+aktiv+';path=/;SameSite=Lax;max-age=31536000'}
  function bereitstellen(){return bereit||(bereit=laden().catch(e=>{bereit=null;throw e}))}
- async function setzen(code){bereit=laden(code).catch(e=>{bereit=null;throw e});await bereit;
+ async function setzen(code){bereit=laden(code).catch(e=>{bereit=null;throw e});await bereit;merken();
   document.dispatchEvent(new CustomEvent('kc-sprache',{detail:{sprache:aktiv}}))}
- function t(key,params={}){const v=texte[key];if(v===undefined)return key;
-  return v.replace(/\{\{|\}\}|\{([a-z][a-z0-9_]*)\}/g,(m,n)=>m==='{{'?'{':m==='}}'?'}':String(params[n]??m))}
+ const format=(wert,params={})=>wert.replace(/\{\{|\}\}|\{([a-z][a-z0-9_]*)\}/g,(m,n)=>m==='{{'?'{':m==='}}'?'}':String(params[n]??m));
+ function t(key,params={}){return texte[key]===undefined?key:format(texte[key],params)}
  function meldung(antwort,key,deutsch){const m=antwort.message;
   if(m&&typeof m.text==='string')return m.text;
   if(m&&texte[m.code]!==undefined)return t(m.code,m.params);
@@ -58,20 +64,30 @@ globalThis.KCSprache=(()=>{
   for(const [c,n] of Object.entries(sprachen))s.append(new Option(n,c));aktualisieren();
   s.onchange=async()=>{try{await setzen(s.value);if(neuLaden)location.reload()}catch(e){s.value=aktiv}};
   document.addEventListener('kc-sprache',aktualisieren);return s}
- // Feste Seitentexte: data-i18n für Text, data-i18n-<attribut> für zugängliche Namen und Hinweise.
+ // Die gleichen Attribute können auch beim Erzeugen von Knoten gesetzt werden.
+ const parameter=new WeakMap();
+ function uebersetzen(e,attr){
+  const marke='data-i18n'+(attr?'-'+attr:''),rueckfall=marke+'-de';
+  if(!e.hasAttribute(rueckfall))e.setAttribute(rueckfall,attr?e.getAttribute(attr)??'':e.textContent);
+  const v=format(texte[e.getAttribute(marke)]??e.getAttribute(rueckfall),parameter.get(e)?.[marke]);
+  if(attr)e.setAttribute(attr,v);else e.textContent=v;
+ }
+ function binden(e,key,deutsch,params={},attr=null){
+  const marke='data-i18n'+(attr?'-'+attr:'');
+  e.setAttribute(marke,key);e.setAttribute(marke+'-de',deutsch);
+  const werte=parameter.get(e)??{};werte[marke]=params;parameter.set(e,werte);
+  uebersetzen(e,attr);
+  return e;
+ }
  function anwenden(wurzel=document){
-  for(const e of wurzel.querySelectorAll('[data-i18n]')){if(!e.dataset.i18nDe)e.dataset.i18nDe=e.textContent;const v=texte[e.dataset.i18n];e.textContent=v??e.dataset.i18nDe}
+  for(const e of wurzel.querySelectorAll('[data-i18n]'))uebersetzen(e,null);
   for(const attribut of ['title','placeholder','aria-label','alt','label']){
-   const marke='data-i18n-'+attribut,rueckfall=marke+'-de';
-   for(const e of wurzel.querySelectorAll('['+marke+']')){
-    if(!e.hasAttribute(rueckfall))e.setAttribute(rueckfall,e.getAttribute(attribut)??'');
-    e.setAttribute(attribut,texte[e.getAttribute(marke)]??e.getAttribute(rueckfall))
-   }
+   for(const e of wurzel.querySelectorAll('[data-i18n-'+attribut+']'))uebersetzen(e,attribut);
   }}
  document.addEventListener('kc-sprache',()=>anwenden());
  // Zentrale Sprachwahl im Seitenkopf: <span id="sprachwahl"></span>
  function kopf(){const ort=document.getElementById('sprachwahl');bereitstellen().catch(()=>null).then(()=>{anwenden();
   if(ort&&!ort.firstChild)ort.append(auswahl(!ort.hasAttribute('data-sprachwahl-ohne-neuladen')))})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',kopf);else kopf();
- return {laden,bereitstellen,setzen,t,d,meldung,auswahl,anwenden,sprache:()=>aktiv,get sprachen(){return sprachen}};
+ return {laden,bereitstellen,setzen,t,d,meldung,auswahl,anwenden,binden,sprache:()=>aktiv,get sprachen(){return sprachen}};
 })();

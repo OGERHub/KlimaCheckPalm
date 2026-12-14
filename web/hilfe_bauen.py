@@ -16,6 +16,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
+sys.path.insert(0, str(REPO / "core"))
 from literatur import apa, read_bib  # noqa: E402
 from klimacheck_web import sprachmodul, wertelisten  # noqa: E402
 
@@ -23,18 +24,149 @@ ZITIERT: list[str] = []
 DOKU = REPO / "docs" / "web"
 QUELLEN = [DOKU / sprachmodul.RUECKFALL / name for name in
            ("kurzanleitung.md", "anleitung.md", "netzbetrieb.md", "betriebsanleitung.md")]
+ADMIN = DOKU / sprachmodul.RUECKFALL / "adminhilfe.md"
 DATENSCHUTZ = DOKU / sprachmodul.RUECKFALL / "datenschutz.md"
 ZIEL = REPO / "web" / "klimacheck_web" / "static" / "hilfe.html"
 HILFE_ANKER = {"kurzanleitung.md": "kurzanleitung", "anleitung.md": "anleitung",
                "netzbetrieb.md": "netzbetrieb", "betriebsanleitung.md": "betrieb"}
 ABSCHNITTSANKER = {
+    "2. Start": "einsteigen", "2. Getting started": "einsteigen",
+    "4. Standorte": "modell-szenario", "4. Sites": "modell-szenario",
+    "8. Simulation vorbereiten": "simulation-planen", "8. Prepare a simulation": "simulation-planen",
+    "10. Ergebnisse": "ergebnisse", "10. Results": "ergebnisse",
+    "Probleme lösen": "probleme", "Troubleshooting": "probleme",
+    "API-Referenz": "admin-referenz", "API reference": "admin-referenz",
+    "Terminalbefehle": "admin-befehle", "Terminal commands": "admin-befehle",
+    "Admin-Rezepte für den Alltag": "admin-rezepte", "Everyday admin recipes": "admin-rezepte",
+    "Betrieb und Verwaltung": "admin-betrieb", "Operations and administration": "admin-betrieb",
+    "Installation und Pfade": "installation", "Installation and paths": "installation",
+    "Pipelineübersicht im Adminbereich": "pipeline", "Simulation pipeline in the admin area": "pipeline",
+    "Projekt anlegen, Leitung und Mitglieder festlegen": "rezept-zugaenge", "Create a project and set its lead and members": "rezept-zugaenge",
+    "Rolle bearbeiten und einzelne Nutzer abweichen lassen": "rezept-rollen", "Edit a role and let individual users deviate": "rezept-rollen",
+    "Lernpfad anlegen und einem Kurs zuweisen": "rezept-lernpfade", "Create a learning path and assign it to a course": "rezept-lernpfade",
+    "Fall finden und Fortschritt lesen": "rezept-fortschritt", "Find a case and read its progress": "rezept-fortschritt",
+    "Fall einstellen, bauen und steuern": "rezept-fallsteuerung", "Prepare, build and control a case": "rezept-fallsteuerung",
+    "Fall archivieren oder gezielt löschen": "rezept-fallarchiv", "Archive or delete a case": "rezept-fallarchiv",
+    "Läufe vergleichen und Kennzahlen auswerten": "rezept-auswertung", "Compare runs and analyse statistics": "rezept-auswertung",
+    "Besuche und Warteschlangenverlauf nachsehen": "rezept-verlauf", "Review visits and queue history": "rezept-verlauf",
     "12. Schaltflächen": "schaltflaechen", "12. Buttons": "schaltflaechen",
     "Schulhof am Luftbild kartieren": "schulhofprojekt", "Map a schoolyard from aerial imagery": "schulhofprojekt",
+    "Bezugsquellen für Geodaten": "geodatenquellen", "Geodata sources": "geodatenquellen",
+    "Modellbau": "modellbau", "Build the model": "modellbau",
+    "Ordnung halten": "ordnung-halten", "Keep your work organised": "ordnung-halten",
+    "Literatur": "quellenhinweise", "References": "quellenhinweise",
+    '1. Zweck und Grenzen': '1-zweck-und-grenzen',
+    '1. Purpose and limitations': '1-zweck-und-grenzen',
+    '3. Aufbau der Oberfläche': '3-aufbau-der-oberfläche',
+    '3. Interface layout': '3-aufbau-der-oberfläche',
+    'Standort aus offenen Daten anlegen': 'standort-aus-offenen-daten-anlegen',
+    'Create a site from open data': 'standort-aus-offenen-daten-anlegen',
+    'Eigene Geodaten laden': 'eigene-geodaten-laden',
+    'Load your own geodata': 'eigene-geodaten-laden',
+    '5. Szenarien': '5-szenarien',
+    '5. Scenarios': '5-szenarien',
+    '6. Maßnahmen und Vegetation': '6-maßnahmen-und-vegetation',
+    '6. Interventions and vegetation': '6-maßnahmen-und-vegetation',
+    'Gebäude: Neubau, Abriss, Gebäude ändern': 'gebäude-neubau-abriss-gebäude-ändern',
+    'Buildings: add, demolish and edit': 'gebäude-neubau-abriss-gebäude-ändern',
+    'Fassaden- und Dachbegrünung': 'fassaden--und-dachbegrünung',
+    'Green facades and roofs': 'fassaden--und-dachbegrünung',
+    'Plan als Vorlage': 'plan-als-vorlage',
+    'Use a plan as a drawing guide': 'plan-als-vorlage',
+    'Schatten und Sonnenstunden': 'schatten-und-sonnenstunden',
+    'Shade and sun hours': 'schatten-und-sonnenstunden',
+    '7. Wetter (Meteo-Profil)': '7-wetter-meteo-profil',
+    '7. Weather profiles': '7-wetter-meteo-profil',
+    'Standardfall und Ausgabeumfang': 'standardfall-und-ausgabeumfang',
+    'Standard case and output scope': 'standardfall-und-ausgabeumfang',
+    'PALM-Parameter für Forschungsläufe': 'palm-parameter-für-forschungsläufe',
+    'PALM parameters for research runs': 'palm-parameter-für-forschungsläufe',
+    '9. Simulation starten und verfolgen': '9-simulation-starten-und-verfolgen',
+    '9. Start and monitor a simulation': '9-simulation-starten-und-verfolgen',
+    'Ressourcenscheduler': 'ressourcenscheduler',
+    'Resource scheduler': 'ressourcenscheduler',
+    'Fallrezept: Modellgestaltung und Rechnung verbinden': 'fallrezept-modellgestaltung-und-rechnung-verbinden',
+    'Case recipe: connect model design and simulation': 'fallrezept-modellgestaltung-und-rechnung-verbinden',
+    'Domain, Materialien und vollständige Modelleingaben exportieren': 'domain-materialien-und-vollständige-modelleingaben-exportieren',
+    'Export the domain, materials and complete model inputs': 'domain-materialien-und-vollständige-modelleingaben-exportieren',
+    'Lauf kennzeichnen': 'lauf-kennzeichnen',
+    'Classify a run': 'lauf-kennzeichnen',
+    'Batch: mehrere Simulationen planen': 'batch-mehrere-simulationen-planen',
+    'Batch: plan several simulations': 'batch-mehrere-simulationen-planen',
+    'Werte in Karten und Schnitten ablesen': 'werte-in-karten-und-schnitten-ablesen',
+    'Reading values on maps and sections': 'werte-in-karten-und-schnitten-ablesen',
+    'Räumliche Schnitte (Erweitert)': 'räumliche-schnitte-erweitert',
+    'Spatial sections (Advanced)': 'räumliche-schnitte-erweitert',
+    'Laden und Vergleichen': 'laden-und-vergleichen',
+    'Loading and comparing': 'laden-und-vergleichen',
+    'Größen in der Ergebnisansicht': 'größen-in-der-ergebnisansicht',
+    'Quantities in the results view': 'größen-in-der-ergebnisansicht',
+    '11. Logs und Protokoll': '11-logs-und-protokoll',
+    '11. Logs and activity history': '11-logs-und-protokoll',
+    '13. Bekannte Grenzen': '13-bekannte-grenzen',
+    '13. Known limitations': '13-bekannte-grenzen',
+    'Beispiel: Was bringt ein zusätzlicher Baum am Schulhof?': 'beispiel-was-bringt-ein-zusätzlicher-baum-am-schulhof',
+    'Example: What would an extra tree do for the schoolyard?': 'beispiel-was-bringt-ein-zusätzlicher-baum-am-schulhof',
+    'Zugang, Profil und Projekt erkennen': 'zugang-profil-und-projekt-erkennen',
+    'Identify your account, profile and project': 'zugang-profil-und-projekt-erkennen',
+    'Mit einer eigenen Kopie beginnen': 'mit-einer-eigenen-kopie-beginnen',
+    'Start with your own copy': 'mit-einer-eigenen-kopie-beginnen',
+    'Gemeinsam an einem zugewiesenen Szenario arbeiten': 'gemeinsam-an-einem-zugewiesenen-szenario-arbeiten',
+    'Work together on an assigned scenario': 'gemeinsam-an-einem-zugewiesenen-szenario-arbeiten',
+    'Mehrere Wetterlagen nachvollziehbar vergleichen': 'mehrere-wetterlagen-nachvollziehbar-vergleichen',
+    'Compare several weather conditions reproducibly': 'mehrere-wetterlagen-nachvollziehbar-vergleichen',
+    'Frühere Szenariostände sichern und wiederverwenden': 'frühere-szenariostände-sichern-und-wiederverwenden',
+    'Save and reuse earlier scenario versions': 'frühere-szenariostände-sichern-und-wiederverwenden',
+    'Eine Rechnung vorbereiten und ihre Eingaben exportieren': 'eine-rechnung-vorbereiten-und-ihre-eingaben-exportieren',
+    'Prepare a simulation and export its inputs': 'eine-rechnung-vorbereiten-und-ihre-eingaben-exportieren',
+    'Neuigkeiten nach der Anmeldung': 'neuigkeiten-nach-der-anmeldung',
+    'Announcements after sign-in': 'neuigkeiten-nach-der-anmeldung',
+    'Verwaltungspfade': 'verwaltungspfade',
+    'Administration endpoints': 'verwaltungspfade',
+    'Aktionen für Zugangsmodell 3': 'aktionen-für-zugangsmodell-3',
+    'Actions for access model 3': 'aktionen-für-zugangsmodell-3',
+    'Ersteller und Altbestand': 'ersteller-und-altbestand',
+    'Creators and legacy work': 'ersteller-und-altbestand',
+    'Neuigkeiten veröffentlichen': 'neuigkeiten-veröffentlichen',
+    'Publish announcements': 'neuigkeiten-veröffentlichen',
+    'Entfallen seit 13.12.2026': 'entfallen-seit-13122026',
+    'Removed on 13 December 2026': 'entfallen-seit-13122026',
+    'Auf dem Server, bei jedem Start': 'auf-dem-server-bei-jedem-start',
+    'On the server, at every start': 'auf-dem-server-bei-jedem-start',
+    'Von einem anderen Rechner': 'von-einem-anderen-rechner',
+    'From another computer': 'von-einem-anderen-rechner',
+    'Was man wissen sollte': 'was-man-wissen-sollte',
+    'What to know': 'was-man-wissen-sollte',
+    'Betreiberangaben für die eigene Installation': 'betreiberangaben-für-die-eigene-installation',
+    'Provider details for your installation': 'betreiberangaben-für-die-eigene-installation',
+    'Schutz hinter dem Tunnel (21.11.2026)': 'schutz-hinter-dem-tunnel-21112026',
+    'Protection behind the tunnel (21 November 2026)': 'schutz-hinter-dem-tunnel-21112026',
+    'Adminbereich hinter Cloudflare Access': 'adminbereich-hinter-cloudflare-access',
+    'Administration behind Cloudflare Access': 'adminbereich-hinter-cloudflare-access',
+    'Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)': 'zugang-von-außen-optionen-offen-nachrangig-stand-15112026',
+    'External access: options (open, lower priority, as of 15 November 2026)': 'zugang-von-außen-optionen-offen-nachrangig-stand-15112026',
+    'Wenn es nicht geht': 'probleme',
+    'Dienste und Erreichbarkeits-Watchdog': 'dienste-und-erreichbarkeits-watchdog',
+    'Services and availability watchdog': 'dienste-und-erreichbarkeits-watchdog',
+    'Gemeinsame Dienstbefehle': 'gemeinsame-dienstbefehle',
+    'Common service commands': 'gemeinsame-dienstbefehle',
+    'Dienste im Einzelnen': 'dienste-im-einzelnen',
+    'Individual services': 'dienste-im-einzelnen',
+    'Was geprüft und wiederhergestellt wird': 'was-geprüft-und-wiederhergestellt-wird',
+    'Checks and recovery': 'was-geprüft-und-wiederhergestellt-wird',
+    'Einrichtung nach Freigabe': 'einrichtung-nach-freigabe',
+    'Setup after approval': 'einrichtung-nach-freigabe',
+    'Vorlagen und bestehende Installationshinweise': 'vorlagen-und-bestehende-installationshinweise',
+    'Templates and existing installation notices': 'vorlagen-und-bestehende-installationshinweise',
 }
 QUELLSTAND = re.compile(r"^<!-- source-sha256: ([0-9a-f]{64}) -->$", re.MULTILINE)
 
 
-def inline(t: str, sprache: str = "de") -> str:
+def abschnittsanker(titel: str) -> str:
+    return re.sub(r"[^\w-]", "", titel.lower().replace(" ", "-"))
+
+
+def inline(t: str, sprache: str = "de", admin: bool = False) -> str:
     t = html.escape(t, quote=False)
     t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
     t = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
@@ -48,18 +180,37 @@ def inline(t: str, sprache: str = "de") -> str:
             if k not in ZITIERT:
                 ZITIERT.append(k)
             return f'<a href="#lit_{k}">{text}</a>'
-        anker = HILFE_ANKER.get(ziel.partition("#")[0])
+        datei, _, abschnitt = ziel.partition("#")
+        if abschnitt:
+            bekannte = {abschnittsanker(titel): anker for titel, anker in ABSCHNITTSANKER.items()}
+            abschnitt = bekannte.get(html.unescape(abschnitt), abschnitt)
+        if not datei and abschnitt:
+            return f'<a href="#{abschnitt}">{text}</a>'
+        if datei == "adminhilfe.md":
+            anker = {"pipelineübersicht-im-adminbereich": "pipeline", "simulation-pipeline-in-the-admin-area": "pipeline",
+                     "installation-und-pfade": "installation", "installation-and-paths": "installation"}.get(
+                         html.unescape(abschnitt), abschnitt if abschnitt in ABSCHNITTSANKER.values() else "admin-rezepte")
+            return f'<a href="/hilfe/admin?sprache={sprache}#{anker}">{text}</a>'
+        anker = HILFE_ANKER.get(datei)
         if anker:
-            return f'<a href="#{anker}">{text}</a>'
+            if abschnitt:
+                anker = abschnitt
+            if datei == "betriebsanleitung.md" and abschnitt in ("ordnung-halten", "keep-your-work-organised"):
+                anker = "ordnung-halten"
+            ist_admin = datei == "netzbetrieb.md"
+            pfad = "" if admin == ist_admin else ("/hilfe/admin" if ist_admin else "/hilfe") + f"?sprache={sprache}"
+            return f'<a href="{pfad}#{anker}">{text}</a>'
         return f'{text} <span class="q">({hilfetext("project_documentation", sprache)})</span>'
     return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, t)
 
 
-def umsetzen(md: str, sprache: str = "de") -> str:
+def umsetzen(md: str, sprache: str = "de", *, admin: bool = False, ebene: int = 0,
+             abschnittslinks: bool = True) -> str:
     aus, liste, tabelle, code, absatz = [], None, [], False, []
+    ablauf = None
 
     def formatieren(t):
-        return inline(t, sprache)
+        return inline(t, sprache, admin)
 
     def schliessen():
         nonlocal liste, tabelle, absatz
@@ -75,6 +226,20 @@ def umsetzen(md: str, sprache: str = "de") -> str:
                        + "</table>")
             tabelle = []
     for z in md.splitlines():
+        if ablauf is not None:
+            if z == "```":
+                aus.append('<ol class="hilfe-ablauf">' + "".join(ablauf) + "</ol>")
+                ablauf = None
+            else:
+                titel, trennzeichen, text = z.partition(" | ")
+                if not trennzeichen or not titel.strip() or not text.strip():
+                    raise ValueError(f"Ungültiger Ablaufschritt: {z!r}")
+                ablauf.append(f"<li><strong>{formatieren(titel)}</strong><span>{formatieren(text)}</span></li>")
+            continue
+        if not code and z == "```ablauf":
+            schliessen()
+            ablauf = []
+            continue
         if z.lstrip().startswith("```"):
             if code:
                 aus.append("</pre>"); code = False
@@ -83,6 +248,14 @@ def umsetzen(md: str, sprache: str = "de") -> str:
             continue
         if code:
             aus.append(html.escape(z)); continue
+        if z in ("<details>", "</details>"):
+            schliessen()
+            aus.append(z)
+            continue
+        if (m := re.fullmatch(r"<summary>([^<>]+)</summary>", z)):
+            schliessen()
+            aus.append(f"<summary>{formatieren(m[1])}</summary>")
+            continue
         if z.startswith("|"):
             if absatz or liste:
                 t, tabelle = tabelle, []; schliessen(); tabelle = t
@@ -91,8 +264,10 @@ def umsetzen(md: str, sprache: str = "de") -> str:
             schliessen()
         m = re.match(r"^(#{1,4})\s+(.*)", z)
         if m:
-            schliessen(); n = len(m.group(1))
+            schliessen(); n = len(m.group(1)) + ebene
             anker = ABSCHNITTSANKER.get(m.group(2))
+            if anker is None and abschnittslinks and len(m.group(1)) > 1:
+                anker = abschnittsanker(m.group(2))
             hid = f' id="{anker}"' if anker else ""
             aus.append(f"<h{n}{hid}>{formatieren(m.group(2))}</h{n}>"); continue
         m = re.match(r"^(\s*)(- |\d+\. )(.*)", z)
@@ -111,6 +286,8 @@ def umsetzen(md: str, sprache: str = "de") -> str:
         if liste and z.startswith("   "):
             aus[-1] += " " + formatieren(z.strip()); continue
         absatz.append(z.strip())
+    if ablauf is not None:
+        raise ValueError("Ablaufgrafik ohne schließenden Markdown-Zaun")
     schliessen()
     return "\n".join(aus)
 
@@ -154,7 +331,9 @@ def eingaben_erklaert(sprache: str) -> str:
 
 def belaege_erklaert(sprache: str) -> str:
     """PALM-Werte und Beschriftungen aus denselben Quellen wie die Oberfläche."""
-    d = json.loads((REPO / "web" / "klimacheck_web" / "materialien_palm.json").read_text(encoding="utf-8"))
+    from klimacheck_core import materialbestand
+    from klimacheck_core.standort import lade_katalog
+    d = materialbestand.oberflaechen(lade_katalog())
 
     def zahl(wert):
         if wert is None:
@@ -182,24 +361,36 @@ def hilfetext(key: str, sprache: str) -> str:
     return html.escape(sprachmodul.text(f"ui.help.{key}", sprache=sprache))
 
 
-NAVIGATION = (("kurzanleitung", "quick_guide"), ("anleitung", "manual"), ("betrieb", "work_and_sharing"),
-              ("netzbetrieb", "network_operation"), ("groessen", "quantities"), ("belaege", "materials"),
-              ("eingaben", "inputs"), ("literatur", "literature"))
+NAVIGATION = (("guide_menu_start", (("kurzanleitung", "quick_guide"), ("einsteigen", "getting_started"),
+                                    ("betrieb", "work_and_sharing"), ("ordnung-halten", "organise_work"))),
+              ("guide_menu_workflow", (("modell-szenario", "model_and_scenario"),
+                                       ("simulation-planen", "plan_simulation"), ("ergebnisse", "results"),
+                                       ("probleme", "troubleshooting"))),
+              ("guide_menu_reference", (("schaltflaechen", "buttons"), ("groessen", "quantities"),
+                                        ("belaege", "materials"), ("eingaben", "inputs"),
+                                        ("literatur", "literature"))))
+ADMIN_NAVIGATION = (("admin-rezepte", "admin_recipes"), ("admin-referenz", "api_reference"),
+                    ("admin-befehle", "terminal_commands"), ("admin-betrieb", "administration"),
+                    ("netzbetrieb", "network_operation"))
 
 
-def quelle(q: Path, sprache: str) -> str:
+def quelle(q: Path, sprache: str, *, ebene: int = 0, ohne_titel: bool = False) -> str:
     lokal = q.parent.with_name(sprache) / q.name
-    if sprache != sprachmodul.RUECKFALL and lokal.is_file():
-        return umsetzen(QUELLSTAND.sub("", lokal.read_text(encoding="utf-8")), sprache)
-    text = umsetzen(q.read_text(encoding="utf-8"))
-    return text if sprache == sprachmodul.RUECKFALL else f'<div lang="de">{text}</div>'
+    rueckfall = sprache != sprachmodul.RUECKFALL and not lokal.is_file()
+    md = QUELLSTAND.sub("", (q if rueckfall else lokal).read_text(encoding="utf-8"))
+    if ohne_titel and md.startswith("# "):
+        md = md.partition("\n")[2]
+    text = umsetzen(md, sprache, admin=q.name in (ADMIN.name, "netzbetrieb.md"), ebene=ebene,
+                    abschnittslinks=q.name != DATENSCHUTZ.name)
+    return f'<div lang="de">{text}</div>' if rueckfall else text
 
 
 def main() -> None:
-    for q in (*QUELLEN, DATENSCHUTZ):
+    for q in (*QUELLEN, ADMIN, DATENSCHUTZ):
         pruefe_englischen_quellstand(q)
     for sprache in sprachmodul.sprachen():
         seite(sprache)
+        adminseite(sprache)
         datenschutz_seite(sprache)
 
 
@@ -212,33 +403,118 @@ def pruefe_englischen_quellstand(q: Path) -> None:
         raise SystemExit(f"{englisch}: Deutsche Quelle geändert. Englischen Text und Quellprüfsumme abgleichen.")
 
 
-def seite(sprache: str) -> None:
-    ZITIERT.clear()
-    teile = [quelle(q, sprache) for q in QUELLEN]
-    deutsch = sprache == sprachmodul.RUECKFALL
-    teile.append(groessen_erklaert(sprache) + belaege_erklaert(sprache) + eingaben_erklaert(sprache))
+def literatur_abschnitt(sprache: str) -> str:
+    if not ZITIERT:
+        return ""
     bib = {e["key"]: e for e in read_bib()}
     lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k], mit_pruefvermerken=False))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
                   + "</li>" for k in ZITIERT if k in bib)
-    ziel_hilfe = ZIEL if deutsch else ZIEL.with_name(f"hilfe.{sprache}.html")
-    punkte = list(NAVIGATION)
-    if 'id="schaltflaechen"' in teile[1]:
-        punkte.insert(4, ("schaltflaechen", "buttons"))
-    nav = " · ".join(f'<a href="#{anker}">{hilfetext(key, sprache)}</a>' for anker, key in punkte)
+    return f'<h2 id="literatur">{hilfetext("literature", sprache)}</h2><ul>{lit}</ul>'
+
+
+def seite(sprache: str) -> None:
+    ZITIERT.clear()
+    anleitung = quelle(DOKU / "de" / "anleitung.md", sprache, ebene=1)
+    kurz = quelle(DOKU / "de" / "kurzanleitung.md", sprache, ebene=1)
+    betrieb = quelle(DOKU / "de" / "betriebsanleitung.md", sprache, ebene=1)
+    fachhilfe = groessen_erklaert(sprache) + belaege_erklaert(sprache) + eingaben_erklaert(sprache)
+    inhalt = (f'<div id="kurzanleitung">{kurz}</div><div id="anleitung">{anleitung}</div>'
+              f'<div id="betrieb">{betrieb}</div>{fachhilfe}{literatur_abschnitt(sprache)}')
+    # Alte URLs enthalten einen Fragmentbezeichner, den nur der Browser sieht.
+    for anker in ("admin-referenz", "admin-rezepte", "netzbetrieb"):
+        inhalt += (f'<p class="hilfe-weiterleitung" id="{anker}">'
+                   f'<a href="/hilfe/admin?sprache={sprache}#{anker}">{hilfetext("admin_title", sprache)}</a></p>')
+    hilfeseite_schreiben(sprache, inhalt, [])
+
+
+def adminseite(sprache: str) -> None:
+    ZITIERT.clear()
+    anleitung = quelle(ADMIN, sprache, ohne_titel=True)
+    netz = quelle(DOKU / "de" / "netzbetrieb.md", sprache, ebene=1)
+    rezepte = re.findall(r'<h3 id="(rezept-[^"]+)">([^<]+)</h3>', anleitung)
+    punkte = [(anker, hilfetext(key, sprache)) for anker, key in ADMIN_NAVIGATION]
+    hilfeseite_schreiben(sprache, f'{anleitung}<div id="netzbetrieb">{netz}</div>{literatur_abschnitt(sprache)}',
+                         [punkte[0], *rezepte, *punkte[1:]], admin=True)
+
+
+def hilfeseite_schreiben(sprache: str, inhalt: str, navigation: list[tuple[str, str]], *,
+                         admin: bool = False) -> None:
+    name = "hilfe_admin" if admin else "hilfe"
+    suffix = "" if sprache == sprachmodul.RUECKFALL else "." + sprache
+    ziel_hilfe = ZIEL.with_name(f"{name}{suffix}.html")
+    titel = hilfetext("admin_title" if admin else "user_title", sprache)
+    def menue(punkte):
+        return "".join(f'<li><a href="#{anker}">{text}</a></li>' for anker, text in punkte)
+
+    nav = ("<ul>" + menue(navigation) + "</ul>") if admin else "".join(
+        f'<section><h2>{hilfetext(gruppe, sprache)}</h2><ul>'
+        + menue((anker, hilfetext(key, sprache)) for anker, key in punkte)
+        + "</ul></section>" for gruppe, punkte in NAVIGATION
+    )
+    sprachen = " · ".join(
+        f'<a href="?sprache={code}" data-hilfe-sprache hreflang="{code}" lang="{code}">{html.escape(label)}</a>'
+        for code, label in sprachmodul.sprachen().items())
+    zurueck = "/admin" if admin else "/"
+    zurueck_text = hilfetext("back_to_admin" if admin else "back_to_app", sprache)
+    andere_hilfe = (f' · <a href="/hilfe?sprache={sprache}">{hilfetext("user_title", sprache)}</a>' if admin else "")
+    inhalt_label = hilfetext("contents", sprache)
     hinweis = ""
-    if any(teil.startswith('<div lang="de">') for teil in teile):
+    if '<div lang="de">' in inhalt:
         hinweis = f'<p class="q">{hilfetext("german_fallback", sprache)}</p>'
     ziel_hilfe.write_text(f"""<!doctype html><html lang="{sprache}"><head><meta charset="utf-8">
-<title>KlimaCheck Web – {hilfetext("title", sprache)}</title><style>
-body{{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.5}}
-table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;padding:4px 7px;vertical-align:top;text-align:left;font-size:.9rem}}
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KlimaCheck – {titel}</title><style>
+body{{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.55}}
+header p{{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem}}
+nav ul{{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}}
+nav a{{display:block;background:#eef3f3;border-radius:.35rem;padding:.45rem .65rem}}
+nav h2{{font-size:.92rem;margin:0;color:#315b63}}
+.hilfe-navigation section{{margin:1rem 0}}
+.hilfe-navigation section ul{{margin:.4rem 0}}
+main :target{{scroll-margin-top:1rem}}
+details{{padding:.5rem .75rem;border:1px solid #d5dfe0;border-radius:.45rem;margin:1rem 0}}
+summary{{cursor:pointer;font-weight:650}}
+table{{display:block;overflow-x:auto;border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;padding:4px 7px;vertical-align:top;text-align:left;font-size:.9rem}}
 th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
-.q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
+.q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}h2{{margin-top:2rem}}
+.hilfe-weiterleitung:not(:target){{display:none}}
+.hilfe-ablauf{{display:flex;gap:1.75rem;list-style:none;padding:0;margin:1.25rem 0 1.5rem}}
+.hilfe-ablauf li{{position:relative;display:grid;align-content:start;gap:.35rem;flex:1;min-width:0;
+background:#eef6f5;border:1px solid #9ab9b6;border-top:4px solid #286762;border-radius:.45rem;padding:.8rem}}
+.hilfe-ablauf strong{{color:#173b46}}
+.hilfe-ablauf span{{font-size:.9rem;overflow-wrap:anywhere}}
+.hilfe-ablauf li+li::before{{content:"";position:absolute;top:50%;left:-1.6rem;width:1.25rem;border-top:2px solid #286762}}
+.hilfe-ablauf li+li::after{{content:"";position:absolute;top:calc(50% - .24rem);left:-.83rem;width:.45rem;height:.45rem;
+border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}}
+@media screen and (max-width:650px){{
+ .hilfe-ablauf{{flex-direction:column}}
+ .hilfe-ablauf li+li::before{{top:-1.75rem;left:1.1rem;width:auto;height:1.35rem;border:0;border-left:2px solid #286762}}
+ .hilfe-ablauf li+li::after{{top:-.9rem;left:.88rem;transform:rotate(135deg)}}
+}}
+@media print{{
+ body{{font-size:10pt;max-width:none;margin:0;padding:0;color:#111}}
+ header p,.hilfe-navigation,.hilfe-weiterleitung,footer{{display:none!important}}
+ h1,h2,h3,h4{{break-after:avoid}}
+ thead{{display:table-header-group}}
+ table{{display:table;width:100%}}tr,.hilfe-ablauf{{break-inside:avoid}}
+ .hilfe-ablauf li{{background:white}}
+}}
 </style></head><body>
-<p>{nav}</p>{hinweis}
-<div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div><hr><div id="betrieb">{teile[3]}</div><hr><div id="netzbetrieb">{teile[2]}</div><hr><div>{teile[4]}</div>
-<hr><h2 id="literatur">{hilfetext("literature", sprache)}</h2><ul>{lit}</ul>
-<p class="q">{hilfetext("generated_from", sprache)}</p></body></html>
+<header><p><span><a href="{zurueck}">{zurueck_text}</a>{andere_hilfe}</span><span>{sprachen}</span></p><h1>{titel}</h1></header>
+<details open class="hilfe-navigation"><summary>{inhalt_label}</summary><nav aria-label="{inhalt_label}">{nav}</nav></details>
+<main>{hinweis}
+{inhalt}
+</main><footer><p class="q">{hilfetext("generated_from", sprache)}</p></footer>
+<script>
+function hilfeAbschnittAktualisieren(){{
+ const anker=location.hash;
+ for(const link of document.querySelectorAll('[data-hilfe-sprache]'))link.hash=anker;
+ const umzug=document.getElementById(anker.slice(1));
+ if(umzug?.classList.contains('hilfe-weiterleitung'))location.replace(umzug.firstElementChild.href);
+}}
+addEventListener('hashchange',hilfeAbschnittAktualisieren);
+hilfeAbschnittAktualisieren();
+</script></body></html>
 """, encoding="utf-8")
     print("geschrieben:", ziel_hilfe)
 

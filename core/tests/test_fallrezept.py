@@ -68,6 +68,35 @@ class Fallrezept(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Eingaben.*verändert"):
             fr.laden(p)
 
+    def test_palm_parameter_version_und_zeitbedingungen(self):
+        alt = self.entwurf()
+        self.assertEqual(alt["version"], 1)
+        self.assertFalse(fr.argumente(alt).palm)
+        parameter = {"dz_m": 2, "atmosphere_spinup_min": 15, "output_interval_s": 600}
+        neu = self.entwurf(von=8, bis=9, palm=parameter)
+        p = fr.speichern(neu)
+        self.assertEqual(fr.laden(p, erwartet=fr.sha256(p))["rechnung"]["palm"], parameter)
+        self.assertEqual(neu["version"], 2)
+        for falsche_werte in (
+            {"palm": {"datei": "/tmp/test"}},
+            {"modus": "oberflaeche", "palm": {"atmosphere_spinup_min": 5}},
+            {"von": 8, "bis": 9, "palm": {"atmosphere_spinup_min": 50, "output_interval_s": 900}},
+            {"palm": {"output_interval_s": 30, "averaging_interval_s": 60}},
+            {"palm": {"soil_temperature_c": [21] * 7}},
+        ):
+            with self.subTest(falsche_werte=falsche_werte), self.assertRaises(ValueError):
+                fr.rechnung(falsche_werte)
+
+    def test_rans_vorgabe_und_les_parametergrenzen(self):
+        rezept = self.entwurf(modus="rans", palm={"output_interval_s": 300})
+        self.assertEqual(rezept["rechnung"]["minuten"], 15)
+        self.assertEqual(fr.laden(fr.speichern(rezept)), rezept)
+        self.assertEqual(self.entwurf(modus="rans", minuten=3)["rechnung"]["minuten"], 3)
+        for werte in ({"ensemble": 1}, {"palm": {"turbulence_closure": "1.5-order"}},
+                      {"palm": {"output_interval_s": 1800}}):
+            with self.subTest(werte=werte), self.assertRaises(ValueError):
+                self.entwurf(modus="rans", **werte)
+
     def test_optionale_neue_paketdatei_erkannt(self):
         paket = self.r / "paket";paket.mkdir()
         (paket / "paket.json").write_text('{"name":"synthetisch"}')

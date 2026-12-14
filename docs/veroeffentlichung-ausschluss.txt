@@ -1,0 +1,43 @@
+# Nicht in die Veröffentlichungskopie (Projektleiter 13.12.2026; Release-Ablauf in STATE, Schritt 3).
+# Eine Zeile je Pfad relativ zur Repository-Wurzel; ein Ordner endet auf „/“. scripts/pruefe_dokumentation.py
+# meldet jeden Verweis aus einer veröffentlichten Datei auf einen dieser Pfade.
+docs/intern/
+# Wie in 0.1.0 nicht veröffentlicht (Abgleich mit der Veröffentlichungskopie d6917b5, 14.12.2026):
+CLAUDE.md
+klimacheck.Rproj
+docs/paper/
+docs/publikation.md
+docs/literatur/participation-artikel.md
+docs/literatur/participation-review.md
+site/helios-autoimport/
+site/qgis-stand-2026-10-30/
+# Interne Arbeitsnotizen (Aufträge, Übergaben, Prüf- und Konsistenznotizen, Analysen; Prüfung vor 0.2.0, 14.12.2026):
+docs/auftrag-nutzerverwaltung.md
+docs/konsistenzpruefung-2026-12-05.md
+docs/abgleich-public-main.md
+docs/todo-analyse.md
+docs/arbeitsstand.md
+docs/arbeitsfortsetzung.md
+docs/uebergabe-ergebniskarte.md
+docs/uebergabe-laufverwaltung.md
+docs/uebergabe-palm-konfiguration.md
+docs/uebergabe-palm-liebig-fehlverlauf-2026-12-09.md
+docs/uebergabe-palm-liebig.md
+docs/uebergabe-vergleichsbericht.md
+docs/v2-liebig-static-vergleich.json
+docs/PALM_Bestand_08122026.pdf
+docs/web/pruefung-nutzerhilfe-02.md
+docs/i18n/README.migration-2026-11-22.md
+docs/i18n/pruefung-1-fall.md
+docs/i18n/pruefung-1-fall_kurz_geprueft.md
+docs/i18n/pruefung-10-exporte-qgis.md
+docs/i18n/pruefung-11-zugaenge-protokoll.md
+docs/i18n/pruefung-2-rezepte.md
+docs/i18n/pruefung-3-bericht.md
+docs/i18n/pruefung-4-batch-antrieb.md
+docs/i18n/pruefung-5-materialien-pflanzen.md
+docs/i18n/pruefung-6-materialliste.md
+docs/i18n/pruefung-6-namen.md
+docs/i18n/pruefung-7-projekt-paket-ablage-profile.md
+docs/i18n/pruefung-8-szenarien.md
+docs/i18n/pruefung-9-standort-importberichte.md

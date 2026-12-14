@@ -6,14 +6,16 @@ Alle Lagen in Metern im Paket-CRS.
 
 Maßnahmen (dict, Schlüssel "typ"):
 
-  belag           material (Name aus dem Materialkatalog) und entweder
+  belag           material (Katalogname oder massnahmen_name eines Paketbodens), boden_typ (PALM-Standardtyp
+                  1–6, 0 = Materialvorgabe) oder beides, und entweder
                   kreis = [x, y, r], rechteck = [x0, y0, x1, y1] (achsparallel im CRS),
                   viereck = [[x, y] × 4] (konvex, z. B. ein Rechteck im gedrehten Gitter) oder
                   polygon = [[x, y], …] (mindestens 3 Ecken, auch konkav, ohne Selbstüberschneidung).
+                  multipolygon = [[[Außenring], [Loch], …], …] aus Geodaten.
                   Betroffen sind Zellen, deren Mittelpunkt innen liegt.
                   Gebäudezellen bleiben unverändert und werden gezählt.
-                  Herkunft der geänderten Zellen: 1 (festgelegt), denn der
-                  Planwert ist vorgegeben und nicht aus einem Fallback.
+                  Eine Belagszuweisung setzt die Herkunft auf 1. Eine reine
+                  Bodenzuweisung behält den Belag und seine Herkunft bei.
   baum            x, y, hoehe, kronenansatz, kronenradius, dichte, optional art.
                   Alle Maße Pflicht; Stamm nicht auf einem Gebäude.
   baum_entfernen  x, y; entfernt den nächsten Baum innerhalb von
@@ -25,7 +27,7 @@ Maßnahmen (dict, Schlüssel "typ"):
   palm_baum       Stufe 3: gattung (wie palm_csd tree_defaults), x, y, optional hoehe,
                   kronendurchmesser, stammdurchmesser [m], lai, form (1–6). Fehlendes
                   ergänzt palm_baum.aufgeloest (Baumbibliothek, sonst palm_csd-Vorgabe).
-                  Stamm nicht auf einem Gebäude.
+                  Stamm nicht auf einem Gebäude, außer an einer dokumentierten Bestandsposition.
   palm_baum_entfernen
                   x, y; entfernt den nächsten PALM-Baum innerhalb von 2 m.
   fassadengruen   Fassadenbegrünung der Gebäude in kreis oder rechteck: anteil (0–1, Anteil
@@ -51,11 +53,12 @@ PALM für alle Stufen macht vegetation.lad_feld.
 from __future__ import annotations
 
 from dataclasses import replace
+import math
 
 import numpy as np
 
 from .meldungen import Meldung
-from .standort import Baum, Standort, modell_zu_welt, welt_zu_modell
+from .standort import Baum, PALM_BODENTYPEN, Standort, modell_zu_welt, welt_zu_modell
 
 TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen",
          "fassadengruen", "dachgruen", "gebaeude", "abriss", "gebaeude_aendern")
@@ -65,6 +68,7 @@ GESCHOSSE = ("eg", "og", "beide")
 DACHARTEN = {"intensiv": 1, "extensiv": 2}      # PALM green_type_roof (urban_surface_mod.f90, Z. 2104–2124)
 VEG_ARTEN = {"keine": 0, "baum": 1, "hecke": 2}
 FORMEN = ("kreis", "rechteck", "viereck", "polygon")
+BELAGSFORMEN = (*FORMEN, "multipolygon")
 
 # Öffentliche Meldungsparameter für die unveränderten 1.0-Szenariodateien.
 MASSNAHMENCODES = {
@@ -74,7 +78,8 @@ MASSNAHMENCODES = {
     "dachgruen": "green_roof", "gebaeude": "new_building", "abriss": "demolition",
     "gebaeude_aendern": "modify_building",
 }
-FLAECHENCODES = {"kreis": "circle", "rechteck": "rectangle", "viereck": "quadrilateral", "polygon": "polygon"}
+FLAECHENCODES = {"kreis": "circle", "rechteck": "rectangle", "viereck": "quadrilateral", "polygon": "polygon",
+                 "multipolygon": "multipolygon"}
 PALMBAUMFELDER = {
     "gattung": "palm_csd_default_species", "x": "x", "y": "y", "hoehe": "height_m",
     "kronendurchmesser": "crown_diameter_m", "stammdurchmesser": "trunk_diameter_m", "lai": "lai",
@@ -86,12 +91,24 @@ DICHTECODES = {"licht": "light", "mittel": "medium", "dicht": "dense"}
 
 
 def _flaeche(m: dict, formen=FORMEN) -> None:
-    if sum(k in m for k in FORMEN) != 1 or not any(k in m for k in formen):
+    if sum(k in m for k in BELAGSFORMEN) != 1 or not any(k in m for k in formen):
         raise Meldung("msg.scenario.intervention_area_one_of", f"{m['typ']} braucht genau eines von {', '.join(formen)}",
                               intervention_kind=MASSNAHMENCODES[m["typ"]], allowed=[FLAECHENCODES[k] for k in formen])
     if "polygon" in m and (len(m["polygon"]) < 3 or any(len(p) != 2 for p in m["polygon"])):
         raise Meldung("msg.scenario.polygon_invalid", "polygon = [[x, y], …] mit mindestens 3 Ecken",
                               min_vertices=3)
+    if "multipolygon" in m:
+        polygone = m["multipolygon"]
+        if not isinstance(polygone, list) or not polygone or not all(
+            isinstance(polygon, list) and polygon and all(
+                isinstance(ring, list) and len(ring) >= 3 and all(
+                    isinstance(p, list) and len(p) == 2 and all(
+                        type(v) in (int, float) and math.isfinite(v) for v in p
+                    ) for p in ring
+                ) for ring in polygon
+            ) for polygon in polygone
+        ):
+            raise Meldung("msg.scenario.polygon_invalid", "Ungültige Polygonkoordinaten", min_vertices=3)
     if "viereck" in m and (len(m["viereck"]) != 4 or any(len(p) != 2 for p in m["viereck"])):
         raise Meldung("msg.scenario.quadrilateral_invalid", "viereck = [[x, y], [x, y], [x, y], [x, y]]")
     if "kreis" in m and (len(m["kreis"]) != 3 or m["kreis"][2] <= 0):
@@ -110,17 +127,29 @@ def _maske(m: dict, X, Y):
         k = [(p[(i + 1) % 4, 0] - p[i, 0]) * (Y - p[i, 1]) - (p[(i + 1) % 4, 1] - p[i, 1]) * (X - p[i, 0])
              for i in range(4)]
         return np.all([a >= 0 for a in k], axis=0) | np.all([a <= 0 for a in k], axis=0)
-    if "polygon" in m:                                  # Strahlverfahren (gerade Zahl Schnitte = außen)
-        p = np.asarray(m["polygon"], float)
-        innen = np.zeros(np.shape(X), bool)
-        for (xa, ya), (xb, yb) in zip(p, np.roll(p, -1, axis=0)):
-            quert = (ya > Y) != (yb > Y)
-            with np.errstate(divide="ignore", invalid="ignore"):
-                xs = xa + (Y - ya) * (xb - xa) / (yb - ya)
-            innen ^= quert & (X < xs)
-        return innen
+    if "polygon" in m:
+        return _ringmaske(m["polygon"], X, Y)
+    if "multipolygon" in m:
+        flaeche = np.zeros(np.shape(X), bool)
+        for aussen, *loecher in m["multipolygon"]:
+            innen = _ringmaske(aussen, X, Y)
+            for loch in loecher:
+                innen &= ~_ringmaske(loch, X, Y)
+            flaeche |= innen
+        return flaeche
     x0, y0, x1, y1 = m["rechteck"]
     return (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1)
+
+
+def _ringmaske(ring, X, Y):
+    """Strahlverfahren für Zellmitten. Eine ungerade Anzahl Schnitte liegt innen."""
+    p = np.asarray(ring, float)
+    innen = np.zeros(np.shape(X), bool)
+    for (xa, ya), (xb, yb) in zip(p, np.roll(p, -1, axis=0)):
+        if ya != yb:
+            quert = (ya > Y) != (yb > Y)
+            innen ^= quert & (X < xa + (Y - ya) * (xb - xa) / (yb - ya))
+    return innen
 
 
 def _zellmitten(s: Standort):
@@ -138,7 +167,20 @@ def _zelle(s: Standort, x: float, y: float) -> tuple[int, int]:
     return s.form[0] - 1 - int(np.floor(v / s.zelle)), int(np.floor(u / s.zelle))
 
 
-def _code(katalog: dict, name: str) -> int:
+def _code(katalog: dict, name: str, paket_boden: dict | None = None) -> int:
+    if isinstance(name, str) and name.startswith(("paket:", "katalog:")):
+        quelle, code = name.split(":", 1)
+        definitionen = (paket_boden or {}) if quelle == "paket" else katalog["materialien"]
+        if code in definitionen:
+            return int(code)
+        raise Meldung("msg.scenario.material_not_in_catalog", f"Material {name!r} nicht verfügbar",
+                      material=name, catalog_version=katalog["katalog_version"])
+    projektcodes = [int(c) for c, m in (paket_boden or {}).items()
+                    if name and m.get("massnahmen_name") == name]
+    if len(projektcodes) > 1:
+        raise Meldung("msg.scenario.project_material_ambiguous", f"Paketmaterial {name!r} ist mehrdeutig", material=name)
+    if projektcodes:
+        return projektcodes[0]
     for c, m in katalog["materialien"].items():
         if m["name"] == name:
             return int(c)
@@ -146,14 +188,33 @@ def _code(katalog: dict, name: str) -> int:
                               material=name, catalog_version=katalog["katalog_version"])
 
 
-def pruefe_massnahme(m: dict, katalog: dict) -> None:
+def pruefe_massnahme(m: dict, katalog: dict, paket_boden: dict | None = None) -> None:
     typ = m.get("typ")
     if typ not in TYPEN:
         raise Meldung("msg.scenario.intervention_kind_unknown", f"Unbekannte Maßnahme {typ!r}; erlaubt: {TYPEN}",
                               intervention_kind=typ, allowed=list(MASSNAHMENCODES.values()))
+    if typ in ("belag", "abriss") and "boden_typ" in m:
+        erlaubt = (0, *PALM_BODENTYPEN)
+        if type(m["boden_typ"]) is not int or m["boden_typ"] not in erlaubt:
+            raise Meldung("msg.common.value_not_allowed", "Ungültiger PALM-Bodentyp",
+                          field="soil_type", value=m["boden_typ"], allowed=list(erlaubt))
+        if m.get("material") is not None and m["boden_typ"]:
+            code = str(_code(katalog, m["material"], paket_boden))
+            paketmaterial = (paket_boden or {}).get(code)
+            wasser = (paketmaterial["art"] == "water" if paketmaterial is not None
+                      else "water_type" in katalog["materialien"][code]["palm"])
+            if wasser:
+                raise Meldung("msg.scenario.soil_type_for_water", "Für eine Wasseroberfläche ist kein PALM-Bodentyp wählbar.")
     if typ == "belag":
-        _code(katalog, m.get("material"))
-        _flaeche(m)
+        if m.get('boden_profil') is not None:
+            code = m['boden_profil']
+            if type(code) is not int or str(code) not in (paket_boden or {}):
+                raise ValueError('Unbekanntes Bodenprofil')
+            if 'boden_typ' in m or (paket_boden or {})[str(code)]['art'] != 'vegetation':
+                raise ValueError('Bodenprofil und Standardbodentyp sind getrennte Zuweisungen')
+        if m.get("material") is not None or not ({'boden_typ', 'boden_profil'} & m.keys()):
+            _code(katalog, m.get("material"), paket_boden)
+        _flaeche(m, BELAGSFORMEN)
     elif typ == "vegetation_zellen":
         _flaeche(m)
         if m.get("art") not in VEG_ARTEN:
@@ -177,7 +238,7 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
     elif typ in ("gebaeude", "abriss"):
         _flaeche(m, ("rechteck", "viereck", "polygon"))
         if typ == "abriss":
-            _code(katalog, m.get("material"))
+            _code(katalog, m.get("material"), paket_boden)
         else:
             _gebaeudewerte(m, pflicht_hoehe=True)
     elif typ == "gebaeude_aendern":
@@ -255,33 +316,82 @@ def _gebaeude_setzen(s: Standort, felder: dict, sel, m: dict, katalog: dict) -> 
             felder[n][sel] = int(m.get(k) or 0)
 
 
-def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Standort, dict]:
+def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=None) -> tuple[Standort, dict]:
     """Neuer Standort mit allen Maßnahmen in Reihenfolge, plus Bericht je Maßnahme."""
     if s.kronen_lad is not None and any(
         m["typ"] in ("baum", "baum_entfernen", "palm_baum", "palm_baum_entfernen", "vegetation_zellen")
         for m in massnahmen
     ):
         raise ValueError("Vegetationsmaßnahmen benötigen eine neue aufgelöste LAD für dieses Szenario")
-    boden, herkunft = s.boden_code.copy(), s.herkunft.copy()
+    neue_materialien = any(m.get('materialbindungen') for m in massnahmen)
+    boden = s.boden_code.astype(np.int32) if neue_materialien else s.boden_code.copy()
+    herkunft = s.herkunft.copy()
+    boden_typ = None if s.boden_typ is None else s.boden_typ.copy()
+    profil_code = None if s.boden_profil_code is None else s.boden_profil_code.copy()
+    if neue_materialien and profil_code is not None:
+        profil_code = profil_code.astype(np.int32)
+    if profil_code is None and any((m.get('unterboden_beibehalten') or m.get('boden_profil') is not None)
+                                   and m.get('typ') == 'belag' for m in massnahmen):
+        profil_code = np.zeros_like(boden)
+    if boden_typ is None and any(m.get("typ") in ("belag", "abriss") and "boden_typ" in m for m in massnahmen):
+        boden_typ = np.zeros(s.form, dtype=np.int8)
+    wasser = {int(code) for code, m in katalog["materialien"].items() if "water_type" in m["palm"]}
+    paket_boden = (s.materialien or {}).get("boden", {})
+    wasser.update(int(code) for code, m in paket_boden.items() if m["art"] == "water")
     vt = None if s.veg_typ is None else s.veg_typ.copy()
     vh = None if s.veg_hoehe is None else s.veg_hoehe.copy()
     pflanzen = [dict(p) for p in s.pflanzen]
     baeume = [Baum(**vars(b)) for b in s.baeume]
+    quellbaeume = {}
     gruen = {n: (None if getattr(s, n) is None else getattr(s, n).copy())
              for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")}
     gf = {"hoehe": s.gebaeude_hoehe.copy(), "typ": None if s.gebaeude_typ is None else s.gebaeude_typ.copy(),
           "wand_code": None if s.wand_code is None else s.wand_code.copy(),
           "dach_code": None if s.dach_code is None else s.dach_code.copy()}
+    if neue_materialien:
+        for feld in ('wand_code', 'dach_code'):
+            if gf[feld] is not None:
+                gf[feld] = gf[feld].astype(np.int32)
     geb = gf["hoehe"] > 0
     X, Y = _zellmitten(s)
     bericht = []
     for i, m in enumerate(massnahmen):
-        pruefe_massnahme(m, katalog)
+        if m.get('materialbindungen'):
+            from .materialprofile import einbinden
+            s = einbinden(s, m['materialbindungen'])
+            paket_boden = s.materialien.get('boden', {})
+            wasser.update(int(c) for c, v in paket_boden.items() if v['art'] == 'water')
+        pruefe_massnahme(m, katalog, paket_boden)
         if m["typ"] == "belag":
             innen = _maske(m, X, Y)
             sel = innen & ~geb
-            boden[sel] = _code(katalog, m["material"])
-            herkunft[sel] = 1
+            material = m.get("material")
+            if material is not None:
+                code = _code(katalog, material, paket_boden)
+                if profil_code is not None:
+                    if m.get('unterboden_beibehalten'):
+                        merken = sel & (profil_code == 0) & ~np.isin(boden, list(wasser))
+                        profil_code[merken] = boden[merken]
+                    else:
+                        profil_code[sel] = 0
+                boden[sel] = code
+                herkunft[sel] = 1
+                if boden_typ is not None and code in wasser and not m.get('unterboden_beibehalten'):
+                    boden_typ[sel] = 0
+            if m.get('boden_profil') is not None:
+                boden_sel = sel & ~np.isin(boden, list(wasser))
+                profil_code[boden_sel] = m['boden_profil']
+                if boden_typ is not None:
+                    boden_typ[boden_sel] = 0
+                if material is None:
+                    sel = boden_sel
+            if "boden_typ" in m:
+                boden_sel = sel & ~np.isin(boden, list(wasser))
+                boden_typ[boden_sel] = m["boden_typ"]
+                if profil_code is not None:
+                    profil_code[boden_sel] = 0
+                if material is None:
+                    sel = boden_sel
             bericht.append({"nr": i, "typ": "belag", "zellen": int(sel.sum()),
                             "gebaeudezellen_ausgelassen": int((innen & geb).sum())})
         elif m["typ"] == "vegetation_zellen":
@@ -317,7 +427,11 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             neu = sel & ~geb
             _gebaeude_setzen(s, gf, sel, m, katalog)
             boden[sel] = 0
+            if profil_code is not None:
+                profil_code[sel] = 0
             herkunft[sel] = 1
+            if boden_typ is not None:
+                boden_typ[sel] = 0
             if vt is not None:
                 vt[sel], vh[sel] = 0, 0.0
             for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art"):
@@ -343,8 +457,12 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art"):
                 if gruen[n] is not None:
                     gruen[n][sel] = 0
-            boden[sel] = _code(katalog, m["material"])
+            boden[sel] = _code(katalog, m["material"], paket_boden)
+            if profil_code is not None:
+                profil_code[sel] = 0
             herkunft[sel] = 1
+            if boden_typ is not None:
+                boden_typ[sel] = m.get("boden_typ", 0)
             geb = gf["hoehe"] > 0
             bericht.append({"nr": i, "typ": "abriss", "zellen": int(sel.sum()), "material": m["material"]})
         elif m["typ"] == "gebaeude_aendern":
@@ -364,18 +482,40 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]):
                 raise Meldung("msg.scenario.tree_outside_domain", f"Maßnahme {i}: Baum außerhalb des Gebiets",
                               index=i + 1)
-            if geb[ze, sp]:
+            quelle = m.get("quellobjekt")
+            bestandsposition = (m["typ"] == "palm_baum" and isinstance(quelle, dict)
+                                and quelle.get("bestandsposition") == [m["x"], m["y"]])
+            if geb[ze, sp] and not bestandsposition:
                 raise Meldung("msg.scenario.tree_on_building", f"Maßnahme {i}: Baumstamm steht auf einem Gebäude",
                               index=i + 1)
+            herkunft_baum = "Szenario: geplant"
+            if isinstance(quelle, dict) and all(isinstance(quelle.get(k), str) for k in ("quelle", "ebene", "kennung")):
+                schluessel = (quelle["ebene"], quelle["kennung"])
+                herkunft_baum = f"Position: {quelle['quelle']}, Baummaße: Szenario"
+                if (alt := quellbaeume.get(schluessel)) is not None:
+                    liste = pflanzen if isinstance(alt, dict) else baeume
+                    liste[:] = [b for b in liste if b is not alt]
+            else:
+                schluessel = None
             if m["typ"] == "palm_baum":
                 neu = {k: m[k] for k in ("gattung", "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form")
                        if m.get(k) is not None}
-                pflanzen.append(dict(neu, x=float(m["x"]), y=float(m["y"]), herkunft="Szenario: geplant"))
+                if isinstance(m.get("dom_kronenkreis"), dict):
+                    neu["dom_kronenkreis"] = m["dom_kronenkreis"]
+                    herkunft_baum = "Szenario: Baumhöhe aus DOM1 minus DGM1 (Schätzung)"
+                baum = dict(neu, x=float(m["x"]), y=float(m["y"]), herkunft=herkunft_baum)
+                if schluessel is not None:
+                    quellbaeume[schluessel] = baum
+                    baum['quellobjekt'] = quelle
+                pflanzen.append(baum)
                 bericht.append({"nr": i, "typ": "palm_baum", "gattung": m["gattung"]})
                 continue
-            baeume.append(Baum(float(m["x"]), float(m["y"]), float(m["hoehe"]), float(m["kronenansatz"]),
-                               float(m["kronenradius"]), m["dichte"],
-                               "Szenario: geplant" + (f" ({m['art']})" if m.get("art") else "")))
+            baum = Baum(float(m["x"]), float(m["y"]), float(m["hoehe"]), float(m["kronenansatz"]),
+                        float(m["kronenradius"]), m["dichte"],
+                        herkunft_baum + (f" ({m['art']})" if m.get("art") else ""))
+            if schluessel is not None:
+                quellbaeume[schluessel] = baum
+            baeume.append(baum)
             bericht.append({"nr": i, "typ": "baum"})
         elif m["typ"] == "palm_baum_entfernen":
             # Treffer: Klick innerhalb der gezeichneten Krone (Radius aus palm_baum.aufgeloest wie in der Karte),
@@ -387,7 +527,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
                 raise Meldung("msg.scenario.no_tree_within", f"Maßnahme {i}: kein PALM-Baum innerhalb von 2 m",
                               index=i + 1, radius_m=2, tree_kind="palm_tree")
             weg = pflanzen.pop(min(treffer, key=lambda j: d[j]))
-            bericht.append({"nr": i, "typ": "palm_baum_entfernen", "baum": [weg["x"], weg["y"], weg["gattung"]]})
+            bericht.append({"nr": i, "typ": "palm_baum_entfernen", "baum": [weg["x"], weg["y"], weg["gattung"]],
+                            "quellschluessel": next((k for k, b in quellbaeume.items() if b is weg), None)})
         else:
             if not baeume:
                 raise Meldung("msg.scenario.no_tree_present", f"Maßnahme {i}: kein Baum vorhanden",
@@ -400,7 +541,11 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
                 raise Meldung("msg.scenario.no_tree_within", f"Maßnahme {i}: kein Baum innerhalb von {max(1.0, s.zelle)} m",
                               index=i + 1, radius_m=max(1.0, s.zelle), tree_kind="tree")
             weg = baeume.pop(j)
-            bericht.append({"nr": i, "typ": "baum_entfernen", "baum": [weg.x, weg.y, weg.herkunft]})
-    return (replace(s, boden_code=boden, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh,
+            bericht.append({"nr": i, "typ": "baum_entfernen", "baum": [weg.x, weg.y, weg.herkunft],
+                            "quellschluessel": next((k for k, b in quellbaeume.items() if b is weg), None)})
+        if festgelegt is not None and (m['typ'] in ('gebaeude', 'abriss', 'gebaeude_aendern')
+                                      or m['typ'] == 'belag' and m.get('material') is not None):
+            festgelegt[sel] = True
+    return (replace(s, boden_code=boden, boden_typ=boden_typ, boden_profil_code=profil_code, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh,
                     pflanzen=pflanzen, gebaeude_hoehe=gf["hoehe"], gebaeude_typ=gf["typ"],
                     wand_code=gf["wand_code"], dach_code=gf["dach_code"], **gruen), {"massnahmen": bericht})

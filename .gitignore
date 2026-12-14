@@ -39,7 +39,12 @@ benutzer_history.json.*
 *.TIFF
 # Lokale Volltextsammlung, nicht zur Veröffentlichung
 /docs/literatur/participation_references.tar.gz
-klimacheck-public.Rproj
 
-# Persönliche Sitzungsprotokolle sind kein Release-Bestandteil
+# Persönliche Sitzungsprotokolle sind kein Code-Bestandteil
 codex-session-*.md
+
+# Lokale Arbeitskopien und bereitgestellte Serverantwort
+/.klimacheck-fortschritt/
+/.klimacheck-i18n/
+/docs/dump.txt
+docs/literatur/participation-*

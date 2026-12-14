@@ -22,6 +22,8 @@ def transform(f, geom):
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from standort_konfig import KONFIG, ROOT, GPKG, HOF   # noqa: E402  Standortordner (KC_SITE_ROOT)
+from texte import T  # noqa: E402
+from abruf_fortschritt import antwortbloecke  # noqa: E402
 PUFFER_M=float(KONFIG['puffer_m'])   # Projektentscheidung 2026-11-11: Untersuchungsgebiet = Hof + 50 m
 
 
@@ -87,6 +89,7 @@ def point(g):
  return None
 
 def get_osm():
+ from wfs_abruf import Unvollstaendig
  x0,y0,x1,y1=AOI
  lo0,la0=LL.transform(x0,y0);lo1,la1=LL.transform(x1,y1)
  bounds=f'({la0:.7f},{lo0:.7f},{la1:.7f},{lo1:.7f})'
@@ -99,21 +102,30 @@ def get_osm():
  way["amenity"="parking"]{bounds};
  node["natural"="tree"]{bounds};
  );out geom;'''
- errors=[]
+ errors=[]; teilweise=None
  import time
  for runde in range(3):
   if runde:
-   print(f'Overpass: Runde {runde+1} nach {30*runde} s Pause',flush=True);time.sleep(30*runde)
+   print(T('cli.site.overpass_round', round=runde+1, pause_s=30*runde),flush=True);time.sleep(30*runde)
   for url in OVERPASS:
    try:
-    resp=requests.post(url,data={'data':query},timeout=160,headers={'User-Agent':'KlimaCheck-Helios-QGIS/0.1 (school research)'})
-    resp.raise_for_status()
-    payload=resp.json()
+    print(T('cli.site.overpass_request', url=url), flush=True)
+    with requests.post(url,data={'data':query},timeout=(15,160),stream=True,headers={'User-Agent':'KlimaCheck-Helios-QGIS/0.1 (school research)'}) as resp:
+     resp.raise_for_status()
+     payload=json.loads(b''.join(antwortbloecke(resp)))
     if not isinstance(payload.get('elements'),list):raise ValueError('Kein Overpass elements-Array')
+    if payload.get('remark') or any(
+        (o['type']=='way' and len(o.get('geometry') or [])<2)
+        or (o['type']=='node' and ('lat' not in o or 'lon' not in o)) for o in payload['elements']):
+     teilweise=len(payload['elements'])
+     raise Unvollstaendig(str(payload.get('remark') or 'fehlende Objektgeometrie'), teilweise)
+    payload['klimacheck_source'] = url
     d=ROOT/'inputs'/'osm_overpass.json';d.parent.mkdir(exist_ok=True,parents=True);d.write_text(json.dumps(payload,ensure_ascii=False),encoding='utf-8')
-    print('OSM gespeichert:',d,len(payload['elements']),'Elemente')
+    print(T('cli.site.osm_saved', path=str(d), count=len(payload['elements'])))
     return payload
    except Exception as exc:errors.append(f'Runde {runde+1} {url}: {exc}')
+ if teilweise is not None:
+  raise Unvollstaendig('Overpass meldete einen unvollständigen Abruf: '+' | '.join(errors), teilweise)
  raise RuntimeError('Overpass-Dienste fehlgeschlagen: '+' | '.join(errors))
 
 def osm_geom(obj):
@@ -143,7 +155,8 @@ def osm_records(payload):
   if obj.get('type')=='way' and tags.get('highway'):
    line=linear(g.boundary if isinstance(g,(Polygon,MultiPolygon)) else g)
    if line:paths.append((line,dict(osm_id=oid,highway=tags.get('highway',''),surface=tags.get('surface',''),width=tags.get('width',''),name=tags.get('name',''),quelle='OpenStreetMap',pruefstatus='Achse; Breite unbestimmt')))
-  if obj.get('type')=='way' and isinstance(g,(Polygon,MultiPolygon)) and any(k in tags for k in ('landuse','natural','leisure','surface','highway')):
+  if obj.get('type')=='way' and isinstance(g,(Polygon,MultiPolygon)) and (
+   any(k in tags for k in ('landuse','natural','leisure','surface','highway')) or tags.get('amenity')=='parking'):
    pg=polygonal(g)
    if pg:areas.append((pg,dict(osm_id=oid,landuse=tags.get('landuse',''),natural=tags.get('natural',''),leisure=tags.get('leisure',''),surface=tags.get('surface',''),highway=tags.get('highway',''),quelle='OpenStreetMap',pruefstatus='nur Referenz; Material prüfen')))
  return areas,paths,trees

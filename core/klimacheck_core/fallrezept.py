@@ -11,10 +11,12 @@ from types import SimpleNamespace
 
 from .laufkennzeichnung import erstellen as kennzeichnen, lesen as kennzeichnung_lesen
 from .meldungen import Meldung
+from . import palm_parameter
 
 VORGABEN = dict(stufe=1, puffer=None, kontext=0.0, hmax=None, tag="2026-07-20", von=8, bis=18,
                 utc_versatz=2, sonne_ab=None, winddamp=True, modus="les", wasser_temperatur=None,
                 ensemble=0, minuten=None, transpiration=True, baeume_weglassen=False, wind_min=None)
+RANS_MINUTEN = 15
 RECHNUNGSFELDER = {
     "stufe": "buffer_level", "puffer": "buffer_factor", "kontext": "context_m", "hmax": "h_max_m",
     "tag": "date", "von": "start_local_h", "bis": "end_local_h", "utc_versatz": "utc_offset_h",
@@ -50,12 +52,14 @@ def rechnung(werte):
     """Entwürfe vervollständigen; gespeicherte Rezepte müssen bereits vollständig sein."""
     if not isinstance(werte, dict):
         raise Meldung("msg.common.object_required", "Unbekannte Rechenparameter im Fallrezept", field="simulation")
-    unbekannt = set(werte) - VORGABEN.keys()
+    unbekannt = set(werte) - VORGABEN.keys() - {"palm"}
     if unbekannt:
         raise Meldung("msg.case_recipe.simulation_unknown_fields", "Unbekannte Rechenparameter im Fallrezept",
                       fields=sorted(str(field) for field in unbekannt))
     r = {**VORGABEN, **werte}
     for k, v in r.items():
+        if k == "palm":
+            continue
         feld = f"simulation.{RECHNUNGSFELDER[k]}"
         if k in ("winddamp", "transpiration", "baeume_weglassen"):
             if type(v) is not bool:
@@ -72,7 +76,7 @@ def rechnung(werte):
         date.fromisoformat(r["tag"])
     except (TypeError, ValueError):
         raise Meldung("msg.common.date_required", "tag: gültiges Datum JJJJ-MM-TT erforderlich", field="simulation.date") from None
-    if r["modus"] not in ("les", "oberflaeche") or r["stufe"] not in (1, 2, 3):
+    if r["modus"] not in ("les", "oberflaeche", "rans") or r["stufe"] not in (1, 2, 3):
         raise Meldung("msg.case_recipe.mode_or_buffer_level_invalid", "Modus oder Pufferstufe ungültig")
     if not 0 <= r["von"] < r["bis"] <= 24 or not -12 <= r["utc_versatz"] <= 14:
         raise Meldung("msg.case_recipe.time_window_or_utc_offset_invalid", "Zeitfenster oder UTC-Versatz ungültig")
@@ -84,12 +88,21 @@ def rechnung(werte):
                           field=f"simulation.{RECHNUNGSFELDER[k]}", min=unten, max=None if oben == math.inf else oben)
     if r["kontext"] is None:
         raise Meldung("msg.common.number_required", "kontext: Zahl erforderlich", field="simulation.context_m")
+    if r["modus"] == "rans" and r["minuten"] is None:
+        r["minuten"] = RANS_MINUTEN
     max_minuten = (r["bis"] - r["von"]) * 60
     if r["minuten"] is not None and not 0 < r["minuten"] <= max_minuten:
         raise Meldung("msg.case_recipe.les_minutes_invalid", "minuten: größer null und höchstens das gewählte Zeitfenster",
                       max_duration_min=max_minuten)
     if r["modus"] == "oberflaeche" and (r["ensemble"] or r["minuten"] is not None):
         raise Meldung("msg.case_recipe.ensemble_requires_les", "Ensemble und verkürzte LES nur im LES-Modus")
+    if r["modus"] == "rans" and r["ensemble"]:
+        raise Meldung("msg.case_recipe.ensemble_les_only", "Zufällige Anfangsstörungen sind der LES vorbehalten")
+    if "palm" in r:
+        r["palm"] = palm_parameter.pruefen(r["palm"], r["modus"])
+        if r["palm"] and (r["sonne_ab"] is None or r["modus"] == "oberflaeche"):
+            dauer = r["minuten"] * 60 if r["minuten"] is not None else (r["bis"] - r["von"]) * 3600
+            palm_parameter.ausgabe(r["palm"], r["modus"], dauer)
     return r
 
 
@@ -104,14 +117,14 @@ def pruefen(d, *, basis=None):
     """Nur Struktur/Parameter prüfen; keine Eingaben öffnen oder Dateien schreiben."""
     d = json.loads(json.dumps(d, allow_nan=False))
     _felder(d, FELDER, "Fallrezept")
-    if type(d["version"]) is not int or d["version"] != 1:
+    if type(d["version"]) is not int or d["version"] not in (1, 2):
         raise Meldung("msg.case_recipe.version_unsupported", "Nicht unterstützte Fallrezeptversion",
                       version=d["version"])
     if not isinstance(d["fall"], str) or not re.fullmatch(rf"[A-Za-z0-9_]{{1,{FALLKENNUNG_MAX}}}", d["fall"]):
         raise Meldung("msg.case_recipe.case_id_invalid",
                       f"Fallkennung: 1–{FALLKENNUNG_MAX} Buchstaben, Ziffern oder Unterstriche",
                       max_length=FALLKENNUNG_MAX)
-    _felder(d["rechnung"], VORGABEN, "rechnung")
+    _felder(d["rechnung"], VORGABEN.keys() | ({"palm"} if d["version"] == 2 else set()), "rechnung")
     d["rechnung"] = rechnung(d["rechnung"])
     _felder(d["eingaben"], EINGABEN, "eingaben")
     e = d["eingaben"]
@@ -119,6 +132,9 @@ def pruefen(d, *, basis=None):
         raise Meldung("msg.case_recipe.base_and_forcing_required", "Genau eine Basis und genau ein Wetterantrieb erforderlich")
     if e["szenario"] and not e["paket"]:
         raise Meldung("msg.case_recipe.scenario_requires_site_package", "Szenario nur mit Standortpaket")
+    if not e["paket"] and d["rechnung"].get("palm", {}).get("horizontal_refinement", 1) != 1:
+        raise Meldung("msg.case_recipe.palm_parameter_invalid", "Horizontale Verfeinerung benötigt ein Standortpaket",
+                      parameter="horizontal_refinement")
     if d["rechnung"]["wind_min"] is not None and not e["antrieb_reihe"]:
         raise Meldung("msg.forcing.wind_min_requires_series", "Mindestwind nur mit Messreihe")
     _felder(d["projekt"], {"kennung", "domain", "szenario"}, "projekt")
@@ -254,6 +270,8 @@ def cli_werte(a):
     werte = {k: getattr(a, k) for k in VORGABEN if hasattr(a, k)}
     werte.update(winddamp=not a.ohne_winddamp, transpiration=not a.ohne_transpiration,
                  baeume_weglassen=a.unvollstaendige_baeume_weglassen)
+    if getattr(a, "palm_parameter", None) is not None:
+        werte["palm"] = a.palm_parameter
     return rechnung(werte)
 
 
@@ -287,7 +305,7 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
         ziel = job / f"{fall}_antrieb.json"
         kopien[ziel] = _json_bytes(_wetter({}))
         e["antrieb"] = str(ziel)
-    d = dict(version=1, fall=fall, jobs=str(Path(jobs).expanduser().resolve()), projekt=projekt,
+    d = dict(version=2 if "palm" in r else 1, fall=fall, jobs=str(Path(jobs).expanduser().resolve()), projekt=projekt,
              eingaben=e, rechnung=r, ausgabe={"profil": "standard-v1"}, ausfuehrung=ausfuehrung,
              laufkennzeichnung=kennzeichnung, notizen=notizen, pruefsummen={})
     d = pruefen(d)
@@ -360,7 +378,8 @@ def laden(pfad, *, erwartet=None, quellen_pruefen=True):
 def argumente(d):
     """Explizites Rezept an den vorhandenen Fallbauer übergeben, ohne neue Defaults."""
     r, e = d["rechnung"], d["eingaben"]
-    return SimpleNamespace(**{k: v for k, v in r.items() if k not in ("winddamp", "transpiration", "baeume_weglassen")},
+    return SimpleNamespace(palm=r.get("palm", {}),
+                           **{k: v for k, v in r.items() if k not in ("winddamp", "transpiration", "baeume_weglassen", "palm")},
                            **e, fall=d["fall"], jobs=d["jobs"], ohne_winddamp=not r["winddamp"],
                            ohne_transpiration=not r["transpiration"],
                            unvollstaendige_baeume_weglassen=r["baeume_weglassen"])

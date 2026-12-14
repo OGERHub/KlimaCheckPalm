@@ -1,6 +1,6 @@
 # ENVI-met-Adapter: eigene Modelle über eine Parameterliste nach PALM
 
-Stand 21.11.2026 (PALM-z0, PALM-Fenster, PALM- und Literaturwerte). Ziel: ENVI-met-Modelle, die mit QGIS (geodata2ENVI-met bzw. qgis2envimet)
+Stand 21.11.2026 (PALM-z0, PALM-Fenster, PALM- und Literaturwerte; [Übertrag](homogenisierung.md#übertrag-envi-met--palm-stand-21112026)). Ziel: ENVI-met-Modelle, die mit QGIS (geodata2ENVI-met bzw. qgis2envimet)
 entstanden sind, mit **den selbst gewählten Parametrisierungen** nach PALM übertragen. Übertragen
 werden die Domain aus der INX und die Kennwerte aus einer gepflegten Parameterliste.
 Die Übersetzung ist nach Klassen geregelt, nicht nach Modell: Jedes ENVI-met-Modell, dessen
@@ -50,7 +50,7 @@ auf diesem Gitter. Er ändert weder Koordinaten noch die vorhandenen KBS-Angaben
 
 Für PALM verwendet Code 102 `vegetation_type = 1` und `soil_type = 2`. Albedo 0,08, Emissivität
 0,94 und Rauigkeit z₀ = 0,005 m sind die PALM-25.10.1-Werte des vorhandenen Materials
-`kultisol_offen` (bare soil / medium) aus `web/klimacheck_web/materialien_palm.json`. Das ist ein
+`kultisol_offen` (bare soil / medium) aus der Materialdatenbank (`palm:vegetation_pars:1`). Das ist ein
 Modellproxy für die Oberflächenparameter, keine Messung der Laubstreu. `parameter_quellen` im Paket
 führt je Wert Quelle, Einheit und räumlichen Geltungsbereich; die Laufmappe gibt diese Angaben mit
 den Materialwerten aus. Fehlende Parameter erscheinen als PALM-Vorgabe.
@@ -174,7 +174,7 @@ Position (Wurzelzelle, Zellmitte), Höhe (`Height`) und Kronendurchmesser (`Widt
 des ENVI-met-Modells (vom Projektleiter angepasst, im Bericht als Modellgeometrie ausgewiesen) sowie die Gattung aus dem lateinischen Namen (`AlternativeName`,
 `Description`; erkannt gegen die Gattungen in palm_csd `tree_defaults.csv`). LAI und Kronenform
 setzt `core/klimacheck_core/palm_baum.py`: zuerst aus der projekteigenen Baumbibliothek
-(`core/klimacheck_core/baumbibliothek.json`, nur Literaturwerte), sonst die palm_csd-Vorgabe; der
+(Literaturwerte je Gattung in der Materialdatenbank), sonst die palm_csd-Vorgabe; der
 Bericht nennt jede Gattung ohne Literaturwert. Die ENVI-met-LAD-Matrix und die Pflanzenphysiologie
 (A-gs, `rs_min`) werden nicht übernommen. Legacy-Bäume ohne Art erhalten Gattung „Default“, die
 Form aus dem Namen („Conic“ → Kegel, „Spherical“ → Kugel). Ist eine Kennung in der Liste mehrdeutig

@@ -116,7 +116,7 @@ Standortpaket; nicht Teil dieser Kette.
 
 ## 4. Studie C: Methodenfall für den Softwareartikel (Burntest F)
 
-**Zweck:** Nach der Publikationsstrategie ist der erste Artikel eine Softwarebeschreibung (JORS-Metapaper,
+**Zweck:** Nach der Publikationsstrategie ist der erste Artikel eine Softwarebeschreibung (damals JORS-Metapaper, seit 05.12.2026 Ziel SoftwareX,
 Zenodo-Archiv). Er braucht einen kleinen, vollständig nachvollziehbaren Demonstrationsfall und Nachweise, dass
 KlimaCheck seine eigenen Schritte richtig ausführt: Eingaben richtig übersetzen, Ausgaben richtig auswerten,
 einfache und erweiterte Bedienung identisch, Unterschiede über dem Rauschen. Physikalische Güte gegen Messungen ist
@@ -149,10 +149,10 @@ Rauschschwelle aus C2 gilt für das Gitter von `opendata_steinmuehle`; ob sie au
 
 ## 5. Aufrufe
 
-Im Repository, mit geladener Umgebung:
+Alle auf hal2 im Repository, Umgebung geladen:
 
 ```bash
-cd /pfad/zu/KlimaCheck && . ~/.config/klimacheck/umgebung.sh
+cd ~/dev/klimacheck && . ~/.config/klimacheck/umgebung.sh
 PY=.venv/bin/python
 ```
 

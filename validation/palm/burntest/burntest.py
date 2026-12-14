@@ -37,7 +37,7 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER))
 import matrix as mx  # noqa: E402  (setzt auch den Pfad zu core/)
-from klimacheck_core import ablage  # noqa: E402
+from klimacheck_core import ablage, laufzeit  # noqa: E402
 
 FALL_BAUEN = HIER.parent / "les_tag" / "fall_bauen.py"
 HOME = Path.home()
@@ -219,15 +219,18 @@ class Burntest:
                 pm = subprocess.run([str(self.venv / "bin" / "pmeteo"), "-c", str(job / f"{l.fall}.yaml")],
                                     stdout=log, stderr=subprocess.STDOUT)
             if pm.returncode:
+                (job / "ABGEBROCHEN").touch()
                 erg.update(status="pmeteo_fehler", wand_pmeteo_s=time.monotonic() - t1)
                 ep.write_text(json.dumps(erg, ensure_ascii=False, indent=1)); return erg
         t2 = time.monotonic()
         with open(job / "palmrun.log", "w") as log:
-            subprocess.run([self.palmrun, "-r", l.fall, "-c", "gfortran_default", "-a", "d3#", "-X", "8", "-v", "-z"],
+            subprocess.run([self.palmrun, "-r", l.fall, "-c", laufzeit.PALM_KONFIG, "-a", "d3#", "-X", "8", "-v", "-z"],
                            cwd=self.runs, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         t3 = time.monotonic()
-        (job / "FERTIG").touch()
         erg.update(protokoll((job / "palmrun.log").read_text(errors="replace")))
+        # Marker wie im Batchlauf: FERTIG nur bei „palmrun finished“, sonst ABGEBROCHEN
+        # (die Weboberfläche wertet FERTIG als abgeschlossen, Prüfbericht 14.11.2026, E3).
+        (job / ("FERTIG" if erg["status"] == "fertig" else "ABGEBROCHEN")).touch()
         cpu = sorted((job / "MONITORING").glob(f"{l.fall}_cpu*"))
         if cpu:
             erg.update(cpu_datei(cpu[-1].read_text(errors="replace")))

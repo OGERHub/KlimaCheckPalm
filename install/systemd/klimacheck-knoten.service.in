@@ -9,6 +9,8 @@ Environment=@UMGEBUNG@
 ExecStart=/usr/bin/bash @START@ @ROLLE@
 Restart=on-failure
 RestartSec=15
+# Laufende PALM-Kinder erhalten beim Neustart des Dienstes kein Stoppsignal.
+KillMode=process
 
 [Install]
 WantedBy=default.target

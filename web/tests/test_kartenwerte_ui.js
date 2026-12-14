@@ -27,6 +27,9 @@ for(const zeile of ['t_material: Laubstreu auf Lehm','soil_type: 2','albedo: 0.0
 const wiese=K.text(K.eingabezelle(z,0,1,leser));
 assert(wiese.includes('t_material: Wiese')&&!wiese.includes('veg_lai:')&&!wiese.includes('soil_type:'));
 assert(K.text(K.eingabezelle(z,0,2,leser)).includes('wall: Lehmwand'));
+assert(K.text(K.eingabezelle({...z,kartenherkunft:[[4,2,3]]},0,0,leser)).includes('source: 4'));
+assert(K.text(K.eingabezelle({...z,boden_typ:[[6,0,0]]},0,0,leser)).includes('soil_type: 6'));
+assert(K.text(K.eingabezelle({...z,gelaende:[[1.25,2,null]],gelaende_ursprung_m_nhn:110},0,0,leser)).includes('terrain_nhn: 111.25 m'));
 assert.equal(K.eingabezelle(z,0,3,leser),null);
 (async()=>{let blockiert=false;await canvas.oncontextmenu({...ev,preventDefault:()=>blockiert=true});assert(blockiert);assert(kopie.includes('Fall f')&&kopie.includes('X = 1.5 m'));
  K.setzen(false);canvas.onpointermove(ev);assert(elemente[0].hidden&&elemente[1].hidden,'Abschalten muss Anzeige verbergen');
@@ -40,6 +43,19 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  fallback=false;await assert.rejects(K.kopieren('gesperrt'),/Zwischenablage/);
  // Ergebnisfelder: analytische Zellmitten, Norden oben, Differenz in K und Null erhalten.
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),a=html.indexOf('function kartenProbe('),b=html.indexOf('function zelle(',a);
+ const ank=html.indexOf('const OPEN_ABRUF_EBENEN'),ende=html.indexOf('// ---------- Plan als Zeichenvorlage',ank);
+ c.quelltext=(key,wert,params={})=>wert.replace(/\{(\w+)\}/g,(_,name)=>params[name]);
+ c.seitentext=c.quelltext;
+ vm.runInContext(html.slice(ank,ende),c);
+ assert.match(c.openDataKern({kern_m:[102,82],fallback_m2:42}),/102 × 82 m · 42 m²/);
+ assert.match(c.openDataAbruf({ebene:'alkis_nutzung',status:'EMPTY',uebernommen:0}),/Keine Objekte geliefert/);
+ assert.match(c.openDataAbruf({ebene:'alkis_nutzung',status:'FAILED',uebernommen:0}),/Abruf fehlgeschlagen/);
+ assert.match(c.openDataAbruf({ebene:'loD2_nrw',status:'FAILED',grund:'TIMEOUT',uebernommen:0}),/LoD2.*Zeitüberschreitung/);
+ assert.match(c.openDataAbruf({ebene:'osm',status:'NOT_RUN',uebernommen:0}),/OpenStreetMap.*Nicht abgerufen/);
+ assert.equal(c.openDataFortschritt(null),'');
+ assert.equal(c.openDataFortschritt({quelle:'download.example',bytes:0}),'');
+ assert.equal(c.openDataFortschritt({quelle:'download.example',bytes:12_300_000}),'Letzte Antwort von download.example · 12,3 MB empfangen');
+ assert.match(html,/<span[^>]+data-import-animation[^>]+hidden[^>]+aria-hidden="true"/);
  Object.assign(c,{faelle:[{fall:'f',dx_m:2}],Z:{zelle_m:1},istRohausgabe:g=>g.startsWith('roh|'),katalogEintrag:()=>({einheit:'°C'}),diffAn:()=>true,uhr:v=>String(v),nullzeit:()=>9});
  vm.runInContext(html.slice(a,b),c);
  const e={fall:'f',titel:'T',g:'ta',zeit_s:3600,feld:[[30,31],[32,null]],differenz:[[1,2],[3,null]]};
@@ -52,12 +68,15 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  assert(html.indexOf('id="luftbild"')<html.indexOf(overlaywahl),'Luftbild muss oberhalb der aufklappbaren Wahl stehen');
  const gebiet=html.slice(html.indexOf('<div class="links">'),html.indexOf('<div class="mitte panel'));
  assert(gebiet.includes('id="kartentitel"'));
- for(const id of ['lernpfadstart','schulhoflernpfad','lernprofilbox','lernvorschau']){
-  assert(gebiet.includes(`id="${id}"`),`${id} gehört zum Untersuchungsgebiet`);
+ const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
+ for(const id of ['falleinstellen','lernpfadstart','palmexperte']){
+  assert(kopfwerkzeuge.includes(`id="${id}"`),`${id} gehört in die Kopfwerkzeugzeile`);
   assert.equal(html.split(`id="${id}"`).length,2,`${id} muss eindeutig bleiben`);
  }
+ assert(!kopfwerkzeuge.includes('id="lernvorschau"')&&!kopfwerkzeuge.includes('id="lernprofilbox"'));
+ assert(gebiet.includes('id="schulhoflernpfad"'));
  assert(!overlaywahl.includes('id="schulhoflernpfad"'));
- assert(html.slice(html.indexOf('<div class="mitte panel')).includes('id="falleinstellen"'));
+ assert(!gebiet.includes('id="lernpfadstart"'));
  const katalog=lang=>JSON.parse(fs.readFileSync(path.join(root,'../i18n',lang+'.json'),'utf8'));
  for(const lang of ['de','en']){
   const labels=katalog(lang),buttons=Array.from({length:4},()=>Object.assign(element(),{setAttribute(k,v){this[k]=v}}));
@@ -69,7 +88,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
   vm.createContext(deck);vm.runInContext(fs.readFileSync(path.join(root,'kartenfenster.js'),'utf8'),deck);
   deck.KCKartenfenster.zoombar(testCanvas);
   assert.equal(buttons[0]['aria-label'],lang==='en'?'Zoom out (Ctrl + mouse wheel)':'Verkleinern (Strg + Mausrad)');
-  assert(controls.some(x=>x.text===(lang==='en'?'Values':'Werte')));
+  assert(controls.some(x=>x.textContent===(lang==='en'?'Values':'Werte')));
  }
  assert.equal(katalog('de')['ui.plan.choose_overlay'],'Overlay wählen');
  assert.equal(katalog('en')['ui.plan.choose_overlay'],'Choose overlay');
@@ -91,7 +110,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const ladeStart=html.indexOf('async function laden(sz,'),ladeEnd=html.indexOf('\n}\n',ladeStart)+2;
  vm.runInContext(html.slice(ladeStart,ladeEnd),c);
  let plaeneFertig,gezeigt=false;
- Object.assign(c,{planStandort:null,ZOOM:1,zeigen:()=>{gezeigt=true},faelleLaden:async()=>{},api:async url=>{
+ Object.assign(c,{planStandort:null,ZOOM:1,kontextSchliessen:()=>{},zeigen:()=>{gezeigt=true},faelleLaden:async()=>{},api:async url=>{
   if(url.startsWith('/api/zustand'))return {standort:'hof',szenario:'ist',x0:0};
   assert(gezeigt,'Karte zeigen, bevor die Planliste geladen wird');
   return new Promise(resolve=>{plaeneFertig=resolve});
@@ -142,7 +161,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  assert.deepEqual(aufrufe.map(([url])=>url),['/api/projekt/leer','/api/szenario']);
  assert.equal(aufrufe[1][1].name,'kartierung');assert.equal(werkzeug,'s_massnahmen');
 
- const lernStart=html.indexOf("$('schulhoflernpfad').onclick"),lernEnd=html.indexOf("$('falleinstellen').onclick",lernStart);
+ const lernStart=html.indexOf("$('schulhoflernpfad').onclick"),lernEnd=html.indexOf('function palmExperteAktiv()',lernStart);
  let lernpfad;
  dom.schulhoflernpfad={};
  const kartieren=JSON.parse(fs.readFileSync(path.join(root,'../lernpfade.json'),'utf8')).schulhof_kartieren;
@@ -160,5 +179,93 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
    assert.equal(s.abschluss[lang],katalogTexte['ui.school_mapping.'+s.baustein+'.done']);
   }
  }
- console.log('Kartenwerte, Clipboard/LAN-Fallback und Luftbildschalter mit Abruf nach dem Kartenstart geprüft.');
+ const kartenelemente=Object.fromEntries(['karte','kartenumgebung','legende','umgebungzeigen','umgebungverlassen','umgebungshinweis',
+  'zoomumgebung','zoomtext','infobox','kartebox','ansicht','werkzeughinweis','opendata_offene_belaege',
+  'material','bodenprofil','form','formkreis','radiusfeld'].map(id=>[id,element()]));
+ kartenelemente.form.value='rechteck';
+ kartenelemente.bodenprofil.options=[{}];
+ kartenelemente.bodenprofil.closest=()=>({});
+ kartenelemente.kartebox.scrollTo=()=>{};
+ const uebersicht={spalten:300,zeilen:280,zelle_m:1};
+ const karte={
+  $:id=>kartenelemente[id],Z:{standort:'hof',szenario:'test',spalten:100,kartenkontext:true},
+  zeichnen:()=>{},mfarbe:()=>{},quelltext:c.quelltext,KCQuellkarte:{uebersicht:()=>{}},
+  KCKartenwerte:{ausblenden:()=>{},bodenTyp:K.bodenTyp},KCProfil:{werkzeug:()=>true,baumfeld:()=>{}},
+  document:{querySelectorAll:()=>[],addEventListener(){}},AbortController,URLSearchParams,werkzeugHinweis:()=>'',
+  K:{materialien:[{name:'rasen',wasser:false},{name:'wasser',wasser:true}]},seitentext:(_,fallback)=>fallback,
+  meldung:()=>{},
+  api:async()=>uebersicht,
+ };
+ vm.createContext(karte);
+ const funktionen=(von,bis)=>vm.runInContext(html.slice(html.indexOf(von),html.indexOf(bis,html.indexOf(von))),karte);
+ vm.runInContext('let kontextSichtbar=false, kontextAnfrage=null, zug=null, poly=null, werkzeug, quellmaske=null, domModus=null;',karte);
+ funktionen('function kontextSchliessen()','// ---------- Karte bearbeiten');
+ funktionen("$('ansicht').onchange=",'function inMeter(');
+ funktionen('function materialEintrag(','function materialOptionen(');
+ funktionen('function bodenwerkzeugAktualisieren(','function werkzeugWahl(');
+ funktionen('function werkzeugWahl(w)',"document.querySelectorAll('#werkzeuge button').forEach(b=>");
+ funktionen('function domKreisFormular(','function domKreisAnleitung()');
+ funktionen('function offeneBelaegeMalen(','function zeichnen()');
+ karte.HERK={3:['#e08a2c']};
+ const pinsel={punkte:[],save(){},restore(){},fillRect(...pixel){this.punkte.push(pixel)}};
+ const belaege={zeilen:1,spalten:4,zelle_m:2,gebaeude_hoehe:[[0,0,9,0]],herkunft:[[3,3,3,2]]};
+ assert.equal(karte.offeneBelaegeMalen(pinsel,belaege,6),8);
+ assert.deepEqual(pinsel.punkte,[[0,0,6,6],[6,0,6,6]],'Nur offene Freiflächen erscheinen orange');
+ pinsel.punkte=[];
+ assert.equal(karte.offeneBelaegeMalen(pinsel,{...belaege,kartenherkunft:[[4,3,3,2]]},6),4);
+ assert.deepEqual(pinsel.punkte,[[6,0,6,6]],'Zugewiesene Zellen sind nicht mehr offen');
+ assert.equal(karte.offeneBelaegeMalen(pinsel,{...belaege,kartenherkunft:[[4,4,3,2]]},6),0);
+ karte.BODENFARBEN={2:'#a6d379',4:'#83a3db'};
+ const boden={...belaege,boden_code:[[7,7,0,9]],boden_typ:[[0,4,0,0]],unterbau_vorgabe:2,
+  bodenparameter:{7:{pavement_type:4},9:{water_type:4}}};
+ const zahlen=[];
+ Object.assign(pinsel,{fillText:code=>zahlen.push(code),strokeText:()=>{}});
+ assert.equal(karte.bodenprofileMalen(pinsel,boden,6,6),false);
+ assert.deepEqual(zahlen,[]);
+ pinsel.punkte=[];
+ assert.equal(karte.bodenprofileMalen(pinsel,boden,20,20),true);
+ assert.deepEqual(zahlen,['2','4'],'Gebäude und Wasser haben keine eingezeichnete Typnummer');
+ assert.equal(pinsel.punkte.length,3,'Zwei Profilfarben und eine zusätzliche Szenariomarkierung');
+ karte.zoomSetzen=z=>{assert.equal(z,1);karte.kontextSchliessen()};
+ const umgebungOeffnen=()=>kartenelemente.zoomumgebung.onclick();
+ const kernSichtbar=()=>{
+  assert.equal(kartenelemente.karte.hidden,false);
+  assert.equal(kartenelemente.kartenumgebung.hidden,true);
+  assert.equal(kartenelemente.umgebungzeigen.hidden,false);
+  assert.equal(kartenelemente.umgebungverlassen.hidden,true);
+ };
+ await umgebungOeffnen();
+ assert.equal(kartenelemente.karte.hidden,true);
+ assert.equal(kartenelemente.umgebungverlassen.hidden,false);
+ assert.match(kartenelemente.umgebungshinweis.textContent,/300 × 280 m/);
+ kartenelemente.opendata_offene_belaege.onclick();kernSichtbar();
+ assert.equal(kartenelemente.ansicht.value,'offene-belaege');
+ await umgebungOeffnen();
+ kartenelemente.ansicht.value='herkunft';kartenelemente.ansicht.onchange();kernSichtbar();
+ await umgebungOeffnen();karte.werkzeugWahl('rechteck');kernSichtbar();
+ kartenelemente.material.value='rasen';kartenelemente.bodenprofil.value='4';
+ const feld={rechteck:[0,0,1,1]};
+ assert.deepEqual(JSON.parse(JSON.stringify(karte.belagsMassnahme('belag',feld))),{typ:'belag',...feld,material:'rasen',boden_typ:4});
+ assert.match(html,/<button[^>]+data-w="bodenprofil"[^>]*>Bodenprofil<\/button>/);
+ karte.werkzeugWahl('bodenprofil');
+ assert.equal(kartenelemente.ansicht.value,'bodenprofile');
+ assert.equal(kartenelemente.formkreis.hidden,false);
+ kartenelemente.form.value='kreis';kartenelemente.form.onchange();
+ assert.equal(kartenelemente.radiusfeld.hidden,false);
+ assert.equal(kartenelemente.bodenprofil.options[0].textContent,'Bodenprofil wählen');
+ assert.deepEqual(JSON.parse(JSON.stringify(karte.belagsMassnahme('belag',feld))),{typ:'belag',...feld,boden_typ:4});
+ karte.werkzeugWahl('abriss');
+ assert.equal(kartenelemente.form.value,'rechteck');
+ assert.equal(kartenelemente.formkreis.hidden,true);
+ assert.equal(kartenelemente.radiusfeld.hidden,true);
+ karte.werkzeugWahl('rechteck');kartenelemente.material.value='wasser';kartenelemente.material.onchange();
+ assert.equal(kartenelemente.bodenprofil.disabled,true);
+ assert.deepEqual(JSON.parse(JSON.stringify(karte.belagsMassnahme('belag',feld))),{typ:'belag',...feld,material:'wasser'});
+ await umgebungOeffnen();kartenelemente.zoomumgebung.onclick();kernSichtbar();
+ let antwort,signal;
+ karte.api=(_url,opt)=>new Promise(resolve=>{antwort=resolve;signal=opt.signal});
+ const ladenUmgebung=umgebungOeffnen();
+ kartenelemente.ansicht.onchange();assert.equal(signal.aborted,true);
+ antwort(uebersicht);await ladenUmgebung;kernSichtbar();
+ console.log('Kartenwerte, Luftbild und Wechsel zwischen Umgebung und Auswertekern geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});

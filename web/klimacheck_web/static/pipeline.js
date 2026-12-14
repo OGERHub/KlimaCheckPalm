@@ -1,4 +1,4 @@
-/* Adminübersicht: ausschließlich GET, bewusst ohne periodischen Timer. */
+/* Adminübersicht und manuelle Verwaltung der lokalen Warteschlange. */
 (()=>{'use strict';
  const el=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function text(key,deutsch,params){const t=globalThis.KCSprache?.t(key,params);return t===undefined||t===key?deutsch:t}
@@ -40,6 +40,7 @@
  const rechnung=f=>rezept(f).rechnung||f.metadaten?.batch_einstellungen||{};
  const batch=f=>(f.batchfolge||[]).map(b=>uebersetzen('batch_position',`${b.name} · Position ${b.position} von ${b.anzahl}`,{name:b.name,position:b.position,total:b.anzahl})+(b.pausiert?' · '+uebersetzen('paused',"pausiert"):''));
  function status(f){
+  if(f.warteschlange?.pausiert)return uebersetzen('queue_paused','Pausiert');
   if(f.status==='vorbereitet'){
    if(f.gebaut===true)return uebersetzen('inputs_built','Modelleingaben gebaut');
    if(f.rezept_gespeichert===true)return uebersetzen('recipe_saved','Rezept gespeichert');
@@ -47,6 +48,25 @@
   if(f.status==='abgebrochen'&&f.teilausgabe)return uebersetzen('partial_output','Abgebrochen · Teilausgabe vorhanden');
   if(f.status==='wartet'&&f.batchfolge?.length&&f.batchfolge.every(b=>b.pausiert||!b.aktiv))return uebersetzen('batch_paused','Batch pausiert');
   return Object.hasOwn(namen,f.status)?uebersetzen('status.'+f.status,namen[f.status]):uebersetzen('unknown_status','Status unbekannt');
+ }
+
+ const aktionen={
+  override:['force_start','Ohne CPU-/RAM-Prüfung starten'],
+  pausieren:['pause_run','Pausieren'],
+  fortsetzen:['resume_run','Fortsetzen'],
+  entfernen:['remove_run','Aus Warteschlange nehmen'],
+  vorn:['move_to_front','An den Anfang'],
+  hinten:['move_to_back','Ans Ende'],
+ };
+ function warteschlangenAktionen(f){
+  if(!daten.warteschlange_verwaltbar)return '';
+  const q=f.warteschlange;
+  const p=q?[q.pausiert?'fortsetzen':'pausieren','vorn','hinten','entfernen']:[];
+  if((q||f.gebaut&&f.status==='vorbereitet')&&!q?.ressourcen_override)p.unshift('override');
+  if(!p.length)return '';
+  const platz=q?uebersetzen('queue_position',`Position ${q.position} in der Warteschlange`,{position:q.position}):'';
+  return `${platz?'<br><small>'+esc(platz)+'</small>':''}<div class="row">${p.map(aktion=>
+   `<button type="button" data-pipeline-aktion="${aktion}" data-fall="${esc(f.fall)}">${esc(uebersetzen(...aktionen[aktion]))}</button>`).join('')}</div>`;
  }
 
  function wartegrund(hinweis){
@@ -92,7 +112,7 @@
    [uebersetzen('mode',"Verfahren"),verfahren(f)],[uebersetzen('weather',"Wetter"),f.wetter],
    [uebersetzen('date',"Simulationsdatum laut Rezept"),r.tag],[uebersetzen('time_window',"Modellzeitfenster"),zeit(f)],
    [uebersetzen('origin',"Startzeit des Modells in UTC"),m.origin_utc],
-   [uebersetzen('les_duration',"LES-Dauer"),m.les_minuten!=null?m.les_minuten+' Minuten':r.minuten!=null?r.minuten+' Minuten':null],
+   [uebersetzen('les_duration',"LES-Dauer"),m.les_minuten!=null?uebersetzen("minutes","{count} Minuten",{count:m.les_minuten}):r.minuten!=null?uebersetzen("minutes","{count} Minuten",{count:r.minuten}):null],
    [uebersetzen('grid',"Rechengitter"),gitter(f)],[uebersetzen('cell_size',"Horizontale Zellweite"),zelle(f)],
    [uebersetzen('buffer_factor',"Pufferfaktor"),m.puffer_faktor??r.puffer],
    [uebersetzen('random_sequence',"Zufallsfolge"),Number.isInteger(f.ensemble)?(f.ensemble===0?uebersetzen('default_sequence',"0 · Standard"):String(f.ensemble)):null],
@@ -108,12 +128,13 @@
    ${detailgruppe(uebersetzen('model_weather',"Modell und Wetter"),details.slice(2,8))}
    ${detailgruppe(uebersetzen('grid_outputs',"Gitter und Ausgaben"),[...details.slice(8),[uebersetzen('grid_stage',"Stand des Gitters"),f.gitter_hinweis]])}
    ${detailgruppe(uebersetzen('execution_provenance',"Ausführung und Herkunft"),[[uebersetzen('status_label',"Status"),status(f)],[uebersetzen('wait_reason',"Wartegrund"),wartegrund(f.wartegrund)],[uebersetzen('palm_processes',"PALM-Prozesse"),f.palm_pids.length||null],[uebersetzen('case_id',"Fallkennung"),f.fall],[uebersetzen('recipe_version',"Rezeptversion"),rezept(f).version],[uebersetzen('recipe_checksum',"Rezeptprüfsumme"),m.fallrezept?.sha256]])}
-   <details><summary>${esc(uebersetzen('technical_data',"Technische Rohdaten (JSON)"))}</summary><pre>${esc(JSON.stringify({Einordnung:k??null,...(f.metadaten||{})},null,2))}</pre></details></details>`;
+   <details><summary>${esc(uebersetzen('technical_data',"Technische Rohdaten (JSON)"))}</summary><pre>${esc(JSON.stringify({[uebersetzen("classification","Einordnung")]:k??null,...(f.metadaten||{})},null,2))}</pre></details></details>`;
  }
  function aktuell(faelle){
   const laufend=faelle.filter(f=>f.status==='laeuft'||f.status==='vorbereitung');
   const rang={wartet:0,geplant:1,vorbereitet:2};
   const naechste=faelle.filter(f=>Object.hasOwn(rang,f.status)).sort((a,b)=>rang[a.status]-rang[b.status]
+   ||(a.warteschlange?.position??faelle.length+1)-(b.warteschlange?.position??faelle.length+1)
    ||(a.batchfolge?.[0]?.name||'').localeCompare(b.batchfolge?.[0]?.name||'','de')
    ||(a.batchfolge?.[0]?.position||0)-(b.batchfolge?.[0]?.position||0));
   const li=(f,info)=>`<li><strong>${esc(titel(f))}</strong><br><small class="fallkennung">${esc(f.fall)}</small><br>${info}</li>`;
@@ -121,7 +142,8 @@
   el('pipeline_naechste').innerHTML=naechste.map(f=>li(f,`<span>${esc(status(f))}</span>
    ${f.status==='vorbereitet'&&!f.batchfolge?.some(b=>b.aktiv)?`<br><small>${esc(uebersetzen('start_required','Start erforderlich'))}</small>`:''}
    ${f.wartegrund?'<br><small>'+esc(wartegrund(f.wartegrund))+'</small>':''}
-   ${batch(f).length?'<br><small>'+esc(batch(f).join(' · '))+'</small>':''}`)).join('')||`<li>${esc(uebersetzen('no_queued_cases','Keine wartenden oder vorgesehenen Fälle.'))}</li>`;
+   ${batch(f).length?'<br><small>'+esc(batch(f).join(' · '))+'</small>':''}
+   ${warteschlangenAktionen(f)}`)).join('')||`<li>${esc(uebersetzen('no_queued_cases','Keine wartenden oder vorgesehenen Fälle.'))}</li>`;
  }
  function vergleichen(){
   const a=daten.faelle.find(f=>f.fall===el('pipeline_vergleich_a').value),b=daten.faelle.find(f=>f.fall===el('pipeline_vergleich_b').value);
@@ -144,12 +166,13 @@
   e.value=werte.has(alt)?alt:'';
  }
  const chip=(typ,klasse,text)=>`<span class="pipeline-chip ${typ} ${klasse}">${esc(text)}</span>`;
- let daten=null;
+ let daten=null,ladenummer=0;
  function zeigen(){if(!daten)return;const d=daten,r=d.ressourcen;
   const anz=s=>d.zaehler[s]||0;
+  const wartend=anz('wartet')-d.faelle.filter(f=>f.warteschlange?.pausiert||f.warteschlange?.ressourcen_override).length;
   const stand=new Date(d.zeit_utc).toLocaleString(sprache());
-  el('pipeline_status').textContent=uebersetzen('overview',`${d.offene_faelle} offene Fälle · ${anz('laeuft')} laufen · ${anz('wartet')} warten auf Ressourcen. Stand ${stand}.`,
-   {open:d.offene_faelle,running:anz('laeuft'),waiting:anz('wartet'),timestamp:stand});
+  el('pipeline_status').textContent=uebersetzen('overview',`${d.offene_faelle} offene Fälle · ${anz('laeuft')} laufen · ${wartend} warten auf Ressourcen. Stand ${stand}.`,
+   {open:d.offene_faelle,running:anz('laeuft'),waiting:wartend,timestamp:stand});
   aktuell(d.faelle);
   const vergleichsfaelle=new Map(d.faelle.map(f=>[f.fall,titel(f)+' ['+f.fall+']']));
   for(const id of ['pipeline_vergleich_a','pipeline_vergleich_b'])auswahl(id,vergleichsfaelle,uebersetzen('select_run','Lauf auswählen'));
@@ -173,7 +196,7 @@
     <td><b>${esc(titel(f))}</b><br><small class="fallkennung">${esc(f.fall)}</small>${metadaten(f)}</td>
     <td>${esc(status(f))}${f.status==='laeuft'?fortschritt(f):''}${f.wartegrund?'<br><small>'+esc(wartegrund(f.wartegrund))+'</small>':''}
     ${f.bau_meldung?`<div style="white-space:pre-line">${esc(f.bau_meldung)}</div>`:''}
-    ${f.palm_pids.length?'<br><small>'+f.palm_pids.length+' PALM-Prozesse</small>':''}</td>
+    ${f.palm_pids.length?'<br><small>'+esc(uebersetzen("palm_process_count","PALM-Prozesse: {count}",{count:f.palm_pids.length}))+'</small>':''}</td>
     <td>${esc(verfahren(f)||uebersetzen('unknown_mode',"Verfahren unbekannt"))}<br>${esc(f.wetter||uebersetzen('weather_unspecified',"Wetter nicht angegeben"))}
    ${zeit(f)?'<br>'+esc(uebersetzen('model_time',`Modellzeit: ${zeit(f)}`,{time:zeit(f)})):''}<br><small>${esc(gitter(f)||f.gitter_hinweis||uebersetzen('grid_unspecified','Gitterangabe fehlt'))}${zelle(f)?' · '+esc(uebersetzen('cell_width',`Zellweite ${zelle(f)}`,{width:zelle(f)})):''}</small></td>
     <td><b>${esc(zweckTitel(f))}</b><br><small>${esc(herkunft(f,'zweck'))}</small><br>${inhalte(f).map(i=>chip('inhalt-chip',i.klasse,i.name)).join('')}</td></tr>`;
@@ -182,15 +205,37 @@
    {shown:sichtbar.length,total:basis.length});
  }
  async function laden(){el('pipeline_laden').disabled=true;
-  try{const code=sprache();
+  const nummer=++ladenummer,code=sprache();
+  try{
    const url='/api/admin/pipeline'+(code!=='de'?'?sprache='+encodeURIComponent(code):'');
-   const r=await fetch(url,{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(globalThis.KCSprache?.meldung?.(d,'ui.pipeline.unavailable','Übersicht nicht verfügbar')||d.detail||'Übersicht nicht verfügbar');daten=d;zeigen()}
-  catch(e){el('pipeline_fehler').textContent=e.message}
-  finally{el('pipeline_laden').disabled=false}
+   const r=await fetch(url,{cache:'no-store'}),d=await r.json();
+   if(nummer!==ladenummer)return;
+   if(!r.ok)throw Error(globalThis.KCSprache?.meldung?.(d,'ui.pipeline.unavailable','Übersicht nicht verfügbar')||d.detail||'Übersicht nicht verfügbar');
+   daten=d;zeigen()}
+  catch(e){if(nummer===ladenummer)el('pipeline_fehler').textContent=e.message}
+  finally{if(nummer===ladenummer)el('pipeline_laden').disabled=false}
  }
+ el('pipeline_naechste').onclick=async ev=>{
+  const knopf=ev.target.closest('button[data-pipeline-aktion]');
+  if(!knopf||knopf.disabled)return;
+  const {fall,pipelineAktion:aktion}=knopf.dataset;
+  if(aktion==='override'&&!globalThis.confirm(uebersetzen('force_start_confirm',
+   `„${fall}“ ohne CPU-/RAM-Prüfung starten? Der Rechner kann dabei überlastet werden.`,{run:fall})))return;
+  knopf.disabled=true;
+  try{
+   const r=await fetch('/api/admin/warteschlange',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({fall,aktion})});
+   const d=await r.json();
+   if(!r.ok)throw Error(globalThis.KCSprache?.meldung?.(d,'ui.pipeline.queue_action_failed','Die Warteschlange konnte nicht geändert werden.')
+    ||d.detail||uebersetzen('queue_action_failed','Die Warteschlange konnte nicht geändert werden.'));
+   await laden();
+  }catch(e){el('pipeline_fehler').textContent=e.message}
+  finally{knopf.disabled=false}
+ };
  el('pipeline_laden').onclick=laden;el('pipeline_archiv').onchange=zeigen;
  el('pipeline_domain').onchange=zeigen;el('pipeline_inhalt').onchange=zeigen;el('pipeline_zweck').onchange=zeigen;
  el('pipeline_vergleich_a').onchange=vergleichen;el('pipeline_vergleich_b').onchange=vergleichen;
+ document.addEventListener?.('kc-sprache',()=>{if(ladenummer)return laden()});
  globalThis.KCPipeline={laden};
  if(!el('editor').hidden)laden();
 })();

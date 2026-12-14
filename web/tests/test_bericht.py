@@ -77,31 +77,88 @@ class Bericht(unittest.TestCase):
             alt.write_text("Archivierter Vergleich B − A", encoding="utf-8")
             with mock.patch("builtins.print"):
                 self.assertEqual(b.main(["a", "--vergleich", "b", "--jobs", t]), 0)
-            h2 = alt.with_name("a__b_ist_minus_soll.html")
-            j2 = h2.with_suffix(".json")
+            h_de = alt.with_name("a__b_vergleich.de.html")
+            h_en = alt.with_name("a__b_vergleich.en.html")
+            j2 = alt.with_name("a__b_vergleich.json")
+            s2 = alt.with_name("a__b_vergleich.sha256")
             bericht = json.loads(j2.read_text())
             self.assertEqual(bericht["comparison"], {
-                "baseline_case": "a", "plan_case": "b",
-                "direction": "baseline_minus_plan", "time_pairing": "output_index",
+                "base_run": "a", "scenario_run": "b",
+                "direction": "base_minus_scenario", "time_pairing": "output_index",
             })
             u = bericht["unterschiede"]["utci"]
             self.assertEqual([r["d_mittel"] for r in u], [1.5, 1.5])
             self.assertEqual((u[0]["d_p95"], u[0]["d_max"], u[0]["zelle"]["min"]), (1.5, 1.5, 1.5))
             self.assertEqual((u[0]["anteil_kuehler_1K"], u[0]["anteil_waermer_1K"]), (1.0, 0.0))
-            self.assertEqual((u[0]["ortszeit_h"], u[0]["plan_local_time_h"]), (10.0, 10.0))
-            html = h2.read_text()
-            self.assertIn("Vergleich Ist − Soll: a − b", html)
-            self.assertIn("Ortszeit Soll (h)", html)
-            self.assertIn("Abkühlung im Soll", html)
-            self.assertIn(b.sha256(j2), h2.with_suffix(".sha256").read_text())
+            self.assertEqual((u[0]["ortszeit_h"], u[0]["scenario_local_time_h"]), (10.0, 10.0))
+            html_de, html_en = h_de.read_text(), h_en.read_text()
+            self.assertIn('<html lang="de">', html_de)
+            self.assertIn("Vergleichsbericht Basislauf − Szenariolauf: a − b", html_de)
+            self.assertIn("Ortszeit Szenariolauf (h)", html_de)
+            self.assertIn("Abkühlung", html_de)
+            self.assertNotIn("Oberflächenmodus:", html_de)
+            self.assertIn('<html lang="en">', html_en)
+            self.assertIn("Comparison report Base run − Scenario run: a − b", html_en)
+            self.assertIn("Local time scenario run (h)", html_en)
+            self.assertIn("cooling", html_en)
+            self.assertNotIn("Surface mode:", html_en)
+            for erwartet in ("1.50", "10.00", "11.00", "100.00"):
+                self.assertIn(erwartet, html_de)
+                self.assertIn(erwartet, html_en)
+            manifest = s2.read_text()
+            for datei in (h_de, h_en, j2):
+                self.assertIn(f"{b.sha256(datei)}  {datei.name}", manifest)
+            geprueft = b.pruefe_vergleichsbericht(alt.parent, "a", "b")
+            self.assertEqual(set(geprueft), {"de.html", "en.html", "json", "sha256"})
             self.assertEqual(alt.read_text(), "Archivierter Vergleich B − A")
             with self.assertRaises(FileExistsError):
                 b.vergleich(ja, "a", jb, "b")
 
-            _, umgekehrt, _ = b.vergleich(jb, "b", ja, "a")
+            _, _, umgekehrt, _ = b.vergleich(jb, "b", ja, "a")
             differenz = json.loads(umgekehrt.read_text())["unterschiede"]["utci"][0]
             self.assertEqual(differenz["d_mittel"], -1.5)
             self.assertEqual((differenz["anteil_kuehler_1K"], differenz["anteil_waermer_1K"]), (0.0, 1.0))
+
+    def test_pruefe_vergleichsbericht_altbestand_und_manipulation(self):
+        with tempfile.TemporaryDirectory() as t:
+            ordner = Path(t)
+            h = ordner / "alt__neu_ist_minus_soll.html"
+            j = ordner / "alt__neu_ist_minus_soll.json"
+            s = ordner / "alt__neu_ist_minus_soll.sha256"
+            h.write_text("<h1>Altbestand</h1>", encoding="utf-8")
+            j.write_text('{"ok": true}\n', encoding="utf-8")
+            s.write_text(f"{b.sha256(h)}  {h.name}\n{b.sha256(j)}  {j.name}\n", encoding="utf-8")
+            geprueft = b.pruefe_vergleichsbericht(ordner, "alt", "neu")
+            self.assertEqual(geprueft["html"], h)
+            h.write_text("<h1>Manipuliert</h1>", encoding="utf-8")
+            with self.assertRaises(Meldung) as fehler:
+                b.pruefe_vergleichsbericht(ordner, "alt", "neu")
+            self.assertEqual(fehler.exception.code, "msg.run.comparison_report_corrupt")
+
+    def test_vergleichsbericht_setzt_unterbrochene_veroeffentlichung_fort(self):
+        name = "basis__szenario_vergleich"
+        hardlink_to = Path.hardlink_to
+
+        def einmal_abbrechen(pfad, quelle):
+            if pfad.name.endswith(".en.html"):
+                raise OSError("Schreibvorgang unterbrochen")
+            hardlink_to(pfad, quelle)
+
+        with tempfile.TemporaryDirectory() as t:
+            ordner = Path(t)
+            with mock.patch.object(Path, "hardlink_to", einmal_abbrechen):
+                with self.assertRaisesRegex(OSError, "unterbrochen"):
+                    b._schreiben_zweisprachig(ordner, name, "Deutsch", "English", {"wert": 2.5})
+            self.assertIsNone(b.pruefe_vergleichsbericht(ordner, "basis", "szenario"))
+            self.assertTrue((ordner / f"{name}.de.html").is_file())
+
+            dateien = b._schreiben_zweisprachig(ordner, name, "neu", "new", {"wert": 3.0})
+            self.assertEqual(set(b.pruefe_vergleichsbericht(ordner, "basis", "szenario").values()), set(dateien))
+            self.assertEqual(dateien[0].read_text(), "Deutsch")
+            self.assertEqual(dateien[1].read_text(), "English")
+            self.assertEqual(json.loads(dateien[2].read_text()), {"wert": 2.5})
+            with self.assertRaises(FileExistsError):
+                b._schreiben_zweisprachig(ordner, name, "neu", "new", {})
 
     @mock.patch.object(ergebnisse, "raumbezug", mock.Mock(return_value=RAUM))
     @mock.patch.object(ergebnisse, "meta", falsches_meta)
@@ -113,7 +170,7 @@ class Bericht(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as t, mock.patch.object(ergebnisse, "feld", feld):
             ja, jb = job(Path(t), "ist", 0.0), job(Path(t), "plan", -1.5)
-            _, datei, _ = b.vergleich(ja, "ist", jb, "plan")
+            _, _, datei, _ = b.vergleich(ja, "ist", jb, "plan")
             zeilen = json.loads(datei.read_text())["unterschiede"]["utci"]
             self.assertEqual(len(zeilen), 1)
             self.assertEqual(zeilen[0]["index"], 1)
@@ -158,7 +215,7 @@ class Vergleichsgitter(unittest.TestCase):
         z = self.fall("soll", 299., x0=350001., y0=5630001., rand=0)
         self.assertEqual(ergebnisse.raumbezug(a, "ist")["x0"], 350001.)
         self.assertEqual(ergebnisse.raumbezug(z, "soll")["y0"], 5630001.)
-        _, datei, _ = b.vergleich(a, "ist", z, "soll")
+        _, _, datei, _ = b.vergleich(a, "ist", z, "soll")
         r = json.loads(datei.read_text())["unterschiede"]["tsurf"][0]
         self.assertEqual(r["zelle"]["zellen"], 6)
         self.assertEqual(r["zelle"]["mittel"], 4.)
@@ -211,11 +268,16 @@ class Vergleichsgitter(unittest.TestCase):
         with mock.patch.object(server, "sp", sp):
             r = server.ergebnis("ist", "tsurf", vergleich="soll")
             self.assertEqual(r["differenz"], [[4.] * 3] * 2)
+            reihe = server.Reihe(fall='ist', vergleich='soll', groesse='tsurf', orte=[{'i':0,'j':0}])
+            self.assertEqual(server.ergebnis_reihe(reihe)['differenz'], [[4.]])
             with Dataset(z / "INPUT/soll_static", "a") as nc:
                 nc.origin_x = 351000.
             with self.assertRaises(Meldung) as fehler:
                 server.ergebnis("ist", "tsurf", vergleich="soll")
             self.assertEqual(fehler.exception.code, "msg.results.comparison_grid_mismatch")
+            with self.assertRaises(Meldung) as fehler:
+                server.ergebnis_reihe(reihe)
+            self.assertEqual(fehler.exception.code, 'msg.results.comparison_grid_mismatch')
 
 
 class Oberflaeche(unittest.TestCase):

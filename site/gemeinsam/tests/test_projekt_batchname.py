@@ -24,6 +24,14 @@ class Batchname(unittest.TestCase):
             self.assertTrue(n.startswith("opendata_steinmuehle_a_"))
         self.assertTrue(re.match(r"^[a-z0-9_]{1,32}$", projekt.batchname(r, "", 1)))
 
+    def test_projekt_neu_nutzt_denselben_namen(self):
+        """site/projekt_neu.sh muss den Batch über projekt.batchname bilden, sonst löscht und erwartet es bei
+        langen Auswahlnamen einen anderen Ordner (Prüfbericht 14.11.2026, E8)."""
+        skript = (Path(__file__).resolve().parents[2] / "projekt_neu.sh").read_text(encoding="utf-8")
+        self.assertIn("projekt.batchname(r,", skript)
+        for option in ("--szenario", "--klima", "--rechnung"):
+            self.assertIn(option, skript)
+
 
 if __name__ == "__main__":
     unittest.main()

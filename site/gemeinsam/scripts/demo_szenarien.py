@@ -30,7 +30,7 @@ Variante) und zeigen dort, welche Maßnahmenart einen Fehler hat; dc_alle allein
 
 Die Maße sind Festlegungen für die Demonstration, keine Planung. Vorhandene Szenarien bleiben, außer mit
 --ersetzen. PALM-Bäume werden nur geprüft,
-wenn palm_csd importierbar ist (KC_PALM_CSD).
+wenn palm_csd importierbar ist (KC_PALM_CSD, auf hal2).
 
   $PY site/gemeinsam/scripts/demo_szenarien.py --trocken
   $PY site/gemeinsam/scripts/demo_szenarien.py [--projekt opendata_steinmuehle] [--ersetzen]
@@ -105,7 +105,8 @@ def main(argv=None) -> int:
     ap.add_argument("--ersetzen", action="store_true", help="vorhandene Szenarien dieses Namens überschreiben")
     ap.add_argument("--trocken", action="store_true")
     a = ap.parse_args(argv)
-    katalog = json.loads((REPO / "core" / "klimacheck_core" / "materialkatalog_v0_1.json").read_text(encoding="utf-8"))
+    from klimacheck_core.standort import lade_katalog
+    katalog = lade_katalog()
     pd = daten.projekt(a.projekt)
     pj = pd / "projekt.json"
     if not pj.exists():
@@ -117,7 +118,7 @@ def main(argv=None) -> int:
         for m in mm:
             try:
                 pruefe_massnahme(m, katalog)
-            except ModuleNotFoundError as e:                  # palm_csd fehlt
+            except ModuleNotFoundError as e:                  # palm_csd fehlt (nicht auf hal2)
                 print(f"  {name}: {m['typ']} nicht geprüft ({e.name} fehlt)")
         ziel = vd / f"{name}.json"
         if ziel.exists() and not a.ersetzen:

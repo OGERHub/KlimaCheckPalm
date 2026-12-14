@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="ui.teaching.page_title">KlimaCheck · Unterricht vorbereiten</title>
+<style>
+:root{color:#193739;background:#f4f8f7;font:16px/1.5 system-ui,sans-serif}
+body{max-width:60rem;margin:auto;padding:1rem}
+header,.zeile{display:flex;flex-wrap:wrap;align-items:end;gap:.7rem 1rem}
+header{justify-content:space-between;align-items:center}
+h1{margin:.4em 0}fieldset{background:#fff;border:1px solid #c6d8d6;border-radius:.65rem;padding:1rem;margin:1rem 0}
+legend{font-weight:650}label{display:grid;gap:.25rem}label.wahl{display:flex}button,input,select{font:inherit;max-width:100%;padding:.28rem .4rem}
+button{color:#123c45;background:#e6f4f2;border:1px solid #8da7a5;border-radius:.35rem;cursor:pointer}
+a{color:#14596a}[hidden]{display:none!important}.fehler{color:#8e2631}
+</style>
+<script src="/sprache.js" defer></script><script src="/unterricht.js" defer></script>
+</head>
+<body>
+<header><a href="/" data-i18n="ui.login.main">Zur Oberfläche</a><a href="/admin#tab=lernpfade" id="kurs-admin" hidden data-i18n="ui.admin.learning_paths">Lernpfade</a><span id="sprachwahl"></span></header>
+<h1 data-i18n="ui.course.title">Unterricht vorbereiten</h1>
+<a id="kurs-beispiel" href="/unterricht?projekt=humf&amp;lernpfad=mikroklima_messen_modellieren" hidden data-i18n="ui.course.example">HumF-Beispiel einrichten</a>
+<form id="kurs-form" hidden>
+<fieldset>
+<legend data-i18n="ui.course.project_workflow">Projekt und Arbeitsweise</legend>
+<div class="zeile">
+<label><span data-i18n="ui.course.course_profile">Kursprofil</span><select id="kurs-auswahl"></select></label>
+<label><span data-i18n="ui.admin.title">Titel</span><input id="kurs-titel" maxlength="200" required></label>
+<label><span data-i18n="ui.pipeline.project">Projekt</span><select id="kurs-projekt" required></select></label>
+<label><span data-i18n="ui.admin.workflow">Arbeitsablauf</span><select id="kurs-ablauf">
+<option value="entdecken" data-i18n="ui.admin.explore">Entdecken</option><option value="unterricht" data-i18n="ui.admin.teaching">Unterricht</option>
+<option value="wissenschaft" data-i18n="ui.admin.research">Forschung</option></select></label>
+</div>
+<div class="zeile">
+<label class="wahl"><input id="kurs-kartieren" type="checkbox" checked><span data-i18n="ui.course.mapping">Maßnahmen kartieren</span></label>
+<label class="wahl"><input id="kurs-planen" type="checkbox" checked><span data-i18n="ui.course.planning">Fälle planen und rechnen</span></label>
+</div>
+</fieldset>
+<fieldset>
+<legend data-i18n="ui.admin.learning_paths">Lernpfade</legend>
+<div class="zeile">
+<label><span data-i18n="ui.course.path">Lernpfad</span><select id="kurs-pfad" required></select></label>
+<a id="kurs-beobachtungen" data-i18n="ui.observations.title">Messung und Modell</a>
+<a id="kurs-lernvorschau" target="_blank" rel="noopener" hidden data-i18n="ui.admin.learning_preview">Lernpfad-Vorschau</a>
+</div>
+<details><summary data-i18n="ui.course.step_actions">Aktionen je Lernschritt</summary><div id="kurs-aktionen"></div></details>
+<div class="zeile" id="kurs-paar" hidden>
+<label><span data-i18n="ui.learning.compare_baseline">Ist-Zustand</span><select id="kurs-basis"></select></label>
+<label><span data-i18n="ui.learning.compare_measure">Vorhandene Maßnahme</span><select id="kurs-massnahme"></select></label>
+</div>
+</fieldset>
+<fieldset id="kurs-zugaenge">
+<legend data-i18n="ui.admin.accounts">Nutzerzugänge</legend>
+<div class="zeile">
+<label><span data-i18n="ui.course.learner">Lernzugang zuweisen</span><select id="kurs-zugang"></select></label>
+<label><span data-i18n="ui.course.teacher">Kursleitung zuweisen</span><select id="kurs-leitung"></select></label>
+<button type="button" id="kurs-vorschau" hidden data-i18n="ui.course.preview_as">Ansicht als Lernzugang</button>
+</div>
+</fieldset>
+<div class="zeile">
+<button type="button" id="kurs-pruefen" data-i18n="ui.course.check">Lernschritte prüfen</button>
+<button type="submit" data-i18n="ui.course.save">Kurs speichern</button>
+</div>
+</form>
+<p id="kurs-status" role="status"></p>
+<ul id="kurs-hinweise" aria-live="polite"></ul>
+</body>
+</html>

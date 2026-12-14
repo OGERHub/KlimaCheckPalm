@@ -1,7 +1,7 @@
 """Lauf- und Vergleichsbericht eines PALM-Falls (docs/auswertung-konzept.md).
 
     python -m klimacheck_web.bericht <fall> [--jobs <KC_JOBS>]
-    python -m klimacheck_web.bericht <fall_ist> --vergleich <fall_soll> [--jobs <KC_JOBS>]
+    python -m klimacheck_web.bericht <basis> --vergleich <szenario> [--jobs <KC_JOBS>]
     python -m klimacheck_web.bericht <fall>|alle --fassung2     zweite Fassung für ältere Läufe (laufmappe.py)
 
 Schreibt einmalig in den Jobordner und überschreibt nie:
@@ -11,7 +11,7 @@ Schreibt einmalig in den Jobordner und überschreibt nie:
                                  Grenzen)
   <fall>_bericht.json            dieselben Angaben maschinenlesbar (Datenpaket)
   <fall>_bericht.sha256          Prüfsummen von HTML und JSON
-Vergleich: vergleich/<ist>__<soll>_ist_minus_soll.html/.json/.sha256 im Jobordner des Ist-Laufs.
+Vergleich: vergleich/<basis>__<szenario>_vergleich.{de.html,en.html,json,sha256} im Jobordner des Basislaufs.
 
 Manipulation erkennbar, nicht verhindert: Bericht und JSON enthalten die SHA-256 aller Eingaben, Ausgaben und
 Protokolle des Laufs; die .sha256-Datei die des Berichts selbst. Wer eine Datei ändert, bricht die Kette.
@@ -148,7 +148,7 @@ def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict) -> dict:
                 continue
             pruefe_vergleichsgitter(raum_a, fa[i].shape, raum_b, fb[i].shape)
             r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"],
-                 "ortszeit_h": a.get("ortszeit_h"), "plan_local_time_h": b.get("ortszeit_h"),
+                 "ortszeit_h": a.get("ortszeit_h"), "scenario_local_time_h": b.get("ortszeit_h"),
                  "d_mittel": a["mittel"] - b["mittel"],
                  "d_p95": a["p95"] - b["p95"], "d_max": a["max"] - b["max"]}
             d = fa[i] - fb[i]
@@ -270,12 +270,13 @@ def _lauf_html(L: dict, einschub: str = "") -> str:
     return "".join(teile)
 
 
-def _seite(titel: str, inhalt: str, meta: dict, vorspann: str = "") -> str:
-    return (f"<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>{_e(titel)}</title>"
-            f"<style>{STIL}</style></head><body><h1>{_e(titel)}</h1><p>Erstellt {_e(meta['erstellt'])} mit "
-            f"<code>{_e(meta['werkzeug'])}</code>, Code-Stand <code>{_e(meta['code_stand'])}</code>. "
-            "Einmalig geschrieben; die Prüfsummen unten und in der .sha256-Datei machen Änderungen erkennbar.</p>"
-            f"{vorspann}{inhalt}</body></html>\n")
+def _seite(titel: str, inhalt: str, meta: dict, vorspann: str = "", sprache: str = "de") -> str:
+    from . import sprachmodul
+    t = lambda k, **p: _e(sprachmodul.text(f"comparison_report.{k}", p, sprache))
+    return (f"<!DOCTYPE html><html lang=\"{_e(sprache)}\"><head><meta charset=\"utf-8\"><title>{_e(titel)}</title>"
+            f"<style>{STIL}</style></head><body><h1>{_e(titel)}</h1><p>{t('issued_prefix', created=meta['erstellt'])} "
+            f"<code>{_e(meta['werkzeug'])}</code>{t('issued_version')} <code>{_e(meta['code_stand'])}</code>"
+            f"{t('issued_note')}</p>{vorspann}{inhalt}</body></html>\n")
 
 
 INHALT = [("steckbrief", "Steckbrief"), ("eingaben", "Eingaben und Herkunft"), ("material", "Materialgrundlagen"),
@@ -360,8 +361,177 @@ def zweite_fassung(job: Path, fall: str, daten_ordner: Path | None = None) -> di
     return {"fall": fall, "status": status}
 
 
+def _schreiben_zweisprachig(ziel: Path, name: str, html_de: str, html_en: str, daten: dict) -> list[Path]:
+    import fcntl
+    import hashlib
+    import shutil
+    import tempfile
+
+    h_de, h_en = ziel / f"{name}.de.html", ziel / f"{name}.en.html"
+    j, manifest = ziel / f"{name}.json", ziel / f"{name}.sha256"
+    dateien = [h_de, h_en, j, manifest]
+    entwurf = ziel / f".{name}.entwurf"
+    ziel.mkdir(parents=True, exist_ok=True)
+    with (ziel / ".bericht-sperre").open("a") as sperre:
+        fcntl.flock(sperre, fcntl.LOCK_EX)
+        for pfad in (manifest, ziel / f"{name}.html"):
+            if pfad.exists() or pfad.is_symlink():
+                raise FileExistsError(f"{pfad} gibt es schon; Berichte werden nie überschrieben")
+        if not entwurf.exists():
+            for pfad in dateien[:-1]:
+                if pfad.exists() or pfad.is_symlink():
+                    raise FileExistsError(f"{pfad} gibt es schon; Berichte werden nie überschrieben")
+            inhalt = {h_de: html_de, h_en: html_en, j: json.dumps(daten, ensure_ascii=False, indent=1, default=str) + "\n"}
+            inhalt[manifest] = "".join(f"{hashlib.sha256(txt.encode('utf-8')).hexdigest()}  {pfad.name}\n"
+                                        for pfad, txt in inhalt.items())
+            with tempfile.TemporaryDirectory(prefix=".bericht-", dir=ziel) as tmp:
+                zwischenstand = Path(tmp) / "entwurf"
+                zwischenstand.mkdir()
+                for pfad, txt in inhalt.items():
+                    (zwischenstand / pfad.name).write_text(txt, encoding="utf-8")
+                zwischenstand.rename(entwurf)
+        # Bei einem Abbruch bleiben Entwurf und bereits verlinkte Dateien für den Wiederanlauf erhalten.
+        # Erst das zuletzt verlinkte Manifest macht den vollständigen Bericht lesbar.
+        for pfad in dateien:
+            quelle = entwurf / pfad.name
+            try:
+                pfad.hardlink_to(quelle)
+            except FileExistsError:
+                if pfad.is_symlink() or not pfad.samefile(quelle):
+                    raise
+        shutil.rmtree(entwurf)
+    return dateien
+
+
+def pruefe_vergleichsbericht(ordner: Path, fall_a: str, fall_b: str) -> dict[str, Path] | None:
+    """Prüft einen vorhandenen Vergleichsbericht (neu DE/EN oder Altbestand) gegen seine .sha256-Datei."""
+    if not ordner.is_dir():
+        return None
+    for stamm, erwartet, schluessel in (
+        (f"{fall_a}__{fall_b}_vergleich", (".de.html", ".en.html", ".json"), ("de.html", "en.html", "json")),
+        (f"{fall_a}__{fall_b}_ist_minus_soll", (".html", ".json"), ("html", "json")),
+    ):
+        manifest = ordner / f"{stamm}.sha256"
+        if not manifest.is_file() or manifest.is_symlink():
+            continue
+        dateien = {"sha256": manifest}
+        zeilen = [z.strip() for z in manifest.read_text(encoding="utf-8", errors="replace").splitlines() if z.strip()]
+        erwartete_namen = {f"{stamm}{endung}": key for endung, key in zip(erwartet, schluessel)}
+        gesehen = {}
+        for zeile in zeilen:
+            teile = zeile.split("  ", 1)
+            if len(teile) != 2 or teile[1] not in erwartete_namen:
+                raise Meldung("msg.run.comparison_report_corrupt",
+                              f"Prüfsummen des Vergleichsberichts stimmen nicht überein ({manifest.name})",
+                              name=manifest.name)
+            gesehen[teile[1]] = teile[0]
+        if set(gesehen) != set(erwartete_namen):
+            raise Meldung("msg.run.comparison_report_corrupt",
+                          f"Prüfsummen des Vergleichsberichts stimmen nicht überein ({manifest.name})",
+                          name=manifest.name)
+        for dateiname, soll_hash in gesehen.items():
+            pfad = ordner / dateiname
+            if not pfad.is_file() or pfad.is_symlink() or sha256(pfad) != soll_hash:
+                raise Meldung("msg.run.comparison_report_corrupt",
+                              f"Prüfsummen des Vergleichsberichts stimmen nicht überein ({dateiname})",
+                              name=dateiname)
+            dateien[erwartete_namen[dateiname]] = pfad
+        return dateien
+    return None
+
+
+def _lauf_html_sprache(L: dict, sprache: str) -> str:
+    from . import sprachmodul
+    t = lambda k, **p: sprachmodul.text(f"comparison_report.{k}", p, sprache)
+    fj = L["fall_json"]
+    steck = {k: fj.get(k) for k in ("standort", "standort_id", "szenario_name", "antrieb_name", "modus", "batch",
+                                    "origin_utc", "les_ortszeit", "dx_m", "zellen", "gitter", "ensemble")}
+    steck.update({"PALM": L["palm_version"], t("runtime_h"): round(L["rechenzeit_s"] / 3600, 2)
+                  if L["rechenzeit_s"] else None, t("completed"): L["fertig"]})
+    anp = sprachmodul.fallanpassungstexte(fj, sprache)
+    kv_kopf = [t("col.field"), t("col.value")]
+    kv = lambda d: _tabelle(kv_kopf, [[k, json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v]
+                                      for k, v in d.items()])
+    teile = [f"<h3>{_e(t('profile_heading'))}</h3>{kv(steck)}",
+             f"<h3>{_e(t('adjustments_heading'))}</h3>" + (
+                 '<div class="warn"><ul>' + "".join(f"<li>{_e(a)}</li>" for a in anp) + "</ul></div>"
+                 if anp else f"<p>{_e(t('none'))}</p>")]
+    sz = L["szenario"] or {}
+    mass = sz.get("massnahmen", [])
+    teile.append(f"<h3>{_e(t('scenario_heading'))}</h3>" + (
+        _tabelle([t("col.index"), t("col.type"), t("col.details")], [[i, m.get("typ"), json.dumps(
+            {k: v for k, v in m.items() if k != "typ"}, ensure_ascii=False)] for i, m in enumerate(mass, 1)])
+        if mass else f"<p>{_e(t('no_interventions'))}</p>"))
+    if fj.get("szenario_bericht"):
+        teile.append(f"<details><summary>{_e(t('scenario_report'))}</summary><pre>" +
+                     _e(json.dumps(fj["szenario_bericht"], ensure_ascii=False, indent=1)) + "</pre></details>")
+    p = L["szenario_paket"]
+    teile.append(f"<p>{_e(t('scenario_package'))}" + (
+        f"<code>{_e(fj.get('fall'))}_szenario_paket/</code>{_e(t('scenario_sha'))}"
+        f"<code>{_e(p.get('szenario_sha256'))}</code>" if p else _e(t("not_present"))) + "</p>")
+    teile.append(f"<h3>{_e(t('forcing_heading'))}</h3>" + kv(fj.get("antrieb") or {}) +
+                 (f"<details><summary>{_e(t('forcing_file'))}</summary><pre>" + _e(json.dumps(L["antrieb_json"],
+                  ensure_ascii=False, indent=1)) + "</pre></details>" if L["antrieb_json"] else ""))
+    teile.append(f"<h3>{_e(t('case_json_heading'))}</h3><details><summary>fall.json</summary><pre>" +
+                 _e(json.dumps(fj, ensure_ascii=False, indent=1)) + "</pre></details>")
+    teile.append(f"<h3>{_e(t('palm_params_heading'))}</h3><details open><summary>{_e(t('namelist_summary'))}</summary><pre>"
+                 + _e(L["palm_parin"] or t("missing")) + f"</pre></details><details><summary>{_e(t('header_summary'))}</summary><pre>"
+                 + _e(L["palm_header"] or t("missing")) + "</pre></details>")
+    return "".join(teile)
+
+
+def _groessentitel_sprache(job: Path, fall: str, groesse: str, standard: str, sprache: str) -> str:
+    if sprache == "de":
+        return standard
+    from . import ergebnisse, wertelisten
+    try:
+        m = ergebnisse.meta(job, fall, sprache=sprache)
+        if groesse in m.get("groessen", {}):
+            return m["groessen"][groesse]
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        return wertelisten.groessentitel(groesse, sprache)
+    except Exception:  # noqa: BLE001
+        return standard
+
+
+def _kenn_html_sprache(job: Path, fall: str, k: dict, modus: str | None, sprache: str) -> str:
+    from . import sprachmodul
+    t = lambda key, **p: sprachmodul.text(f"comparison_report.{key}", p, sprache)
+    if "fehler" in k:
+        return f'<p class="warn">{_e(t("metrics_not_computed", error=k["fehler"]))}</p>'
+    teile = []
+    if modus == "oberflaeche":
+        teile.append(f'<p class="warn">{_e(t("surface_warning"))}</p>')
+    de_klassen = [n for *_, n in UTCI_KLASSEN]
+    lok_klassen = [t(f"utci_class.{i}") for i in range(len(UTCI_KLASSEN))]
+    for g, d in k["groessen"].items():
+        zeilen = [[z["index"], z.get("ortszeit_h"), z.get("zellen"), z.get("min"), z.get("p5"), z.get("mittel"),
+                   z.get("median"), z.get("p95"), z.get("max")] for z in d["zeiten"]]
+        titel = _groessentitel_sprache(job, fall, g, d["text"], sprache)
+        teile.append(f"<h3>{_e(titel)}</h3>" + _tabelle(
+            [t("col.index"), t("col.local_time_h"), t("col.cells"), t("col.min"), t("col.p5"),
+             t("col.mean"), t("col.median"), t("col.p95"), t("col.max")],
+            zeilen, {1, 3, 4, 5, 6, 7, 8}))
+        if g == "utci":
+            zeilen = [[z["index"], z.get("ortszeit_h")] + [100 * z.get("klassen", {}).get(n, 0) for n in de_klassen]
+                      for z in d["zeiten"] if "klassen" in z]
+            teile.append(f"<p>{_e(t('utci_classes_caption'))}</p>" +
+                         _tabelle([t("col.index"), t("col.local_time_h")] + lok_klassen,
+                                  zeilen, set(range(1, 2 + len(lok_klassen)))))
+    return "".join(teile) or f"<p>{_e(t('no_metrics'))}</p>"
+
+
+def _pruef_html_sprache(L: dict, sprache: str) -> str:
+    from . import sprachmodul
+    t = lambda key, **p: sprachmodul.text(f"comparison_report.{key}", p, sprache)
+    return (f"<details><summary>{_e(t('files_of_case', count=len(L['pruefsummen']), case_id=L['fall']))}</summary>" +
+            _tabelle([t("col.file"), t("col.sha256")], [[k, v] for k, v in L["pruefsummen"].items()]) + "</details>")
+
+
 def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
-    from . import ergebnisse
+    from . import ergebnisse, sprachmodul
 
     raum_a, raum_b = ergebnisse.raumbezug(job_a, fall_a), ergebnisse.raumbezug(job_b, fall_b)
     ergebnisse.pruefe_vergleichsgitter(raum_a, None, raum_b, None)
@@ -370,48 +540,61 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
     d = unterschiede(ka, kb, raum_a=raum_a, raum_b=raum_b) if "fehler" not in ka and "fehler" not in kb else {}
     fa, fb = La["fall_json"], Lb["fall_json"]
     gleich = ["standort_id", "antrieb_name", "modus", "dx_m", "zellen", "gitter", "origin_utc", "les_ortszeit"]
-    zeilen = [[k, fa.get(k), fb.get(k), "ja" if fa.get(k) == fb.get(k) else "NEIN"] for k in gleich]
-    teile = ["<h2>Vergleichbarkeit</h2>"
-             f"<p>Ist: <code>{_e(fall_a)}</code> · Soll: <code>{_e(fall_b)}</code></p>"
-             "<p>Alle Differenzen sind Ist − Soll. Positive Temperaturdifferenzen bedeuten Abkühlung im Soll. "
-             "Die Ausgaben werden nach Index gepaart. Die Ortszeiten stehen für beide Läufe in der Tabelle. "
-             "Differenzen setzen gleiche Rasterform, Koordinatenreferenz und affine Rastertransformation voraus. "
-             "Für eine Aussage zur Maßnahmenwirkung müssen die Ausgabezeiten und die übrigen "
-             "Rechenbedingungen übereinstimmen.</p>"
-             + _tabelle(["Feld", "Ist", "Soll", "gleich"], zeilen)]
-    for g, reihe in d.items():
-        z = [[r["index"], r["ortszeit_h"], r["plan_local_time_h"], r["d_mittel"], r["d_p95"], r["d_max"],
-              r["zelle"].get("min") if isinstance(r["zelle"], dict) else r["zelle"],
-              r["zelle"].get("max") if isinstance(r["zelle"], dict) else None,
-              100 * r["anteil_kuehler_1K"] if r.get("anteil_kuehler_1K") is not None else None,
-              100 * r["anteil_waermer_1K"] if r.get("anteil_waermer_1K") is not None else None] for r in reihe]
-        teile.append(f"<h3>{_e(ka['groessen'][g]['text'])}: Ist − Soll</h3>" + _tabelle(
-            ["Nr", "Ortszeit Ist (h)", "Ortszeit Soll (h)", "Δ Mittel", "Δ P95", "Δ Max",
-             "Zelle Δ min", "Zelle Δ max", "% Δ ≥ +1", "% Δ ≤ −1"],
-            z, set(range(1, 10))))
-    if not d:
-        teile.append('<p class="warn">Keine Unterschiede berechnet: ' + _e(ka.get("fehler") or kb.get("fehler")
-                                                                          or "keine gemeinsamen Größen") + "</p>")
-    teile += [f"<h2>Ist: {_e(fall_a)}</h2>" + _lauf_html(La) + _kenn_html(ka, fa.get("modus")),
-              f"<h2>Soll: {_e(fall_b)}</h2>" + _lauf_html(Lb) + _kenn_html(kb, fb.get("modus")),
-              "<h2>Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>",
-              "<h2>Prüfsummen</h2>" + _pruef_html(La) + _pruef_html(Lb)]
-    vergleichsdaten = {"baseline_case": fall_a, "plan_case": fall_b,
-                      "direction": "baseline_minus_plan", "time_pairing": "output_index"}
+    ist_ofl = (fa.get("modus") == "oberflaeche") or (fb.get("modus") == "oberflaeche")
+    grenz_keys = ["soil_moisture", "materials", *(["surface_mode"] if ist_ofl else []), "core_area"]
+
+    def render_sprache(sprache: str) -> str:
+        t = lambda key, **p: sprachmodul.text(f"comparison_report.{key}", p, sprache)
+        zeilen = [[k, fa.get(k), fb.get(k), t("yes") if fa.get(k) == fb.get(k) else t("no")] for k in gleich]
+        teile = [f"<h2>{_e(t('comparability'))}</h2>"
+                 f"<p>{_e(t('base_label'))}: <code>{_e(fall_a)}</code> · {_e(t('scenario_label'))}: <code>{_e(fall_b)}</code></p>"
+                 f"<p>{_e(t('intro'))}</p>"
+                 + _tabelle([t("col.field"), t("col.base"), t("col.scenario"), t("col.equal")], zeilen)]
+        for g, reihe in d.items():
+            z = [[r["index"], r["ortszeit_h"], r["scenario_local_time_h"], r["d_mittel"], r["d_p95"], r["d_max"],
+                  r["zelle"].get("min") if isinstance(r["zelle"], dict) else r["zelle"],
+                  r["zelle"].get("max") if isinstance(r["zelle"], dict) else None,
+                  100 * r["anteil_kuehler_1K"] if r.get("anteil_kuehler_1K") is not None else None,
+                  100 * r["anteil_waermer_1K"] if r.get("anteil_waermer_1K") is not None else None] for r in reihe]
+            gtitel = _groessentitel_sprache(job_a, fall_a, g, ka["groessen"][g]["text"], sprache)
+            teile.append(f"<h3>{_e(t('quantity_heading', quantity=gtitel))}</h3>" + _tabelle(
+                [t("col.index"), t("col.base_time_h"), t("col.scenario_time_h"), t("col.d_mean"), t("col.d_p95"),
+                 t("col.d_max"), t("col.cell_d_min"), t("col.cell_d_max"), t("col.pct_cooler_1k"), t("col.pct_warmer_1k")],
+                z, set(range(1, 10))))
+        if not d:
+            grund = ka.get("fehler") or kb.get("fehler") or t("no_common_quantities")
+            teile.append(f'<p class="warn">{_e(t("no_differences", reason=grund))}</p>')
+        teile += [f"<h2>{_e(t('run_base_heading', case_id=fall_a))}</h2>" + _lauf_html_sprache(La, sprache)
+                  + _kenn_html_sprache(job_a, fall_a, ka, fa.get("modus"), sprache),
+                  f"<h2>{_e(t('run_scenario_heading', case_id=fall_b))}</h2>" + _lauf_html_sprache(Lb, sprache)
+                  + _kenn_html_sprache(job_b, fall_b, kb, fb.get("modus"), sprache),
+                  f"<h2>{_e(t('limitations_heading'))}</h2><ul>"
+                  + "".join(f"<li>{_e(t('limit.' + k))}</li>" for k in grenz_keys) + "</ul>",
+                  f"<h2>{_e(t('checksums_heading'))}</h2>" + _pruef_html_sprache(La, sprache) + _pruef_html_sprache(Lb, sprache)]
+        return _seite(t("title", base_run=fall_a, scenario_run=fall_b), "".join(teile), meta, sprache=sprache)
+
+    vergleichsdaten = {"base_run": fall_a, "scenario_run": fall_b,
+                       "direction": "base_minus_scenario", "time_pairing": "output_index"}
+    grenzen_de = [sprachmodul.text(f"comparison_report.limit.{k}", sprache="de") for k in grenz_keys]
     daten = dict(meta, comparison=vergleichsdaten, a={kk: vv for kk, vv in La.items() if kk != "palm_header"},
                  b={kk: vv for kk, vv in Lb.items() if kk != "palm_header"},
-                 kennzahlen_a=_ohne_felder(ka), kennzahlen_b=_ohne_felder(kb), unterschiede=d, grenzen=GRENZEN)
-    return _schreiben(job_a / "vergleich", f"{fall_a}__{fall_b}_ist_minus_soll",
-                      _seite(f"Vergleich Ist − Soll: {fall_a} − {fall_b}", "".join(teile), meta), daten)
+                 kennzahlen_a=_ohne_felder(ka), kennzahlen_b=_ohne_felder(kb), unterschiede=d, grenzen=grenzen_de)
+    return _schreiben_zweisprachig(job_a / "vergleich", f"{fall_a}__{fall_b}_vergleich",
+                                   render_sprache("de"), render_sprache("en"), daten)
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("fall", metavar="FALL", help="Lauf für den Einzelbericht oder Ist-Lauf für den Vergleich")
-    ap.add_argument("--vergleich", metavar="FALL_SOLL", help="Soll-Lauf für den Vergleichsbericht Ist − Soll")
-    ap.add_argument("--jobs", type=Path, help="Jobordner (Vorgabe: KC_JOBS bzw. Ablage)")
-    ap.add_argument("--fassung2", action="store_true",
-                    help="zweite Fassung <fall>_bericht_v2.* neben der ersten (ältere Läufe); FALL 'alle' = alle fertigen")
+    from . import sprachmodul
+    sprache = sprachmodul.argv_sprache(argv)
+
+    def text(key, **params):
+        return sprachmodul.text(f"cli.report.{key}", params, sprache)
+    ap = argparse.ArgumentParser(description=text("description"))
+    ap.add_argument("fall", metavar="FALL", help=text("case"))
+    ap.add_argument("--vergleich", metavar="SZENARIO_LAUF", help=text("comparison"))
+    ap.add_argument("--jobs", type=Path, help=text("jobs"))
+    ap.add_argument("--fassung2", action="store_true", help=text("version2"))
+    ap.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
     a = ap.parse_args(argv)
     if a.jobs is None:
         from klimacheck_core import ablage
@@ -427,16 +610,16 @@ def main(argv=None) -> int:
             try:
                 print(zweite_fassung(a.jobs / f, f, daten))
             except Exception as e:                               # noqa: BLE001
-                print({"fall": f, "status": f"Fehler: {type(e).__name__}: {e}"})
+                print({"fall": f, "status": text("error", error=f"{type(e).__name__}: {e}")})
         return 0
     ja = a.jobs / a.fall
     if not ja.is_dir():
-        raise SystemExit(f"Jobordner fehlt: {ja}")
+        raise SystemExit(text("job_missing", path=str(ja)))
     try:
         if a.vergleich:
             jb = a.jobs / a.vergleich
             if not jb.is_dir():
-                raise SystemExit(f"Jobordner fehlt: {jb}")
+                raise SystemExit(text("job_missing", path=str(jb)))
             dateien = vergleich(ja, a.fall, jb, a.vergleich)
         else:
             dateien = bericht(ja, a.fall)

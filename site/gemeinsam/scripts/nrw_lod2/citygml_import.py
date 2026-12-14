@@ -8,6 +8,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+from time import monotonic
 from lxml import etree
 from shapely.geometry import Polygon, mapping, box
 from shapely.ops import unary_union
@@ -111,8 +112,14 @@ def parse_file(path, source_crs='EPSG:25832', aoi_bounds=None):
             site_mask=box(*aoi_bounds)
     features=[];surfaces=[];warnings=[]
     context=etree.iterparse(str(path),events=('end',),huge_tree=True,recover=False)
+    gelesen, zuletzt = 0, monotonic()
     for _, building in context:
         if tag_name(building.tag)!='Building':continue
+        gelesen += 1
+        jetzt = monotonic()
+        if jetzt - zuletzt >= 5:
+            print(f'CityGML {Path(path).name}: {gelesen} Gebäude gelesen', flush=True)
+            zuletzt = jetzt
         bid=next((v for k,v in building.attrib.items() if tag_name(k)=='id'),f'building_{len(features)+1}')
         groups={'ground':[],'roof':[],'wall':[]}
         flaechen={'ground':[],'roof':[]}       # (Außenring, Innenringe) für die Grundrisse

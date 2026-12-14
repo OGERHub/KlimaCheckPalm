@@ -5,7 +5,7 @@ validierten JSON-Bericht und rendert Deutsch und Englisch aus derselben Datei.
 Schemaversion 1 enthält die Oberflächentemperatur. Schemaversion 2 ergänzt die
 mittlere Strahlungstemperatur und die Lufttemperatur in 2 m Höhe. Schemaversion 3
 ergänzt Θ, Wind und UTCI. Schemaversion 4 ergänzt die zweisprachige Laufmappe.
-Alle Fassungen lassen sich einlesen. [Vergleichsbericht](vergleichsbericht.md)
+Alle Fassungen lassen sich einlesen. [Roadmap für Schicht 3](../docs/i18n/roadmap-schicht-3.md)
 
 ## Datenvertrag
 
@@ -15,8 +15,9 @@ Alle Fassungen lassen sich einlesen. [Vergleichsbericht](vergleichsbericht.md)
 - `schema_version` bezeichnet das Ausgabeformat. `report_version` bezeichnet die
   Berichtsfassung für den Fall. Ein vorhandenes Quellrezept hat seine eigene Version.
   `run.case` ist ein lesend abgebildeter Auszug aus dem Bauprotokoll. `run.case_recipe`
-  führt die Version und den Beleg des vorhandenen 1.0-Rezepts, das Antriebsverfahren,
-  das Zeitfenster und das Ausgabeprofil. Fehlt das Rezept, steht dort `null` und
+  führt die Version und den Beleg des vorhandenen Rezepts, das Antriebsverfahren,
+  das Zeitfenster, das Ausgabeprofil und gegebenenfalls die eingestellten
+  PALM-Forschungsparameter. Fehlt das Rezept, steht dort `null` und
   `case_recipe_reason` nennt den Grund. Ein vorhandenes Rezept wird strukturell
   geprüft. Ein im Bauprotokoll angegebener Rezepthash muss dazu passen.
   [Fallrezept](fallrezept.md) · [Fall- und Rezeptzuordnungen](../docs/i18n/README.md)

@@ -8,7 +8,7 @@ from html import escape
 from pathlib import Path
 from typing import get_args
 
-from klimacheck_core import ablage
+from klimacheck_core import ablage, materialbestand, standort
 
 from . import laufmappe, wertelisten
 from .report_data import (
@@ -218,8 +218,12 @@ def collect_sheet(sources: JobSources, run: Run) -> RunSheet:
         names = {name for item in interventions if isinstance(item, dict)
                  and (name := _text(item.get("material"))) is not None}
     if names or (package_ref.ordner is not None and not materials):
-        catalogue = read(laufmappe.KATALOG, "repository", REPO)
-        values = read(laufmappe.MATERIALIEN_PALM, "repository", REPO)
+        if standort.KATALOG.is_file() and standort.KATALOG.resolve().is_relative_to(REPO):
+            sources.reference(standort.KATALOG, "repository", REPO)
+        if materialbestand.OFFEN.is_file() and materialbestand.OFFEN.resolve().is_relative_to(REPO):
+            sources.reference(materialbestand.OFFEN, "repository", REPO)
+        catalogue = standort.lade_katalog()
+        values = materialbestand.oberflaechen(catalogue)
         materials += _catalogue_materials(catalogue, values, names or None)
     files = [p.relative_to(job).as_posix() for p in sorted((job / "OUTPUT").glob(f"{case_id}_*.nc"))
              if p.is_file() and p.resolve().is_relative_to(job)]

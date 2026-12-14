@@ -10,9 +10,75 @@ Nutzer- und Zeitfilter (lokale Uhrzeit, überschneidende Besuche).
 Tab- und Auswahlwechsel bewahren ungespeicherte Eingaben.
 Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 
-Anmeldelinks können `/anmelden#token=TOKEN` verwenden. Bei persönlichen Zugängen
-wird das Token übernommen; die Hinweisbestätigung bleibt erforderlich.
-Details: [Direktlink](netzbetrieb.md#direktlink-zur-anmeldung).
+Angemeldet wird auf `/anmelden` mit Login und Passwort ([Zugänge](zugaenge.md)).
+Der frühere Direktlink `/anmelden#token=…` ist mit dem Tokenmodell entfallen (13.12.2026).
+
+## Unterricht vorbereiten
+
+**Admin → Unterricht vorbereiten** bündelt Projekt, Arbeitsablauf, Lernpfad
+und bestehende Zugänge. Lege ein Kursprofil an oder öffne einen vorhandenen Kurs.
+Wähle die Vorlage **Mikroklima auf der Spur** und das Projekt **HumF**. Wenn
+HumF im Katalog steht, setzt **HumF-Beispiel einrichten** beides voraus.
+Für einen Versuch ohne eigene atmosphärische Rechnung kann die Gruppe
+vorhandene Ergebnisse auswerten. Der Haken **Fälle planen und rechnen** gibt
+die Fallplanung frei, soweit der Projektzugriff des Lernzugangs dies erlaubt.
+
+Unter **Aktionen je Lernschritt** kannst du für diesen Kurs einzelne Knöpfe ausblenden.
+**Lernschritte prüfen** nennt offene Voraussetzungen je Aktion, etwa eine fehlende
+Baumvorlage, eine gesperrte Fallplanung oder fehlende Beobachtungen. Die Prüfung
+berücksichtigt den bereits eingeräumten Projektzugang und prüft ein zugeordnetes
+Laufpaar. Arbeitsaufträge bleiben redaktionell zu prüfen. Nach dem Speichern öffnet **Lernpfad-Vorschau** den Pfad im Admin-Modus.
+**Ansicht als Lernzugang** öffnet die schreibgeschützte Sicht des zugewiesenen Kontos.
+Lernende öffnen den Kurs mit ihrem eigenen Login über **Lernpfad öffnen**.
+
+Die Kursleitung wird pro Kursprofil ausdrücklich ausgewählt.
+Sie sieht **Unterricht vorbereiten** in der normalen Oberfläche und kann ihre
+zugewiesenen Kurse pflegen. Sie kann weder das Kursprojekt wechseln noch
+Zugänge zuweisen oder die vom Volladmin freigegebenen Werkzeuge und Rechenrechte
+erweitern. Beiden Rollen steht die Beobachtungsansicht offen. Die Kursleitung
+kann Beobachtungen für die von ihr betreuten sichtbaren Kursprojekte importieren.
+
+### Mikroklima auf der Spur
+
+Die fünf Schritte verbinden Frage, Sensorprotokoll, Fallrezept, Vergleich und
+Erklärung. Als Übung produziert **Messung und Modell → Beispielreihe übernehmen**
+eine ausdrücklich synthetische Reihe an zwei freien Modellzellen des gewählten
+Projekts. Für den Ist-Fall wird ein Lauf mit passendem Datum und Zeitfenster
+gebaut oder bereitgestellt. Mit demselben Ablauf untersucht die Gruppe anschließend
+die Praktikumsdaten. Der Vergleich mit synthetischen Daten demonstriert die
+Arbeitsweise.
+
+**Beobachtungen importieren** nutzt UTF-8-CSV mit der Kopfzeile
+`sensor,lon_deg,lat_deg,height_m,quantity,unit,time,interval_s,value`.
+Koordinaten stehen in WGS84, die Höhe in Metern über Grund und die Einheit
+als `degC`. `tsurf` bezeichnet Oberflächentemperatur. Dafür steht `height_m`
+auf null und die Herkunft beschreibt die Zieloberfläche. `ta2m` bezeichnet
+Lufttemperatur; ein Modellvergleich ist für zwei Meter über Grund möglich.
+`time` ist ein ISO-Zeitstempel mit Offset, bei Mittelwerten das Ende des
+Fensters. `interval_s` ist dessen Dauer in Sekunden, null für Momentanwerte.
+Sensorposition und Messhöhe bleiben je Sensor-ID gleich. Roh-CSV, Quelle,
+Nutzungsfreigabe, Erhalt und Aufbereitung stehen mit SHA‑256 unter
+`KC_DATEN/projekte/<projekt>/beobachtungen/<kennung>/`.
+
+Beim Vergleich werden die Koordinaten ins gespeicherte Kerngitter projiziert.
+Die NetCDF-Zeitachse bestimmt die absolute Modellzeit. Innerhalb des ausdrücklich
+gewählten Zeitversatzes wird der nächste Zeitstempel mit derselben Mittelungsdauer
+verwendet. Die Tabelle zeigt beide Zeitstempel, ihren Abstand, Beobachtung und
+Modellwert sowie Modell minus Beobachtung. Die Feldgrößen sind
+Oberflächentemperatur und die vorhandene 2-m-Ausgabe einer LES.
+Die Beobachtungen sind ein eigener Datenbestand. Gemessene Wetterreihen für den
+[Modellantrieb](anleitung.md#7-wetter-meteo-profil) werden weiterhin beim Wetter gewählt.
+
+Die Standortzeichnung zeigt einen erfundenen Campus und wurde mit dem
+eingebauten ImageGen erstellt. Die drei Fachdiagramme zeigen Sensorbezug,
+UTC-Umrechnung und einen synthetischen Vergleich. Sie sind mit
+[dem Diagrammskript](../../../scripts/lernpfad_mikroklima_bilder.py) reproduzierbar.
+
+<details><summary>Bildprompt der Standortzeichnung</summary>
+
+> Use case: scientific-educational. Asset type: wide landscape spot illustration for a university microclimate field-practical lesson. Draw an imagined central-European campus courtyard from a slightly elevated three-quarter view. Low brick or neutral stone buildings frame a paved walking area beside a planted verge and a mature leafy tree. Indicate the sunlit paving with a warm wash and a clear soft tree shadow over part of the vegetation. Two small inconspicuous field instruments on thin tripods stand well apart, one over the pavement and one by the green area; use visually plausible white stacked-plate radiation shields. Restrained architectural fieldbook illustration, fine ink lines and watercolor, paper off-white background, muted spruce green, mineral grey and terracotta, clear silhouettes readable at small size. Keep the two locations and contrast easy to see. This is a generic illustrative site, never a factual depiction of HumF. No writing, labels, logos, symbols, axes, numbers, arrows, unrealistic large instruments, or people.
+
+</details>
 
 ## Eigenen Lernpfad zusammenstellen
 
@@ -44,7 +110,7 @@ Für einen neuen Pfad lassen sich je Schritt ein Arbeitsauftrag, ein
 **Erwartetes Ergebnis** und Kartenaktionen erfassen. Im Bachelor-Kurs sind
 alle fünf Denk- und Dokumentationsschritte vorgesehen.
 Das Fenster ist nicht modal:
-am Kopf verschieben, verkleinern und über **Lernpfad** in der Kopfzeile fortsetzen. Die Karte
+am Kopf verschieben, verkleinern und über **Lernpfad öffnen** in der Kopfzeile fortsetzen. Die Karte
 bleibt bedienbar. Notizen, aktuelle Position und eigene Häkchen bleiben beim
 Schrittwechsel und Wiederöffnen innerhalb derselben geöffneten Seite erhalten.
 Sie werden weder serverseitig gespeichert noch nach dem Neuladen wiederhergestellt.
@@ -54,15 +120,13 @@ Kartenhinweise lokal als Text. Häkchen sind keine fachliche Bewertung.
 Auch der normale Rezeptassistent ist schwebend und verschiebbar. Seine
 Kartenaktionen halten das Fenster und die Eingaben offen; eine neu angelegte
 Szenariokopie wird in der Auswahl übernommen. **Verkleinern/Fortsetzen** und
-der erneute Klick auf **Assistent** erhalten die laufende Bearbeitung.
+der erneute Klick auf **Fall planen** erhalten die laufende Bearbeitung.
 
-**Als Admin testen.** Unter **Untersuchungsgebiet → Lernpfad testen** ein Profil
-mit gespeichertem Lernpfad auswählen und **Vorschau** anklicken. Im Profileditor führt auch
-**Lernpfad zuordnen → Gespeicherten Lernpfad ansehen** zur Vorschau. Die
-Vorschau ist sichtbar gekennzeichnet, verwendet den aktuell geöffneten Ort und
-ändert weder aktives Profil noch Projekt-/Nutzerzuordnung. Kartenänderungen
-sind darin ausgeschaltet. Normale Zugänge sehen diese Auswahl nicht; für sie
-muss das Kursprofil einem Zugang und einem zulässigen Projekt zugeordnet sein.
+**Als Admin testen.** Unter **Admin → Lernpfade → Lernpfad-Vorschau** ein Profil
+mit gespeichertem Lernpfad auswählen und **Vorschau öffnen** anklicken. Im Profileditor
+führt auch **Lernpfad zuordnen → Vorschau öffnen** dorthin. Die schreibgeschützte
+Vorschau verwendet das gespeicherte Profil und die zugeordnete Projektkarte.
+Lernende öffnen den Pfad über **Lernpfad öffnen** mit ihrem eigenen Zugang.
 
 Der Vergleichsschritt bietet ausschließlich abgeschlossene Oberflächenfälle
 des gewählten Projekts als Ist-/Maßnahmenauswahl an. Modus, Gittergröße, Antrieb
@@ -73,12 +137,10 @@ als noch ungeprüfte Prognose dokumentiert. Kein Lernpfadknopf startet ein Model
 
 Über **Admin → Profile → Mitgelieferte Profilvorlage** lässt sich der Kurs
 als neues Profil übernehmen. Ein vorhandenes Profil derselben Kennung wird
-nicht überschrieben. Erst **Speichern und anwenden** schreibt den Entwurf;
-das aktive Profil wird dabei nicht automatisch gewechselt.
+nicht überschrieben. Erst **Speichern** schreibt den Entwurf.
 
 Die mitgelieferte Profilvorlage hat zunächst **keine Projektfreigabe und keine
-Rechenrechte**. Sie wird nicht automatisch zum aktiven Profil und legt keine
-Nutzergruppe an. Zuerst einen vorhandenen Marburger Fall zuordnen, anschließend
+Rechenrechte** und legt keine Nutzergruppe an. Zuerst einen vorhandenen Marburger Fall zuordnen, anschließend
 das Profil den gewünschten Zugängen zuweisen. Ein eigenes Gruppenprojekt und
 Kopien von Ergebnissen sind davon getrennte Einrichtungsschritte.
 
@@ -124,11 +186,18 @@ entsteht eine eigene Variante `meine_idee…`, der Ausgangshof bleibt erhalten.
 Präsentationswechsel schaltet keine Rechte frei. Ein festgelegter Ablauf wird
 im Formular beibehalten; API-Prüfungen gelten auch für manipulierte Aufrufe.
 
+Ein Profil für den Forschungsablauf kann frei einstellbare Rechenwerte und das
+Rechenrecht anbieten. RANS, die Auswahl „Experte“ und PALM-Detaileinstellungen setzen zusätzlich
+die [PALM-Expertenfreigabe am einzelnen Zugang](zugaenge.md#verwaltung) voraus.
+
 ### Zugang einrichten
 
-1. Auf dem Server `KC_ADMIN_PASSWORT` setzen, beispielsweise als exportierte
-   Umgebungsvariable in der bereits verwendeten Umgebungsdatei. Es gibt kein
-   Standardpasswort. Die Variable wird beim nächsten regulären Webserverstart
+1. Auf dem Server das Adminpasswort als Hash hinterlegen:
+   `python3 scripts/geheimnisse.py adminpasswort --schreiben` fragt das Passwort
+   und trägt `KC_ADMIN_PASSWORT_HASH` sowie, falls noch keiner da ist,
+   `KC_SITZUNG_SCHLUESSEL` in die Umgebungsdatei ein. Es gibt kein
+   Standardpasswort und kein Klartextpasswort; ohne beide Werte startet der
+   Webserver nicht. Sie werden beim nächsten regulären Webserverstart
    übernommen; laufende PALM-Jobs sind vom Webserver unabhängig.
 2. **Admin** öffnen und das Passwort eingeben. Die Anmeldung gilt acht Stunden
    im jeweiligen Browser. **Abmelden** beendet sie dort. Eine Passwortänderung
@@ -136,7 +205,7 @@ im Formular beibehalten; API-Prüfungen gelten auch für manipulierte Aufrufe.
 3. Im Tab **Profile** ein Profil bearbeiten oder kopieren. Eine neue Kennung ist optional; ohne
    Eingabe erzeugt der Kopierknopf einen freien Namen wie `unterricht_kopie`.
    Die Rückmeldung am Kopierbereich nennt den Namen und den noch nötigen
-   Speicherschritt. Kopieren verändert nicht das aktive Profil. Werkzeuge,
+   Speicherschritt. Werkzeuge,
    Materialien, Wetterlagen, Auswertungen und Projekte an-/abhaken. Bei den Bäumen
    die vorhandenen Vorlagen des vollständigen PALM-Katalogs und gespeicherte eigene
    Vorlagen ankreuzen; die Suche filtert die Liste. Die zugehörigen Baumwerkzeuge
@@ -150,36 +219,42 @@ im Formular beibehalten; API-Prüfungen gelten auch für manipulierte Aufrufe.
    auch in den Baum-Auswahlboxen der normalen Oberfläche.
    Im einfachen Modus werden deutsche Namen aus `web/klimacheck_web/baumnamen.json`
    vorangestellt, beispielsweise „Lärche (Larix)“. Die botanische Kennung bleibt erhalten.
-4. Oben das **aktive Unterrichtsprofil** wählen und **Speichern und anwenden**.
-   Die API prüft folgende Anfragen sofort dagegen; andere Browser laden ihre
-   Oberfläche spätestens nach dem nächsten Profilabruf neu (alle 20 Sekunden).
-   Dies ist die globale LAN-Vorgabe. Im optionalen öffentlichen Tokenbetrieb
-   gilt stattdessen die unten beschriebene individuelle Zuordnung.
+4. Oben **Speichern** wählen. Die API prüft folgende Anfragen sofort dagegen;
+   angemeldete Browser laden ihre Oberfläche spätestens nach dem nächsten
+   Profilabruf neu (alle 20 Sekunden). Welches Profil gilt, bestimmt die
+   Nutzervorlage des Zugangs ([Zugänge](zugaenge.md)). Ein „aktives
+   Unterrichtsprofil“ gibt es seit 13.12.2026 nicht mehr: Seit jede Anfrage
+   einen Zugang braucht, galt es nur noch für den Admin.
 
 Adminrechte gelten auch beim Wechsel zur normalen Oberfläche, bis zur Abmeldung
-oder bis das Cookie abläuft. Die Darstellung bleibt unabhängig davon wählbar.
-Der aktive Profiltitel steht auch bei uneingeschränkter Auswahl in der Titelleiste.
+oder bis das Cookie abläuft. Der Admin arbeitet dort ohne Unterrichtsprofil:
+Die Titelleiste zeigt „Admin“, die Darstellung beginnt einfach und bleibt frei
+umschaltbar, die Rechenwerte sind die Vorgaben des Servers. Wie ein Zugang die
+Oberfläche sieht, zeigt **Ansicht als** in der Zugangsverwaltung.
 Adminrechte lassen sämtliche Auswertungsgruppen zu. Die einfache Darstellung zeigt weiterhin
 nur die drei bisherigen Kartenplätze unter „Ausgewählte Simulation“, soweit freigegeben;
 weitere Kartenpanels erscheinen ausschließlich mit eingeschaltetem „Erweitert“.
 Nach dem Speichern führt **Abmelden** direkt zurück zur normalen Oberfläche.
 Zum Prüfen der Schüleransicht einen anderen Browser oder ein privates Fenster
-verwenden. Der normale LAN-Schlüssel `KC_ZUGANG` verleiht keine Adminrechte;
+verwenden. Ein Zugang verleiht keine Adminrechte;
 auch localhost braucht für Adminaktionen das gesonderte Passwort.
 
 ## Datei und Bedeutung
 
 Die bearbeitete Datei liegt unter `KC_PROFILE`, ohne Vorgabe unter
-`$KC_DATEN/gemeinsam/unterrichtsprofile.json`. Solange sie fehlt, wird die
-mitgelieferte Vorgabe gelesen. Erst Speichern legt die persönliche Datei an.
-Eine vorhandene ungültige Datei sperrt normale Anfragen; sie führt nicht zum
-Rückfall auf offene Rechte. Direkt vorgenommene Änderungen werden bei der
+`$KC_DATEN/gemeinsam/unterrichtsprofile.json`. Der Installer legt sie bei der
+Ersteinrichtung aus der mitgelieferten Vorlage an. Fehlt sie, enthält sie noch
+den entfallenen Schlüssel `aktiv` oder ist sie ungültig, bricht `web/starten.sh`
+mit Datei und Hinweis ab (deutsch und englisch). Zur Laufzeit gilt dasselbe als
+Sperre: kein Rückfall auf die Vorlage oder auf offene Rechte.
+`scripts/profildatei_umstellen.py` entfernt `aktiv` aus einer bestehenden Datei
+(erst Trockenlauf, mit `--anwenden` Sicherung und Prüfsummen) oder legt eine
+fehlende Datei aus der Vorlage an. Direkt vorgenommene Änderungen werden bei der
 nächsten Anfrage gelesen. Eine beschädigte Datei muss direkt berichtigt werden.
 
 | Feld | Bedeutung |
 | --- | --- |
 | `version` | Strukturversion, derzeit `1` |
-| `aktiv` | Kennung des aktiven Profils |
 | `profile` | Benannte Profile; Kennung mit a–z, 0–9, Unterstrich |
 | `darstellung.modus` | `einfach` oder `ausfuehrlich` als Vorgabe |
 | `darstellung.wechsel` | Ob Nutzende die Detailanzeige selbst wechseln dürfen |
@@ -205,8 +280,8 @@ Kronenansatz, Kronenradius, Dichte und Art vorbelegt und bearbeitbar.
 Die API akzeptiert Anpassungen nur mit Bezug auf eine freigegebene Vorlage;
 unveränderte bisherige Maßnahmen bleiben auch ohne diesen Bezug zulässig.
 Die vorhandene
-Parameterprüfung bleibt bestehen. Im vollständigen Katalog sind Gattungen mit Eintrag in
-`core/klimacheck_core/baumbibliothek.json` grün hervorgehoben; alle anderen Katalogeinträge
+Parameterprüfung bleibt bestehen. Im vollständigen Katalog sind Gattungen mit Literaturwerten in der
+Materialdatenbank (`core/klimacheck_core/materialdatenbank.json`) grün hervorgehoben; alle anderen Katalogeinträge
 bleiben ebenfalls auswählbar. Die Anzeige nutzt die vorhandene
 Parameterauflösung: Repository-Werte haben Vorrang, fehlende Parameter stammen aus
 PALM. Gespeichert wird die Gattungsreferenz ohne erfundene oder zusätzlich festgeschriebene
@@ -226,9 +301,10 @@ einen anderen Browser oder direkt vorgenommene Änderung verlangt erneutes Laden
 
 ## Mitgelieferte Profile
 
-- **offen**: bisheriger Funktionsumfang und bisherige API-Vorgaben. Dies ist
-  zunächst aktiv, damit vorhandene Aufrufe und vorbereitete Jobs weiterarbeiten.
-  Die neue Profilverwaltung selbst verlangt auch hier das Adminpasswort.
+- **offen**: alle Rechte und keine Auswahlbeschränkung. Seit 12.12.2026 ist es ein
+  gewöhnliches Profil ohne Sonderbehandlung: Anfragen durchlaufen dieselbe Prüfung wie
+  bei jedem Profil, neue Fälle erhalten die Rechenvorgaben des Profils, und vorbereitete
+  Altfälle ohne Webprofil startet nur der Admin. Die Profilverwaltung verlangt das Adminpasswort.
 - **unterricht**: kurze Darstellung ohne selbst freischaltbaren Detailmodus;
   Beläge, Parameterbaum mit Vorlage, Baum entfernen, Begrünung, Neubau, Abriss und
   Gebäude ändern. UTCI, PT und Tₘᵣₜ; idealer heißer Tag und festes LES-Rechenprofil.
@@ -245,14 +321,18 @@ Modus bedeutet keine Änderung der Modellphysik und ist selbst keine Berechtigun
 Die Web-API prüft Rechte, Projekte, Maßnahmentypen, Bodenmaterialien,
 Baumvorlagen samt Parameterfreigabe, Wetter und Auswertungsgruppen. Import und Kopieren werden
 ebenfalls geprüft. Vor der Vorbereitung einer Simulation wird die ganze
-Maßnahmenliste gegen das aktive Profil geprüft. Versteckte oder manipulierte
+Maßnahmenliste gegen das Profil des Zugangs geprüft. Versteckte oder manipulierte
 Browserfelder erlauben keine Abweichung von festgelegten Rechenwerten.
 
-Für neu über ein eingeschränktes Webprofil vorbereitete Fälle entsteht zusätzlich
+Jeder schreibende Weg der API ist an ein Recht gebunden; Wege ohne Recht sind gesperrt.
+Ausnahmen sind nur Anmeldung, lesende Auswertungen, Adminwege und die Kursleitung, die ihre
+Kurse selbst prüft. Eine Laufnotiz verlangt das Recht „Simulationen vorbereiten und starten“
+und zusätzlich Schreibzugriff auf den Lauf; wer einen Lauf nur sehen darf, schreibt keine Notiz.
+
+Für neu über ein Webprofil vorbereitete Fälle entsteht zusätzlich
 `<fall>_webprofil.json` im neuen Jobordner. Vor einem späteren Einzel- oder
 Batchstart prüft die API die eingefrorenen Einstellungen und Maßnahmen erneut.
-Altfälle ohne diesen Nachweis bleiben durch Admin oder im offenen Modus startbar;
-ein eingeschränktes Profil erlaubt ihren Start nicht ungeprüft. Bereits gestartete
+Altfälle ohne diesen Nachweis startet nur der Admin; kein Profil erlaubt ihren Start ungeprüft. Bereits gestartete
 Jobs und Batchskripte laufen mit ihren eingefrorenen Eingaben weiter. Eine
 Profiländerung stoppt oder verändert sie nicht.
 
@@ -268,156 +348,52 @@ Kontenverwaltung oder Zuordnung einzelner Schüler zu getrennten Gruppenrechten.
 Es gibt keine neuen Rechenkontingente oder Mengenlimits. Der bestehende Schutz
 des Ist-Zustands und die bisherigen Parameterprüfungen gelten weiter.
 
-## Individuelle Zugangstokens
+## Zugänge, Sitzung und Präsenz
 
-### Eigenen Zugang löschen
-
-**Eigenen Zugang löschen** entfernt nach Bestätigung ausschließlich den durch das
-aktuelle Nutzercookie identifizierten Eintrag aus der Nutzerdatei. Bei Gruppentokens
-verlieren alle Gruppenmitglieder diesen Zugang; andere Zugänge bleiben bestehen.
-Vorhandene Sitzungen dieses Zugangs sind bei der nächsten Anfrage ungültig.
-Die bestehende atomare Speicherung und dieselbe Dateisperre schützen vor dem
-Überschreiben paralleler Adminänderungen. Der Auftrag akzeptiert keine Zielkennung.
-Ein veralteter Admin-Speicherversuch erhält weiterhin einen Revisionskonflikt.
-
-Projekte, Szenarien, Simulationsergebnisse, Besuchshistorie und laufende Simulationen
-werden nicht gelöscht. Die geltenden offenen Lizenzen der Projektdaten bleiben
-bestehen; die Zugangslöschung veröffentlicht keine bisher nicht veröffentlichten
-Daten. Im LAN-Modus gibt es keinen individuellen Zugang zum Selbstlöschen.
+Zugänge mit Login und Passwort legt der Admin unter **Nutzerzugänge** an; Rolle, Projektleitung,
+Mitgliedschaft und Teilen beschreibt
+[Zugänge](zugaenge.md). Das frühere Tokenmodell (Modell 1) mit Personen- und
+Gruppentokens, Selbstregistrierung, alter Nutzertabelle und Selbstlöschung ist am
+13.12.2026 entfallen. Einen Zugang entfernt nur der Admin; Projekte, Szenarien,
+Ergebnisse, Besuchshistorie und laufende Simulationen bleiben dabei erhalten.
 
 ### Abmelden und Zugang wechseln
 
 In der Kopfleiste beendet **Abmelden / Zugang wechseln** die Zugangssitzung dieses
-Browsers und öffnet `/anmelden`. Nutzer-, Admin- und LAN-Zugangscookie werden
-gelöscht, damit kein parallel vorhandener Adminzugang die Tokenanmeldung umgeht.
+Browsers und öffnet `/anmelden`. Zugangs-, Admin- und Ansichtscookie sowie die früheren
+Cookies `kc_nutzer` (Tokenmodell) und `kc_zugang` (LAN-Schlüssel) werden gelöscht, damit
+kein parallel vorhandener Adminzugang die Anmeldung umgeht.
 Auch bei einer inzwischen ungültigen Nutzerzuordnung ist die Abmeldung erreichbar.
 Der vorhandene Schutz gegen schreibende Anfragen fremder Ursprünge gilt weiter.
-Andere Browser bleiben angemeldet; Tokens werden nicht widerrufen. Projekte,
-Besuchshistorie und laufende Simulationen bleiben erhalten. Im lokalen LAN-Modus
-gilt am Server weiterhin die bestehende Localhost-Ausnahme.
+Andere Browser bleiben angemeldet; Passwörter bleiben unverändert. Projekte,
+Besuchshistorie und laufende Simulationen bleiben erhalten. Eine Ausnahme für den
+Server selbst gibt es nicht mehr (13.12.2026).
 
-[Impressum und Datenschutz](datenschutz.md) sind vor der Tokenanmeldung unter
+[Impressum und Datenschutz](datenschutz.md) sind vor der Anmeldung unter
 `/datenschutz` erreichbar. Der Betreiber hinterlegt die sprachspezifischen Hinweise
 für seine Instanz ([Konfiguration](netzbetrieb.md#betreiberangaben-für-die-eigene-installation)).
 Das Backend verlangt bei der ersten Anmeldung je Fassung `hinweise_gelesen: true`.
 Besuchseinträge werden nach 90 Tagen ab letztem Kontakt bei Zugriff bereinigt.
 Die Aufbewahrung technischer Serverprotokolle hängt vom Betrieb ab.
 
-Der Standard bleibt `KC_PUBLIC_MODE=0`: bisheriger LAN-Schlüssel und bisheriges
-aktives Profil. Die Nutzerdatei wird in diesem Modus für normale Anfragen nicht
-benötigt. Die zusätzliche Nutzertabelle kann im Adminbereich bereits vorbereitet werden.
-
-Für den öffentlichen Zugang über den vorhandenen HTTPS-Tunnel in der vorhandenen
-Startumgebung `KC_PUBLIC_MODE=1` und `KC_HOST=127.0.0.1` setzen. Der nächste reguläre
-Aufruf von `bash web/starten.sh` übernimmt sie; eine andere Bindeadresse wird im
-öffentlichen Modus abgelehnt. Der Tunnel selbst und seine Zugangsdaten werden weder
+Seit 13.12.2026 braucht jede Anfrage einen Zugang; der Modus ohne Anmeldung
+(`KC_PUBLIC_MODE=0`) und der LAN-Schlüssel sind entfallen, der Schalter `KC_PUBLIC_MODE`
+ebenso ([Netzbetrieb](netzbetrieb.md#entfallen-seit-13122026)). Der Webserver lauscht
+nur auf `127.0.0.1`, der Zugang von außen läuft über den HTTPS-Tunnel. Der Tunnel selbst und seine Zugangsdaten werden weder
 ausgelesen noch geändert. KlimaCheck benötigt keine Cloudflare-Anmeldung.
 Die tatsächliche Tunnelkonfiguration und ein öffentlicher Ende-zu-Ende-Test sind
-damit nicht geprüft. LAN und öffentlicher Tokenbetrieb sind getrennte Betriebsmodi.
+damit nicht geprüft.
 
-Im Adminbereich unter **Nutzerzugänge**:
-
-1. **Nutzer hinzufügen** erzeugt ein Token mit 128 Bit Zufall; Kennung und vorhandenes
-   Profil wählen, unter **Freigegebene Projekte** ein oder mehrere Projekte anhaken,
-   danach **Startprojekt** und **Startszenario** wählen und **Nutzer speichern**.
-   Eigene Gruppenprojekte werden über die vorhandene Funktion **+ Projekt** in der
-   normalen Oberfläche als Admin angelegt; vorhandene Ausgangsvarianten können dort
-   mit den bisherigen Szenariowerkzeugen erstellt beziehungsweise importiert werden.
-   Die Projektwahl bietet die vom Profil freigegebenen Projekte an.
-   Eine Kennung kann eine Person oder Gruppe
-   bezeichnen; eine E-Mail-Adresse wird nicht verifiziert. Gespeicherte Kennungen sind
-   nicht umbenennbar; ein neuer Zugang wird über Hinzufügen angelegt.
-2. Das Token über **Kopieren** an die betreffenden Nutzenden weitergeben. Sie geben es
-   auf der Anmeldeseite ein oder verwenden den oben beschriebenen Fragment-Direktlink.
-   Die eigentliche Anmeldung erfolgt per POST.
-3. Eine andere Profilzuordnung mit **Nutzer speichern** anwenden. Die nächste API-Anfrage
-   verwendet das neue Profil; die vorhandene Profilabfrage aktualisiert die sichtbare
-   Oberfläche innerhalb von 20 Sekunden. Es gibt keinen zusätzlichen Ergebnis-Ladetimer.
-   Dasselbe gilt für eine geänderte Projekt-/Startzuordnung. Beim Öffnen bestimmt
-   ausschließlich die aktuelle Tokenzuordnung das Startprojekt und Startszenario;
-   ein abweichender URL-Hash wird dafür nicht verwendet. Innerhalb des eigenen Projekts
-   bleiben freigegebene Szenarien gemäß Profil auswählbar und eigene Kopien anlegbar. Weitere angehakte Projekte
-   lassen sich oben auswählen und öffnen wie bisher mit `ist`; anschließend können
-   deren sichtbare Szenarien gewählt werden. Neue Projekte legt der Admin an.
-4. **Token neu generieren** speichert bei einem vorhandenen Nutzer das neue Token sofort
-   und erhöht seine Sitzungsrevision. Bisherige Nutzersitzungen werden ungültig.
-   Bei noch nicht gespeicherten Nutzern wird zunächst nur das Token des Entwurfs ersetzt.
-5. **Entfernen** entzieht einem gespeicherten Nutzer sofort bei der nächsten Anfrage
-   den Zugriff. Laufende Simulationen werden weder beendet noch gelöscht.
-   Beide Sofortaktionen übernehmen keine sonstigen ungespeicherten Profiländerungen
-   in der Nutzertabelle. **Nutzer neu laden** verwirft ungespeicherte Tabellenänderungen.
-
-Die Datei liegt unter `KC_BENUTZER`, standardmäßig
-`~/.config/klimacheck/benutzer_profile.json`, außerhalb der statischen Webdateien
-und außerhalb von Code- und Daten-Git. Eine eigene Pfadvorgabe muss diese Trennung
-ebenfalls einhalten; die `.gitignore` des Code-Repositories gilt nicht im Daten-Git.
-Sie enthält das Objekt `benutzer`; dessen Schlüssel sind die Kennungen, deren Werte
-`token`, `profil`, die positive ganzzahlige `sitzungsrevision`, `projekt` und
-`startszenario` sowie `projekte` als Liste freigegebener Projektkennungen enthalten.
-`projekt` ist das Startprojekt und muss in `projekte` enthalten sein. Sie enthält
-Zugangsgeheimnisse und gehört nicht in git. Dateiname und temporäre Schreibdateien sind
-zusätzlich in der Repository-`.gitignore` ausgeschlossen. Erst Speichern legt die Datei an,
-mit Dateirechten 0600; gespeichert wird atomar und mit derselben Hash-Konfliktprüfung
-wie bei Profilen. Die Implementierung ist für den vorhandenen einzelnen Webprozess bestimmt.
-
-**Szenarioschutz:** Unter jedem angehakten Projekt gibt es eine aufklappbare
-Szenarioauswahl mit getrennten Spalten **Sichtbar** und **Bearbeitbar**. Neue
-Szenarien gehören ihrem Ersteller und bleiben zunächst privat. Fremde Originale,
-Ist und Altbestand ohne erfassten Ersteller sind für normale Zugänge geschützt;
-Adminfreigaben erlauben Lesen, eigene Kopien und bei ausdrücklich gesetztem
-**Bearbeitbar** gemeinsame Änderungen. Ist bleibt unveränderlich. Optionaler Block `szenarien`
-je Zugang: Projektkennung → `sichtbar`/`bearbeitbar` als Namenslisten.
-Bearbeitbar setzt sichtbar voraus und ändert den Ersteller nicht. Ohne explizite
-Liste gilt der Standard aus eigenen Arbeiten und lesendem Altbestand.
-
-Jeder neue Zugang erhält eine beständige `zugangs_id`. Die getrennten privaten
-Register `szenarioeigentum` und `laufordnung` speichern Ersteller, Erstellzeit,
-Archivzustand sowie bei Szenarien Typ und Tags. Tokenwechsel erhalten die
-Erstellerkennung. Ein gelöschter und neu angelegter Zugang erbt keine Arbeiten
-über denselben Anzeigenamen. Modellgeometrie enthält diese privaten Kennungen
-nicht. Neue private Ergebnisse erscheinen erst nach bewusster Sammelfreigabe
-für andere Projektzugänge; Altbestand ohne Register bleibt lesend verfügbar,
-auch Teil- und Testläufe. Der Adminkatalog bietet direkte Ergebnislinks. Die aktuelle
-Szenariofreigabe bleibt davon getrennt. Details zu Versionen, Wiederherstellung,
-Exports und Neuigkeiten: [Betriebsanleitung](betriebsanleitung.md).
-
-**Bestehende Nutzerdateien:** Alte Einträge ohne `projekt`/`startszenario` bleiben
-im Adminformular lesbar und erscheinen als nicht zugeordnet. Es wird kein Projekt
-automatisch ausgewählt oder kopiert. Die Tokens bleiben unverändert; der Admin
-ergänzt die Zuordnung und speichert sie. Bis dahin ist die betreffende Nutzeranmeldung
-gesperrt. Auch ein entferntes Projekt oder Startszenario sperrt den Zugang bis zur
-Korrektur durch den Admin. Es werden keine echten Nutzerdateien beim Codeupdate umgeschrieben.
-
-Nutzer-Cookies heißen `kc_nutzer`, gelten acht Stunden und enthalten Kennung, Ablaufzeit
-und Sitzungsrevision, **keine Profilrechte oder Zugangstokens**. Die Ablaufzeit und Signatur
-werden serverseitig geprüft. `HttpOnly`, `SameSite=Lax` und im öffentlichen Betrieb
-`Secure` sind gesetzt. Der bestehende, über Neustarts unverändert zu haltende
-`KC_ADMIN_PASSWORT` signiert sie mit einem eigenen Namespace und einer Bindung an
-das aktuelle Nutzertoken. Eine Änderung des Adminpassworts entwertet auch Nutzersitzungen.
-Admin- und Nutzer-Cookies sind nicht austauschbar.
-
-Middleware und `/api/profil` nutzen dieselbe aktuelle Auflösung. Fehlender oder ungültiger
-Cookie, entfernte Kennung, defekte Nutzerdatei oder fehlendes zugeordnetes Profil führen
-bei geschützten Anfragen zu HTTP 403. Die Anmeldung und ihre benötigten Ressourcen
-sowie die gesonderte Admin-Anmeldung bleiben erreichbar. Eine Browseranfrage ohne
-Zugang erhält das Anmeldeformular mit Status 403; `/anmelden` selbst liefert es mit
-Status 200. Ein Zugriffsentzug führt bei der bestehenden Profilabfrage zurück zur
-Anmeldeseite. Ein fehlendes Profil wird niemals als offener Admin-Kontext behandelt.
-Localhost, der alte LAN-Cookie und `X-KC-Zugang` sind im öffentlichen Modus keine
-alternativen Zugänge. Adminrechte über den vorhandenen Admin-Login bleiben erhalten.
-
-Zuordnungen vergeben die vorhandenen Profilrechte innerhalb der freigegebenen Projekte.
-Die zusätzliche Projektgrenze gilt auch bei einem vollständig offenen Unterrichtsprofil:
-Standorte, Szenarien, Fälle und Batches außerhalb der Projektliste sind weder über die Oberfläche noch
-über direkte API-Anfragen erreichbar. Der Admin behält projektübergreifenden Zugriff.
-Die bestehende Projektvererbung liefert das gemeinsame Basismodell; Varianten, Fälle
-und Ergebnisse gehören weiterhin zu ihrem Projekt. Es entstehen keine automatischen
-persönlichen Projektkopien, Rechenkontingente oder neuen Job-Queues.
+Vor dem Start prüft `web/starten.sh` die Zugangsdatei (`KC_BENUTZER`, standardmäßig
+`~/.config/klimacheck/benutzer_profile.json`): Fehlt sie oder liegt sie noch im Modell 1 oder 2
+vor, bricht der Start mit Datei und Hinweis ab ([Netzbetrieb](netzbetrieb.md#auf-dem-server-bei-jedem-start)).
+Zur Laufzeit gilt dasselbe als Sperre: Ohne lesbare Zugangsdatei im Zugangsmodell 3
+erhält jede geschützte Anfrage HTTP 403, nur die Admin-Anmeldung bleibt erreichbar.
 
 ### Zuletzt gesehen
 
-Im Adminbereich unter **Nutzerzugänge → Zuletzt gesehen** stehen Kennung/Gruppe,
-freigegebene Projekte und letzter erfolgreicher Profilabruf. **Übersicht aktualisieren**
+Im Adminbereich unter **Nutzerzugänge → Zuletzt gesehen** stehen Login, eigene
+Projekte und letzter erfolgreicher Profilabruf. **Übersicht aktualisieren**
 liest den aktuellen Stand; die Adminübersicht erhält keinen periodischen Timer.
 Die normalen Browser fragen ihr Profil bereits alle 20 Sekunden ab. Diese bestehende
 Anfrage aktualisiert den Zeitstempel, ohne weitere Ergebnisdaten zu laden.
@@ -425,22 +401,22 @@ Anfrage aktualisiert den Zeitstempel, ohne weitere Ergebnisdaten zu laden.
 Die Übersicht dient der Abstimmung von Entwicklungsarbeiten. Sie zeigt keine
 gesicherte durchgehende Verbindung: geschlossene oder pausierte Browser senden
 keinen zuverlässigen Abmeldehinweis. Es gibt keine Anzeige einzelner Arbeitsschritte,
-IP-Adressen oder Browsermerkmale. Mehrere Browser mit demselben Gruppentoken erscheinen
-als eine Kennung.
+IP-Adressen oder Browsermerkmale. Mehrere Browser mit demselben Gruppenzugang erscheinen
+als ein Login.
 
 Die Übersicht **Besuchsverlauf** bleibt über Webserverneustarts erhalten. Ein Besuch
 beginnt beim Öffnen oder Neuladen der Oberfläche, auch mit einem noch gültigen
 Anmelde-Cookie. Die bestehende Profilabfrage aktualisiert den letzten Kontakt
 dieses Besuchs; sie erzeugt keine neue Besuchszeile und ändert weder Profilrevision
 noch Ergebnisdaten. Mehrere offene Fenster können getrennte Besuche derselben
-Kennung darstellen. Entfernte Nutzer verschwinden aus der aktuellen Kontaktübersicht;
+Kennung darstellen. Entfernte Zugänge verschwinden aus der aktuellen Kontaktübersicht;
 ihre vergangenen Besuche bleiben in der Historie erhalten.
 
-Gespeichert werden ausschließlich eine technische Besuchskennung, die Nutzerkennung,
+Gespeichert werden ausschließlich eine technische Besuchskennung, der Login,
 die beim Öffnen freigegebenen Projekte, Beginn und letzter Kontakt. Die separate Datei
-`benutzer_history.json` liegt neben der unter `KC_BENUTZER` gewählten Nutzerdatei,
+`benutzer_history.json` liegt neben der unter `KC_BENUTZER` gewählten Zugangsdatei,
 standardmäßig unter `~/.config/klimacheck/benutzer_history.json`. Sie enthält keine
-Zugangstokens oder Passwörter, wird atomar mit Dateirechten 0600 gespeichert und
+Passwörter, wird atomar mit Dateirechten 0600 gespeichert und
 ist zusätzlich in `.gitignore` ausgeschlossen. Die Anwendungsdaten und die
 Profilkonfiguration werden dafür nicht geändert. Bei Profilabfragen und beim
 Öffnen der Adminübersicht werden Besuche nach 90 Tagen ab ihrem jeweiligen letzten
@@ -458,19 +434,16 @@ nicht nachträglich rekonstruiert werden.
 
 ## Prüfung
 
-`web/tests/test_benutzer.py` prüft POST-Anmeldung, Secure-/HttpOnly-Cookies, Ablauf,
-Signaturmanipulation, Trennung von Admin und Nutzer, Zugriffsentzug, Tokenwechsel,
-Profilwechsel ohne Neuanmeldung, fehlerhafte Konfiguration, Hash-Konflikte und
-unveränderte künstliche Jobdateien. Ein isolierter Browser prüft die zusätzliche
-Nutzertabelle, Profilwahl, Konflikthinweis und sofortiges Entfernen beziehungsweise
-Tokenwechsel, Projekt-/Startauswahl und die manuelle Kontaktübersicht. Zwei gleichzeitig
-verwendete Tokens prüfen die Projekttrennung auch bei offenem Profil; ein Browser
-prüft die tatsächliche Anmeldung und den Start im eigenen Erbprojekt trotz fremdem
-URL-Hash. Kontaktzeitstempel, Adminschutz, erneutes Laden der History in einer frischen Instanz,
-gleichzeitige Besuche und Altdateien werden separat geprüft. `web/tests/test_besuche.py`
-prüft zusätzlich die unabhängige History-Datei, Schreibfehler, defekte Dateien,
-fehlende Zugangstokens im Verlauf und die Erhaltung vergangener Besuche nach Entfernen
-eines Nutzers.
+`web/tests/test_zugaenge_web.py` und `web/tests/test_zugaenge_regeln.py` prüfen
+Anmeldung, Cookie-Merkmale, Trennung von Admin und Zugang, getrennte eigene Arbeiten,
+fremde Schreibversuche ohne Änderung, Freigabe und Entzug ohne neue Anmeldung, Archiv
+ohne Datenverlust, Versionssicherung, Rücknahme bei Schreibfehlern, Entfernen eines
+Zugangs sowie „Zuletzt gesehen“ und Besuchsverlauf. `web/tests/test_ohne_modell1.py`
+prüft Startabbruch und Laufzeitsperre bei fehlender oder alter Zugangsdatei und das
+Fehlen der entfallenen Routen. `web/tests/test_benutzer.py` prüft im Browser die
+Profilabfrage ohne zusätzlichen Timer sowie Kontaktübersicht und Verlaufsfilter.
+`web/tests/test_besuche.py` prüft die unabhängige History-Datei, Schreibfehler,
+defekte Dateien und die Erhaltung vergangener Besuche nach Entfernen eines Zugangs.
 Kein Test verwendet den echten Tunnel oder startet PALM.
 
 `web/tests/test_profile.py` prüft die echte ASGI-API mit künstlichen Standorten
@@ -501,12 +474,16 @@ Für einen neuen Pfad reicht Deutsch oder Englisch. Eine Übersetzung kann spät
 Schritte können hinzugefügt, verschoben und entfernt werden. Die Texte werden
 vom Rechenformular getrennt verwaltet.
 
+Mit der optionalen Aktion **Fall planen** führt ein Lernschritt in den
+Simulationsassistenten. Teilnehmende mit Planungsrecht können dort ein Fallrezept
+vorbereiten. Über **Lernpfad öffnen** kehren sie zu ihrem bisherigen Schritt zurück.
+
 Unter **Profile → Lernpfad zuordnen** den gespeicherten Pfad und das Projekt wählen. Für einen
 Vergleich dazu Ist- und Maßnahmenlauf wählen. Der Editor meldet das Ergebnis
 der Paarprüfung. Erst das Speichern übernimmt die Zuordnung.
 **Einer Person oder Gruppe zuordnen** weist das gespeicherte Profil einem bereits
-vorhandenen Einzel- oder Gruppenzugang zu. Weitere Projekt- und
-Szenariofreigaben gelten wie bisher. Die Vorschau verändert die Karte nicht.
+vorhandenen Einzel- oder Gruppenzugang zu. Leitung, Mitgliedschaft und
+Teilen der Projekte gelten wie bisher. Die Vorschau verändert die Karte nicht.
 Für die Abnahme den Pfad zusätzlich mit einem Lernzugang ausführen.
 
 Vorhandene Profile mit eingebettetem Lernpfad können weiterverwendet werden.

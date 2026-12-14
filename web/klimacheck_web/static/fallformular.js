@@ -12,7 +12,7 @@ globalThis.KCFallformular=(()=>{
   stufe:['Pufferstufe','select',{1:'1 – klein',2:'2 – mittel',3:'3 – groß'}],winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   utc_versatz:['Ortszeit minus UTC (h)','integer',-12,14],hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
   wasser_temperatur:['Wassertemperatur (°C)','optional',0,40,'Aus Wetter/Standort bestimmen'],
-  minuten:['LES auf Minuten verkürzen','optional',.01,null,'Gesamtes Zeitfenster'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet']};
+  minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet']};
  const WETTER={t_min:['Tiefste Lufttemperatur (°C)','number'],h_t_min:['Uhrzeit der tiefsten Temperatur (h)','integer',0,23],t_max:['Höchste Lufttemperatur (°C)','number'],h_t_max:['Uhrzeit der höchsten Temperatur (h)','integer',0,23],
   rh_min:['Geringste Luftfeuchte (%)','number',0,100],h_rh_min:['Uhrzeit geringster Feuchte (h)','integer',0,23],rh_max:['Höchste Luftfeuchte (%)','number',0,100],h_rh_max:['Uhrzeit höchster Feuchte (h)','integer',0,23],
   wind_10m:['Wind in 10 m (m/s)','number',0],richtung:['Wind aus Richtung (°)','number',0,360],z0:['Rauigkeitslänge (m)','number',.00001]};
@@ -25,6 +25,8 @@ globalThis.KCFallformular=(()=>{
   t_min:['field.forcing.t_min_c','°C'],h_t_min:['field.forcing.t_min_time_h','h'],t_max:['field.forcing.t_max_c','°C'],h_t_max:['field.forcing.t_max_time_h','h'],
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
+ const ZUSATZHILFEN={stufe:['buffer_level',''],ensemble:['ensemble',''],utc_versatz:['utc_offset_h','h'],
+  hmax:['h_max_m','m'],minuten:['les_duration_min','min']};
  const T=(key,params)=>globalThis.KCSprache?KCSprache.t(key,params):key;
  const U=(key,deutsch,params={})=>{const v=T(key,params);return v===key?deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>String(params[n]??m)):v};   // Katalogtext, ohne Katalog der deutsche Text
  function sprachwechsel(dialog,fn){const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);fn()};document.addEventListener('kc-sprache',neu)}
@@ -34,35 +36,70 @@ globalThis.KCFallformular=(()=>{
   entdecken:['ui.case_form.path.discover.title','ui.case_form.path.discover.text']};
  const wegTitel=id=>U(WEGTEXTE[id][0],WEGE[id].titel),wegText=id=>U(WEGTEXTE[id][1],WEGE[id].text);
  const schrittTitel=s=>SCHRITTE[s.baustein]&&s.titel===SCHRITTE[s.baustein][1]?U(...SCHRITTE[s.baustein]):s.titel;   // eigene Titel des Lehrprofils bleiben
- function beschriften(controls,cfg){for(const [key,[basis,einheit]] of Object.entries(KATALOG)){const c=controls[key];if(!c)continue;
-  const label=c.input.closest('label'),titel=T(basis+'.title');if(!label||titel===basis+'.title')continue;
-  if(!cfg.beschriftungen[key])label.firstChild.textContent=titel+(einheit?' ('+einheit+')':'');
-  label.title=T(basis+'.text');let kurz=label.querySelector('small.ff-kurz');if(!kurz){kurz=el('small',undefined,'ff-kurz');label.append(kurz)}kurz.textContent=T(basis+'.short');
-  c.input.dataset.feldtitel=titel}}
+ function beschriften(controls,cfg){
+  for(const [key,c] of Object.entries(controls)){
+   const [basis,einheit]=KATALOG[key]||ZUSATZHILFEN[key];
+   const titelKey=KATALOG[key]?basis+'.title':'ui.field_title.simulation.'+basis;
+   const titel=T(titelKey);
+   const name=cfg.beschriftungen[key]||titel===titelKey?c.titel:titel+(einheit?' ('+einheit+')':'');
+   const kurz=KATALOG[key]?T(basis+'.short'):'';
+   const lang=T(KATALOG[key]?basis+'.text':'ui.case_form.help.'+basis);
+   c.hilfe.beschriften(name,kurz?[kurz,lang]:[lang]);
+   c.input.dataset.feldtitel=name;
+  }
+ }
  function feldpruefung(controls){for(const [key,[basis]] of Object.entries(KATALOG)){const i=controls[key]?.input;if(!i||i.type!=='number')continue;
   i.setCustomValidity('');if(!i.disabled&&!i.checkValidity())i.setCustomValidity(T(i.step==='1'?'validation.integer_range':'validation.number_range',
    {field:i.dataset.feldtitel||key,min:i.min===''?'−∞':i.min,max:i.max===''?'∞':i.max}))}}
  function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+ function lokalisieren(e,key,deutsch,params={},attr=null){
+  if(globalThis.KCSprache?.binden)return KCSprache.binden(e,key,deutsch,params,attr);
+  if(attr)e.setAttribute(attr,U(key,deutsch,params));else e.textContent=U(key,deutsch,params);
+  return e
+ }
+ const F=(tag,key,deutsch,params)=>lokalisieren(el(tag),'ui.case_form.'+key,deutsch,params);
  function knopf(text,fn){const b=el('button',text);b.type='button';b.onclick=fn;return b}
+ function feldRahmen(input,id,titel){
+  const rahmen=el('div',undefined,'ff-feld'),kopf=el('div',undefined,'ff-feldkopf');
+  const label=el('label',titel),hilfe=el('div',undefined,'ff-feldhilfe');
+  const info=knopf('i',()=>{
+   hilfe.hidden=!hilfe.hidden;
+   info.setAttribute('aria-expanded',String(!hilfe.hidden));
+  });
+  info.className='ibtn';input.id=id;label.htmlFor=id;hilfe.id=id+'-hilfe';hilfe.hidden=true;
+  info.setAttribute('aria-controls',hilfe.id);info.setAttribute('aria-expanded','false');
+  kopf.append(label,info);rahmen.append(kopf);
+  return {rahmen,inhalt:hilfe,beschriften(name,texte){
+   label.textContent=name;
+   const zugang=U('ui.field_help.open','{field}: Erklärung',{field:name});
+   info.setAttribute('aria-label',zugang);info.title=zugang;
+   hilfe.replaceChildren(...texte.filter(Boolean).map(text=>el('p',text)));
+  }};
+ }
  function bild(name){const im=el('img'),sprache=globalThis.KCSprache?.sprache?.();
   im.src='/groessen/'+name+'.svg'+(sprache&&sprache!=='de'?'?sprache='+encodeURIComponent(sprache):'');im.alt='';im.loading='lazy';return im}
  function karten(ziel,vorgabe,waehlen){ziel.replaceChildren();for(const [id,w] of Object.entries(WEGE)){
   if(vorgabe&&vorgabe!=='wahl'&&id!==vorgabe)continue;
   const b=knopf(wegTitel(id),()=>waehlen(id));b.dataset.ablauf=id;b.className='ff-karte';b.append(bild(w.bild),el('small',wegText(id)));ziel.append(b)}
  }
- function feld(ziel,key,schema,value,gesperrt=false){const [titel,art,lo,hi,automatik]=schema,l=el('label',titel,'ff-feld');
+ function feld(ziel,key,schema,value,gesperrt=false){const [titel,art,lo,hi,automatik]=schema;
   const input=el(art==='select'?'select':'input');input.dataset.fallfeld=key;
-  if(art==='select'){for(const [v,t] of Object.entries(lo))input.append(new Option(t,v));input.value=String(value)}
+  const hilfe=feldRahmen(input,'ff-feld-'+key,titel),l=hilfe.rahmen;
+  if(art==='select'){for(const [v,t] of Object.entries(lo)){
+   const option=new Option(t,v);
+   if(key==='stufe')lokalisieren(option,'ui.case_form.buffer.'+v,t);
+   input.append(option)
+  }input.value=String(value)}
   else if(art==='bool'){input.type='checkbox';input.checked=!!value}
   else{input.type=art==='date'?'date':'number';input.value=value??'';if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
-  let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('span',undefined,'ff-auto');a.append(auto,document.createTextNode(' '+automatik));l.append(a);auto.disabled=gesperrt;
+  let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,' ',F('span','auto.'+key,automatik));l.append(a);auto.disabled=gesperrt;
    auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'30':lo??'0'}}
-  input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(el('small',(globalThis.kcD??String)('Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt.')));
-  ziel.append(l);return {input,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):input.value):Number(input.value)};
+  input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(F('small','fixed_input',"Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt."));
+  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):input.value):Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
- const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen'},lernstaende=new Map();
- const AKTIONSTEXTE={ansehen:'ui.learning.action.view',baum:'ui.learning.action.tree',rechteck:'ui.learning.action.unseal',vergleichen:'ui.learning.action.compare'};
+ const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();
+ const AKTIONSTEXTE={ansehen:'ui.learning.action.view',baum:'ui.learning.action.tree',rechteck:'ui.learning.action.unseal',vergleichen:'ui.learning.action.compare',planen:'ui.learning.action.plan',messen:'ui.learning.action.measure'};
  const aktionText=id=>U(AKTIONSTEXTE[id],AKTIONEN[id]);
  function schweben(dialog,titel,inhalt){
   dialog.classList.add('ff-schwebend');const kopf=el('header',undefined,'ff-kopf'),min=knopf('',()=>{inhalt.hidden=!inhalt.hidden;kopfTexte();min.setAttribute('aria-expanded',String(!inhalt.hidden))});
@@ -105,8 +142,8 @@ globalThis.KCFallformular=(()=>{
    if(hatBeleg(s))panel.append(el('strong',U('ui.learning.task','Auftrag')));
    panel.append(auftrag);
    if(s.grafik){
-    if(ctx.markdown&&KCLernpfade.imageName.test(s.grafik)){
-     const img=el('img',undefined,'ff-lernbild');img.src='/lernpfad-bild/'+s.grafik;img.alt=lerntext(s.titel);img.loading='lazy';panel.append(img);
+    if(ctx.markdown){
+     const img=el('img',undefined,'ff-lernbild');img.src=KCLernpfade.bildURL(s.grafik);img.alt=lerntext(s.titel);img.loading='lazy';panel.append(img);
     }else panel.append(bild(s.grafik));
    }
    const aktionen=el('div',undefined,'row'),hinweis=el('p',stand.aktionen[s.baustein]||'');hinweis.id='ff-aktionshinweis';hinweis.setAttribute('role','status');
@@ -117,12 +154,14 @@ globalThis.KCFallformular=(()=>{
     const select=el('select');select.id='ff-vergleich-'+key;for(const f of faelle.filter(f=>(f.szenario_name==='ist')===ist))select.append(new Option(f.szenario_name+' · '+f.fall,f.fall));
     if(!select.options.length){select.append(new Option(U('ui.learning.no_surface_case','Noch kein fertiger Oberflächenfall'),''));select.disabled=true}const lab=el('label',name+' ');lab.append(select);panel.append(lab);auswahl[key]=select}
     panel.append(el('small',U('ui.learning.compare_note','Diese Auswahl zeigt gespeicherte Fälle. Eine neu gezeichnete Idee wird dadurch nicht berechnet.')))}
-   for(const id of s.aktionen||[]){if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
+   for(const id of s.aktionen||[]){
+    if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
+    if(id==='planen'&&(ctx.vorschau||!ctx.fallPlanenErlaubt?.()))continue;
     const b=knopf(aktionText(id),async()=>{b.disabled=true;try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error(U('ui.learning.project_changed','Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt; diese Notizen gehören zu {project}.',{project:sid}));
      const daten=ctx.paarFest?ctx.paar:Object.fromEntries(Object.entries(auswahl).map(([k,v])=>[k,v.value]));
      hinweis.textContent=await ctx.kartenAktion?.(id,daten)||U('ui.learning.continue_on_map','Auf der Karte weiterarbeiten; der Lernpfad bleibt geöffnet.');
     }catch(e){hinweis.textContent=e.message}finally{stand.aktionen[s.baustein]=hinweis.textContent;b.disabled=false}});
-    b.disabled=ctx.paarFest&&id==='vergleichen'&&!ctx.paar;b.id='ff-aktion-'+id;aktionen.append(b)}
+    b.disabled=ctx.paarFest&&id==='vergleichen'&&!ctx.paar;b.id='ff-aktion-'+id;aktionen.append(lokalisieren(b,AKTIONSTEXTE[id],AKTIONEN[id]))}
    panel.append(aktionen,hinweis);
    if(hatBeleg(s))panel.append(el('strong',U('ui.learning.done_when','Weiter, wenn …')),beleg);
    const label=el('label',U('ui.learning.note','Meine Beobachtung / Begründung')+' '),notiz=el('textarea');notiz.rows=3;notiz.maxLength=4000;notiz.id='ff-lernnotiz';notiz.value=stand.notizen[s.baustein]||'';notiz.oninput=()=>{stand.notizen[s.baustein]=notiz.value};label.append(notiz);panel.append(label);
@@ -147,97 +186,322 @@ globalThis.KCFallformular=(()=>{
   alt?.remove();
   const neu=lernpfad(ctx,cfg);neu.dataset.projekt=sid;neu.dataset.konfiguration=konfig;return neu;
  }
+ function rechenarten(ablauf,bearbeiten){
+  const option=(wert,key,deutsch)=>lokalisieren(new Option(deutsch,wert),'ui.case_form.mode.'+key,deutsch);
+  const optionen=[option('oberflaeche','surface','Oberflächenrechnung – Luft vorgeben')];
+  if(ablauf!=='entdecken')optionen.push(option('les','les','LES – Luftströmung berechnen'));
+  if(ablauf==='wissenschaft'&&bearbeiten)optionen.push(option('rans','rans','RANS (TKE-l, experimentell)'));
+  return optionen;
+ }
+ function palmFelder(ziel,meta,werte){
+  const box=el('details'),kopf=el('summary'),hinweis=el('p'),gruppen={},felder={};
+  const quelle=el('a');quelle.href='https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/';
+  quelle.target='_blank';quelle.rel='noopener';
+  box.id='ff-palm-expertenmodus';box.append(kopf,hinweis);ziel.append(box);
+  for(const [key,f] of Object.entries(meta.palm_parameter||{})){
+   if(!gruppen[f.gruppe]){
+    const gruppe=el('fieldset'),titel=el('legend'),text=el('p'),inhalt=el('div',undefined,'ff-felder');
+    gruppe.append(titel,text,inhalt);box.append(gruppe);gruppen[f.gruppe]={gruppe,titel,text,inhalt};
+   }
+   const standard=el('small');
+   const input=el(f.typ==='choice'||f.typ==='boolean'?'select':'input');input.dataset.palmParameter=key;
+   const hilfe=feldRahmen(input,'ff-palm-'+key);
+   if(f.typ==='boolean'||f.typ==='choice'){
+    const optionen=f.typ==='boolean'?['true','false']:f.optionen;
+    for(const v of ['',...optionen])input.add(new Option(v,v));
+   }else if(f.typ==='profile'){
+    input.type='text';input.placeholder=meta.palm_bodentiefen_m.join(' / ')+' m';
+    input.setAttribute('aria-describedby','ff-palm-profilhilfe');
+   }else{
+    input.type='number';input.min=f.min;input.max=f.max;input.step=f.typ==='integer'?'1':'any';
+   }
+   const value=werte[key];
+   input.value=Array.isArray(value)?value.join(' '):value??'';
+   input.addEventListener('input',()=>input.setCustomValidity(''));
+   hilfe.rahmen.append(input,standard,hilfe.inhalt);gruppen[f.gruppe].inhalt.append(hilfe.rahmen);
+   felder[key]={f,input,standard,hilfe};
+  }
+  box.append(quelle);
+  hinweis.id='ff-palm-profilhilfe';
+  const boolText=v=>v?U('ui.common.yes','Ja'):U('ui.common.no','Nein');
+  function aktualisieren(ablauf,modell){
+   box.hidden=ablauf!=='wissenschaft'||!Object.keys(felder).length;
+   kopf.textContent=U('ui.palm.settings_heading','PALM-Parameter im Detail');
+   hinweis.textContent=U('ui.palm.help','Leere Felder folgen den Vorgaben. Die erzeugten Werte stehen nach „Nur Eingaben bauen“ am Rezept. Für ein eigenes Bodenprofil gib acht Werte von der Oberfläche zur Tiefe ein, getrennt durch Leerzeichen.');
+   quelle.textContent=U('ui.palm.reference','PALM-Referenz der Namelists');
+   for(const [id,g] of Object.entries(gruppen)){
+    g.titel.textContent=U('ui.palm.group.'+id,id);
+    g.text.textContent=T('ui.palm.group_help.'+id);
+   }
+   const sichtbareGruppen=new Set(),zahl=new Intl.NumberFormat(globalThis.KCSprache?.sprache(),{maximumFractionDigits:5,useGrouping:false});
+   for(const [key,{f,input,standard,hilfe}] of Object.entries(felder)){
+    const anwendbar=!f.les||modell==='les';
+    if(anwendbar)sichtbareGruppen.add(f.gruppe);
+    input.disabled=box.hidden||!anwendbar||!meta.palm_bearbeiten;
+    hilfe.rahmen.hidden=!anwendbar;
+    const name=U('ui.palm.parameter.'+key,key);
+    const fallabhaengig=f.standard===null||(key==='output_interval_s'&&modell!=='oberflaeche');
+    const standardwert=key==='surface_spinup_h'&&modell==='rans'?6:f.standard;
+    standard.textContent=fallabhaengig?U('ui.palm.derived','Fallabhängig, nach dem Bau einsehbar')
+     :U('ui.palm.default','Vorgabe: {value}',{value:typeof standardwert==='boolean'?boolText(standardwert):standardwert});
+    const grenzen=Number.isFinite(f.min)&&Number.isFinite(f.max)
+     ?U('ui.palm.range','Eingabebereich {min} bis {max}',{min:zahl.format(f.min),max:zahl.format(f.max)})+(f.einheit?' '+f.einheit:''):'';
+    hilfe.beschriften(name+(f.einheit?' ('+f.einheit+')':''),[T('ui.palm.parameter_help.'+key),grenzen]);
+    if(input.tagName==='SELECT'){
+     input.options[0].textContent=U('ui.palm.use_default','Vorgabe verwenden');
+     if(f.typ==='boolean'){input.options[1].textContent=boolText(true);input.options[2].textContent=boolText(false)}
+    }
+   }
+   for(const [id,g] of Object.entries(gruppen))g.gruppe.hidden=!sichtbareGruppen.has(id);
+  }
+  function lesen(){
+   const werte={};
+   for(const [key,{f,input}] of Object.entries(felder)){
+    const wert=input.value.trim();
+    if(input.disabled||!wert)continue;
+    if(f.typ==='profile'){
+     const liste=wert.split(/\s+/).map(v=>Number(v.replace(',','.')));
+     if(liste.length!==meta.palm_bodentiefen_m.length||liste.some(v=>!Number.isFinite(v)||v<f.min||v>f.max)){
+      input.setCustomValidity(U('ui.palm.profile_invalid','Gib acht Zahlen innerhalb des zulässigen Bereichs ein.'));
+      throw Error(input.validationMessage);
+     }
+     werte[key]=liste;
+    }else if(f.typ==='choice')werte[key]=wert;
+    else if(f.typ==='boolean')werte[key]=wert==='true';
+    else werte[key]=Number(wert);
+   }
+   return werte;
+  }
+  return {aktualisieren,lesen,oeffnen:()=>{box.open=true}};
+ }
+
+ function palmEingabetabelle(gruppen){
+  const ansicht=el('div');
+  ansicht.append(el('p',U('ui.palm.built_help','Diese Werte dokumentieren den Fallbau. PALM kann nach dem Start weitere Einstellungen intern ableiten.')));
+  const spalten=[
+   U('ui.palm.table_parameter','Parameter'),U('ui.palm.table_value','Wert'),U('ui.palm.table_source','Quelle')];
+  const quellen={
+   namelist:['ui.palm.source.namelist','Namelist'],palm_meteo:['ui.palm.source.palm_meteo','PALM-meteo-Eingaben'],
+   palm_default:['ui.palm.source.palm_default','PALM-Vorgabe'],case_build:['ui.palm.source.case_build','Fallbau'],
+   inactive:['ui.palm.source.inactive','Inaktiv']};
+  function wertText(wert,key){
+   if(wert===null||wert===undefined)return '–';
+   if(Array.isArray(wert))return wert.map(v=>wertText(v,key)).join(key==='grid_cells'?' × ':' / ');
+   if(typeof wert==='boolean')return wert?U('ui.common.yes','Ja'):U('ui.common.no','Nein');
+   if(typeof wert==='number')return new Intl.NumberFormat(globalThis.KCSprache?.sprache(),{maximumFractionDigits:5,useGrouping:false}).format(wert);
+   return String(wert);
+  }
+  for(const [gruppe,werte] of Object.entries(gruppen)){
+   const tabelle=el('table'),caption=el('caption',U('ui.palm.group.'+gruppe,gruppe)),kopf=el('thead'),zeile=el('tr');
+   for(const spalte of spalten){const th=el('th',spalte);th.scope='col';zeile.append(th)}
+   kopf.append(zeile);
+   const wertezeilen=el('tbody');
+   for(const [name,{wert,quelle,einheit}] of Object.entries(werte)){
+    const row=el('tr'),label=el('th',U('ui.palm.parameter.'+name,name)+(einheit?' ('+einheit+')':''));
+    label.scope='row';row.append(label,el('td',wertText(wert,name)),
+      el('td',quellen[quelle]?U(...quellen[quelle]):quelle));wertezeilen.append(row);
+   }
+   tabelle.append(caption,kopf,wertezeilen);ansicht.append(tabelle);
+  }
+  return ansicht;
+ }
+
  async function oeffnen(ctx){
-  const lerncfg=ctx.profil?.profil.darstellung.assistent;
-  if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage)return lernpfadOeffnen(ctx,lerncfg);
-  const bisher=document.getElementById('fallformular');if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario){const min=bisher.querySelector('#ff-minimieren');if(bisher.querySelector('form').hidden)min.click();else min.focus();return bisher}
+  const lerncfg=ctx.profil?.profil?.darstellung.assistent;
+  if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage&&!ctx.experte)return lernpfadOeffnen(ctx,lerncfg);
+  const bisher=document.getElementById('fallformular');
+  if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario
+   &&(ctx.vorlage||bisher.dataset.werte===JSON.stringify(ctx.werte))){   // geänderte Auswahl der Hauptseite: neu aufbauen statt alte Werte zeigen
+   const min=bisher.querySelector('#ff-minimieren');
+   if(bisher.querySelector('form').hidden)min.click();else min.focus();
+   if(ctx.experte){
+    bisher.querySelector('[data-ablauf=wissenschaft]')?.click();
+    const details=bisher.querySelector('#ff-palm-expertenmodus');if(details)details.open=true;
+   }
+   const start=ctx.startschritt||(ctx.experte?'rechnung':null);
+   const ziel=start&&bisher.querySelector('#ff-tab-'+start);
+   if(ziel&&!ziel.hidden)ziel.click();
+   bisher.dispatchEvent(new Event('kc-modellstand'));
+   return bisher;
+  }
   document.getElementById('fallformular')?.remove();
   await globalThis.KCSprache?.bereitstellen().catch(()=>null);
   const meta=await ctx.api('/api/fall/formular'),d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
-  const dialog=el('dialog',undefined,'ff-dialog ff-formular');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.setAttribute('aria-labelledby','ff-titel');
+  const dialog=el('dialog',undefined,'ff-dialog ff-formular');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.dataset.werte=d?'':JSON.stringify(ctx.werte);dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
-  const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Fall einstellen');
-  const panels={},tabs={},controls={},weatherControls={};let modus=ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
-  const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil.darstellung.ablauf||'wahl';
+  const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');lokalisieren(nav,'ui.case_form.nav','Fall einstellen',{},'aria-label');
+  const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
+  const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil?.darstellung.ablauf||'wahl';
+  const expertenansicht=()=>ctx.erweitert?.()&&meta.palm_bearbeiten;
+  // Expertenrezept: RANS oder PALM-Parameter über den Standardfall und seine Vorgaben hinaus
+  const rezeptPalm=d?.rezept.rechnung.palm||{},rezeptFall=meta.standardfaelle?.[rezeptPalm.standard_case]?.palm||{};
+  const expertenrezept=d?.rezept.rechnung.modus==='rans'||rezeptPalm.standard_case==='expert'
+   ||Object.entries(rezeptPalm).some(([k,v])=>k!=='standard_case'&&rezeptFall[k]!==v);
   if(ablaufVorgabe!=='wahl')modus=ablaufVorgabe;
   const status=el('p','', 'ff-status');status.setAttribute('role','status');
   const summary=el('div'),choice=el('div',undefined,'ff-karten'),details=[];
   function tab(id){for(const k in panels){panels[k].hidden=k!==id;tabs[k].setAttribute('aria-selected',k===id?'true':'false');tabs[k].tabIndex=k===id?0:-1}save.hidden=id!=='pruefen';next.hidden=id==='pruefen';back.disabled=id==='ueberblick';if(id==='pruefen')pruefen()}
   const standard=vorgabe().schritte,folge=[...cfg.schritte,...standard.filter(s=>!cfg.schritte.some(x=>x.baustein===s.baustein))];
-  for(const s of folge){const id=s.baustein,name=s.titel;
+  for(const s of folge){const id=s.baustein,name=schrittTitel(s);
    const b=knopf(name,()=>tab(id));b.id='ff-tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls','ff-panel-'+id);b.addEventListener('keydown',e=>{const keys=Object.keys(tabs).filter(k=>!tabs[k].hidden),n=keys.indexOf(id);let x;if(e.key==='ArrowRight')x=(n+1)%keys.length;if(e.key==='ArrowLeft')x=(n+keys.length-1)%keys.length;if(e.key==='Home')x=0;if(e.key==='End')x=keys.length-1;if(x!==undefined){e.preventDefault();tab(keys[x]);tabs[keys[x]].focus()}});
+   if(SCHRITTE[id]&&s.titel===SCHRITTE[id][1])lokalisieren(b,...SCHRITTE[id]);
    const p=el('section');p.id='ff-panel-'+id;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',b.id);panels[id]=p;tabs[id]=b;nav.append(b);
   }
-  function weg(id){if(id==='entdecken'&&modus!=='entdecken')vorEntdecken={modus:controls.modus.lesen(),ensemble:controls.ensemble.lesen(),minuten:controls.minuten.lesen()};
-   const zurueck=id!=='entdecken'&&modus==='entdecken'?vorEntdecken:null;if(zurueck)for(const [k,v] of Object.entries(zurueck))if(k!=='modus')controls[k].setzen(v);
-   modus=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));for(const x of details)x.open=id==='wissenschaft';
-   panels.ueberblick.querySelector('[data-wegtext]').textContent=wegText(id);sz.disabled=!!d||id==='entdecken';
-   titel.textContent=cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?U('ui.case_form.title_discover','Simulationsassistent – Entdecken'):d?U('ui.case_form.title_edit','Simulationsassistent – Rezept bearbeiten'):U('ui.case_form.title','Simulationsassistent');
+  function wegBeschriften(id){
+   panels.ueberblick.querySelector('[data-wegtext]').textContent=wegText(id);
+   titel.textContent=id==='wissenschaft'&&expertenansicht()?U('ui.palm.title','PALM-Expertenmodus (experimentell)'):cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?U('ui.case_form.title_discover','Simulationsassistent – Entdecken'):d?U('ui.case_form.title_edit','Simulationsassistent – Rezept bearbeiten'):U('ui.case_form.title','Simulationsassistent');
    save.textContent=id==='entdecken'?U('ui.case_form.save_idea','Meine Idee speichern'):d?U('ui.case_form.save_new','Als neues Rezept speichern'):U('ui.case_form.save','Fallrezept speichern');
    back.textContent=U('ui.case_form.back','Zurück');next.textContent=U('ui.case_form.next','Weiter');
    ex.parentElement.querySelector('summary').textContent=U('ui.case_form.more_settings','Weitere Recheneinstellungen');
    ws.textContent=U('ui.case_form.weather_values','Wetterwerte ansehen / bearbeiten');wl.firstChild.textContent=U('ui.case_form.choose_weather','Wetter auswählen')+' ';
-   aktionen.hidden=id==='wissenschaft';
    let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
-   const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';controls.modus.input.replaceChildren(new Option(U('ui.case_form.mode.surface','Oberflächenrechnung – Luft vorgeben'),'oberflaeche'),...(id==='entdecken'?[]:[new Option(U('ui.case_form.mode.les','LES – Luftströmung berechnen'),'les')]));controls.modus.input.value=id==='entdecken'?'oberflaeche':alt;
-   if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
    choice.querySelectorAll('[data-ablauf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ablauf===id?'true':'false'));
   }
-  panels.ueberblick.append(el('p',(globalThis.kcD??String)('Dieser Fall gehört zu ')+sid+'. Du kannst Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.'),choice);
+  function weg(id){if(id==='entdecken'&&modus!=='entdecken')vorEntdecken={modus:controls.modus.lesen(),ensemble:controls.ensemble.lesen(),minuten:controls.minuten.lesen()};
+   const zurueck=id!=='entdecken'&&modus==='entdecken'?vorEntdecken:null;if(zurueck)for(const [k,v] of Object.entries(zurueck))if(k!=='modus')controls[k].setzen(v);
+   modus=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));for(const x of details)x.open=id==='wissenschaft';
+   sz.disabled=!!d||id==='entdecken';aktionen.hidden=id==='wissenschaft';wegBeschriften(id);
+   const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';
+   const optionen=rechenarten(id,expertenansicht());
+   controls.modus.input.replaceChildren(...optionen);
+   controls.modus.input.value=optionen.some(option=>option.value===alt)?alt:optionen.at(-1).value;
+   if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
+   rechenartZeigen();
+  }
+  panels.ueberblick.append(F('p','belongs_to',"Dieser Fall gehört zu {project}. Du kannst die Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.",{project:sid}),choice);
   const wegtext=el('p');wegtext.dataset.wegtext='';panels.ueberblick.append(wegtext);
   if(cfg.einleitung)panels.ueberblick.append(el('p',cfg.einleitung));
   const aktionen=el('div',undefined,'row');
-  for(const [id,text] of Object.entries({ansehen:'Hof ansehen',baum:'Baum pflanzen',rechteck:'Boden verändern',vergleichen:'Vergleichen'})){
+  for(const [id,[key,text]] of Object.entries({ansehen:['view','Hof ansehen'],baum:['tree','Baum pflanzen'],rechteck:['ground','Boden verändern'],vergleichen:['compare','Vergleichen']})){
    if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
-   const b=knopf(text,async()=>{try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error('Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt.');await ctx.kartenAktion?.(id);const z=ctx.modellAktuell?.();if(!d&&z?.standort===sid){sz.replaceChildren(...z.szenarien.map(s=>new Option(s,s)));sz.value=z.szenario}}catch(e){status.textContent=e.message}});b.id='ff-aktion-'+id;aktionen.append(b);
+   const b=knopf(text,async()=>{try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error(U('ui.case_form.project_changed','Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt.'));await ctx.kartenAktion?.(id);const z=ctx.modellAktuell?.();if(!d&&z?.standort===sid){sz.replaceChildren(...z.szenarien.map(s=>new Option(s,s)));sz.value=z.szenario;modellstandZeigen()}}catch(e){status.textContent=e.message}});
+   lokalisieren(b,'ui.case_form.action.'+key,text);b.id='ff-aktion-'+id;aktionen.append(b);
   }panels.ueberblick.append(aktionen);
   karten(choice,ablaufVorgabe,weg);
-  const vorschau=el('canvas');vorschau.width=300;vorschau.height=180;vorschau.setAttribute('aria-label','Vorschau des gewählten Hofs');
-  const mz=ctx.modell;if(mz?.gebaeude_hoehe&&!d){
-   const c=vorschau.getContext('2d'),ny=mz.zeilen,nx=mz.spalten;c.fillStyle='#e7eedb';c.fillRect(0,0,300,180);
-   for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const h=mz.gebaeude_hoehe[i][j];c.fillStyle=h>0?'#697c84':mz.boden_code?.[i]?.[j]===3?'#8bb86d':'#d2d3c9';c.fillRect(j*300/nx,i*180/ny,Math.ceil(300/nx),Math.ceil(180/ny))}
-   panels.modell.append(vorschau,el('p',(globalThis.kcD??String)('Hofvorschau der aktuellen Kartenauswahl.')));
-  }else if(d){panels.modell.append(bild('gebaeude'),el('p',(globalThis.kcD??String)('Die Vorlage verwendet ihren eingefrorenen Modellstand. Die aktuelle Karte wird hier nicht als historische Vorschau ausgegeben.')))}
-  panels.modell.append(el('p',(globalThis.kcD??String)('Projekt / Domain: ')+sid+(d?' / '+d.rezept.projekt.domain:'')));
-  const sz=el('select');sz.id='ff-szenario';for(const name of d?[d.rezept.projekt.szenario]:ctx.modell.szenarien)sz.append(new Option(name,name));sz.value=d?d.rezept.projekt.szenario:ctx.werte.szenario;sz.disabled=!!d||modus==='entdecken';const szlabel=el('label',(globalThis.kcD??String)('Szenario '));szlabel.append(sz);panels.modell.append(szlabel);
-  panels.modell.append(el('p',d?'Die eingefrorene Geometrie dieser Vorlage bleibt erhalten. Für ein anderes Modell einen neuen Fall einstellen.':'Maßnahmen wie Bäume und Beläge bearbeitest du auf der Hofkarte. Wähle oben zuerst das gewünschte Projekt.'));
+  const vorschau=el('canvas');vorschau.width=300;vorschau.height=180;lokalisieren(vorschau,'ui.case_form.yard_preview','Vorschau des gewählten Hofs',{},'aria-label');
+  const vorschautext=F('p','preview_note',"Hofvorschau der aktuellen Kartenauswahl.");
+  if(d){panels.modell.append(bild('gebaeude'),F('p','frozen_preview',"Die Vorlage verwendet ihren eingefrorenen Modellstand. Die aktuelle Karte wird hier nicht als historische Vorschau ausgegeben."))}
+  else panels.modell.append(vorschau,vorschautext);
+  panels.modell.append(d?F('p','project_domain',"Projekt / Domain: {project} / {domain}",{project:sid,domain:d.rezept.projekt.domain}):F('p','project',"Projekt: {project}",{project:sid}));
+  const sz=el('select');sz.id='ff-szenario';for(const name of d?[d.rezept.projekt.szenario]:ctx.modell.szenarien)sz.append(new Option(name,name));sz.value=d?d.rezept.projekt.szenario:ctx.werte.szenario;sz.disabled=!!d||modus==='entdecken';const szlabel=el('label');szlabel.append(F('span','scenario',"Szenario"),' ',sz);panels.modell.append(szlabel);
+  const modellstand=el('p',undefined,'ff-modellstand');modellstand.id='ff-modellstand';modellstand.setAttribute('role','status');
+  if(!d)panels.modell.append(modellstand);
+  function modellstandZeigen(){
+   if(d)return;
+   const karte=ctx.modellAktuell?.(),modell=karte?.standort===sid?karte:ctx.modell;
+   const bestaetigt=modell.bestaetigte_kartierungen?.includes(sz.value)||
+    (modell.szenario===sz.value&&!!modell.kartierung_bestaetigt);
+   modellstand.hidden=!modell.opendata_import;
+   modellstand.textContent=modellstand.hidden?'':sz.value==='ist'
+    ?U('ui.case_form.model_import_basis','Importbasis aus offenen Geodaten')
+    :bestaetigt?U('ui.case_form.model_confirmed','Bestätigter Ist-Zustand')
+    :U('ui.case_form.model_scenario','Szenario ohne eigene Ist-Bestätigung');
+   vorschau.hidden=vorschautext.hidden=!modell.gebaeude_hoehe||(modell.szenario??ctx.werte.szenario)!==sz.value;
+   if(vorschau.hidden)return;
+   const c=vorschau.getContext('2d'),ny=modell.zeilen,nx=modell.spalten;
+   for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){
+    const h=modell.gebaeude_hoehe[i][j];
+    c.fillStyle=h>0?'#697c84':modell.boden_code?.[i]?.[j]===3?'#8bb86d':'#d2d3c9';
+    c.fillRect(j*300/nx,i*180/ny,Math.ceil(300/nx),Math.ceil(180/ny));
+   }
+  }
+  sz.addEventListener('change',modellstandZeigen);
+  dialog.addEventListener('kc-modellstand',modellstandZeigen);
+  modellstandZeigen();
+  panels.modell.append(d?F('p','frozen_geometry',"Die eingefrorene Geometrie dieser Vorlage bleibt erhalten. Für ein anderes Modell einen neuen Fall einstellen."):F('p','map_interventions',"Maßnahmen wie Bäume und Beläge bearbeitest du auf der Hofkarte. Wähle oben zuerst das gewünschte Projekt."));
   const weather=el('select');weather.id='ff-wetter';
-  if(d)weather.append(new Option(d.rezept.eingaben.antrieb_reihe?'Eingefrorene Messreihe':'Eingefrorenes Fallwetter','eingefroren'));
+  if(d)weather.append(lokalisieren(new Option('','eingefroren'),...(d.rezept.eingaben.antrieb_reihe
+   ?['ui.case_form.frozen_series','Eingefrorene Messreihe']:['ui.case_form.frozen_weather','Eingefrorenes Fallwetter'])));
   else{for(const a of ctx.antriebe)weather.append(new Option(a.name,a.name));for(const a of ctx.messreihen)weather.append(new Option(a.name,'reihe:'+a.id));weather.value=ctx.werte.antrieb_reihe?'reihe:'+ctx.werte.antrieb_reihe:ctx.werte.antrieb}
   weather.disabled=!!d||(!meta.veraenderbar.includes('antrieb')&&!meta.veraenderbar.includes('antrieb_reihe'));
-  const wl=el('label',(globalThis.kcD??String)('Wetter auswählen '));wl.append(weather);panels.wetter.append(wl,el('p',(globalThis.kcD??String)('Ein Idealtag beschreibt einen vereinfachten Tagesgang. Eine Messreihe verwendet vorbereitete Messdaten.')));
-  const wf=el('details'),ws=el('summary',(globalThis.kcD??String)('Wetterwerte ansehen / bearbeiten')),wg=el('div',undefined,'ff-felder');wf.append(ws,wg);panels.wetter.append(wf);details.push(wf);
+  const wl=el('label');wl.append(F('span','choose_weather',"Wetter auswählen"),' ',weather);panels.wetter.append(wl,F('p','ideal_day',"Ein Idealtag beschreibt einen vereinfachten Tagesgang. Eine Messreihe verwendet vorbereitete Messdaten."));
+  const wf=el('details'),ws=F('summary','weather_values',"Wetterwerte ansehen / bearbeiten"),wg=el('div',undefined,'ff-felder');wf.append(ws,wg);panels.wetter.append(wf);details.push(wf);
   function wetterZeigen(){wg.replaceChildren();for(const k in weatherControls)delete weatherControls[k];const vals=d?d.wetter:ctx.antriebe.find(a=>a.name===weather.value)?.werte;wetterOriginal={...(vals||{})};
    if(!vals){const reihe=ctx.messreihen.find(a=>'reihe:'+a.id===weather.value),datum=controls.tag?.input;
-    wg.append(el('p',d?'Die eingefrorene Messreihe bleibt unverändert. Datum und Mindestwind sind fest.':reihe?'Messdaten: '+(reihe.station||reihe.name)+' · '+reihe.tage[0]+' bis '+reihe.tage[reihe.tage.length-1]+'. Wähle ein Datum aus diesem Zeitraum.':'Keine Messreihe ausgewählt.'));
+    wg.append(d?F('p','frozen_date_wind',"Die eingefrorene Messreihe bleibt unverändert. Datum und Mindestwind sind fest."):reihe?F('p','series_dates',"Messdaten: {station} · {first} bis {last}. Wähle ein Datum aus diesem Zeitraum.",{station:reihe.station||reihe.name,first:reihe.tage[0],last:reihe.tage.at(-1)}):F('p','no_series',"Keine Messreihe ausgewählt."));
     if(datum&&reihe){datum.min=reihe.tage[0];datum.max=reihe.tage[reihe.tage.length-1];if(!datum.disabled&&!reihe.tage.includes(datum.value))datum.value=reihe.tage[reihe.tage.length-1]}return}
    if(controls.tag){controls.tag.input.removeAttribute('min');controls.tag.input.removeAttribute('max')}
    for(const [key,schema] of Object.entries(WETTER))weatherControls[key]=feld(wg,key,feldschema(key,schema,cfg),vals[key],!meta.wetter_bearbeiten);
    beschriften(weatherControls,cfg);wg.oninput=()=>{wetterDirty=true};wg.onchange=()=>{wetterDirty=true};
   }weather.onchange=()=>{wetterDirty=false;wetterZeigen()};wetterZeigen();
-  const basis=el('div',undefined,'ff-felder'),extra=el('details'),ex=el('div',undefined,'ff-felder');extra.append(el('summary',(globalThis.kcD??String)('Weitere Recheneinstellungen')),ex);details.push(extra);panels.rechnung.append(basis,extra);
-  const primary=['tag','modus','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
-   const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
+  const basis=el('div',undefined,'ff-felder'),extra=el('details'),ex=el('div',undefined,'ff-felder');extra.append(F('summary','more_settings',"Weitere Recheneinstellungen"),ex);details.push(extra);panels.rechnung.append(basis,extra);
+  const auswahl=el('fieldset'),auswahlTitel=el('legend'),auswahlText=el('p'),auswahlUmfang=el('p',undefined,'hint');
+  auswahl.append(auswahlTitel);panels.rechnung.prepend(auswahl);
+  // Standardfall (ADR 0006): Vorgabe auf dem vollen PALM-Katalog, setzt die Rechenart; Auswahl je Ablauf
+  const fallwahl=el('select'),fallRahmen=feldRahmen(fallwahl,'ff-standardfall'),fallHinweis=el('p',undefined,'hint');
+  fallRahmen.rahmen.append(fallwahl,fallHinweis,fallRahmen.inhalt);auswahl.append(fallRahmen.rahmen);
+  let fallStart=(r.palm||{}).standard_case||'';
+  function standardfallZeigen(){
+   const faelle=meta.standardfaelle||{},alt=fallwahl.value||fallStart,modell=controls.modus.lesen();fallStart='';
+   const codes=Object.keys(faelle).filter(c=>faelle[c].ablaeufe.includes(modus)&&(!faelle[c].modus||[...controls.modus.input.options].some(o=>o.value===faelle[c].modus))&&(expertenansicht()||(!faelle[c].pflicht?.length&&c!=='expert')));
+   fallwahl.replaceChildren(new Option(U('ui.case_form.standard_case.none','Kein Standardfall (Einstellungen selbst wählen)'),''),...codes.map(c=>new Option(U('ui.case_form.standard_case.'+c+'.title',c),c)));
+   fallwahl.value=codes.includes(alt)&&(!faelle[alt].modus||faelle[alt].modus===modell)?alt:'';
+   fallwahl.disabled=!meta.veraenderbar.includes('modus');fallRahmen.rahmen.hidden=!codes.length;
+   fallRahmen.beschriften(U('ui.case_form.standard_case','Standardfall'),[T('ui.case_form.standard_case.help')]);
+   fallHinweis.textContent=fallwahl.value?T('ui.case_form.standard_case.'+fallwahl.value+'.text'):'';
   }
+  fallwahl.addEventListener('change',()=>{const f=meta.standardfaelle?.[fallwahl.value];if(f?.modus&&controls.modus.lesen()!==f.modus)controls.modus.setzen(f.modus);rechenartZeigen()});
+  const primary=['tag','sonne_ab','von','bis','wasser_temperatur'];for(const [key,schema] of Object.entries(FELDER)){
+   const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
+  }
+  const palm=palmFelder(panels.rechnung,meta,r.palm||{});
+  // Wassertemperatur: Einstiegswert nach Jahreszeit des Datums (Festlegung 05.12.2026; Winter 4, Frühjahr PALM 9,85,
+  // Sommer 19, Herbst dazwischen °C, meta.wasser_annahme_c). Mit Messreihe misst die Reihe; eigene Eingaben bleiben.
+  const wasserFest=!meta.veraenderbar.includes('wasser_temperatur');let wasserEigen=r.wasser_temperatur!=null;
+  const wasserVorschlag=()=>{const w=controls.wasser_temperatur;if(!w||wasserFest||wasserEigen)return;
+   if(String(weather.value).startsWith('reihe:')){w.setzen(null);return}
+   const v=(meta.wasser_annahme_c||{})[Number(String(controls.tag?.input.value||'').slice(5,7))];if(v!=null)w.setzen(v)};
+  if(controls.wasser_temperatur)controls.wasser_temperatur.input.addEventListener('input',()=>{wasserEigen=true});
+  controls.tag?.input.addEventListener('change',wasserVorschlag);weather.addEventListener('change',wasserVorschlag);wasserVorschlag();
+  auswahl.append(auswahlText,auswahlUmfang);
+  function rechenartZeigen(){
+   const modell=controls.modus.lesen(),rans=modell==='rans';
+   auswahlTitel.textContent=U('ui.palm.mode.heading','Rechenart');
+   auswahlText.textContent=T('ui.palm.mode.'+({les:'les',rans:'rans'}[modell]||'surface'));
+   for(const key of ['ensemble','winddamp'])controls[key].hilfe.rahmen.hidden=rans;
+   auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft'||!ctx.erweitert?.();
+   palm.aktualisieren(expertenansicht()?modus:null,modell);
+   standardfallZeigen();
+  }
+  controls.modus.input.addEventListener('change',rechenartZeigen);
   beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
-   const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);karten(choice,ablaufVorgabe,weg);weg(modus)};document.addEventListener('kc-sprache',neu)}
-  panels.rechnung.append(el('p',(globalThis.kcD??String)('Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt. LES löst Luftströmung auf; die Oberflächenrechnung gibt Luft und Wind vor.')));
+   sprachwechsel(dialog,()=>{
+    beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
+    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();
+    if(!panels.pruefen.hidden)pruefen();
+   })}
+  panels.rechnung.append(F('p','sun_note',"Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt."));
   wetterZeigen();
   const zweck=el('input');zweck.id='ff-zweck';zweck.maxLength=80;zweck.value=d?.rezept.laufkennzeichnung.zweck||ctx.zweck||'';
   const tags=el('input');tags.id='ff-tags';tags.value=(d?.rezept.laufkennzeichnung.tags||ctx.tags||[]).join(', ');
-  const zl=el('label',(globalThis.kcD??String)('Fragestellung / Zweck '));zl.append(zweck);const tl=el('label',(globalThis.kcD??String)('Stichwörter (Komma) '));tl.append(tags);panels.pruefen.append(summary,zl,tl,el('p',(globalThis.kcD??String)('Ausgabe: Standardprofil mit den vorhandenen Karten und Schnitten. Nach dem Bau stehen Domain und Materialexporte bereit.')));
+  const zl=el('label');zl.append(F('span','purpose',"Fragestellung / Zweck"),' ',zweck);const tl=el('label');tl.append(F('span','tags',"Stichwörter (Komma)"),' ',tags);panels.pruefen.append(summary,zl,tl,F('p','standard_output',"Ausgabe: Standardprofil mit den vorhandenen Karten und Schnitten. Nach dem Bau stehen Domain und Materialexporte bereit."));
   const save=el('button',d?'Als neues Rezept speichern':'Fallrezept speichern','haupt');save.type='submit';save.id='ff-speichern';save.disabled=!meta.rechnen;
   const back=knopf((globalThis.kcD??String)('Zurück'),()=>{const ids=Object.keys(tabs).filter(k=>!tabs[k].hidden),n=ids.findIndex(k=>!panels[k].hidden);tab(ids[Math.max(0,n-1)])});
   const next=knopf((globalThis.kcD??String)('Weiter'),()=>{const ids=Object.keys(tabs).filter(k=>!tabs[k].hidden),n=ids.findIndex(k=>!panels[k].hidden);tab(ids[Math.min(ids.length-1,n+1)])});
-  function lesen(){return Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.lesen()]))}
-  function pruefen(){const v=lesen();summary.replaceChildren(el('h3',(globalThis.kcD??String)('Dein Fall')),el('p',sid+' / '+sz.value+' · '+v.tag),el('p',(v.modus==='les'?'LES':'Oberflächenrechnung')+' · '+(v.sonne_ab===null?v.von+'–'+v.bis+' Uhr':'Sonne höher als '+v.sonne_ab+'°')),
-   el('p',d?'Vorlage: '+d.fall+'; Geometrie und Quellen bleiben eingefroren.':'Wetter: '+weather.selectedOptions[0]?.textContent),el('p',(globalThis.kcD??String)('Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten.')));}
+  function lesen(){
+   const werte=Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.lesen()]));
+   if(werte.modus==='rans')Object.assign(werte,{ensemble:0,winddamp:false});
+   return werte;
+  }
+  function pruefen(){const v=lesen();summary.replaceChildren(F('h3','your_case',"Dein Fall"),el('p',sid+' / '+sz.value+' · '+v.tag),el('p',({les:'LES',rans:'RANS'}[v.modus]||U('ui.recipe.preview_surface','Oberflächenrechnung'))+' · '+(v.sonne_ab===null?U('ui.case_form.review_hours','{start}–{end} Uhr',{start:v.von,end:v.bis}):U('ui.case_form.review_sun','Sonne höher als {angle}°',{angle:v.sonne_ab}))),
+   d?F('p','review_template',"Vorlage: {case}. Geometrie und Quellen bleiben eingefroren.",{case:d.fall}):F('p','review_weather',"Wetter: {weather}",{weather:weather.selectedOptions[0]?.textContent||'–'}),F('p','review_save',"Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten."));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
-  form.append(nav,...Object.values(panels),status,back,next,save);weg(modus);tab('ueberblick');schweben(dialog,titel,form);
-  form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
-   save.disabled=true;status.textContent=(globalThis.kcD??String)('Prüfe und speichere das Fallrezept …');
+  form.append(nav,...Object.values(panels),status,back,next,save);
+  dialog.addEventListener('kc-palmexperte',()=>weg(modus));
+  weg(modus);
+  const start=ctx.startschritt||(ctx.experte&&modus==='wissenschaft'?'rechnung':'ueberblick');
+  tab(tabs[start]&&!tabs[start].hidden?start:Object.keys(tabs).find(k=>!tabs[k].hidden));
+  if(ctx.experte&&modus==='wissenschaft'&&expertenansicht())palm.oeffnen();
+  schweben(dialog,titel,form);
+  form.onsubmit=async ev=>{ev.preventDefault();
+   if(expertenrezept&&!expertenansicht()){
+    status.textContent=U('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.');return;
+   }
+   if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
+   save.disabled=true;status.textContent=U('ui.case_form.saving','Prüfe und speichere das Fallrezept …');
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
+    const parameter=palm.lesen();if(fallwahl.value&&!fallwahl.disabled)parameter.standard_case=fallwahl.value;if(Object.keys(parameter).length)rechnung.palm=parameter;
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
     if(wetterDirty)body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};
     const result=await ctx.post('/api/fall/formular',body);await ctx.gespeichert(result);dialog.close();dialog.remove();
@@ -246,31 +510,31 @@ globalThis.KCFallformular=(()=>{
   return dialog;
  }
  function editor(ziel,gespeichert,{simulation=false}={}){const cfg=JSON.parse(JSON.stringify(gespeichert||vorgabe())),standard=vorgabe(),felder={...FELDER,...WETTER};ziel.replaceChildren();
-  const rahmen=el('fieldset'),legend=el('legend',simulation?'Simulation recipe':(globalThis.kcD??String)('Eigenen Assistenten gestalten')),wahl=el('label',simulation?'Use a custom simulation assistant ':(globalThis.kcD??String)('Eigenen Lernpfad verwenden ')),eigen=el('input');eigen.type='checkbox';eigen.id='assistent-eigen';eigen.checked=!!gespeichert;wahl.append(eigen);rahmen.append(legend,wahl);
+  const rahmen=el('fieldset'),legend=(simulation?F("legend","editor.recipe","Simulationsrezept"):F("legend","editor.custom","Eigenen Assistenten gestalten")),wahl=el('label'),eigen=el('input');eigen.type='checkbox';eigen.id='assistent-eigen';eigen.checked=!!gespeichert;wahl.append(simulation?F("span","editor.use_custom","Eigenen Simulationsassistenten verwenden"):F("span","editor.use_learning","Eigenen Lernpfad verwenden"),document.createTextNode(' '),eigen);rahmen.append(legend,wahl);
   const body=el('fieldset');body.disabled=body.hidden=!eigen.checked;eigen.onchange=()=>{body.disabled=body.hidden=!eigen.checked};
-  const titel=el('input');titel.id='assistent-titel';titel.maxLength=100;titel.value=cfg.titel;const tl=el('label',(globalThis.kcD??String)('Fenstertitel '));tl.append(titel);
-  const intro=el('textarea');intro.id='assistent-einleitung';intro.rows=3;intro.maxLength=2000;intro.value=cfg.einleitung;const il=el('label',(globalThis.kcD??String)('Einleitung / Aufgabe '));il.append(intro);
-  const lernmodus=el('input');lernmodus.type='checkbox';lernmodus.id='assistent-lernmodus';lernmodus.checked=!!cfg.lernmodus;const ll=el('label',(globalThis.kcD??String)('Schwebender Lernpfad mit Aufträgen und Notizen (ohne Fallbau) '));ll.append(lernmodus);
+  const titel=el('input');titel.id='assistent-titel';titel.maxLength=100;titel.value=cfg.titel;const tl=el('label');tl.append(F("span","editor.window_title","Fenstertitel"),document.createTextNode(' '),titel);
+  const intro=el('textarea');intro.id='assistent-einleitung';intro.rows=3;intro.maxLength=2000;intro.value=cfg.einleitung;const il=el('label');il.append(F("span","editor.introduction","Einleitung / Aufgabe"),document.createTextNode(' '),intro);
+  const lernmodus=el('input');lernmodus.type='checkbox';lernmodus.id='assistent-lernmodus';lernmodus.checked=!!cfg.lernmodus;const ll=el('label');ll.append(F("span","editor.floating","Schwebender Lernpfad mit Aufträgen und Notizen (ohne Fallbau)"),document.createTextNode(' '),lernmodus);
   const liste=el('div');liste.id='assistent-schritte';body.append(tl,il);if(!simulation)body.append(ll);
-  body.append(el('p',simulation?'Choose which recipe forms to show and how to label them. Create teaching tasks in Learning paths.':(globalThis.kcD??String)('Überblick und Prüfen bilden den Rahmen. Im Lernpfad dienen die Bausteine als Lernschritte; Texte, Abschlusskriterien und Kartenaktionen ersetzen die Rechenformulare. Rechte bleiben im Lehrprofil festgelegt.')),liste);
+  body.append(simulation?F("p","editor.recipe_forms","Wähle die sichtbaren Reiter und ihre Beschriftungen. Unterrichtsaufträge legst du unter „Lernpfade“ an."):F("p","editor.learning_forms","Überblick und Prüfen bilden den Rahmen. Texte, Abschlusskriterien und Kartenaktionen stehen im Lernpfad anstelle der Rechenformulare. Das Lehrprofil legt die Rechte fest."),liste);
   let schritte=[...cfg.schritte.filter(s=>s.baustein!=='pruefen').map(s=>({...s,aktiv:true})),...standard.schritte.filter(s=>!cfg.schritte.some(x=>x.baustein===s.baustein)).map(s=>({...s,aktiv:false})),{...cfg.schritte.find(s=>s.baustein==='pruefen'),aktiv:true}],zeilen=[];
   function merken(){for(const z of zeilen)Object.assign(z.s,{aktiv:z.an.checked,titel:z.t.value,text:z.text.value,grafik:z.g.value,abschluss:z.abschluss.value,aktionen:z.aktionen.filter(x=>x.input.checked).map(x=>x.id)})}
   function zeichnen(){liste.replaceChildren();zeilen=[];schritte.forEach((s,i)=>{
-   const box=el('fieldset');box.dataset.assistentBaustein=s.baustein;box.append(el('legend',standard.schritte.find(x=>x.baustein===s.baustein).titel));
-   const an=el('input');an.type='checkbox';an.checked=s.aktiv;an.disabled=['ueberblick','pruefen'].includes(s.baustein);const al=el('label',(globalThis.kcD??String)('Anbieten '));al.append(an);
-   const t=el('input');t.value=s.titel;t.maxLength=100;t.dataset.assistentTitel=s.baustein;const lab=el('label',(globalThis.kcD??String)('Beschriftung '));lab.append(t);
-   const text=el('textarea');text.value=s.text;text.rows=3;text.maxLength=2000;text.dataset.assistentText=s.baustein;const textlab=el('label',(globalThis.kcD??String)('Erklärung / Arbeitsauftrag '));textlab.append(text);
-   const g=el('select');g.dataset.assistentGrafik=s.baustein;for(const [v,name] of Object.entries({'':'Keine Grafik',gebaeude:'Gebäude',utci:'Gefühlte Hitze',begruenung:'Begrünung',baum:'Baum',palmbaum:'PALM-Baum',tiefe:'Bodenaufbau',oberflaeche:'Oberflächen',wind:'Wind',bilanz:'Energiebilanz',luft:'Luft',mrt:'Strahlung',vegetation:'Vegetation'}))g.append(new Option(name,v));g.value=s.grafik;
-   const gl=el('label',(globalThis.kcD??String)('Vorhandene Grafik '));gl.append(g);const vorschau=bild(g.value||'baum');vorschau.hidden=!g.value;vorschau.style.cssText='max-width:180px;max-height:100px';g.onchange=()=>{vorschau.hidden=!g.value;if(g.value)vorschau.src='/groessen/'+g.value+'.svg'};
-   const abschluss=el('textarea');abschluss.value=s.abschluss||'';abschluss.maxLength=1000;abschluss.rows=2;abschluss.dataset.assistentAbschluss=s.baustein;const abl=el('label',(globalThis.kcD??String)('Lernpfad: Weiter, wenn … (Abschlusskriterium) '));abl.append(abschluss);
-   const akt=el('fieldset');akt.append(el('legend',(globalThis.kcD??String)('Lernpfad: Kartenaktionen (optional)')));const aktionen=[];for(const [id,name] of Object.entries(AKTIONEN)){const input=el('input');input.type='checkbox';input.checked=!!s.aktionen?.includes(id);const l=el('label',name+' ');l.append(input);akt.append(l);aktionen.push({id,input})}
-   const reihe=el('div',undefined,'row');for(const [delta,zeichen] of [[-1,'↑'],[1,'↓']]){const b=knopf(zeichen,()=>{merken();const j=i+delta;[schritte[i],schritte[j]]=[schritte[j],schritte[i]];zeichnen()});b.setAttribute('aria-label','Baustein '+s.titel+(delta<0?' nach oben':' nach unten'));b.disabled=i===0||i===schritte.length-1||i+delta===0||i+delta===schritte.length-1;reihe.append(b)}
+   const box=el('fieldset');box.dataset.assistentBaustein=s.baustein;box.append(lokalisieren(el('legend'),...SCHRITTE[s.baustein]));
+   const an=el('input');an.type='checkbox';an.checked=s.aktiv;an.disabled=['ueberblick','pruefen'].includes(s.baustein);const al=el('label');al.append(F("span","editor.show","Anbieten"),document.createTextNode(' '),an);
+   const t=el('input');t.value=s.titel;t.maxLength=100;t.dataset.assistentTitel=s.baustein;const lab=el('label');lab.append(F("span","editor.caption","Beschriftung"),document.createTextNode(' '),t);
+   const text=el('textarea');text.value=s.text;text.rows=3;text.maxLength=2000;text.dataset.assistentText=s.baustein;const textlab=el('label');textlab.append(F("span","editor.explanation","Erklärung / Arbeitsauftrag"),document.createTextNode(' '),text);
+   const g=el('select');g.dataset.assistentGrafik=s.baustein;for(const [v,name] of Object.entries({'':'Keine Grafik',gebaeude:'Gebäude',utci:'Gefühlte Hitze',begruenung:'Begrünung',baum:'Baum',palmbaum:'PALM-Baum',tiefe:'Bodenaufbau',oberflaeche:'Oberflächen',wind:'Wind',bilanz:'Energiebilanz',luft:'Luft',mrt:'Strahlung',vegetation:'Vegetation'}))g.append(lokalisieren(new Option(name,v),'ui.case_form.editor.graphic.'+(v||'none'),name));g.value=s.grafik;
+   const gl=el('label');gl.append(F("span","editor.graphic","Vorhandene Grafik"),document.createTextNode(' '),g);const vorschau=bild(g.value||'baum');vorschau.hidden=!g.value;vorschau.style.cssText='max-width:180px;max-height:100px';g.onchange=()=>{vorschau.hidden=!g.value;if(g.value)vorschau.src='/groessen/'+g.value+'.svg'};
+   const abschluss=el('textarea');abschluss.value=s.abschluss||'';abschluss.maxLength=1000;abschluss.rows=2;abschluss.dataset.assistentAbschluss=s.baustein;const abl=el('label');abl.append(F("span","editor.completion","Lernpfad: Weiter, wenn … (Abschlusskriterium)"),document.createTextNode(' '),abschluss);
+   const akt=el('fieldset');akt.append(F("legend","editor.map_actions","Lernpfad: Kartenaktionen (optional)"));const aktionen=[];for(const [id,name] of Object.entries(AKTIONEN)){const input=el('input');input.type='checkbox';input.checked=!!s.aktionen?.includes(id);const l=el('label');l.append(lokalisieren(el('span'),AKTIONSTEXTE[id],name),document.createTextNode(' '),input);akt.append(l);aktionen.push({id,input})}
+   const reihe=el('div',undefined,'row');for(const [delta,zeichen] of [[-1,'↑'],[1,'↓']]){const b=knopf(zeichen,()=>{merken();const j=i+delta;[schritte[i],schritte[j]]=[schritte[j],schritte[i]];zeichnen()});lokalisieren(b,delta<0?'ui.case_form.editor.move_up':'ui.case_form.editor.move_down',delta<0?'{step} nach oben':'{step} nach unten',{step:s.titel},'aria-label');b.disabled=i===0||i===schritte.length-1||i+delta===0||i+delta===schritte.length-1;reihe.append(b)}
    box.append(al,lab,textlab,gl,vorschau);if(!simulation)box.append(abl,akt);box.append(reihe);liste.append(box);zeilen.push({s,an,t,text,g,abschluss,aktionen});
   })}zeichnen();
-  const labels=el('details');labels.append(el('summary',(globalThis.kcD??String)('Feldbeschriftungen anpassen (optional)')));const beschriftungen={};for(const [k,s] of Object.entries(felder)){
-   const input=el('input');input.maxLength=120;input.placeholder=s[0];input.value=cfg.beschriftungen[k]||'';input.dataset.assistentFeld=k;const l=el('label',s[0]+' ');l.append(input);labels.append(l);beschriftungen[k]=input;
+  const labels=el('details');labels.append(F("summary","editor.field_labels","Feldbeschriftungen anpassen (optional)"));const beschriftungen={};for(const [k,s] of Object.entries(felder)){
+   const input=el('input');input.maxLength=120;const titleKey=KATALOG[k]?KATALOG[k][0]+'.title':'ui.field_title.simulation.'+ZUSATZHILFEN[k][0];lokalisieren(input,titleKey,s[0],{},'placeholder');input.value=cfg.beschriftungen[k]||'';input.dataset.assistentFeld=k;const l=el('label');l.append(lokalisieren(el('span'),titleKey,s[0]),document.createTextNode(' '),input);labels.append(l);beschriftungen[k]=input;
   }body.append(labels);rahmen.append(body);ziel.append(rahmen);
   return {lesen:()=>{if(!eigen.checked)return null;merken();return {titel:titel.value.trim(),einleitung:intro.value,...(lernmodus.checked?{lernmodus:true}:{}),schritte:schritte.filter(s=>s.aktiv).map(({baustein,titel,text,grafik,abschluss,aktionen})=>({baustein,titel,text,grafik,...(lernmodus.checked?{abschluss:abschluss||'',aktionen:aktionen||[]}: {})})),beschriftungen:Object.fromEntries(Object.entries(beschriftungen).filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.value.trim()]))}}};
  }
- return {oeffnen,lernpfadOeffnen,karten,editor,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER}};
+ return {oeffnen,lernpfadOeffnen,karten,editor,palmEingabetabelle,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER}};
 })();

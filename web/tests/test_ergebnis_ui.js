@@ -1,6 +1,6 @@
 /* Regressionen: Statusabfragen lesen keine Ergebnisfelder; aktive Wechsel laden weiter. */
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{execFileSync}=require('node:child_process');
 const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
 function abschnitt(von,bis){const a=html.indexOf(von),b=html.indexOf(bis,a);assert(a>=0&&b>a);return html.slice(a,b)}
 function zeile(von){const a=html.indexOf(von);assert(a>=0);return html.slice(a,html.indexOf('\n',a))}
@@ -28,12 +28,49 @@ function umgebung(aktiv='C'){
 }
 async function testen(){
  {
-  const requested=[],events={},saved=new Map([['kc_sprache','zz']]);
-  const text={dataset:{i18n:'ui.login.submit'},textContent:'Anmelden'};
+  const felder={efall:{value:'basis'},svb:{value:'szenario'},svbericht:{disabled:false}};
+  const anfragen=[],meldungen=[],fenster={location:{},close(){this.geschlossen=true}};
+  let darfErzeugen=true,berichtVorhanden=true;
+  const c={$:id=>felder[id],URLSearchParams,KCSprache:{sprache:()=> 'en'},
+   seitentext:(k,text)=>text,meldung:text=>meldungen.push(text),window:{open:()=>fenster},
+   fetch:async (url,optionen)=>{
+    anfragen.push({url,optionen});
+    if(optionen?.method==='POST')return {ok:darfErzeugen,status:darfErzeugen?200:403};
+    return {ok:berichtVorhanden,json:async()=>({message:{text:'No comparison report is available yet.'}})};
+   }};
+  vm.createContext(c);
+  vm.runInContext(abschnitt('function sprachPfad(','async function meta('),c);
+  vm.runInContext(abschnitt("$('svbericht').onclick=",'// Auswahllisten:'),c);
+  const api='/api/lauf/vergleichsbericht';
+  const ziel=api+'?fall=basis&vergleich=szenario&sprache=en';
+  await felder.svbericht.onclick();
+  assert.equal(anfragen[0].url,api+'?sprache=en');
+  assert.deepEqual(JSON.parse(anfragen[0].optionen.body),{fall:'basis',vergleich:'szenario'});
+  assert.equal(fenster.location.href,ziel);
+  assert.equal(anfragen.length,1);
+
+  darfErzeugen=false;
+  fenster.location.href='';
+  await felder.svbericht.onclick();
+  assert.equal(anfragen.at(-1).url,ziel+'&datei=sha256');
+  assert.equal(fenster.location.href,ziel);
+
+  berichtVorhanden=false;
+  await felder.svbericht.onclick();
+  assert.equal(meldungen.at(-1),'No comparison report is available yet.');
+  assert.equal(fenster.geschlossen,true);
+  assert.equal(felder.svbericht.disabled,false);
+ }
+ {
+  const requested=[],events={},saved=new Map([['kc_sprache2','zz']]);
+  const element=(textContent,attribute)=>{
+   const attr=new Map(Object.entries(attribute));
+   return {textContent,hasAttribute:k=>attr.has(k),getAttribute:k=>attr.get(k)??null,setAttribute:(k,v)=>attr.set(k,v)};
+  };
+  const text=element('Anmelden',{'data-i18n':'ui.login.submit'});
   const intro=locale=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',locale+'.json'),'utf8'))['ui.login.intro'];
-  const einleitung={dataset:{i18n:'ui.login.intro'},textContent:intro('de')};
-  const attr=new Map([['placeholder','Kennung'],['data-i18n-placeholder','ui.login.username']]);
-  const input={value:'Test',hasAttribute:k=>attr.has(k),getAttribute:k=>attr.get(k),setAttribute:(k,v)=>attr.set(k,v)};
+  const einleitung=element(intro('de'),{'data-i18n':'ui.login.intro'});
+  const input={...element('',{placeholder:'Kennung','data-i18n-placeholder':'ui.login.username'}),value:'Test'};
   let anmeldung=true;
   const document={readyState:'loading',documentElement:{},getElementById:()=>({hasAttribute:k=>anmeldung&&k==='data-sprachwahl-browser'}),
    addEventListener:(name,fn)=>(events[name]??=[]).push(fn),
@@ -57,9 +94,9 @@ async function testen(){
   assert.deepEqual(requested,['/api/sprache/zz','/api/sprache/de']);
   const select=c.KCSprache.auswahl();assert.deepEqual(select.options.map(o=>o.value),['de','en','pt-BR']);
   select.value='pt-BR';await select.onchange();
-  assert.equal(document.documentElement.lang,'pt-BR');assert.match(document.cookie,/^kc_sprache=pt-BR;/);
-  assert.equal(saved.get('kc_sprache'),'pt-BR');assert.equal(c.sprachPfad('/api/parameter'),'/api/parameter?sprache=pt-BR');
-  assert.equal(text.textContent,'Entrar');assert.equal(attr.get('placeholder'),'Usuário');assert.equal(input.value,'Test');
+  assert.equal(document.documentElement.lang,'pt-BR');assert.match(document.cookie,/^kc_sprache2=pt-BR;/);
+  assert.equal(saved.get('kc_sprache2'),'pt-BR');assert.equal(c.sprachPfad('/api/parameter'),'/api/parameter?sprache=pt-BR');
+  assert.equal(text.textContent,'Entrar');assert.equal(input.getAttribute('placeholder'),'Usuário');assert.equal(input.value,'Test');
   assert.equal(await c.KCSprache.laden(),'pt-BR','gespeicherte Sprachwahl hat Vorrang');
   saved.clear();c.navigator.languages=['fr-FR','en-GB','de-DE'];
   assert.equal(await c.KCSprache.laden(),'en');
@@ -69,7 +106,7 @@ async function testen(){
   saved.clear();c.navigator.languages=['fr-FR'];
   assert.equal(await c.KCSprache.laden(),'de');
   saved.clear();anmeldung=false;c.navigator.languages=['en-GB'];
-  assert.equal(await c.KCSprache.laden(),'de','Browsersprache nur beim Einstieg über die Anmeldung übernehmen');
+  assert.equal(await c.KCSprache.laden(),'en','Browsersprache gilt ohne aktive Wahl auf jeder Seite (13.12.2026)');
  }
  {
   const catalog=locale=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',locale+'.json'),'utf8'));
@@ -89,15 +126,17 @@ async function testen(){
  }
  {
   const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
-  const M=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/materialien_palm.json'),'utf8'));
+  // Belagswerte wie GET /api/materialwerte: aus der Materialdatenbank (materialbestand.oberflaechen)
+  const M=JSON.parse(execFileSync('python3',['-c','import json,sys;sys.path.insert(0,"core");from klimacheck_core import materialbestand as m;from klimacheck_core.standort import lade_katalog;print(json.dumps(m.oberflaechen(lade_katalog())))'],{cwd:path.join(__dirname,'../..'),encoding:'utf8'}));
   const optionen=[{value:'maßnahme',dataset:{i18nLabel:'ui.scenario.type_option.intervention'}}];
   const felder={sztyp:{value:'maßnahme',defaultValue:'maßnahme'},sztypen:{options:optionen},sztags:{value:'Eigener Tag, Versuch'}};
-  const c={besc:String,MWERTE:M,K:{materialien:[]},$:id=>felder[id],KCProfil:{aktuell:()=>({szenarioschutz:1})},
+  const c={besc:String,MWERTE:M,K:{materialien:[]},Z:null,$:id=>felder[id],KCProfil:{aktuell:()=>({szenarioschutz:1})},
    KCSprache:{sprache:()=> 'en',t:(k,p={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>p[n]??m)}};
   vm.createContext(c);
   vm.runInContext(abschnitt('function seitentext(','const gruppenTitel='),c);
   assert.equal(c.seitentext('unbekannt','Zeit {time}',{time:0}),'Zeit 0');
   vm.runInContext(abschnitt('function szenarioTypenAnzeigen()',"$('szneu').onclick="),c);
+  vm.runInContext(abschnitt('function materialEintrag(','function materialOptionen('),c);
   vm.runInContext(abschnitt('const materialname=','function erklaeren('),c);
   vm.runInContext(abschnitt('function farbe(','function divfarbe('),c);
   c.szenarioTypenAnzeigen();
@@ -144,7 +183,7 @@ async function testen(){
    document:{createElement:panel,body:{classList:{contains:()=>erweitert}}},
    KCProfil:{groesse:g=>g===roh?rohErlaubt:luftErlaubt||!g.startsWith('wind')},
    metaCache:{A:meta,B:meta},zeitAchse:()=>[0,1800,3600],
-   groesseFuer:k=>k,einzelZusatzKarte:()=>{},feldHolen:async(f,g,i,index)=>{
+   groesseFuer:k=>k,einzelZusatzKarte:()=>{},grossAuswahlSetzen:()=>{},tabelleFelder:new Map(),tabelleAuftrag:0,feldHolen:async(f,g,i,index)=>{
     anfragen.push(index===undefined?[f,g]:[f,g,index]);return {feld:[[1]]}}};
   vm.createContext(c);
   vm.runInContext(zeile('const istRohausgabe=')+zeile('const sichtbareGroessen='),c);

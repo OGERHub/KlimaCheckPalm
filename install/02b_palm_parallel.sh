@@ -1,0 +1,142 @@
+#!/bin/bash
+# Paralleles NetCDF für PALM (KlimaCheck 0.2, ADR 0006): netcdf-fortran gegen das parallele NetCDF-C bauen und PALM
+# als zweite Konfiguration gfortran_parallel übersetzen. Der serielle Build gfortran_default bleibt unverändert.
+#
+# Warum: Die PALM-Flächenausgabe (surface_data_output_mod.f90 Z. 1297–1300) legt ihre Datei immer mit
+# NF90_NETCDF4 + NF90_MPIIO an. Das Ubuntu-NetCDF (libnetcdf19t64, libnetcdff7) ist gegen serielles HDF5 gebaut
+# (nc-config --has-parallel4: no); PALM brach deshalb mit NCF5550 ab (Ausgabetest 07.12.2026).
+#
+# Voraussetzung (Ubuntu 24.04, mit Administratorrechten):  sudo apt install libnetcdf-mpi-dev libhdf5-mpi-dev
+# Ubuntu liefert damit NetCDF-C parallel (4.9.0, Quellpaket netcdf-parallel) und HDF5 mit OpenMPI, aber keine
+# parallele Fortran-Schnittstelle; die baut dieses Skript aus dem Unidata-Quellarchiv in einen eigenen Ordner.
+#
+#   bash install/02b_palm_parallel.sh            # baut, prüft paralleles Schreiben, legt gfortran_parallel an
+#                                                  (Teil von install/installieren.sh für Rechen- und Einzelknoten)
+#   KC_MAKE_J=8 bash install/02b_palm_parallel.sh  # weniger gleichzeitige Übersetzer (Vorgabe 4)
+set -euo pipefail
+H="$(cd "$(dirname "$0")" && pwd)"
+source "$H/lib.sh"
+install_vorgaben
+
+NETCDFF_VERSION="4.5.4"   # wie das serielle Ubuntu-Paket libnetcdff7 (4.6.0+really4.5.4)
+NETCDFF_URL="https://downloads.unidata.ucar.edu/netcdf-fortran/${NETCDFF_VERSION}/netcdf-fortran-${NETCDFF_VERSION}.tar.gz"
+NETCDFF_SHA256="${NETCDFF_SHA256:-0a19b26a2b6e29fab5d29d7d7e08c24e87712d09a5cafeea90e16e0a2ab86b81}"   # Abruf 2026-12-07, Unidata
+NC_MPI_INC="${KC_NC_MPI_INC:-/usr/lib/x86_64-linux-gnu/netcdf/mpi/include}"   # dpkg -L libnetcdf-mpi-dev
+NC_MPI_LIB="${KC_NC_MPI_LIB:-/usr/lib/x86_64-linux-gnu/netcdf/mpi}"
+PREFIX="${KC_NETCDFF_MPI:-$KC_DEV/_palm_libs/netcdf-fortran-${NETCDFF_VERSION}-mpi}"
+J="${KC_MAKE_J:-4}"
+QUELLE="$KC_DEV/_palm_libs/src"
+CFG_SER="$KC_PALM_ARBEIT/.palm.config.gfortran_default"
+CFG_PAR="$KC_PALM_ARBEIT/.palm.config.gfortran_parallel"
+
+for w in mpif90 mpicc mpirun curl make sha256sum; do gibt "$w" || fehler "$w fehlt"; done
+[ -f "$NC_MPI_INC/netcdf_par.h" ] && [ -e "$NC_MPI_LIB/libnetcdf.so" ] \
+  || fehler "Paralleles NetCDF-C fehlt: sudo apt install libnetcdf-mpi-dev libhdf5-mpi-dev"
+[ -f "$CFG_SER" ] || fehler "Serielle PALM-Konfiguration fehlt: $CFG_SER (install/02_palm.sh)"
+export PATH="$KC_PALM_BUILD/bin:$PATH"
+gibt palmbuild || fehler "palmbuild fehlt (install/02_palm.sh)"
+
+# 1. netcdf-fortran gegen das parallele NetCDF-C
+if [ -f "$PREFIX/lib/libnetcdff.so" ]; then
+  log "netcdf-fortran parallel vorhanden: $PREFIX"
+else
+  mkdir -p "$QUELLE"
+  archiv="$QUELLE/netcdf-fortran-${NETCDFF_VERSION}.tar.gz"
+  if [ ! -f "$archiv" ]; then
+    log "netcdf-fortran ${NETCDFF_VERSION} herunterladen: $NETCDFF_URL"
+    lauf curl -fL --retry 3 -o "$archiv.tmp" "$NETCDFF_URL"
+    mv -f "$archiv.tmp" "$archiv"
+  fi
+  summe="$(sha256sum "$archiv" | cut -d' ' -f1)"
+  if [ -n "$NETCDFF_SHA256" ]; then
+    [ "$summe" = "$NETCDFF_SHA256" ] || fehler "Prüfsumme netcdf-fortran falsch: $summe (erwartet $NETCDFF_SHA256)"
+  else
+    log "Prüfsumme netcdf-fortran ${NETCDFF_VERSION} (noch nicht festgeschrieben): $summe"
+  fi
+  printf 'Quelle: %s\nAbruf: %s\nSHA-256: %s\nLizenz: UCAR/Unidata (siehe COPYRIGHT im Archiv)\nGebaut gegen: %s, %s\n' \
+    "$NETCDFF_URL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$summe" "$NC_MPI_LIB" "$(mpif90 --showme:version 2>&1)" \
+    > "$QUELLE/HERKUNFT_netcdf-fortran-${NETCDFF_VERSION}.txt"
+  bau="$QUELLE/netcdf-fortran-${NETCDFF_VERSION}"
+  rm -rf "$bau"; lauf tar -xzf "$archiv" -C "$QUELLE"
+  log "\$ configure netcdf-fortran (CC=mpicc FC=mpif90) --prefix=$PREFIX"
+  ( cd "$bau" && CC=mpicc FC=mpif90 F77=mpif90 CPPFLAGS="-I$NC_MPI_INC" \
+      LDFLAGS="-L$NC_MPI_LIB -Wl,-rpath,$NC_MPI_LIB" LIBS="-lnetcdf" \
+      ./configure --prefix="$PREFIX" --disable-static ) >> "$KC_INSTALL_LOG" 2>&1 \
+    || fehler "configure netcdf-fortran fehlgeschlagen (siehe $KC_INSTALL_LOG)"
+  ( cd "$bau" && make -j "$J" && make install ) >> "$KC_INSTALL_LOG" 2>&1 \
+    || fehler "Bau netcdf-fortran fehlgeschlagen (siehe $KC_INSTALL_LOG)"
+  [ -f "$PREFIX/lib/libnetcdff.so" ] || fehler "netcdf-fortran: libnetcdff.so fehlt nach make install"
+fi
+
+# 2. Prüfen, dass paralleles Schreiben geht: dieselbe Art Aufruf wie die PALM-Flächenausgabe, mit 2 Prozessen
+probe="$(mktemp -d)"; trap 'rm -rf "$probe"' EXIT
+cat > "$probe/probe.f90" <<'EOF'
+program probe
+  use mpi
+  use netcdf
+  implicit none
+  integer :: ierr, nc, st, rang
+  call MPI_INIT(ierr)
+  call MPI_COMM_RANK(MPI_COMM_WORLD, rang, ierr)
+  st = nf90_create('probe.nc', IOR(NF90_NETCDF4, NF90_MPIIO), nc, comm=MPI_COMM_WORLD, info=MPI_INFO_NULL)
+  if (st /= NF90_NOERR) then
+    if (rang == 0) print '(A)', 'FEHLER '//trim(nf90_strerror(st))
+    call MPI_ABORT(MPI_COMM_WORLD, 1, ierr)
+  end if
+  st = nf90_close(nc)
+  if (rang == 0) print '(A)', 'paralleles NetCDF4: ok'
+  call MPI_FINALIZE(ierr)
+end program probe
+EOF
+( cd "$probe" && mpif90 probe.f90 -I"$PREFIX/include" -L"$PREFIX/lib" -Wl,-rpath,"$PREFIX/lib" -lnetcdff \
+    -L"$NC_MPI_LIB" -Wl,-rpath,"$NC_MPI_LIB" -lnetcdf -o probe ) >> "$KC_INSTALL_LOG" 2>&1 \
+  || fehler "Probeprogramm ließ sich nicht übersetzen (siehe $KC_INSTALL_LOG)"
+ausgabe="$(cd "$probe" && mpirun -n 2 ./probe 2>&1 | tail -3)"
+log "Probe: $ausgabe"
+grep -q "paralleles NetCDF4: ok" <<< "$ausgabe" || fehler "Paralleles Schreiben mit NetCDF4 geht nicht: $ausgabe"
+
+# 3. PALM-Konfiguration gfortran_parallel aus der seriellen ableiten: Fortran-Module und Bibliotheken der
+#    parallelen Fassung zuerst; sonst unverändert
+python3 - "$CFG_SER" "$CFG_PAR" "$PREFIX" "$NC_MPI_INC" "$NC_MPI_LIB" <<'EOF'
+import sys
+from pathlib import Path
+ser, par, prefix, inc, lib = sys.argv[1:]
+zeilen, ersetzt = [], {"compiler_options": 0, "linker_options": 0}
+for z in Path(ser).read_text(encoding="utf-8").splitlines():
+    teile = z.split(None, 1)
+    key = teile[0].lstrip("%") if teile and teile[0].startswith("%") else None
+    if key in ("compiler_options", "compiler_options_rrtmg"):
+        z = f"{teile[0]:<24} {teile[1].replace('-I /usr/include', f'-I {prefix}/include -I {inc} -I /usr/include', 1)}"
+        ersetzt["compiler_options"] += 1
+    elif key in ("linker_options", "linker_options_rrtmg"):
+        alt = "/usr/lib/x86_64-linux-gnu/libnetcdff.so"
+        if alt not in teile[1]:
+            sys.exit(f"{ser}: {key} ohne {alt}")
+        neu = f"-L{prefix}/lib -Wl,-rpath,{prefix}/lib -lnetcdff -L{lib} -Wl,-rpath,{lib} -lnetcdf"
+        z = f"{teile[0]:<24} {teile[1].replace(alt, neu)}"
+        ersetzt["linker_options"] += 1
+    zeilen.append(z)
+if ersetzt != {"compiler_options": 2, "linker_options": 2}:
+    sys.exit(f"{ser}: unerwarteter Aufbau {ersetzt}")
+kopf = ("# Abgeleitet von .palm.config.gfortran_default durch install/02b_palm_parallel.sh: paralleles NetCDF "
+        f"({prefix}, {lib})")
+Path(par).write_text(kopf + "\n" + "\n".join(zeilen) + "\n", encoding="utf-8")
+EOF
+[ -f "$CFG_PAR" ] || fehler "Konfiguration $CFG_PAR nicht geschrieben"
+log "Konfiguration geschrieben: $CFG_PAR"
+
+# 4. PALM übersetzen und Bindung prüfen
+if [ -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_parallel/palm" ]; then
+  log "MAKE_DEPOSITORY_gfortran_parallel vorhanden (zum Neubau den Ordner entfernen)"
+else
+  log "\$ cd $KC_PALM_ARBEIT && palmbuild -v -c gfortran_parallel"
+  ( cd "$KC_PALM_ARBEIT" && palmbuild -v -c gfortran_parallel < /dev/null ) >> "$KC_INSTALL_LOG" 2>&1 \
+    || fehler "palmbuild gfortran_parallel fehlgeschlagen (siehe $KC_INSTALL_LOG)"
+fi
+palm="$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_parallel/palm"
+[ -x "$palm" ] || fehler "palmbuild hat kein ausführbares PALM erzeugt"
+bindung="$(ldd "$palm" | grep -E 'netcdf|hdf5')"
+log "Bibliotheken von $palm:"; log "$bindung"
+grep -q "hdf5_serial" <<< "$bindung" && fehler "PALM ist noch gegen serielles HDF5 gebunden"
+grep -q "$PREFIX/lib/libnetcdff" <<< "$bindung" || fehler "PALM nutzt nicht das parallele netcdf-fortran"
+log "PALM parallel bereit: palmrun -c gfortran_parallel (Arbeitsordner $KC_PALM_ARBEIT)"

@@ -1,5 +1,11 @@
 # Nutzer, Arbeitsräume und Referenzen
 
+**Historisch.** Diese Referenz beschreibt Zugangsmodell 1, das am 13.12.2026
+entfallen ist ([Zugangsdatei und Modell 1](zugaenge.md#zugangsdatei-und-modell-1)).
+Registrierung, Tokens und Einzelfreigaben gibt es nicht mehr. Für Konten mit
+Login und Passwort gilt [Zugangsmodell 3](zugaenge.md); die Bedienung steht in der
+[Nutzerhilfe](betriebsanleitung.md).
+
 Der Arbeitsstand unterstützt beantragte persönliche Konten mit E-Mail,
 Alias und Adminfreigabe. Die Administration legt gemeinsame Referenzstandorte
 fest. Deren Ist-Stand sowie fertige Ist-Rechnungen des Altbestands und
@@ -8,9 +14,9 @@ lesbar. Eigene Arbeitsräume halten die Szenarien und Läufe des Kontos und
 verweisen auf ein vorhandenes Standortpaket. **Meine Arbeit** bündelt die
 Arbeitsräume sowie profilabhängige Import- und Exportwege. Bei vorhandenen
 projektbezogenen Zugängen zeigt dieselbe Ansicht nur die eigenen Arbeiten
-innerhalb der zugewiesenen Projekte. Die Einrichtung
-ist in der [Betriebsanleitung](betriebsanleitung.md#persönlichen-zugang-und-arbeitsraum-nutzen)
-beschrieben. Für die Entwicklung wurden künstliche Konten und Projekte
+innerhalb der zugewiesenen Projekte. Die frühere Einrichtung über Token und
+Einzelfreigaben ist entfallen; siehe [Ersteller und Altbestand](adminhilfe.md#ersteller-und-altbestand).
+Für die Entwicklung wurden künstliche Konten und Projekte
 verwendet.
 
 ## Woran Rechte bei vorhandenen projektbezogenen Zugängen hängen

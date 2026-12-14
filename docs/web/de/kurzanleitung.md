@@ -1,37 +1,51 @@
 # KlimaCheck Web – Kurzanleitung
 
-Stand 24.11.2026, Version 0.1.0. Ausführlich: [Anleitung](anleitung.md). Alle Skripte: [Werkzeuge](../../werkzeuge.md).
+Version 0.2.0. [Ausführliche Anleitung](anleitung.md).
 
-1. **Starten:** einmalig einrichten mit `bash install/installieren.sh` (neuer Rechner) bzw.
-   `bash install/04_klimacheck.sh` (PALM schon da), siehe [Installation](../../../install/README.md);
-   dann `web/starten.sh` und im Browser `http://127.0.0.1:8008`. Von einem anderen Rechner im LAN: `KC_HOST=0.0.0.0` setzen, `http://klimacheck-server:8008` mit dem
-   Zugangsschlüssel `KC_ZUGANG` aus `~/.config/klimacheck/umgebung.sh` ([Anleitung](anleitung.md), Abschnitt 1).
-2. In **Untersuchungsgebiet** oder **Schulhof** einen Standort wählen. Dort stehen die Projekte (`opendata_steinmuehle`, `liebig`, `steinmuehle`) und die
-   Altablage (`legacy_hof`). Mit **+ Projekt** erstellst du ein Projekt am selben Standort ([Ablage](../../ablage.md)).
-3. **Szenario** aufklappen, Namen (a–z, 0–9, _), Typ und Tags eingeben und **Anlegen** wählen. Der Ist-Zustand `ist` ist nicht
-   bearbeitbar.
-4. **Maßnahmen** aufklappen, Werkzeug wählen (Belag, Vegetation malen, Baum), Werte setzen, in die
-   linke Karte klicken bzw. ziehen. Jede Maßnahme wird sofort gespeichert. **Info** und Klick zeigt,
-   was an einer Stelle liegt. „Ansicht“ → **Schattenwurf** zeigt sofort den Schatten zur Uhrzeit
-   (mit Abspielen), „Sonnenstunden“ die direkte Sonne über den Tag.
-5. **Simulation planen** in der Mitte öffnen. Wetter wählen, **Fallrezept erstellen und prüfen** und **Mit diesem Rezept starten** wählen. Die Tabelle
-   zeigt Fortschritt und Ortszeit; wie viele Simulationen gleichzeitig rechnen, hängt von Kernen und RAM des Rechners ab. Ein LES-Tag (9–18 Uhr)
-   dauerte auf dem Messrechner (8 Kerne) etwa 5–6 h; andere Rechner messen sich mit dem Burntest selbst.
-   **Mehrere Simulationen:** unter „Batch“ Szenarien ankreuzen, hinzufügen, **Batch anlegen**,
-   damit sind die Fälle eingereiht. Der Webserver rechnet sie der Reihe nach; das Protokoll der
-   Warteschlange zeigt jeden Befehl.
-6. Rechts unter **Ergebnisse** einen Lauf wählen und den Zeitregler verschieben. Die Karten zeigen gefühlte
-   Hitze (UTCI-Klassen), Strahlung auf den Körper (T_mrt), Oberflächentemperatur und Lufttemperatur in
-   2 m; mit „Erweitert“ stehen alle Ausgabegrößen von PALM zur Wahl. **Maßnahmen vergleichen**
-   (gleich unter der Auswahl) zeigt jede gerechnete Variante als Unterschied zum Ist-Zustand, alle
-   mit derselben Farbskala: Das ist die Hauptansicht im Unterricht. Zwei beliebige Simulationen
-   (etwa LES gegen Oberflächenmodus) stellt der Reiter **Simulationen vergleichen** mit allen Größen
-   und einer Tabelle gegenüber; **Eine Simulation** zeigt die Karten einzeln. **Für QGIS exportieren**
-   schreibt GeoTIFF mit Farbskala, Messpunkte und Tagesgänge. Im Reiter „Eine Simulation“ setzt ein
-   Klick in eine Karte einen **Messpunkt**, Ziehen eine Fläche; darunter erscheint der Tagesgang. Weitere
-   Ausgaben links unter „Ansicht“.
-7. **Erweitert** (oben) blendet Wetterfelder, Modus (LES oder Oberflächenmodus), Puffer, Fenster,
-   PALM-Bäume, Logs und Protokoll ein.
+## Beispiel: Was bringt ein zusätzlicher Baum am Schulhof?
 
-Ist und Plan sind nur dann fair vergleichbar, wenn Modus, Wetter und h_max gleich sind; die
-Oberfläche warnt sonst.
+Du vergleichst den Bestand mit einer Variante und untersuchst, wo sich die
+Wärmebelastung am Nachmittag ändert. Für eigene Varianten und neue Rechnungen
+brauchst du ein Projekt mit den passenden Bearbeitungs- und Rechenrechten.
+Du kannst auch ein bereits freigegebenes Paar fertiger Läufe auswerten. Ist
+**Lernpfad öffnen** verfügbar, findest du dort die für deinen Zugang vorgesehene Aufgabe.
+
+```ablauf
+Bestand und Variante | Verwende dasselbe Projekt und ändere in der Variante nur die geplante Maßnahme.
+Zwei passende Läufe | Verwende gleiches Wetter, Datum, Zeitfenster und dieselben Recheneinstellungen.
+Vergleich am Nachmittag | Wähle dieselbe Größe und Ortszeit. Halte den Befund mit beiden Fallkennungen fest.
+```
+
+1. **Richtigen Zugang und Projekt öffnen.** Melde dich mit Login und Passwort an.
+   In der Kopfzeile siehst du Zugang und Profil. Wähle unter **Untersuchungsgebiet**
+   oder **Schulhof** dein Projekt. Ein geteiltes Projekt kannst du bei
+   entsprechender Berechtigung unter **Meine Arbeit → Als eigenes Projekt kopieren**
+   als eigenes Projekt mit eigenen Varianten anlegen. Unter **Mitglied in** arbeitest
+   du mit den Varianten, die dir die Projektleitung zur Bearbeitung gibt.
+2. **Bestand und Variante festlegen.** Benutze `ist` als Ausgangspunkt oder die
+   bestätigte Bestandskartierung, falls das Projekt eine hat. Wähle unter
+   **Szenario** den Ausgangspunkt bei **Kopie von**. Lege zum Beispiel
+   `baum_pausenplatz` mit einem passenden Typ und Tags wie „Baum, Schatten“ an.
+   Setze über **Maßnahmen** einen Baum an die geplante Stelle, wenn dein Profil
+   das Werkzeug anbietet. Die Maßnahme wird beim Setzen gespeichert. Prüfe mit
+   **Info** oder in **Maßnahmen dieses Szenarios**, was ins Modell eingegangen ist.
+3. **Zwei vergleichbare Läufe auswählen oder vorbereiten.** Für eine neue Rechnung
+   wähle zuerst Bestand oder Variante. Öffne **Simulation planen**, prüfe Wetter
+   und Recheneinstellungen und wähle **Fallrezept erstellen und prüfen**.
+   Das Rezept hält die Auswahl fest. **Mit diesem Rezept starten** übergibt den Fall
+   an die Warteschlange. Wiederhole dies für das zweite Szenario. Bei einem
+   vorhandenen Basislauf prüfe zuerst auch Gitter und Puffer. Plane die beiden
+   Rezepte nach dem Kartieren, damit für beide dieselbe Modellbasis verfügbar ist.
+4. **Befund festhalten.** Öffne **Ergebnisse → Maßnahmen vergleichen**. Wähle
+   den Bestandslauf als **Basis**, den Baumlauf als Variante und bei gemeinsamer
+   Ortszeit zum Beispiel die **Strahlungstemperatur**. Die Differenz ist
+   Variante minus Basis. Negative Werte bedeuten hier eine niedrigere
+   Strahlungstemperatur. Schau auch auf eine Fläche im Aufenthaltsbereich und
+   prüfe, ob die Änderung nur unter der Krone oder darüber hinaus sichtbar ist.
+   Halte Größe, Ortszeit, Fallkennungen und den Befund fest. Die Ergebnisse
+   beschreiben die gewählten Modellbedingungen für diesen Vergleich.
+5. **Arbeit ablegen.** Behalte die Variante und die Läufe, auf die sich dein
+   Befund stützt. Sichere bei Bedarf die Szenario-JSON und vorhandene Berichte
+   oder Ergebnisse. Eigene Versuche, die du nicht mehr in der aktiven Liste
+   brauchst, kannst du archivieren und später wiederherstellen.
+   [Ordnung halten](betriebsanleitung.md#ordnung-halten)

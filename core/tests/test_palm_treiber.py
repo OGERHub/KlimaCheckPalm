@@ -59,6 +59,74 @@ class Pruefung(unittest.TestCase):
 
 
 class Felder(unittest.TestCase):
+    def test_quellbelag_erhaelt_hydraulik_gebaeude_gelaende_und_3d_vegetation(self):
+        from klimacheck_core.szenario import anwenden
+
+        s = mini([Baum(1006.5, 2002.5, 5., 2., 2., "mittel")])
+        s.gelaende = np.arange(48).reshape(s.form) / 10
+        s.boden_code[-1, 0] = 100
+        s.materialien = {'boden': {'100': {'art':'vegetation', 'vegetation_type':1, 'soil_type':4,
+                                         'schichten':[{'art':'soil','alpha_vangenuchten':2.5}]*8}}}
+        m = {'typ':'belag', 'material':'sand', 'unterboden_beibehalten':True,
+             'multipolygon':[[[[1000,2000],[1008,2000],[1008,2006],[1000,2006],[1000,2000]]]]}
+        variante, bericht = anwenden(s, [m], K)
+        basis, neu = (pids_felder(ort, K)['felder'] for ort in (s, variante))
+        for feld in ('soil_type', 'soil_pars', 'buildings_2d', 'zt', 'lad'):
+            np.testing.assert_array_equal(neu[feld], basis[feld], err_msg=feld)
+        self.assertEqual(bericht['massnahmen'][0]['gebaeudezellen_ausgelassen'], 6)
+        self.assertFalse(np.array_equal(neu['vegetation_type'], basis['vegetation_type']))
+        boden = {'typ':'belag', 'boden_typ':6, 'rechteck':[1000,2000,1001,2001]}
+        explizit, _ = anwenden(s, [m, boden, {**m, 'material':'rasen'}], K)
+        treiber = pids_felder(explizit, K)['felder']
+        self.assertEqual(treiber['soil_type'][0, 0], 6)
+        hydraulik = treiber.get('soil_pars')
+        self.assertTrue(hydraulik is None or np.all(hydraulik[..., 0, 0] == FILL_F))
+
+    def test_standardbodenprofile_unter_belag_und_vegetation(self):
+        from klimacheck_core.domain import ausschneiden, horizontal_verfeinern, mit_puffer
+        from klimacheck_core.szenario import anwenden
+
+        s = mini()
+        massnahmen = [{'typ':'belag', 'boden_typ':6, 'rechteck':[1000, 2000, 1001, 2001]},
+                      {'typ':'belag', 'material':'rasen', 'boden_typ':4, 'rechteck':[1001, 2000, 1002, 2001]}]
+        variant, _ = anwenden(s, massnahmen, K)
+        f = pids_felder(variant, K)['felder']
+        np.testing.assert_array_equal(f['soil_type'][0, :3], [6, 4, 2])
+        np.testing.assert_array_equal(f['pavement_type'][0, :3], [2, FILL_I1, 2])
+        self.assertEqual(f['vegetation_type'][0, 1], 3)
+        self.assertEqual(f['soil_type'][-1, 0], FILL_I1)
+        self.assertIsNone(s.boden_typ)
+        reset, _ = anwenden(s, [*massnahmen, {**massnahmen[0], 'boden_typ':0}], K)
+        self.assertEqual(pids_felder(reset, K)['felder']['soil_type'][0, 0], 2)
+        wasser = {'typ':'belag', 'material':'wasser', 'rechteck':[1000, 2000, 1001, 2001]}
+        gewasser, _ = anwenden(s, [wasser, massnahmen[0]], K)
+        self.assertEqual(pids_felder(gewasser, K)['felder']['soil_type'][0, 0], FILL_I1)
+        with self.assertRaises(ValueError):
+            anwenden(s, [{**wasser, 'boden_typ':6}], K)
+        with self.assertRaises(ValueError):
+            anwenden(s, [{**massnahmen[0], 'boden_typ':7}], K)
+        ausschnitt = horizontal_verfeinern(ausschneiden(variant, 5, 6, 0, 2), 2)
+        gepuffert, kern, _ = mit_puffer(ausschnitt, 270, 2, 2, 2, 3)
+        f = pids_felder(gepuffert, K)['felder']
+        np.testing.assert_array_equal(f['soil_type'][kern[::-1]], [6, 6, 4, 4, 6, 6, 4, 4])
+        self.assertTrue(np.all(f['soil_type'][~kern[::-1]] == 2))
+
+    def test_bodenprofil_ersetzt_nur_hydraulische_paketschichten(self):
+        from klimacheck_core.szenario import anwenden
+
+        s = mini()
+        s.boden_code[-1, :2] = 100
+        s.materialien = {'boden': {'100': {'art':'pavement', 'pavement_type':2, 'soil_type':2,
+                                           'schichten':[{'art':'pavement','lambda_h':.8,'rho_c':1.2e6}]
+                                           + [{'art':'soil','alpha_vangenuchten':2.5}]*7}}}
+        m = {'typ':'belag', 'boden_typ':1, 'rechteck':[1000, 2000, 1001, 2001]}
+        variant, _ = anwenden(s, [m], K)
+        f = pids_felder(variant, K)['felder']
+        self.assertAlmostEqual(float(f['pavement_subsurface_pars'][0, 0, 0, 0]), .8)
+        self.assertTrue(np.all(f['soil_pars'][..., 0, 0] == FILL_F))
+        self.assertTrue(np.any(f['soil_pars'][..., 0, 1] != FILL_F))
+        self.assertEqual(f['soil_type'][0, 0], 1)
+
     def test_orientierung_sued_nach_nord(self):
         f = pids_felder(mini(), K)["felder"]
         # Gebäude liegt im Paket in Zeilen 0-1 (Norden) -> in PALM in den obersten y-Indizes

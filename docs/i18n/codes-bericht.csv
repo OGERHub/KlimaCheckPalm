@@ -1,0 +1,56 @@
+pfad_1_0,pfad_1_1,wert_1_0,wert_1_1,bemerkung
+erstellt,created_at_utc,,,
+werkzeug,tool,klimacheck_web.bericht,<Modulname 1.1>,
+code_stand,code_version,,,
+fassung,report_version,,,
+lauf,run,,,
+lauf.fall,run.case_id,,,
+lauf.job,run.job_path,,,
+lauf.fertig,run.finished,,,
+lauf.fall_json,run.case,,,Inhalt nach codes-fall.csv
+lauf.antrieb_json,run.forcing_profile,,,
+lauf.antrieb_json.name,run.forcing_profile.forcing_name,heisser_tag,hot_day,Entscheid 22.11.: eingebaute Vorgabe
+lauf.antrieb_json.fest,run.forcing_profile.built_in,,,speicher.py:545
+lauf.antrieb_json.erstellt,run.forcing_profile.created_at_utc,,,
+lauf.antrieb_json.werte.<groesse>,run.forcing_profile.values.<quantity>,,,Namen wie antrieb.* in codes-fall.csv
+lauf.szenario,run.scenario,,,
+lauf.szenario_paket,run.scenario_package,,,
+lauf.palm_version,run.palm_version,,,
+lauf.rechenzeit_s,run.palm_total_time_s,,,Zeile total der PALM-CPU-Messung
+lauf.palm_parin,run.palm_parin,,,PALM
+lauf.palm_anpassungen,run.palm_adjustments,Freitext,Meldungscode + Parameter,
+lauf.pruefsummen.<datei>,run.checksums.<file>,,,
+lauf.pruefsummen.FERTIG,run.checksums.DONE,,,Entscheid 22.11.: Markerdatei FERTIG -> DONE; Adapter setzt auch den Dateinamen um
+lauf.pruefsummen.BATCH,run.checksums.BATCH,,,
+mappe,run_folder,,,Entscheid 22.11.
+mappe.paketstand,run_folder.package_snapshot,,,
+mappe.paketstand.ordner,run_folder.package_snapshot.folder,,,
+mappe.paketstand.beleg,run_folder.package_snapshot.evidence,Freitext,assigned_by_build_time|assigned_by_checksum + Parameter,
+kennzahlen,metrics,,,
+kennzahlen.groessen,metrics.quantities,,,
+kennzahlen.groessen.<groesse>,metrics.quantities.<quantity>,utci|bio_mrt|ta2m|theta|wind|tsurf,unverändert,Größencodes
+kennzahlen.groessen.<groesse>.text,(entfällt),,,Beschriftung aus Sprachmodul
+(neu),metrics.quantities.<quantity>.unit,,degC|m s-1|W m-2 …,Entscheid 22.11.: Einheit je Größe in CF-Schreibweise
+kennzahlen.groessen.<groesse>.art,metrics.quantities.<quantity>.output_kind,xy|av,xy|av,PALM
+kennzahlen.groessen.<groesse>.zeiten,….times,,,
+….zeiten[].zellen,….times[].cell_count,,,
+….zeiten[].mittel,….times[].mean,,,
+….zeiten[].zeit_s,….times[].time_s,,,
+….zeiten[].ortszeit_h,….times[].local_time_h,,,
+….zeiten[].{min;p5;median;p95;max;index},unverändert,,,
+….zeiten[].klassen,….times[].class_fractions,,,
+….zeiten[].klassen.<klasse>,….times[].class_fractions.<class>,keine/leichte Kältebelastung und darunter,slight_cold_stress_or_below,Entscheid 22.11.; de-Beschriftung neu: leichte Kältebelastung und darunter
+….zeiten[].klassen.<klasse>,….times[].class_fractions.<class>,keine thermische Belastung,no_thermal_stress,
+….zeiten[].klassen.<klasse>,….times[].class_fractions.<class>,mäßige Wärmebelastung,moderate_heat_stress,
+….zeiten[].klassen.<klasse>,….times[].class_fractions.<class>,starke Wärmebelastung,strong_heat_stress,
+….zeiten[].klassen.<klasse>,….times[].class_fractions.<class>,sehr starke Wärmebelastung,very_strong_heat_stress,
+….zeiten[].klassen.<klasse>,….times[].class_fractions.<class>,extreme Wärmebelastung,extreme_heat_stress,
+kennzahlen.ortszeit_null_h,metrics.time_zero_local_h,,,
+kennzahlen.fehler,metrics.error,Freitext,Meldungscode,
+grenzen,limitations,Bodenfeuchte: Startwert 0;25 …,soil_moisture_initial_fixed,
+grenzen,limitations,Materialien und Vegetation sind Zuordnungen …,materials_assigned_not_measured,
+grenzen,limitations,Oberflächenmodus: Luft und Wind sind vorgegeben …,surface_mode_relative_only,1.1: nur bei mode = surface (Fehler in 1.0; Entscheid 22.11.: erst in 1.1 berichtigen)
+grenzen,limitations,Kennzahlen gelten für das Untersuchungsgebiet …,metrics_core_area_output_height,
+kennzahlen_a,metrics_a,,,Vergleichsbericht
+kennzahlen_b,metrics_b,,,Vergleichsbericht
+unterschiede,differences,,,Vergleichsbericht

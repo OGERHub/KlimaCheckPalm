@@ -52,6 +52,7 @@ class Besuche:
     """Lazy laden; abgelaufene Besuche bei Zugriff auch aus der Datei entfernen."""
     def __init__(self, protokolliere=None):
         self._daten, self._fehler, self._lesefehler = {}, {}, set()
+        self._entfernt = {}
         self._sperre = threading.Lock()
         self._protokolliere = protokolliere
 
@@ -85,9 +86,24 @@ class Besuche:
         behalten = [b for b in d["besuche"]
                     if datetime.fromisoformat(b["zuletzt_gesehen"]).timestamp() > grenze]
         if len(behalten) != len(d["besuche"]):
+            self._entfernt[datei] = self._entfernt.get(datei, 0) + len(d["besuche"]) - len(behalten)
             d["besuche"] = behalten
             self._speichern(datei, d)
         return d
+
+    def bereinigen(self, datei: Path) -> int:
+        """Für den Löschlauf: Abgelaufene Besuche entfernen, auch ohne Aufruf der Anwendung; Anzahl zurück.
+        Eine unlesbare oder nicht speicherbare Datei ist ein Fehler (sie bleibt unverändert)."""
+        with self._sperre:
+            self._entfernt[datei] = 0
+            if datei in self._lesefehler:                   # erneut lesen: vielleicht inzwischen repariert
+                self._lesefehler.discard(datei)
+                self._daten.pop(datei, None)
+            self._laden(datei)
+            n = self._entfernt.pop(datei, 0)
+            if datei in self._lesefehler or (n and datei in self._fehler):
+                raise self._fehler[datei]
+            return n
 
     def _speichern(self, datei, d):
         if datei in self._lesefehler:

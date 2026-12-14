@@ -42,6 +42,7 @@ WURZEL = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(WURZEL / "core"))
 from klimacheck_core import ablage  # noqa: E402
+from texte import M, T  # noqa: E402
 
 
 def pfad(p: str, basis: Path | None = None) -> Path:
@@ -107,11 +108,11 @@ def exportbefehl(r: dict, ziel: Path) -> tuple[list[str], dict]:
     cmd = [sys.executable, str(EXPORT), "--gpkg", str(ort / k["gpkg"]), "--ziel", str(ziel),
            "--name", r.get("titel", r["name"])]
     if ex.get("kern"):
-        cmd += ["--kern", *(f"{v:g}" for v in ex["kern"])]
+        cmd += ["--kern", *(str(v) for v in ex["kern"])]
     elif ex.get("kern_ebene", "campus_edit"):
         cmd += ["--kern-ebene", ex.get("kern_ebene", "campus_edit")]
     if ex.get("rand", 100):
-        cmd += ["--rand", f"{ex.get('rand', 100):g}"]
+        cmd += ["--rand", str(ex.get("rand", 100))]
     if ex.get("referenzbaeume"):
         cmd.append("--referenzbaeume")
     return cmd, {**os.environ, "KC_SITE_ROOT": str(ort)}
@@ -135,7 +136,17 @@ def eingaben(r: dict) -> list[Path]:
     if r["quelle"] == "download":
         ort = standortordner(r)
         k = standortkonfig(r) if (ort / "standort.json").exists() else {}
-        return [ort / "standort.json"] + [ort / k[f] for f in ("gpkg", "hof") if k.get(f)]
+        dateien = [ort / "standort.json"] + [ort / k[f] for f in ("gpkg", "hof") if k.get(f)]
+        if k.get('dgm1'):
+            from dgm1 import RASTER
+            data = (ort / k['gpkg']).parent
+            dateien.extend([data / 'autoimport_status.json', data / RASTER])
+            if k.get('dom1') and (data / 'autoimport_status.json').is_file():
+                from dgm1 import DOM_RASTER
+                abrufe = json.loads((data / 'autoimport_status.json').read_text(encoding='utf-8'))
+                if abrufe.get('datasources', {}).get('dom1', {}).get('status') == 'OK':
+                    dateien.append(data / DOM_RASTER)
+        return dateien
     e = [pfad(r["inx"], ordner(r))] + [pfad(x, ordner(r)) for x in r["listen"]]
     if r.get("lage"):
         e.append(pfad(r["lage"], ordner(r)))
@@ -199,7 +210,7 @@ def main(argv=None, schreiben=None, ausfuehren=None) -> int:
     dateien = eingaben(r)
     fehlt = [str(p) for p in dateien if not p.is_file()]
     if fehlt:
-        print("Abbruch, Eingaben fehlen (Ziel unberührt):", *fehlt, sep="\n  ")
+        print(T("cli.site.inputs_missing"), *fehlt, sep="\n  ")
         return 2
     if r["quelle"] == "download":
         return download_bauen(r, o, ziel, dateien, ausfuehren)
@@ -207,30 +218,31 @@ def main(argv=None, schreiben=None, ausfuehren=None) -> int:
     alt = alte_summen(ziel)
     for n, h in summen.items():
         if alt and alt.get(n) != h:
-            print("  geändert seit letztem Paket:" if n in alt else "  neu gegenüber letztem Paket:", n)
+            print(T("cli.site.changed_since_package" if n in alt else "cli.site.new_since_package", name=n))
     import envimet_parameter as ep
     import envimet_standort as es
-    from klimacheck_core.standort import lade_katalog, pruefe
+    from klimacheck_core.standort import lade_katalog, standortbefunde
     lage = json.loads(pfad(r["lage"], ordner(r)).read_text(encoding="utf-8")) if r.get("lage") else None
     s, b = es.baue(pfad(r["inx"], ordner(r)), [pfad(x, ordner(r)) for x in r["listen"]], lage,
                    r.get("standardprofil", ep.STANDARDPROFIL))
     s.name = r.get("titel", r["name"])
-    b["befunde"] = pruefe(s, lade_katalog())
-    print(f"{r['name']}: {b['gitter'][0]}×{b['gitter'][1]} Zellen, Bodensätze {len(b['bodensaetze'])}, "
-          f"Gebäudesätze {len(b['gebaeudesaetze'])}, Zellen {b['zellen']}, Bäume {b['baeume']}, "
-          f"Warnungen {len(b['warnungen'])}")
+    befunde = standortbefunde(s, lade_katalog())
+    b["befunde"] = [str(x) for x in befunde]                  # Paketbericht wie bisher deutsch (pruefe)
+    print(T("cli.site.envimet_summary", name=r['name'], nx=b['gitter'][0], ny=b['gitter'][1],
+            soil_sets=len(b['bodensaetze']), building_sets=len(b['gebaeudesaetze']), cells=str(b['zellen']),
+            trees=b['baeume'], warnings=len(b['warnungen'])))
     altb = ziel / "bericht.json"
     if altb.exists():
         z = json.loads(altb.read_text(encoding="utf-8")).get("zellen")
         if z and z != b["zellen"]:
-            print("  Zellen vorher:", z)
-    for f in b["befunde"]:
-        print("  BEFUND:", f)
-    if b["befunde"]:
-        print("Abbruch wegen Befunden (Ziel unberührt).")
+            print(T("cli.site.cells_before", cells=str(z)))
+    for f in befunde:
+        print(T("cli.site.finding", text=M(f)))
+    if befunde:
+        print(T("cli.site.aborted_findings"))
         return 1
     if o.trocken:
-        print("trocken: nichts geschrieben.")
+        print(T("cli.site.dry_run"))
         return 0
     stempel = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     neu = ziel.parent / f"{ziel.name}.neu-{stempel}"
@@ -250,9 +262,9 @@ def main(argv=None, schreiben=None, ausfuehren=None) -> int:
         pfad(r["bericht"], ordner(r)).write_text(json.dumps(b, ensure_ascii=False, indent=1, default=float) + "\n",
                                       encoding="utf-8")
     sich = tausche(neu, ziel, stempel)
-    print("geschrieben:", ziel)
+    print(T("cli.site.written", path=str(ziel)))
     if sich:
-        print("altes Paket gesichert:", sich)
+        print(T("cli.site.old_package_saved", path=str(sich)))
     return 0
 
 
@@ -278,19 +290,19 @@ def download_bauen(r: dict, o, ziel: Path, dateien: list[Path], ausfuehren=None)
     bericht = neu / "export_bericht.json"
     b = json.loads(bericht.read_text(encoding="utf-8")) if bericht.exists() else {}
     if lauf.returncode != 0 or not b.get("verwendbar"):
-        print(f"Abbruch: Export Code {lauf.returncode}, Befunde {b.get('befunde_pruefe')} (Ziel unberührt).")
+        print(T("cli.site.export_aborted", code=lauf.returncode, findings=str(b.get('befunde_pruefe'))))
         shutil.rmtree(neu, ignore_errors=True)
         return 1
     summen = pruefsummen(dateien)                 # nach dem Export: die Materialkarte steht im GeoPackage
     alt = alte_summen(ziel)
     for n, h in summen.items():
         if alt and alt.get(n) != h:
-            print("  geändert seit letztem Paket:" if n in alt else "  neu gegenüber letztem Paket:", n)
-    print(f"{r['name']}: {b['zellen'][0]}×{b['zellen'][1]} Zellen, Gebäude {b['gebaeude']}, Bäume {b['baeume']}, "
-          f"Herkunft {b['herkunft_anteile']}")
+            print(T("cli.site.changed_since_package" if n in alt else "cli.site.new_since_package", name=n))
+    print(T("cli.site.download_summary", name=r['name'], nx=b['zellen'][0], ny=b['zellen'][1], buildings=b['gebaeude'],
+            trees=b['baeume'], origin=str(b['herkunft_anteile'])))
     if o.trocken:
         shutil.rmtree(neu, ignore_errors=True)
-        print("trocken: nichts geschrieben.")
+        print(T("cli.site.dry_run"))
         return 0
     if r.get("wasser_t") is not None:
         kf = neu / "paket.json"
@@ -299,9 +311,9 @@ def download_bauen(r: dict, o, ziel: Path, dateien: list[Path], ausfuehren=None)
         kf.write_text(json.dumps(kopf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     abschliessen(r, o.rezept, neu, summen, b, stempel)
     sich = tausche(neu, ziel, stempel)
-    print("geschrieben:", ziel)
+    print(T("cli.site.written", path=str(ziel)))
     if sich:
-        print("altes Paket gesichert:", sich)
+        print(T("cli.site.old_package_saved", path=str(sich)))
     return 0
 
 

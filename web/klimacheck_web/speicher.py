@@ -7,13 +7,15 @@ Ablage (Pfade über Umgebungsvariablen, siehe Konfig):
                                              "beschreibung", "fokus"}  (Beschreibung und Lernziel, optional)
   KC_JOBS/<fall>/                           PALM-Jobordner aus validation/palm/les_tag/fall_bauen.py
 
-Das Szenario "ist" ist der unveränderte Standort und wird nicht gespeichert.
+Das Szenario "ist" verweist auf den Standort oder ein ausdrücklich benanntes Basisszenario.
 h_max wird über alle Szenarien eines Standorts bestimmt und an den Fallbau
 übergeben (gleiches Gitter für alle Szenarien, Projektentscheidung 8.4).
 """
 from __future__ import annotations
 
+import fcntl
 import json
+import hashlib
 import math
 import os
 import re
@@ -24,6 +26,7 @@ import tempfile
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from functools import lru_cache, partial
 from pathlib import Path
 
 import numpy as np
@@ -32,10 +35,10 @@ from klimacheck_core import ablage, laufzeit
 from klimacheck_core.domain import ausschneiden, h_max
 from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung, prozessmeldung
-from klimacheck_core.palm_baum import aufgeloest
+from klimacheck_core.palm_baum import PARAMETER, aufgeloest
 from klimacheck_core.ressourcen import WAITING
 from klimacheck_core.standort import Standort, lade_katalog, lage_synthetisch, pruefe, schreibe_paket
-from klimacheck_core.szenario import anwenden, pruefe_massnahme
+from klimacheck_core.szenario import anwenden
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -116,7 +119,7 @@ class Konfig:
     palm_arbeit: Path = field(default_factory=ablage.laeufe)
     pmeteo_venv: Path = field(default_factory=lambda: _pfad("KC_PMETEO_VENV", "~/dev/_palm_meteo/.venv"))
     palmrun_optionen: str = field(default_factory=lambda: os.environ.get(
-        "KC_PALMRUN_OPTIONEN", f'-c gfortran_default -a "d3#" -X {laufzeit.kerne()} -v -z'))
+        "KC_PALMRUN_OPTIONEN", laufzeit.palmrun_optionen()))
     python: str = field(default_factory=lambda: os.environ.get("KC_PYTHON", sys.executable))
     protokoll: Path = field(default_factory=lambda: ablage.unter("KC_PROTOKOLL", "protokoll/web.jsonl"))
     batches: Path = field(default_factory=lambda: ablage.unter("KC_BATCHES", "batches"))
@@ -172,11 +175,19 @@ class Speicher:
         try:
             self.k.protokoll.parent.mkdir(parents=True, exist_ok=True)
             z = {"zeit": datetime.now(timezone.utc).isoformat(timespec="seconds"), "aktion": aktion, **daten}
+            zeile = json.dumps(z, ensure_ascii=False, default=str) + "\n"
             with self._sperre_log:
-                with open(self.k.protokoll, "a", encoding="utf-8") as fh:
-                    fh.write(json.dumps(z, ensure_ascii=False, default=str) + "\n")
+                # Sperre wie der Löschlauf (loeschlauf.py): Hat er die Datei inzwischen ausgetauscht, neu öffnen.
+                while True:
+                    with open(self.k.protokoll, "a", encoding="utf-8") as fh:
+                        fcntl.flock(fh, fcntl.LOCK_EX)
+                        if os.fstat(fh.fileno()).st_ino == os.stat(self.k.protokoll).st_ino:
+                            fh.write(zeile)
+                            break
         except OSError as e:
-            print("Protokoll nicht schreibbar:", e, file=sys.stderr)
+            from . import sprachmodul
+            print(sprachmodul.text("cli.store.log_not_writable", {"error": str(e)}, sprachmodul.kommandozeilensprache()),
+                  file=sys.stderr)
 
     @staticmethod
     def befehl_text(cmd) -> str:
@@ -198,26 +209,38 @@ class Speicher:
     def fall_profile(self, fall: str, sprache: str = "de") -> dict:
         """Stündliche Randprofile des Falls (wie an PALM-meteo übergeben) bis zum Modelloberrand."""
         from . import sprachmodul
-        from klimacheck_core.antrieb import SimpleForcing, stundenprofile
+        from klimacheck_core.antrieb import SimpleForcing, reihe_laden, reihenprofile, stundenprofile
         job = self.k.jobs / self._fall(fall)
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         a = f.get("antrieb") or json.loads((job / f"{fall}_antrieb.json").read_text(encoding="utf-8"))["werte"]
-        p = stundenprofile(SimpleForcing(**a))
+        antrieb = SimpleForcing(**a)
+        modus = f.get("modus", "les")
+        von, bis = f["les_ortszeit"]
+        stunden = list(range(von, bis + 1)) if modus != "oberflaeche" else list(range(24))
+        reihenpfad = job / f"{fall}_antrieb_reihe.json"
+        if modus == "les" and f.get("antrieb_reihe") and reihenpfad.is_file():
+            reihe = reihe_laden(reihenpfad)
+            p = reihenprofile(reihe, antrieb)
+            i = reihe.index(datetime.fromisoformat(f["origin_utc"]))
+            zeilen = range(i, i + len(stunden))
+        else:
+            p = stundenprofile(antrieb)
+            zeilen = [h % 24 for h in stunden]
         oben = f.get("gitter", {}).get("oberrand", 300.0)
         sel = p["z"] <= max(oben, 10.0) + 1e-6
-        von, bis = f["les_ortszeit"]
-        stunden = list(range(von, bis + 1)) if f.get("modus", "les") == "les" else list(range(24))
-        return {"fall": fall, "modus": f.get("modus", "les"), "antrieb": a, "oberrand_m": oben,
+        namelist = job / "INPUT" / f"{fall}_p3d"
+        return {"fall": fall, "modus": modus, "antrieb": a, "oberrand_m": oben,
                 "z_m": [float(z) for z in p["z"][sel]], "stunden": stunden,
-                "theta_c": [[round(float(v) - 273.15, 2) for v in p["pt"][h % 24][sel]] for h in stunden],
-                "q_gkg": [[round(float(v) * 1000, 2) for v in p["qv"][h % 24][sel]] for h in stunden],
-                "wind": [[round(float(np.hypot(u, v)), 2) for u, v in zip(p["u"][h % 24][sel], p["v"][h % 24][sel])]
-                         for h in stunden],
-                "t2m_c": [round(float(p["t"][h % 24]), 2) for h in stunden],
-                "rh": [round(float(p["rh"][h % 24]), 1) for h in stunden],
-                "zi_m": [round(float(p["zi"][h % 24])) for h in stunden],
+                "theta_c": [[round(float(v) - 273.15, 2) for v in p["pt"][i][sel]] for i in zeilen],
+                "q_gkg": [[round(float(v) * 1000, 2) for v in p["qv"][i][sel]] for i in zeilen],
+                "wind": [[round(float(np.hypot(u, v)), 2) for u, v in zip(p["u"][i][sel], p["v"][i][sel])]
+                         for i in zeilen],
+                "t2m_c": [round(float(p["t"][i]), 2) for i in zeilen],
+                "rh": [round(float(p["rh"][i]), 1) for i in zeilen],
+                "zi_m": [round(float(p["zi"][i])) for i in zeilen],
+                "namelist": namelist.read_text(encoding="utf-8") if namelist.is_file() else None,
                 "hinweis": sprachmodul.text(
-                    "ui.runs.profile_hint_surface" if f.get("modus") == "oberflaeche" else "ui.runs.profile_hint_les",
+                    "ui.runs.profile_hint_" + {"oberflaeche": "surface", "rans": "rans"}.get(modus, "les"),
                     sprache=sprache)}
 
     def log_oeffnen(self, fall: str, datei: str) -> dict:
@@ -310,6 +333,55 @@ class Speicher:
         raise Meldung("msg.run.report_not_yet_created",
                       f"Zu {fall} gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf",
                       case_id=fall)
+
+    def _vergleichsbericht_dateien(self, job_a: Path, fall_a: str, fall_b: str) -> dict[str, Path] | None:
+        from . import bericht as br
+        from .ablegen import ziel_ordner
+
+        archiv = ziel_ordner(self.k.daten, job_a, fall_a)
+        ordner = (job_a / "vergleich", archiv / "vergleich") if archiv.resolve().is_relative_to(
+            self.k.daten.resolve()) else (job_a / "vergleich",)
+        for pfad in ordner:
+            dateien = br.pruefe_vergleichsbericht(pfad, fall_a, fall_b)
+            if dateien is not None:
+                return dateien
+        return None
+
+    def vergleichsbericht_datei(self, fall: str, vergleich: str, *, sprache: str = "de", datei: str = "html") -> Path:
+        fall_a, fall_b = self._fall(fall), self._fall(vergleich)
+        dateien = self._vergleichsbericht_dateien(self.k.jobs / fall_a, fall_a, fall_b)
+        if dateien is not None:
+            if datei == "html":
+                return dateien.get(f"{sprache}.html") or dateien.get("de.html") or dateien["html"]
+            return dateien[datei]
+        raise Meldung("msg.run.comparison_report_not_yet_created",
+                      f"Für {fall_a} und {fall_b} liegt noch kein Vergleichsbericht vor.",
+                      base_run=fall_a, scenario_run=fall_b)
+
+    def vergleichsbericht_erzeugen(self, fall: str, vergleich: str) -> dict:
+        from . import bericht as br
+
+        fall_a, fall_b = self._fall(fall), self._fall(vergleich)
+        job_a, job_b = self.k.jobs / fall_a, self.k.jobs / fall_b
+        with self._sperre:
+            dateien = self._vergleichsbericht_dateien(job_a, fall_a, fall_b)
+            if dateien is None:
+                try:
+                    br.vergleich(job_a, fall_a, job_b, fall_b)
+                except FileExistsError:
+                    # Der CLI-Aufruf oder ein anderer Serverprozess kann gleichzeitig veröffentlichen.
+                    dateien = self._vergleichsbericht_dateien(job_a, fall_a, fall_b)
+                    if dateien is None:
+                        raise
+                else:
+                    self.protokolliere("vergleichsbericht", fall=fall_a, vergleich=fall_b)
+                    dateien = self._vergleichsbericht_dateien(job_a, fall_a, fall_b)
+                    if dateien is None:
+                        raise Meldung("msg.run.comparison_report_not_yet_created",
+                                      f"Für {fall_a} und {fall_b} liegt noch kein Vergleichsbericht vor.",
+                                      base_run=fall_a, scenario_run=fall_b)
+        sprachen = [s for s in ("de", "en") if f"{s}.html" in dateien] or ["de"]
+        return {"fall": fall_a, "vergleich": fall_b, "vorhanden": True, "sprachen": sprachen}
 
     # Ablage (docs/ablage.md): projekte/<id>/ zuerst, sonst die alte Ablage pakete/<id>, szenarien/<id>
     @property
@@ -535,12 +607,17 @@ class Speicher:
 
     def szenarien(self, sid: str) -> list[str]:
         self._sid(sid)
-        return ["ist"] + sorted(p.stem for p in self._varianten(sid).glob("*.json"))
+        return ["ist"] + sorted(p.stem for p in self._varianten(sid).glob("*.json") if p.stem != "ist")
 
-    def szenario(self, sid: str, name: str) -> dict:
+    def szenario(self, sid: str, name: str, kopf: dict | None = None) -> dict:
+        """``kopf``: bereits gelesener Paketkopf, damit ein Aufrufer bei einem Paketstand bleibt."""
         if name == "ist":
-            return {"name": "ist", "basis": sid, "massnahmen": []}
-        d = self._sz_datei(sid, name)
+            name_basis = (self.standort(sid)[1] if kopf is None else kopf).get("basis_szenario")
+            if not name_basis:
+                return {"name": "ist", "basis": sid, "massnahmen": []}
+            d = self._sz_datei(self.standort_von(sid), name_basis)
+        else:
+            d = self._sz_datei(sid, name)
         if not d.exists():
             raise Meldung("msg.scenario.scenario_not_found", f"Szenario {name!r} gibt es nicht",
                               scenario_name=name)
@@ -623,6 +700,36 @@ class Speicher:
         self.protokolliere("szenario_beschrieben", standort=sid, szenario=name)
         return sz
 
+    @lru_cache(maxsize=32)
+    def _kartierbasis_sha256(self, ordner, signatur):
+        h = hashlib.sha256()
+        for relativ, *_ in signatur:
+            h.update(f'{ablage.sha256(ordner / relativ)}  {relativ}\n'.encode('utf-8'))
+        return h.hexdigest()
+
+    def _kartierung_signatur(self, sid, sz):
+        ordner = self.paket_ordner(sid)
+        daten = (self._kartierbasis_sha256(ordner, self._paket_signatur(ordner)), self.katalog, sz['massnahmen'])
+        return hashlib.sha256(json.dumps(daten, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+    def kartierung_bestaetigen(self, sid, name):
+        with self._sperre:
+            s, kopf = self.standort(sid)
+            if name == 'ist' or not kopf.get('opendata_import'):
+                raise Meldung('msg.scenario.mapping_confirmation_requires_copy', 'Wähle ein bearbeitbares Szenario aus der OpenData-Importbasis.')
+            sz = self.szenario(sid, name)
+            anwenden(s, sz['massnahmen'], self.katalog)
+            sz['kartierung_bestaetigt'] = {'sha256': self._kartierung_signatur(sid, sz),
+                                           'zeit': datetime.now(timezone.utc).isoformat(timespec='seconds')}
+            self._speichern(sid, sz)
+        self.protokolliere('kartierung_bestaetigt', standort=sid, szenario=name, **sz['kartierung_bestaetigt'])
+
+    def kartierungsstatus(self, sid, sz):
+        bestaetigung = sz.get('kartierung_bestaetigt')
+        if bestaetigung and bestaetigung.get('sha256') == self._kartierung_signatur(sid, sz):
+            return bestaetigung
+        return None
+
     def loesche_szenario(self, sid: str, name: str) -> None:
         if name == "ist":
             raise Meldung("msg.scenario.baseline_not_deletable", "Ist-Zustand kann nicht gelöscht werden")
@@ -630,17 +737,56 @@ class Speicher:
         d.rename(d.with_suffix(".geloescht"))            # nichts endgültig löschen
         self.protokolliere("szenario_geloescht", standort=sid, szenario=name, datei=str(d.with_suffix(".geloescht")))
 
-    def massnahme(self, sid: str, name: str, m: dict) -> dict:
+    def dom_kronenkreis(self, sid: str, name: str, x: float, y: float, radius: float) -> dict:
+        from klimacheck_core import dom_baum
+        _, kopf = self.standort(sid)
+        szene, _ = self.angewendet(sid, name)
+        return dom_baum.vorschlag(self.paket_ordner(sid), kopf, szene, x, y, radius)
+
+    def massnahme(self, sid: str, name: str, m: dict, *, dom_radius_m: float | None = None,
+                 baum_index: int | None = None, baum_vorher: dict | None = None,
+                 materialauswahl: dict | None = None, gebaeude_vorher: str | None = None) -> dict:
         if name == "ist":
             raise Meldung("msg.scenario.baseline_no_interventions", "Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
-        pruefe_massnahme(m, self.katalog)
         with self._sperre:
             sz = self.szenario(sid, name)
-            neu = sz["massnahmen"] + [m]
+            if gebaeude_vorher is not None:
+                from .materialeditor import gebaeude
+                if m.get('typ') != 'gebaeude_aendern' or gebaeude(self, sid, name, m['x'], m['y'])['sha256'] != gebaeude_vorher:
+                    raise Meldung('msg.material_editor.conflict', 'Die Gebäudegruppe wurde inzwischen geändert. Neu auswählen.')
+            if materialauswahl:
+                from .materialeditor import Materialeditor
+                from . import profile
+                m = Materialeditor(self.k.daten).binden(self, sid, name, m, materialauswahl)
+                profile.massnahmen_pruefen(profile.AKTUELL.get(), [m])
+            neu = list(sz["massnahmen"])
+            if dom_radius_m is not None:
+                if m.get("typ") != "palm_baum":
+                    raise Meldung("msg.dom.palm_required", "Ein DOM-Kronenkreis gehört zu einem PALM-Baum")
+                masse = self.dom_kronenkreis(sid, name, m["x"], m["y"], dom_radius_m)
+                if any(m.get(k) != masse[k] for k in ("hoehe", "kronendurchmesser")):
+                    raise Meldung("msg.dom.preview_changed", "Zeichne den Kreis erneut und prüfe die aktuellen Maße")
+                m = {**m, "dom_kronenkreis": masse}
+            if baum_index is None:
+                nr = len(neu)
+                neu.append(m)
+            else:
+                nr = baum_index
+                felder = {"gattung", *PARAMETER}
+                if (not 0 <= nr < len(neu) or neu[nr] != baum_vorher or neu[nr].get("typ") != "palm_baum"
+                        or {k: v for k, v in neu[nr].items() if k not in felder}
+                        != {k: v for k, v in m.items() if k not in felder}):
+                    raise Meldung("msg.scenario.tree_edit_conflict", "Baum wurde geändert. Szenario neu laden.")
+                quelle = m.get("quellobjekt")
+                if isinstance(quelle, dict) and isinstance(quelle.get("massfelder"), list):
+                    m = {**m, "quellobjekt": {**quelle, "massfelder": [
+                        k for k in quelle["massfelder"] if m.get(k) == neu[nr].get(k)]}}
+                neu[nr] = m
             anwenden(self.standort(sid)[0], neu, self.katalog)     # wirft bei Fehler, nichts gespeichert
             sz["massnahmen"] = neu
+            sz.pop('kartierung_bestaetigt', None)
             self._speichern(sid, sz)
-        self.protokolliere("massnahme", standort=sid, szenario=name, massnahme=m, nr=len(neu) - 1)
+        self.protokolliere("massnahme", standort=sid, szenario=name, massnahme=m, nr=nr)
         return sz
 
     def rueckgaengig(self, sid: str, name: str) -> dict:
@@ -649,8 +795,59 @@ class Speicher:
             if not sz["massnahmen"]:
                 raise Meldung("msg.scenario.nothing_to_undo", "Keine Maßnahme zum Zurücknehmen")
             weg = sz["massnahmen"].pop()
+            sz.pop('kartierung_bestaetigt', None)
             self._speichern(sid, sz)
         self.protokolliere("massnahme_zurueckgenommen", standort=sid, szenario=name, massnahme=weg)
+        return sz
+
+    def quellzuweisung_aufheben(self, sid: str, name: str, ebene: str, kennung: str, art: str) -> dict:
+        if name == "ist":
+            raise Meldung("msg.scenario.baseline_no_interventions", "Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
+        with self._sperre:
+            sz = self.szenario(sid, name)
+            alt = sz["massnahmen"]
+            neu, alte_indizes = [], []
+            for i, m in enumerate(alt):
+                quelle = m.get("quellobjekt")
+                if isinstance(quelle, dict) and (quelle.get("ebene"), quelle.get("kennung")) == (ebene, kennung):
+                    if art == "baum" and m["typ"] in ("baum", "palm_baum"):
+                        continue
+                    if m["typ"] == "belag" and art in ("belag", "bodenprofil"):
+                        m = dict(m)
+                        if art == "belag":
+                            m.pop("material", None)
+                            m.pop("unterboden_beibehalten", None)
+                        else:
+                            m.pop("boden_typ", None)
+                        if m.get("material") is None and "boden_typ" not in m:
+                            continue
+                neu.append(m)
+                alte_indizes.append(i)
+            if neu == alt:
+                return sz
+
+            basis, _ = self.standort(sid)
+            entfernungen = ("baum_entfernen", "palm_baum_entfernen")
+            konflikt = Meldung("msg.scenario.assignment_removal_depends_on_tree",
+                               "Eine spätere Maßnahme entfernt diesen Baum. Nimm diese Maßnahme zuerst zurück.")
+            try:
+                _, neuer_bericht = anwenden(basis, neu, self.katalog)
+            except Meldung as e:
+                if art == "baum" and e.code in ("msg.scenario.no_tree_within", "msg.scenario.no_tree_present"):
+                    raise konflikt from e
+                raise
+            if art == "baum" and any(m["typ"] in entfernungen for m in neu):
+                _, alter_bericht = anwenden(basis, alt, self.katalog)
+                entfernte_baeume = {b["nr"]: (b["baum"], b["quellschluessel"])
+                                    for b in alter_bericht["massnahmen"] if b["typ"] in entfernungen}
+                if any(entfernte_baeume[alte_indizes[b["nr"]]] != (b["baum"], b["quellschluessel"])
+                       for b in neuer_bericht["massnahmen"] if b["typ"] in entfernungen):
+                    raise konflikt
+            sz["massnahmen"] = neu
+            sz.pop("kartierung_bestaetigt", None)
+            self._speichern(sid, sz)
+        self.protokolliere("quellzuweisung_aufgehoben", standort=sid, szenario=name,
+                          ebene=ebene, kennung=kennung, art=art)
         return sz
 
     def angewendet(self, sid: str, name: str):
@@ -658,24 +855,49 @@ class Speicher:
         return anwenden(s, self.szenario(sid, name)["massnahmen"], self.katalog)
 
     def hmax(self, sid: str) -> float:
-        return h_max([self.angewendet(sid, n)[0] for n in self.szenarien(sid)])
+        basis = self.szenario(sid, "ist")["name"]
+        namen = self.szenarien(sid)
+        return h_max([self.angewendet(sid, n)[0] for n in namen
+                      if n != "ist" or basis == "ist" or self.standort_von(sid) != sid])
 
     def zustand(self, sid: str, name: str) -> dict:
-        from . import profile
+        from klimacheck_core.dom_baum import verfuegbar as dom_verfuegbar
+        from . import opendata, profile, vektorvorlagen
         s, kopf = self.standort(sid)
-        sz = self.szenario(sid, name)
-        a, bericht = anwenden(s, sz["massnahmen"], self.katalog)
+        sz = self.szenario(sid, name, kopf)
+        festgelegt = np.zeros(s.form, dtype=bool) if sz['massnahmen'] else None
+        a, bericht = anwenden(s, sz["massnahmen"], self.katalog, festgelegt=festgelegt)
         szenarien = self.szenarien(sid)
-        hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n)["massnahmen"], self.katalog)[0]
-                             for n in szenarien if n != name)])
+        sichtbar = [n for n in szenarien if profile.szenario_erlaubt(sid, n)]
+        basis = kopf.get("basis_szenario") if self.standort_von(sid) == sid else None
+        if basis != "ist" and basis in sichtbar:
+            sichtbar = [n for n in sichtbar if n != "ist"]
+            if name == "ist":
+                name = basis
+        bestaetigt = {}
+        if kopf.get('opendata_import'):
+            for n in sichtbar:
+                status = self.kartierungsstatus(sid, sz if n == name else self.szenario(sid, n, kopf))
+                if status:
+                    bestaetigt[n] = status
+        hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n, kopf)["massnahmen"], self.katalog)[0]
+                             for n in szenarien if n != name and (n != "ist" or basis in (None, "ist")))])
         paket_boden = (a.materialien or {}).get("boden") or {}
         bodenparameter = {}
-        for code in np.unique(a.boden_code):
+        bodencodes = set(np.unique(a.boden_code))
+        if a.boden_profil_code is not None:
+            bodencodes.update(np.unique(a.boden_profil_code))
+        for code in sorted(bodencodes):
             key = str(int(code))
             definition = paket_boden.get(key, self.katalog["materialien"].get(key, {}).get("palm", {}))
             bodenparameter[key] = {k: definition[k] for k in (
                 "soil_type", "vegetation_type", "pavement_type", "water_type", "albedo",
                 "emissivity", "z0", "lai", "herkunft") if definition.get(k) is not None}
+            if key in paket_boden:
+                art = definition['art']
+                bodenparameter[key].setdefault(f'{art}_type', 1)
+                if art != 'water':
+                    bodenparameter[key].setdefault('soil_type', 2)
 
         def raster(values):
             return None if values is None else np.where(np.isfinite(values), np.round(values, 3), None).tolist()
@@ -688,8 +910,18 @@ class Speicher:
                 values.sum(axis=0, dtype=np.float64) * kronen_dz)
 
         return {
-            "standort": sid, "szenario": name, "szenarien": [n for n in szenarien if profile.szenario_erlaubt(sid, n)],
+            "standort": sid, "szenario": name, "szenarien": sichtbar,
+            "szenario_titel": kopf.get("szenario_titel", {}),
             "leerprojekt": kopf.get("leerprojekt") is True,
+            "importquellen": opendata.kartierung(self.standort_ordner(sid)) is not None
+                or any(vektorvorlagen.ordner(self._projekt(sid)).glob('gpkg_*/kartenausschnitt.json')),
+            "vektorvorlagen": (self._projekt(sid) / 'projekt.json').is_file() and not lage_synthetisch(kopf),
+            "opendata_import": kopf.get('opendata_import'),
+            "dom_baumhoehen": dom_verfuegbar(self.paket_ordner(sid), kopf),
+            "kartierung_bestaetigt": bestaetigt.get(name),
+            "bestaetigte_kartierungen": list(bestaetigt),
+            "unterbau_vorgabe": int(self.katalog['unterbau_belag']['soil_type']),
+            "kartenkontext": opendata.kontext_vorhanden(kopf),
             "lage_synthetisch": lage_synthetisch(kopf),
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {
@@ -699,10 +931,13 @@ class Speicher:
             "zelle_m": a.zelle, "epsg": a.epsg, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
             "drehung_grad": a.drehung_grad,
             "paket_materialien": {int(c): {"name": m.get("name") or m.get("herkunft", f"Paket {c}").replace("ENVI-met ", ""),
+                                           **({"massnahmen_name": m["massnahmen_name"]} if m.get("massnahmen_name") else {}),
+                                           "definition": m,
                                            "art": m.get("art"), "vegetation_type": m.get("vegetation_type")}
                                   for c, m in paket_boden.items()},
             "bodenparameter": bodenparameter,
             "gelaende": raster(a.gelaende),
+            "gelaende_ursprung_m_nhn": a.gelaende_ursprung_m_nhn,
             "gebaeude_hoehe": np.round(a.gebaeude_hoehe, 1).tolist(),
             # Gebäude: PALM building_type je Zelle (0 = kein Gebäude bzw. Vorgabe), Wand-/Dachsatz aus den
             # Paket-Materialien (0 = Vorgabe des Typs) und die Namen der Sätze für die Auswahl
@@ -713,7 +948,11 @@ class Speicher:
             "gebaeude_materialien": {int(c): m.get("name") or m.get("herkunft", f"Satz {c}")
                                      for c, m in ((a.materialien or {}).get("gebaeude") or {}).items()},
             "boden_code": a.boden_code.astype(int).tolist(),
+            "boden_typ": None if a.boden_typ is None else a.boden_typ.tolist(),
+            "boden_profil_code": None if a.boden_profil_code is None else a.boden_profil_code.tolist(),
             "herkunft": a.herkunft.astype(int).tolist(),
+            "kartenherkunft": np.where(festgelegt, 4, a.herkunft).tolist()
+            if festgelegt is not None and festgelegt.any() else None,
             "baeume": [dict(vars(b), vollstaendig=None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte))
                        for b in a.baeume],
             "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),
@@ -929,9 +1168,15 @@ class Speicher:
                           if (s := auftraege.status(p.parent)) and s["zustand"] == "laeuft")
         import time
         aus = []
-        for rc in (self.k.palm_arbeit / "tmp").glob("*/RUN_CONTROL"):
-            if time.time() - rc.stat().st_mtime < alter_s:
-                aus.append(rc.parent.name.rsplit(".", 1)[0])
+        from .palmteile import arbeitskataloge
+        grenze = time.time() - alter_s
+        for katalog in arbeitskataloge(self.k.palm_arbeit, self.k.palmrun_optionen):
+            for rc in katalog.glob("*/RUN_CONTROL"):
+                try:
+                    if rc.stat().st_mtime > grenze:
+                        aus.append(rc.parent.name.rsplit(".", 1)[0])
+                except FileNotFoundError:
+                    continue
         # Läufe der Warteschlange, auch in Fallbau und pmeteo vor RUN_CONTROL
         from . import warteschlange as ws
         for datei in self.k.jobs.glob("*/status.json"):
@@ -941,35 +1186,46 @@ class Speicher:
         return sorted(set(aus))
 
     def _fortschritt(self, fall: str) -> dict | None:
-        kand = sorted((self.k.palm_arbeit / "tmp").glob(f"{fall}.*/RUN_CONTROL"), key=lambda q: q.stat().st_mtime)
-        if not kand:
+        from .batch import run_control
+        from .pipeline import modellsekunden
+
+        job = self.k.jobs / fall
+        datei = run_control(self.k, job)
+        if datei is None:
             return None
-        zeile = ""
-        for z in reversed(kand[-1].read_text(errors="replace").splitlines()):
-            m = re.match(r"\s*\d+\s+\d+\s+(-?)(\d+):(\d+):(\d+(?:\.\d+)?)\s", z) or \
-                re.match(r"\s*\d+\s+(-?)(\d+):(\d+):(\d+(?:\.\d+)?)\s", z)
-            if m:
-                zeile = m
-                break
-        if not zeile:
-            return {"vorlauf": True, "anteil": 0.0}
-        vz, h, mi, s = zeile.groups()
-        t = (int(h) * 3600 + int(mi) * 60 + float(s)) * (-1 if vz else 1)
-        f = json.loads((self.k.jobs / fall / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        try:
+            with datei.open("rb") as kontrolle:
+                stat = os.fstat(kontrolle.fileno())
+                offset = max(0, stat.st_size - 65536)
+                kontrolle.seek(offset)
+                zeilen = kontrolle.read(65536).decode(errors="replace").splitlines()
+        except OSError:
+            return None
+        t = modellsekunden(zeilen[bool(offset):])
+        if t is None:
+            return None
+        f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         ende = 0.0 if f.get("modus") == "oberflaeche" else (f["les_ortszeit"][1] - f["les_ortszeit"][0]) * 3600.0
-        # Anteil je Phase: der 24-h-Vorlauf kostet nur Minuten Wandzeit, die LES Stunden. Über die ganze
-        # simulierte Zeit gerechnet stünde eine LES schon bei Beginn bei über 70 % und bewegte sich kaum.
+        if ende > 0 and f.get("les_minuten") is not None:
+            ende = f["les_minuten"] * 60
+        # Anteil pro Phase, weil Oberflächenvorlauf und Atmosphäre sehr unterschiedlich schnell rechnen.
         if t < 0 or ende <= 0:
-            anteil = (t + 86400.0) / 86400.0
+            vorlauf_s = f.get("oberflaechenvorlauf_s", 86400.0)
+            anteil = (t + vorlauf_s) / vorlauf_s if vorlauf_s > 0 else 0
         else:
             anteil = t / ende
         # Restzeit aus dem beobachteten Tempo dieser Phase (Wandzeit = Änderungszeit von RUN_CONTROL),
         # erst nach mindestens 5 min Beobachtung; nach einem Neustart des Servers beginnt sie neu
-        phase = "vorlauf" if t < 0 else "les"
-        wand = kand[-1].stat().st_mtime
+        phase = "vorlauf" if t < 0 or ende <= 0 else f.get("modus", "les")
+        wand = stat.st_mtime
+        # Pausen gehören nicht ins Tempo: neu beobachten, sobald sich angehalten oder pausen_s ändert, gleich ob
+        # über die Oberfläche, die Kommandozeile oder sichern() fortgesetzt wurde
+        from . import warteschlange as ws
+        st = ws.status(self.k.jobs / fall) or {}
+        pause = (bool(st.get("angehalten")), st.get("pausen_s"))
         erst = self._tempo.get(fall)
-        if erst is None or erst[0] != phase or t < erst[2]:
-            self._tempo[fall] = erst = (phase, wand, t)
+        if erst is None or erst[0] != phase or t < erst[2] or erst[3:] != (pause,):
+            self._tempo[fall] = erst = (phase, wand, t, pause)
         rest_h = None
         if wand - erst[1] >= 300.0 and t > erst[2]:
             tempo = (t - erst[2]) / (wand - erst[1])             # simulierte s je Wand-s
@@ -980,13 +1236,17 @@ class Speicher:
 
     def _freier_fall(self, sid: str, name: str, modus: str = "les") -> str:
         # volle Modellkennung im Namen (bis 13.11.2026 auf 8 Zeichen gekürzt, z. B. kc_legacyho_…);
+        # Versionskennung mit Unterversion vor der Laufnummer (ab 0.2.0, DECISIONS 07.12.2026), z. B.
+        # kc_liebig_ist_ofl_v0_2_0_1: Läufe verschiedener Stände bleiben auch in der gemeinsamen Ablage getrennt;
         # PALM nimmt höchstens 80 Zeichen (run_identifier, LEN=80 in modules.f90)
+        from .version import fallkennung
         modell = re.sub(r"[^a-z0-9_]", "", sid.lower()) or "ort"
-        zus = "_ofl" if modus == "oberflaeche" else ""
+        zus = {"oberflaeche": "_ofl", "rans": "_rans"}.get(modus, "")
+        stamm = f"kc_{modell}_{name}{zus}_{fallkennung()}"
         n = 1
-        while (self.k.jobs / f"kc_{modell}_{name}{zus}_{n}").exists():
+        while (self.k.jobs / f"{stamm}_{n}").exists():
             n += 1
-        fall = f"kc_{modell}_{name}{zus}_{n}"
+        fall = f"{stamm}_{n}"
         if len(fall) > 80:
             raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)", case_id=fall, max_length=80)
         return fall
@@ -1045,7 +1305,9 @@ class Speicher:
                 from klimacheck_core.antrieb import reihe_ausschnitt
                 aus = reihe_ausschnitt(prot, tag, None if wind_min is None else float(wind_min))
                 aus["ausschnitt_quelle"] = str(reihe)
-        sz = self.szenario(sid, name) if name != "ist" else None
+        sz = self.szenario(sid, name)
+        if sz["name"] == "ist" and not sz["massnahmen"]:
+            sz = None
         profil = ({"name": f"reihe_{reihe.stem.removesuffix('_protokoll')}"} if reihe is not None
                   else self.antrieb(antrieb or self.ANTRIEB_VORGABE))
         if wetter_werte is not None:
@@ -1082,7 +1344,7 @@ class Speicher:
             ausfuehrung=dict(palm_arbeit=str(self.k.palm_arbeit), palmrun=self.k.palmrun,
                             palmrun_optionen=self.k.palmrun_optionen, pmeteo_venv=str(self.k.pmeteo_venv)) if self.k.palmrun and self.k.rolle != "web" else None)
         datei = fallrezept.speichern(rezept)
-        rezeptinfo = dict(datei=str(datei), sha256=fallrezept.sha256(datei), version=1)
+        rezeptinfo = dict(datei=str(datei), sha256=fallrezept.sha256(datei), version=rezept["version"])
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(datei), "--rezept-sha256", rezeptinfo["sha256"]]
         return {"fall": fall, "job": job, "befehl": cmd, "profil": profil["name"], "standort": sid, "szenario": name,
                 "laufkennzeichnung": kennzeichnung, "fallrezept": rezeptinfo}
@@ -1152,8 +1414,15 @@ class Speicher:
             raise Meldung("msg.case_recipe.recipe_wrong_job_folder", "Rezept gehört nicht zu diesem Jobordner")
         antrieb = r["eingaben"]["antrieb"]
         _, wetter = fallrezept.eingabe_json_lesen(antrieb, "antrieb") if antrieb else (b"", None)
-        return dict(fall=fall, rezept=r, wetter= None if wetter is None else wetter.get("werte",wetter), sha256=fallrezept.sha256(pfad),
-                    gebaut=(job / f"{fall}_fall.json").exists())
+        gebaute_datei = job / f"{fall}_fall.json"
+        gebaut = gebaute_datei.is_file()
+        if gebaut:
+            bau = json.loads(gebaute_datei.read_text(encoding="utf-8"))
+            palm_eingaben = (bau.get("palm_parameter") or {}).get("eingabewerte")
+        else:
+            palm_eingaben = None
+        return dict(fall=fall, rezept=r, wetter=None if wetter is None else wetter.get("werte", wetter),
+                    sha256=fallrezept.sha256(pfad), gebaut=gebaut, palm_eingaben=palm_eingaben)
 
     def fall_rezepte(self, sid: str) -> list[dict]:
         from klimacheck_core import fallrezept
@@ -1196,14 +1465,16 @@ class Speicher:
         if rezept["notizen"].get("batch"):
             raise Meldung("msg.case_recipe.belongs_to_batch", "Dieser Fall gehört zu einem Batch; bitte dort bauen und starten", batch_id=rezept["notizen"]["batch"])
         sid, name = rezept["projekt"]["kennung"], rezept["projekt"]["szenario"]
+        from . import sprachmodul                                  # Baulog in der Sprache der Anfrage
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(pfad), "--rezept-sha256", sha256]
         if self.k.rolle == "rechner":
             from .rechenknoten import ressourcen_befehl
             start = ressourcen_befehl(self.k, fall, job, cmd)
-            r = (prozess_starten or subprocess.run)(start, capture_output=True, text=True)
+            r = (prozess_starten or partial(subprocess.run, env=sprachmodul.mit_sprache()))(start, capture_output=True,
+                                                                                             text=True)
             (job / "starten.pid").unlink(missing_ok=True)
         else:
-            r = subprocess.run(cmd, capture_output=True, text=True)
+            r = subprocess.run(cmd, capture_output=True, text=True, env=sprachmodul.mit_sprache())
         (job / "fall_bauen.log").write_text(r.stdout + r.stderr, encoding="utf-8")
         if r.returncode:
             self.protokolliere("fall_fehler", standort=sid, szenario=name, fall=fall, befehl=cmd, fehler=r.stderr[-2000:],
@@ -1220,7 +1491,7 @@ class Speicher:
         return f
 
     def _fall(self, fall: str) -> str:
-        if not re.match(r"^[A-Za-z0-9_]{1,64}$", fall or "") or not (self.k.jobs / fall).is_dir():
+        if not re.match(r"^[A-Za-z0-9_]{1,80}$", fall or "") or not (self.k.jobs / fall).is_dir():
             raise Meldung("msg.run.case_unknown", f"Fall {fall!r} unbekannt", case_id=fall)
         return fall
 
@@ -1232,14 +1503,17 @@ class Speicher:
                           "oder bash install/04_klimacheck.sh ausführen und web/starten.sh neu starten",
                           env_var="KC_PALMRUN", nur_protokoll={"path": k.palmrun})
 
-    def lauf_starten(self, fall: str) -> dict:
+    def lauf_starten(self, fall: str, *, ressourcen_override: bool = False) -> dict:
         with self._sperre:
+            if ressourcen_override and self.k.rolle != "gesamt":
+                from .rechenknoten import nicht_verfuegbar
+                raise nicht_verfuegbar()
             if self.k.rolle == "web":
                 from . import profile
                 from .rechenknoten import Laufauftraege
                 erteiler = (profile.AKTEUR.get() or {}).get("id", "admin")
                 return Laufauftraege(self.k).start(self._fall(fall), erteiler)
-            return self._lauf_starten(fall)
+            return self._lauf_starten(fall, ressourcen_override=ressourcen_override)
 
     def lauf_abbrechen(self, fall: str) -> dict:
         """Wartenden Lauf aus der Warteschlange nehmen oder laufenden beenden (docs/laufverwaltung.md)."""
@@ -1252,11 +1526,55 @@ class Speicher:
                            befehle=[f"python3 -m klimacheck_web.warteschlange abbrechen {fall}"])
         return self.lauf_status(fall)
 
-    def _lauf_starten(self, fall: str) -> dict:
+    def lauf_anhalten(self, fall: str, angehalten: bool) -> dict:
+        """Laufenden Lauf schlafen legen oder fortsetzen; Kerne und Speicher bleiben reserviert (docs/laufverwaltung.md)."""
+        self.lokaler_auftrag()
+        from . import warteschlange as ws
+        fall = self._fall(fall)
+        with self._sperre:
+            ws.anhalten(self.k, fall, angehalten)
+        self._tempo.pop(fall, None)            # Restzeit nach dem Fortsetzen neu aus dem beobachteten Tempo
+        befehl = "anhalten" if angehalten else "fortsetzen"
+        self.protokolliere(f"lauf_{befehl}", fall=fall, befehle=[f"python3 -m klimacheck_web.warteschlange {befehl} {fall}"])
+        return self.lauf_status(fall)
+
+    def lauf_sichern(self, fall: str) -> dict:
+        """Laufende LES nach einer Sicherung beenden; Kerne und RAM werden frei (docs/laufverwaltung.md)."""
+        self.lokaler_auftrag()
+        from . import warteschlange as ws
+        fall = self._fall(fall)
+        with self._sperre:
+            ws.sichern(self.k, fall)
+        self._tempo.pop(fall, None)
+        self.protokolliere("lauf_sichern", fall=fall, befehle=[f"python3 -m klimacheck_web.warteschlange sichern {fall}"])
+        return self.lauf_status(fall)
+
+    def lauf_weiterrechnen(self, fall: str) -> dict:
+        """Lauf ab der letzten Sicherung wieder einreihen (nach Sichern, Abbruch oder Absturz)."""
+        self.lokaler_auftrag()
+        from . import warteschlange as ws
+        fall = self._fall(fall)
+        job = self.k.jobs / fall
+        fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        from .batch import fall_konfig
+        self.palmrun_pruefen(fall_konfig(self.k, fall, job, fj.get("fallrezept")))
+        with self._sperre:
+            ws.weiterrechnen(self.k, fall)
+        self._tempo.pop(fall, None)
+        self.protokolliere("lauf_weiterrechnen", fall=fall,
+                           befehle=[f"python3 -m klimacheck_web.warteschlange weiterrechnen {fall}"])
+        return self.lauf_status(fall)
+
+    def _lauf_starten(self, fall: str, *, ressourcen_override: bool = False) -> dict:
+        from . import warteschlange as ws
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
             raise Meldung("msg.case_recipe.run_finished_unchanged",
                           "Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
+        if (ressourcen_override and (ws.status(job) or {}).get("zustand") == ws.WARTEND
+                and fall not in self.aktive_laeufe()):
+            ws.override_wartend(self.k, fall)
+            return self.lauf_status(fall)
         if not (job / f"{fall}_fall.json").exists():
             raise Meldung("msg.run.case_not_built", f"Fall {fall!r} nicht gebaut", case_id=fall)
         if self.lauf_status(fall)["zustand"] in ("laeuft", "wartet", "fertig") or fall in self.aktive_laeufe():
@@ -1264,10 +1582,9 @@ class Speicher:
                           f"Fall {fall!r} läuft bereits oder ist fertig", case_id=fall)
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         from .batch import lauf_befehle, fall_konfig
-        from . import warteschlange as ws
         k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
         self.palmrun_pruefen(k)
-        ws.einreihen(self.k, fall)
+        ws.einreihen(self.k, fall, ressourcen_override=ressourcen_override)
         innen = lauf_befehle(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,
                              fj.get("pmeteo_noetig", True), palmrun=k.palmrun)
         self.protokolliere("lauf_eingereiht", standort=fj.get("standort_id"), fall=fall,
@@ -1313,20 +1630,31 @@ class Speicher:
         if st is not None:                               # Läufe über die Warteschlange (status.json)
             z = st["zustand"]
             if z == ws.WARTEND:
-                return {"zustand": "wartet", "reasons": st.get("reasons") or [], "message": st.get("message")}
+                return {"zustand": "wartet", "reasons": st.get("reasons") or [], "message": st.get("message"),
+                        "pausiert": st.get("pausiert", False)}
             if z in ws.AKTIV and ws.lebt(st):
                 log = job / ("fall_bauen.log" if z == "building" else "palmrun.log")
                 if not log.exists():
                     log = job / "pmeteo.log"
-                return {"zustand": "laeuft", "schritt": st.get("schritt"),
+                fortschritt = self._fortschritt(fall) if z == "running" else None
+                if st.get("angehalten") and fortschritt:
+                    fortschritt["rest_h"] = None                 # keine Restzeit, solange der Lauf schläft
+                return {"zustand": "laeuft", "schritt": st.get("schritt"), "angehalten": st.get("angehalten"),
+                        "sichern_angefordert": st.get("sichern_angefordert"), "sicherung": st.get("sicherung"),
+                        "teile": st.get("teile") is True,
                         "log": log.read_text(errors="replace").splitlines()[-5:] if log.exists() else [],
-                        "fortschritt": self._fortschritt(fall) if z == "running" else None}
+                        "fortschritt": fortschritt}
             if z == "done":
                 self._ende_protokollieren(job, fall, "lauf_fertig")
                 return {"zustand": "fertig"}
+            from . import palmteile
+            sicherung = st.get("sicherung") if palmteile.sicherungen(job, fall) else None
+            if z == "saved":
+                return {"zustand": "gesichert", "sicherung": sicherung, "message": st.get("message")}
             self._ende_protokollieren(job, fall, "lauf_abgebrochen")   # failed, cancelled, Prozess ohne Abschluss
             meldung = st.get("message") or {"code": "msg.run.process_ended_unfinished", "params": {"log_file": "lauf.log"}}
-            return {"zustand": "abgebrochen", "log": [], "message": meldung, "ausgabe": self._teilausgabe(job, fall)}
+            return {"zustand": "abgebrochen", "log": [], "message": meldung, "ausgabe": self._teilausgabe(job, fall),
+                    "sicherung": sicherung}
         if wartedatei(job).exists() and (job / "starten.pid").exists():
             try:
                 pid = int((job / "starten.pid").read_text())

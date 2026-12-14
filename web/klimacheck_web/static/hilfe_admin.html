@@ -1,0 +1,372 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KlimaCheck – Admin-Hilfe</title><style>
+body{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.55}
+header p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem}
+nav ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}
+nav a{display:block;background:#eef3f3;border-radius:.35rem;padding:.45rem .65rem}
+nav h2{font-size:.92rem;margin:0;color:#315b63}
+.hilfe-navigation section{margin:1rem 0}
+.hilfe-navigation section ul{margin:.4rem 0}
+main :target{scroll-margin-top:1rem}
+details{padding:.5rem .75rem;border:1px solid #d5dfe0;border-radius:.45rem;margin:1rem 0}
+summary{cursor:pointer;font-weight:650}
+table{display:block;overflow-x:auto;border-collapse:collapse;margin:8px 0}td,th{border:1px solid #d5dfe0;padding:4px 7px;vertical-align:top;text-align:left;font-size:.9rem}
+th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}code{background:#f0f3f3;padding:0 3px}
+.q{color:#5c7177;font-size:.85em}h1{border-bottom:2px solid #173b46}h2{margin-top:2rem}
+.hilfe-weiterleitung:not(:target){display:none}
+.hilfe-ablauf{display:flex;gap:1.75rem;list-style:none;padding:0;margin:1.25rem 0 1.5rem}
+.hilfe-ablauf li{position:relative;display:grid;align-content:start;gap:.35rem;flex:1;min-width:0;
+background:#eef6f5;border:1px solid #9ab9b6;border-top:4px solid #286762;border-radius:.45rem;padding:.8rem}
+.hilfe-ablauf strong{color:#173b46}
+.hilfe-ablauf span{font-size:.9rem;overflow-wrap:anywhere}
+.hilfe-ablauf li+li::before{content:"";position:absolute;top:50%;left:-1.6rem;width:1.25rem;border-top:2px solid #286762}
+.hilfe-ablauf li+li::after{content:"";position:absolute;top:calc(50% - .24rem);left:-.83rem;width:.45rem;height:.45rem;
+border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
+@media screen and (max-width:650px){
+ .hilfe-ablauf{flex-direction:column}
+ .hilfe-ablauf li+li::before{top:-1.75rem;left:1.1rem;width:auto;height:1.35rem;border:0;border-left:2px solid #286762}
+ .hilfe-ablauf li+li::after{top:-.9rem;left:.88rem;transform:rotate(135deg)}
+}
+@media print{
+ body{font-size:10pt;max-width:none;margin:0;padding:0;color:#111}
+ header p,.hilfe-navigation,.hilfe-weiterleitung,footer{display:none!important}
+ h1,h2,h3,h4{break-after:avoid}
+ thead{display:table-header-group}
+ table{display:table;width:100%}tr,.hilfe-ablauf{break-inside:avoid}
+ .hilfe-ablauf li{background:white}
+}
+</style></head><body>
+<header><p><span><a href="/admin">Zum Adminbereich</a> · <a href="/hilfe?sprache=de">Nutzerhilfe</a></span><span><a href="?sprache=de" data-hilfe-sprache hreflang="de" lang="de">Deutsch</a> · <a href="?sprache=en" data-hilfe-sprache hreflang="en" lang="en">English</a></span></p><h1>Admin-Hilfe</h1></header>
+<details open class="hilfe-navigation"><summary>Inhalt</summary><nav aria-label="Inhalt"><ul><li><a href="#admin-rezepte">Admin-Rezepte</a></li><li><a href="#rezept-zugaenge">Projekt anlegen, Leitung und Mitglieder festlegen</a></li><li><a href="#rezept-rollen">Rolle bearbeiten und einzelne Nutzer abweichen lassen</a></li><li><a href="#rezept-lernpfade">Lernpfad anlegen und einem Kurs zuweisen</a></li><li><a href="#rezept-fortschritt">Fall finden und Fortschritt lesen</a></li><li><a href="#rezept-fallsteuerung">Fall einstellen, bauen und steuern</a></li><li><a href="#rezept-fallarchiv">Fall archivieren oder gezielt löschen</a></li><li><a href="#rezept-auswertung">Läufe vergleichen und Kennzahlen auswerten</a></li><li><a href="#rezept-verlauf">Besuche und Warteschlangenverlauf nachsehen</a></li><li><a href="#admin-referenz">API-Referenz</a></li><li><a href="#admin-befehle">Terminalbefehle</a></li><li><a href="#admin-betrieb">Betrieb und Verwaltung</a></li><li><a href="#netzbetrieb">Netzbetrieb</a></li></ul></nav></details>
+<main>
+<h2 id="admin-rezepte">Admin-Rezepte für den Alltag</h2>
+<p>Die Pfade beziehen sich auf dieselbe Instanz, in der du angemeldet bist. In den API-Beispielen ersetzt du Platzhalter wie <code>PROJEKT</code> und <code>FALLKENNUNG</code>. Die JSON-Beispiele sind die Daten der jeweils genannten Anfrage.</p>
+<h3 id="rezept-zugaenge">Projekt anlegen, Leitung und Mitglieder festlegen</h3>
+<ol>
+<li>Unter <b>Admin → Nutzer</b> Login und Rolle wählen, bei Bedarf <b>Gast (nur lesen)</b> anhaken und <b>Zugang anlegen</b>. Bei einem eigenen Passwort beide Felder ausfüllen. Zwei leere Felder erzeugen ein einmal angezeigtes Startpasswort.
+<li>Unter <b>Admin → Projekte</b> auf <b>+ Neues Projekt …</b> klicken, Titel, Kennung, Standort und <b>Projektleitung</b> wählen und <b>Anlegen</b>. Ein vorhandenes Projekt öffnest du mit einem Klick auf seine Zeile.
+<li>Unter <b>Mitglieder</b> mit <b>+ Mitglied …</b> weitere Zugänge eintragen. Mitglieder sehen die Varianten und fertigen Läufe des Projekts; Varianten anlegen und rechnen bleibt bis Schritt 4 bei der Projektleitung. Mit <b>×</b> trägst du ein Mitglied aus; die Leitung bleibt Mitglied.
+<li>Unter <b>Teilen</b> festlegen, wer den Ist-Stand lesen und als eigenes Projekt kopieren darf: <b>niemand</b>, <b>alle</b> (angemeldete Zugänge ohne Gäste) oder eine <b>Auswahl</b>. Geteilte sind keine Mitglieder. <b>Speichern</b> übernimmt Titel, Leitung und Teilen.
+<li>Im Reiter <b>Nutzer</b> zeigt der Nutzer unter <b>Mitglied in</b> seine Projekte. Dort das <b>Startprojekt</b> wählen und <b>Nutzer speichern</b>. <b>Ansicht als</b> prüft die Sichtbarkeit; Schreibrechte mit der regulären Anmeldung des Kontos prüfen.
+</ol>
+<details>
+<summary>API-Beispiel</summary>
+<p>Mit <code>GET /api/admin/zugaenge</code> die Revision lesen. Per <code>POST /api/admin/zugaenge</code> mit der Revision aus der jeweils letzten Antwort die Leitung setzen und ein Mitglied eintragen.</p>
+<pre>
+{
+  &quot;aktion&quot;: &quot;projekt_setzen&quot;,
+  &quot;revision&quot;: &quot;REVISION&quot;,
+  &quot;daten&quot;: {&quot;projekt&quot;: &quot;PROJEKT&quot;, &quot;titel&quot;: &quot;TITEL&quot;, &quot;projektleitung&quot;: &quot;KONTO&quot;, &quot;geteilt_mit&quot;: []}
+}
+</pre>
+<pre>
+{&quot;aktion&quot;: &quot;mitglied_hinzufuegen&quot;, &quot;revision&quot;: &quot;REVISION&quot;, &quot;daten&quot;: {&quot;projekt&quot;: &quot;PROJEKT&quot;, &quot;login&quot;: &quot;KONTO2&quot;}}
+</pre>
+<p><code>geteilt_mit</code> ist <code>"alle"</code> oder eine Liste von Logins. Ein Gast leitet kein Projekt.</p>
+</details>
+<h3 id="rezept-rollen">Rolle bearbeiten und einzelne Nutzer abweichen lassen</h3>
+<ol>
+<li><b>Admin → Rollen</b> öffnen. Die Tabelle zeigt jede Rolle als „Titel (Kennung)“ mit der Zahl ihrer Nutzer und davon der Nutzer mit Abweichungen. Ein Klick auf eine Zeile öffnet darunter <b>Rolle bearbeiten</b>.
+<li>Eine neue Rolle entsteht mit <b>+ Neue Rolle …</b>: Der Dialog fragt Vorlage (Primarstufe, Beteiligung, Schülerinnen und Schüler, Lehrkraft, Forschung), Titel und Kennung ab. Oder <b>Kopieren</b> bei der gewählten Rolle. Die Kennung bleibt fest. Ein Titel, den schon eine andere Rolle trägt, wird abgewiesen, auch in anderer Schreibweise oder mit zusätzlichen Leerzeichen. <b>Entfernen</b> geht nur bei einer Rolle ohne Nutzer.
+<li>Im Editor Darstellung, Lernpfad, Auswahl, Bäume, Rechnung und Rechte einstellen und unten <b>Speichern</b>. Die Meldung darunter nennt je geändertem Feld, bei wie vielen Nutzern der Rolle die Änderung sofort wirkt; Nutzer, die in diesem Feld abweichen, behalten ihren Wert.
+<li>Die Tabelle <b>Felder der Rolle und abweichende Nutzer</b> nennt je Feld den Rollenwert und „weicht ab bei N Nutzern“. <b>Zeigen</b> listet diese Nutzer mit ihrem Wert. <b>Rollenwert übernehmen</b> (je Nutzer oder für alle) nennt vor dem <b>Bestätigen</b>, welche Rechte hinzukommen oder wegfallen, und wirkt sofort. Die Tabelle bezieht sich auf den gespeicherten Stand der Rolle.
+<li>Für einen einzelnen Nutzer <b>Admin → Nutzer</b> öffnen. Die Spalte <b>Abweichungen (Felder)</b> nennt die Felder, in denen er von seiner Rolle abweicht. Ein Klick auf den Nutzer öffnet denselben Editor; die Felder der Rolle sind grau, abweichende markiert mit <b>Abweichung zurücknehmen</b>. <b>Nutzer speichern</b> schreibt nur die Abweichungen; die Rolle bleibt unverändert.
+<li>Den <b>PALM-Expertenmodus</b> vergibt nur der Admin beim Nutzer, und nur in einer Rolle mit Expertenmodus (Forschung). Der Nutzer kann ihn ausblenden und nach einer Warnung wieder einblenden.
+</ol>
+<details>
+<summary>API-Beispiel</summary>
+<p>Rolle speichern: <code>GET /api/admin/profile</code> liefert Konfiguration und Revision; beides geändert an <code>POST /api/admin/profile</code> senden. Abweichungen eines Nutzers setzt <code>POST /api/admin/zugaenge</code> mit <code>zugang_aendern</code>; <code>profil</code> ersetzt alle Feldabweichungen, <code>{}</code> nimmt sie zurück.</p>
+<pre>
+{
+  &quot;aktion&quot;: &quot;zugang_aendern&quot;,
+  &quot;revision&quot;: &quot;REVISION&quot;,
+  &quot;daten&quot;: {
+    &quot;login&quot;: &quot;KONTO&quot;,
+    &quot;profil&quot;: {&quot;darstellung&quot;: {&quot;modus&quot;: &quot;ausfuehrlich&quot;}}
+  }
+}
+</pre>
+</details>
+<h3 id="rezept-lernpfade">Lernpfad anlegen und einem Kurs zuweisen</h3>
+<ol>
+<li><b>Admin → Lernpfade</b> öffnen. <b>Leer beginnen</b> wählen oder eine Vorlage als eigenen Pfad kopieren. Im <b>Geführten Formular</b> die Inhaltssprache wählen und Titel sowie den ersten Auftrag eintragen. Mit <b>Pfad speichern</b> den Pfad in die Bibliothek übernehmen.
+<li>Unter <b>Admin → Rollen → Lernpfad</b> die Rolle, den Pfad und das Projekt wählen. Wenn ein Schritt Ergebnisse vergleicht, einen passenden Basis- und Maßnahmenlauf auswählen. Die Paarprüfung beachten und <b>Speichern</b> wählen.
+<li>Das gespeicherte Profil über <b>Einer Person oder Gruppe zuordnen</b> dem vorhandenen Zugang zuweisen. Prüfen, ob der Zugang Projekt und gegebenenfalls beide Läufe öffnen kann. Anschließend den Lernpfad mit diesem Zugang öffnen.
+</ol>
+<details>
+<summary>API-Beispiel</summary>
+<p>Mit <code>GET /api/admin/katalog</code> eine Struktur aus <code>lernpfadvorlagen</code> holen. Die bearbeitete Kopie mit neuer <code>id</code>, <code>inhalt</code> und der Profilrevision an <code>POST /api/admin/lernpfad</code> senden. Danach <code>GET /api/admin/profile</code> erneut abrufen. In der gelesenen Konfiguration unter <code>profile[PROFIL].darstellung.lernpfad</code> die Felder <code>id</code>, <code>projekt</code>, <code>basis</code> und <code>massnahme</code> setzen und die vollständige Konfiguration mit <code>revision</code> an <code>POST /api/admin/profile</code> senden. Ohne Laufpaar sind <code>basis</code> und <code>massnahme</code> <code>null</code>. <code>POST /api/admin/lernpfad/zugang</code> mit <code>{"profil": PROFIL, "login": KONTO}</code> im Rumpf prüft, ob der gewählte Zugang die Zuordnung nutzen kann; den Login nie in die URL.</p>
+</details>
+<h3 id="rezept-fortschritt">Fall finden und Fortschritt lesen</h3>
+<ol>
+<li>Unter <b>Admin → Simulationen</b> auf <b>Übersicht aktualisieren</b> klicken. Unter <b>Läuft gerade</b> stehen Fallkennung, Phase und der letzte verfügbare Fortschrittsstand. Wartende Fälle stehen darunter mit ihrem Wartegrund. Für beendete Fälle <b>Abgeschlossene Fälle und Eingabeartefakte anzeigen</b> wählen.
+<li>In der Hauptoberfläche im passenden Projekt den Fall unter **Simulationen dieses Standorts<b> suchen. </b>Log** zeigt bei freigegebener Diagnose das Laufprotokoll. Für den Bau <code>fall_bauen.log</code>, für PALM <code>palmrun.log</code> wählen.
+</ol>
+<details>
+<summary>API-Beispiel</summary>
+<p><code>GET /api/admin/pipeline?sprache=de</code> liefert die projektübergreifende Übersicht mit <code>faelle</code>. <code>GET /api/faelle?standort=PROJEKT</code> listet sichtbare Fälle des Projekts. Mit <code>GET /api/lauf?fall=FALLKENNUNG</code> einen Fall verfolgen. <code>zustand</code> und <code>fortschritt.phase</code> zeigen den Stand. Ein <code>anteil</code> von <code>0.5</code> bedeutet 50 % der aktuellen Phase. <code>rest_h</code> ist eine Schätzung in Stunden, sobald genügend Laufzeitbeobachtung vorliegt. Bei <code>fortschritt: null</code> zuerst <code>zustand</code>, <code>schritt</code> oder den Wartegrund prüfen.</p>
+</details>
+<h3 id="rezept-fallsteuerung">Fall einstellen, bauen und steuern</h3>
+<ol>
+<li>In der Hauptoberfläche Projekt und Szenario wählen. <b>Planen</b> öffnet den Assistenten für Wetter und Rechenart. Das <b>Fallrezept speichern</b> und die Fallkennung notieren.
+<li><b>Nur Eingaben bauen</b> wählen, um die Eingaben vorab zu prüfen. **Mit diesem Rezept starten** baut die Eingaben und reiht den Fall ein. Die Pipeline zeigt, ob der Fall wartet oder bereits läuft.
+<li>Einen wartenden Fall unter <b>Admin → Simulationen</b> pausieren, fortsetzen oder aus der Warteschlange nehmen. Einen laufenden Fall in der Simulationstabelle <b>Pausieren</b> oder <b>Fortsetzen</b>. Die Pause belegt weiterhin Ressourcen. Bei einem geeigneten LES-Lauf mit <b>Anhalten und sichern</b> nach einer Sicherung beenden und später <b>Ab Sicherung weiterrechnen</b> wählen.
+</ol>
+<details>
+<summary>API-Beispiel</summary>
+<p><code>GET /api/fall/formular</code> liefert <code>vorgaben</code> und <code>veraenderbar</code>. <code>POST /api/fall/formular</code> speichert ein neues Rezept mit <code>standort</code>, <code>szenario</code>, dem Objekt <code>rechnung</code> und der gewünschten Wetterwahl <code>antrieb</code> oder <code>antrieb_reihe</code>. Die Antwort liefert <code>fall</code> und <code>sha256</code>. Zum Vorab-Bau diesen Request an <code>POST /api/fall/ausfuehren</code> senden.</p>
+<pre>
+{&quot;fall&quot;: &quot;FALLKENNUNG&quot;, &quot;sha256&quot;: &quot;REZEPT_PRUEFSUMME&quot;, &quot;starten&quot;: false}
+</pre>
+<p>Mit <code>starten: true</code> wird der Fall zum Start vorgesehen. Einen bereits gebauten Fall kannst du mit <code>POST /api/lauf</code> und <code>{"fall":"FALLKENNUNG"}</code> einreihen. Die Endpunkte <code>POST /api/lauf/sichern</code> und <code>POST /api/lauf/weiterrechnen</code> erwarten ebenfalls <code>fall</code>.</p>
+</details>
+<h3 id="rezept-fallarchiv">Fall archivieren oder gezielt löschen</h3>
+<ol>
+<li>In <b>Simulationen dieses Standorts</b> den beendeten Fall anhand seiner vollständigen Kennung prüfen. Mit <b>Archivieren</b> aus der aktiven Übersicht nehmen. Unter <b>Archiv</b> lässt sich der Fall <b>Wiederherstellen</b>.
+<li>Wenn der Jobordner tatsächlich entfernt werden soll, zuerst benötigte Eingaben, Ergebnisse und Logs sichern. Der Fall muss beendet und aus der Warteschlange sein. Der Löschaufruf entfernt den Jobordner mit diesen Dateien.
+</ol>
+<p>Ein <b>Eingabeartefakt</b> in der Pipeline hat einen Jobordner, aber weder gültige Fallmetadaten noch ein lesbares Fallrezept oder einen zugeordneten Batchauftrag. Ein gültiges Rezept ohne gebauten Fall ist <b>vorbereitet</b>. Solche Ordner können in der Pipeline stehen, obwohl sie in der normalen Laufliste fehlen. Die Lösch-API setzt die Metadatendatei eines gebauten Falls voraus. Prüfe bei fehlender Zuordnung den zugehörigen Auftrag, die Metadaten und eine mögliche Ergebnisablage, bevor du den Ordner betrieblich einordnest.</p>
+<details>
+<summary>API-Beispiel</summary>
+<p><code>POST /api/fall/archiv</code> mit <code>{"fall":"FALLKENNUNG","archiviert":true}</code> blendet den Fall aus der aktiven Übersicht aus. <code>false</code> stellt ihn wieder her. Zum Löschen als Admin <code>DELETE /api/fall?fall=FALLKENNUNG&amp;bestaetigung=FALLKENNUNG</code> verwenden. Beide Kennungen müssen übereinstimmen. Der Server prüft, dass der Fall gebaut wurde, im Jobordner liegt und weder läuft noch wartet.</p>
+</details>
+<h3 id="rezept-auswertung">Läufe vergleichen und Kennzahlen auswerten</h3>
+<ol>
+<li>In <b>Ergebnisse → Simulationen vergleichen</b> den Basislauf als <b>A</b> und den Maßnahmenlauf als <b>B</b> wählen. Wetter, Rechenart, Gitter und Modellortszeit prüfen. Für eine Aussage über die Maßnahme müssen die Rechenbedingungen vergleichbar sein.
+<li>Die Tabelle zeigt je Größe die Mittelwerte von A und B, die Differenz <b>A − B</b> mit Perzentilen und für UTCI den Flächenanteil mit starker Wärmebelastung. Bei Temperatur bedeutet ein positives <b>A − B</b>, dass B kühler ist. Unter <b>Vergleichsbericht</b> den Befund sichern oder unter <b>Für QGIS exportieren</b> die räumlichen Felder für eigene Analysen herunterladen.
+<li>Für eine Auswertung über mehrere Läufe je Fall dieselbe Größe, Modellortszeit, Zeitmittelung und denselben Auswertekern wählen. Fallkennung, Zweck, Wetter und gegebenenfalls Zufallsfolge mitführen. Die Kennzahlen je Lauf vergleichen und fehlende Ausgaben in der Auswertung sichtbar lassen.
+</ol>
+<details>
+<summary>API-Beispiel</summary>
+<p><code>GET /api/ergebnis/meta?fall=BASISLAUF</code> zeigt verfügbare Größen und Ausgabezeiten. <code>GET /api/lauf/bericht?fall=BASISLAUF&amp;datei=json</code> liefert bei einem abgelegten Einzelbericht die Kennzahlen unter <code>kennzahlen.groessen</code>. Jede Größe führt in <code>zeiten</code> ihre Modellortszeiten sowie, soweit verfügbar, <code>mittel</code>, <code>median</code>, <code>p5</code> und <code>p95</code>. Für einen Paarvergleich <code>POST /api/lauf/vergleichsbericht</code> mit <code>{"fall":"BASISLAUF","vergleich":"SZENARIOLAUF"}</code> verwenden und den gespeicherten Bericht mit <code>GET /api/lauf/vergleichsbericht?fall=BASISLAUF&amp;vergleich=SZENARIOLAUF&amp;datei=json</code> abrufen. Der Bericht zeigt beide Modellortszeiten pro Ausgabeindex. Vor der Interpretation prüfen, ob sie übereinstimmen.</p>
+</details>
+<h3 id="rezept-verlauf">Besuche und Warteschlangenverlauf nachsehen</h3>
+<ol>
+<li><b>Admin → Nutzer → Zuletzt gesehen</b> öffnen und die Übersicht aktualisieren. Unter <b>Besuchsverlauf</b> nach Konto oder Gruppe und Zeitraum filtern. Die Zeitstempel erfassen Öffnen oder Neuladen und den letzten Kontakt des Browsers.
+<li>Wenn es um einen Lauf geht, in <code>web/</code> <code>../.venv/bin/python -m klimacheck_web.warteschlange protokoll FALLKENNUNG -n 50</code> aufrufen. Das Protokoll dokumentiert Warteschlangenereignisse. Rechenschritte und Fehlermeldungen des Falls stehen in seinen Lauf-Logs.
+</ol>
+<details>
+<summary>API-Beispiel</summary>
+<p><code>GET /api/admin/praesenz</code> liefert <code>kontakte</code> und <code>besuche</code>. Zeitraum und Konto im Client filtern. Für ein PALM-Protokoll <code>GET /api/lauf/log?fall=FALLKENNUNG&amp;datei=palmrun.log&amp;zeilen=100</code> abrufen.</p>
+</details>
+<h2 id="admin-referenz">API-Referenz</h2>
+<p>Die Web-API gehört zur jeweiligen KlimaCheck-Instanz. <code>/docs</code> zeigt die interaktive Übersicht, <code>/openapi.json</code> das maschinenlesbare Schema. Für Verwaltungsaufrufe meldest du dich im Browser unter <code>/admin</code> an. Ein Client kann den Anmelde-Endpunkt verwenden und das erhaltene Sitzungscookie für dieselbe Instanz behalten. Die Sitzungsabfrage ist auch vor der Admin-Anmeldung verfügbar. Schreibanfragen mit fremdem Ursprung werden abgelehnt.</p>
+<p>Im angemeldeten Browser kannst du <code>/api/admin/pipeline?sprache=de</code> öffnen und die Fallkennung aus der Pipeline in <code>/api/lauf?fall=FALLKENNUNG</code> einsetzen. <code>zustand</code> zeigt den Laufstatus. <code>fortschritt.anteil</code> liegt zwischen 0 und 1 und bezieht sich auf die aktuelle Phase. Bei <code>fortschritt: null</code> liegt derzeit kein Messwert zur Rechenphase vor. <code>sprache=en</code> wählt für die Pipeline Englisch.</p>
+<p><code>GET</code> liest den Stand. <code>POST</code> sendet bei Formular- und Konfigurationsaktionen JSON mit <code>Content-Type: application/json</code>. Der Bildimport verwendet Rohdaten. Wo <code>revision</code> verlangt wird, sende den Wert aus der vorausgehenden Leseantwort. Bei HTTP 409 den aktuellen Stand erneut lesen, bevor du Änderungen übernimmst. Fachmeldungen liefern, soweit vorhanden, <code>message.code</code>, <code>message.params</code> und <code>message.text</code>. HTTP 401 weist bei Admin-Aufrufen auf fehlende oder ungültige Anmeldung hin. HTTP 403 bezeichnet eine verweigerte Aktion oder Herkunft.</p>
+<h3 id="verwaltungspfade">Verwaltungspfade</h3>
+<p>Die Spalte <b>Eingabe</b> nennt Queryparameter bei <code>GET</code> und Felder im Request-Body bei <code>POST</code>. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte.</p>
+<table><tr><th>Methode und Pfad</th><th>Eingabe</th><th>Zweck</th></tr><tr><td><code>GET /api/admin/session</code></td><td>–</td><td>Sitzung prüfen</td></tr><tr><td><code>POST /api/admin/anmelden</code></td><td><code>passwort</code></td><td>Admin-Sitzung eröffnen</td></tr><tr><td><code>POST /api/admin/abmelden</code></td><td>–</td><td>Admin-Sitzung im Client beenden</td></tr><tr><td><code>GET /api/admin/zugaenge</code></td><td>–</td><td>Zugänge, Projekte, Mitglieder und Stände im Zugangsmodell 3 lesen</td></tr><tr><td><code>POST /api/admin/zugaenge</code></td><td><code>aktion</code>, <code>daten</code>, <code>revision</code></td><td>Zugänge, Projektleitung, Mitglieder und Teilen ändern. Aktionen stehen unten.</td></tr><tr><td><code>POST /api/admin/ansicht</code></td><td><code>login</code> (<code>null</code> zum Beenden)</td><td>Lesevorschau starten oder beenden</td></tr><tr><td><code>GET /api/admin/praesenz</code></td><td>–</td><td>Letzten Kontakt und Besuchsverlauf lesen</td></tr><tr><td><code>GET /api/admin/profile</code></td><td>–</td><td>Profilkonfiguration und Revision lesen</td></tr><tr><td><code>POST /api/admin/profile</code></td><td><code>konfiguration</code>, <code>revision</code></td><td>Profilkonfiguration speichern</td></tr><tr><td><code>GET /api/admin/katalog</code></td><td><code>sprache</code> (optional)</td><td>Auswahlwerte und Vorlagen des Admin-Editors lesen</td></tr><tr><td><code>GET /api/admin/lernpfad</code></td><td><code>profil</code></td><td>Lernpfad-Zuordnung eines Profils lesen</td></tr><tr><td><code>POST /api/admin/lernpfad</code></td><td><code>id</code>, <code>inhalt</code>, <code>revision</code></td><td>Eigenen Lernpfad speichern</td></tr><tr><td><code>GET /api/admin/lernpfad/paar</code></td><td><code>projekt</code>, <code>basis</code>, <code>massnahme</code></td><td>Paar aus Basis- und Maßnahmenlauf prüfen</td></tr><tr><td><code>POST /api/admin/lernpfad/zugang</code></td><td><code>profil</code>, <code>login</code> im Rumpf</td><td>Lernpfad-Zugriff mit den bestehenden Freigaben prüfen</td></tr><tr><td><code>POST /api/admin/lernpfad/bild</code></td><td>Bildbytes</td><td>Bild für einen Lernpfad speichern</td></tr><tr><td><code>GET /api/admin/projektarchiv</code></td><td>–</td><td>Standorte und Projekte mit Archivstatus lesen</td></tr><tr><td><code>POST /api/admin/projektarchiv</code></td><td><code>projekt</code>, <code>archiviert</code></td><td>Projekt archivieren oder wiederherstellen</td></tr><tr><td><code>GET /api/admin/pipeline</code></td><td><code>sprache</code> (optional)</td><td>Pipeline und Ressourcen lesen</td></tr><tr><td><code>POST /api/admin/warteschlange</code></td><td><code>fall</code>, <code>aktion</code></td><td>Warteschlange im Einzelrechnerbetrieb verwalten. Aktionen stehen unten.</td></tr><tr><td><code>GET /api/admin/neuigkeiten</code></td><td>–</td><td>Entwurf, Veröffentlichung und Revision lesen</td></tr><tr><td><code>POST /api/admin/neuigkeiten</code></td><td><code>entwurf</code>, <code>revision</code>, <code>aktion</code></td><td><code>entwurf</code> speichern, <code>veroeffentlichen</code> oder <code>zurueckziehen</code></td></tr><tr><td><code>POST /api/admin/beobachtungen</code></td><td><code>standort</code>, <code>dateiname</code>, <code>csv</code>, <code>quelle</code>, <code>lizenz</code>, <code>methode</code>, <code>erfasst_am</code>, <code>synthetisch</code></td><td>Beobachtungsreihe mit Herkunft importieren</td></tr></table>
+<p><code>POST /api/admin/warteschlange</code> akzeptiert <code>pausieren</code>, <code>fortsetzen</code>, <code>vorn</code>, <code>hinten</code>, <code>entfernen</code> und <code>override</code>. <code>override</code> erlaubt den Start ohne CPU- und RAM-Freigabe. Die Aktionen <code>pausieren</code> und <code>fortsetzen</code> betreffen wartende Fälle. Einen laufenden Fall steuerst du mit <code>POST /api/lauf/anhalten</code> und den Feldern <code>fall</code> und <code>angehalten</code>.</p>
+<h3 id="aktionen-für-zugangsmodell-3">Aktionen für Zugangsmodell 3</h3>
+<p>Für <code>POST /api/admin/zugaenge</code> enthält <code>daten</code> die Felder zur gewählten Aktion.</p>
+<table><tr><th>Aktion</th><th>Pflichtfelder in <code>daten</code></th><th>Weitere Felder in <code>daten</code></th></tr><tr><td><code>zugang_anlegen</code></td><td><code>login</code>, <code>nutzervorlage</code></td><td><code>alias</code>, <code>gast</code>, <code>passwort</code></td></tr><tr><td><code>zugang_aendern</code></td><td><code>login</code></td><td><code>nutzervorlage</code> (Kennung der Rolle), <code>rechte</code> (Abweichungen von der Rolle, z. B. <code>{"palm_bearbeiten": true}</code>), <code>profil</code> (alle Feldabweichungen, ersetzt die bisherigen, z. B. <code>{"darstellung": {"modus": "ausfuehrlich"}}</code>; <code>{}</code> nimmt alle zurück), <code>alias</code>, <code>aktiv</code>, <code>gast</code>, <code>startprojekt</code> (ein Projekt, in dem der Zugang Mitglied ist oder das mit ihm geteilt ist)</td></tr><tr><td><code>passwort_neu</code></td><td><code>login</code></td><td><code>passwort</code></td></tr><tr><td><code>zugang_entfernen</code></td><td><code>login</code></td><td>–</td></tr><tr><td><code>projekt_setzen</code></td><td><code>projekt</code></td><td><code>titel</code>, <code>projektleitung</code> (Login oder <code>null</code>), <code>geteilt_mit</code> (<code>"alle"</code> oder Liste von Logins)</td></tr><tr><td><code>mitglied_hinzufuegen</code></td><td><code>projekt</code>, <code>login</code></td><td>–</td></tr><tr><td><code>mitglied_entfernen</code></td><td><code>projekt</code>, <code>login</code></td><td>–</td></tr></table>
+<p>Ein Passwortwechsel beendet die bisherigen Sitzungen des Zugangs. Wenn beim Anlegen oder Passwortwechsel <code>passwort</code> fehlt, enthält die Antwort einmalig das erzeugte Zufallspasswort in <code>startpasswort</code>. Einen Zugang, der Projekte leitet, entfernt die Verwaltung erst, wenn die Leitung übertragen ist. Die Projektleitung ist immer Mitglied und lässt sich nicht austragen.</p>
+<h2 id="admin-befehle">Terminalbefehle</h2>
+<p>Den eingerichteten Systemd-Nutzerdienst startest du im Benutzerkonto des Webdienstes. Die Skriptaufrufe führst du im Repository der vorgesehenen Instanz aus. <code>KC_UMGEBUNG</code> wählt die Umgebungsdatei für den manuellen Webstart und die Warteschlange. Beim Passwortwerkzeug bestimmt <code>KC_BENUTZER</code> die Zugangsdatei.</p>
+<table><tr><th>Aufruf</th><th>Aufgabe</th></tr><tr><td><code>systemctl --user start klimacheck-web.service</code></td><td>Eingerichteten Webdienst starten</td></tr><tr><td><code>bash web/starten.sh</code></td><td>Webserver manuell im Vordergrund starten</td></tr><tr><td><code>bash install/pruefen.sh</code></td><td>Die eingerichtete Installation prüfen</td></tr><tr><td><code>.venv/bin/python scripts/pipeline_ansehen.py --jobs &lt;JOBS&gt; --batches &lt;BATCHES&gt; --palm-arbeit &lt;PALM_ARBEIT&gt;</code></td><td>Pipeline als JSON ausgeben</td></tr><tr><td><code>.venv/bin/python scripts/zugang_passwort.py &lt;login&gt; --eingeben</code></td><td>Passwort eines Zugangs setzen. Ohne <code>--eingeben</code> wird ein Zufallspasswort erzeugt.</td></tr><tr><td><code>python3 scripts/geheimnisse.py adminpasswort --schreiben</code></td><td>Adminpasswort setzen</td></tr><tr><td><code>python3 scripts/geheimnisse.py sitzungsschluessel --schreiben</code></td><td>Sitzungsschlüssel setzen</td></tr></table>
+<p>Für die Warteschlange in <code>web/</code> wechseln und den jeweiligen Unterbefehl an <code>../.venv/bin/python -m klimacheck_web.warteschlange</code> anhängen. Die Meldungssprache lässt sich per <code>--sprache de</code> oder <code>--sprache en</code> wählen.</p>
+<table><tr><th>Unterbefehl</th><th>Wirkung</th></tr><tr><td><code>liste</code>, <code>protokoll [&lt;fall&gt;] [-n 50]</code></td><td>Warteschlange und Verlauf lesen</td></tr><tr><td><code>einreihen &lt;fall&gt;</code>, <code>vorn &lt;fall&gt;</code>, <code>entfernen &lt;fall&gt;</code></td><td>Fall einreihen, vorziehen oder aus der Warteschlange nehmen</td></tr><tr><td><code>anhalten &lt;fall&gt;</code>, <code>fortsetzen &lt;fall&gt;</code>, <code>abbrechen &lt;fall&gt;</code></td><td>Lauf pausieren, weiterlaufen lassen oder abbrechen</td></tr><tr><td><code>sichern &lt;fall&gt;</code>, <code>weiterrechnen &lt;fall&gt;</code></td><td>LES nach einem Sicherungspunkt beenden oder ab der letzten Sicherung neu einreihen</td></tr><tr><td><code>durchgang</code>, <code>abarbeiten</code></td><td>Warteschlange einmal prüfen oder fortlaufend bearbeiten</td></tr><tr><td><code>lauf &lt;fall&gt;</code></td><td>Ausführungsbefehl für einen einzelnen eingereihten Lauf. Der Abarbeiter ruft ihn intern auf.</td></tr></table>
+<p>Weitere Aufrufe stehen im Werkzeugverzeichnis der Oberfläche unter <code>/werkzeuge</code> und in der Laufverwaltung <span class="q">(Projektdokumentation)</span>.</p>
+<h2 id="admin-betrieb">Betrieb und Verwaltung</h2>
+<p>Unter <b>Simulationen</b> liegen Pipeline und Warteschlange. <b>Lernpfade</b> öffnet die Vorlagenbibliothek. Unter <b>Rollen</b> stellst du Werkzeuge, Rechte und Kurszuordnungen ein. <b>Standorte und Projekte</b> verwaltet das Archiv. <b>Nutzer</b> bündelt Konten mit ihren Abweichungen von der Rolle und zeigt, wo sie Mitglied sind. <b>Projekte</b> legt Leitung, Mitglieder und Teilen fest. Unter <b>JSON</b> kannst du die Profilkonfiguration austauschen. <b>Neuigkeiten</b> verwaltet veröffentlichte Hinweise.</p>
+<h3 id="pipeline">Pipelineübersicht im Adminbereich</h3>
+<p>Nach Admin-Anmeldung zeigt <b>Simulationen · gesamte Pipeline</b> alle Projekte gemeinsam: laufende und tatsächlich wartende Fälle, noch nicht gestartete Batches, vorbereitete Einzelfälle und auf Wunsch abgeschlossene Fälle bzw. Eingabeartefakte. <b>Läuft gerade</b> zeigt Phase, Fortschrittswert und Modellzeit, soweit PALM sie liefert, sowie den Zeitstempel des letzten Fortschrittswerts. Die Prozentzahl gilt für die angezeigte Phase. <b>Wartet oder ist als Nächstes vorgesehen</b> unterscheidet Ressourcenwartezeit, offene Batches und Fälle, die erst gestartet werden müssen. Die Batchposition bezeichnet den Platz in der gespeicherten Liste. Eine garantierte globale Startreihenfolge gibt es bei der parallelen Ressourcenzulassung nicht. <b>Übersicht aktualisieren</b> erfasst einen neuen Stand.</p>
+<p>Im Einzelrechnerbetrieb stehen in dieser Liste <b>Pausieren</b>, <b>Fortsetzen</b>, <b>An den Anfang</b>, <b>Ans Ende</b> und <b>Aus Warteschlange nehmen</b>. Für bereits gebaute oder eingereihte Fälle gibt es <b>Ohne CPU-/RAM-Prüfung starten</b>. Die manuelle Freigabe gilt für den ausgewählten Fall und wird protokolliert. Laufverwaltung <span class="q">(Projektdokumentation)</span></p>
+<p>Fälle sind nach Domain gruppiert. Domainfarben und beschriftete Chips unterscheiden Standorte und Inhalte. Die Filter <b>Domain</b>, <b>Zweck</b> und <b>Inhalt / Tags</b> wirken gemeinsam mit der Archivauswahl auf die geladene Aufnahme, ohne neue Serverabfrage. Neue Domains, Zwecke und Tags erscheinen automatisch. Farben sind aus der jeweiligen Kennung bestimmt und bleiben beim Filtern stabil; mehrere Kategorien können dieselbe Farbe haben. Farben stehen immer neben Text und bewerten keine Ergebnisqualität.</p>
+<p>Bei älteren Fällen ohne gespeicherte Einordnung steht <b>Für die Anzeige automatisch zugeordnet</b>. Beim Anlegen automatisch gesetzte Angaben werden davon unterschieden. Lesbare Lauftitel stehen über den technischen Kennungen. Die Endnummern der Kennungen sind keine Nummern für Zufallsfolgen oder Versuchsvarianten. <b>Laufdetails</b> gliedert Zuordnung, Modell und Wetter, Gitter und Ausgaben sowie Ausführung und Herkunft. Roh-JSON ist getrennt aufklappbar. <b>Zwei Läufe vergleichen</b> markiert Unterschiede und fehlende Angaben. Gleiche Angaben sind kein Nachweis identischer Modelleingaben. Gitter werden als Zellzahlen plus Zellweite in Metern gezeigt. Bei noch nicht gebauten Fällen steht ausdrücklich, dass das endgültige Gitter erst beim Fallbau entsteht; fehlende Angaben alter Metadaten werden ebenfalls benannt. Es werden dafür keine Modellfelder geöffnet oder Gitter rechnerisch nachgebaut.</p>
+<p><b>Rollen</b> gliedert die Bearbeitung in Darstellung, Lernpfad, Auswahl, Bäume, Rechnung und Rechte. Konten liegen unter <b>Nutzer</b>, Projektleitung, Mitglieder und Teilen unter <b>Projekte</b>. Die Verwaltung speichert Änderungen über die jeweilige Aktion. Unter <b>Zuletzt gesehen</b> und <b>Besuchsverlauf</b> kannst du Besuche prüfen. Zeitfilter wirken auf den betrachteten Zeitraum.</p>
+<p><b>Übersicht aktualisieren</b> liest ausschließlich Metadaten und Prozesszustände. Verwaiste Prozessnummern werden nicht als laufende Batches gezählt. Datenfehler bleiben sichtbar. Die Übersicht zeigt auch physische Kerne, die Obergrenze nach Abzug von zwei Kernen, PALM-Prozesszahl sowie aktuell verfügbaren RAM und dessen Mindestreserve. API: <code>GET /api/admin/pipeline</code>, nur mit gültiger Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im Pipelinebericht <span class="q">(Projektdokumentation)</span>.</p>
+<h3 id="ersteller-und-altbestand">Ersteller und Altbestand</h3>
+<p>Wer welche Arbeit sieht, regeln Projektleitung, Mitgliedschaft und Teilen (siehe das Rezept zu Projekten am Anfang der Admin-Hilfe). Einzelfreigaben einzelner Läufe gibt es nicht mehr; sie gehörten zum früheren Tokenmodell (Modell 1), das am 13.12.2026 entfallen ist.</p>
+<p>Für alte Arbeiten wird kein Ersteller geraten. Sie gelten als Altbestand; fehlende Typen und Tags heißen „Einordnung offen“. Fertige Fälle bleiben gegen Neustart geschützt. Eine technische Falllöschung erfordert zusätzlich zum Adminzugang die genaue Fallkennung als Bestätigung und gehört nicht zur normalen Organisation.</p>
+<p>Die Erstellerverwaltung bleibt in der privaten Zugangsdatei und wird nicht als Personenkennung in die Modellgeometrie geschrieben. Beim Entfernen eines Zugangs wird dessen Anzeigename dort durch „Ehemaliger Zugang“ ersetzt; die nichtsprechende Zuordnung und die Arbeit bleiben erhalten und werden nicht automatisch veröffentlicht. Einen Zugang, der noch Projekte leitet, entfernt die Verwaltung erst, nachdem die Leitung übertragen ist.</p>
+<h3 id="neuigkeiten-veröffentlichen">Neuigkeiten veröffentlichen</h3>
+<p><b>Admin → Neuigkeiten</b> bietet Titel, Nachricht und einen optionalen Link auf die Webhilfe. <b>Vorschau</b> zeigt den Text, <b>Entwurf speichern</b> hält ihn privat. <b>Veröffentlichen</b> erzeugt eine neue Nachricht; jede erneute Veröffentlichung bekommt eine neue Kennung. Änderungen als Entwurf verändern die bisherige Veröffentlichung nicht. <b>Veröffentlichung zurückziehen</b> nimmt den Hinweis aus künftigen Abrufen; bereits offene Browserfenster werden nicht fernbedient.</p>
+<h3 id="installation">Installation und Pfade</h3>
+<p>Einmalig einrichten: auf einem neuen Rechner <code>bash install/installieren.sh</code> (PALM, PALM-meteo, venv, Prüfung), auf einem Rechner mit PALM <code>bash install/04_klimacheck.sh</code> (Installation <span class="q">(Projektdokumentation)</span>). Das legt <code>&lt;repo&gt;/.venv</code> mit allen Paketen an und schreibt <code>~/.config/klimacheck/umgebung.sh</code> mit allen Pfaden; <code>web/starten.sh</code> liest diese Datei, damit <code>palmrun</code> auch ohne geladene PALM-Umgebung gefunden wird. Dann:</p>
+<pre>
+~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
+</pre>
+<p><b>Von anderen Rechnern.</b> Der Webserver lauscht nur auf <code>127.0.0.1</code>; andere Rechner erreichen ihn über einen HTTPS-Tunnel oder Proxy. Jede Anfrage braucht einen Zugang mit Login und Passwort oder die Admin-Anmeldung, auch am Server selbst. Der frühere LAN-Betrieb mit <code>KC_HOST=0.0.0.0</code> und gemeinsamem Schlüssel <code>KC_ZUGANG</code> ist entfallen (13.12.2026); stehen <code>KC_PUBLIC_MODE</code> oder <code>KC_ZUGANG</code> noch in der Umgebungsdatei, bricht <code>starten.sh</code> mit Datei und Zeile ab, und <code>scripts/umgebung_bereinigen.py</code> entfernt sie. Auf einem anderen Rechner heißt „Im Editor öffnen“ im Log „Herunterladen“. Schritt für Schritt: <a href="#netzbetrieb">Netzbetrieb</a>.</p>
+<p><code>starten.sh</code> nutzt immer die Repo-venv, auch wenn eine andere venv aktiv ist. Ordner (Umgebungsvariablen, Vorgaben):</p>
+<table><tr><th>Variable</th><th>Vorgabe</th><th>Inhalt</th></tr><tr><td><code>KC_DATEN</code></td><td><code>~/klimacheck_daten</code></td><td>Wurzel des Datenordners (Ablage <span class="q">(Projektdokumentation)</span>); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist</td></tr><tr><td><code>KC_PAKETE</code></td><td><code>$KC_DATEN/pakete</code></td><td>Standortpakete (Altablage; Projekte unter <code>$KC_DATEN/projekte/&lt;id&gt;/paket</code>)</td></tr><tr><td><code>KC_SZENARIEN</code></td><td><code>$KC_DATEN/szenarien</code></td><td>Szenarien je Standort (Altablage; Projekte: <code>varianten/</code>); Meteo-Profile in <code>$KC_DATEN/gemeinsam/klima/meteo</code></td></tr><tr><td><code>KC_JOBS</code></td><td><code>$KC_PALM_ARBEIT/JOBS</code></td><td>PALM-Jobordner</td></tr><tr><td><code>KC_PALM_ARBEIT</code></td><td><code>~/dev/_palm_runs</code></td><td>Arbeitsordner von <code>palmrun</code> (mit <code>tmp/</code>)</td></tr><tr><td><code>KC_PMETEO_VENV</code></td><td><code>~/dev/_palm_meteo/.venv</code></td><td>venv mit <code>pmeteo</code></td></tr><tr><td><code>KC_PALM_CSD</code></td><td><code>~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd</code></td><td>Baumgenerator von PALM</td></tr><tr><td><code>KC_PROTOKOLL</code></td><td><code>$KC_DATEN/protokoll/web.jsonl</code></td><td>Aktionsprotokoll</td></tr><tr><td><code>KC_HOST</code></td><td><code>127.0.0.1</code></td><td>Adresse des Webservers; nur <code>127.0.0.1</code> ist zulässig, andere Werte brechen den Start ab</td></tr><tr><td><code>KC_PORT</code></td><td><code>8008</code></td><td>Port des Webservers</td></tr><tr><td><code>KC_IMPRESSUM</code></td><td><code>~/.config/klimacheck/impressum.json</code></td><td>Name, Web und Kontakt für die Fußzeile</td></tr></table>
+<p>Impressum: <code>web/starten.sh --name "…" --web "…" --kontakt "…"</code> schreibt die drei Angaben in <code>KC_IMPRESSUM</code> und zeigt sie in der Fußzeile; fehlende Angaben bleiben, wie sie in der Datei stehen. Mit „Erweitert“ erscheint oben „Werkzeuge“: alle Werkzeuge aus docs/werkzeuge.md <span class="q">(Projektdokumentation)</span> und die Standort-Rezepte mit kopierbaren Aufrufen, filterbar. Die Seite startet nichts.</p><div id="netzbetrieb"><h2>KlimaCheck im Netz: Server und Browser auf verschiedenen Rechnern</h2>
+<p>KlimaCheck 0.2.0 lauscht nur auf <code>127.0.0.1</code> (<code>web/starten.sh</code>). Andere Rechner erreichen den Webserver über einen HTTPS-Tunnel oder Proxy, im Betrieb über den Cloudflare-Tunnel. Jede Anfrage braucht einen Zugang <span class="q">(Projektdokumentation)</span> mit Login und Passwort oder die Admin-Anmeldung, auch am Rechner selbst (Entscheidung 13.12.2026 <span class="q">(Projektdokumentation)</span>). Kurzfassung in der <a href="/hilfe?sprache=de#anleitung">Anleitung</a>, Abschnitt 1.</p>
+<h3 id="entfallen-seit-13122026">Entfallen seit 13.12.2026</h3>
+<ul>
+<li>der Modus ohne Anmeldung und sein Schalter <code>KC_PUBLIC_MODE</code>;
+<li>der gemeinsame LAN-Schlüssel <code>KC_ZUGANG</code> mit Cookie <code>kc_zugang</code>, Kopf <code>X-KC-Zugang</code> und Schlüsselseite;
+<li>jede Adresse für <code>KC_HOST</code> außer <code>127.0.0.1</code>;
+<li>das Zugangsmodell 1 (Tokens je Person oder Gruppe, Selbstregistrierung, Direktlink <code>/anmelden#token=…</code>,
+<p>Einzelfreigabe von Läufen).</p>
+</ul>
+<p>Enthält die Umgebung <code>KC_PUBLIC_MODE</code> (gleich welcher Wert) oder <code>KC_ZUGANG</code>, bricht <code>web/starten.sh</code> ab. Die Meldung nennt Datei und Zeile, auf Deutsch und Englisch, ohne den Wert. Der Installer bricht ebenso ab und schreibt die Variablen nicht mehr; <code>install/umgebung_ableiten.sh</code> übernimmt sie nicht. Entfernen:</p>
+<pre>
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh             # zeigt die Zeilen, ändert nichts
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwenden  # mit Sicherung und Prüfsummen
+</pre>
+<p>Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt im Sicherungsort daneben als <code>sicherungen/&lt;UTC-Zeit&gt;-bereinigung/umgebung.sh</code> (Abschnitt „Sicherungen“ unten, Frist 30 Tage).</p>
+<h3 id="auf-dem-server-bei-jedem-start">Auf dem Server, bei jedem Start</h3>
+<p>Im Betrieb startet der Nutzerdienst <code>klimacheck-web.service</code> den Webserver (Abschnitt <a href="#dienste-und-erreichbarkeits-watchdog">Dienste</a>). Von Hand:</p>
+<pre>
+~/dev/klimacheck/web/starten.sh
+# KlimaCheck: http://127.0.0.1:8008 (dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy)
+</pre>
+<p>Vor dem Start prüft <code>web/starten.sh</code> die Zugangsdatei (<code>KC_BENUTZER</code>, Vorgabe <code>~/.config/klimacheck/benutzer_profile.json</code>). Fehlt sie, liegt sie noch im Modell 1 vor oder ist sie ungültig, bricht der Start ab (Exit 2). Die Meldung nennt die Datei und einen Hinweis, auf Deutsch und Englisch, ohne Inhalte. Einen stillen Rückfall auf eine leere Datei gibt es nicht. Die Ersteinrichtung (<code>bash install/04_klimacheck.sh</code>) legt eine leere Zugangsdatei im Zugangsmodell 3 an; danach meldet sich der Admin an und legt Zugänge und Projekte an. Eine Datei im Modell 2 bricht den Start mit dem Umstellbefehl ab (Zugangsdatei <span class="q">(Projektdokumentation)</span>).</p>
+<p>Danach prüft <code>web/starten.sh</code> die Unterrichtsprofildatei (<code>KC_PROFILE</code>, Vorgabe <code>$KC_DATEN/gemeinsam/unterrichtsprofile.json</code>). Fehlt sie, enthält sie noch den entfallenen Schlüssel <code>aktiv</code> oder ist sie ungültig, bricht der Start ebenso ab (Exit 2, DE/EN). Die Ersteinrichtung legt sie aus der mitgelieferten Vorlage an; <code>scripts/profildatei_umstellen.py</code> entfernt <code>aktiv</code> aus einer bestehenden Datei oder legt eine fehlende an (Trockenlauf, mit <code>--anwenden</code> Sicherung und Prüfsummen).</p>
+<p>PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu startet.</p>
+<h3 id="von-einem-anderen-rechner">Von einem anderen Rechner</h3>
+<ol>
+<li>Im Browser die öffentliche HTTPS-Adresse des Tunnels öffnen.
+<li>Die Seite „Anmelden“ fragt nach Login und Passwort des Zugangs; der Admin meldet sich unter <code>/admin</code> an.
+<li>Arbeiten wie am Server. Unterschied: Im Log heißt „Im Editor öffnen“ hier „Herunterladen“; der QGIS-Export kommt als ZIP-Download auf diesen Rechner.
+</ol>
+<h3 id="was-man-wissen-sollte">Was man wissen sollte</h3>
+<ul>
+<li>Zugänge legt der Admin an (Zugänge <span class="q">(Projektdokumentation)</span>); was ein Zugang darf, bestimmt seine Nutzervorlage
+<p>(Unterrichtsprofile <span class="q">(Projektdokumentation)</span>) mit den Abweichungen am Zugang. Der Adminzugang ist davon getrennt.</p>
+<li>Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
+<p>Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.</p>
+<li>Auch am Server selbst (<code>http://127.0.0.1:8008</code>) ist die Anmeldung nötig. Für Adminaktionen bleibt das
+<p>gesonderte Adminpasswort erforderlich.</p>
+</ul>
+<h3 id="betreiberangaben-für-die-eigene-installation">Betreiberangaben für die eigene Installation</h3>
+<p>Hinterlege die Hinweise für deinen Betrieb als HTML-Dateien in einem lokalen Ordner. Setze <code>KC_DATENSCHUTZ</code> in der Umgebung des Webdienstes auf diesen Ordner. <code>datenschutz.html</code> enthält die deutsche Fassung. Optional enthält <code>datenschutz.en.html</code> die englische Fassung. Die Anmeldeseite und die Kenntnisnahme verwenden diese Dateien. Weitere Betreiberangaben für die Oberfläche stehen in der JSON-Datei <code>KC_IMPRESSUM</code>.</p>
+<pre>
+export KC_DATENSCHUTZ=&quot;$HOME/.config/klimacheck/datenschutz&quot;
+</pre>
+<h3 id="schutz-hinter-dem-tunnel-21112026">Schutz hinter dem Tunnel (21.11.2026)</h3>
+<p>Der Tunnel stellt die Anfragen über <code>127.0.0.1</code> zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse aus <code>X-Forwarded-For</code> (<code>proxy_headers</code>, <code>FORWARDED_ALLOW_IPS=127.0.0.1,::1</code>), die Anwendung sieht also schon die öffentliche Adresse. Damit die Absicherung nicht daran allein hängt (Befund und Korrektur <span class="q">(Projektdokumentation)</span>):</p>
+<ul>
+<li><b>Tunnel ist nie lokal.</b> Trägt eine Anfrage einen Kopf <code>Cf-Connecting-Ip</code>, <code>Cf-Ray</code>, <code>X-Forwarded-For</code> oder
+<p><code>Forwarded</code>, gilt sie nicht als Anfrage vom Rechner selbst (<code>zugang.lokal</code>), etwa für „Im Editor öffnen“.</p>
+<li><b>Absender für Sperren und Protokoll</b> ist bei Anfragen vom lokalen Tunnel die Adresse aus <code>Cf-Connecting-Ip</code>
+<p>(<code>zugang.absender</code>); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.</p>
+<li><b>Eigener Sitzungsschlüssel</b> <code>KC_SITZUNG_SCHLUESSEL</code> (mindestens 32 Zeichen) signiert Admin- und
+<p>Nutzersitzungen; das Adminpasswort steht nur als Hash in <code>KC_ADMIN_PASSWORT_HASH</code>. Seit 13.12.2026 sind beide Pflicht: Fehlt einer oder ist ungültig, bricht <code>web/starten.sh</code> mit einer Meldung ab, die nur den Namen nennt. Ein Klartext-<code>KC_ADMIN_PASSWORT</code> gilt nicht mehr, auch nicht als Sitzungsschlüssel. <code>scripts/umgebung_bereitschaft.py</code> meldet beide als „ok“ oder „nicht ok“, ohne Werte.</p>
+<li><b>Keine API-Dokumentation:</b> <code>/docs</code>, <code>/redoc</code> und <code>/openapi.json</code> gibt es nicht, auch nicht für Angemeldete.
+<li><b>Anmeldeversuche im Aktionsprotokoll:</b> Je Minute ein Sammeleintrag <code>anmeldeversuche</code> in <code>KC_PROTOKOLL</code> mit
+<p>Admin- und Zugangs-Fehlversuchen, neuen Sperren und abgewiesenen Anfragen (429), dazu <code>admin_angemeldet</code>; ohne Adresse und Login.</p>
+<li><b>Zugriffsprotokoll</b> (Sicherheitsspur): uvicorn schreibt Zeit (UTC), Absenderadresse, Methode, Pfad ohne Query
+<p>und Status nicht ins Journal, sondern nach <code>KC_ZUGRIFFSPROTOKOLL</code>, voreingestellt <code>zugriffe.log</code> neben <code>KC_PROTOKOLL</code> (Rechte 0600). Täglicher Wechsel um Mitternacht UTC, 14 Tage Aufbewahrung; ältere Dateien löscht die Rotation und jeder Start. Die globale Journalfrist bleibt davon unberührt; Zugriffszeilen aus der Zeit vor der Umstellung liegen weiter im Journal, bis dessen Frist sie entfernt.</p>
+<li><b>Keine Kennungen in URLs:</b> Die Besuchskennung geht als Kopfzeile <code>X-KC-Besuch</code> an <code>/api/profil</code>, die
+<p>Lernpfadprüfung der Administration nimmt den Login im Rumpf (<code>POST /api/admin/lernpfad/zugang</code>). So steht keine Kennung im Zugriffsprotokoll oder im Journal des Tunnels, der bei Fehlschlägen die Ziel-URL nennt.</p>
+<li><b>Systemjournal mit Frist (Systemeinstellung):</b> journald begrenzt seine Aufbewahrung sonst nur nach Größe. Für
+<p>Zeilen von cloudflared, Watchdog und Startmeldungen gilt eine Zeitgrenze von 14 Tagen, einmal mit Root-Rechten:</p>
+</ul>
+<pre>
+  sudo install -d -m 0755 /etc/systemd/journald.conf.d
+  printf &#x27;[Journal]\nMaxRetentionSec=14day\n&#x27; | sudo tee /etc/systemd/journald.conf.d/klimacheck-frist.conf
+  sudo systemctl restart systemd-journald
+</pre>
+<p>Prüfen ohne Root: <code>systemd-analyze cat-config systemd/journald.conf | grep MaxRetentionSec</code>. Fehlt die Zeitgrenze, meldet <code>scripts/umgebung_bereitschaft.py</code> das als Hinweis, ohne die Prüfung scheitern zu lassen.</p>
+<ul>
+<li><b>Löschlauf:</b> Beim Start und danach täglich setzt der Server alle Speicherfristen durch, ohne Zutun des Admins
+<p>(<code>klimacheck_web/loeschlauf.py</code>, <code>KC_LOESCHLAUF=1</code> aus <code>web/starten.sh</code>): Einträge mit Login im Aktionsprotokoll 90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein Eintrag <code>loeschlauf</code> in <code>KC_PROTOKOLL</code> nur mit Anzahlen. Ein Fehler steht im Journal und in der Admin-Übersicht (Zugangsverwaltung, Besuche). Vorab zählen, ohne zu ändern: <code>PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen &lt;KC_PROTOKOLL&gt;</code>.</p>
+<li><b>Sicherungen:</b> Kopien von Zugangsdatei, Besuchsverlauf, Profildatei, Protokollen und Umgebungsdatei liegen nur
+<p>im Ordner <code>sicherungen/</code> neben der jeweiligen Datei, je Sicherung ein Ordner <code>&lt;UTC-Zeit&gt;-&lt;anlass&gt;/</code> mit <code>SHA256SUMS</code> (<code>klimacheck_web/sicherungen.py</code>). Der Löschlauf löscht sie 30 Tage nach dem Anlegen; ein Rückweg aus einer Sicherung ist also 30 Tage lang möglich. Die Betriebsskripte (<code>geheimnisse.py</code>, <code>umgebung_bereinigen.py</code>, <code>profildatei_umstellen.py</code>, Installationsassistent) sichern dorthin; im Wartungsfenster <code>python3 scripts/sicherung.py sichern --anlass wartungsfenster &lt;dateien&gt;</code>. Alte Kopien neben den Dateien (<code>*.vor-*</code>, <code>*.modell1-*</code>, <code>sicherung-*/</code>) verschiebt <code>python3 scripts/sicherung.py einsammeln &lt;ordner&gt;</code> (erst ohne, dann mit <code>--anwenden</code>) mit der Zeit aus ihrem Namen dorthin; <code>… bestand &lt;ort&gt;</code> zeigt Alter und Größe, nie Inhalte.</p>
+</ul>
+<p>Umstellen auf Hash und Schlüssel (einmalig; beendet alle Sitzungen, danach Webserver neu starten):</p>
+<pre>
+python3 scripts/geheimnisse.py adminpasswort --schreiben    # fragt das neue Passwort, legt Hash und Sitzungsschlüssel an
+</pre>
+<p><code>install/04_klimacheck.sh</code> erhält beim Neuschreiben der Umgebungsdatei die Zeilen <code>KC_HOST</code>, <code>KC_PORT</code>, <code>KC_ADMIN_PASSWORT(_HASH)</code> und <code>KC_SITZUNG_SCHLUESSEL</code> und legt einen Sitzungsschlüssel an, falls keiner da ist.</p>
+<h4 id="adminbereich-hinter-cloudflare-access">Adminbereich hinter Cloudflare Access</h4>
+<p>Optional lässt sich der Adminbereich zusätzlich vor der Anwendung sperren: Nur wer sich bei Cloudflare Access ausweist, erreicht dann <code>/admin</code> und <code>/api/admin/*</code>; das Adminpasswort bleibt als zweite Stufe. Der Watchdog prüft den öffentlichen Weg seit 13.12.2026 über <code>/api/sprache/de</code>, der Watchdog braucht deshalb keine Ausnahme. Die lokale Prüfung über <code>127.0.0.1</code> läuft nicht durch Cloudflare.</p>
+<ol>
+<li>Vorher den neuen Watchdog installieren (<code>install/watchdog_einrichten.py</code>, siehe <a href="#einrichtung-nach-freigabe">Einrichtung nach Freigabe</a>); der alte prüft öffentlich noch <code>/api/admin/session</code> und würde nach der Regel den Tunnel als gestört werten.
+<li>Im Cloudflare-Dashboard unter Zero Trust, Access, Applications eine Anwendung vom Typ „Self-hosted“ anlegen, Domain <code>palm.spatialmodeling.org</code>, mit den beiden Pfaden <code>admin</code> und <code>api/admin/*</code>. Eine einzige Anwendung für beide Pfade, damit die Admin-Seite nach der Anmeldung auch ihre API-Aufrufe durchbekommt.
+<li>Eine Policy mit Aktion „Allow“ und als Bedingung die E-Mail-Adressen der Admins; als Anmeldeweg genügt der einmalige Code per E-Mail.
+<li>Prüfen, in einem privaten Browserfenster und mit:
+</ol>
+<pre>
+   curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; https://palm.spatialmodeling.org/api/admin/session   # 302 oder 403: Access greift
+   curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; https://palm.spatialmodeling.org/api/sprache/de      # 200: Anwendung und Watchdog-Pfad frei
+</pre>
+<p>Die Nutzeroberfläche und <code>/anmelden</code> bleiben ohne Access erreichbar. Danach im Journal des Watchdogs (<code>journalctl -u klimacheck-tunnel-watchdog.service</code>) einige Minuten lang keinen 401/403-Befund.</p>
+<p>Rückweg: die Access-Anwendung im Dashboard löschen; an KlimaCheck ändert sich nichts.</p>
+<h3 id="zugang-von-außen-optionen-offen-nachrangig-stand-15112026">Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)</h3>
+<p>Historischer Stand 15.11.2026, vor dem optionalen Tokenzugang: nicht entschieden, nicht umgesetzt. Der inzwischen ergänzte Anwendungszugang ist oben verlinkt; die folgende Liste dokumentiert die damaligen Optionen. Ein Uni-Rechner braucht feste Adresse und Firewall-Freigabe vom HRZ; ein DSL-Anschluss zuhause braucht eine öffentliche IPv4 (oft nicht vorhanden: DS-Lite, Carrier-NAT), und beides verlangt öffentlich HTTPS und Konten statt eines gemeinsamen Schlüssels über HTTP. Ohne Portfreigabe denkbar:</p>
+<table><tr><th>Weg</th><th>Passt für</th></tr><tr><td>Mesh-VPN (WireGuard-basiert), App auf klimacheck-server und jedem Client</td><td>kleines festes Team; KlimaCheck unverändert</td></tr><tr><td>Tunnel von klimacheck-server zu einem gemieteten Server mit HTTPS und Anmeldung</td><td>breiter Zugang; braucht Konten in KlimaCheck</td></tr><tr><td>Tunnel-Dienst eines Anbieters</td><td>schnell; Verkehr über den Anbieter, Datenschutz prüfen</td></tr><tr><td>Ergebnisse (Schicht 2, Ablage <span class="q">(Projektdokumentation)</span>) statisch spiegeln</td><td>nur Lesen und Herunterladen</td></tr><tr><td>Weboberfläche auf einer VM im Rechenzentrum, Rechnen auf klimacheck-server</td><td>Dauerbetrieb; wieder HRZ</td></tr></table>
+<p>Vorschlag: Mesh-VPN für das Team plus statische Spiegelung; öffentlicher Zugang (Schulklassen) als eigenes Vorhaben mit HTTPS, Konten, Rollen und Datenschutzkonzept.</p>
+<h3 id="probleme">Wenn es nicht geht</h3>
+<table><tr><th>Beobachtung</th><th>Ursache, Abhilfe</th></tr><tr><td>Start bricht ab: „… setzt <code>KC_PUBLIC_MODE</code> (oder <code>KC_ZUGANG</code>); die Variable entfällt“</td><td>Altzeile; mit <code>scripts/umgebung_bereinigen.py</code> entfernen (der Befehl steht in der Meldung)</td></tr><tr><td>Start bricht ab: „… ist in der Prozessumgebung gesetzt“</td><td>in der aufrufenden Shell <code>unset KC_PUBLIC_MODE</code> bzw. <code>unset KC_ZUGANG</code></td></tr><tr><td>Start bricht ab: „KC_HOST=… ist nicht zulässig“</td><td><code>KC_HOST</code> entfernen oder <code>127.0.0.1</code> setzen; andere Rechner über Tunnel oder Proxy</td></tr><tr><td>Anderer Rechner erreicht den Server nicht</td><td>Tunnel prüfen (<code>systemctl status cloudflared</code>, Watchdog unten)</td></tr><tr><td>Anmeldeseite statt Oberfläche, auch am Server</td><td>gewollt: Anmeldung mit Login und Passwort oder als Admin</td></tr></table>
+<h3 id="dienste-und-erreichbarkeits-watchdog">Dienste und Erreichbarkeits-Watchdog</h3>
+<p><b>Stand 19.11.2026:</b> Die Dienstimplementierung ist vorbereitet; unabhängige Sicherheitsprüfung und tatsächliche Inbetriebnahme sind getrennte offene Arbeiten. Die folgenden administrativen Befehle beschreiben die manuelle Betreiberaufgabe, keine Freigabe für Agenten. Für Agenten gilt generell: keine Rechteerhöhung, keine privilegierte Verfügbarkeitsprobe und keine Aufforderung zur Passworteingabe (Arbeitsregeln <span class="q">(Projektdokumentation)</span>).</p>
+<h4 id="gemeinsame-dienstbefehle">Gemeinsame Dienstbefehle</h4>
+<p>Im Repository als normaler Nutzer ausführen; das Skript fordert <code>sudo</code> nur für die notwendigen Systemdienstaktionen an:</p>
+<pre>
+# Im KlimaCheck-Checkout
+bash scripts/dienste.sh status
+bash scripts/dienste.sh start
+bash scripts/dienste.sh stop
+bash scripts/dienste.sh neustart
+</pre>
+<p><code>stop</code> hält zuerst beide Watchdogtimer und gegebenenfalls laufende Prüfungen an, erst danach Website und Cloudflare. <code>neustart</code> führt diese Stoppreihenfolge aus und startet Website, Tunnel und vorhandene Watchdogtimer wieder. Simulationen und Batchrechnungen werden nicht angehalten. Vor der Diensteumstellung kann das Skript den eindeutig zum Repository gehörenden eigenen Web-Hintergrundprozess steuern; es verwendet keine Sammelbefehle wie <code>pkill</code> oder <code>killall</code>. Noch nicht installierte Watchdogs werden ausdrücklich als fehlend gemeldet.</p>
+<p>Nach Freigabe der unten genannten externen Installationspfade genügt einmalig:</p>
+<pre>
+bash scripts/dienste.sh einrichten
+</pre>
+<p>Auch ein Aufruf über <code>sudo</code> ist möglich: Das Skript wechselt für die Nutzerdienststeuerung zum ursprünglichen <code>SUDO_USER</code> zurück und setzt dessen Sitzungsbus. In einer Root-Shell ohne diese Herkunft den normalen Zielnutzer ausdrücklich nennen:</p>
+<pre>
+bash scripts/dienste.sh --nutzer kcbetrieb einrichten
+</pre>
+<p><code>root</code> wird als Webnutzer weiterhin abgewiesen. Für einen anderen Rechner ist <code>kcbetrieb</code> durch dessen normalen Login zu ersetzen. Die nötigen administrativen Aktionen fragen das Passwort im Terminal ab; es wird nicht im Skript gespeichert.</p>
+<p>Das installiert die vorbereiteten Dienstdateien, aktiviert Weiterbetrieb nach Abmeldung und Autostart, beendet gezielt den alten Webprozess und startet die Suite unter Dienstverwaltung. Das verursacht einen kurzen Web-/Tunnelneustart. Eine abweichende vorhandene Dienstdatei wird nicht überschrieben. Ist ein alter Hintergrundwebserver bei bereits vorhandener, inaktiver Web-Unit noch aktiv, verweigert <code>start</code> einen Doppelstart und verweist auf die einmalige Übernahme.</p>
+<h4 id="dienste-im-einzelnen">Dienste im Einzelnen</h4>
+<p>Ein Hintergrundprozess ist noch kein verwalteter Dienst. Der bestehende Cloudflare-Tunnel heißt <code>cloudflared.service</code> und läuft als Systemdienst. <code>Restart=on-failure</code> startet einen beendeten fehlerhaften Prozess neu; ein lebender, aber verbindungsloser Prozess löst das nicht aus. <code>WatchdogSec</code> allein genügt ebenfalls nicht, denn dafür müsste der überwachte Dienst selbst passende Lebenszeichen senden. Grundlage: <a href="#lit_systemd_service">systemd-Dokumentation</a>.</p>
+<p>Die neuen Vorlagen ergänzen den Nutzerdienst <code>klimacheck-web.service</code> sowie getrennte Watchdogs für Webserver und Tunnel. Sie sind erst nach Installation und Aktivierung wirksam. Der Webdienst verwendet weiterhin <code>web/starten.sh</code> und die vorhandene <code>~/.config/klimacheck/umgebung.sh</code>; kein neues Anmeldeverfahren. <code>KillMode=process</code> stellt sicher, dass ein Webserverneustart nicht gleichzeitig seine PALM-/Batchkinder beendet. Vor dem erstmaligen Start muss der bisherige einzelne Webprozess auf Port 8008 gezielt beendet werden, sonst ist der Port belegt.</p>
+<p><b>Startsperre (seit 13.12.2026).</b> Vor jedem Start, auch vor einem Neustart durch den Watchdog, prüft <code>scripts/betriebsstand_pruefen.py</code> den Betriebs-Worktree. Weicht eine verfolgte Datei vom Commit ab, startet der Dienst nicht; das Journal nennt die Dateien (<code>journalctl --user -u klimacheck-web</code>). Ungetrackte Dateien zählen nicht. Abhilfe: Änderungen sichern (<code>git diff &gt; Datei</code>), zurücksetzen, Dienst starten. Ein laufender Dienst wird nicht angehalten; die Sperre greift beim nächsten Start.</p>
+<p>Nach der Einrichtung steuern:</p>
+<pre>
+systemctl --user start klimacheck-web.service
+systemctl --user status klimacheck-web --no-pager
+systemctl --user restart klimacheck-web
+journalctl --user -u klimacheck-web -f
+systemctl status cloudflared --no-pager
+sudo systemctl restart cloudflared
+journalctl -u cloudflared -f
+</pre>
+<h4 id="was-geprüft-und-wiederhergestellt-wird">Was geprüft und wiederhergestellt wird</h4>
+<p>Die betrieblichen Vorgaben sind eine Prüfung pro Minute, drei aufeinanderfolgende gleichartige Fehler vor einer Aktion, mindestens 15 Minuten Abstand und höchstens drei Neustartversuche innerhalb einer Stunde. Nach einer Messlücke von mehr als drei Minuten beginnt die Fehlerfolge neu. Das sind Schutzvorgaben, keine empirisch ermittelten Optimalwerte. Einzelne DNS-/HTTP-Prüfungen sind einschließlich des Resolverprozesses auf fünf Sekunden begrenzt.</p>
+<table><tr><th>Befund</th><th>Verhalten</th></tr><tr><td>Lokale API antwortet korrekt</td><td>Webprozess erreichbar; kein Neustart nur wegen hoher Last</td></tr><tr><td>Lokale API wiederholt ohne Antwort, Last nicht auffällig</td><td>Nur den Nutzerdienst <code>klimacheck-web</code> neu starten</td></tr><tr><td>Öffentliche API antwortet korrekt (<code>/api/sprache/de</code>, Anfang des Sprachkatalogs)</td><td>Öffentlicher Pfad erreichbar, auch wenn einzelne Tunnelmetriken fehlen</td></tr><tr><td>Öffentliche API gestört, lokale API und unabhängiger Internetabruf funktionieren</td><td>Tunnel nach Fehlerfolge begrenzt neu starten</td></tr><tr><td>Internetabruf und öffentlicher Pfad gestört</td><td>Netz-/DNS-Störung protokollieren; keine Neustartschleife</td></tr><tr><td>Umleitung, 401/403/404/429</td><td>Zugriffs-/Konfigurationsproblem protokollieren; Neustart behebt keine Sicherheitsregel</td></tr><tr><td>Hoher CPU-, Speicher- oder I/O-Druck</td><td>Überlastbefund protokollieren, automatische Wiederanlaufaktion zurückstellen</td></tr></table>
+<p>Der Tunnelwächter läuft als Systemdienst mit root-eigener Kopie des Skripts unter <code>/usr/local/libexec</code>; er startet ausschließlich <code>cloudflared.service</code> neu. Der Webwächter läuft im Nutzerkontext und startet ausschließlich dessen Webdienst neu. Keiner beendet Simulationen, startet Modellfälle, schaltet WLAN um oder startet den Rechner neu. Schlägt eine Zustandsdatei fehl, wird keine Wiederanlaufgrenze zurückgesetzt und keine automatische Aktion ausgeführt.</p>
+<p>Die Messung enthält UTC-Zeit, Abstand zum vorherigen Check, Antwortzeiten und HTTP-Status, aktive Tunnelverbindungen, Anfragezähler sowie Load, real verfügbaren RAM und Linux-PSI für CPU/Speicher/I/O. Es werden keine Antwortkörper, Tokens, Personenkennungen oder Modellfelder protokolliert. Erfolgte Anfragen werden als Zählerdifferenz mitgeführt, damit fehlende Registrierungsnachrichten nicht mehr als Beweis für einen vollständigen Ausfall behandelt werden. Die Cloudflare- Metrikdefinition stammt aus der <a href="#lit_cloudflare_tunnel_observability">Primärdokumentation</a>.</p>
+<p>PSI-Schutzvorgaben: CPU-Warteanteil mindestens 50 %, voller Speicherdruck mindestens 5 %, voller I/O-Druck mindestens 20 % oder weniger als 20 % des Gesamtrams real verfügbar. Diese Annahmen verhindern übereilte Neustarts bei Lastspitzen. Sie garantieren weder eine reaktionsschnelle Oberfläche noch freie Speicherbandbreite.</p>
+<p>Die Wächter senden keine E-Mails oder Nachrichten. Die Messungen stehen im Journal und der letzte Stand in einer begrenzten JSON-Zustandsdatei. Sie laufen auf demselben Rechner: Ein vollständiger Rechner- oder Internetstillstand verlangt für eine externe Alarmierung zusätzlich eine Prüfung von außerhalb.</p>
+<pre>
+systemctl list-timers klimacheck-tunnel-watchdog.timer
+journalctl -u klimacheck-tunnel-watchdog.service -f
+systemctl --user list-timers klimacheck-web-watchdog.timer
+journalctl --user -u klimacheck-web-watchdog.service -f
+</pre>
+<h4 id="einrichtung-nach-freigabe">Einrichtung nach Freigabe</h4>
+<p>Zuerst ohne Eingriff vorbereiten und beobachten:</p>
+<pre>
+python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --vorbereiten /tmp/kc-watchdog-paket
+python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/kc-watchdog-probe.json
+</pre>
+<p>Das Vorbereitungspaket enthält sechs konkrete Dateien und ein SHA-256-Manifest. Es überschreibt keine bestehenden Ziele. Die Installation benötigt eine konkrete Freigabe für <code>/usr/local/libexec/klimacheck-netz-watchdog.py</code>, die beiden <code>klimacheck-tunnel-watchdog</code>-Units unter <code>/etc/systemd/system/</code> und die drei Web-/Watchdog-Units unter <code>~/.config/systemd/user/</code>. Zustände liegen anschließend unter <code>/var/lib/klimacheck-watchdog/</code> und <code>~/.local/state/klimacheck-watchdog/</code>.</p>
+<pre>
+sudo python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --installieren
+sudo systemctl daemon-reload
+systemctl --user daemon-reload
+# Erst nach gezieltem Beenden des alten einzelnen Webprozesses:
+systemctl --user enable --now klimacheck-web.service klimacheck-web-watchdog.timer
+sudo systemctl enable --now klimacheck-tunnel-watchdog.timer
+</pre>
+<p>Der Installer aktiviert noch nichts und überschreibt keine abweichenden vorhandenen Dienstdateien. Für Weiterbetrieb des Nutzerdienstes nach Abmeldung ist zusätzlich ein bestehender Nutzer-Manager beziehungsweise ausdrücklich eingerichtetes <code>loginctl enable-linger kcbetrieb</code> erforderlich. Dies ist eine eigene Betriebsfreigabe. Zum gezielten Pausieren der Automatik die jeweiligen Timer stoppen; die beiden eigentlichen Dienste und PALM-Läufe bleiben dabei weiter aktiv.</p>
+<h4 id="vorlagen-und-bestehende-installationshinweise">Vorlagen und bestehende Installationshinweise</h4>
+<p>Neutrale HTML-Vorlagen liegen unter install/vorlagen/datenschutz.html <span class="q">(Projektdokumentation)</span> und install/vorlagen/datenschutz.en.html <span class="q">(Projektdokumentation)</span>. Der Betreiber ergänzt seine Angaben in eigenen Dateien unter <code>KC_DATENSCHUTZ</code>. Im internen Entwicklungsbestand bleiben die bisherigen installationsspezifischen Hinweise erhalten; der Abgleich ersetzt sie nicht durch die neutralen Vorlagen. Die Veröffentlichungskopie liefert die allgemeinen Hinweise aus.</p></div><h2 id="literatur">Literatur</h2><ul><li id="lit_systemd_service">systemd-Projekt (o. J.). *systemd.service: Service unit configuration*. https://www.freedesktop.org/software/systemd/man/262/systemd.service.html</li><li id="lit_cloudflare_tunnel_observability">Cloudflare (o. J.). *Observability*. https://developers.cloudflare.com/tunnel/observability/</li></ul>
+</main><footer><p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></footer>
+<script>
+function hilfeAbschnittAktualisieren(){
+ const anker=location.hash;
+ for(const link of document.querySelectorAll('[data-hilfe-sprache]'))link.hash=anker;
+ const umzug=document.getElementById(anker.slice(1));
+ if(umzug?.classList.contains('hilfe-weiterleitung'))location.replace(umzug.firstElementChild.href);
+}
+addEventListener('hashchange',hilfeAbschnittAktualisieren);
+hilfeAbschnittAktualisieren();
+</script></body></html>

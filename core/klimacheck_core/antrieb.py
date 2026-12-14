@@ -1,6 +1,6 @@
 """Atmosphärischer Antrieb wie ENVI-met "Simple Forcing" für PALM-meteo `synthetic`.
 
-Antriebsvertrag (docs/palm/methode-les-tagesgang.md, Abschnitt 4):
+Projektentscheidung 2026-11-11 (docs/palm/sparsamer-aufbau-100m.md, Abschnitt 8):
 Tagesgang von T und rH linear zwischen einstellbarem Minimum und Maximum,
 Wind konstant in 10 m, wolkenlos. Daraus entstehen stündliche Randprofile:
 
@@ -205,6 +205,23 @@ def reihe_laden(pfad) -> Reihe:
                  wasser=arr("wasser_c") if all("wasser_c" in s for s in st) else None, quelle=str(pfad))
 
 
+# Wassertemperatur ohne Messung, Meteo-Profil oder Standortwert (Festlegung Projektleiter 05.12.2026): Annahme
+# nach meteorologischer Jahreszeit statt PALMs stiller Vorgabe 283 K für jeden Wasserkörper. Herbst liegt in der
+# Mitte zwischen Frühjahr (PALM-Vorgabe) und Sommer. Die Annahme ist Einstiegswert im Assistenten und Rückfall im
+# Fallbau; Fallbericht und Rezept halten Wert und Quelle fest.
+PALM_WASSER_C = 283.0 - 273.15
+WASSER_JAHRESZEIT_C = {"winter": 4.0, "fruehjahr": round(PALM_WASSER_C, 2), "sommer": 19.0,
+                       "herbst": round((19.0 - PALM_WASSER_C) / 2 + PALM_WASSER_C, 2)}
+JAHRESZEIT = {12: "winter", 1: "winter", 2: "winter", 3: "fruehjahr", 4: "fruehjahr", 5: "fruehjahr",
+              6: "sommer", 7: "sommer", 8: "sommer", 9: "herbst", 10: "herbst", 11: "herbst"}
+
+
+def wasser_annahme(monat: int) -> tuple[float, str]:
+    """Angenommene Wassertemperatur (°C) und Jahreszeit für einen Monat (1–12)."""
+    j = JAHRESZEIT[int(monat)]
+    return WASSER_JAHRESZEIT_C[j], j
+
+
 def wasser_tagesmittel(r: Reihe, tag, utc_versatz: int) -> float | None:
     """Mittel der gemessenen Wassertemperatur über den Ortstag (°C), sonst None."""
     if r.wasser is None:
@@ -245,7 +262,7 @@ def reihenprofile(r: Reihe, f: SimpleForcing):
     return _profile(f, r.t, r.rh, r.p, r.wind, theta_0)
 
 
-def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_surf, t_mittel) -> str:
+def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_surf, t_mittel, boden=None) -> str:
     def liste(a, n=4):
         return "[" + ", ".join(f"{x:.{n}f}" for x in a) + "]"
 
@@ -284,12 +301,24 @@ def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_su
     ]
     out += var("pt", p["pt"], 3) + var("qv", p["qv"], 6) + var("u", p["u"], 3) + var("v", p["v"], 3)
     out += ["        w:", "            profiles:", "                - [0.0]", "            heights: [0.0]"]
-    out += ["        soil_t:", "            profiles:",
-            f"                - {liste([t_mittel] * 4, 2)}",
-            "            heights: [0.05, 0.25, 0.7, 1.5]",
-            "        soil_m:", "            profiles:",
-            "                - [0.25, 0.25, 0.25, 0.25]",
-            "            heights: [0.05, 0.25, 0.7, 1.5]"]
+    if boden and ("soil_temperature_c" in boden or "soil_moisture" in boden):
+        from .palm_parameter import BODENTIEFEN_M
+        n = len(BODENTIEFEN_M)
+        t_boden = boden.get("soil_temperature_c", [t_mittel - T0] * n)
+        feuchte = boden.get("soil_moisture", [0.25] * n)
+        out += ["        soil_t:", "            profiles:",
+                f"                - {liste([t + T0 for t in t_boden])}",
+                f"            heights: {liste(BODENTIEFEN_M)}",
+                "        soil_m:", "            profiles:",
+                f"                - {liste(feuchte)}",
+                f"            heights: {liste(BODENTIEFEN_M)}"]
+    else:
+        out += ["        soil_t:", "            profiles:",
+                f"                - {liste([t_mittel] * 4, 2)}",
+                "            heights: [0.05, 0.25, 0.7, 1.5]",
+                "        soil_m:", "            profiles:",
+                "                - [0.25, 0.25, 0.25, 0.25]",
+                "            heights: [0.05, 0.25, 0.7, 1.5]"]
     if winddamp:
         out += ["winddamp:", "    damping_dist: 2", "    num_zeroed: 1", "    stagger_method: minimum"]
     out.append("")
@@ -299,7 +328,7 @@ def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_su
 def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
                    stunde_von: int = 0, stunde_bis: int = 24, nz: int | None = None,
                    gitter: dict | None = None, utc_versatz: int = 0,
-                   winddamp: bool = True) -> str:
+                   winddamp: bool = True, boden: dict | None = None) -> str:
     """Konfiguration für PALM-meteo (Task synthetic, optional winddamp) als YAML-Text.
 
     tag: Datum 00:00. Die Uhrzeiten von Tmin/Tmax usw. gelten als Ortszeit;
@@ -313,11 +342,11 @@ def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
     idx = [h % 24 for h in stunden]
     zeiten = [(tag + timedelta(hours=h - utc_versatz)).strftime("%Y-%m-%d %H:%M:%S") for h in stunden]
     return _synthetic_text(p, idx, zeiten, f"# Erzeugt von klimacheck_core.antrieb ({f})", case, base, gitter, nz,
-                           winddamp, f.p_boden, float(np.mean(p["t"])) + T0)
+                           winddamp, f.p_boden, float(np.mean(p["t"])) + T0, boden)
 
 
 def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_utc: datetime, stunden: int,
-                         gitter: dict | None = None, winddamp: bool = True) -> str:
+                         gitter: dict | None = None, winddamp: bool = True, boden: dict | None = None) -> str:
     """Wie synthetic_yaml, aber mit den gemessenen Stundenprofilen der Reihe ab von_utc.
 
     p_surf ist der mittlere gemessene Druck im Fenster; der Boden startet mit dem Mittel von T über
@@ -331,7 +360,7 @@ def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_u
     t_boden = float(np.mean(r.t[max(0, i0 - 24):i0 + 1])) + T0
     kopf = f"# Erzeugt von klimacheck_core.antrieb aus der Messreihe {r.quelle}; Richtung {f.richtung:g} Grad"
     return _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, None, winddamp,
-                           float(np.mean(r.p[idx])), t_boden)
+                           float(np.mean(r.p[idx])), t_boden, boden)
 
 
 def strahlung_reihe(r: Reihe, von_utc: datetime, stunden: int) -> dict:

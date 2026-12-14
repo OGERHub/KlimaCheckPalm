@@ -114,7 +114,7 @@ def baeume_sammeln(gpkg: Path, rahmen, referenz: bool) -> tuple[list[dict], dict
                         herkunft="baeume_edit (krone_m als Durchmesser)",
                         pruefstatus=str(p.get("pruefstatus") or "")))
     zaehl = {"kronen_edit": len(kronen), "baeume_edit": len(punkte)}
-    for name, herkunft in (("stadtbaeume", "stadtbaeume, historischer Spiegel ~2017, ungeprüft"),
+    for name, herkunft in (("stadtbaeume", "Baumkataster, ungeprüft"),
                            ("osm_baeume", "OpenStreetMap, ungeprüft")):
         ref = [(g, p) for g, p in _ebene(gpkg, name) if g.within(rahmen)]
         zaehl[name] = len(ref)
@@ -122,14 +122,18 @@ def baeume_sammeln(gpkg: Path, rahmen, referenz: bool) -> tuple[list[dict], dict
             continue
         for g, p in ref:
             d = _zahl(p.get("krone_m"))
+            quelle = p.get("quelle") if name == "stadtbaeume" else None
+            if quelle == "stadtbaeume_historisch.geojson":
+                quelle = "Stadt Köln, historischer Spiegel ~2017"
             aus.append(dict(x=g.x, y=g.y, art=str(p.get("art") or ""), hoehe_m=_zahl(p.get("hoehe_m")),
                             kronenansatz_m=None, kronenradius_m=d / 2 if d else None, dichteklasse=None,
-                            herkunft=herkunft, pruefstatus=str(p.get("pruefstatus") or "")))
+                            herkunft=f"{quelle}, ungeprüft" if quelle else herkunft,
+                            pruefstatus=str(p.get("pruefstatus") or "")))
     return aus, zaehl
 
 
 def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
-                referenzbaeume=False, zelle=1.0, aoi=None) -> dict:
+                referenzbaeume=False, zelle=1.0, aoi=None, dgm1=False) -> dict:
     gpkg, ziel = Path(gpkg), Path(ziel)
     aoi = aoi or tuple(_ebene(gpkg, "gebietsgrenze")[0][0].bounds)
     x0, y0, nx, ny = gitter(aoi, ausschnitt, zelle)
@@ -137,6 +141,10 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     rahmen = box(x0, y0, x0 + nx * zelle, y1)
     tr = from_origin(x0, y1, zelle, zelle)
     form = (ny, nx)
+    if dgm1:
+        from dgm1 import RASTER, pakethoehen
+        abrufe = json.loads((gpkg.parent / 'autoimport_status.json').read_text(encoding='utf-8'))
+        gelaende, bezug_nhn, dgm_beleg = pakethoehen(gpkg.parent / RASTER, abrufe['datasources'].get('dgm1', {}), tr, form)
 
     def raster(paare, fill, dtype):
         paare = [(mapping(g), v) for g, v in paare if not g.is_empty and g.intersects(rahmen)]
@@ -165,6 +173,19 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     herkunft[istgeb] = HERKUNFT_GEBAEUDE
     luecke = (boden == 0) & ~istgeb
 
+    ndom = dom_beleg = None
+    if dgm1 and (dom_status := abrufe['datasources'].get('dom1', {})).get('status') == 'OK':
+        from dgm1 import DOM_RASTER, paketraster
+        dom, dom_beleg = paketraster(gpkg.parent / DOM_RASTER, dom_status, tr, form, 'DOM1')
+        if dom_beleg['hoehenbezug'] != dgm_beleg['hoehenbezug']:
+            raise ValueError('DOM1 und DGM1 haben unterschiedliche Höhenbezüge.')
+        ndom = dom - (gelaende + bezug_nhn)
+        # Annahme: ein Meter Abstand schützt bei geringem Versatz vor Dachkanten.
+        if geb:
+            gebmaske = rasterize([(mapping(g.buffer(1.0)), 1) for g, _ in geb], out_shape=form,
+                                 transform=tr, dtype='uint8', all_touched=True)
+            ndom[gebmaske != 0] = np.nan
+
     # Bäume
     baeume, baumzahl = baeume_sammeln(gpkg, rahmen, referenzbaeume)
     unvollstaendig = [b for b in baeume if None in (b["hoehe_m"], b["kronenansatz_m"],
@@ -174,10 +195,21 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     ziel.mkdir(parents=True, exist_ok=True)
     prof = dict(driver="GTiff", width=nx, height=ny, count=1, crs="EPSG:25832", transform=tr,
                 compress="deflate")
-    for datei, arr in (("gebaeude_hoehe_m.tif", hoehe), ("boden_code.tif", boden),
-                       ("herkunft.tif", herkunft)):
+    rasterdateien = [("gebaeude_hoehe_m.tif", hoehe), ("boden_code.tif", boden), ("herkunft.tif", herkunft)]
+    if dgm1:
+        rasterdateien.append(("gelaende_m.tif", gelaende))
+    for datei, arr in rasterdateien:
         with rasterio.open(ziel / datei, "w", dtype=arr.dtype, **prof) as r:
             r.write(arr, 1)
+    if ndom is not None:
+        from hashlib import file_digest
+        from klimacheck_core.dom_baum import RASTER as DOM_MODELLRASTER, METADATEN as DOM_METADATEN
+        rasterpfad = ziel / DOM_MODELLRASTER
+        with rasterio.open(rasterpfad, "w", dtype=ndom.dtype, nodata=np.nan, **prof) as r:
+            r.write(ndom, 1)
+            r.set_band_unit(1, "m")
+        with rasterpfad.open('rb') as r:
+            dom_modell_sha = file_digest(r, 'sha256').hexdigest()
     gschema = {"geometry": "MultiPolygon", "properties": dict(
         objekt_id="str", hoehe_m="float", hoehe_quelle="str", dachklasse="str",
         fassadenklasse="str", gedaemmt="str", herkunft="str", pruefstatus="str")}
@@ -222,6 +254,16 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     if referenzbaeume:
         kopf["quellen"].append({"inhalt": "Referenzbäume", "quelle": KONFIG.get("baumquelle", "Köln Baumkataster (historischer ArcGIS-Spiegel) und OSM"),
                                 "lizenz": "siehe Quelle; OSM: " + LIZENZ_OSM})
+    if dgm1:
+        kopf['hoehenbezug'] = 'Gebäude über Grund, Gelände über dem NHN-Ursprung des Standortpakets'
+        kopf['gelaende_ursprung_m_nhn'] = bezug_nhn
+        kopf['quellen'].append({'inhalt': 'Geländehöhen (DGM1)', 'quelle': dgm_beleg['source'],
+                               'lizenz': dgm_beleg['lizenz'], 'abruf': dgm_beleg})
+    if ndom is not None:
+        kopf[DOM_METADATEN] = {'sha256': dom_modell_sha, 'dom1_sha256': dom_beleg['sha256'],
+                               'dgm1_sha256': dgm_beleg['sha256'], 'verfahren': 'dom1_minus_dgm1'}
+        kopf['quellen'].append({'inhalt': 'Oberflächenhöhen (DOM1)', 'quelle': dom_beleg['source'],
+                               'lizenz': dom_beleg['lizenz'], 'abruf': dom_beleg})
     if kern:
         kx0, ky0, ks, kz = gitter(rahmen.bounds, kern, zelle)
         s0 = round((kx0 - x0) / zelle)
@@ -242,6 +284,8 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
         "befunde_pruefe": befunde,
         "verwendbar": not befunde,
     }
+    if dgm1:
+        bericht['gelaende'] = dict(ursprung_m_nhn=bezug_nhn, relief_m=float(gelaende.max()))
     (ziel / "export_bericht.json").write_text(json.dumps(bericht, ensure_ascii=False, indent=2) + "\n",
                                              encoding="utf-8")
     return bericht
@@ -279,7 +323,7 @@ def main(argv=None):
     if not a.ohne_modellkarte:
         mk.GPKG, mk.OUT = gpkg, gpkg.parent
         mk.effective_and_report()
-    b = exportieren(gpkg, a.ziel, a.name, a.ausschnitt, a.kern, a.referenzbaeume)
+    b = exportieren(gpkg, a.ziel, a.name, a.ausschnitt, a.kern, a.referenzbaeume, dgm1=bool(KONFIG.get('dgm1')))
     print(json.dumps(b, ensure_ascii=False, indent=2))
     return 0 if b["verwendbar"] else 1
 

@@ -13,6 +13,7 @@ import json
 import math
 import os
 import re
+import sys
 import tempfile
 import threading
 import time
@@ -28,7 +29,7 @@ from . import lernpfade, wertelisten
 REPO = Path(__file__).resolve().parents[2]
 ASSISTENT_SCHRITTE = {"ueberblick", "modell", "wetter", "rechnung", "pruefen"}
 ASSISTENT_GRAFIKEN = {"", "gebaeude", "utci", "begruenung", "baum", "palmbaum", "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"}
-ASSISTENT_AKTIONEN = {"ansehen", "baum", "rechteck", "vergleichen"}
+ASSISTENT_AKTIONEN = {"ansehen", "baum", "rechteck", "vergleichen", "planen"}
 VORLAGE = Path(__file__).with_name("unterrichtsprofile.json")
 COOKIE = "kc_admin"
 GUELTIG_S = 8 * 3600
@@ -42,11 +43,13 @@ RECHNUNG = {"stufe": 1, "von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": Fa
             "puffer": 2.0, "transpiration": True, "kontext": 0.0, "antrieb_reihe": None,
             "ensemble": 0, "wind_min": None}
 RECHTE = {
+    "materialien_bearbeiten": "Eigene Materialien und Profile bearbeiten",
     "szenarien_bearbeiten": "Szenarien anlegen, gestalten und zurücknehmen",
     "szenarien_loeschen": "Szenarien löschen", "importieren": "Szenarien importieren",
     "exportieren": "Export und Herunterladen", "rechnen": "Simulationen vorbereiten und starten",
     "batch": "Batches anlegen, starten und löschen", "projekte_verwalten": "Projekte anlegen",
     "wetter_bearbeiten": "Wetterparameter bearbeiten und Profile speichern",
+    "palm_bearbeiten": "PALM-Einstellungen im Expertenmodus bearbeiten",
     "plaene_hochladen": "Pläne hochladen", "laeufe_loeschen": "Simulationen löschen",
     "diagnose": "Logs, Befehle und Randprofile ansehen"}
 WERKZEUGE = {"belag": "Beläge", "vegetation_zellen": "Vegetation malen", "baum": "Baum",
@@ -73,6 +76,10 @@ class Strukturfehler(ValueError):
     """Die Daten entsprechen nicht der Struktur eines Unterrichtsprofils."""
 
 
+# Rechte, die keine Nutzervorlage (Profil) trägt, nur eine Abweichung am Zugang (DECISIONS 12.12., Schritt 1).
+NUR_AM_ZUGANG = frozenset({"palm_bearbeiten"})
+
+
 def rechenfeld(k):
     return "simulation." + RECHNUNGSFELDER.get(k, {
         "antrieb": "forcing_name", "antrieb_reihe": "forcing_series",
@@ -84,28 +91,39 @@ def rechtmeldung(recht, detail):
                            permission=wertelisten.RECHTE[recht].removeprefix("permission."))
 
 
-def admin_passwort() -> str:
-    """Adminpasswort im Klartext (Übergang). Nur noch für die Prüfung ohne Hash und für die bestehenden
-    Bestandskennungen des Tokenmodells (benutzer.zugangs_id); Sitzungen nutzen sitzungsschluessel()."""
-    return os.environ.get("KC_ADMIN_PASSWORT", "")
-
-
 def admin_passwort_hash() -> str:
     return os.environ.get("KC_ADMIN_PASSWORT_HASH", "")
 
 
-def admin_eingerichtet() -> bool:
-    return bool(admin_passwort_hash() or admin_passwort())
-
-
 def sitzungsschluessel() -> str:
-    """Schlüssel für alle Sitzungen (Admin, Nutzer). Eigener Zufallswert KC_SITZUNG_SCHLUESSEL; ohne ihn
-    übergangsweise das Klartext-Adminpasswort wie bisher. Ein neuer Schlüssel beendet alle Sitzungen."""
+    """Schlüssel für alle Sitzungen (Admin, Nutzer): nur KC_SITZUNG_SCHLUESSEL (Härtung 13.12.2026: kein Rückfall
+    auf das Adminpasswort). Ein neuer Schlüssel beendet alle Sitzungen."""
     s = os.environ.get("KC_SITZUNG_SCHLUESSEL", "")
     if s and len(s) < 32:
         raise Laufzeitfehler("msg.access.session_key_too_short", "KC_SITZUNG_SCHLUESSEL: mindestens 32 Zeichen (scripts/geheimnisse.py sitzungsschluessel)",
                              env_var="KC_SITZUNG_SCHLUESSEL", min_length=32)
-    return s or admin_passwort()
+    return s
+
+
+def geheimnisbefund() -> list[str]:
+    """Für den Start: Namen der fehlenden oder ungültigen Geheimnisse, nie ihre Werte."""
+    from . import zugaenge
+    fehlt = []
+    if not zugaenge.hash_gueltig(admin_passwort_hash()):
+        fehlt.append("KC_ADMIN_PASSWORT_HASH")
+    if len(os.environ.get("KC_SITZUNG_SCHLUESSEL", "")) < 32:
+        fehlt.append("KC_SITZUNG_SCHLUESSEL")
+    return fehlt
+
+
+def geheimnispruefung(argv=None) -> int:
+    """Für web/starten.sh: 0, wenn Hash und Sitzungsschlüssel vorliegen; sonst Meldung DE und EN, 2."""
+    from . import sprachmodul
+    fehlt = geheimnisbefund()
+    for name in fehlt:
+        for sprache in ("de", "en"):
+            print(sprachmodul.text(f"cli.secrets.missing.{name}", {}, sprache), file=sys.stderr)
+    return 2 if fehlt else 0
 
 
 def admin_cookie() -> str:
@@ -133,13 +151,12 @@ def ist_admin(cookie: str | None) -> bool:
 
 
 def passwort_pruefen(eingabe: str) -> bool:
-    """Adminpasswort prüfen: gegen KC_ADMIN_PASSWORT_HASH (scrypt), sonst gegen den Klartext (Übergang)."""
+    """Adminpasswort prüfen, nur gegen KC_ADMIN_PASSWORT_HASH (scrypt); kein Klartext (Härtung 13.12.2026)."""
     h = admin_passwort_hash()
-    if h:
-        from . import zugaenge
-        return zugaenge.passwort_pruefen(eingabe or "", h)
-    geheim = admin_passwort()
-    return bool(geheim) and hmac.compare_digest((eingabe or "").encode(), geheim.encode())
+    if not h:
+        return False
+    from . import zugaenge
+    return zugaenge.passwort_pruefen(eingabe or "", h)
 
 
 def _objekt(wert, schluessel, ort):
@@ -205,11 +222,18 @@ def assistent_pruefen(a):
 
 def pruefe(d):
     """Strenges Schema; unbekannte Schlüssel und nicht endliche Zahlen ablehnen."""
-    _objekt(d, ("version", "aktiv", "profile") + (("lernpfade",) if isinstance(d, dict) and "lernpfade" in d else ()), "Konfiguration")
+    extra = tuple(k for k in ("lernpfade", "kursleitungen") if isinstance(d, dict) and k in d)
+    # Schritt B der Nutzerverwaltung (DECISIONS 13.12.2026): kein „aktives Profil“ mehr; `aktiv` ist ein
+    # unbekannter Schlüssel (scripts/profildatei_umstellen.py entfernt ihn aus einer bestehenden Datei).
+    _objekt(d, ("version", "profile") + extra, "Konfiguration")
     if type(d["version"]) is not int or d["version"] != 1 or not isinstance(d["profile"], dict) or not d["profile"]:
         raise Strukturfehler("version = 1 und mindestens ein Profil nötig")
-    if not isinstance(d["aktiv"], str) or d["aktiv"] not in d["profile"]:
-        raise Meldung("msg.teaching_profile.active_missing", "Aktives Profil fehlt")
+    leitungen = d.get("kursleitungen", {})
+    if not isinstance(leitungen, dict) or any(
+        k not in d["profile"] or not isinstance(v, str) or not re.fullmatch(r"[a-f0-9]{32}", v)
+        for k, v in leitungen.items()
+    ):
+        raise Strukturfehler("Kursleitung braucht ein vorhandenes Profil und eine feste Zugangskennung")
     try:
         pfade = lernpfade.vorlagen() | lernpfade.pruefen(d.get("lernpfade", {}))
     except ValueError as e:
@@ -217,7 +241,10 @@ def pruefe(d):
     for name, p in d["profile"].items():
         if not re.fullmatch(r"[a-z0-9_]{1,32}", name):
             raise Meldung("msg.teaching_profile.profile_id_invalid", "Profilkennung: 1–32 Zeichen a–z, 0–9, _", max_length=32)
-        _objekt(p, ("titel", "darstellung", "unterricht", "rechnung", "rechte"), name)
+        _objekt(p, ("titel", "darstellung", "unterricht", "rechnung", "rechte")
+                + (("expertenmodus",) if isinstance(p, dict) and "expertenmodus" in p else ()), name)
+        if type(p.get("expertenmodus", False)) is not bool:
+            raise Strukturfehler(f"{name}: expertenmodus = true/false")
         if not isinstance(p["titel"], str) or not 1 <= len(p["titel"]) <= 200:
             raise Meldung("msg.teaching_profile.title_length", f"{name}: Titel nötig (bis 200 Zeichen)", profile_id=name, max_length=200)
         a, u, r = p["darstellung"], p["unterricht"], p["rechnung"]
@@ -246,6 +273,9 @@ def pruefe(d):
         _liste(p["rechte"], name + ".rechte", RECHTE)
         if p["rechte"] is None:
             raise Strukturfehler("rechte muss eine explizite Liste sein")
+        if NUR_AM_ZUGANG & set(p["rechte"]):
+            raise Meldung("msg.teaching_profile.right_account_only",
+                          f"{name}: Expertenmodus nur als Abweichung am Zugang, nicht im Profil", profile_id=name)
         _objekt(r, ("profil", "werte", "veraenderbar"), name + ".rechnung")
         if not isinstance(r["profil"], str) or not isinstance(r["werte"], dict) or set(r["werte"]) - set(RECHNUNG):
             raise Strukturfehler("Rechnung: unbekannte Vorgabe")
@@ -323,14 +353,82 @@ def pruefe(d):
     return copy.deepcopy(d)
 
 
+def datei_pfad(daten: Path | None = None) -> Path:
+    """Profildatei: KC_PROFILE, sonst <KC_DATEN>/gemeinsam/unterrichtsprofile.json (wie Server und Installer)."""
+    wert = os.environ.get("KC_PROFILE")
+    if wert:
+        return Path(wert).expanduser()
+    if daten is None:
+        from klimacheck_core import ablage
+        daten = ablage.wurzel()
+    return Path(daten) / "gemeinsam/unterrichtsprofile.json"
+
+
+def befund(datei: Path) -> str | None:
+    """Prüfung der Profildatei für den Start: None oder fehlt|mit_aktiv|ungueltig_json|ungueltig."""
+    if not datei.is_file():
+        return "fehlt"
+    try:
+        d = json.loads(datei.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return "ungueltig_json"
+    if isinstance(d, dict) and "aktiv" in d:
+        return "mit_aktiv"
+    try:
+        pruefe(d)
+    except (Strukturfehler, Meldung):
+        return "ungueltig"
+    return None
+
+
+def startpruefung(argv=None) -> int:
+    """Für web/starten.sh: 0, wenn die Profildatei vorliegt und gültig ist; sonst Meldung DE und EN, 2."""
+    from . import sprachmodul
+    datei = datei_pfad()
+    art = befund(datei)
+    if art is None:
+        return 0
+    for sprache in ("de", "en"):
+        print(sprachmodul.text(f"cli.profile_file.{art}", {"datei": str(datei)}, sprache), file=sys.stderr)
+    return 2
+
+
+def titelschluessel(titel: str) -> str:
+    """Vergleichsform eines Rollentitels: getrimmt, Leerraum zusammengefasst, ohne Groß-/Kleinschreibung."""
+    return " ".join(titel.split()).casefold()
+
+
+def titel_pruefen(neu: dict, alt: dict | None = None) -> None:
+    """Doppelte Titel abweisen (Schritt 2, DECISIONS 14.12.2026).
+
+    Bestandsdateien können noch doppelte Titel enthalten; abgewiesen wird eine Gruppe gleicher Titel, sobald eine neue
+    Rolle oder ein geänderter Titel zu ihr gehört. So lässt sich eine Altdatei weiter bearbeiten, ohne dass neue
+    Doppelungen entstehen.
+    """
+    bisher = {k: p["titel"] for k, p in (alt or {}).get("profile", {}).items()}
+    gruppen: dict[str, list[str]] = {}
+    for k, p in neu["profile"].items():
+        gruppen.setdefault(titelschluessel(p["titel"]), []).append(k)
+    for kennungen in gruppen.values():
+        if len(kennungen) > 1 and any(bisher.get(k) != neu["profile"][k]["titel"] for k in kennungen):
+            titel = neu["profile"][kennungen[0]]["titel"].strip()
+            raise Meldung("msg.teaching_profile.title_duplicate",
+                          f"Der Titel „{titel}“ ist schon vergeben ({', '.join(sorted(kennungen))})",
+                          title=titel, profiles=", ".join(sorted(kennungen)))
+
+
 class Profile:
     def __init__(self, datei: Path):
         self.datei = datei
 
     def lesen(self):
+        """Nur die Profildatei selbst; eine fehlende Datei ist ein Fehler, kein Rückfall auf die Vorlage."""
         with _sperre:
+            if not self.datei.is_file():
+                raise Meldung("msg.teaching_profile.file_missing", "Die Unterrichtsprofildatei fehlt",
+                              nur_protokoll={"diagnostic_detail": str(self.datei)})
             try:
-                return pruefe(json.loads((self.datei if self.datei.exists() else VORLAGE).read_text(encoding="utf-8")))
+                return pruefe(json.loads(self.datei.read_text(encoding="utf-8")))
             except (Strukturfehler, json.JSONDecodeError) as e:
                 raise Meldung("msg.teaching_profile.file_invalid", "Gespeichertes Unterrichtsprofil ist ungültig",
                               nur_protokoll={"diagnostic_detail": str(e)}) from e
@@ -343,10 +441,17 @@ class Profile:
                           nur_protokoll={"diagnostic_detail": str(e)}) from e
         text = json.dumps(d, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         with _sperre:
+            jetzt = None
             if erwartet is not None:
                 jetzt = self.lesen()
-                if revision(jetzt) != erwartet:
-                    raise Konfliktmeldung("msg.teaching_profile.changed_reload", "Profile wurden inzwischen geändert; bitte neu laden")
+            elif self.datei.is_file():
+                try:
+                    jetzt = self.lesen()
+                except Meldung:                      # ungültige Altdatei: Ersetzen bleibt möglich
+                    jetzt = None
+            if erwartet is not None and revision(jetzt) != erwartet:
+                raise Konfliktmeldung("msg.teaching_profile.changed_reload", "Profile wurden inzwischen geändert; bitte neu laden")
+            titel_pruefen(d, jetzt)
             self.datei.parent.mkdir(parents=True, exist_ok=True)
             name = None
             try:
@@ -379,19 +484,8 @@ def hat(p, recht):
     return p is None or recht in p["rechte"]
 
 
-def offen(p):
-    return p is None or (p["darstellung"].get("ablauf") != "entdecken" and set(p["rechte"]) == set(RECHTE) and p["rechnung"]["veraenderbar"] is None
-                         and p["rechnung"]["profil"] == "les_standard" and not p["rechnung"]["werte"]
-                         and alle_auswahlen(p))
-
-
-def alle_auswahlen(p):
-    return all(p["unterricht"][k] is None for k in
-               ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen", "projekte"))
-
-
 def baum_erlaubt(p, m, vorlagen):
-    parameter = {k: v for k, v in m.items() if k not in ("x", "y", "vorlage")}
+    parameter = {k: v for k, v in m.items() if k not in ("x", "y", "vorlage", "dom_kronenkreis")}
     if not parameter.get("art"):
         parameter.pop("art", None)
     if any(parameter == v["massnahme"] for v in vorlagen):
@@ -425,6 +519,7 @@ def szenario_erlaubt(projekt, name, schreiben=False, freigaben=None):
 def gruppe(g):
     b = g.removesuffix("_av")
     return {"utci": "utci", "bio_utci": "utci", "bio_perct": "pt", "bio_mrt": "mrt",
+            "sw_dir": "schatten", "direct_sun": "schatten", "sun_hours": "schatten",
             "tsurf": "ofl", "ta2m": "luft", "ta_2m": "luft", "wind": "wind", "bilanz": "bilanz", "tiefe": "tiefe",
             "rad_net": "bilanz", "shf": "bilanz", "qsws": "bilanz", "ghf": "bilanz"}.get(b, "weitere")
 
@@ -433,7 +528,15 @@ def groesse_erlaubt(p, g):
     return auswahl(p, "auswertungen", gruppe(g))
 
 
-def massnahmen_pruefen(p, massnahmen):
+def bibliothek_erlaubt(p):
+    """Eigene Materialien und Profile verwenden: mit materialien_bearbeiten oder ohne Materialauswahl im Profil.
+    Die Materialauswahl schränkt nur Katalog- und Paketmaterialien ein."""
+    return hat(p, 'materialien_bearbeiten') or p['unterricht']['materialien'] is None
+
+
+def massnahmen_pruefen(p, massnahmen, *, materialauswahl=None):
+    """``materialauswahl``: Rollen der Bibliotheksauswahl einer einzelnen Anfrage, vor dem Binden."""
+    auswahl_rollen = set(materialauswahl) if isinstance(materialauswahl, dict) else set()
     for m in massnahmen:
         art = m.get("typ") if isinstance(m, dict) else None
         if not isinstance(m, dict) or not auswahl(p, "werkzeuge", art):
@@ -441,7 +544,18 @@ def massnahmen_pruefen(p, massnahmen):
             raise Verbotenmeldung("msg.teaching_profile.tool_not_selected",
                                   "Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben",
                                   tool=tool.removeprefix("tool.") or art)
-        if m.get("typ") in ("belag", "abriss") and not auswahl(p, "materialien", m.get("material")):
+        boden_allein = art == "belag" and m.get("material") is None and bool({'boden_typ', 'boden_profil'} & m.keys())
+        rollen = set(m.get('materialbindungen') or ()) | auswahl_rollen
+        eigene_profile = bool(rollen) and hat(p, 'materialien_bearbeiten')
+        if rollen and not bibliothek_erlaubt(p):
+            raise Verbotenmeldung('msg.teaching_profile.material_not_selected',
+                                  'Eigene Profile sind für diese Materialauswahl nicht freigegeben', material='Bibliothek')
+        material = m.get("material")
+        if isinstance(material, str) and material.startswith("katalog:"):
+            from klimacheck_core.standort import lade_katalog
+            material = lade_katalog()["materialien"].get(material.split(":", 1)[1], {}).get("name", material)
+        eigene_oberflaeche = eigene_profile and 'material' in rollen
+        if art in ("belag", "abriss") and not boden_allein and not eigene_oberflaeche and not auswahl(p, "materialien", material):
             name = m.get("material")
             key = wertelisten.MATERIALIEN.get(name, "") if isinstance(name, str) else ""
             raise Verbotenmeldung("msg.teaching_profile.material_not_selected",
@@ -454,7 +568,9 @@ def massnahmen_pruefen(p, massnahmen):
                     raise Verbotenmeldung("msg.teaching_profile.tree_not_permitted", "Baum oder Parameter sind im Unterrichtsprofil nicht freigegeben")
 
 
-def einstellungen(p, geliefert):
+def einstellungen(p, geliefert, *, rans_erlaubt=False):
+    if geliefert.get("modus") == "rans" and not rans_erlaubt:
+        raise Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
     if p is None:
         return geliefert
     werte = rechenwerte(p)
@@ -498,49 +614,63 @@ def fall_pruefen(sp, p, fall):
         raise Verbotenmeldung("msg.teaching_profile.run_project_not_selected", "Simulation gehört nicht zu einem freigegebenen Projekt")
 
 
-def start_pruefen(sp, p, fall):
+def start_pruefen(sp, p, fall, *, rans_erlaubt=False):
     fall_pruefen(sp, p, fall)
-    # Im vollständig offenen Modus bleiben vorhandene Jobs ohne neue Metadaten startbar.
-    if p is None or (p["rechnung"]["veraenderbar"] is None and
-                     alle_auswahlen(p)):
+    if p is None:                                       # Admin
         return
     job = sp.k.jobs / sp._fall(fall)
     meta = job / f"{fall}_webprofil.json"
     if not meta.exists():
-        raise Verbotenmeldung("msg.teaching_profile.legacy_case_start_restricted", "Vorbereiteter Altfall: Start durch Admin oder im offenen Profil")
+        raise Verbotenmeldung("msg.teaching_profile.legacy_case_start_restricted", "Vorbereiteter Altfall: Start nur durch Admin")
     m = json.loads(meta.read_text(encoding="utf-8"))
     if m.get("wetter_bearbeitet") and not hat(p,"wetter_bearbeiten"):
         raise rechtmeldung("wetter_bearbeiten", "Eigene Wetterwerte sind nicht freigegeben")
-    einstellungen(p, m["einstellungen"])
+    einstellungen(p, m["einstellungen"], rans_erlaubt=rans_erlaubt)
     sz = job / f"{fall}_szenario.json"
     if sz.exists():
         massnahmen_pruefen(p, json.loads(sz.read_text(encoding="utf-8"))["massnahmen"])
 
 
-def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
-    """Vor Nebenwirkungen prüfen; neue schreibende API-Wege sind zunächst gesperrt."""
-    if offen(p):
-        return
-    erlaubt = {
-        ("POST", "/api/szenario"): "szenarien_bearbeiten", ("POST", "/api/massnahme"): "szenarien_bearbeiten",
-        ("POST", "/api/rueckgaengig"): "szenarien_bearbeiten", ("POST", "/api/szenario/beschreibung"): "szenarien_bearbeiten",
-        ("DELETE", "/api/szenario"): "szenarien_loeschen", ("POST", "/api/szenario/import"): "importieren",
-        ("POST", "/api/szenario/archiv"): "szenarien_bearbeiten", ("POST", "/api/fall/archiv"): "rechnen",
-        ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/arbeitsraum"): "szenarien_bearbeiten",
-        ("POST", "/api/projekt/leer"): "szenarien_bearbeiten",
-        ("POST", "/api/antrieb"): "wetter_bearbeiten",
-        ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
-        ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
-        ("POST", "/api/lauf/abbrechen"): "rechnen",
-        ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
-        ("POST", "/api/fall/formular"): "rechnen",
-        ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",
-        ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
-        ("POST", "/api/export"): "exportieren", ("POST", "/api/lieferung/roh"): "exportieren",
-        ("POST", "/api/modell/export"): "exportieren",
-        ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
-    lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe"}
-    recht = erlaubt.get((methode, pfad))
+# Recht je schreibendem Server-Weg. Ein neuer schreibender Weg braucht hier einen Eintrag oder eine benannte
+# Ausnahme in web/tests/test_rechtetabelle.py (lesende Auswertungen, Anmeldung, Admin, Kursleitung).
+WEGRECHTE = {
+    ("POST", "/api/materialien"): "materialien_bearbeiten",
+    ("POST", "/api/materialien/vorschau"): "materialien_bearbeiten",
+    ("POST", "/api/szenario"): "szenarien_bearbeiten", ("POST", "/api/massnahme"): "szenarien_bearbeiten",
+    ("POST", "/api/rueckgaengig"): "szenarien_bearbeiten", ("POST", "/api/szenario/beschreibung"): "szenarien_bearbeiten",
+    ("POST", "/api/szenario/kartierung_bestaetigen"): "szenarien_bearbeiten",
+    ("POST", "/api/szenario/quellzuweisung_aufheben"): "szenarien_bearbeiten",
+    ("DELETE", "/api/szenario"): "szenarien_loeschen", ("POST", "/api/szenario/import"): "importieren",
+    ("POST", "/api/szenario/archiv"): "szenarien_bearbeiten", ("POST", "/api/fall/archiv"): "rechnen",
+    ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/arbeitsraum"): "szenarien_bearbeiten",
+    ("POST", "/api/projekt/leer"): "szenarien_bearbeiten",
+    ("POST", "/api/projekt/opendata"): "projekte_verwalten",
+    ("POST", "/api/antrieb"): "wetter_bearbeiten",
+    ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
+    ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
+    ("POST", "/api/lauf/abbrechen"): "rechnen",
+    ("POST", "/api/lauf/anhalten"): "rechnen",
+    ("POST", "/api/lauf/sichern"): "rechnen", ("POST", "/api/lauf/weiterrechnen"): "rechnen",
+    ("POST", "/api/lauf/notiz"): "rechnen",  # zusätzlich Laufzugriff: server.szenario_anfrage_pruefen
+    ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
+    ("POST", "/api/fall/formular"): "rechnen",
+    ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",
+    ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
+    ("POST", "/api/export"): "exportieren", ("POST", "/api/lieferung/roh"): "exportieren",
+    ("GET", "/api/projekt/modellpaket"): "exportieren",
+    ("POST", "/api/modell/export"): "exportieren",
+    ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
+
+
+def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
+    """Vor Nebenwirkungen prüfen; schreibende API-Wege ohne Eintrag in WEGRECHTE sind gesperrt."""
+    if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
+        return  # Die Endpunkte begrenzen Schreibzugriff auf ausdrücklich zugewiesene Kurse.
+    lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
+                  "/api/lauf/vergleichsbericht"}
+    if methode == "POST" and pfad == "/api/lauf/vergleichsbericht" and not (hat(p, "rechnen") or hat(p, "exportieren")):
+        raise rechtmeldung("exportieren", f"Nicht freigegeben: {RECHTE['exportieren']}")
+    recht = WEGRECHTE.get((methode, pfad))
     if recht and not hat(p, recht):
         raise rechtmeldung(recht, f"Nicht freigegeben: {RECHTE[recht]}")
     if methode not in ("GET", "HEAD", "OPTIONS") and recht is None and pfad not in lesen_post:
@@ -568,8 +698,6 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         code = wertelisten.AUSWERTUNGEN[auswertung].removeprefix("evaluation.")
         raise Verbotenmeldung("msg.teaching_profile.evaluation_not_selected", "Auswertung ist nicht freigegeben",
                               selection={"kind": "evaluation", "code": code})
-    if pfad == "/api/schatten" and not auswahl(p, "auswertungen", "schatten"):
-        raise Verbotenmeldung("msg.teaching_profile.evaluation_not_selected", "Schattenauswertung ist nicht freigegeben", selection={"kind": "evaluation", "code": "shade_sun_hours"})
     if pfad in ("/api/messreihe/tag", "/api/messreihe/kalender") and not auswahl(p, "wetter", a.get("id")):
         raise Verbotenmeldung("msg.teaching_profile.weather_not_selected", "Wetterlage ist nicht freigegeben")
     if (pfad == "/api/batch/start" or (pfad == "/api/batch" and methode in ("GET", "DELETE"))) and a.get("name"):
@@ -579,7 +707,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
     if methode != "POST":
         return
     if pfad == "/api/massnahme":
-        massnahmen_pruefen(p, [d.get("massnahme")])
+        massnahmen_pruefen(p, [d.get("massnahme")], materialauswahl=d.get("materialauswahl"))
     if pfad == "/api/szenario/import":
         massnahmen_pruefen(p, d.get("inhalt", {}).get("massnahmen", []))
     if pfad == "/api/antrieb/vorschau" and not hat(p, "wetter_bearbeiten"):
@@ -591,7 +719,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         einstellungen(p, {k: v for k, v in d.items() if k not in ("standort", "szenario", "zweck", "tags")})
         szenario_pruefen(sp, p, sid, d.get("szenario"))
     if pfad in ("/api/lauf", "/api/fall/ausfuehren"):
-        start_pruefen(sp, p, d["fall"])
+        start_pruefen(sp, p, d["fall"], rans_erlaubt=rans_erlaubt)
     if pfad == "/api/batch":
         if not hat(p, "rechnen"):
             raise rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
@@ -601,8 +729,9 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
     if pfad == "/api/batch/start":
         if not hat(p, "rechnen"):
             raise rechtmeldung("rechnen", "Simulationen starten ist nicht freigegeben")
-        for e in b["eintraege"]:
-            start_pruefen(sp, p, e["fall"])
+        if a.get("name"):          # ohne Namen weist das Datenmodell des Endpunkts ab (422)
+            for e in b["eintraege"]:
+                start_pruefen(sp, p, e["fall"], rans_erlaubt=rans_erlaubt)
 
 
 def snapshot(sp, fall, werte, standort):

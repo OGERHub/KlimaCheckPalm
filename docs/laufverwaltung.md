@@ -1,6 +1,6 @@
 # Laufverwaltung: Warteschlange, Abarbeiter, Zustand
 
-Stand 01.12.2026. Wie ein Simulationslauf vom Klick bis zum Ergebnis kommt, woher Pfade und Grenzen
+Stand 06.12.2026. Wie ein Simulationslauf vom Klick bis zum Ergebnis kommt, woher Pfade und Grenzen
 stammen und wo man nachsieht. Code: [Warteschlange](../web/klimacheck_web/warteschlange.py),
 [Batch](../web/klimacheck_web/batch.py), [Zulassung](../core/klimacheck_core/ressourcen.py).
 
@@ -36,16 +36,26 @@ flowchart TD
   Z -->|"reicht nicht"| H["Hinweis in status.json<br/>spätere Einträge warten mit"]
   H --> A
   Z -->|"reicht"| L["Laufprozess (eigene Prozessgruppe)"]
-  L --> B["Fall bauen (falls nötig)"] --> P["pmeteo (nur LES)"] --> R["palmrun"] --> G["Ergebnisse ablegen"]
+  L --> B["Fall bauen (falls nötig)"] --> P["pmeteo (nur LES)"] --> R["palmrun<br/>LES in Teilen mit Sicherungspunkten"] --> ZS["Zuschnitt und Komprimierung<br/>nur nach Erfolg (zuschnitt.py)"] --> G["Ergebnisse ablegen"]
   L --> ST[("&lt;job&gt;/status.json")]
   L --> PR[("warteschlange/protokoll.jsonl")]
-  G --> F[("FERTIG oder ABGEBROCHEN<br/>für Ergebnisleser")]
+  G --> F[("FERTIG, GESICHERT oder ABGEBROCHEN<br/>für Ergebnisleser")]
 ```
 
-Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Bei einem Kernbudget von 22 passen
-zwei Läufe mit `-X 8`, sofern der RAM reicht. Die PALM-Prozesse eines Laufs zählen
+Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Auf hal2 (Kernbudget 22) passen
+zwei Läufe mit `-X 8`, sofern der RAM reicht; auf hal reicht es für einen. Die PALM-Prozesse eines Laufs zählen
 über seine Sitzung zum Lauf, auch wenn mpirun sie in eigene Prozessgruppen setzt. Die Grenzen je Rechner kommen aus
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` und `KC_RAM_RESERVE_GIB`.
+
+Unter **Admin → Simulationen → Wartet oder ist als Nächstes vorgesehen** lassen sich Einträge der
+lokalen Warteschlange pausieren, fortsetzen, an Anfang oder Ende setzen und entfernen. Pausierte
+Einträge behalten ihre Position. Der Abarbeiter überspringt sie und prüft den nächsten Eintrag.
+**Aus Warteschlange nehmen** beendet den Auftrag. Der Fall und seine Eingabedateien bleiben verfügbar.
+
+Mit **Ohne CPU-/RAM-Prüfung starten** kann die Administration einen bereits gebauten oder
+eingereihten Fall für den nächsten Durchgang des Abarbeiters freigeben. Solche Freigaben kommen vor der regulären
+Warteschlange und stehen im Protokoll. Der gestartete Fall zählt bei der Zulassung weiterer Fälle
+mit seinem geschätzten Ressourcenbedarf. Pausieren nimmt eine noch vorgemerkte Freigabe zurück.
 
 ## Zustände in status.json
 
@@ -60,16 +70,93 @@ stateDiagram-v2
   running --> failed: PALM oder pmeteo abgebrochen
   building --> cancelled: abbrechen
   running --> cancelled: abbrechen
+  running --> running: anhalten / fortsetzen
+  running --> saved: sichern
+  saved --> queued: weiterrechnen
+  failed --> queued: weiterrechnen (mit Sicherung)
+  cancelled --> queued: weiterrechnen (mit Sicherung)
 ```
 
+Angehalten (06.12.2026): `anhalten` schickt `SIGSTOP` an alle Prozesse der Sitzung des Laufs (Laufprozess, palmrun,
+mpirun, PALM-Ränge), `fortsetzen` `SIGCONT`. Der Zustand bleibt `running` mit `angehalten` (Zeitpunkt) und
+`pausen_s` (Summe der Pausen). Kerne und Arbeitsspeicher bleiben reserviert. Die Wanduhr-Grenze von PALM (`check_for_restart.f90`,
+`local_tremain.f90`) zählt die Pause mit, liegt bei interaktiven Läufen aber bei 10 000 000 s (palmrun: `cputime`);
+`abbrechen` beendet auch angehaltene Läufe.
+
 Die Oberfläche zeigt `queued` als „wartet“, `building` als „wird vorbereitet“, `running` als „läuft“,
-`done` als „fertig“, `failed` und `cancelled` als „abgebrochen“.
+`done` als „fertig“, `saved` als „gesichert“, `failed` und `cancelled` als „abgebrochen“.
+
+## Sicherungspunkte: LES in Teilen
+
+Festlegung 06.12.2026: Ein Lauf, der nach Tagen verloren geht, darf nicht passieren. LES-Läufe rechnen deshalb über
+[palmteile](../web/klimacheck_web/palmteile.py) in Teilen. Oberflächen- und RANS-Läufe bleiben ein Stück.
+
+```mermaid
+flowchart LR
+  T0["Teil 0<br/>palmrun -a 'd3# restart svfout'"] --> W{"60 min Wandzeit<br/>oder sichern"}
+  W -->|"DO_STOP_NOW im Arbeitsordner"| S[("RESTART/&lt;fall&gt;_d3d.NNN<br/>nur die jüngste bleibt")]
+  S --> T1["Teil n<br/>palmrun -a 'd3r restart svfin'<br/>INPUT/&lt;fall&gt;_p3dr"]
+  T1 --> W
+  T0 --> E["end_time erreicht"]
+  T1 --> E
+  E --> D["Restart-Daten und Sichtfaktoren löschen, FERTIG"]
+```
+
+- Jeder LES-Teil schreibt Restart-Daten (`restart`) und beim ersten Start Sichtfaktoren (`svfout`; liegen `SVF/<fall>_svf*`
+  bereits vor, nutzt auch Teil 0 `svfin`). Weil PALM 25.10.1 laufende RTM-Mittelungssummen nicht in Restart-Dateien
+  speichert, liegen Sicherungspunkte immer an Vorlauf- und Ausgabeslot-Grenzen (`average_count_3d == 0`,
+  Präzisierung 08.12.2026): Teil 0 lässt `INPUT/<fall>_p3d` unverändert und sichert direkt nach Vorlaufende
+  (`DO_STOP_NOW` während des Vorlaufs, ohne `CONTINUE_RUN`).
+- Jeder Fortsetzungsteil liest die jüngste Sicherung (`d3r`) und die Sichtfaktoren (`svfin`). `INPUT/<fall>_p3dr`
+  setzt `initializing_actions = 'read_restart_data'` und begrenzt `end_time` auf das nächste Ziel-Vielfache des
+  Ausgabeintervalls (`dt_data_output_av`, bei schnellen Gebieten mehrere Slots bis `KC_SICHERUNG_MIN` Minuten
+  Wandzeit, Vorgabe 60); einen zweiten Vorlauf gibt es nicht (`parin.f90`). Auch `sichern` beendet erst den
+  laufenden Ausgabeslot.
+- Die ursprüngliche Laufendzeit aus `_p3d` ist für jede erzeugte Fortsetzungs-Namelist die Obergrenze
+  (Korrektur 11.12.2026). Der Rundungsaufschlag von höchstens 1 ms bleibt an Zwischenständen erhalten,
+  darf aber weder rechnerisch noch beim Formatieren von `end_time` über das reguläre Ende hinausführen.
+  Am regulären Ende bleibt der ursprüngliche Zahlenwert unverändert. Damit bleibt beispielsweise
+  18:00 Uhr die Endzeit; der dynamische Wetterantrieb muss nicht künstlich verlängert werden.
+  Der Liebig-Lauf `kc_liebig_ist_v0_2_0_3` scheiterte zuvor vor dem letzten Abschnitt mit PALM `MSN0005`,
+  weil `_p3dr` 32400,001 s verlangte, während `_p3d` und der dynamische Antrieb bei 32400 s endeten.
+  Dies ist ein technischer Fehler der Zeitsteuerung, keine empirische Modellabweichung.
+- Gemessen am [Restart-Test](../validation/palm/restart_test.sh) vom 06.12.2026 (HumF 144×224×72, 4 Prozesse):
+  Fortsetzung nahtlos (Ausgabe 60/120 s, dann 180/240 s), gleicher Zeitschritt (635 bzw. 632 Schritte je 2 min),
+  Initialisierung 1 s statt 6,5 s, palmrun rund 5 s. Eine Sicherung sind 225 MiB; für MOF (320×328×128) grob
+  1,3 GiB. Eine Sicherung je Stunde kostet damit unter 1 % Rechenzeit.
+- Behalten wird nur die jüngste Sicherung; die ältere wird erst gelöscht, wenn die neue vollständig geschrieben
+  ist. Nach dem Ende des Laufs werden Restart-Daten und Sichtfaktoren gelöscht. Nach Abbruch, Absturz oder
+  `sichern` bleibt die letzte Sicherung.
+- Nach Übernahme der Endzeitkorrektur kann ein wegen dieses Überlaufs abgebrochener Lauf mit
+  **Ab Sicherung weiterrechnen** fortgesetzt werden. Dabei wird `_p3dr` aus der ursprünglichen
+  Namelist neu erzeugt; ursprüngliche Laufdauer, Wetterantrieb und Basismodell bleiben unverändert.
+- `sichern` (Oberfläche: „Anhalten und sichern“) beendet einen laufenden LES-Lauf nach der nächsten Sicherung;
+  anders als `anhalten` werden Kerne und Arbeitsspeicher frei. `weiterrechnen` („Ab Sicherung weiterrechnen“)
+  reiht ihn ab der letzten Sicherung wieder ein, ohne pmeteo; das geht auch nach Abbruch oder Absturz.
+  `sichern` gilt nur für Läufe, die über `palmteile` gestartet wurden (`teile: true` in `status.json`). Ältere Läufe
+  schreiben keine Restart-Daten; `DO_STOP_NOW` würde sie ohne Sicherung beenden.
+- Die Restzeitschätzung beginnt neu, sobald sich `angehalten` oder `pausen_s` ändert, damit Pausen nicht ins
+  beobachtete Tempo eingehen.
+- Restart-Daten von PALM 25.10 sind an die Prozesszahl gebunden (`restart_data_format = 'mpi_shared_memory'`);
+  die Fortsetzung läuft mit den eingefrorenen palmrun-Optionen des Falls.
+- Jeder Teil schreibt eigene Ausgabedateien (`<fall>_3d.000.nc`, `.001.nc` …). Nach dem Lauf entfernt `zuschnitt.py`
+  ungeschriebene Zeitslots paralleler NetCDF-4-Dateien und komprimiert auf `NETCDF4_CLASSIC`; die Leser setzen die
+  Zyklen entlang der Zeitachse zusammen (`ergebnisse.Dataset`, `netCDF4.MFDataset`). Die Vorschau eines laufenden
+  Laufs zeigt nur den laufenden Teil.
+- Läufe über den Rechenknoten (getrennter Betrieb) rechnen ebenfalls in Teilen; Sichern und Weiterrechnen gibt
+  es dort noch nicht.
 
 ## Meldungen und Protokoll
 
+Die Datenwurzel sowie Paket-, Szenarien-, Job-, Batch- und Protokollpfade werden beim Start eines
+Laufprozesses aus dessen effektiver Konfiguration in die Umgebung übernommen. Das gilt auch für
+den Abarbeiterstart mit `--konfig`: Nachgelagerte Berichts- und Ablageprozesse dürfen nicht auf
+einen anderen Benutzer-Standardordner zurückfallen, wenn die Pfade nur in der Konfigurationsdatei stehen.
+
+
 Gründe stehen in `status.json` nie als Text, sondern als Meldungscode mit Parametern: Wartegründe in
 `reasons`, Abbruchgründe in `message` (Codes `msg.run.*`, Prüfbogen
-[9](i18n/README.md)). Das Protokoll `warteschlange/protokoll.jsonl` enthält je Zeile
+[9](i18n/sprachmodul-2i-warteschlange.md)). Das Protokoll `warteschlange/protokoll.jsonl` enthält je Zeile
 `{zeit, fall, code, params}` mit Schlüsseln `log.queue.*`. Oberfläche, Batchstatus und Kommandozeile
 setzen den Text erst beim Lesen über das Sprachmodul ein, deutsch oder englisch (`--sprache en`).
 Ältere Batches behalten ihr `batch.log`; es wird im Batchstatus vor dem neuen Protokoll gezeigt.
@@ -85,6 +172,10 @@ Englische Fassung dieser Seite: [Run management](laufverwaltung.en.md).
 | Was ist passiert? | `$PY -m klimacheck_web.warteschlange protokoll [<fall>] [-n 50]` |
 | Zustand eines Laufs | `cat $KC_JOBS/<fall>/status.json` |
 | Fall herausnehmen, abbrechen, vorziehen | `$PY -m klimacheck_web.warteschlange entfernen\|abbrechen\|vorn <fall>` |
+| Laufenden Lauf schlafen legen, fortsetzen | `$PY -m klimacheck_web.warteschlange anhalten\|fortsetzen <fall>` |
+| LES nach einer Sicherung beenden (Kerne frei) | `$PY -m klimacheck_web.warteschlange sichern <fall>` |
+| Ab der letzten Sicherung weiterrechnen | `$PY -m klimacheck_web.warteschlange weiterrechnen <fall>` |
+| Letzte Sicherung eines Laufs | `ls -l $KC_JOBS/<fall>/RESTART/`, Feld `sicherung` in `status.json` |
 | Ohne Webserver abarbeiten | `$PY -m klimacheck_web.warteschlange abarbeiten` |
 | Batch anlegen (heißt: einreihen) | `$PY -m klimacheck_web.batch anlegen batch.json` |
 | Älteren, nie gestarteten Batch einreihen | `$PY -m klimacheck_web.batch starten <name>` |

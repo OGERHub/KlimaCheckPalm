@@ -92,7 +92,7 @@ class ErgebnisUI(unittest.TestCase):
                 stand['schnitte'] += 1
                 return schnitt_lesen(*a, **kw)
 
-            skript = """<script>(async()=>{try{
+            skript = """<script>window.addEventListener('error',e=>{if(document.body&&!document.body.dataset.test)document.body.dataset.test='FEHLER: '+e.message});</script><script>(async()=>{try{
               const ok=(v,m)=>{if(!v)throw Error(m)};
               let kopie='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{kopie=t}}});
               async function ablesen(c,erwartet){const r=c.getBoundingClientRect(),e={clientX:r.left+r.width/2,clientY:r.top+r.height/2};
@@ -158,14 +158,15 @@ class ErgebnisUI(unittest.TestCase):
               const gr=grafik.getBoundingClientRect(),zeigereignis=(typ,x)=>new PointerEvent(typ,{
                 pointerId:1,button:0,clientX:gr.left+grafik.clientLeft+x*grafik.clientWidth/MP_GRAFIK.breite,
                 clientY:gr.top+grafik.clientTop+(ziel.oben+10)*grafik.clientHeight/MP_GRAFIK.hoehe});
-              const vorher=regler.value,felderVor=(await api('/__ergebnis_test_stand')).felder;
-              const zielX=+vorher===0?ziel.rechts-1:ziel.links+1,zeitwechsel=regler.onchange;
+              const zeitVorher=regler.value,felderVor=(await api('/__ergebnis_test_stand')).felder;
+              const zielX=+zeitVorher===0?ziel.rechts-1:ziel.links+1,zeitwechsel=regler.onchange;
               let nachladen;regler.onchange=()=>{nachladen=zeitwechsel()};
               grafik.dispatchEvent(zeigereignis('pointerdown',zielX));
-              ok(regler.value!==vorher&&(await api('/__ergebnis_test_stand')).felder===felderVor,'Zeitwahl beim Ziehen lädt Karten');
+              ok(regler.value!==zeitVorher&&(await api('/__ergebnis_test_stand')).felder===felderVor,'Zeitwahl beim Ziehen lädt Karten');
               grafik.dispatchEvent(zeigereignis('pointerup',zielX));
               await nachladen;regler.onchange=zeitwechsel;
               ok((await api('/__ergebnis_test_stand')).felder>felderVor,'Kartenzeit wird nach Loslassen nicht geladen');
+              regler.value=zeitVorher;await regler.onchange();
               messpunkte=[];mpSpeichern();await reiheLaden();$('mpdetails').open=false;
               const gruppen=()=>[...$('ezkarten').querySelectorAll('details')];
               const gruppe=name=>gruppen().find(e=>e.firstElementChild.textContent===name);
@@ -191,7 +192,7 @@ class ErgebnisUI(unittest.TestCase):
               ok(getComputedStyle($('schnittpanel')).display==='none','Schnittpanel im einfachen Modus sichtbar');
               erweitertSetzen(true);await ergebnisseLaden(false);
               ok(!$('schnittdetails').open,'Schnittbereich soll anfangs eingeklappt sein');
-              ok($('schnittpanel').getBoundingClientRect().top<$('mpgrafik').getBoundingClientRect().top&&$('schnittpanel').getBoundingClientRect().top<$('einzelkarten').getBoundingClientRect().top,'Schnittauswahl nicht oberhalb der Grafiken');
+              ok($('schnittpanel').getBoundingClientRect().top<$('mpdetails').getBoundingClientRect().top&&$('schnittpanel').getBoundingClientRect().top<$('einzelkarten').getBoundingClientRect().top,'Schnittauswahl nicht oberhalb der Grafiken');
               const zugeklappt=(await api('/__ergebnis_test_stand')).schnitte;
               await KCSchnitte.aktualisieren();ok((await api('/__ergebnis_test_stand')).schnitte===zugeklappt,'Eingeklappter Schnitt liest Felder');
               $('schnittdetails').open=true;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
@@ -231,16 +232,17 @@ class ErgebnisUI(unittest.TestCase):
               $('karte_ofl').dispatchEvent(new PointerEvent('pointermove',pe));ok($('kartenwert-tooltip').hidden,'Schalter blendet Tooltip nicht aus');
               await $('karte_ofl').oncontextmenu({...pe,preventDefault:()=>{}});ok(kopie.includes('Ost ='),'Kopieren ist mit abgeschalteter Ablesung gesperrt');
               $('kartenwerte_an').checked=true;$('kartenwerte_an').onchange();
-              const setzeOriginal=setze,werkzeugOriginal=werkzeug;let gesetzt=0;setze=()=>gesetzt++;werkzeug='kreis';
+              const setzeOriginal=setze,werkzeugOriginal=werkzeug;let gesetzt=0;setze=()=>gesetzt++;werkzeug='rechteck';
               $('karte').dispatchEvent(new PointerEvent('pointerdown',{button:2,bubbles:true}));setze=setzeOriginal;werkzeug=werkzeugOriginal;
               ok(!gesetzt,'Rechtsklick zeichnet Maßnahme');
-              werkzeug='kreis';const hr=$('karte').getBoundingClientRect();$('karte').dispatchEvent(new PointerEvent('pointermove',{clientX:hr.left+hr.width/2,clientY:hr.top+hr.height/2}));
+              werkzeug='rechteck';const hr=$('karte').getBoundingClientRect();$('karte').dispatchEvent(new PointerEvent('pointermove',{clientX:hr.left+hr.width/2,clientY:hr.top+hr.height/2}));
               ok($('kartenwert-tooltip').hidden,'Tooltip behindert Digitalisierung');werkzeug=werkzeugOriginal;
               ok(ortszeitJetzt()===15,'Startzeit ist nicht 15 Uhr');
               for(const k of ['utci','mrt','ofl']){
                 ok(felder[k]&&felder[k].feld[0][0]===34,'Admin-Feld fehlt: '+k);
                 ok($('ergebniskarte_'+k).getClientRects().length,'Karte nach Zoom versteckt: '+k);
               }
+              ok([...document.querySelectorAll('.kartengitter .zoomrahmen')].filter(z=>z.clientWidth>0).every(z=>{const a=z.getBoundingClientRect(),b=z.querySelector('.zoomknoepfe').getBoundingClientRect();return b.left>=a.left-1&&b.right<=a.right+1}),'Bedienleiste ragt über kleine Karte hinaus');
               $('k1art').value='pt';await $('k1art').onchange();
               ok(felder.utci.g==='bio_perct','PT fehlt');
               $('k1art').value='utci';await $('k1art').onchange();
@@ -307,17 +309,15 @@ class ErgebnisUI(unittest.TestCase):
               ok($('schnitthinweis').textContent.includes('Status „läuft“'),'Konkreter Sperrgrund für laufende LES fehlt');
               lauf.modus='oberflaeche';await KCSchnitte.aktualisieren();
               const eingeschraenkt=await api('/api/profil');eingeschraenkt.admin=false;
+              ok(eingeschraenkt.profil===null,'Admin ohne Ansicht erhält ein Profil');
+              eingeschraenkt.profil=structuredClone((await api('/api/admin/profile')).konfiguration.profile.unterricht);
               eingeschraenkt.profil.unterricht.auswertungen=['utci','pt','mrt','ofl'];
               KCProfil._setzen(eingeschraenkt);erweitertSetzen(true);KCProfil.anwenden();await ergebnisseLaden(false);
               ok(!document.body.classList.contains('erweitert')&&$('erweitert').disabled,'Profil lässt Expertenmodus zu');
               ok(!gruppe('Luft')&&!gruppe('Energiebilanz')&&$('rohfelder').hidden,'Nicht freigegebene Ergebnisgruppen sichtbar');
               ok(['utci','mrt','ofl'].every(k=>$('ergebniskarte_'+k).getClientRects().length),'Dreieransicht unter eingeschränktem Profil fehlt');
               await KCProfil.laden();KCProfil.anwenden();
-              const d=await api('/api/admin/profile'),q=structuredClone(d.konfiguration.profile.offen);
-              q.titel='Eigenes offenes Profil';d.konfiguration.profile.eigen=q;d.konfiguration.aktiv='eigen';
-              await post('/api/admin/profile',{konfiguration:d.konfiguration,revision:d.revision});
-              await KCProfil.laden();KCProfil.anwenden();
-              ok($('profilname').textContent===q.titel,'Offenes benanntes Profil fehlt in Titelleiste');
+              ok($('profilname').textContent==='Admin','Titelleiste des Admins ohne Profil: '+$('profilname').textContent);
               document.body.dataset.test='PASS';
             }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
 
@@ -343,7 +343,8 @@ class ErgebnisUI(unittest.TestCase):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
             webserver = uvicorn.Server(uvicorn.Config(server.app, log_level="error", access_log=False, lifespan="off"))
-            with patch.object(fall.sp, "faelle", return_value=liste), \
+            with fall.browser_angemeldet(), \
+                 patch.object(fall.sp, "faelle", return_value=liste), \
                  patch.object(fall.sp, "gattungen", return_value=[]), \
                  patch.object(server.ergebnisse, "meta", side_effect=meta), \
                  patch.object(server.ergebnisse, "feld", side_effect=feld), \
@@ -356,7 +357,7 @@ class ErgebnisUI(unittest.TestCase):
                     time.sleep(0.02)
                 self.assertTrue(webserver.started)
                 r = subprocess.run([shutil.which("google-chrome") or shutil.which("chromium"),
-                                    "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
+                                    "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                     "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
                                     f"--user-data-dir={fall.r / 'chrome_ergebnis'}", "--window-size=1800,1100", "--dump-dom", "--virtual-time-budget=15000",
                                     f"http://127.0.0.1:{port}/__ergebnis_test#standort=hof&vergleich=b&anzeige=diff&reiter=einzeln"],
@@ -397,7 +398,7 @@ class ErgebnisUI(unittest.TestCase):
         }).flat());</script>"""
         seite = f'<html><head><meta charset="utf-8"><style>{css}</style></head><body>{felder}{js}</body></html>'
         with tempfile.TemporaryDirectory(prefix="kc-dropdown-") as d:
-            cmd = [shutil.which("google-chrome") or shutil.which("chromium"), "--headless", "--no-sandbox",
+            cmd = [shutil.which("google-chrome") or shutil.which("chromium"), "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox",
                    "--disable-gpu", "--disable-background-networking", "--disable-component-update", "--disable-sync",
                    "--no-first-run", "--no-default-browser-check", f"--user-data-dir={d}", "--dump-dom",
                    "data:text/html;base64," + base64.b64encode(seite.encode()).decode()]

@@ -1,0 +1,116 @@
+pfad_1_0,pfad_1_1,wert_1_0,wert_1_1,bemerkung
+fall,case_id,,,
+quelle,source_path,,,
+art,source_kind,paket,package,
+art,source_kind,legacy_static,legacy_static,
+standort,site_label,,,
+standort_id,site_id,,,
+szenario,scenario,,,
+szenario_bericht,scenario_report,,,
+szenario_paket,scenario_package,,,
+szenario_name,scenario_name,ist,baseline,Entscheid 22.11. 13:12: baseline (statt ist oder as-is); bestehende Laufkennungen wie kc_liebig_ist_3 bleiben Namen
+baeume_weggelassen,incomplete_trees_removed,,,nur bei --unvollstaendige-baeume-weglassen (fall_bauen.py:579)
+h_max_m,h_max_m,,,
+h_max_szene_m,h_max_scene_m,,,
+stufe,buffer_level,,,STUFEN in fall_bauen.py:63
+puffer_faktor,buffer_factor,,,
+kontext_m,context_m,,,
+kontext_zellen.nord,context_cells.north,,,
+kontext_zellen.sued,context_cells.south,,,
+kontext_zellen.west,context_cells.west,,,
+kontext_zellen.ost,context_cells.east,,,
+pcm_aktiv,pcm_enabled,,,
+transpiration,transpiration_enabled,,,
+puffer_m.luv,buffer_m.upwind,,,
+puffer_m.lee,buffer_m.downwind,,,
+puffer_m.seite,buffer_m.lateral,,,
+puffer.rollen.<seite>,buffer.roles.<side>,seite|luv|lee,lateral|upwind|downwind,Seiten nord|ost|sued|west -> north|east|south|west
+puffer.zellen.<seite>,buffer.cell_counts.<side>,,,
+puffer.treiber,static_driver_report,,,Entscheid 2: auf Fallebene
+puffer.treiber.befunde,static_driver_report.findings,,,
+puffer.treiber.zellen,static_driver_report.grid_cells,,,
+puffer.treiber.zelle_m,static_driver_report.cell_size_m,,,
+puffer.treiber.dz_m,static_driver_report.dz_m,,,
+puffer.treiber.gebaeude_zellen,static_driver_report.building_cells,,,
+puffer.treiber.gebaeude_anzahl,static_driver_report.building_count,,,
+puffer.treiber.baeume_verwendet,static_driver_report.trees_used,,,
+puffer.treiber.baeume_ausgelassen,static_driver_report.incomplete_trees_skipped,,,palm_treiber.py:486
+puffer.treiber.kronen_zellen,static_driver_report.crown_cells,,,
+puffer.treiber.vegetationszellen,static_driver_report.vegetation_cells,,,
+puffer.treiber.palm_baeume,static_driver_report.palm_trees,,,
+puffer.treiber.palm_baeume[].gattung,static_driver_report.palm_trees[].palm_csd_default_species,,,Wert = Spalte species in palm_csd tree_defaults.csv (Gattungen plus Default); Entscheid 22.11.
+puffer.treiber.palm_baeume[].werte.hoehe,static_driver_report.palm_trees[].values.height_m,,,
+puffer.treiber.palm_baeume[].werte.kronendurchmesser,static_driver_report.palm_trees[].values.crown_diameter_m,,,
+puffer.treiber.palm_baeume[].werte.stammdurchmesser,static_driver_report.palm_trees[].values.trunk_diameter_m,,,
+puffer.treiber.palm_baeume[].werte.lai,static_driver_report.palm_trees[].values.lai,,,
+puffer.treiber.palm_baeume[].werte.form,static_driver_report.palm_trees[].values.shape,,,
+puffer.treiber.palm_baeume[].herkunft.<groesse>,static_driver_report.palm_trees[].provenance.<quantity>,Maßnahme,intervention,
+puffer.treiber.palm_baeume[].herkunft.<groesse>,static_driver_report.palm_trees[].provenance.<quantity>,palm_csd tree_defaults.csv,palm_csd_tree_defaults,
+puffer.treiber.katalog_version,static_driver_report.catalog_version,,,
+puffer.treiber.fallback_anteil,static_driver_report.fallback_fraction,,,
+puffer.treiber.begruenung_zellen.dach,static_driver_report.greening_cells.roof,,,
+puffer.treiber.paket_materialien,static_driver_report.package_materials,,,
+puffer.treiber.paket_materialien.boden_saetze,static_driver_report.package_materials.ground_record_count,,,
+puffer.treiber.paket_materialien.gebaeude_saetze,static_driver_report.package_materials.building_record_count,,,
+puffer.treiber.paket_materialien.albedo_abweichung_max,static_driver_report.package_materials.albedo_deviation_max,,,
+puffer.treiber.paket_materialien.gruendach_unterbau,static_driver_report.package_materials.green_roof_roof_replacements,,,Entscheid 5
+…gruendach_unterbau[].satz,…green_roof_roof_replacements[].record_id,,,
+…gruendach_unterbau[].name,…green_roof_roof_replacements[].name,,,
+…gruendach_unterbau[].zellen,…green_roof_roof_replacements[].cell_count,,,
+…gruendach_unterbau[].leitwert,…green_roof_roof_replacements[].thermal_conductance_w_m2k,,,lambda/Dicke der Außenschicht (palm_treiber.py:159)
+…gruendach_unterbau[].ersatz,…green_roof_roof_replacements[].replacement_record_id,,,
+…gruendach_unterbau[].ersatz_name,…green_roof_roof_replacements[].replacement_name,,,
+…gruendach_unterbau[].ersatz_leitwert,…green_roof_roof_replacements[].replacement_thermal_conductance_w_m2k,,,
+drehung_grad,rotation_deg,,,Entscheid 7: kanonisch auf Fallebene
+puffer.treiber.drehung_grad,static_driver_report.rotation_deg,,,nur als Snapshot
+puffer.treiber.rauigkeit_begrenzt,static_driver_report.roughness_capped,,,
+zellen,grid_cells,,,[nx; ny; nz]
+dx_m,dx_m,,,
+gitter,grid,,,
+gitter.dz,grid.dz,,,PALM
+gitter.nz,grid.nz,,,PALM
+gitter.dz_stretch_level,grid.dz_stretch_level,,,PALM
+gitter.dz_stretch_factor,grid.dz_stretch_factor,,,PALM
+gitter.dz_max,grid.dz_max,,,PALM
+gitter.rayleigh_damping_height,grid.rayleigh_damping_height,,,PALM
+gitter.oberrand,grid.top_m,,,
+gitter.h_max,grid.h_max_m,,,
+gitter.relief,grid.relief_m,,,
+gitter.fein_bis,grid.fine_until_m,,,
+les_ortszeit,les_local_window_h,,,
+les_fenster_sonne,les_sun_window,,,
+les_minuten,les_duration_min,,,
+zeit_null_ortszeit,time_zero_local_h,,,
+origin_utc,origin_utc,,,
+origin_lat,origin_lat,,,
+origin_lon,origin_lon,,,
+winddamp,winddamp,,,
+ensemble,ensemble,,,
+batch,batch,,,
+kern_orientierung,core_orientation,PALM: Zeile 0 = Süden...,palm_row0_south_col0_west,
+modus,mode,les|oberflaeche,les|surface,
+pmeteo_noetig,pmeteo_required,,,
+strahlung_noetig,radiation_required,,,
+schnittausgabe,section_output,,,
+schnittausgabe.umfang,section_output.extent,vollstaendige_rechendomain,full_domain,
+schnittausgabe.obergrenze_m,section_output.upper_limit_m,,,
+schnittausgabe.hoehenbezug,section_output.height_reference,PALM-Modell-Z,palm_model_z,
+schnittausgabe.nz_do3d,section_output.nz_do3d,,,PALM
+schnittausgabe.felder,section_output.fields,,,Feldnamen PALM
+schnittausgabe.mittelwerte,section_output.averages_enabled,,,
+antrieb,forcing,,,
+antrieb.t_min,forcing.t_min_c,,,
+antrieb.t_max,forcing.t_max_c,,,
+antrieb.rh_min,forcing.rh_min_pct,,,
+antrieb.rh_max,forcing.rh_max_pct,,,
+antrieb.h_t_min,forcing.t_min_time_h,,,
+antrieb.h_t_max,forcing.t_max_time_h,,,
+antrieb.h_rh_min,forcing.rh_min_time_h,,,
+antrieb.h_rh_max,forcing.rh_max_time_h,,,
+antrieb.wind_10m,forcing.wind_10m_ms,,,
+antrieb.richtung,forcing.wind_direction_deg,,,meteorologisch; im Modellrahmen
+antrieb.z0,forcing.z0_m,,,
+antrieb_reihe,forcing_series,,,
+antrieb_name,forcing_name,,,
+richtung_geografisch,wind_direction_geographic_deg,,,
+palm_anpassungen,palm_adjustments,Freitext,Meldungscode + Parameter,

@@ -167,7 +167,9 @@
           "en": "The information is sufficient to trace the analysis."
         },
         "grafik": "",
-        "aktionen": []
+        "aktionen": [
+          "planen"
+        ]
       },
       {
         "id": "befund",
@@ -455,6 +457,113 @@
           "de": "Eure Antwort bezieht sich auf das Laufpaar und unterscheidet Oberflächen- von Lufttemperatur.",
           "en": "Your answer refers to the run pair and distinguishes surface temperature from air temperature."
         }
+      }
+    ]
+  },
+  "mikroklima_messen_modellieren": {
+    "titel": {
+      "de": "Mikroklima auf der Spur",
+      "en": "Tracing the microclimate"
+    },
+    "einleitung": {
+      "de": "Im Projekt HumF habt ihr im Praktikum das Mikroklima untersucht. Erklärt einen beobachteten Unterschied mit Messdaten und einem KlimaCheck-Modell. Übt die Arbeitsschritte zuerst mit dem Idealtag und den als synthetisch gekennzeichneten Beispieldaten. Wiederholt die Untersuchung anschließend mit euren eigenen Beobachtungen.",
+      "en": "You investigated the HumF microclimate in a field practical. Explain an observed difference with measurements and a KlimaCheck model. First practise with an ideal day and the example data labelled synthetic. Then repeat the investigation with your own observations."
+    },
+    "schritte": [
+      {
+        "id": "frage",
+        "titel": {
+          "de": "Eine Frage für HumF",
+          "en": "A question for HumF"
+        },
+        "auftrag": {
+          "de": "Wählt zwei Messorte mit einem plausiblen Kontrast, etwa Sonne und Schatten oder versiegelt und begrünt. Legt fest, ob ihr die Temperatur der Oberfläche oder der Luft untersucht. Formuliert vor der Auswertung, wann und warum ihr einen Unterschied erwartet.",
+          "en": "Choose two measurement sites with a plausible contrast, such as sun and shade or paving and vegetation. Specify whether you are investigating surface or air temperature. State when and why you expect a difference before examining the results."
+        },
+        "beleg": {
+          "de": "Eine überprüfbare Frage und eine begründete Erwartung für zwei benannte Orte.",
+          "en": "A testable question and a justified prediction for two named sites."
+        },
+        "grafik": "kursort",
+        "aktionen": [
+          "ansehen"
+        ]
+      },
+      {
+        "id": "messung",
+        "titel": {
+          "de": "Sensoren und Messwerte einordnen",
+          "en": "Locate sensors and document observations"
+        },
+        "auftrag": {
+          "de": "Haltet Sensor-ID, Koordinaten, Messhöhe über Grund, gemessene Größe, Einheit und Aufstellung fest. Prüft Schatten und Belag am Messort. Für Oberflächentemperatur beschreibt ihr die anvisierte Fläche. Für Lufttemperatur sind Messhöhe, Abschattung des Geräts und Belüftung wichtig. Gebt Zeitstempel mit UTC-Offset und Dauer der Mittelung an. Markiert Lücken und behaltet die Originaldatei. Bittet die Kursleitung, die aufbereitete CSV mit Herkunft zu importieren.",
+          "en": "Record the sensor ID, coordinates, height above ground, quantity, unit and setup. Check shade and surface at the site. Describe the target for surface temperature, or document sensor height, shielding and ventilation for air temperature. Include an explicit UTC offset and averaging duration. Flag gaps and keep the original file. Ask the course lead to import the prepared CSV with provenance."
+        },
+        "beleg": {
+          "de": "Ein Sensorprotokoll und eine Beobachtungsreihe mit dokumentierter Aufbereitung.",
+          "en": "A sensor inventory and an observation series with documented processing."
+        },
+        "grafik": "kursesensor",
+        "aktionen": [
+          "messen"
+        ]
+      },
+      {
+        "id": "fall",
+        "titel": {
+          "de": "Den Modellfall zum Messtag bauen",
+          "en": "Match the case to the observation day"
+        },
+        "auftrag": {
+          "de": "Prüft Geometrie, Belag und Vegetation um beide Sensoren. Legt Datum, Zeitsystem und Fenster für den Messtag fest. Wählt einen passenden Hintergrundantrieb, zum Beispiel eine geeignete Stationsreihe. Haltet fest, welche Daten den Antrieb liefern und welche unabhängig für den Vergleich bleiben. Für die Übung wählt ihr einen Idealtag mit dem Datum der synthetischen Datei. Eine Oberflächenrechnung eignet sich für Oberflächentemperatur. Räumliche Unterschiede der Lufttemperatur brauchen eine geeignete atmosphärische Rechnung und eine passende Ausgabe.",
+          "en": "Check geometry, surface and vegetation around both sensors. Set the date, time system and observation window. Choose suitable background forcing, for example a representative station series. Document which data drive the model and which remain independent for comparison. For practice, use an ideal day matching the synthetic file date. A surface run can address surface temperature. Spatial differences in air temperature require a suitable atmospheric run and matching output."
+        },
+        "beleg": {
+          "de": "Ein Fallrezept mit Modellstand, Antrieb, Zeitfenster und gewünschter Ausgabe. Dokumentiert Abweichungen zwischen Wetterantrieb und Messtag.",
+          "en": "A case recipe with geometry, forcing, observation window and output. Record differences between forcing and the observation day."
+        },
+        "grafik": "kurszeit",
+        "aktionen": [
+          "planen"
+        ]
+      },
+      {
+        "id": "vergleich",
+        "titel": {
+          "de": "Messung und Modell zusammenführen",
+          "en": "Bring measurements and model results together"
+        },
+        "auftrag": {
+          "de": "Wählt die Beobachtungsreihe, einen fertigen Lauf und die gleiche Messgröße. Prüft die Position der Sensoren im gespeicherten Kerngitter und vergleicht dieselben UTC-Zeitpunkte oder Mittelungsfenster. Vergleicht Lufttemperatur hier nur für die 2-m-Ausgabe einer LES mit Messungen in derselben Höhe. Begründet fehlende Paare. Nennt für einen Zeitraum, wann und wo das Modell zu warm oder zu kühl ist.",
+          "en": "Select the observation series, a completed run and the same quantity. Check sensor locations on the saved core grid and match UTC timestamps or averaging windows. For air temperature, match the LES 2 m output to observations at that height. Explain unmatched records. Report where and when the model is warmer or cooler over one period."
+        },
+        "beleg": {
+          "de": "Eine Tabelle oder Grafik mit gemeinsamen Zeitpunkten, zwei Orten und Modell minus Beobachtung.",
+          "en": "A table or chart with matching times, two locations and model minus observation."
+        },
+        "grafik": "kursvergleich",
+        "aktionen": [
+          "messen"
+        ]
+      },
+      {
+        "id": "schluss",
+        "titel": {
+          "de": "Den Unterschied erklären",
+          "en": "Explain the difference"
+        },
+        "auftrag": {
+          "de": "Bewertet eure Hypothese. Unterscheidet Fehler im Zeit- oder Raumbezug, Messunsicherheit und Abweichungen durch Modellannahmen. Prüft eine Erklärung, indem ihr genau eine Modellannahme oder Eingabe nachvollziehbar ändert. Wiederholt den Ablauf danach mit den Praktikumsdaten. Eine Übereinstimmung mit den synthetischen Beispielen belegt nur, dass der Vergleichsweg funktioniert.",
+          "en": "Evaluate your hypothesis. Distinguish time or location errors, measurement uncertainty and departures caused by modelling assumptions. Test one explanation by changing a single documented assumption or input. Then repeat the process with field observations. Agreement with the synthetic example demonstrates the comparison workflow."
+        },
+        "beleg": {
+          "de": "Eine begründete Antwort, eine Grenze eurer Aussage und ein nächster prüfbarer Schritt.",
+          "en": "A justified answer, a limit to your conclusion and a next testable step."
+        },
+        "grafik": "",
+        "aktionen": [
+          "messen"
+        ]
       }
     ]
   }

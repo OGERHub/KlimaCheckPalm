@@ -17,10 +17,7 @@ import materialdatenbank_extrahieren as extraction
 from klimacheck_core import materialbestand as mb
 
 OFFEN = json.loads((REPO/"core/klimacheck_core/materialdatenbank.json").read_text())
-LOKAL = mb.lokaler_pfad()
-HAT_LOKAL = LOKAL.exists()
-GESAMT = mb.laden(lokal=True) if HAT_LOKAL else OFFEN
-nur_lokal = unittest.skipUnless(HAT_LOKAL, "lokaler ENVI-met-Teil fehlt (KC_DATEN/gemeinsam/envimet)")
+GESAMT = OFFEN
 
 
 class Materialdatenbank(unittest.TestCase):
@@ -49,30 +46,6 @@ class Materialdatenbank(unittest.TestCase):
         self.assertAlmostEqual(stack[3]["dicke_m"],.06)
         self.assertIsNone(stack[-1]["material_ref"])  # Bodenvorgabe, kein Stoff lambda=9999999.9
 
-    @nur_lokal
-    def test_projektkorrektur_und_ursprung_bleiben_erhalten(self):
-        # material_quellen.csv: korrigierter Default-Plaster, rho=1350, c=1000, lambda=.56.
-        mat=self.entries["envimet:MATERIAL:0200PL"]["eigenschaften"]
-        self.assertEqual(mat["dichte"]["wert"],1350.)
-        self.assertEqual(mat["waermeleitfaehigkeit"]["wert"],.56)
-        self.assertEqual(mat["volumetrische_waermekapazitaet"]["wert"],1350000.)
-        self.assertTrue(mat["dichte"]["vorherige_angaben"])
-        self.assertTrue(any("material_quellen.csv" in b["quelle"] for b in mat["dichte"]["belege"]))
-
-    @nur_lokal
-    def test_aufbau_waermewiderstand_beim_halbieren_erhalten(self):
-        # Bestehende 3->4-Regel muss Widerstand und Waermespeicher identisch erhalten.
-        found=0
-        for rec in self.entries.values():
-            a=rec.get("adapter_aufgeloest",{})
-            if a.get("klasse")!="WALL":continue
-            old=a["schichten_envimet"];new=a["palm"]["schichten"]
-            self.assertEqual(len(old),3);self.assertEqual(len(new),4)
-            self.assertAlmostEqual(sum(x["dicke"]/x["lambda"] for x in old),sum(x["dicke"]/x["lambda"] for x in new))
-            self.assertAlmostEqual(sum(x["dicke"]*x["rho_c"] for x in old),sum(x["dicke"]*x["rho_c"] for x in new))
-            found+=1
-        self.assertGreater(found,0)
-
     def test_baum_modifikationen_mit_default_als_vorherige_angabe(self):
         # baumbibliothek: Tilia cordata LAI 3.64; palm_csd-Vorgabe 3.0 bleibt nachweisbar.
         lai=self.entries["pflanze:palm:Tilia"]["eigenschaften"]["lai"]
@@ -92,23 +65,6 @@ class Materialdatenbank(unittest.TestCase):
         self.assertEqual(self.value("solweig:port:Concrete_wall","waermeleitfaehigkeit"),1.7)
         self.assertIsNone(self.value("solweig:processing:Dark_asphalt","spezifische_waermekapazitaet"))
 
-    @nur_lokal
-    def test_greening_substrat_und_effektive_legacy_daemmung(self):
-        # GREENING/01AGDS: drei Substratschichten zu 5 cm; Pflanzenreferenz bleibt erhalten.
-        green=self.entries["envimet:GREENING:01AGDS"]
-        self.assertAlmostEqual(sum(l["dicke_m"] for l in green["schichten"]),.15)
-        self.assertEqual(green["referenzen"]["pflanze"],"envimet:PLANT:0100FU")
-        # Legacy-Daemmung ist R=0.08/0.07, keine weitere gespeicherte Materialschicht.
-        rec=self.entries["legacy:reduzierter_aufbau:beton:1"]
-        self.assertAlmostEqual(rec["eigenschaften"]["waermewiderstand"]["wert"],.08/.07)
-        self.assertEqual(len(rec["schichten"]),1)
-
-    @nur_lokal
-    def test_nicht_verwendeter_nullwert_ist_keine_bodenleitfaehigkeit(self):
-        rec=self.entries["envimet:SOIL:0200SD"]
-        self.assertIsNone(rec["eigenschaften"]["waermeleitfaehigkeit"]["wert"])
-        self.assertEqual(rec["quellparameter"]["waerme_lf"]["wert"],0.)
-
     def test_schichtreferenzen_und_herkunft(self):
         self.assertFalse(extraction.check_database(type("DB",(),{"records":self.entries})()))
         for rec in self.entries.values():
@@ -118,17 +74,6 @@ class Materialdatenbank(unittest.TestCase):
                     self.assertIn(ev["quelle"],self.db["quellen"])
                     self.assertGreater(ev["zeile"],0)
 
-    @nur_lokal
-    def test_pflanzenprofile_haben_getrennte_wurzel_und_blattgeometrie(self):
-        plants=[p for p in self.entries.values() if p.get("blattprofil_1d")]
-        self.assertTrue(plants)
-        for p in plants:
-            self.assertEqual(len(p["blattprofil_1d"]),10)
-            self.assertAlmostEqual(sum(x["dicke_m"] for x in p["blattprofil_1d"]),p["eigenschaften"]["hoehe"]["wert"])
-            self.assertAlmostEqual(sum(x["dicke_m"]*x["lad_m2_m3"] for x in p["blattprofil_1d"]),p["eigenschaften"]["lai_profil_unskaliert"]["wert"])
-
-
-class Leseregeln(unittest.TestCase):
     def test_hydraulik_umrechnung_und_unbekannte_einheit(self):
         converted, reason=extraction.env_normalisiert("hydro_lf",250,"10⁻⁶ m/s")
         self.assertIsNone(reason)
@@ -186,18 +131,6 @@ class Leseregeln(unittest.TestCase):
         self.assertIn("RAD-Profile",rec["normalisierung_offen"])
         self.assertIn("LAD-Profile",rec["normalisierung_offen"])
 
-    @nur_lokal
-    def test_bestand_hat_erklaerte_nullwerte_und_literaturstatus(self):
-        data=GESAMT
-        for rec in data["eintraege"].values():
-            for group in ["eigenschaften","quellparameter"]:
-                for prop in rec[group].values():
-                    self.assertIn("literaturpruefung",prop)
-                    if prop["wert"] is None:self.assertTrue(prop["fehlgrund"])
-        variant=data["eintraege"]["envimet:PLANT3D:0000PA:variante:2"]
-        self.assertAlmostEqual(variant["eigenschaften"]["hoehe"]["wert"],3.02)
-        self.assertIn("auswahl_offen",variant)
-
     def test_kennung_mit_fuehrenden_nullen_bleibt_text(self):
         db=extraction.Database();rec=db.record("test","material","Test")
         db.put(rec,"SimplePlantID","000000",{"quelle":"fixture","zeile":1},"Kennung",raw=True)
@@ -213,16 +146,6 @@ class Leseregeln(unittest.TestCase):
         lines=extraction.json_lines('{\n"a": {"wert":1},\n"b": {"wert":2}\n}')
         self.assertEqual(lines["/a/wert"],2)
         self.assertEqual(lines["/b/wert"],3)
-
-    @nur_lokal
-    def test_pflanzenvarianten_nicht_weggeworfen(self):
-        db=GESAMT
-        self.assertIn("envimet:PLANT3D:0000PA:variante:2",db["eintraege"])
-        self.assertIn("auswahl_offen",db["eintraege"]["envimet:PLANT3D:0000PA"])
-
-
-class OffenerTeil(unittest.TestCase):
-    """Der versionierte Teil enthält keine ENVI-met-Datenbankinhalte (Entscheidung 21.11.2026)."""
 
     def test_quellenbelege_ohne_rechnerpfade(self):
         for quelle in OFFEN["quellen"].values():
@@ -263,7 +186,7 @@ class OffenerTeil(unittest.TestCase):
             for ev in mb._alle_belege(rec):
                 if ev.get("quelle"):self.assertIn(ev["quelle"],OFFEN["quellen"])
 
-    def test_aufteilen_und_zusammenfuehren(self):
+    def test_ohne_envimet(self):
         ev={"quelle":"repository:x.py","zeile":1};edb={"quelle":"repository:legacy/a.edb","zeile":2}
         daten={"schema_version":"0.2","quellen":{"repository:x.py":{},"repository:legacy/a.edb":{}},
                "eintraege":{"palm:a":{"id":"palm:a","eigenschaften":{"albedo":{"wert":.3,"belege":[ev]}}},
@@ -271,13 +194,25 @@ class OffenerTeil(unittest.TestCase):
                             "legacy:r":{"id":"legacy:r","eigenschaften":{},"referenzen":{"a":"envimet:MATERIAL:X"}}},
                "regeln":{"envimet_probe":{"belege":[edb]},"palm_gitter":{"belege":[ev]}},"abdeckung":[],"befunde":[],
                "aufbereitung":{"einheitenkorrekturen":[{"id":"envimet:MATERIAL:X"}]}}
-        offen,lokal=mb.aufteilen(daten)
+        offen=mb.ohne_envimet(daten)
         self.assertEqual(set(offen["eintraege"]),{"palm:a"})
-        self.assertEqual(set(lokal["eintraege"]),{"envimet:MATERIAL:X","legacy:r"})
         self.assertEqual(set(offen["quellen"]),{"repository:x.py"})
+        self.assertEqual(set(offen["regeln"]),{"palm_gitter"})
         self.assertEqual(offen["aufbereitung"]["einheitenkorrekturen"],[])
-        self.assertEqual(set(mb.zusammenfuehren(offen,lokal)["eintraege"]),set(daten["eintraege"]))
         self.assertLess(mb.vorrang("palm:a"),mb.vorrang("material:a"));self.assertEqual(mb.vorrang("envimet:X"),len(mb.VORRANG)-1)
+
+    def test_lesen_und_fehlende_werte(self):
+        self.assertEqual(mb.wert("palm:albedo_pars:11","albedo"),0.43)
+        self.assertEqual(mb.palm_tabelle("gebaeudetyp","building_pars[1]",quelle=True)[3],0.29)
+        with self.assertRaises(mb.Meldung):
+            mb.wert("palm:albedo_pars:11","gibt_es_nicht")
+
+    def test_projektannahmen_mit_beleg(self):
+        self.assertEqual(mb.wert("annahme:granitpflaster_albedo","albedo"),0.22)
+        self.assertEqual([mb.wert(f"annahme:kronendichte:{n}","lad") for n in ("licht","mittel","dicht")],[0.5,1.0,1.5])
+        for k in ("annahme:granitpflaster_albedo","annahme:kronendichte:licht"):
+            for p in OFFEN["eintraege"][k]["eigenschaften"].values():
+                self.assertTrue(p["belege"]);[self.assertIn(b["quelle"],OFFEN["quellen"]) for b in p["belege"]]
 
     def test_repository_ohne_envimet_dateien(self):
         import subprocess

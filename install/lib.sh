@@ -17,7 +17,8 @@ lade_umgebung() {
   for var in KC_REPO KC_ROLLE KC_DEV KC_PALM_SRC KC_PALM_BUILD KC_PALM_ARBEIT KC_JOBS \
              KC_PMETEO KC_PMETEO_VENV KC_PALM_CSD KC_DATEN KC_VENV KC_KERNE KC_KNOTENSCHLUESSEL \
              KC_PAKETE KC_SZENARIEN KC_BATCHES KC_PROTOKOLL KC_HOST KC_PORT \
-             KC_BENUTZER KC_PUBLIC_MODE KC_DATENSCHUTZ KC_ZUGANG KC_SITZUNG_SCHLUESSEL KC_SPRACHE; do
+             KC_BENUTZER KC_ABARBEITER KC_PALMRUN_OPTIONEN KC_NC_MPI_INC KC_NC_MPI_LIB \
+             KC_NETCDFF_MPI KC_MAKE_J KC_DATENSCHUTZ KC_SITZUNG_SCHLUESSEL KC_SPRACHE; do
     if [ -v "$var" ]; then vorgaben[$var]=${!var}; fi
   done
   unset KC_ROLLE KC_DATEN
@@ -40,6 +41,9 @@ install_vorgaben() {
   PALM_COMMIT="d0c15822d0c60a665445286b3036ac04eef7a3d6"
   PALM_SHA256="f3e79509b76f9cd194fa5ab5e89db0cc79dd0f2f9e4c7ffa4cbaf5afefdff825"   # Archiv-Prüfsumme, 2026-11-11
   PALM_URL="https://gitlab.palm-model.org/releases/palm_model_system/-/archive/${PALM_COMMIT}/palm_model_system-${PALM_COMMIT}.tar.gz"
+  # PALM-Übersetzung dieses Repositorys (core/klimacheck_core/laufzeit.py PALM_KONFIG; 0.2: gfortran_parallel aus
+  # install/02b_palm_parallel.sh). Aus dem Repository dieser Skripte, nicht aus KC_REPO.
+  PALM_KONFIG="$(python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/core/klimacheck_core/laufzeit.py" palm-konfig)"
 
   KC_DEV="${KC_DEV:-$HOME/dev}"
   KC_PALM_SRC="${KC_PALM_SRC:-$KC_DEV/_palm_src/palm_model_system-$PALM_COMMIT}"
@@ -62,6 +66,9 @@ install_vorgaben() {
   KC_KNOTENSCHLUESSEL="${KC_KNOTENSCHLUESSEL:-$(dirname "$KC_UMGEBUNG")/knoten.schluessel}"
   KC_BENUTZER="${KC_BENUTZER:-$HOME/.config/klimacheck/benutzer_profile.json}"
   KC_VENV="${KC_VENV:-$KC_REPO/.venv}"
+  KC_HOST="${KC_HOST:-127.0.0.1}"
+  KC_PORT="${KC_PORT:-8008}"
+  KC_ABARBEITER="${KC_ABARBEITER:-1}"
   # Kerne: physische Leistungskerne (Hybrid: nur P-Kerne), Zweierpotenz, ohne Erkennung 8 (core/klimacheck_core/laufzeit.py)
   KC_KERNE="${KC_KERNE:-$(python3 "$KC_REPO/core/klimacheck_core/laufzeit.py" kerne 2>/dev/null || echo 8)}"
   local log_ordner="$KC_DATEN/protokoll"
@@ -69,7 +76,17 @@ install_vorgaben() {
   KC_INSTALL_LOG="${KC_INSTALL_LOG:-$log_ordner/install_$(date -u +%Y%m%dT%H%M%SZ).log}"
   export KC_REPO KC_ROLLE KC_DEV KC_PALM_SRC KC_PALM_BUILD KC_PALM_ARBEIT KC_JOBS \
          KC_PMETEO KC_PMETEO_VENV KC_PALM_CSD KC_DATEN KC_VENV KC_KERNE KC_UMGEBUNG \
-         KC_INSTALL_LOG KC_PAKETE KC_SZENARIEN KC_BATCHES KC_PROTOKOLL KC_KNOTENSCHLUESSEL
+         KC_INSTALL_LOG KC_PAKETE KC_SZENARIEN KC_BATCHES KC_PROTOKOLL KC_KNOTENSCHLUESSEL \
+         KC_HOST KC_PORT KC_ABARBEITER KC_BENUTZER
+}
+
+systempakete() {
+  PAKETE=(git curl python3 python3-venv python3-pip)
+  if [ "$KC_ROLLE" != web ]; then
+    PAKETE+=(build-essential gfortran cmake make patch openmpi-bin libopenmpi-dev
+             libnetcdf-dev libnetcdff-dev netcdf-bin libfftw3-dev python3-dev gdal-bin libgdal-dev
+             libnetcdf-mpi-dev libhdf5-mpi-dev)
+  fi
 }
 
 log() {

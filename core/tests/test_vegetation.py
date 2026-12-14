@@ -64,6 +64,15 @@ class Stufen(unittest.TestCase):
 
 @unittest.skipUnless(PALM, "palm_csd nicht verfügbar")
 class PalmBaum(unittest.TestCase):
+    def test_quellmasse_und_bibliothekswerte_bleiben_unterscheidbar(self):
+        baum = {"gattung": "Gleditsia", "hoehe": 7.0, "kronendurchmesser": 5.0,
+                "quellobjekt": {"quelle": "Baumkataster Stadt Köln", "massfelder": ["hoehe"]}}
+        werte, herkunft = palm_baum.aufgeloest(baum)
+        self.assertEqual((werte["hoehe"], werte["kronendurchmesser"]), (7.0, 5.0))
+        self.assertEqual(herkunft["hoehe"], "Baumkataster Stadt Köln")
+        self.assertEqual(herkunft["kronendurchmesser"], "Maßnahme")
+        self.assertTrue(herkunft["lai"].startswith("Baumbibliothek"))
+
     def test_gleich_palm_csd_direkt(self):
         """Adapter = direkter Aufruf von palm_csd mit denselben Werten; nur Orientierung gedreht."""
         import numpy.ma as ma

@@ -48,26 +48,6 @@
  },
  "befunde": [
   {
-   "id": "N01",
-   "art": "nachgewiesene_Inkonsistenz",
-   "befund": "Web-Materialabzug beschriftet Belagsschichten mit [0.01, 0.03, 0.07, 0.15, 0.3, 0.5, 1.25, 3.0] m; PALM verwendet [0.01, 0.03, 0.07, 0.13, 0.27, 0.53, 1.07, 2.93] m.",
-   "belege": [
-    {
-     "quelle": "repository:scripts/palm_materialwerte.py",
-     "zeile": 25
-    },
-    {
-     "quelle": "palm:packages/palm/model/src/land_surface_model_mod.f90",
-     "zeile": 213
-    },
-    {
-     "quelle": "repository:web/klimacheck_web/static/index.html",
-     "zeile": 1312
-    }
-   ],
-   "konsequenz": "Die Tiefenbeschriftung der Materialhilfe stimmt nicht mit dem Rechengitter ueberein. Die aktiven PALM-Eingabeschichtdicken werden hierdurch nicht geaendert; der neue Abzug verwendet die Originalwerte. Bestehende Anzeige nicht gepatcht."
-  },
-  {
    "id": "N02",
    "art": "nachgewiesene_Inkonsistenz",
    "befund": "Der OpenData-Rasterizer hat eine eigene CODES-Tabelle ohne: tartan, kunstrasen, tennenbelag, granit_fahrbahn, granit_parktasche.",
@@ -138,6 +118,108 @@
  ],
  "teil": "offen",
  "eintraege": {
+  "annahme:granitpflaster_albedo": {
+   "id": "annahme:granitpflaster_albedo",
+   "kategorie": "optik",
+   "name": "Granitpflaster mit dunklen Fugen (Schätzung)",
+   "eigenschaften": {
+    "albedo": {
+     "wert": 0.22,
+     "einheit": "1",
+     "status": "projektannahme",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:DECISIONS.md",
+       "zeile": 172,
+       "beschreibung": "granit_fahrbahn: Schätzung für fotografiertes gemischtes Granitpflaster mit 1 × 1 m Referenzfläche, keine Albedomessung"
+      },
+      {
+       "quelle": "repository:DECISIONS.md",
+       "zeile": 171,
+       "beschreibung": "granit_parktasche: gleiche geschätzte Albedo wie granit_fahrbahn"
+      }
+     ]
+    }
+   },
+   "belege": [],
+   "quellparameter": {},
+   "zuordnungen": {
+    "klimacheck_codes": [
+     16,
+     17
+    ]
+   }
+  },
+  "annahme:kronendichte:dicht": {
+   "id": "annahme:kronendichte:dicht",
+   "kategorie": "pflanze_3d",
+   "name": "Kronendichteklasse dicht",
+   "eigenschaften": {
+    "lad": {
+     "wert": 1.5,
+     "einheit": "m2/m3",
+     "status": "projektannahme_ohne_primaerbeleg",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/external-review.md",
+       "zeile": 117,
+       "beschreibung": "Blattflächendichte je Dichteklasse: Annahme ohne örtlichen Messnachweis (Lücke V2)"
+      }
+     ]
+    }
+   },
+   "belege": [],
+   "quellparameter": {},
+   "zuordnungen": {}
+  },
+  "annahme:kronendichte:licht": {
+   "id": "annahme:kronendichte:licht",
+   "kategorie": "pflanze_3d",
+   "name": "Kronendichteklasse licht",
+   "eigenschaften": {
+    "lad": {
+     "wert": 0.5,
+     "einheit": "m2/m3",
+     "status": "projektannahme_ohne_primaerbeleg",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/external-review.md",
+       "zeile": 117,
+       "beschreibung": "Blattflächendichte je Dichteklasse: Annahme ohne örtlichen Messnachweis (Lücke V2)"
+      }
+     ]
+    }
+   },
+   "belege": [],
+   "quellparameter": {},
+   "zuordnungen": {}
+  },
+  "annahme:kronendichte:mittel": {
+   "id": "annahme:kronendichte:mittel",
+   "kategorie": "pflanze_3d",
+   "name": "Kronendichteklasse mittel",
+   "eigenschaften": {
+    "lad": {
+     "wert": 1.0,
+     "einheit": "m2/m3",
+     "status": "projektannahme_ohne_primaerbeleg",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/external-review.md",
+       "zeile": 117,
+       "beschreibung": "Blattflächendichte je Dichteklasse: Annahme ohne örtlichen Messnachweis (Lücke V2)"
+      }
+     ]
+    }
+   },
+   "belege": [],
+   "quellparameter": {},
+   "zuordnungen": {}
+  },
   "aufbau:asphalt_road": {
    "id": "aufbau:asphalt_road",
    "kategorie": "aufbau",
@@ -1103,7 +1185,8 @@
      ],
      "material_envimet": "0200CO"
     }
-   ]
+   ],
+   "umfang_hinweis": "Schichtdefinition; Eigenschaften liegen bei den referenzierten Materialien."
   },
   "aufbau:schule_buero_flachdach": {
    "id": "aufbau:schule_buero_flachdach",
@@ -1240,7 +1323,8 @@
      ],
      "material_envimet": "0200CO"
     }
-   ]
+   ],
+   "umfang_hinweis": "Schichtdefinition; Eigenschaften liegen bei den referenzierten Materialien."
   },
   "aufbau:tartarn": {
    "id": "aufbau:tartarn",
@@ -4340,10 +4424,9 @@
      "status": "projektannahme",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/materialkatalog_v0_1.json",
-       "zeile": 141,
-       "json_pointer": "/materialien/16",
-       "parameter": "palm_pars/albedo_pars/0"
+       "quelle": "repository:DECISIONS.md",
+       "zeile": 172,
+       "beschreibung": "granit_fahrbahn: Schätzung für fotografiertes gemischtes Granitpflaster mit 1 × 1 m Referenzfläche, keine Albedomessung"
       }
      ],
      "vorherige_angaben": [
@@ -4383,7 +4466,8 @@
     "optik": "palm:albedo_pars:22",
     "aufbau": "palm:belagaufbau:5",
     "modellvorgabe": "palm:pavement_pars:5",
-    "boden": "palm:soil_pars:2"
+    "boden": "palm:soil_pars:2",
+    "annahme_albedo": "annahme:granitpflaster_albedo"
    }
   },
   "klimacheck:oberflaeche:granit_parktasche": {
@@ -4453,10 +4537,9 @@
      "status": "projektannahme",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/materialkatalog_v0_1.json",
-       "zeile": 155,
-       "json_pointer": "/materialien/17",
-       "parameter": "palm_pars/albedo_pars/0"
+       "quelle": "repository:DECISIONS.md",
+       "zeile": 171,
+       "beschreibung": "granit_parktasche: gleiche geschätzte Albedo wie granit_fahrbahn"
       }
      ],
      "vorherige_angaben": [
@@ -4496,7 +4579,8 @@
     "optik": "palm:albedo_pars:22",
     "aufbau": "palm:belagaufbau:5",
     "modellvorgabe": "palm:pavement_pars:5",
-    "boden": "palm:soil_pars:2"
+    "boden": "palm:soil_pars:2",
+    "annahme_albedo": "annahme:granitpflaster_albedo"
    }
   },
   "klimacheck:oberflaeche:kies": {
@@ -68683,9 +68767,8 @@
        "zeile": 16
       },
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 17,
-       "json_pointer": "/gattungen/Acer",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Acer platanoides), ausgewertet beim mittleren BHD 45.3 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform kugelig 44 %, eiförmig 38 %"
       }
      ],
@@ -68733,9 +68816,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 17,
-       "json_pointer": "/gattungen/Acer",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Acer platanoides), ausgewertet beim mittleren BHD 45.3 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform kugelig 44 %, eiförmig 38 %"
       }
      ],
@@ -70055,9 +70137,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 33,
-       "json_pointer": "/gattungen/Carpinus",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Carpinus betulus), ausgewertet beim mittleren BHD 41.1 cm aus Tab. 1"
       }
      ],
@@ -71667,9 +71748,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 28,
-       "json_pointer": "/gattungen/Corylus",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Corylus colurna), ausgewertet beim mittleren BHD 39.3 cm aus Tab. 1"
       }
      ],
@@ -73424,9 +73504,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 38,
-       "json_pointer": "/gattungen/Fagus",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Fagus sylvatica), ausgewertet beim mittleren BHD 65.7 cm aus Tab. 1"
       }
      ],
@@ -73876,9 +73955,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 43,
-       "json_pointer": "/gattungen/Gleditsia",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Gleditsia triacanthos), ausgewertet beim mittleren BHD 32.8 cm aus Tab. 1"
       }
      ],
@@ -77518,9 +77596,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 23,
-       "json_pointer": "/gattungen/Prunus",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Prunus avium), ausgewertet beim mittleren BHD 35.3 cm aus Tab. 1"
       }
      ],
@@ -78405,9 +78482,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 48,
-       "json_pointer": "/gattungen/Quercus",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Quercus robur), ausgewertet beim mittleren BHD 54.6 cm aus Tab. 1"
       }
      ],
@@ -78813,9 +78889,8 @@
        "zeile": 84
       },
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 11,
-       "json_pointer": "/gattungen/Robinia",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Robinia pseudoacacia), ausgewertet beim mittleren BHD 39.8 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform häufigste Klasse kugelig (38 %)"
       }
      ],
@@ -78863,9 +78938,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 11,
-       "json_pointer": "/gattungen/Robinia",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Robinia pseudoacacia), ausgewertet beim mittleren BHD 39.8 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform häufigste Klasse kugelig (38 %)"
       }
      ],
@@ -80572,9 +80646,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 5,
-       "json_pointer": "/gattungen/Tilia",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Tilia cordata), ausgewertet beim mittleren BHD 30.9 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform überwiegend eiförmig (83 %)"
       }
      ],
@@ -80636,9 +80709,8 @@
      "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:core/klimacheck_core/baumbibliothek.json",
-       "zeile": 5,
-       "json_pointer": "/gattungen/Tilia",
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
        "literatur": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Tilia cordata), ausgewertet beim mittleren BHD 30.9 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform überwiegend eiförmig (83 %)"
       }
      ],
@@ -86153,8 +86225,9 @@
    "wert": 1.0,
    "belege": [
     {
-     "quelle": "repository:core/klimacheck_core/vegetation.py",
-     "zeile": 29
+     "quelle": "repository:validation/palm/schulhof_synthetisch.py",
+     "zeile": 16,
+     "beschreibung": "Legacy-Hof (synthetischer Schulhof): LAD-Annahmen der früheren Fassung"
     }
    ],
    "status": "Annahme ohne Messgrundlage"
@@ -86163,8 +86236,9 @@
    "wert": 0.4,
    "belege": [
     {
-     "quelle": "repository:core/klimacheck_core/vegetation.py",
-     "zeile": 30
+     "quelle": "repository:validation/palm/schulhof_synthetisch.py",
+     "zeile": 16,
+     "beschreibung": "Legacy-Hof (synthetischer Schulhof): LAD-Annahmen der früheren Fassung"
     }
    ],
    "status": "Annahme ohne Messgrundlage"
@@ -86173,26 +86247,21 @@
    "wert": 2.0,
    "belege": [
     {
-     "quelle": "repository:core/klimacheck_core/vegetation.py",
-     "zeile": 31
+     "quelle": "repository:validation/palm/schulhof_synthetisch.py",
+     "zeile": 17,
+     "beschreibung": "Legacy-Hof (synthetischer Schulhof): LAD-Annahmen der früheren Fassung"
     }
    ],
    "status": "Annahme ohne Messgrundlage"
   },
   "kronendichteklassen": {
-   "werte": {
-    "licht": 0.5,
-    "mittel": 1.0,
-    "dicht": 1.5,
-    "hinweis": "Blattflaechendichte je Dichteklasse: Annahme ohne Primaerbeleg (Luecke V2 der Bausteinzuordnung)"
+   "eintraege": {
+    "licht": "annahme:kronendichte:licht",
+    "mittel": "annahme:kronendichte:mittel",
+    "dicht": "annahme:kronendichte:dicht"
    },
    "einheit": "m2/m3",
-   "belege": [
-    {
-     "quelle": "repository:core/klimacheck_core/materialkatalog_v0_1.json",
-     "zeile": 174
-    }
-   ]
+   "hinweis": "Werte in den Einträgen annahme:kronendichte:*; der Belagkatalog verweist darauf"
   },
   "pocock_lai": {
    "klassen": {
@@ -86591,13 +86660,6 @@
    "version": "25.10.1",
    "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)"
   },
-  "repository:core/klimacheck_core/baumbibliothek.json": {
-   "pfad": "core/klimacheck_core/baumbibliothek.json",
-   "familie": "repository",
-   "sha256": "e578b4ca9d27292cc62bed00a20ac7a876ed547db3190f03a8c5f139e2cd07ea",
-   "version": null,
-   "lizenz": "nicht gesondert geklaert"
-  },
   "projektlisten:pflanzen_zuordnung.csv": {
    "pfad": "pflanzen_zuordnung.csv",
    "familie": "projektlisten",
@@ -86720,19 +86782,33 @@
    "lizenz": "GPL-3.0; Zahlenextraktion, keine Codeuebernahme",
    "url": "https://github.com/UMEP-dev/solweig/blob/c76dacf48dcdac9decda1353348a68df4789482b/pysrc/solweig/data/default_materials.json"
   },
-  "repository:scripts/palm_materialwerte.py": {
-   "pfad": "scripts/palm_materialwerte.py",
+  "repository:DECISIONS.md": {
+   "pfad": "DECISIONS.md",
    "familie": "repository",
-   "sha256": "36581aec8fe44cf4d06ce8c004e1c226ebc862c8dff1f6bafc5dda4216b2931f",
+   "sha256": "07beb21b5f4bffb29badc9e9c5cbe5892f72befa1b8d911b829de6aa4823bd74",
    "version": null,
-   "lizenz": "nicht gesondert geklaert"
+   "lizenz": "Projektdokumentation"
   },
-  "repository:web/klimacheck_web/static/index.html": {
-   "pfad": "web/klimacheck_web/static/index.html",
+  "repository:docs/literatur/literatur.bib": {
+   "pfad": "docs/literatur/literatur.bib",
    "familie": "repository",
-   "sha256": "0717ebd480cb8f0e93a836f61f039f73cac1fda094adbc1c75cbd014d63a7097",
+   "sha256": "cc8415938448cc803a8d52e710450b6a3ca34676cf3b6a1249890b3a8c6c268b",
    "version": null,
-   "lizenz": "nicht gesondert geklaert"
+   "lizenz": "Projektdokumentation"
+  },
+  "repository:docs/external-review.md": {
+   "pfad": "docs/external-review.md",
+   "familie": "repository",
+   "sha256": "1c0b224edfe1430a59c99854e8e9180acbb61691cf0809b27bed7af76148f827",
+   "version": null,
+   "lizenz": "Projektdokumentation"
+  },
+  "repository:validation/palm/schulhof_synthetisch.py": {
+   "pfad": "validation/palm/schulhof_synthetisch.py",
+   "familie": "repository",
+   "sha256": "4321c51fbf343bef9a30529d8d9b31ac98e8905158129e00d275c6afb143dc4f",
+   "version": null,
+   "lizenz": "Projektdokumentation"
   }
  },
  "abdeckung": [
@@ -86784,11 +86860,24 @@
   }
  ],
  "aufbereitung": {
-  "zeitpunkt_utc": "2026-11-21T12:26:35.387399+00:00",
+  "zeitpunkt_utc": "2026-12-07T10:16:25.838363+00:00",
   "modus": "gespeicherter_Bestand",
-  "extraktor_sha256": "49965cead3f2fa52080d5b4836960a6a9d8128d784e8b6c3bfb5405cd910190c",
-  "eingangsbestand_sha256": "f679237cc8049e8c68a853308032364988bcddca67e22d10f0f890bdb378c5b8",
+  "extraktor_sha256": "f8acaf94a8d0dc98784cad8c18d2c614aec41a7fd8243ed9dd0a5f05d917a727",
+  "eingangsbestand_sha256": "3c9cd4c8b64fc6d5ec0e7542e2cd497e4f7509551ed5fd167cf51570df6fadcd",
   "externe_quellen_erneut_gelesen": false,
+  "pflege": [
+   {
+    "datum": "2026-12-07",
+    "grund": "ADR 0006 Entscheidung 9: Materialdatenbank als einzige Quelle",
+    "aenderungen": [
+     "annahme:granitpflaster_albedo und annahme:kronendichte:* als Quelle der Katalogwerte (Katalog verweist darauf)",
+     "12 Belege der Baumbibliothek auf docs/literatur/literatur.bib umgestellt; baumbibliothek.json entfällt",
+     "Regel kronendichteklassen verweist auf die Einträge",
+     "Befund N01 (Schichttiefen der Materialhilfe aus palm_materialwerte.py) erledigt: Die Hilfe liest die Tiefen jetzt aus palm:belagaufbau (Test core/tests/test_materialhilfe.py)",
+     "Regeln LEGACY_BAUM_LAD, LEGACY_BAUM_ANSATZ, LEGACY_HECKE_LAD belegt mit validation/palm/schulhof_synthetisch.py; vegetation.py liest sie aus der Datenbank"
+    ]
+   }
+  ],
   "einheitenkorrekturen": []
  }
 }

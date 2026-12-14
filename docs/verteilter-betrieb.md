@@ -1,20 +1,20 @@
 # Verteilter Betrieb: Webserver, Rechenknoten, Datenablage
 
-Die Architektur und der historische Entwurf vom 21.11.2026
-beschreiben die Trennung von Webserver, PALM und gemeinsamem Datenordner.
-Für eine Einrichtung gilt die [Installationsanleitung](../install/README.md).
+Konzept, Stand 21.11.2026, zur Abstimmung mit dem Projektleiter. Anlass: Der Hauptserver ist ausgefallen; der
+Betrieb soll auf einen kleinen Server umziehen, und Webserver und Modellrechnung sollen auf getrennten Rechnern
+laufen können. Zielbild und Begründung: [ARCHITECTURE](../ARCHITECTURE.md#zielbild-webserver-modellkern-und-nutzerdaten-getrennt-festlegung-21112026).
 Der Einzelrechnerbetrieb verwendet seit 01.12.2026 eine lokale Warteschlange mit `status.json` und einem
 Abarbeiter im Webserver. Im getrennten Betrieb übernimmt der Rechenknoten Fallbau und Einzelstart aus den
 signierten Auftragsdateien in der gemeinsamen Ablage. [Lokale Laufverwaltung](laufverwaltung.md)
 
 ## 1. Die Einheiten
 
-| Einheit | Inhalt | Betrieb |
+| Einheit | Inhalt | Heute |
 | --- | --- | --- |
-| **Datenablage** („Datadisk“) | `KC_DATEN`: Projekte, Pakete, Varianten, Klima, Ergebnisablage (Schicht 1 und 2, git); `KC_JOBS`: Fälle mit eingefrorenen Eingaben und PALM-Ausgabe, auch 3D (Schicht 3); `KC_BATCHES` | Gemeinsame Ablage und PALM-Jobpfad |
-| **Modellkern** | Fall bauen (`fall_bauen.py`: Static Driver, palm_csd), PALM-meteo, `palmrun`, Ressourcenplaner, Ablage nach dem Lauf, Rohpaket | Lokaler Rechner oder separater Rechenknoten |
-| **Webserver** | Oberfläche, Zugänge und Rechte, Szenarien, Fallrezepte, Anzeige und Export der Ergebnisse, Admin | Lokaler Webserver oder eigener Webknoten |
-| **Nutzerdatenbank** | `KC_BENUTZER`: Zugänge mit Passwort-Hashes, Eigentum, Laufordnung | `~/.config/klimacheck/` auf dem Webknoten |
+| **Datenablage** („Datadisk“) | `KC_DATEN`: Projekte, Pakete, Varianten, Klima, Ergebnisablage (Schicht 1 und 2, git); `KC_JOBS`: Fälle mit eingefrorenen Eingaben und PALM-Ausgabe, auch 3D (Schicht 3); `KC_BATCHES` | `/datadisk/klimacheck_daten`, `~/dev/_palm_runs/JOBS` auf hal2 |
+| **Modellkern** | Fall bauen (`fall_bauen.py`: Static Driver, palm_csd), PALM-meteo, `palmrun`, Ressourcenplaner, Ablage nach dem Lauf, Rohpaket | hal2 |
+| **Webserver** | Oberfläche, Zugänge und Rechte, Szenarien, Fallrezepte, Anzeige und Export der Ergebnisse, Admin | hal2, gleicher Prozess startet auch die Rechnungen |
+| **Nutzerdatenbank** | `KC_BENUTZER`: Zugänge mit Passwort-Hashes, Eigentum, Laufordnung | `~/.config/klimacheck/` auf hal2 |
 
 Schon heute ist jeder Fall ein abgeschlossener Ordner: Rezept, eingefrorene Eingaben, `starten.sh` mit allen
 Befehlen im Klartext, Marker `FERTIG`, `ABGEBROCHEN`, `WARTET`, `BATCH`, nach dem Lauf `OUTPUT/` (2D und 3D)
@@ -100,7 +100,7 @@ Nachgelesen in `web/klimacheck_web`. Die Stellen, die den Rechenrechner als den 
 
 Unverändert bleiben: Fallrezept und Fallordner, `fall_bauen.py`, Ressourcenplaner (läuft nur noch auf dem
 Rechenknoten), Batchformat, Ablage in drei Schichten, Anzeige und Export der Ergebnisse (das Web liest
-`OUTPUT/*.nc` einschließlich 3D über die Freigabe), Zugangsmodell 2.
+`OUTPUT/*.nc` einschließlich 3D über die Freigabe), Zugangsmodell (seit 14.12.2026 Modell 3).
 
 Einschätzung: überschaubar. Gut zehn Stellen in vier Dateien plus ein neuer Dienst von einigen hundert
 Zeilen; keine Datenformate ändern sich. Die eigentliche Arbeit liegt im Testen mit zwei Rechnern und in der
@@ -119,7 +119,7 @@ Wo die Datadisk physisch liegt, entscheidet die Hardware; das Konzept funktionie
 | b) Auf dem Rechenknoten, Webknoten bindet sie ein | Kurze Wege für große Ausgaben | Fällt der Rechner aus, steht auch die Oberfläche |
 | c) Eigenes NAS, beide binden ein | Ausfälle getrennt | Ein Gerät mehr |
 
-Für eine vom Rechenknoten unabhängige Ablage kommen a) oder c) infrage. Freigabe als NFS (Linux zu Linux), gleiche Benutzer- und
+Empfehlung nach dem heutigen Ausfall: a) oder c). Freigabe als NFS (Linux zu Linux), gleiche Benutzer- und
 Gruppenkennung auf beiden Rechnern, Uhrzeit über NTP. Die Übernahme der Aufträge verlässt sich nur auf
 atomares Umbenennen, nicht auf Dateisperren über das Netz.
 
@@ -129,7 +129,9 @@ derzeit 5,9 GB), dazu Lesezugriffe des Webs beim Anzeigen. Die Netzwerk-Erreichb
 
 ## 6. Rechner austauschbar halten
 
-Web- und Rechenknoten sollen austauschbar sein. Der Webknoten braucht ausreichend RAM und Speicherplatz; der Rechenknoten wird nach den Anforderungen der PALM-Läufe gewählt.
+Hardware (Angabe des Projektleiters 21.11.): hal2 ist der Laptop und nicht der Rechenknoten. Webknoten wird
+ein älterer Desktop mit vier Kernen und ausreichend RAM und Platte; Rechenknoten der große Rechner oder ein
+älterer Hochleistungsrechner. Beide sollen austauschbar sein.
 
 - **Der Rechenknoten misst sich selbst.** Der vorhandene Ressourcenplaner (`core/klimacheck_core/ressourcen.py`)
   liest zur Laufzeit die physischen Kerne (sysfs) und den verfügbaren Speicher (`/proc/meminfo`) und lässt
@@ -166,6 +168,10 @@ Fassung vom 21.11.:
   weiter mit Passwort). `web/starten.sh` verhindert das nicht, weil 0 und `127.0.0.1` die Vorgaben sind.
 - Aus demselben Grund sieht die Sperre nach fünf falschen Adminpasswörtern je Minute nur eine Adresse
   (`127.0.0.1`): Sie bremst alle zugleich und unterscheidet keine Angreifer.
+
+Seit 13.12.2026 (DECISIONS, Nutzerverwaltung Schritt A) gibt es den Schalter und den LAN-Modus nicht mehr: Jede
+Anfrage braucht einen Zugang oder die Admin-Anmeldung, auch von `127.0.0.1`, und `KC_HOST` ist fest `127.0.0.1`
+([Netzbetrieb](web/de/netzbetrieb.md#entfallen-seit-13122026)).
 - Das Adminpasswort steht im Klartext in `umgebung.sh` und ist zugleich der Schlüssel, mit dem alle
   Nutzersitzungen signiert werden.
 
@@ -272,7 +278,7 @@ kurzen Rasen über mittlerem Boden als Fallback. Es verwendet die Katalogklasse 
 mit PALM `vegetation_type = 3` und `soil_type = 2`.
 
 Der Webknoten erzeugt das kleine Paket lokal in der gemeinsamen Ablage und veröffentlicht den
-Projektordner mit Prüfsummen. Im Zugangsmodell 2 sind Eigentum und private Freigabe gesetzt,
+Projektordner mit Prüfsummen. Im Zugangsmodell 3 ist die Projektleitung gesetzt (nicht geteilt),
 bevor das Projekt für den Zugang im Katalog erscheint. Der Rechenknoten verwendet das Paket bei
 späteren Fallaufträgen über die bestehende Schnittstelle. Vertikales Modellgitter und Puffer
 werden beim Fallbau wie für die anderen Standorte aus dem Fallrezept bestimmt.

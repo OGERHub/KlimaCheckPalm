@@ -100,8 +100,8 @@ class Ablegen(unittest.TestCase):
                 subprocess.run(["git", "-C", str(daten), "config", k, v], check=True)
             (daten / "fremd.txt").write_text("nicht anfassen")
             j = fertig(jobs, "a")
-            for name in ("a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc"):
-                (j / name).write_text(json.dumps({"test": name}))
+            for name in ("a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc", "a_ausgabe.json"):
+                (j / name).write_text(json.dumps({"test": name}))   # a_ausgabe.json: Zuschnitt-Manifest
             fallrezept.speichern(fallrezept.vorbereiten(
                 fall="a", jobs=jobs, eingaben={"quelle": str(j / "a_domain.nc")}, werte={"modus": "les"},
             ))
@@ -112,7 +112,7 @@ class Ablegen(unittest.TestCase):
             m = json.loads((ziel / "ablage.json").read_text())
             self.assertIn("a_bericht.html", m["dateien"])
             self.assertIn("lauf/a_parin.000", m["dateien"])
-            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc"):
+            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc", "a_ausgabe.json"):
                 self.assertEqual((ziel / "lauf" / name).read_bytes(), (j / name).read_bytes())
                 self.assertIn("lauf/"+name, m["dateien"])
             self.assertIn("analyse/utci.tif", m["dateien"])

@@ -1,0 +1,59 @@
+ &initialization_parameters
+    nx                   = 99,
+    ny                   = 99,
+    nz                   = 40,
+    dx                   = 1.0,
+    dy                   = 1.0,
+    dz                   = 1.0,
+    fft_method           = 'fftw',
+    humidity             = .T.,
+    q_surface            = 0.008,
+    initializing_actions = 'set_constant_profiles',
+    pt_surface           = 293.15,
+    ug_surface           = 2.0,
+    vg_surface           = 0.0,
+    origin_date_time     = '2026-07-01 12:00:00 +00',
+    turbulence_closure   = 'tke-l',
+    spinup_time          = 21600.0,
+    spinup_pt_mean       = 295.15,
+    spinup_pt_amplitude  = 6.0,
+    data_output_during_spinup = .F.,
+    topography           = 'read_from_file',
+    longitude            = 6.96,
+    latitude             = 50.94,
+ /
+ &runtime_parameters
+    end_time           = 900.0,
+    dt_run_control     = 0.0,
+    dt_data_output     = 300.0,
+    section_xy         = 0, 1,
+    data_output        = 'u_xy', 'v_xy', 'theta_xy', 'q_xy', 'tsurf*_xy', 'shf*_xy', 'ghf*_xy', 'qsws*_xy',
+                         'rad_net*_xy', 'rad_sw_in*_xy', 'rad_lw_in*_xy', 'rad_lw_out*_xy',
+ /
+ &radiation_parameters
+    radiation_scheme     = 'clear-sky',
+    albedo_type          = 5,
+    constant_albedo      = .F.,
+    dt_radiation         = 60.0,
+    surface_reflections  = .T.,
+    localized_raytracing = .T.,
+    nrefsteps            = 3,
+ /
+ &land_surface_parameters
+    constant_roughness     = .T.,
+    aero_resist_kray       = .T.,
+    vegetation_type        = 2,
+    soil_type              = 3,
+    conserve_water_content = .T.,
+    root_fraction          = 0.49, 0.26, 0.25, 0.0, 0.0, 0.0, 0.0, 0.0,
+    soil_temperature       = 290.15, 289.15, 288.15, 287.15, 286.15, 285.15, 284.15, 284.15,
+    soil_moisture          = 0.30,   0.30,  0.30,  0.30,  0.30, 0.30,  0.30,  0.30,
+    deep_soil_temperature  = 284.15,
+ /
+ &urban_surface_parameters
+    switch_off_module = .F.,
+ /
+ &plant_canopy_parameters
+    canopy_mode       = 'read_from_file',
+    canopy_drag_coeff = 0.3,
+ /

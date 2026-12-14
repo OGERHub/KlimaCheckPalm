@@ -82,12 +82,20 @@ class Installer(unittest.TestCase):
         return ergebnis.stdout + ergebnis.stderr
 
     def test_webdialog_und_wiederholung(self):
-        ausgabe = self.aufruf("installieren.sh", "--interaktiv", eingabe="web\n\n\n\n\n\n8012\n\n\nj\n")
+        ausgabe = self.aufruf("installieren.sh", "--interaktiv", eingabe="web\n\n\n\n\n8012\n\n\nj\n")   # ohne Frage nach KC_HOST (Schritt A)
         self.assertIn("Benutzerdienst vorbereitet", ausgabe)
         self.assertIn("ok     Webanfrage GET /api/sprache/de", ausgabe)
         self.assertIn("konfiguration.py web-pruefen", self.spur.read_text())
         self.assertNotIn("apt:gfortran", self.spur.read_text())
         self.assertNotIn("systemctl:", self.spur.read_text())
+
+        pruefung = ["bash", "-c", 'source "$1"; lade_umgebung; install_vorgaben; python3 "$2" dienst-pruefen',
+                    "_", str(REPO/"install/lib.sh"), str(REPO/"install/konfiguration.py")]
+        self.assertEqual(subprocess.run(pruefung, env=self.env, capture_output=True).returncode, 0)
+        andere_umgebung = self.ort/"andere.sh"
+        shutil.copyfile(self.umgebung, andere_umgebung)
+        self.assertNotEqual(subprocess.run(pruefung, env=self.env|{"KC_UMGEBUNG":str(andere_umgebung)},
+                                          capture_output=True).returncode, 0)
         self.assertFalse((self.ort / "home/dev/_palm_build").exists())
 
         schluessel = self.umgebung.with_name("knoten.schluessel")
@@ -97,12 +105,10 @@ class Installer(unittest.TestCase):
         self.assertNotIn(vorher.strip(), ausgabe)
         self.assertEqual(self.umgebung.stat().st_mode & 0o777, 0o600)
         with self.umgebung.open("a") as datei:
-            datei.write("export KC_PUBLIC_MODE=1\n")
             datei.write("export KC_SPRACHE=en\n")
         env = {name: wert for name, wert in self.env.items() if name != "KC_BATCHES"}
         self.aufruf("installieren.sh", "--rolle", "web", env=env)
         konfig = self.umgebung.read_text()
-        self.assertIn("export KC_PUBLIC_MODE=1\n", konfig)
         self.assertEqual([z for z in konfig.splitlines() if z.startswith("export KC_SPRACHE=")],
                          ["export KC_SPRACHE=en"])
         self.assertIn("export KC_PORT=8012\n", konfig)
@@ -130,8 +136,17 @@ class Installer(unittest.TestCase):
         schluessel.parent.mkdir()
         shutil.copy2(webschluessel, schluessel)
 
-        for befehl in ("gfortran", "mpif90", "mpirun", "nf-config", "nc-config", "cmake", "make"):
+        for befehl in ("gfortran", "mpif90", "mpicc", "nf-config", "nc-config", "cmake", "make", "curl"):
             self.programm(self.bin / befehl, ":")
+        # install/02b_palm_parallel.sh: paralleles NetCDF-C, schon gebautes netcdf-fortran, Probe und Bindung
+        nf = self.ort / "netcdf_fortran_mpi"
+        self.write(nf / "lib/libnetcdff.so", "")
+        nc_inc, nc_lib = self.ort / "nc_mpi/include", self.ort / "nc_mpi/lib"
+        self.write(nc_inc / "netcdf_par.h", "")
+        self.write(nc_lib / "libnetcdf.so", "")
+        self.programm(self.bin / "mpirun", 'echo "paralleles NetCDF4: ok"')
+        self.programm(self.bin / "ldd", f'echo "libnetcdff.so.7 => {nf}/lib/libnetcdff.so.7"')
+        env |= {"KC_NETCDFF_MPI": str(nf), "KC_NC_MPI_INC": str(nc_inc), "KC_NC_MPI_LIB": str(nc_lib)}
         self.programm(self.bin / "patch", """
 if [[ "$*" == *--dry-run* ]]; then
   if [ "$1" = -d ]; then cd "$2"; fi
@@ -164,11 +179,16 @@ chmod +x .venv/bin/python .venv/bin/pmeteo""")
         build = self.ort / "palm_build"
         self.programm(build / "bin/palmrun", 'echo "PALM sollte nicht laufen" >&2; exit 1')
         self.programm(build / "bin/palmbuild", """
-mkdir -p MAKE_DEPOSITORY_gfortran_default
-cp "$0" MAKE_DEPOSITORY_gfortran_default/palm""")
+k="${@: -1}"
+mkdir -p "MAKE_DEPOSITORY_$k"
+cp "$0" "MAKE_DEPOSITORY_$k/palm"
+""")
         arbeit = self.ort / "palm_arbeit"
         cfg = arbeit / ".palm.config.gfortran_default"
-        alt = "%base_data /alte/jobs\n%output_data_path /alte/jobs\n%fast_io_catalog /alt/tmp\n%compiler_options -O3\n"
+        alt = ("%base_data /alte/jobs\n%output_data_path /alte/jobs\n%fast_io_catalog /alt/tmp\n"
+               "%compiler_options -O3 -I /usr/include\n%compiler_options_rrtmg -O3 -I /usr/include\n"
+               "%linker_options /usr/lib/x86_64-linux-gnu/libnetcdff.so\n"
+               "%linker_options_rrtmg /usr/lib/x86_64-linux-gnu/libnetcdff.so\n")
         self.write(cfg, alt)
         env |= {"KC_PALM_SRC": str(quelltext), "KC_PALM_BUILD": str(build), "KC_PALM_ARBEIT": str(arbeit)}
         self.aufruf("installieren.sh", "--rolle", "rechner", "--dienst", "starten", env=env)
@@ -177,6 +197,11 @@ cp "$0" MAKE_DEPOSITORY_gfortran_default/palm""")
         for wunsch in (self.daten / "JOBS", arbeit / "tmp"):
             self.assertIn(str(wunsch), config)
         self.assertIn("%compiler_options -O3", config)
+        parallel = (arbeit / ".palm.config.gfortran_parallel").read_text()       # 02b: aus der seriellen abgeleitet
+        self.assertIn(f"-I {nf}/include -I {nc_inc} -I /usr/include", parallel)
+        self.assertIn(f"-L{nf}/lib", parallel)
+        self.assertIn(str(self.daten / "JOBS"), parallel)
+        self.assertTrue(os.access(arbeit / "MAKE_DEPOSITORY_gfortran_parallel/palm", os.X_OK))
         self.assertEqual(cfg.with_name(cfg.name + ".vor-knoten").read_text(), alt)
         self.assertNotIn("KC_ZUGANG", rechen_umgebung.read_text())
         self.assertEqual(schluessel.read_text(), webschluessel.read_text())
@@ -226,6 +251,54 @@ cp "$0" MAKE_DEPOSITORY_gfortran_default/palm""")
         self.assertIn("Systempakete fehlen", ausgabe)
         self.assertNotIn("gfortran", ausgabe)
         self.assertFalse(self.umgebung.exists())
+
+    def test_gesamt_erhaelt_ableitung_und_abarbeiter_und_bereitet_webdienst_vor(self):
+        optionen = '-c gfortran_parallel_test -a "d3#" -X 2 -v -z'
+        env = self.env | {"KC_ROLLE": "gesamt", "KC_PALMRUN_OPTIONEN": optionen, "KC_ABARBEITER": "0"}
+        self.aufruf("04_klimacheck.sh", env=env)
+        self.assertIn("export KC_ABARBEITER=0", self.umgebung.read_text())
+        self.assertIn("gfortran_parallel_test", self.umgebung.read_text())
+        # Ohne neue Optionen erneut installieren: die gespeicherte Ableitung bleibt erhalten.
+        env.pop("KC_PALMRUN_OPTIONEN")
+        env.pop("KC_ABARBEITER")
+        self.aufruf("04_klimacheck.sh", env=env)
+        self.assertIn("gfortran_parallel_test", self.umgebung.read_text())
+        self.assertIn("export KC_ABARBEITER=0", self.umgebung.read_text())
+        r = subprocess.run(["bash", "-c", 'source "$1"; lade_umgebung; install_vorgaben; python3 "$2" dienst',
+                            "_", str(REPO/"install/lib.sh"), str(REPO/"install/konfiguration.py")],
+                           env=env, text=True, capture_output=True, timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        unit = self.ort/"xdg/systemd/user/klimacheck-web.service"
+        self.assertTrue(unit.is_file())
+        self.assertIn("/web/starten.sh", unit.read_text())
+        self.assertIn("KillMode=process", unit.read_text())
+        self.assertNotIn("systemctl:", self.spur.read_text())
+
+    def test_installationspruefung_ohne_datenmanifest_gesamttest_prueft_es(self):
+        arbeit = self.ort/"palm_arbeit"
+        quelle = self.ort/"palm_quelle"
+        meteo = self.ort/"meteo"
+        env = self.env | {"KC_ROLLE":"gesamt", "KC_PALM_SRC":str(quelle),
+                          "KC_PALM_ARBEIT":str(arbeit), "KC_PMETEO":str(meteo),
+                          "KC_PMETEO_VENV":str(meteo/".venv")}
+        self.aufruf("04_klimacheck.sh", env=env)
+        self.write(quelle/"VERSION", "25.10.1\n")
+        for cfg in ("gfortran_default", "gfortran_parallel"):
+            self.write(arbeit/f".palm.config.{cfg}", "Testkonfiguration\n")
+            self.programm(arbeit/f"MAKE_DEPOSITORY_{cfg}/palm", ":")
+        for name in ("gfortran", "mpif90", "mpirun", "nf-config", "cmake", "patch", "palmrun"):
+            self.programm(self.bin/name, ":")
+        self.programm(meteo/".venv/bin/pmeteo", ":")
+        self.programm(meteo/".venv/bin/python", ":")
+        for name in ("palm_meteo_25.10.1_klimacheck.patch", "palm_meteo_lad_modellgitter.patch"):
+            self.write(self.repo/"install/patches"/name, "Künstlicher Patch für Ersatzprogramm\n")
+        ausgabe = self.aufruf("pruefen.sh", "--installation", env=env)
+        self.assertNotIn("MANIFEST.sha256", ausgabe)
+        self.assertNotIn("Tests in", ausgabe)
+        self.aufruf("pruefen.sh", env=env)
+        self.assertIn("daten_manifest.py pruefen", self.spur.read_text())
+        self.assertIn("benutzer.startpruefung()", self.spur.read_text())          # Zugangsmodell 3 (Schritt 3b)
+        self.assertIn("unittest discover -s install/tests", self.spur.read_text())
 
 
 if __name__ == "__main__":

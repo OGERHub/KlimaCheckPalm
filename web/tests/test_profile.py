@@ -30,6 +30,11 @@ from klimacheck_core.meldungen import Meldung
 from klimacheck_core.ressourcen import prozesskennung
 from klimacheck_core.standort import Standort
 
+# Härtung 13.12.2026: kein Klartext-Adminpasswort mehr; Tests melden sich mit „nur_test“ gegen diesen Hash an.
+from klimacheck_web import zugaenge as _za  # noqa: E402
+ADMIN_HASH = _za.passwort_hash("nur_test")
+STARTGEHEIMNISSE = {"KC_ADMIN_PASSWORT_HASH": ADMIN_HASH, "KC_SITZUNG_SCHLUESSEL": "t" * 40}
+
 
 def speicher(r):
     k = Konfig(pakete=r / "pakete", szenarien=r / "szenarien", jobs=r / "jobs", palm_arbeit=r,
@@ -84,6 +89,75 @@ async def asgi(app, methode, url, daten=None, cookie=None, headers=None, content
 
 
 class ProfilAPI(unittest.TestCase):
+    def test_dom_kronenkreis_vorschau_und_uebernahme(self):
+        import rasterio
+        from rasterio.transform import from_origin
+        from klimacheck_core.dom_baum import RASTER
+
+        basis_laden = self.sp.lader
+        p = self.sp.paket_ordner("hof") / RASTER
+        with rasterio.open(p, "w", driver="GTiff", width=30, height=20, count=1,
+                           dtype="float32", crs="EPSG:25832", transform=from_origin(1000, 2020, 1, 1)) as r:
+            r.write(np.full((20, 30), 12, dtype="float32"), 1)
+        sha = hashlib.sha256(p.read_bytes()).hexdigest()
+
+        def laden(ordner):
+            standort, kopf = basis_laden(ordner)
+            if ordner == p.parent:
+                kopf["dom_baumhoehen"] = {"sha256": sha}
+            return standort, kopf
+
+        self.sp.lader = laden
+        code, _, d = self.api("POST", "/api/szenario", {"standort": "hof", "name": "kartierung"}, admin=True)
+        self.assertEqual(code, 200, d)
+        ziel = {"standort": "hof", "szenario": "kartierung"}
+        url = "/api/projekt/domkronenkreis?standort=hof&szenario=kartierung&x=1015&y=2010&radius_m=3"
+        code, _, vorschau = self.api("GET", url, admin=True)
+        self.assertEqual(code, 200, vorschau)
+        self.assertEqual((vorschau["hoehe"], vorschau["kronendurchmesser"]), (12, 6))
+        self.assertEqual(self.sp.szenario("hof", "kartierung")["massnahmen"], [])
+        m = {"typ": "palm_baum", "gattung": "Default", "x": 1015, "y": 2010,
+             "hoehe": 12, "kronendurchmesser": 6}
+        werte = {"typ": 1, "hoehe": 12, "kronendurchmesser": 6, "lai": 4, "form": 3}
+        with (patch("klimacheck_core.palm_baum.aufgeloest", return_value=(werte, {})) as katalog,
+              patch("klimacheck_web.speicher.aufgeloest", katalog)):
+            code, _, d = self.api("POST", "/api/massnahme", {**ziel, "dom_radius_m": 3,
+                                   "massnahme": {**m, "hoehe": 10}}, admin=True)
+            self.assertEqual(code, 400, d)
+            self.assertEqual(self.sp.szenario("hof", "kartierung")["massnahmen"], [])
+            code, _, d = self.api("POST", "/api/massnahme", {**ziel, "dom_radius_m": 3, "massnahme": m}, admin=True)
+            self.assertEqual(code, 200, d)
+            self.assertTrue(d["dom_baumhoehen"])
+            self.assertEqual(d["massnahmen"][0]["dom_kronenkreis"], vorschau)
+            self.assertEqual(d["pflanzen"][0]["werte"]["hoehe"], 12)
+            self.assertEqual(d["pflanzen"][0]["werte"]["kronendurchmesser"], 6)
+            self.assertEqual(self.api("POST", "/api/rueckgaengig", ziel, admin=True)[2]["pflanzen"], [])
+
+    def test_kc_profile_eigene_kopie_gemeinsame_datei_unberuehrt(self):
+        """Nutzerverwaltung Schritt 2, erster Punkt: 0.2 liest über KC_PROFILE eine eigene Kopie; eine
+        Profiländerung schreibt nur in die Kopie, die gemeinsame Datei des Betriebs bleibt Byte für Byte gleich."""
+        gemeinsam = self.sp.k.daten / "gemeinsam/unterrichtsprofile.json"
+        gemeinsam.parent.mkdir(parents=True, exist_ok=True)
+        profile.Profile(gemeinsam).speichern(self.d)
+        self.pfad.write_bytes(gemeinsam.read_bytes())                  # Kopie wie in umgebung-0.2.sh
+        vorher = hashlib.sha256(gemeinsam.read_bytes()).hexdigest()
+        self.assertEqual(self.server.profil_speicher().datei, self.pfad)
+        code, _, d = self.api("GET", "/api/admin/profile", admin=True)
+        self.assertEqual((code, d["datei"]), (200, str(self.pfad)), d)
+        k = d["konfiguration"]
+        k["profile"]["unterricht"]["titel"] = "Nur in der Kopie"
+        code, _, antwort = self.api("POST", "/api/admin/profile", {"konfiguration": k, "revision": d["revision"]},
+                                    admin=True)
+        self.assertEqual(code, 200, antwort)
+        self.assertEqual(json.loads(self.pfad.read_text())["profile"]["unterricht"]["titel"], "Nur in der Kopie")
+        self.assertEqual(hashlib.sha256(gemeinsam.read_bytes()).hexdigest(), vorher)
+        self.assertEqual(sorted(p.name for p in gemeinsam.parent.iterdir()), ["unterrichtsprofile.json"])
+        with patch.dict(os.environ):                                      # ohne KC_PROFILE: gemeinsame Datei
+            del os.environ["KC_PROFILE"]
+            self.assertEqual(self.server.profil_speicher().datei, gemeinsam)
+            self.assertNotEqual(self.server.profil_speicher().lesen()["profile"]["unterricht"]["titel"],
+                                "Nur in der Kopie")
+
     def test_pipeline_nur_admin(self):
         with patch('klimacheck_web.pipeline.uebersicht',return_value={'offene_faelle':3,'faelle':[]}) as daten:
             self.assertEqual(self.api('GET','/api/admin/pipeline')[0],401)
@@ -91,6 +165,28 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(code,200)
             self.assertEqual(d['offene_faelle'],3)
             daten.assert_called_once_with(self.sp.k, sprache="en", protokolliere=self.sp.protokolliere)
+
+    def test_admin_warteschlange_override_und_aenderungen(self):
+        job = self.job("startkandidat")
+        del self.sp.lauf_status
+        url = "/api/admin/warteschlange"
+        def aktion(name, admin=True):
+            return self.api("POST", url, {"fall": job.name, "aktion": name}, admin=admin)
+
+        self.assertEqual(aktion("override", admin=False)[0], 401)
+        self.assertIsNone(ws.eintrag(self.sp.k, job.name))
+        code, _, status = aktion("override")
+        self.assertEqual((code, status["zustand"]), (200, "wartet"))
+        self.assertEqual(status["message"]["code"], "msg.run.override_pending")
+        self.assertEqual(aktion("pausieren")[2]["pausiert"], True)
+        self.assertEqual(aktion("fortsetzen")[2]["pausiert"], False)
+        self.assertEqual(aktion("hinten")[0], 200)
+        self.assertEqual(aktion("vorn")[0], 200)
+        self.assertEqual(aktion("entfernen")[2]["message"]["code"], "msg.run.removed_from_queue")
+        self.assertIsNone(ws.eintrag(self.sp.k, job.name))
+        self.assertTrue((job / f"{job.name}_fall.json").is_file())
+        (job / "FERTIG").touch()
+        self.assertEqual(aktion("override")[2]["message"]["code"], "msg.case_recipe.run_finished_unchanged")
 
     def test_laufuebersicht_und_lernpfadgrafik_englisch(self):
         self.job("oberflaeche")
@@ -140,7 +236,7 @@ class ProfilAPI(unittest.TestCase):
         url = "/api/lauf/bericht?fall=demo"
         delivery_url = "/api/lieferung/ergebnisse?fall=demo"
         with patch.dict(os.environ, {"KC_REPORTS": str(fixture.output)}):
-            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache=en"})
+            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache2=en"})
             self.assertEqual((status, headers[b"content-language"], html), (200, b"de", old.read_bytes()))
             self.assertEqual(self.api("GET", "/api/lauf/notiz?fall=demo", admin=True)[2]["bericht_sprachen"], ["de"])
             status, _, zip_data = self.api("GET", delivery_url, admin=True)
@@ -153,7 +249,7 @@ class ProfilAPI(unittest.TestCase):
                 status, headers, html = self.api("GET", f"{url}&sprache={lang}", admin=True)
                 self.assertEqual((status, headers[b"content-language"]), (200, lang.encode()))
                 self.assertEqual(html, files[f"{lang}.html"].read_bytes())
-            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache=en"})
+            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache2=en"})
             self.assertEqual((status, headers[b"content-language"], html),
                              (200, b"en", files["en.html"].read_bytes()))
             for ext in ("json", "sha256"):
@@ -190,12 +286,70 @@ class ProfilAPI(unittest.TestCase):
         expected = "Zu unfertig gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf"
         for lang, visible in (("de", "Zu unfertig gibt es noch keinen Bericht."),
                               ("en", "A report for unfertig is not available yet.")):
-            status, _, payload = self.api("GET", "/api/lauf/bericht?fall=unfertig", headers={"cookie": f"kc_sprache={lang}"})
+            status, _, payload = self.api("GET", "/api/lauf/bericht?fall=unfertig", headers={"cookie": f"kc_sprache2={lang}"})
             self.assertEqual(status, 400)
             self.assertEqual(payload["detail"], expected)
             self.assertEqual(payload["message"]["code"], "msg.run.report_not_yet_created")
             self.assertEqual(payload["message"]["params"], {"case_id": "unfertig"})
             self.assertTrue(payload["message"]["text"].startswith(visible))
+
+    def test_vergleichsbericht_zweisprachig_und_rechte(self):
+        import numpy as np
+        from netCDF4 import Dataset
+
+        for name, kelvin in (("basis", 303.0), ("variante", 300.5)):
+            j = self.job(name)
+            kopf = j / f"{name}_fall.json"
+            kopf.write_text(json.dumps({**json.loads(kopf.read_text()), "dx_m": 1.0, "modus": "les", "zeit_null_ortszeit": 9}))
+            np.save(j / f"{name}_kern.npy", np.ones((2, 3), bool))
+            (j / "INPUT").mkdir(exist_ok=True)
+            (j / "OUTPUT").mkdir(exist_ok=True)
+            with Dataset(j / "INPUT" / f"{name}_static", "w") as nc:
+                nc.origin_x, nc.origin_y, nc.rotation_angle = 350000.0, 5630000.0, 0.0
+                nc.createVariable("crs", "i4").epsg_code = "EPSG:25832"
+            with Dataset(j / "OUTPUT" / f"{name}_xy.000.nc", "w") as nc:
+                for dim, n in (("time", 1), ("y", 2), ("x", 3)):
+                    nc.createDimension(dim, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [3600.0]
+                v = nc.createVariable("tsurf*_xy", "f4", ("time", "y", "x"))
+                v.units = "K"
+                v[:] = kelvin
+
+        url = "/api/lauf/vergleichsbericht?fall=basis&vergleich=variante"
+        for lang, anfang in (("de", "Für basis und variante liegt noch kein Vergleichsbericht vor."),
+                             ("en", "No comparison report is available yet for basis and variante.")):
+            status, _, payload = self.api("GET", url, headers={"cookie": f"kc_sprache2={lang}"})
+            self.assertEqual(status, 400)
+            self.assertEqual(payload["message"]["code"], "msg.run.comparison_report_not_yet_created")
+            self.assertTrue(payload["message"]["text"].startswith(anfang))
+
+        p = self.schule()
+        p["rechte"] = []
+        profile.Profile(self.pfad).speichern(self.d)
+        status, _, _ = self.api("POST", "/api/lauf/vergleichsbericht", {"fall": "basis", "vergleich": "variante"})
+        self.assertEqual(status, 403)
+
+        p["rechte"] = ["rechnen"]
+        profile.Profile(self.pfad).speichern(self.d)
+        status, _, antwort = self.api("POST", "/api/lauf/vergleichsbericht", {"fall": "basis", "vergleich": "variante"})
+        self.assertEqual(status, 200, antwort)
+        self.assertEqual(antwort["sprachen"], ["de", "en"])
+        datei_de = self.sp.k.jobs / "basis/vergleich/basis__variante_vergleich.de.html"
+        vorher_bytes = datei_de.read_bytes()
+        status2, _, _ = self.api("POST", "/api/lauf/vergleichsbericht", {"fall": "basis", "vergleich": "variante"})
+        self.assertEqual(status2, 200)
+        self.assertEqual(datei_de.read_bytes(), vorher_bytes)
+
+        p["rechte"] = []
+        profile.Profile(self.pfad).speichern(self.d)
+        for lang, titel in (("de", b"Vergleichsbericht Basislauf"), ("en", b"Comparison report Base run")):
+            status, headers, html = self.api("GET", url, headers={"cookie": f"kc_sprache2={lang}"})
+            self.assertEqual((status, headers[b"content-language"]), (200, lang.encode()))
+            self.assertIn(titel, html)
+        status, _, daten = self.api("GET", url + "&datei=json")
+        self.assertEqual(status, 200)
+        self.assertEqual(daten["comparison"]["direction"], "base_minus_scenario")
+        self.assertAlmostEqual(daten["unterschiede"]["tsurf"][0]["d_mittel"], 2.5)
 
     def test_fallbaufachfehler_vom_echten_bauprozess_in_einzel_und_batch(self):
         from klimacheck_core.standort import schreibe_paket
@@ -225,7 +379,7 @@ class ProfilAPI(unittest.TestCase):
         for sprache in ("de", "en"):
             status, _, v = self.api("POST", "/api/fall/vorbereiten", basis, admin=True)
             self.assertEqual(status, 200, v)
-            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
+            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2={sprache}"
             status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
                                            {"fall": v["fall"], "sha256": v["sha256"]},
                                            headers={"cookie": cookie})
@@ -242,7 +396,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertTrue((job / "ABGEBROCHEN").is_file())
         self.assertIn("KLIMACHECK_MELDUNG ", (job / "fall_bauen.log").read_text())
         for sprache in ("de", "en"):
-            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
+            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2={sprache}"
             status, _, batch = self.api("GET", "/api/batch?name=baufehler", headers={"cookie": cookie})
             self.assertEqual(status, 200, batch)
             bau = batch["eintraege"][0]["status"]
@@ -267,7 +421,7 @@ class ProfilAPI(unittest.TestCase):
                 patch.object(self.sp, "protokolliere") as protokoll:
             status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
                                            {"fall": v["fall"], "sha256": v["sha256"]},
-                                           headers={"cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache=en"})
+                                           headers={"cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2=en"})
         self.assertEqual(status, 500, antwort)
         self.assertIn("unavailable", antwort["message"]["text"])
         self.assertEqual(antwort["message"]["params"], {"env_var": "KC_PALM_CSD"})
@@ -296,7 +450,7 @@ class ProfilAPI(unittest.TestCase):
                                "fallrezept": {"sha256": rezept_sha}})
         bau.write_text(original)
         (job / "starten.sh").write_text("exit 99")
-        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache=en")]})
+        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache2=en")]})
         auswahl = self.server.Lauf(fall=fall)
         with patch("klimacheck_web.speicher.subprocess.Popen") as web_start:
             antwort = self.server.lauf_starten(auswahl, request)
@@ -362,7 +516,7 @@ class ProfilAPI(unittest.TestCase):
         rezept = fallrezept.vorbereiten(fall=fall, jobs=self.sp.k.jobs, eingaben={"paket": paket},
                                        werte={"modus": "oberflaeche"})
         sha = fallrezept.sha256(fallrezept.speichern(rezept))
-        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache=en")]})
+        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache2=en")]})
         q = self.server.RezeptBau(fall=fall, sha256=sha, starten=True)
         rechner = Speicher(replace(self.sp.k, rolle="rechner", palmrun="/bin/true"))
         worker = Laufauftraege(rechner.k)
@@ -433,6 +587,26 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(daten["zeilen"][1:], ["PALM solver output"])
         self.assertEqual(log.read_text(encoding="utf-8"), original)
 
+    def test_randprofile_verwenden_messstunden_und_gebaute_namelist(self):
+        job = self.job("messung")
+        (job / "INPUT").mkdir()
+        namelist = "&initialization_parameters\n    spinup_time = 43200,\n /\n"
+        (job / "INPUT/messung_p3d").write_text(namelist, encoding="utf-8")
+        (job / "messung_antrieb_reihe.json").write_text(json.dumps({
+            "richtung": 180, "stunden": [
+                {"utc": f"2026-07-20T{h:02d}:00:00", "t_c": t, "rh": 65, "wind": 2, "p_hpa": 1000}
+                for h, t in ((6, 12), (7, 17), (8, 29))
+            ],
+        }))
+        meta = job / "messung_fall.json"
+        meta.write_text(json.dumps({**json.loads(meta.read_text()), "les_ortszeit": [9, 10],
+            "origin_utc": "2026-07-20 07:00:00", "antrieb": {"gamma": 0.008}, "antrieb_reihe": {"sha256": "test"}}))
+        code, _, daten = self.api("GET", "/api/fall/profile?fall=messung", admin=True)
+        self.assertEqual(code, 200, daten)
+        self.assertEqual(daten["stunden"], [9, 10])
+        self.assertEqual(daten["t2m_c"], [17, 29])
+        self.assertEqual(daten["namelist"], namelist)
+
     def test_laufzeitmeldungen_aus_start_log_und_lieferung(self):
         running = self.job("laufend")
         finished = self.job("fertig")
@@ -474,7 +648,7 @@ class ProfilAPI(unittest.TestCase):
             with self.subTest(method=method, url=url, key=key):
                 try_de, try_en = [
                     self.api(method, url, params, headers={
-                        "cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={lang}",
+                        "cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2={lang}",
                     })
                     for lang in ("de", "en")
                 ]
@@ -510,14 +684,18 @@ class ProfilAPI(unittest.TestCase):
         self.server.sp = self.sp
         self.server.bt = self.server.Batches(self.sp, self.sp.k.batches)
         self.server._admin_versuche.clear()
+        self.server._anmeldeversuche.clear()
+        # Sammeleinträge je Test, ohne Zeitgeber (kein Schreiben in das Protokoll eines späteren Tests)
+        self.server.anmeldungen = self.server.anmeldestatistik.Sammler(
+            lambda aktion, **d: self.server.sp.protokolliere(aktion, **d), zeitgeber=False)
         self.pfad = self.r / "profile.json"
-        self.env = patch.dict(os.environ, {"KC_PROFILE": str(self.pfad), "KC_ADMIN_PASSWORT": "nur_test",
+        self.env = patch.dict(os.environ, {"KC_PROFILE": str(self.pfad), **STARTGEHEIMNISSE,
                                           "KC_BENUTZER": str(self.r / "benutzer_profile.json"),
                                           "KC_PALM_CSD": str(self.r / "kein_palm"), "KC_IMPRESSUM": str(self.r / "impressum.json")})
         self.env.start()
         # Betriebswerte aus ~/.config/klimacheck/umgebung.sh (in der Shell geladen) gelten im Test nicht;
         # patch.dict stellt sie beim Aufräumen wieder her
-        for k in ("KC_ADMIN_PASSWORT_HASH", "KC_SITZUNG_SCHLUESSEL", "KC_ZUGANG", "KC_PUBLIC_MODE"):
+        for k in ("KC_ADMIN_PASSWORT", "KC_ZUGANG", "KC_PUBLIC_MODE", "KC_ZUGRIFFSPROTOKOLL"):
             os.environ.pop(k, None)
         # Ein früher importierter Adapter hält KC_PALM_CSD bereits als Modulkonstante.
         # Daher die externe Ladegrenze selbst abschotten, nicht allein die Umgebung.
@@ -525,26 +703,182 @@ class ProfilAPI(unittest.TestCase):
         extern.start()
         self.addCleanup(extern.stop)
         self.d = json.loads(profile.VORLAGE.read_text())
+        # Schritt B: Ohne Profildatei startet der Server nicht mehr (kein Rückfall auf die Vorlage); der Installer
+        # legt sie an, hier wie dort aus der mitgelieferten Vorlage.
+        self.pfad.write_bytes(profile.VORLAGE.read_bytes())
+        # Schritt C: Die Zugangsdatei muss im Zugangsmodell 2 vorliegen (der Installer legt sie leer an).
+        from klimacheck_web import zugaenge as za
+        self._leere_zugangsdatei = json.dumps(za.leer()).encode()
+        (self.r / "benutzer_profile.json").write_bytes(self._leere_zugangsdatei)
 
     def tearDown(self):
         self.env.stop()
         self.tmp.cleanup()
 
+    TESTZUGANG = "testzugang"
+    testvorlage = "offen"         # Nutzervorlage des Testzugangs (Schritt B: das „aktive Profil“ entfällt)
+
+    def zugang_cookie(self):
+        """Cookie eines Testzugangs im Zugangsmodell (Schritt A: jede Anfrage braucht einen Zugang).
+
+        Die Nutzervorlage ist `self.testvorlage` (Vorgabe „offen“, ein Test kann sie umsetzen); der Zugang leitet genau die Projekte, die die Projektauswahl dieses Profils erlaubt
+        (ohne Auswahl: alle Standorte), sieht dort also alle Szenarien wie vorher. Enthält die Zugangsdatei den
+        Testzugang nicht (ein Test hat eine eigene geschrieben), geht kein Testcookie mit.
+        """
+        from klimacheck_web import benutzer as bn, zugaenge as za
+        datei = self.r / "benutzer_profile.json"
+        try:
+            konfig = json.loads((self.pfad if self.pfad.exists() else profile.VORLAGE).read_text())
+            vorlage = self.testvorlage
+            auswahl = konfig["profile"][vorlage]["unterricht"]["projekte"]
+        except (ValueError, KeyError, TypeError):           # absichtlich kaputte Profildatei: niemand kann sich
+            return getattr(self, "_testzugang_cookie", None)   # anmelden; ein bestehendes Cookie geht weiter mit
+        alle = [e["id"] for e in self.sp.standorte()]
+        projekte = alle if auswahl is None else [sid for sid in alle if sid in auswahl]
+        schluessel = (vorlage, tuple(projekte))
+        if datei.exists() and datei.read_bytes() != getattr(self, "_leere_zugangsdatei", None):
+            d = json.loads(datei.read_text())
+            if not bn.aktuelles_modell(d) or self.TESTZUGANG not in d.get("zugaenge", {}):
+                return None
+            if getattr(self, "_testzugang_schluessel", None) == schluessel:
+                return self._testzugang_cookie
+        else:                                               # leere Zugangsdatei aus setUp
+            d = za.leer()
+            d["zugaenge"][self.TESTZUGANG] = za.zugang_neu(self.TESTZUGANG, "testzugang_passwort", vorlage)
+        z = d["zugaenge"][self.TESTZUGANG]
+        z["nutzervorlage"] = vorlage
+        for sid in alle:
+            if sid in projekte:
+                d["projekte"].setdefault(sid, za.projekt_neu("", z["id"]))
+            elif d["projekte"].get(sid, {}).get("projektleitung") == z["id"]:
+                del d["projekte"][sid]
+        datei.write_text(json.dumps(za.pruefe(d)))
+        self.server._anmeldeversuche.clear()
+        code, kopf, antwort = asyncio.run(asgi(self.server.app, "POST", "/api/anmelden", {
+            "login": self.TESTZUGANG, "schluessel": "testzugang_passwort", "hinweise_gelesen": True}))
+        if code != 200:
+            raise AssertionError(f"Testzugang nicht anmeldbar: {code} {antwort}")
+        self._testzugang_schluessel = schluessel
+        self._testzugang_cookie = kopf[b"set-cookie"].decode().split(";")[0]
+        return self._testzugang_cookie
+
+    def browser_angemeldet(self, angemeldet=None):
+        """Schritt A: jede Seite braucht einen Zugang. Chrome --dump-dom kann vorher keinen Cookie setzen; der Server
+        erhält den Cookie des Testzugangs so, als hätte sich der Browser angemeldet. Eine Admin-Anmeldung im Browser
+        geht weiter vor (die Middleware prüft den Admin zuerst). `angemeldet["cookie"]` lässt sich je Seite neu setzen."""
+        if angemeldet is None:
+            angemeldet = {"cookie": self.zugang_cookie()}
+        ohne_cookie = self.server.nutzerprofil
+
+        def mit_testzugang(request):
+            if angemeldet.get("cookie"):
+                name, wert = angemeldet["cookie"].split("=", 1)
+                request._cookies = {**request.cookies, name: wert}
+            return ohne_cookie(request)
+        return patch.object(self.server, "nutzerprofil", mit_testzugang)
+
+    def zugang_akteur(self):
+        """Akteur des Testzugangs für Lauf- und Szenarioeigentum; ohne Testzugang (eigene Zugangsdatei eines Tests)
+        der Admin."""
+        if self.zugang_cookie() is None:
+            return {"id": "admin", "kennung": "Admin", "admin": True}
+        z = json.loads((self.r / "benutzer_profile.json").read_text())["zugaenge"][self.TESTZUGANG]
+        return {"id": z["id"], "kennung": self.TESTZUGANG, "admin": False}
+
     def api(self, method, url, d=None, admin=False, headers=None, content_type="application/json"):
         if method == "POST" and url in ("/api/szenario", "/api/szenario/import") and isinstance(d, dict):
             d = {"typ": "test", "tags": ["synthetisch"], **d}
-        cookie = profile.COOKIE + "=" + profile.admin_cookie() if admin else None
+        if admin:
+            cookie = profile.COOKIE + "=" + profile.admin_cookie()
+        elif urlsplit(url).path.startswith(("/api/admin/", "/admin")):
+            cookie = None                                   # Adminpfade ohne Anmeldung prüfen, wie bisher
+        else:
+            cookie = self.zugang_cookie()
         return asyncio.run(asgi(self.server.app, method, url, d, cookie, headers, content_type))
 
     def schule(self):
-        self.d["aktiv"] = "unterricht"
+        self.testvorlage = "unterricht"
         profile.Profile(self.pfad).speichern(self.d)
         return self.d["profile"]["unterricht"]
+
+    def test_palm_forschungsparameter_aus_webformular(self):
+        self.testvorlage = "offen"
+        profile.Profile(self.pfad).speichern(self.d)
+        for url in ("/api/profil", "/api/fall/formular"):
+            code, _, meta = self.api("GET", url)
+            self.assertEqual(code, 200, meta)
+            self.assertFalse(meta["palm_bearbeiten"])
+        code, _, meta = self.api("GET", "/api/fall/formular", admin=True)
+        self.assertEqual(code, 200, meta)
+        self.assertTrue(meta["palm_bearbeiten"])
+        self.assertIn("soil_moisture", meta["palm_parameter"])
+        q = {"standort": "hof", "szenario": "ist", "ablauf": "wissenschaft",
+             "rechnung": {"modus": "les", "palm": {"output_interval_s": 600, "atmosphere_spinup_min": 20}}}
+        code, _, bericht = self.api("POST", "/api/fall/formular", q)
+        self.assertEqual(code, 403, bericht)
+        code, _, bericht = self.api("POST", "/api/fall/formular", q, admin=True)
+        self.assertEqual(code, 200, bericht)
+        self.assertEqual(bericht["rezept"]["version"], 2)
+        self.assertEqual(bericht["rezept"]["rechnung"]["palm"], q["rechnung"]["palm"])
+        self.assertFalse(bericht["gebaut"])
+        self.assertEqual(len(list(self.sp.k.jobs.glob("*/INPUT"))), 0)
+        fall = bericht["fall"]
+        werte = {"grid": {"dz_m": {"wert": 2, "einheit": "m", "quelle": "namelist"}}}
+        job = self.sp.k.jobs / fall
+        (job / f"{fall}_fall.json").write_text(json.dumps({"palm_parameter": {"eingabewerte": werte}}))
+        code, _, rezept = self.api("GET", f"/api/fall/rezept?fall={fall}", admin=True)
+        self.assertEqual(code, 200, rezept)
+        self.assertEqual(rezept["palm_eingaben"], werte)
+
+    def test_standardfall_im_unterricht(self):
+        """Ein Standardfall allein ist im Unterricht wählbar; der Wald und weitere Parameter nur in der Forschung."""
+        self.schule()
+        code, _, meta = self.api("GET", "/api/fall/formular", admin=True)
+        self.assertEqual(meta["standardfaelle"]["forest_stand"]["ablaeufe"], ["wissenschaft"])
+        q = {"standort": "hof", "szenario": "ist", "ablauf": "unterricht",
+             "rechnung": {"modus": "oberflaeche", "palm": {"standard_case": "school_lab"}}}
+        code, _, bericht = self.api("POST", "/api/fall/formular", q, admin=True)
+        self.assertEqual(code, 200, bericht)
+        self.assertEqual(bericht["rezept"]["rechnung"]["palm"],
+                         {"standard_case": "school_lab", "output_level": "minimal", "output_interval_s": 3600})
+        wald = {**q, "rechnung": {"modus": "les", "palm": {"standard_case": "forest_stand", "soil_moisture": [0.3] * 8}}}
+        self.assertEqual(self.api("POST", "/api/fall/formular", wald, admin=True)[0], 403)
+        self.assertEqual(self.api("POST", "/api/fall/formular", {**wald, "ablauf": "wissenschaft"}, admin=True)[0], 200)
+
+    def test_rans_nur_aus_forschungsformular_und_bau_desselben_rezepts(self):
+        from klimacheck_core.standort import schreibe_paket
+
+        self.schule()
+        standort, _ = self.sp.standort("hof")
+        schreibe_paket(standort, self.sp.paket_ordner("hof"))
+        q = {"standort": "hof", "szenario": "ist", "ablauf": "wissenschaft",
+             "rechnung": {"modus": "rans", "von": 12, "bis": 13}}
+        self.assertEqual(self.api("POST", "/api/fall/formular", q)[0], 403)
+        self.assertEqual(self.api("POST", "/api/fall/formular", {**q, "ablauf": "unterricht"}, admin=True)[0], 403)
+        code, _, bericht = self.api("POST", "/api/fall/formular", q, admin=True)
+        self.assertEqual(code, 200, bericht)
+        self.assertEqual(bericht["rezept"]["rechnung"]["modus"], "rans")
+        self.assertEqual(bericht["rezept"]["rechnung"]["minuten"], 15)
+        bau = self.sp.rezept_bauen(bericht["fall"], bericht["sha256"])
+        self.assertEqual(bau["modus"], "rans")
+        self.assertFalse(bau["pmeteo_noetig"])
+
+    def test_opendata_web_erfordert_projektverwaltung(self):
+        self.schule()
+        q = dict(name="opendata_test", titel="OpenData", breite=50.81, laenge=8.77,
+                 breite_m=100, laenge_m=80, land="HE")
+        with patch.object(self.server.open_importe, "starten", return_value="auftrag") as starten:
+            code, _, bericht = self.api("POST", "/api/projekt/opendata", q)
+            self.assertEqual(code, 403, bericht)
+            starten.assert_not_called()
+            code, _, bericht = self.api("POST", "/api/projekt/opendata", q, admin=True)
+            self.assertEqual((code, bericht), (202, {"auftrag": "auftrag"}))
+            starten.assert_called_once()
 
     def test_fallformular_rechenfehler_hat_code_wert_und_englischen_feldtitel(self):
         code, _, antwort = self.api("POST", "/api/fall/formular", {
             "standort": "hof", "szenario": "ist", "rechnung": {"puffer": 20},
-        }, headers={"cookie": "kc_sprache=en"})
+        }, headers={"cookie": "kc_sprache2=en"})
         self.assertEqual(code, 400)
         self.assertEqual(antwort["detail"], "puffer: außerhalb 0.25 bis 10")
         self.assertEqual(antwort["message"], {
@@ -576,7 +910,7 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("GET", "/api/parameter?sprache=zz")[0], 422)
             code, _, antwort = self.api("POST", "/api/fall/formular", {
                 "standort": "hof", "szenario": "ist", "rechnung": {"puffer": 20},
-            }, headers={"cookie": "kc_sprache=fr"})
+            }, headers={"cookie": "kc_sprache2=fr"})
             self.assertEqual(code, 400)
             self.assertEqual(antwort["message"]["text"], "Zone tampon : hors de l’intervalle 0.25 à 10")
 
@@ -588,14 +922,17 @@ class ProfilAPI(unittest.TestCase):
         self.sp.lauf_status = lambda *a, **kw: {"zustand": status}
         from klimacheck_web import benutzer
         benutzer.Benutzer(self.r / "benutzer_profile.json").lauf_registrieren(
-            getattr(self, "akteur_fixture", {"id": "lan", "kennung": "Gemeinsamer LAN-Zugang", "admin": False}), name)
+            getattr(self, "akteur_fixture", None) or self.zugang_akteur(), name)
         return job
 
     def eigenes_szenario(self, sid, name):
         from klimacheck_web import benutzer
         self.sp.neues_szenario(sid, name)
-        benutzer.Benutzer(self.r / "benutzer_profile.json").szenario_registrieren(
-            {"id": "lan", "kennung": "Gemeinsamer LAN-Zugang", "admin": False}, sid, name, typ="test", tags=["synthetisch"])
+        # Eigentum des Testzugangs auch in Projekten, in denen er heute nichts anlegen dürfte (früher angelegt,
+        # Projekt inzwischen entzogen): genau diese Lage prüfen die Tests mit fremden Projekten.
+        with patch.object(benutzer.za, "szenario_anlegen_erlaubt", return_value=True):
+            benutzer.Benutzer(self.r / "benutzer_profile.json").szenario_registrieren(
+                self.zugang_akteur(), sid, name, typ="test", tags=["synthetisch"])
 
     def test_localhost_ist_kein_admin(self):
         self.assertEqual(self.api("GET", "/admin")[0], 200)
@@ -665,11 +1002,12 @@ class ProfilAPI(unittest.TestCase):
         self.assertIn("altvariante", self.sp.szenarien("hof"))
 
     def test_szenario_und_plan_meldungen_in_de_und_en(self):
+        # Projektordner zuerst: danach liegen Szenarien unter projekte/hof/varianten (speicher._varianten).
+        (self.r / "projekte" / "hof").mkdir(parents=True)
         self.sp.neues_szenario("hof", "variante")
         pfad = self.sp._sz_datei("hof", "variante")
         original = pfad.read_bytes()
-        (self.r / "projekte" / "hof").mkdir(parents=True)
-        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache="
+        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2="
         szenario = {"standort": "hof", "szenario": "variante"}
         for method, url, data, status, code, params, deutsch, englisch in (
             ("POST", "/api/szenario", {"standort": "hof", "name": "Variante A"}, 400,
@@ -701,13 +1039,13 @@ class ProfilAPI(unittest.TestCase):
     def test_profil_und_wettermeldungen_mit_stabilem_status(self):
         revision = profile.revision(self.d)
         falsch = copy.deepcopy(self.d)
-        falsch["profile"][falsch["aktiv"]]["titel"] = ""
+        falsch["profile"]["offen"]["titel"] = ""
         profil = {"konfiguration": falsch, "revision": revision}
-        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache="
+        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2="
         for locale in ("de", "en"):
             header = {"cookie": cookie + locale}
             for daten, code, params in (
-                (profil, "title_length", {"profile_id": falsch["aktiv"], "max_length": 200}),
+                (profil, "title_length", {"profile_id": "offen", "max_length": 200}),
                 ({**profil, "konfiguration": {}}, "save_request_invalid", {}),
                 ({**profil, "konfiguration": self.d, "revision": "veraltet"}, "changed_reload", {}),
             ):
@@ -721,7 +1059,7 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(r["message"]["params"], {"max_length": 24, "reserved_name": "hot_day"})
             erwartet = "Profilname" if locale == "de" else "profile name"
             self.assertIn(erwartet, r["message"]["text"])
-        self.assertFalse(self.pfad.exists())
+        self.assertEqual(self.pfad.read_bytes(), profile.VORLAGE.read_bytes())    # abgelehnt: Datei unverändert
 
     def test_rezept_vor_bau_anzeigen_download_und_projektgrenze(self):
         code, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
@@ -794,7 +1132,7 @@ class ProfilAPI(unittest.TestCase):
                 details = []
                 for sprache, text in (("de", deutsch), ("en", englisch)):
                     status, _, antwort = self.api("GET", f"/api/fall/rezept?fall={fall}",
-                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                                                   headers={"cookie": f"kc_sprache2={sprache}"})
                     self.assertEqual(status, 400, antwort)
                     meldung = antwort["message"]
                     self.assertEqual((meldung["code"], meldung["params"]), (f"msg.case_recipe.{code}", params))
@@ -833,7 +1171,7 @@ class ProfilAPI(unittest.TestCase):
                     with self.subTest(code=code, url=url, sprache=sprache):
                         with patch.object(self.sp, "protokolliere") as protokoll:
                             status, _, antwort = self.api(methode, url, daten,
-                                                           headers={"cookie": f"kc_sprache={sprache}"})
+                                                           headers={"cookie": f"kc_sprache2={sprache}"})
                         self.assertEqual(status, 400, antwort)
                         meldung = antwort["message"]
                         params = {"file_name": datei.name}
@@ -862,7 +1200,7 @@ class ProfilAPI(unittest.TestCase):
             with self.subTest(code=code):
                 for sprache, text in (("de", deutsch), ("en", englisch)):
                     status, _, antwort = self.api("POST", "/api/fall/formular", {**basis, **payload},
-                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                                                   headers={"cookie": f"kc_sprache2={sprache}"})
                     self.assertEqual(status, 400, antwort)
                     meldung = antwort["message"]
                     self.assertEqual((meldung["code"], meldung["params"]), (f"msg.{code}", params))
@@ -882,7 +1220,7 @@ class ProfilAPI(unittest.TestCase):
         for sprache, text in (("de", f"Eingaben seit Rezeptvorbereitung verändert: {wetter.name}"),
                               ("en", f"Input files have changed since the recipe was prepared: {wetter.name}")):
             status, _, antwort = self.api("POST", "/api/fall/formular", daten,
-                                           headers={"cookie": f"kc_sprache={sprache}"})
+                                           headers={"cookie": f"kc_sprache2={sprache}"})
             self._pruefe_rezept_dateimeldung(status, antwort, "inputs_changed", {"inputs": [wetter.name]},
                                            f"Eingaben seit Rezeptvorbereitung verändert: {wetter.name}", text)
         self.assertEqual(set(self.sp.k.jobs.iterdir()), {job})
@@ -903,7 +1241,7 @@ class ProfilAPI(unittest.TestCase):
             with patch.object(fallrezept, "vorbereiten", side_effect=mit_szenario):
                 status, _, antwort = self.api("POST", "/api/fall/vorbereiten",
                                                {"standort": "hof", "szenario": "ist"},
-                                               headers={"cookie": f"kc_sprache={sprache}"})
+                                               headers={"cookie": f"kc_sprache2={sprache}"})
             self._pruefe_rezept_dateimeldung(status, antwort, "scenario_invalid", {}, "Ungültiges Szenario", text)
 
     def _pruefe_rezept_dateimeldung(self, status, antwort, code, params, detail, text):
@@ -925,7 +1263,7 @@ class ProfilAPI(unittest.TestCase):
                         detail = de = "Erforderliche Eingabedatei fehlt"
                         en = "A required input file is missing"
                         http, _, meldung = self.api("GET", f"/api/fall/rezept?fall={d['fall']}",
-                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                                                   headers={"cookie": f"kc_sprache2={sprache}"})
                         self._pruefe_rezept_dateimeldung(http, meldung, code, params, detail, en if sprache == "en" else de)
                     elif ursache == "eingaben_veraendert":
                         paket = Path(d["rezept"]["eingaben"]["paket"]) / "paket.json"
@@ -945,7 +1283,7 @@ class ProfilAPI(unittest.TestCase):
                         en = "The case recipe has changed since it was prepared. Prepare it again."
                     with patch("klimacheck_web.speicher.subprocess.run") as bau:
                         status, _, antwort = self.api("POST", "/api/fall/ausfuehren", {"fall": d["fall"], "sha256": d["sha256"]},
-                                                      headers={"cookie": f"kc_sprache={sprache}"})
+                                                      headers={"cookie": f"kc_sprache2={sprache}"})
                         bau.assert_not_called()
                     self._pruefe_rezept_dateimeldung(status, antwort, code, params, detail, en if sprache == "en" else de)
 
@@ -983,7 +1321,7 @@ class ProfilAPI(unittest.TestCase):
                             patch.object(fr, "speichern", side_effect=mit_rezeptkonflikt), \
                             patch.object(self.sp, "protokolliere") as protokoll:
                         status, _, antwort = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"},
-                                                      headers={"cookie": f"kc_sprache={sprache}"})
+                                                      headers={"cookie": f"kc_sprache2={sprache}"})
                     protokolldaten = {}
                     if ursache == "basis_fehlt":
                         code, params = "base_missing", {}
@@ -1024,7 +1362,7 @@ class ProfilAPI(unittest.TestCase):
         for sprache, text in (("de", "Der gespeicherte Domainzustand wurde verändert"),
                               ("en", "The saved domain state has changed")):
             code, _, antwort = self.api("POST", "/api/modell/export", {"fall": "alt", "art": "domain"},
-                                         headers={"cookie": f"kc_sprache={sprache}"})
+                                         headers={"cookie": f"kc_sprache2={sprache}"})
             self.assertEqual(code, 400)
             self.assertEqual(antwort["detail"], "Gespeicherter Domainzustand verändert; Export gesperrt")
             self.assertEqual(antwort["message"]["code"], "msg.export.domain_changed")
@@ -1049,7 +1387,7 @@ class ProfilAPI(unittest.TestCase):
             "code": "msg.run.waiting_for_check", "params": {}}})
         with patch("klimacheck_core.ressourcen.prozesskennung", return_value="lebend"):
             for sprache, text in (("de", "Warte auf Ressourcenprüfung."), ("en", "Waiting for the resource check.")):
-                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache={sprache}"})
+                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache2={sprache}"})
                 self.assertEqual(code, 200)
                 self.assertEqual(status["hinweis"], text)
                 self.assertEqual(status["message"]["text"], text)
@@ -1058,7 +1396,7 @@ class ProfilAPI(unittest.TestCase):
             info = zulassung(bild, Grenzen(), 2)
             wartemarker(job / WAITING, {"reasons": info["reasons"]})
             for sprache, text in (("de", "belegt"), ("en", "in use")):
-                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache={sprache}"})
+                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache2={sprache}"})
                 self.assertEqual((code, status["zustand"]), (200, "wartet"))
                 self.assertEqual([m["code"] for m in status["reasons"]],
                                  ["msg.run.wait_cores", "msg.run.wait_ram"])
@@ -1068,7 +1406,7 @@ class ProfilAPI(unittest.TestCase):
         (job / "ABGEBROCHEN").touch()
         (job / "starten.log").write_text(prozesszeile(Meldung(
             "msg.run.cores_exceed_budget", "Anforderung überschreitet Budget", cores=8, budget=6)))
-        code, _, status = self.api("GET", pfad, headers={"cookie": "kc_sprache=en"})
+        code, _, status = self.api("GET", pfad, headers={"cookie": "kc_sprache2=en"})
         self.assertEqual((code, status["zustand"]), (200, "abgebrochen"))
         self.assertEqual(status["message"], {"code": "msg.run.cores_exceed_budget",
             "params": {"cores": 8, "budget": 6}, "text": "This run requires 8 cores. The machine budget allows 6."})
@@ -1079,7 +1417,7 @@ class ProfilAPI(unittest.TestCase):
 
         def aufruf(methode, sprache, daten=None):
             return asyncio.run(asgi(self.server.app, methode, pfad, daten,
-                                    f"{admin_cookie}; kc_sprache={sprache}"))
+                                    f"{admin_cookie}; kc_sprache2={sprache}"))
 
         de, en = (aufruf("GET", sprache)[2] for sprache in ("de", "en"))
         self.assertEqual(de["revision"], en["revision"])
@@ -1137,7 +1475,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertFalse((self.sp.k.jobs/neu["fall"]/"INPUT").exists())
 
     def test_entdecken_profil_benoetigt_zugewiesenen_hof(self):
-        self.d["aktiv"] = "entdecken"
+        self.testvorlage = "entdecken"
         profile.Profile(self.pfad).speichern(self.d)
         meta = self.api("GET","/api/fall/formular")[2]
         q = dict(standort="hof",szenario="ist",rechnung=meta["vorgaben"],antrieb="heisser_tag",ablauf="wissenschaft")
@@ -1164,13 +1502,13 @@ class ProfilAPI(unittest.TestCase):
         self.assertTrue(profile.ist_admin(c))
         with patch("klimacheck_web.profile.time.time", return_value=10**12):
             self.assertFalse(profile.ist_admin(c))
-        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT": "anderes"}):
+        with patch.dict(os.environ, {"KC_SITZUNG_SCHLUESSEL": "u" * 40}):   # neuer Schlüssel beendet Sitzungen
             self.assertFalse(profile.ist_admin(c))
         self.assertEqual(self.api("POST", "/api/admin/anmelden", {"passwort": "nur_test"},
                                   headers={"Origin": "http://fremd"})[0], 403)
 
     def test_fehlversuche_und_kein_standardpasswort(self):
-        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT": ""}):
+        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT_HASH": ""}):
             self.assertEqual(self.api("POST", "/api/admin/anmelden", {"passwort": ""})[0], 401)
         for _ in range(4):
             self.assertEqual(self.api("POST", "/api/admin/anmelden", {"passwort": "falsch"})[0], 401)
@@ -1179,30 +1517,47 @@ class ProfilAPI(unittest.TestCase):
     def test_speichern_kopieren_neuladen_und_konflikt(self):
         _, _, d = self.api("GET", "/api/admin/profile", admin=True)
         self.d["profile"]["klasse_10"] = copy.deepcopy(self.d["profile"]["unterricht"])
-        self.d["aktiv"] = "klasse_10"
+        self.d["profile"]["klasse_10"]["titel"] = "Klasse 10"            # doppelte Titel weist der Server ab
         q = {"konfiguration": self.d, "revision": d["revision"]}
         self.assertEqual(self.api("POST", "/api/admin/profile", q, admin=True)[0], 200)
-        self.assertEqual(json.loads(self.pfad.read_text())["aktiv"], "klasse_10")
+        self.assertIn("klasse_10", json.loads(self.pfad.read_text())["profile"])
         self.assertEqual(self.api("POST", "/api/admin/profile", q, admin=True)[0], 409)
+        self.testvorlage = "klasse_10"                      # Zugang mit der neuen Nutzervorlage
         self.assertEqual(self.api("GET", "/api/profil")[2]["id"], "klasse_10")
 
     def test_ungueltige_konfiguration_oeffnet_nicht(self):
+        self.zugang_cookie()                                   # angemeldet, bevor die Profildatei kaputtgeht
         self.pfad.write_text('{"kaputt": true}')
-        self.assertEqual(self.api("GET", "/api/standorte")[0], 400)
-        self.assertEqual(self.api("POST", "/api/projekt", {"name": "x", "standort": "hof"})[0], 400)
+        for methode, url, d in (("GET", "/api/standorte", None), ("POST", "/api/projekt", {"name": "x", "standort": "hof"})):
+            code, _, antwort = self.api(methode, url, d)
+            self.assertEqual(code, 403, antwort)              # Schritt A: Zugang braucht ein lesbares Profil
+            self.assertEqual(antwort["message"]["code"], "msg.teaching_profile.file_invalid")
         self.assertEqual(self.api("GET", "/admin")[0], 200)
 
-    def test_offener_modus_bewahrt_fall_defaults_und_altstart(self):
-        self.assertEqual(self.api("POST", "/api/szenario", [])[0], 422)
+    def test_profil_offen_ohne_sonderbehandlung_nutzt_rechenwerte_des_profils(self):
+        # Schritt 1a (DECISIONS 12.12.): auch das Profil „offen“ durchläuft die volle Anfrageprüfung.
+        self.assertEqual(self.api("POST", "/api/szenario", [])[0], 400)
         job = self.job()
         vorher = {p.name: p.read_bytes() for p in job.iterdir()}
         with patch.object(self.sp, "lauf_starten", return_value={"zustand": "laeuft"}) as starten:
-            self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"})[0], 200)
+            status, _, antwort = self.api("POST", "/api/lauf", {"fall": "alt"})
+            self.assertEqual(status, 403, antwort)
+            self.assertEqual(antwort["message"]["code"], "msg.teaching_profile.legacy_case_start_restricted")
+            starten.assert_not_called()
+            self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"}, admin=True)[0], 200)
             starten.assert_called_once_with("alt")
-        with patch.object(self.sp, "fall_bauen", return_value={"fall": "neu"}) as bauen:
+        def bauen_neu(*a, **kw):
+            (self.sp.k.jobs / "neu").mkdir()
+            return {"fall": "neu"}
+        with patch.object(self.sp, "fall_bauen", side_effect=bauen_neu) as bauen:
             self.assertEqual(self.api("POST", "/api/fall", {"standort": "hof", "szenario": "ist"})[0], 200)
             kw = bauen.call_args.kwargs
-            self.assertEqual((kw["stufe"], kw["von"], kw["winddamp"], kw["baeume_weglassen"]), (1, 8, True, False))
+            # Vorher (ohne Profil) Speichervorgaben 1, 8, True, False; jetzt wie bei Konten die Rechenwerte des Profils.
+            soll = profile.rechenwerte(self.d["profile"]["offen"])
+            self.assertEqual({k: kw[k] for k in ("stufe", "von", "winddamp", "baeume_weglassen")},
+                             {k: soll[k] for k in ("stufe", "von", "winddamp", "baeume_weglassen")})
+        # Wie bei jedem Profil erhält der neue Fall seine Projektbindung.
+        self.assertEqual(json.loads((self.sp.k.jobs / "neu" / "neu_webprofil.json").read_text())["standort_id"], "hof")
         self.assertEqual(vorher, {p.name: p.read_bytes() for p in job.iterdir()})
 
     def test_laufende_simulation_und_ergebnisse_bleiben_lesbar(self):
@@ -1255,7 +1610,7 @@ class ProfilAPI(unittest.TestCase):
         for koordinaten in ({"x0": 350001.0}, {"angle": 90.0}, {"epsg": 25833}):
             with self.subTest(koordinaten=koordinaten):
                 static(fall_b, **koordinaten)
-                code, _, antwort = self.api("GET", pfad, admin=True, headers={"cookie": "kc_sprache=en"})
+                code, _, antwort = self.api("GET", pfad, admin=True, headers={"cookie": "kc_sprache2=en"})
                 self.assertEqual(code, 400, antwort)
                 self.assertNotIn("differenz", antwort)
                 self.assertEqual(antwort["message"]["code"], "msg.results.comparison_grid_mismatch")
@@ -1283,6 +1638,7 @@ class ProfilAPI(unittest.TestCase):
 
     def test_adminaktionen_und_direkte_api_sind_gesperrt(self):
         self.schule()
+        self.job("alt")                                     # vorhandener Fall: für Zugänge zählt dann das Recht
         for method, pfad, d in (("POST", "/api/projekt", {"name": "neu", "standort": "hof"}),
                                 ("POST", "/api/batch", {}), ("POST", "/api/antrieb", {}),
                                 ("DELETE", "/api/fall?fall=alt", None), ("GET", "/api/befehle", None),
@@ -1400,18 +1756,24 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("POST", "/api/ergebnis/reihe", {"fall": "alt", "groesse": "tsurf", "orte": []}, content_type=None)[0], 403)
             rechnen.assert_not_called()
 
-    def test_vorbereitete_altfaelle_nur_admin_oder_offen(self):
+    def test_vorbereitete_altfaelle_nur_admin(self):
         self.job();self.schule()
         with patch.object(self.sp, "lauf_starten", return_value={"zustand": "laeuft"}) as starten:
             self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"})[0], 403)
             starten.assert_not_called()
             self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"}, admin=True)[0], 200)
 
-    def test_batch_altstart_im_offenen_modus_unveraendert(self):
+    def test_batch_altstart_nur_admin(self):
         self.job('altbatch_fall')
         with patch.object(self.server.bt, "_lesen", return_value={"standort":"hof","eintraege":[{"fall":"altbatch_fall","szenario":"ist"}]}), patch.object(self.server.bt, "starten", return_value={"name": "altbatch"}) as starten:
-            self.assertEqual(self.api("POST", "/api/batch/start", {"name": "altbatch"})[0], 200)
-            starten.assert_called_once_with("altbatch")
+            status, _, antwort = self.api("POST", "/api/batch/start", {"name": "altbatch"})
+            self.assertEqual(status, 403, antwort)
+            self.assertEqual(antwort["message"]["code"], "msg.teaching_profile.legacy_case_start_restricted")
+            starten.assert_not_called()
+            self.assertEqual(self.api("POST", "/api/batch/start", {"name": "altbatch"}, admin=True)[0], 200)
+            starten.assert_called_once()
+            self.assertEqual(starten.call_args.args, ("altbatch",))
+            starten.call_args.kwargs["fall_pruefen"]("altbatch_fall")
 
     def test_batchmeldungen_auf_deutsch_und_englisch(self):
         from klimacheck_core import fallrezept
@@ -1423,7 +1785,7 @@ class ProfilAPI(unittest.TestCase):
             details = []
             for sprache in ("de", "en"):
                 cookie = f"{profile.COOKIE}={profile.admin_cookie()}; " if admin else ""
-                status, _, antwort = self.api(methode, url, daten, headers={"cookie": cookie + f"kc_sprache={sprache}"})
+                status, _, antwort = self.api(methode, url, daten, headers={"cookie": cookie + f"kc_sprache2={sprache}"})
                 self.assertEqual(status, 400, antwort)
                 self.assertEqual(antwort["message"]["code"], code)
                 self.assertEqual(antwort["message"]["params"], params)
@@ -1496,10 +1858,14 @@ class ProfilAPI(unittest.TestCase):
 
     def test_schatten_und_bilanz_sind_eigene_auswertungsfreigaben(self):
         p = self.schule()
-        self.assertEqual(self.api("GET", "/api/schatten?standort=hof")[0], 403)
+        self.assertFalse(profile.groesse_erlaubt(p, "direct_sun"))
+        self.assertFalse(profile.groesse_erlaubt(p, "sun_hours"))
+        self.assertFalse(profile.groesse_erlaubt(p, "shf"))
         p["unterricht"]["auswertungen"].extend(["schatten", "bilanz"])
         profile.Profile(self.pfad).speichern(self.d)
-        self.assertEqual(self.api("GET", "/api/schatten?standort=hof")[0], 200)
+        self.assertTrue(profile.groesse_erlaubt(p, "sw_dir"))
+        self.assertTrue(profile.groesse_erlaubt(p, "direct_sun"))
+        self.assertTrue(profile.groesse_erlaubt(p, "sun_hours"))
         self.assertTrue(profile.groesse_erlaubt(p, "shf"))
         self.assertFalse(profile.groesse_erlaubt(p, "roh|xy|theta"))
 
@@ -1550,12 +1916,17 @@ class ProfilAPI(unittest.TestCase):
         from fastapi.responses import HTMLResponse
         admin_test = """<script>(async()=>{try{
           await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
-          const aktivVorher=D.aktiv,bachelor='bachelor_modellieren_2026';delete D.profile[bachelor];
-          $('profilvorlage').value=bachelor;await $('vorlageuebernehmen').onclick();
-          if(aktuell!==bachelor||D.aktiv!==aktivVorher||D.profile[bachelor].unterricht.projekte.length)throw Error('Vorlage verändert Aktivierung oder Projektfreigabe');
-          D.profile[bachelor].titel='Eigener Kurstitel';await $('vorlageuebernehmen').onclick();
-          if(D.profile[bachelor].titel!=='Eigener Kurstitel')throw Error('Vorlagenübernahme überschreibt bestehendes Profil');
-          zeigen(aktivVorher);
+          const vorher=aktuell;
+          if($('rolle'))throw Error('Rollenauswahlfeld noch vorhanden');
+          $('rolleneu').click();if(!$('rollendialog').open)throw Error('Dialog Neue Rolle nicht offen');
+          if([...$('rollenvorlage').options].map(o=>o.value).join()!=='primarstufe,beteiligung,sus,lehrkraft,forschung')throw Error('Rollenvorlagen fehlen');
+          $('rollenvorlage').value='sus';$('rollenvorlage').dispatchEvent(new Event('change'));
+          if($('neu_kennung').value!=='sus_2'||$('neu_titel').value!=='Schülerinnen und Schüler 2')throw Error('Dialog nicht vorbelegt: '+$('neu_kennung').value);
+          $('rollendialog_anlegen').click();if($('rollendialog').open)throw Error('Dialog bleibt offen: '+$('rollendialog_fehler').textContent);
+          if(aktuell!=='sus_2'||D.profile.sus_2.titel!=='Schülerinnen und Schüler 2'||'aktiv' in D)throw Error('Neue Rolle aus Vorlage: Kennung oder Titel falsch: '+aktuell);
+          if(D.profile.sus.titel!=='Schülerinnen und Schüler')throw Error('Vorlage überschreibt bestehende Rolle');
+          if($('rollenkennung').textContent!=='sus_2'||$('rollen_tabelle').querySelector('[data-rolle="sus_2"] button')?.textContent!=='Schülerinnen und Schüler 2 (sus_2)')throw Error('Rollentabelle ohne Titel (Kennung)');
+          delete D.profile.sus_2;zeigen(vorher);
           $('admin-tab-profile').click();
           if($('admin-panel-profile').hidden||!$('admin-panel-simulationen').hidden)throw Error('Profil-Tab nicht sichtbar');
           const titelVorTabwechsel=$('titel').value;$('titel').value='Ungespeicherte Tabprobe';
@@ -1566,9 +1937,9 @@ class ProfilAPI(unittest.TestCase):
           if($('subpanel-profile-baeume').hidden||!$('subpanel-profile-darstellung').hidden)throw Error('Baum-Untertab nicht aktiv');
           $('baumalle').checked=true;$('sub-profile-rechnung').click();$('sub-profile-baeume').click();
           if(!$('baumalle').checked)throw Error('Untertabwechsel verliert Eingabe');
-          D.profile.eigene=klon(D.profile.unterricht);
+          D.profile.eigene=klon(D.profile.unterricht);D.profile.eigene.titel='Eigene Bäume';
           D.profile.eigene.unterricht.baumvorlagen=['RiekeBaum','ChristBaum'].map((name,i)=>({id:'eigen_'+i,name,massnahme:{typ:'baum',hoehe:18+i,kronenansatz:3,kronenradius:4,dichte:'mittel'}}));
-          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          $('rollen_tabelle').querySelector('[data-rolle="unterricht"] button').click();
           const namen=[...$('baumkatalog').querySelectorAll('[data-baumwahl]')].map(c=>c._vorlage.name);
           if(namen.slice(-2).join(',')!=='ChristBaum,RiekeBaum')throw Error('Eigene benannte Bäume nicht am Ende');
           const abies=[...$('baumkatalog').querySelectorAll('[data-baumwahl]')].find(c=>c._vorlage.massnahme.gattung==='Tilia');
@@ -1583,28 +1954,31 @@ class ProfilAPI(unittest.TestCase):
           $('baumsuche').value='tILia';$('baumsuche').dispatchEvent(new Event('input'));
           if(abies.parentElement.hidden)throw Error('Katalogsuche findet Gattung nicht');
           $('baumsuche').value='';$('baumsuche').dispatchEvent(new Event('input'));
-          $('neuekennung').value='klasse_test';$('kopieren').click();
-          if(!D.profile.klasse_test||$('profil').value!=='klasse_test')throw Error('Kopierknopf hat kein Profil angelegt: '+$('meldung').textContent);
+          $('rollekopieren').click();
+          if(!D.profile.unterricht_kopie||aktuell!=='unterricht_kopie')throw Error('Kopierknopf hat kein Profil angelegt: '+$('meldung').textContent);
+          if(D.profile.unterricht_kopie.titel!=='Schulhof gestalten (Kopie)')throw Error('Kopie ohne eigenen Titel');
+          if(!$('rollenstatus').textContent.includes('Speichern'))throw Error('Speicherhinweis fehlt');
           $('speichern').click();
           let gespeichert=false;for(let i=0;i<50;i++){
-            const stand=await api('/api/admin/profile');if(stand.konfiguration.profile.klasse_test){gespeichert=true;break}
+            const stand=await api('/api/admin/profile');if(stand.konfiguration.profile.unterricht_kopie){gespeichert=true;break}
             await new Promise(r=>setTimeout(r,20));
           }
           if(!gespeichert)throw Error('Profilkopie nicht gespeichert: '+$('meldung').textContent);
-          await laden();if(!D.profile.klasse_test)throw Error('Profilkopie nach Neuladen verschwunden');
-          if(!D.profile.klasse_test.unterricht.baumvorlagen.some(t=>t.massnahme.gattung==='Tilia'&&Object.keys(t.massnahme).length===2))throw Error('Auswahl nicht als vorhandene Gattung gespeichert');
-          if(!D.profile.klasse_test.unterricht.baumvorlagen.some(t=>t.id==='laubbaum'))throw Error('Eigene Vorlage beim Speichern verloren');
-          if(!D.profile.klasse_test.unterricht.baumparameter_frei)throw Error('Anpassbarkeit nicht gespeichert');
-          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          await laden();if(!D.profile.unterricht_kopie)throw Error('Profilkopie nach Neuladen verschwunden');
+          if(!D.profile.unterricht_kopie.unterricht.baumvorlagen.some(t=>t.massnahme.gattung==='Tilia'&&Object.keys(t.massnahme).length===2))throw Error('Auswahl nicht als vorhandene Gattung gespeichert');
+          if(!D.profile.unterricht_kopie.unterricht.baumvorlagen.some(t=>t.id==='laubbaum'))throw Error('Eigene Vorlage beim Speichern verloren');
+          if(!D.profile.unterricht_kopie.unterricht.baumparameter_frei)throw Error('Anpassbarkeit nicht gespeichert');
+          $('rollen_tabelle').querySelector('[data-rolle="unterricht"] button').click();
           if(!$('baumalle').checked||$('baumkatalogalle').checked||abies.disabled)throw Error('Auswahl und Anpassbarkeit nach Neuladen falsch');
-          const aktivesProfil=D.aktiv;
-          $('neuekennung').value='';$('kopieren').click();
-          if(!D.profile.unterricht_kopie||$('profil').value!=='unterricht_kopie')throw Error('Kopieren ohne Kennung funktioniert nicht: '+$('meldung').textContent);
-          if(D.aktiv!==aktivesProfil)throw Error('Kopieren hat das aktive Profil geändert');
-          if(!$('kopiestatus').textContent.includes('Speichern'))throw Error('Speicherhinweis fehlt');
-          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));$('kopieren').click();
-          if(!D.profile.unterricht_kopie_2)throw Error('Freie Kennung bei wiederholtem Kopieren fehlt');
-          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          $('rollekopieren').click();
+          if(!D.profile.unterricht_kopie_2||aktuell!=='unterricht_kopie_2')throw Error('Freie Kennung bei wiederholtem Kopieren fehlt: '+$('meldung').textContent);
+          if(D.profile.unterricht_kopie_2.titel!=='Schulhof gestalten (Kopie) 2')throw Error('Kopie erzeugt doppelten Titel');
+          if('aktiv' in D)throw Error('Kopieren setzt aktiv');
+          // Doppelter Titel (andere Schreibweise, Leerzeichen) wird vor dem Speichern abgewiesen
+          $('titel').value='  schulhof   GESTALTEN ';$('rollekopieren').click();
+          if(D.profile.unterricht_kopie_3||!$('rollenstatus').textContent.includes('schon vergeben'))throw Error('Doppelter Titel beim Kopieren nicht abgewiesen');
+          $('titel').value='Schulhof gestalten (Kopie) 2';
+          $('rollen_tabelle').querySelector('[data-rolle="unterricht"] button').click();
           $('baumalle').checked=false;
           $('wahl_werkzeuge').querySelector('[data-wert="gebaeude"]').checked=false;
           $('sub-profile-assistent').click();$('assistent-eigen').click();
@@ -1617,11 +1991,35 @@ class ProfilAPI(unittest.TestCase):
           document.querySelector('[data-assistent-feld="t_min"]').value='Wie kühl wird es?';
           document.querySelector('[data-assistent-baustein="rechnung"] button').click();
           document.querySelector('[data-assistent-baustein="rechnung"] button').click();
-          $('aktiv').value='unterricht';einsammeln();
+          einsammeln();
           const d=await api('/api/admin/profile',{konfiguration:D,revision});
-          if(d.konfiguration.aktiv!=='unterricht'||d.konfiguration.profile.unterricht.unterricht.werkzeuge.includes('gebaeude'))throw Error('Formular nicht gespeichert');
+          if('aktiv' in d.konfiguration||d.konfiguration.profile.unterricht.unterricht.werkzeuge.includes('gebaeude'))throw Error('Formular nicht gespeichert');
           const a=d.konfiguration.profile.unterricht.darstellung.assistent;
           if(a.titel!=='Unser Schattenlabor'||a.schritte[1].baustein!=='rechnung'||a.schritte.some(s=>s.baustein==='wetter')||a.beschriftungen.tag!=='Unser Messtag')throw Error('Eigener Assistent nicht gespeichert');
+          // Schritt 2: Nutzer im gemeinsamen Editor; gespeichert werden nur Abweichungen, die Rolle bleibt bytegleich.
+          const warte=async(fn,was)=>{for(let i=0;i<100;i++){if(await fn())return;await new Promise(r=>setTimeout(r,30))}throw Error(was)};
+          await warte(()=>KCZugaenge.rollen().length&&$('za_nutzer').querySelector('button'),'Nutzertabelle nicht geladen');
+          $('admin-tab-nutzer').click();
+          const zeile=$('za_nutzer').querySelector('tr'),login=zeile.dataset.login;
+          if(zeile.children[2].textContent!=='Offener Arbeitsmodus (bisheriger Funktionsumfang) (offen)')throw Error('Rolle nicht als Titel (Kennung): '+zeile.children[2].textContent);
+          zeile.querySelector('button').click();
+          if($('profileditor').parentNode!==$('nutzer_editorplatz')||$('za_detail').hidden)throw Error('Editor nicht beim Nutzer');
+          const rolleVorher=JSON.stringify((await api('/api/admin/profile')).konfiguration.profile.offen);
+          if(!$('wechsel').closest('label').classList.contains('feld-rolle'))throw Error('Rollenfeld nicht grau');
+          $('darstellung').value='ausfuehrlich';$('darstellung').dispatchEvent(new Event('change',{bubbles:true}));
+          await warte(()=>$('darstellung').closest('label').classList.contains('feld-abweichend'),'Abweichung nicht markiert');
+          $('nutzer_speichern').click();
+          const zugang=async()=>(await api('/api/admin/zugaenge')).zugaenge.find(z=>z.login===login);
+          await warte(async()=>(await zugang()).abweichungen.profil?.darstellung?.modus==='ausfuehrlich','Abweichung nicht gespeichert: '+$('za_meldung').textContent);
+          if(JSON.stringify((await api('/api/admin/profile')).konfiguration.profile.offen)!==rolleVorher)throw Error('Nutzer speichern ändert die Rolle');
+          await warte(()=>$('za_nutzer').querySelector('tr').children[3].textContent==='Darstellung','Abweichende Felder fehlen: '+$('za_nutzer').querySelector('tr').children[3].textContent);
+          await warte(()=>$('darstellung').closest('label').querySelector('[data-zuruecknehmen]'),'Zurücknehmen fehlt nach dem Speichern');
+          $('darstellung').closest('label').querySelector('[data-zuruecknehmen]').click();
+          if($('darstellung').value!=='einfach')throw Error('Zurücknehmen setzt den Rollenwert nicht');
+          $('nutzer_speichern').click();
+          await warte(async()=>!(await zugang()).abweichungen.profil,'Zurückgenommene Abweichung bleibt gespeichert');
+          $('admin-tab-profile').click();
+          if($('profileditor').parentNode===$('nutzer_editorplatz')||document.querySelector('.feld-abweichend,.feld-rolle'))throw Error('Rollenreiter zeigt den Nutzermodus');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         main_test = """<script>(async()=>{try{
@@ -1634,7 +2032,7 @@ class ProfilAPI(unittest.TestCase):
           werkzeugWahl('baum');if($('baumvorlage').options.length!==1)throw Error('Baumvorlage fehlt');
           const b=KCProfil.baum({typ:'baum',x:1012,y:2003,hoehe:99});if(b.hoehe!==12)throw Error('Baumvorlage nicht übernommen');
           if(!$('part').options[0].textContent.startsWith('Lärche (Larix)'))throw Error('Deutscher Name fehlt');
-          if(getComputedStyle($('profilname')).fontSize!==getComputedStyle(document.querySelector('.top h1')).fontSize||getComputedStyle($('profilname')).fontWeight!=='400')throw Error('Profiltypografie falsch');
+          if(parseFloat(getComputedStyle($('profilname')).fontSize)>=parseFloat(getComputedStyle(document.querySelector('.top h1')).fontSize)||getComputedStyle($('profilname')).fontWeight!=='400')throw Error('Profiltypografie falsch');
           werkzeugWahl('p3d');
           if(!$('baumvorlage').selectedOptions[0].textContent.includes('Bibliothekswerte'))throw Error('Kennzeichnung in Auswahlbox fehlt');
           if(getComputedStyle($('baumvorlage')).color!=='rgb(27, 107, 66)')throw Error('Farbe in Auswahlbox fehlt');
@@ -1687,9 +2085,9 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
           const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
-          if(!$('falleinstellen').closest('.mitte'))throw Error('Fallformular gehört zur Simulation');
-          if(!['lernpfadstart','lernvorschau','lernprofil','schulhoflernpfad'].every(id=>$(id).closest('.links')))
-            throw Error('Lernpfade gehören zum Untersuchungsgebiet');
+          if(!['falleinstellen','lernpfadstart','palmexperte'].every(id=>$(id).closest('.kopfwerkzeuge')))
+            throw Error('Fallplanung, Lernpfade und Expertenhäkchen gehören in die obere Werkzeugzeile');
+          if(!$('schulhoflernpfad').closest('#modellbaureiter')||$('lernprofilbox'))throw Error('Schulhof-Lernpfad oder Admin-Vorschau falsch eingeordnet');
           if(!['standort','projektneu','szenario','s_szenario','s_massnahmen','karte'].every(id=>$(id).closest('.links')))
             throw Error('Auswahl, Szenarien und Maßnahmen gehören zur Untersuchungsfläche');
           if(!$('s_massnahmen').closest('details').open)throw Error('Geführte Kartenaktion zeigt das Werkzeug nicht');
@@ -1702,13 +2100,12 @@ class ProfilAPI(unittest.TestCase):
           await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
           $('simulation-logs').click();if($('s_protokoll').hidden||!$('simulation-planung').hidden)throw Error('Log-Untertab nicht bedienbar');
           $('simulation-planen').click();if(!$('s_protokoll').hidden||$('simulation-planung').hidden)throw Error('Planung nach Logs nicht wiederhergestellt');
-          await lernprofileLaden();if($('lernprofilbox').hidden)throw Error('Admin-Lernpfadvorschau fehlt');
           const vorVorschau=await api('/api/admin/profile'),profilVorVorschau=KCProfil.aktuell().profil;
-          $('lernprofil').value='bachelor_modellieren_2026';await fallFormularOeffnen(null,true);
+          await lernpfadVorschauOeffnen('bachelor_modellieren_2026');
           const preview=document.getElementById('fallformular');if(preview.dataset.vorschau!=='true'||preview.matches(':modal')||!preview.querySelector('.ff-vorschauhinweis'))throw Error('Kursvorschau nicht schwebend oder nicht gekennzeichnet');
           preview.querySelector('nav button:nth-child(3)').click();if(preview.querySelector('#ff-aktion-baum')||preview.querySelector('#ff-aktion-rechteck'))throw Error('Vorschau erlaubt Kartenänderungen');
           if(KCProfil.aktuell().profil!==profilVorVorschau||(await api('/api/admin/profile')).revision!==vorVorschau.revision)throw Error('Vorschau verändert Profilkonfiguration');
-          preview.querySelector('#ff-schliessen').click();$('lernprofil').value='';
+          preview.querySelector('#ff-schliessen').click();
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         kind_test = """<script>(async()=>{try{
@@ -1739,7 +2136,8 @@ class ProfilAPI(unittest.TestCase):
           for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));
           if(!Z)throw Error('Beispielort fehlt');
           const profil=KCProfil.aktuell().profil;if(!profil.darstellung.assistent.lernmodus)throw Error('Kursprofil fehlt');
-          await lernprofileLaden();if(!$('lernprofilbox').hidden)throw Error('Admin-Vorschau für normalen Kurszugang sichtbar');
+          await lernpfadVorschauOeffnen('bachelor_modellieren_2026');
+          if(document.getElementById('fallformular'))throw Error('Admin-Vorschau für normalen Kurszugang geöffnet');
           if($('lernpfadstart').hidden)throw Error('Lernpfad für Zugang ohne Rechenrechte versteckt');$('lernpfadstart').click();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));const ff=document.getElementById('fallformular');
           if(!ff?.open||!ff.dataset.lernpfad||ff.matches(':modal'))throw Error('Lernpfad nicht schwebend');
@@ -1777,12 +2175,12 @@ class ProfilAPI(unittest.TestCase):
         vorschau_test = """<script>(async()=>{try{
           for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));if(!Z)throw Error('Vorschauort fehlt');
           await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
-          if(KCProfil.aktuell().profil.darstellung.assistent)throw Error('Prüfung braucht ein anderes zugewiesenes Profil');
+          if(KCProfil.aktuell().profil!==null)throw Error('Admin ohne Ansicht hat ein Profil');
           const vorher=await api('/api/admin/profile');fallWegeEinrichten();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
           const ff=document.getElementById('fallformular');if(!ff?.open||ff.dataset.vorschau!=='true'||ff.matches(':modal'))throw Error('Direktlink öffnet kein schwebendes Vorschaufenster');
           if(!document.querySelector('.mitte').classList.contains('zu'))throw Error('Vorschau öffnet zusätzlich Simulation');
-          if($('lernprofil').value!=='bachelor_modellieren_2026'||!ff.textContent.includes('Admin-Vorschau'))throw Error('Falscher Vorschaupfad');
+          if(!ff.textContent.includes('bachelor_modellieren_2026')||!ff.textContent.includes('Admin-Vorschau'))throw Error('Falscher Vorschaupfad');
           if((await api('/api/admin/profile')).revision!==vorher.revision)throw Error('Direktvorschau verändert Profile');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
@@ -1813,24 +2211,30 @@ class ProfilAPI(unittest.TestCase):
                 if server.started:break
                 time.sleep(0.02)
             self.assertTrue(server.started)
-            with patch.object(self.sp, "gattungen", return_value=[{"typ":82,"gattung":"Tilia","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":True},{"typ":44,"gattung":"Larix","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":False}]), \
+            angemeldet = {}
+            with self.browser_angemeldet(angemeldet), \
+                 patch.object(self.sp, "gattungen", return_value=[{"typ":82,"gattung":"Tilia","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":True},{"typ":44,"gattung":"Larix","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":False}]), \
                  patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"typ":1,"hoehe":12,"kronendurchmesser":3,"lai":4,"form":3}, {"lai":"Testbibliothek"})):
                 for seite in ("admin", "main", "entdecken", "kurs", "vorschau"):
+                    angemeldet.clear()
+                    if seite == "main":                       # früher: von der Admin-Seite als aktiv gespeichert
+                        self.testvorlage = "unterricht"
                     if seite == "entdecken":
                         konfig = profile.Profile(self.pfad).lesen()
-                        konfig["aktiv"] = "entdecken"
+                        self.testvorlage = "entdecken"
                         konfig["profile"]["entdecken"]["unterricht"]["projekte"] = ["hof"]
                         profile.Profile(self.pfad).speichern(konfig)
                     if seite == "kurs":
                         konfig = profile.Profile(self.pfad).lesen()
-                        konfig["aktiv"] = "bachelor_modellieren_2026"
-                        konfig["profile"][konfig["aktiv"]]["unterricht"]["projekte"] = ["hof"]
+                        self.testvorlage = "bachelor_modellieren_2026"
+                        konfig["profile"][self.testvorlage]["unterricht"]["projekte"] = ["hof"]
                         profile.Profile(self.pfad).speichern(konfig)
                     if seite == "vorschau":
                         konfig = profile.Profile(self.pfad).lesen()
-                        konfig["aktiv"] = "offen"
+                        self.testvorlage = "offen"
                         profile.Profile(self.pfad).speichern(konfig)
-                    r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
+                    angemeldet["cookie"] = self.zugang_cookie()      # auch die Admin-Testseite selbst braucht einen Zugang
+                    r = subprocess.run([chrome, "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                         "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
                                         f"--user-data-dir={self.r / ('chrome_' + seite)}", "--dump-dom", "--virtual-time-budget=5000",
                                         f"http://127.0.0.1:{port}/__test_{seite}"+("#lernprofil=bachelor_modellieren_2026" if seite=="vorschau" else "")], capture_output=True, text=True, timeout=25)
@@ -1843,6 +2247,240 @@ class ProfilAPI(unittest.TestCase):
             server.should_exit = True
             thread.join(timeout=3)
             sock.close()
+
+
+    def test_browser_rollenansicht_abweichungen_und_uebernahme(self):
+        """Abnahme 14.12.2026: Rollenübersicht als Tabelle, Dialog „Neue Rolle“, je Feld „weicht ab bei“, Rollenwert
+        übernehmen mit Rechteanzeige vor dem Bestätigen, Wirkung beim Speichern; Rechte vorher/nachher in der Datei."""
+        import re
+        import shutil
+        import socket
+        import subprocess
+        import threading
+        import time
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        if not chrome:
+            self.skipTest("Chrome/Chromium fehlt")
+        import uvicorn
+        from fastapi.responses import HTMLResponse
+        from klimacheck_web import zugaenge as za
+        self.zugang_cookie()
+        datei = self.r / "benutzer_profile.json"
+        d = json.loads(datei.read_text())
+        abw = {"nutzer_a": {"rechte": {"rechnen": False}, "profil": {"darstellung": {"ablauf": "unterricht"}}},
+               "nutzer_b": {"profil": {"darstellung": {"ablauf": "unterricht"}}},
+               "nutzer_c": {"profil": {"darstellung": {"modus": "einfach"}}}}
+        for login, a in abw.items():
+            d["zugaenge"][login] = za.zugang_neu(login, "startpasswort_" + login, "forschung")
+            d["zugaenge"][login]["abweichungen"] = a
+        datei.write_text(json.dumps(za.pruefe(d)))
+        forschung = profile.Profile(self.pfad).lesen()["profile"]["forschung"]
+        rechte = lambda z: set(za.wirksames_profil(forschung, z["abweichungen"])["rechte"])
+        vorher = {k: rechte(z) for k, z in json.loads(datei.read_text())["zugaenge"].items() if k in abw}
+        self.assertNotIn("rechnen", vorher["nutzer_a"])
+        test = """<script>(async()=>{try{
+          const warte=async(fn,was)=>{for(let i=0;i<150;i++){if(await fn())return;await new Promise(r=>setTimeout(r,30))}throw Error(typeof was==='function'?was():was)};
+          await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
+          await warte(()=>KCZugaenge.zugaenge().length===4&&$('rollen_tabelle').querySelector('[data-rolle="forschung"]')?.children[1].textContent==='3','Übersicht ohne Nutzerzahlen');
+          const zeile=id=>$('rollen_tabelle').querySelector('[data-rolle="'+id+'"]'),feld=p=>$('rollenfelder').querySelector('[data-feld="'+p+'"]');
+          const zellen=id=>[...zeile(id).children].map(c=>c.textContent).join('|');
+          if($('rolle')||$('rollenvorlage').closest('#rollebearbeiten'))throw Error('Alte Auswahlfelder in der Bearbeitungsleiste');
+          if(zellen('forschung')!=='Forschung (forschung)|3|3')throw Error('Übersicht: '+zellen('forschung'));
+          zeile('forschung').querySelector('button').click();
+          if(aktuell!=='forschung'||!zeile('forschung').classList.contains('gewaehlt')||$('rollenkopf').textContent!=='Forschung (forschung)')throw Error('Zeile öffnet die Rolle nicht');
+          const n=D.profile.forschung.rechte.filter(r=>r!=='palm_bearbeiten').length;
+          if(feld('rechte').children[1].textContent!==n+' Rechte'||!feld('rechte').children[2].textContent.startsWith('1 Nutzern'))throw Error('Feld Rechte: '+feld('rechte').textContent);
+          if(!feld('darstellung.ablauf').children[2].textContent.startsWith('2 Nutzern')||feld('darstellung.ablauf').children[1].textContent!=='wissenschaft')throw Error('Feld Ablauf: '+feld('darstellung.ablauf').textContent);
+          if(feld('darstellung.wechsel').children[2].textContent!=='–')throw Error('Feld ohne Abweichung zeigt Nutzer');
+          // Rechte einzeln übernehmen: vor dem Bestätigen stehen die hinzukommenden Rechte da
+          feld('rechte').querySelector('button').click();
+          const liste=()=>$('rollenfelder').querySelector('[data-nutzer-feld="rechte"]');
+          const a=liste().querySelector('[data-login="nutzer_a"]');if(!a||!a.children[1].textContent.startsWith('−'))throw Error('Nutzerwert fehlt: '+liste().textContent);
+          a.querySelector('button').click();
+          const box=$('rollenfelder').querySelector('[data-bestaetigung="rechte"]');
+          if(!box||!box.textContent.includes('nutzer_a: Rechte kommen hinzu: '+(K.rechte.rechnen||'rechnen')))throw Error('Bestätigung ohne Rechte: '+box?.textContent);
+          if((await api('/api/admin/zugaenge')).zugaenge.find(z=>z.login==='nutzer_a').abweichungen.rechte?.rechnen!==false)throw Error('Vor dem Bestätigen geändert');
+          box.querySelector('button.haupt').click();
+          await warte(()=>feld('rechte').children[2].textContent==='–',()=>'Rechte nicht übernommen: '+$('meldung').textContent);
+          // Für alle übernehmen (Ablauf, ohne Rechteänderung)
+          feld('darstellung.ablauf').querySelector('button').click();
+          [...$('rollenfelder').querySelectorAll('[data-nutzer-feld="darstellung.ablauf"] > td > button')].at(-1).click();
+          const alle=$('rollenfelder').querySelector('[data-bestaetigung="darstellung.ablauf"]');
+          if(!alle||alle.querySelectorAll('li').length!==2||!alle.textContent.includes('Die Rechte ändern sich nicht.'))throw Error('Bestätigung für alle: '+alle?.textContent);
+          alle.querySelector('button.haupt').click();
+          await warte(()=>feld('darstellung.ablauf').children[2].textContent==='–'&&zellen('forschung')==='Forschung (forschung)|3|1',()=>'Für alle nicht übernommen: '+zellen('forschung'));
+          // Neue Rolle über den Dialog: doppelter Titel und ungültige Kennung werden abgewiesen
+          $('rolleneu').click();if(!$('rollendialog').open)throw Error('Dialog fehlt');
+          $('rollenvorlage').value='lehrkraft';$('rollenvorlage').dispatchEvent(new Event('change'));
+          $('neu_titel').value=' forschung ';$('rollendialog_anlegen').click();
+          if(!$('rollendialog').open||!$('rollendialog_fehler').textContent.includes('schon vergeben'))throw Error('Doppelter Titel nicht abgewiesen');
+          $('neu_titel').value='Lehrkraft Physik';$('neu_kennung').value='Lehrkraft-Physik';$('rollendialog_anlegen').click();
+          if(!$('rollendialog').open||!$('rollendialog_fehler').textContent.includes('Kleinbuchstaben'))throw Error('Ungültige Kennung nicht abgewiesen');
+          $('neu_kennung').value='lehrkraft_physik';$('rollendialog_anlegen').click();
+          if($('rollendialog').open||aktuell!=='lehrkraft_physik'||zellen('lehrkraft_physik')!=='Lehrkraft Physik (lehrkraft_physik)|0|0')throw Error('Neue Rolle fehlt: '+$('rollendialog_fehler').textContent);
+          // Speichern meldet, wo die Änderung wirkt
+          zeile('forschung').querySelector('button').click();
+          $('ablauf').value='unterricht';$('ablauf').dispatchEvent(new Event('change',{bubbles:true}));
+          await warte(()=>!$('rollenfelder_hinweis').hidden,'Hinweis auf ungespeicherte Änderungen fehlt');
+          $('speichern').click();
+          await warte(()=>$('rollenwirkung').textContent,'Keine Wirkungsmeldung');
+          if($('rollenwirkung').textContent!=='Forschung (forschung): Arbeitsablauf wirkt sofort bei 3 von 3 Nutzern.')throw Error('Wirkung: '+$('rollenwirkung').textContent);
+          // Reiter Nutzer: abweichende Felder mit Namen
+          $('admin-tab-nutzer').click();
+          const nz=l=>$('za_nutzer').querySelector('[data-login="'+l+'"]').children[3].textContent;
+          await warte(()=>nz('nutzer_c')==='Darstellung'&&nz('nutzer_a')==='–',()=>'Spalte Abweichungen: '+nz('nutzer_c')+' / '+nz('nutzer_a'));
+          document.body.dataset.test='PASS';
+        }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+        async def seite():
+            return HTMLResponse((self.server.STATIC / "admin.html").read_text().replace("</body>", test + "</body>"))
+        self.server.app.add_api_route("/__test_rollen", seite)
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        server = uvicorn.Server(uvicorn.Config(self.server.app, log_level="error", access_log=False, lifespan="off"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(server.started)
+            with self.browser_angemeldet():
+                r = subprocess.run([chrome, "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox", "--disable-gpu",
+                                    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run",
+                                    "--no-default-browser-check", f"--user-data-dir={self.r / 'chrome_rollen'}", "--dump-dom",
+                                    "--virtual-time-budget=10000", f"http://127.0.0.1:{port}/__test_rollen"],
+                                   capture_output=True, text=True, timeout=40)
+            self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+            marke = re.search(r'<body[^>]*data-test="([^"]+)"', r.stdout)
+            self.assertIsNotNone(marke, r.stdout[-1500:])
+            self.assertEqual(marke[1], "PASS")
+        finally:
+            server.should_exit = True
+            thread.join(timeout=3)
+            sock.close()
+        # Rechte vorher/nachher in der Datei: nutzer_a hat jetzt die Rollenrechte, b und c unverändert
+        nachher_d = json.loads(datei.read_text())["zugaenge"]
+        konfig = profile.Profile(self.pfad).lesen()
+        self.assertEqual(rechte(nachher_d["nutzer_a"]), set(forschung["rechte"]))
+        self.assertEqual(vorher["nutzer_a"] | {"rechnen"}, set(forschung["rechte"]))
+        for login in ("nutzer_b", "nutzer_c"):
+            self.assertEqual(rechte(nachher_d[login]), vorher[login])
+        self.assertEqual({k: z["abweichungen"] for k, z in nachher_d.items() if k in abw},
+                         {"nutzer_a": {}, "nutzer_b": {}, "nutzer_c": abw["nutzer_c"]})
+        self.assertEqual(konfig["profile"]["forschung"]["darstellung"]["ablauf"], "unterricht")
+        self.assertEqual(konfig["profile"]["lehrkraft_physik"]["titel"], "Lehrkraft Physik")
+
+
+    def test_browser_projektansicht_und_nutzerreiter(self):
+        """Schritt 3b: Projekttabelle nach Skizze, Dialog „+ Neues Projekt …“ (Leitung ohne Gäste), Mitglied hinzufügen
+        und entfernen, Teilen mit Auswahl; Reiter Nutzer mit „Mitglied in“, Gast-Häkchen und Startprojekt ohne
+        „Automatisch“. Ergebnis in der Zugangsdatei geprüft."""
+        import re
+        import shutil
+        import socket
+        import subprocess
+        import threading
+        import time
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        if not chrome:
+            self.skipTest("Chrome/Chromium fehlt")
+        import uvicorn
+        from fastapi.responses import HTMLResponse
+        from klimacheck_web import zugaenge as za
+        self.zugang_cookie()
+        datei = self.r / "benutzer_profile.json"
+        d = json.loads(datei.read_text())
+        for login, gast in (("leiterin", False), ("mitarbeit", False), ("gastkonto", True)):
+            d["zugaenge"][login] = za.zugang_neu(login, "startpasswort_" + login, self.testvorlage, gast=gast)
+        datei.write_text(json.dumps(za.pruefe(d)))
+        quelle = self.sp.standorte()[0]["id"]
+        test = """<script>(async()=>{try{
+          const warte=async(fn,was)=>{for(let i=0;i<150;i++){if(await fn())return;await new Promise(r=>setTimeout(r,30))}throw Error(typeof was==='function'?was():was)};
+          await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
+          $('admin-tab-projekte').click();
+          const zeile=sid=>$('pv_projekte').querySelector('[data-projekt="'+sid+'"]');
+          const zellen=sid=>[...zeile(sid).children].slice(1).map(c=>c.textContent).join('|');
+          await warte(()=>zeile('QUELLE'),'Projekttabelle fehlt');
+          if(!zellen('QUELLE').startsWith('TESTZUGANG|1|'))throw Error('Zeile: '+zellen('QUELLE'));
+          const kopf=[...$('projektverwaltung').querySelectorAll('thead th')].map(t=>t.textContent).join('|');
+          if(!kopf.startsWith('Projekt (Kennung)|Projektleitung|Mitglieder|Varianten|Ist bestätigt'))throw Error('Kopf: '+kopf);
+          // Neues Projekt: Leitung ohne Gäste, ungültige Kennung abgewiesen
+          $('pv_neu').click();if(!$('pv_dialog').open)throw Error('Dialog fehlt');
+          const leitungen=[...$('pv_neu_leitung').options].map(o=>o.value);
+          if(leitungen.includes('gastkonto')||!leitungen.includes('leiterin'))throw Error('Leitungswahl: '+leitungen);
+          $('pv_neu_titel').value='Kursprojekt';$('pv_neu_kennung').value='Kurs-1';$('pv_neu_quelle').value='QUELLE';
+          $('pv_dialog_anlegen').click();
+          await warte(()=>$('pv_dialog_fehler').textContent,'Ungültige Kennung nicht abgewiesen');
+          $('pv_neu_kennung').value='kurs1';$('pv_neu_leitung').value='leiterin';$('pv_dialog_anlegen').click();
+          await warte(()=>zeile('kurs1')&&zellen('kurs1').startsWith('leiterin|1|'),()=>'Neues Projekt fehlt: '+$('pv_dialog_fehler').textContent+$('pv_meldung').textContent);
+          if(!zeile('kurs1').classList.contains('gewaehlt')||!$('pv_bearbeiten').textContent.includes('Kursprojekt (kurs1)'))throw Error('Neues Projekt nicht geöffnet');
+          // Mitglieder hinzufügen und entfernen; die Leitung bleibt
+          const box=()=>$('pv_bearbeiten'),mitglied=l=>$('pv_mitglieder')?.querySelector('[data-mitglied="'+l+'"]');
+          const plus=()=>box().querySelector('select[aria-label="Mitglied hinzufügen"]');
+          for(const l of ['mitarbeit','gastkonto']){plus().value=l;plus().dispatchEvent(new Event('change'));await warte(()=>mitglied(l),'Mitglied '+l+' fehlt')}
+          if(!mitglied('leiterin').querySelector('button').disabled)throw Error('Leitung lässt sich entfernen');
+          if(!mitglied('gastkonto').children[0].textContent.includes('Gast'))throw Error('Gast nicht gekennzeichnet');
+          mitglied('gastkonto').querySelector('button').click();
+          await warte(()=>!mitglied('gastkonto')&&zellen('kurs1').startsWith('leiterin|2|'),()=>'Entfernen: '+zellen('kurs1'));
+          // Teilen mit einer Auswahl
+          const teilen=box().querySelector('select[aria-label="Teilen"]');teilen.value='auswahl';teilen.dispatchEvent(new Event('change'));
+          const haken=box().querySelector('input[type=checkbox][value="TESTZUGANG"]');if(!haken||haken.closest('[hidden]'))throw Error('Auswahl fehlt');
+          if(box().querySelector('input[type=checkbox][value="mitarbeit"]'))throw Error('Mitglied zum Teilen angeboten');
+          haken.checked=true;box().querySelector('button.haupt').click();
+          await warte(async()=>(await api('/api/admin/zugaenge')).projekte.kurs1.geteilt_mit.join()==='TESTZUGANG','Teilen nicht gespeichert');
+          // Reiter Nutzer: Mitglied in, Startprojekt ohne „Automatisch“, Gast
+          $('admin-tab-nutzer').click();
+          $('za_nutzer').querySelector('[data-login="mitarbeit"]').children[0].querySelector('button').click();
+          const k=$('za_detailkopf');
+          await warte(()=>k.querySelector('.za-mitglied-in'),'Detail fehlt');
+          if(!k.querySelector('.za-mitglied-in').textContent.includes('Kursprojekt (kurs1)'))throw Error('Mitglied in: '+k.querySelector('.za-mitglied-in').textContent);
+          const start=k.querySelector('select[aria-label="Startprojekt"]'),opt=[...start.options].map(o=>o.value);
+          if(opt.join()!=='kurs1'||[...start.options].some(o=>/Automatisch/.test(o.text)))throw Error('Startprojekt: '+opt);
+          const gast=k.querySelector('input[aria-label="Gast mitarbeit"]')||[...k.querySelectorAll('input[type=checkbox]')][0];
+          gast.checked=true;start.value='kurs1';$('nutzer_speichern').click();
+          await warte(async()=>{const z=(await api('/api/admin/zugaenge')).zugaenge.find(z=>z.login==='mitarbeit');return z.gast===true&&z.startprojekt==='kurs1'},'Nutzer nicht gespeichert');
+          if($('zugaenge2').querySelector('#za_projekte,#za_bereiche,#za_legacy'))throw Error('Alte Abschnitte im Reiter Nutzer');
+          document.body.dataset.test='PASS';
+        }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>""".replace("QUELLE", quelle).replace("TESTZUGANG", self.TESTZUGANG)
+        async def seite():
+            return HTMLResponse((self.server.STATIC / "admin.html").read_text().replace("</body>", test + "</body>"))
+        self.server.app.add_api_route("/__test_projekte", seite)
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        server = uvicorn.Server(uvicorn.Config(self.server.app, log_level="error", access_log=False, lifespan="off"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(server.started)
+            with self.browser_angemeldet():
+                r = subprocess.run([chrome, "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox", "--disable-gpu",
+                                    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run",
+                                    "--no-default-browser-check", f"--user-data-dir={self.r / 'chrome_projekte'}", "--dump-dom",
+                                    "--virtual-time-budget=15000", f"http://127.0.0.1:{port}/__test_projekte"],
+                                   capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+            marke = re.search(r'<body[^>]*data-test="([^"]+)"', r.stdout)
+            self.assertIsNotNone(marke, r.stdout[-1500:])
+            self.assertEqual(marke[1], "PASS")
+        finally:
+            server.should_exit = True
+            thread.join(timeout=3)
+            sock.close()
+        d = json.loads(datei.read_text())
+        ids = {login: z["id"] for login, z in d["zugaenge"].items()}
+        p = d["projekte"]["kurs1"]
+        self.assertEqual((p["titel"], p["projektleitung"], p["mitglieder"], p["geteilt_mit"]),
+                         ("Kursprojekt", ids["leiterin"], [ids["leiterin"], ids["mitarbeit"]], [ids[self.TESTZUGANG]]))
+        self.assertEqual((d["zugaenge"]["mitarbeit"]["gast"], d["zugaenge"]["mitarbeit"]["startprojekt"]), (True, "kurs1"))
+        self.assertFalse(d["zugaenge"]["gastkonto"].get("startprojekt"))
+
 
 
 class Schema(unittest.TestCase):
@@ -1881,7 +2519,7 @@ class Schema(unittest.TestCase):
         d = json.loads(profile.VORLAGE.read_text())
         self.assertEqual(profile.pruefe(d), d)
         d["profile"]["offen"]["unterricht"]["baumparameter_frei"] = True
-        self.assertTrue(profile.offen(profile.pruefe(d)["profile"]["offen"]))
+        self.assertIs(profile.pruefe(d)["profile"]["offen"]["unterricht"]["baumparameter_frei"], True)
         for ungueltig in (None, "true", 1):
             d["profile"]["offen"]["unterricht"]["baumparameter_frei"] = ungueltig
             with self.subTest(wert=ungueltig), self.assertRaises(ValueError):

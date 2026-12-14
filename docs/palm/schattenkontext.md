@@ -56,5 +56,5 @@ je +34 m, Süd +12 m, dazu der heutige Puffer. Statt 136 × 120 etwa 188 × 132 
   Wärmegeschichte ins Fenster, die den fernen Kontext nicht kennt. Im Vorlauf rechnet PALM die
   Oberflächen über 24 h; diese Abweichung wird hier nicht quantifiziert.
 - Gelände (Höhenzüge) ist nicht berücksichtigt.
-- Die Sonnenformel ist eine Näherung; eine frühere Entwicklungsprüfung berichtete für `antrieb.sonnenhoehe` bis
-  1,1° Abweichung gegenüber NREL-SPA (Primärprotokoll nicht Teil dieses Releases). Für die Reichweite ist das bei 30° unter 5 % (1,66 H bis 1,81 H statt 1,73 H).
+- Die Sonnenformel ist eine Näherung; die externe Prüfung fand für `antrieb.sonnenhoehe` bis
+  1,1° Abweichung gegenüber NREL-SPA. Für die Reichweite ist das bei 30° unter 5 % (1,66 H bis 1,81 H statt 1,73 H).

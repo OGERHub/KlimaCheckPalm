@@ -15,6 +15,7 @@ import argparse
 import datetime as dt
 import json
 import subprocess
+import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -25,13 +26,13 @@ from . import ergebnisse, report_data, sprachmodul
 
 KATALOG = Path(__file__).parent / "groessen.json"
 FUELL = np.nan
-EINHEITEN = {"°C": "degC", "m/s": "m s-1", "W/m²": "W m-2"}
+EINHEITEN = {"°C": "degC", "m/s": "m s-1", "W/m²": "W m-2", "%": "%", "h": "h"}
 VERGLEICHSTOLERANZ_S = 936
 
 
 def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
     """Ausgabestempel und ggf. Grenzen in Modellsekunden je Band."""
-    from netCDF4 import Dataset
+    from .ergebnisse import Dataset                   # Sperre und alle Zyklen eines Laufs in Teilen
 
     null = bau.get("zeit_null_ortszeit", (bau.get("les_ortszeit") or [None])[0])
     has_null = isinstance(null, (int, float)) and np.isfinite(null)
@@ -225,7 +226,7 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
         if art not in zeitachsen:
             zeitachsen[art] = _bandzeiten(job, fall, art, m["zeiten"][art], bau, zone)
         baender = zeitachsen[art]
-        ks = [zeit] if zeit is not None else list(range(len(baender)))
+        ks = [len(baender) - 1] if g == "sun_hours" and baender else ([zeit] if zeit is not None else list(range(len(baender))))
         if not ks:
             fehlt.append(text("quantity_missing", quantity=g))
             continue
@@ -312,15 +313,24 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
 
 def main(argv=None) -> int:
     from .speicher import Speicher
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("fall")
-    ap.add_argument("--vergleich")
-    ap.add_argument("--ziel")
-    ap.add_argument("--groessen", nargs="*")
-    ap.add_argument("--zeit", type=int)
-    ap.add_argument("--sprache", choices=sprachmodul.sprachen(), default=sprachmodul.RUECKFALL)
+    sprache = sprachmodul.argv_sprache(argv)
+
+    def text(key, **params):
+        return sprachmodul.text(f"cli.export.{key}", params, sprache)
+    ap = argparse.ArgumentParser(description=text("description"))
+    ap.add_argument("fall", help=text("case"))
+    ap.add_argument("--vergleich", help=text("comparison"))
+    ap.add_argument("--ziel", help=text("target"))
+    ap.add_argument("--groessen", nargs="*", help=text("quantities"))
+    ap.add_argument("--zeit", type=int, help=text("time"))
+    ap.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
     a = ap.parse_args(argv)
-    print(exportieren(Speicher(), a.fall, a.ziel, a.vergleich, a.groessen, a.zeit, sprache=a.sprache))
+    sprache = sprachmodul.kommandozeilensprache(a.sprache)
+    try:
+        print(exportieren(Speicher(), a.fall, a.ziel, a.vergleich, a.groessen, a.zeit, sprache=sprache))
+    except Meldung as m:
+        print(sprachmodul.meldungstext(m.code, m.params, sprache), file=sys.stderr)
+        return 1
     return 0
 
 

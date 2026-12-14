@@ -1,6 +1,6 @@
 # ADR 0002 – PALM-basierte Physik hat Vorrang
 
-**Datum:** 2026-11-10 · **Status:** angenommen
+**Datum:** 2026-11-10 · **Status:** angenommen · **Ändert:** [ADR 0001](0001-neustart-und-einfrieren-v08.md), Punkte 2, 3 und 5
 
 ## Kontext
 
@@ -17,7 +17,7 @@ ist nicht belegt.
 
 1. PALM-basierte Physik hat Vorrang. Vor einer eigenen Implementierung eines
    Fachbausteins steht eine dokumentierte Wiederverwendungsentscheidung
-   (P0.4 der Umsetzungsfolge (internes Archiv)): direkt nutzbar, mit
+   (P0.4 der [Umsetzungsfolge](../../legacy/planung-eigener-kern/palm-prioritaet/umsetzungsfolge.md)): direkt nutzbar, mit
    Adapter, mit begrenztem Refactoring, nicht sinnvoll entkoppelbar oder unklar.
 2. Eigene Implementierungen sind nur bei begründetem Bedarf zulässig. Das ersetzt
    ADR 0001 Punkt 2 („wird neu gebaut“) und Punkt 3 („werden neu geschrieben“).
@@ -34,7 +34,7 @@ ist nicht belegt.
 ## Folgen
 
 - Die Planung vor dieser Entscheidung liegt unverändert in
-  legacy/planung-eigener-kern/vor-palm-prioritaet/ (internes Archiv).
+  [legacy/planung-eigener-kern/vor-palm-prioritaet/](../../legacy/planung-eigener-kern/vor-palm-prioritaet/README.md).
 - P0 (PALM-Bestandsaufnahme und Entkopplungsprüfung am Quellcode) ist die erste
   Physikaufgabe; Datenvertrag, Standortweg und Oberfläche laufen parallel.
 - PALM ist GPLv3. Für jede Übernahme sind Commit, Fundstelle und die Grenze

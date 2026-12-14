@@ -9,15 +9,21 @@ Ablage $KC_DATEN/warteschlange/ (neben KC_BATCHES):
   .abarbeiter.lock   höchstens ein Abarbeiter je Datenordner
 
 Je Lauf <job>/status.json: der einzige Prozesszustand (queued, building, running, done, failed,
-cancelled) mit Schritt, Gründen als Meldungscodes (reasons, message), Prozess und reservierten Kernen und RAM. FERTIG und ABGEBROCHEN bleiben
+cancelled, saved) mit Schritt, Gründen als Meldungscodes (reasons, message), Prozess und reservierten Kernen und RAM. FERTIG und ABGEBROCHEN bleiben
 als Ergebnismarker für die Leser der Ergebnisse (ablegen, bericht, schnitte, Projektwerkzeuge).
 
 Zulassung nach klimacheck_core.ressourcen: physische Kerne und real verfügbarer RAM, rechnerabhängig;
 mehrere Läufe laufen gleichzeitig, wenn Kerne und RAM reichen. Die Reihenfolge ist streng: ein Lauf,
-der noch nicht passt, hält die späteren an.
+der noch nicht passt, hält die späteren an. Manuell freigegebene Läufe kommen zuerst und zählen
+anschließend als belegt.
 
   python3 -m klimacheck_web.warteschlange [--sprache en] liste | abarbeiten | durchgang
   python3 -m klimacheck_web.warteschlange einreihen|entfernen|abbrechen|vorn <fall>
+  python3 -m klimacheck_web.warteschlange anhalten|fortsetzen|sichern|weiterrechnen <fall>
+
+LES-Läufe rechnen in Teilen mit Sicherungspunkten (klimacheck_web.palmteile): „sichern“ beendet einen Lauf nach
+einer Sicherung und gibt Kerne und RAM frei (Zustand saved), „weiterrechnen“ reiht ihn ab der letzten Sicherung
+wieder ein; das geht auch nach Abbruch oder Absturz, solange eine Sicherung vorhanden ist.
 
 Die Kommandozeile liest die Umgebungsdatei selbst (umgebung_laden), wie web/starten.sh; sie meldet bei
 jedem Aufruf, woher die Pfade stammen (--sprache de|en). Überblick mit Diagramm: docs/laufverwaltung.md.
@@ -42,10 +48,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
 from klimacheck_core import ressourcen as rs  # noqa: E402
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 
+from . import palmteile, sprachmodul  # noqa: E402
+
 WEB = Path(__file__).resolve().parents[1]
 WARTEND = "queued"
 AKTIV = ("building", "running")
-ENDE = ("done", "failed", "cancelled")
+ENDE = ("done", "failed", "cancelled", "saved")   # saved: auf Wunsch gesichert, Fortsetzung über die Warteschlange
 _KINDER: dict[int, subprocess.Popen] = {}      # vom Abarbeiter gestartete Laufprozesse (zum Einsammeln)
 
 
@@ -153,7 +161,14 @@ def lebt(st: dict | None) -> bool:
                 and rs.prozesskennung(st["pid"]) == st["pid_start"])
 
 
-def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None = None) -> dict:
+def _wartehinweis(override=False) -> dict:
+    if override:
+        return Meldung("msg.run.override_pending", "Admin-Start ohne CPU-/RAM-Prüfung vorgemerkt").objekt()
+    return Meldung("msg.run.waiting_for_check", "Warte auf Ressourcenprüfung").objekt()
+
+
+def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None = None,
+              ressourcen_override: bool = False, fortsetzen: bool = False) -> dict:
     with _warteschlangensperre(k):
         job = Path(k.jobs) / fall
         if not job.is_dir():
@@ -166,13 +181,25 @@ def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None
         if (job / "FERTIG").exists():
             raise Meldung("msg.case_recipe.run_finished_unchanged",
                           "Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
+        if fortsetzen and not palmteile.sicherungen(job, fall):
+            raise Meldung("msg.run.no_restart_data", f"Fall {fall!r}: keine Sicherung zum Fortsetzen", case_id=fall)
         o = ordner(k)
-        d = {"fall": fall, "batch": batch, "bauen": bauen, "eingereiht": jetzt()}
+        d = {"fall": fall, "batch": batch, "bauen": bauen, "eingereiht": jetzt(),
+             "sprache": sprachmodul.startsprache()}                  # Logs in der Sprache der startenden Person
+        if ressourcen_override:
+            d["ressourcen_override"] = True
+        if fortsetzen:
+            d["fortsetzen"] = True
         _atomar(o / f"{time.time_ns():020d}_{fall}.json", d)
         status_setzen(job, zustand=WARTEND, schritt=None, reasons=[], batch=batch, eingereiht=d["eingereiht"],
-                      message=Meldung("msg.run.waiting_for_check", "Warte auf Ressourcenprüfung").objekt(),
+                      message=_wartehinweis(ressourcen_override), pausiert=False,
                       pid=None, pid_start=None, gestartet=None, beendet=None)
-        if batch:
+        if ressourcen_override:
+            protokoll(k, fall, "log.queue.override_requested", case_id=fall)
+        if fortsetzen:
+            protokoll(k, fall, "log.queue.queued_resume", case_id=fall,
+                      model_time_s=((st or {}).get("sicherung") or {}).get("modellzeit_s"))
+        elif batch:
             protokoll(k, fall, "log.queue.queued_batch", case_id=fall, batch_id=batch)
         else:
             protokoll(k, fall, "log.queue.queued", case_id=fall)
@@ -188,6 +215,9 @@ def _abschliessen(k, e: dict, zustand: str, grund: Meldung | None) -> None:
     Path(e["_datei"]).unlink(missing_ok=True)
     if zustand == "done":
         protokoll(k, e["fall"], "log.queue.done", case_id=e["fall"])
+    elif zustand == "saved":
+        protokoll(k, e["fall"], "log.queue.saved", case_id=e["fall"],
+                  model_time_s=((status(job) or {}).get("sicherung") or {}).get("modellzeit_s"))
     else:
         protokoll(k, e["fall"], "log.queue.ended", case_id=e["fall"], reason=grund.objekt() if grund else None)
 
@@ -214,7 +244,7 @@ def abbrechen(k, fall: str) -> None:
         e = eintrag(k, fall)
         if st and st["zustand"] in AKTIV and lebt(st):
             grund = Meldung("msg.run.cancelled_by_hand", "Von Hand abgebrochen")
-            status_setzen(job, zustand="cancelled", message=grund.objekt(), beendet=jetzt())
+            status_setzen(job, zustand="cancelled", message=grund.objekt(), beendet=jetzt(), angehalten=None)
             _sitzung_beenden(st["pid"])
             if e:
                 Path(e["_datei"]).unlink(missing_ok=True)
@@ -225,26 +255,133 @@ def abbrechen(k, fall: str) -> None:
             raise Meldung("msg.run.not_queued_or_running", f"Fall {fall!r} wartet nicht und läuft nicht", case_id=fall)
 
 
-def _sitzung_beenden(pid: int, proc: Path = Path("/proc")) -> None:
-    """SIGTERM an alle Prozesse der Sitzung des Laufprozesses (start_new_session): mpirun setzt die PALM-Ränge in
+def _sitzung_signal(pid: int, sig: int, proc: Path = Path("/proc")) -> None:
+    """Signal an alle Prozesse der Sitzung des Laufprozesses (start_new_session): mpirun setzt die PALM-Ränge in
     eigene Prozessgruppen, ein killpg erreichte sie nicht direkt."""
     for p, _gruppe, sitzung in rs._prozesse(proc):
         if sitzung == pid:
             try:
-                os.kill(int(p.name), signal.SIGTERM)
+                os.kill(int(p.name), sig)
             except ProcessLookupError:
                 pass
 
 
-def nach_vorn(k, fall: str) -> None:
+def _sitzung_beenden(pid: int, proc: Path = Path("/proc")) -> None:
+    """SIGTERM an die ganze Sitzung; danach SIGCONT, damit auch angehaltene Prozesse das Signal erhalten."""
+    _sitzung_signal(pid, signal.SIGTERM, proc)
+    _sitzung_signal(pid, signal.SIGCONT, proc)
+
+
+def anhalten(k, fall: str, angehalten: bool, proc: Path = Path("/proc")) -> dict:
+    """Laufenden Lauf schlafen legen (SIGSTOP an die ganze Sitzung) oder fortsetzen (SIGCONT).
+
+    Alle Prozesse der Sitzung (Laufprozess, palmrun, mpirun, PALM-Ränge) werden gemeinsam angehalten; würden nur
+    einige Ränge angehalten, warteten die übrigen aktiv und belegten die Kerne. Kerne und Arbeitsspeicher bleiben
+    für die Warteschlange reserviert (Festlegung 06.12.2026): der Speicher des angehaltenen Laufs bleibt belegt.
+    Die Wanduhr-Grenze von PALM (check_for_restart.f90, local_tremain.f90) zählt die Pause mit, liegt bei interaktiven
+    Läufen aber bei 10 000 000 s (palmrun: cputime); die gemessene Laufzeit in MONITORING enthält die Pause."""
+    job = Path(k.jobs) / fall
+    with _warteschlangensperre(k):
+        st = status(job)
+        if not (st and st["zustand"] in AKTIV and lebt(st)):
+            raise Meldung("msg.run.not_running", f"Fall {fall!r} läuft nicht", case_id=fall)
+        if bool(st.get("angehalten")) == angehalten:
+            return st
+        if angehalten:
+            _sitzung_signal(st["pid"], signal.SIGSTOP, proc)
+            st = status_setzen(job, angehalten=jetzt())
+            protokoll(k, fall, "log.queue.suspended", case_id=fall)
+        else:
+            _sitzung_signal(st["pid"], signal.SIGCONT, proc)
+            seit = datetime.fromisoformat(st["angehalten"])
+            pause = max(0.0, (datetime.now(timezone.utc) - seit).total_seconds())
+            st = status_setzen(job, angehalten=None, pausen_s=round(float(st.get("pausen_s") or 0.0) + pause, 1))
+            protokoll(k, fall, "log.queue.continued", case_id=fall)
+        return st
+
+
+def sichern(k, fall: str, proc: Path = Path("/proc")) -> dict:
+    """Laufende LES nach einer Sicherung beenden (palmteile: DO_STOP_NOW, Restart-Daten); Kerne und RAM werden frei.
+
+    Anders als anhalten() endet der Prozess; der Lauf steht danach im Zustand saved und wird mit weiterrechnen()
+    ab der Sicherung wieder eingereiht. Ein schlafender Lauf wird dafür geweckt."""
+    job = Path(k.jobs) / fall
+    with _warteschlangensperre(k):
+        st = status(job)
+        if not (st and st["zustand"] == "running" and lebt(st)):
+            raise Meldung("msg.run.not_running", f"Fall {fall!r} läuft nicht", case_id=fall)
+        fj = job / f"{fall}_fall.json"
+        if not fj.exists() or json.loads(fj.read_text(encoding="utf-8")).get("modus") != "les":
+            raise Meldung("msg.run.save_les_only", "Sichern ist nur für LES-Läufe möglich", case_id=fall)
+        if st.get("teile") is not True:              # vor dem 06.12.2026 gestartet: ohne Restart-Ausgabe
+            raise Meldung("msg.run.save_not_possible",
+                          "Lauf wurde ohne Sicherungspunkte gestartet; Sichern nicht möglich", case_id=fall)
+        (job / palmteile.SICHERN).touch()
+        if st.get("angehalten"):
+            _sitzung_signal(st["pid"], signal.SIGCONT, proc)
+            seit = datetime.fromisoformat(st["angehalten"])
+            pause = max(0.0, (datetime.now(timezone.utc) - seit).total_seconds())
+            status_setzen(job, angehalten=None, pausen_s=round(float(st.get("pausen_s") or 0.0) + pause, 1))
+        st = status_setzen(job, sichern_angefordert=jetzt())
+        protokoll(k, fall, "log.queue.save_requested", case_id=fall)
+        return st
+
+
+def weiterrechnen(k, fall: str) -> dict:
+    """Lauf ab der letzten Sicherung wieder einreihen (nach sichern, Abbruch oder Absturz)."""
+    return einreihen(k, fall, fortsetzen=True)
+
+
+def _wartender_eintrag(k, fall: str, alle: list[dict]) -> dict:
+    job = Path(k.jobs) / fall
+    e = next((x for x in alle if x["fall"] == fall), None)
+    if e is None or not job.is_dir() or (status(job) or {}).get("zustand") != WARTEND:
+        raise Meldung("msg.run.not_queued", f"Fall {fall!r} steht nicht in der Warteschlange", case_id=fall)
+    return e
+
+
+def override_wartend(k, fall: str) -> None:
+    with _warteschlangensperre(k):
+        e = _wartender_eintrag(k, fall, eintraege(k))
+        if e.get("ressourcen_override") is True:
+            return
+        datei = e.pop("_datei")
+        e.pop("pausiert", None)
+        e["ressourcen_override"] = True
+        _atomar(datei, e)
+        status_setzen(Path(k.jobs) / fall, reasons=[], message=_wartehinweis(True), pausiert=False)
+        protokoll(k, fall, "log.queue.override_requested", case_id=fall)
+
+
+def pausieren(k, fall: str, pausiert: bool) -> None:
+    with _warteschlangensperre(k):
+        e = _wartender_eintrag(k, fall, eintraege(k))
+        if (e.get("pausiert") is True) == pausiert:
+            return
+        datei = e.pop("_datei")
+        e.pop("ressourcen_override", None)
+        e["pausiert"] = pausiert
+        _atomar(datei, e)
+        hinweis = (Meldung("msg.run.queue_paused", "Warteschlangeneintrag pausiert").objekt()
+                   if pausiert else _wartehinweis())
+        status_setzen(Path(k.jobs) / fall, reasons=[], message=hinweis, pausiert=pausiert)
+        protokoll(k, fall, "log.queue.paused" if pausiert else "log.queue.resumed", case_id=fall)
+
+
+def verschieben(k, fall: str, *, vorn: bool) -> None:
     with _warteschlangensperre(k):
         alle = eintraege(k)
-        e = next((x for x in alle if x["fall"] == fall), None)
-        if e is None:
-            raise Meldung("msg.run.not_queued", f"Fall {fall!r} steht nicht in der Warteschlange", case_id=fall)
-        erste = int(Path(alle[0]["_datei"]).name.split("_", 1)[0])
-        Path(e["_datei"]).rename(ordner(k) / f"{erste - 1:020d}_{fall}.json")
-        protokoll(k, fall, "log.queue.moved_up", case_id=fall)
+        e = _wartender_eintrag(k, fall, alle)
+        grenze = alle[0 if vorn else -1]["_datei"]
+        if e["_datei"] == grenze:
+            return
+        rang = int(grenze.name.split("_", 1)[0]) + (-1 if vorn else 1)
+        e["_datei"].rename(ordner(k) / f"{rang:020d}_{fall}.json")
+        protokoll(k, fall, "log.queue.moved_up" if vorn else "log.queue.moved_back", case_id=fall)
+
+
+def nach_vorn(k, fall: str) -> None:
+    verschieben(k, fall, vorn=True)
 
 
 def _bedarf(k, fall: str) -> tuple[int, rs.Grenzen]:
@@ -265,7 +402,9 @@ def _starten(k, e: dict, kerne: int, ram: int, reserve: int) -> dict:
     fall = e["fall"]
     job = Path(k.jobs) / fall
     umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
-                    KC_JOBS=str(k.jobs), KC_BATCHES=str(k.batches))
+                    KC_DATEN=str(k.daten), KC_PAKETE=str(k.pakete), KC_SZENARIEN=str(k.szenarien),
+                    KC_PROTOKOLL=str(k.protokoll), KC_JOBS=str(k.jobs), KC_BATCHES=str(k.batches))
+    umgebung = sprachmodul.mit_sprache(umgebung, e.get("sprache"))   # Fallbau, Lauf, Ablage erben KC_SPRACHE
     from dataclasses import asdict
     konfig = job / ".lauf_konfig.json"                              # dieselbe Konfiguration im Laufprozess
     _atomar(konfig, {n: str(v) for n, v in asdict(k).items()})
@@ -304,27 +443,31 @@ def durchgang(k, proc: Path = Path("/proc")) -> None:
                                    "ram": st.get("ram", 0), "reserve": st.get("reserve", 0)})
                 elif (job / "FERTIG").exists():
                     _abschliessen(k, e, "done", None)
+                elif (job / "GESICHERT").exists():
+                    _abschliessen(k, e, "saved", Meldung("msg.run.saved", "Gesichert; Fortsetzung ab der Sicherung möglich"))
                 else:
                     _abschliessen(k, e, "failed", Meldung("msg.run.process_ended_unfinished",
                                                           "Laufprozess endete ohne Abschluss", log_file="lauf.log"))
-            else:
+            elif e.get("pausiert") is not True:
                 wartend.append(e)
-        for e in wartend:
+        for e in sorted(wartend, key=lambda e: e.get("ressourcen_override") is not True):
             job = Path(k.jobs) / e["fall"]
+            override = e.get("ressourcen_override") is True
             try:
                 kerne, g = _bedarf(k, e["fall"])
-                info = rs.zulassung(rs.momentaufnahme(belegt, g, proc), g, kerne)
+                if not override:
+                    info = rs.zulassung(rs.momentaufnahme(belegt, g, proc), g, kerne)
             except Meldung as x:                                        # nie erfüllbar oder ungültige Angaben
                 _abschliessen(k, e, "failed", x)
                 continue
             except (ValueError, OSError, KeyError) as x:
                 _abschliessen(k, e, "failed", rs.ressourcenfehler("Ungültige Ressourcenangaben", repr(x)))
                 continue
-            if not info["startbar"]:
+            if not override and not info["startbar"]:
                 if (status(job) or {}).get("reasons") != info["reasons"]:
                     status_setzen(job, reasons=info["reasons"], message=None)
                 break                                                   # strenge Reihenfolge
-            belegt.append(_starten(k, e, kerne, g.ram_lauf, info["ram_reserve"]))
+            belegt.append(_starten(k, e, kerne, g.ram_lauf, g.ram_reserve if override else info["ram_reserve"]))
 
 
 def _rezeptbau(k, fall: str) -> list[str]:
@@ -362,13 +505,14 @@ def lauf(k, fall: str) -> int:
             aktuell = eintrag(k, fall)
             if aktuell is None or (status(job) or {}).get("zustand") == "cancelled":
                 return 1
-            if zustand != "done":
+            if zustand not in ("done", "saved"):
                 (job / "ABGEBROCHEN").touch(exist_ok=True)
             _abschliessen(k, aktuell, zustand, grund)
             return 0 if zustand == "done" else 1
 
+    fortsetzen = e.get("fortsetzen") is True
     try:
-        if not (job / f"{fall}_fall.json").exists():
+        if not fortsetzen and not (job / f"{fall}_fall.json").exists():
             with _warteschlangensperre(k):
                 if (status(job) or {}).get("zustand") == "cancelled":
                     return 1
@@ -390,20 +534,25 @@ def lauf(k, fall: str) -> int:
         with _warteschlangensperre(k):
             if (status(job) or {}).get("zustand") == "cancelled":
                 return 1
-            for marke in ("FERTIG", "ABGEBROCHEN", ".protokolliert"):
+            for marke in ("FERTIG", "ABGEBROCHEN", "GESICHERT", ".protokolliert"):
                 (job / marke).unlink(missing_ok=True)
             skript = job / "ausfuehren.sh"
             skript.write_text("#!/bin/bash\n# vom Abarbeiter erzeugt (klimacheck_web.warteschlange)\n" +
                               lauf_block(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo,
-                                         palmrun=fk.palmrun), encoding="utf-8")
-            schritt = "pmeteo_palm" if pmeteo else "palm"
-            status_setzen(job, zustand="running", schritt=schritt)
-            for b in lauf_befehle(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo, palmrun=fk.palmrun):
+                                         palmrun=fk.palmrun, fortsetzen=fortsetzen), encoding="utf-8")
+            schritt = "palm_resume" if fortsetzen else "pmeteo_palm" if pmeteo else "palm"
+            status_setzen(job, zustand="running", schritt=schritt, sichern_angefordert=None, teile=None)
+            for b in lauf_befehle(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo,
+                                  palmrun=fk.palmrun, fortsetzen=fortsetzen):
                 protokoll(k, fall, "log.queue.step", case_id=fall, step=schritt, command=b)
             prozess = subprocess.Popen(["bash", str(skript)])
         with prozess:
             prozess.wait()
-        return ende("done") if (job / "FERTIG").exists() else ende("failed", _abbruchgrund(job))
+        if (job / "FERTIG").exists():
+            return ende("done")
+        if (job / "GESICHERT").exists():
+            return ende("saved", Meldung("msg.run.saved", "Gesichert; Fortsetzung ab der Sicherung möglich"))
+        return ende("failed", _abbruchgrund(job))
     except Meldung as x:
         return ende("failed", x)
     except Exception as x:  # noqa: BLE001 – jeder Fehler beendet nur diesen Lauf; Einzelheiten in lauf.log
@@ -483,7 +632,8 @@ def main(argv=None) -> int:
     T = lambda k: sprachmodul.text(k, sprache=s)        # noqa: E731
     ap = argparse.ArgumentParser(description=T("cli.help.queue"))
     ap.add_argument("befehl", choices=("liste", "protokoll", "abarbeiten", "durchgang", "lauf", "einreihen",
-                                       "entfernen", "abbrechen", "vorn"))
+                                       "entfernen", "abbrechen", "vorn", "anhalten", "fortsetzen", "sichern",
+                                       "weiterrechnen"))
     ap.add_argument("fall", nargs="?", help=T("cli.help.case"))
     ap.add_argument("--konfig", type=Path, help=T("cli.help.queue_config"))
     ap.add_argument("-n", type=int, default=30, help=T("cli.help.lines"))
@@ -526,7 +676,10 @@ def main(argv=None) -> int:
     if a.befehl == "lauf":
         return lauf(k, a.fall)
     try:
-        {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn}[a.befehl](k, a.fall)
+        {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn,
+         "anhalten": lambda k, f: anhalten(k, f, True),
+         "fortsetzen": lambda k, f: anhalten(k, f, False),
+         "sichern": sichern, "weiterrechnen": weiterrechnen}[a.befehl](k, a.fall)
     except Meldung as m:                          # Meldung in der gewählten Sprache statt Traceback
         from . import sprachmodul
         print(sprachmodul.meldungstext(m.code, m.params, a.sprache), file=sys.stderr)

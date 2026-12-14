@@ -1,8 +1,14 @@
 # Auswertung: gemeinsame Werkzeuge
 
-Diese Übersicht beschreibt die gemeinsamen Auswertungswerkzeuge der Software.
-Implementierte Funktionen und offene Erweiterungen sind je Abschnitt getrennt.
-Die Verträge legen Herkunft, Raum- und Zeitbezug fest.
+Stand 15.11.2026, Konzept, nichts davon umgesetzt. Diskutiert mit dem Projektleiter am 15.11.2026. Zwei Vorhaben
+nutzen diese Werkzeuge mit **unterschiedlicher Stoßrichtung** und werden getrennt geführt:
+
+- Paper: Auswertungen für das Software-Metapaper (internes Archiv): zeigt, dass KlimaCheck seine eigenen
+  Schritte richtig ausführt und nachvollziehbar macht. Keine Forschungsaussage über Modelle oder Maßnahmen.
+- [Studie A: Wann reicht welches Modell?](studien.md#2-studie-a-steinmühle-jugend-forscht--wann-reicht-welches-modell)
+  (Kimo, Jugend forscht): eine Forschungsfrage über Modellstufen, Datenstufen, Lagen und Maßstäbe.
+
+Hier steht nur, was beide brauchen.
 
 ## 1. Szenario-Paket je Fall
 
@@ -39,11 +45,10 @@ Basisdokument zu einem Lauf bzw. einem Vergleich, menschenlesbar, einmal am Ende
 
 **Umgesetzt (0.9.25, erste Stufe):** `web/klimacheck_web/bericht.py` (Aufruf in [Werkzeuge](werkzeuge.md)). HTML
 plus JSON als Datenpaket plus `.sha256`; Kennzahlen im Untersuchungsgebiet je Ausgabezeit (Min, P5, Mittel,
-Median, P95, Max sowie UTCI-Klassenanteile). Seit 02.12.2026 rechnet der Vergleichsbericht Ist − Soll je Ausgabeindex.
-Der Bericht zeigt beide Ortszeiten und stellt Standort, Antrieb, Modus und Gitter gegenüber. Zellstatistiken setzen
-gleiche Rasterform, gespeichertes CRS und affine Transformation des Auswertekerns voraus
-(gemeinsame Prüfung mit der Karten-API seit 03.12.2026). Fehlender oder abweichender Raumbezug
-sperrt den Vergleichsbericht. [Vergleichsbericht](../spec/vergleichsbericht.md)
+Median, P95, Max sowie UTCI-Klassenanteile). Der Vergleichsbericht rechnet **Basislauf − Szenariolauf** (*Base run − Scenario run*) je Ausgabeindex
+und schreibt beide HTML-Sprachfassungen (`.de.html`, `.en.html`) neben `.json` und `.sha256`.
+Der Bericht zeigt beide Ortszeiten, stellt Standort, Antrieb, Modus und Gitter gegenüber und lässt sich unter „Simulationen vergleichen“ direkt im Browser öffnen. Zellstatistiken setzen
+gleiche Rasterform, CRS und Transformation voraus. [Vergleichsbericht](i18n/roadmap-schicht-3.md#3-vergleichsbericht)
 
 Offen sind Zonen, Karten, Tagesganggrafiken, PALM-meteo-Version und PDF/A.
 
@@ -74,7 +79,7 @@ Zweig aus den Ausgaben ableitbar sein.
 Stoffwechsel- und Personentypen, darunter vulnerable Gruppen (Kinder, Ältere), bildet der UTCI so nicht ab. Für
 den wissenschaftlichen Zweig braucht es einen Index mit Personenparametern (PET, mPET) oder eine begründete
 Übertragung; vorher Literaturrecherche. Bisher rechnet KlimaCheck UTCI und zeigt PALMs PT; PET ist nicht
-ausgegeben.
+ausgegeben (externe Prüfung E8).
 
 ## 4. Analyseebenen
 
@@ -117,7 +122,7 @@ auf derselben Talachse. Stündlich, fester Zeitraum, mit Herkunft.
   (Stand 23.09.2025) nennt keine Vorgabewerte. Noch offen: die Handbücher von MUKLIMO_3, MITRAS, FITNAH. Die LES rechnet
   grundsätzlich bis 0 m/s ([Antrieb, 4.9](palm/antrieb-wege.md#49-schwachwind-und-windstille)).
 - *Untergrenze des Index:* UTCI ist unter 0,5 m/s Wind in 10 m nicht definiert (ENVI-met BIO-met, ebd.); KlimaCheck
-  begrenzt den 10-m-Wind für UTCI wie PALM auf 0,5–17 m/s ([Nachprüfung und Bewertung der KI-gestützten Quellcodeprüfung](methodenbericht/README.md)).
+  begrenzt den 10-m-Wind für UTCI wie PALM auf 0,5–17 m/s ([Bewertung der externen Prüfung](external-review-bewertung.md)).
   Echte Windstille ist in UTCI damit immer 0,5 m/s; für die Belastung bei Windstille ist das eine Grenze des
   Index, nicht des Modells.
 - *Feucht und belastend:* nicht als einzelner Feuchtewert, sondern über die Belastungskurven des Menschen. Die

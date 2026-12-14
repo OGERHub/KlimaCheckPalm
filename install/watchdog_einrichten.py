@@ -37,7 +37,8 @@ def paket(repo, heim):
     literal(repo / 'web')  # dieselbe Prüfung auf Steuerzeichen
     for k, v in {'WEB': str(repo / 'web').replace('%', '%%'),
                  'UMGEBUNG': literal('KC_UMGEBUNG=' + str(heim / '.config/klimacheck/umgebung.sh')),
-                 'START': literal(repo / 'web/starten.sh')}.items():
+                 'START': literal(repo / 'web/starten.sh'),
+                 'PRUEFUNG': literal(repo / 'scripts/betriebsstand_pruefen.py'), 'REPO': literal(repo)}.items():
         unit = unit.replace('@' + k + '@', v)
     d[str(heim / '.config/systemd/user/klimacheck-web.service')] = unit.encode()
     return d
@@ -61,7 +62,7 @@ def main():
     args = p.parse_args()
     n = pwd.getpwnam(args.nutzer)
     if n.pw_uid == 0:
-        p.error('Der Webserver benötigt einen normalen Login als --nutzer, z. B. --nutzer creu; root ist kein Webnutzer')
+        p.error('Der Webserver benötigt einen normalen Login als --nutzer, z. B. --nutzer kcbetrieb; root ist kein Webnutzer')
     repo = args.repo.resolve()
     if not (repo / 'web/starten.sh').is_file():
         p.error('Repository enthält web/starten.sh nicht')

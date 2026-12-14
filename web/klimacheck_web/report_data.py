@@ -62,7 +62,7 @@ class Source(Record):
 
 class Case(Record):
     source: Source
-    mode: Literal["les", "surface"]
+    mode: Literal["les", "surface", "rans"]
     site_id: str | None
     scenario_name: str | None
     forcing_name: str | None
@@ -72,7 +72,8 @@ class Case(Record):
 
 class Recipe(Record):
     source: Source
-    version: Literal[1]
+    version: Literal[1, 2]
+    palm_parameters: dict[str, JsonValue] | None = None
     case_id: str = Field(pattern=CASE_ID)
     forcing_kind: Literal["series", "ideal"]
     date: str
@@ -333,7 +334,8 @@ class RunReport(Record):
     created_at_utc: AwareDatetime
     run: Run
     metrics: Metrics
-    limitations: list[Literal["surface_mode_relative_only", "metrics_core_area_output_height"]]
+    limitations: list[Literal["surface_mode_relative_only", "metrics_core_area_output_height",
+                              "pcm_transpiration_fixed_soil_moisture", "plant_canopy_outputs_omitted"]]
     run_sheet: RunSheet | None = None
 
     @model_validator(mode="after")
@@ -409,7 +411,7 @@ def read_run(sources: JobSources, case_id: str) -> Run:
     source_mode = old.get("modus")
     case = Case(
         source=source,
-        mode={"oberflaeche": "surface", "les": "les"}.get(source_mode),
+        mode={"oberflaeche": "surface", "les": "les", "rans": "rans"}.get(source_mode),
         site_id=old.get("standort_id"),
         scenario_name="baseline" if old.get("szenario_name") == "ist" else old.get("szenario_name"),
         forcing_name=forcing,
@@ -433,6 +435,7 @@ def read_run(sources: JobSources, case_id: str) -> Run:
         case_id=case_id, case=case, case_recipe_reason=None,
         case_recipe=Recipe(
             source=recipe_source, version=recipe["version"], case_id=recipe["fall"],
+            palm_parameters=recipe["rechnung"].get("palm"),
             forcing_kind="series" if recipe["eingaben"]["antrieb_reihe"] else "ideal",
             date=recipe["rechnung"]["tag"], start_local_h=recipe["rechnung"]["von"],
             end_local_h=recipe["rechnung"]["bis"], utc_offset_h=recipe["rechnung"]["utc_versatz"],
@@ -579,6 +582,9 @@ def read_temperature(sources: JobSources, run: Run, mask: np.ndarray, kind: str,
     path = ergebnisse._datei(sources.job, run.case_id, kind)
     if path is None:
         return None
+    # Zugeschnittene Läufe (ADR 0006, Schritt 4): Ausschnitt der vollen Kernmaske passend zur Datei laut
+    # Manifest <fall>_ausgabe.json; ungeschnittene Läufe: unverändert die übergebene volle Maske.
+    mask = ergebnisse._kern(sources.job, run.case_id, path)
     output = sources.identify(path)
     primary_axis = variable_name == "tsurf*_xy"
     kelvin = primary_axis or variable_name == "rtm_mrt"
@@ -814,6 +820,12 @@ def collect(sources: JobSources, case_id: str, report_version: int) -> RunReport
     limitations = ["metrics_core_area_output_height"]
     if run.case.mode == "surface":
         limitations.append("surface_mode_relative_only")
+    # ADR 0006: PALM rechnet die Kronentranspiration mit fester Bodenfeuchte; ohne Kronen fehlen die pcm_*-Ausgaben
+    build = json.loads((sources.job / f"{case_id}_fall.json").read_text(encoding="utf-8"))
+    if build.get("pcm_aktiv") and build.get("transpiration", True):
+        limitations.append("pcm_transpiration_fixed_soil_moisture")
+    if (build.get("ausgabe") or {}).get("ausgelassen"):
+        limitations.append("plant_canopy_outputs_omitted")
     return RunReport(
         schema_version=SCHEMA_VERSION, report_version=report_version, created_at_utc=datetime.now(timezone.utc), run=run,
         metrics=read_metrics(sources, run), limitations=limitations, run_sheet=collect_sheet(sources, run),

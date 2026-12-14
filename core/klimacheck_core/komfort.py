@@ -7,14 +7,14 @@ Lufttemperatur, Feuchte, T_mrt und einem 10-m-Wind berechnet.
 Verfahren: das operationelle UTCI-Polynom nach Bröde et al. (2012), über ``pythermalcomfort``
 (Tartarini und Schiavon 2020, MIT-Lizenz), Funktion ``models.utci`` mit ``limit_inputs=True``:
 Eingaben außerhalb des Gültigkeitsbereichs des Polynoms ergeben NaN statt eines extrapolierten
-Werts. Der Methodenbericht (``docs/methodenbericht/Bericht.de.md``, Abschnitt 5)
-dokumentiert den unabhängigen Gegencheck gegen die Original-Testdaten von Bröde
-(Zenodo 5503968).
+Werts. Das ist derselbe Rechenweg wie ``legacy/klimacheck-v0.8/app/comfort.py``; die externe
+Prüfung (``docs/external-review.md``) hat ihn gegen die Original-Testdaten von Bröde
+(Zenodo 5503968) nachgerechnet.
 
 Windkonvention: UTCI ist für den Wind in 10 m Höhe definiert. ``utci`` erwartet einen 10-m-Wind.
 Oberflächenmodus: der 10-m-Wind des Meteo-Profils (fest). LES: der lokale Wind in 1,5 m als
-euklidischer Betrag aus u, v, w (PALM-BIO verwendet die Summe der Komponentenbeträge,
-``biometeorology_mod.f90``, Zeilen 1524–1526 im festgelegten Quellstand), mit ``wind_auf_10m`` wie PALM auf 10 m umgerechnet.
+euklidischer Betrag aus u, v, w (nicht die Summe der Komponentenbeträge wie PALM-BIO, externe
+Prüfung E1), mit ``wind_auf_10m`` wie PALM auf 10 m umgerechnet.
 """
 from __future__ import annotations
 

@@ -7,27 +7,28 @@ legt Gitter und Puffer fest und rechnet aus PALM-Ausgaben nach, was PALM selbst 
 [ADR 0003](../docs/adr/0003-les-tagesgang-offline-nesting.md) (LES-Tagesgang über Offline-Nesting).
 Die Planung eines eigenen Kerns (Geometrie, Strahlung, Leitung, Konvektion, Wasser, Kopplung) ruht,
 ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
-legacy/planung-eigener-kern (internes Archiv).
+[legacy/planung-eigener-kern](../legacy/planung-eigener-kern/README.md).
 
 ## Module (`klimacheck_core/`)
 
 | Modul | Aufgabe | Tests (`core/tests/`) |
 |---|---|---|
 | `standort.py` | Standortpaket im Speicher (`Standort`, `Baum`), Prüfung nach der Spezifikation, Lesen und Schreiben (GeoTIFF/GeoPackage, braucht dort rasterio/geopandas), Modell- und Weltkoordinaten | `test_palm_treiber.py`, `test_paket_materialien.py` |
-| `materialkatalog_v0_1.json` | Materialcodes → PALM-Typen und Parameter, Kronendichten (Annahmen gekennzeichnet) | ebd. |
+| `materialkatalog_v0_1.json` | Belagkatalog: Materialcodes → PALM-Typen; eigene Werte und Kronendichten als Verweis `db:<Kennung>#<Eigenschaft>` auf die Materialdatenbank (aufgelöst in `standort.lade_katalog`) | ebd., `test_materialhilfe.py` |
+| `materialbestand.py`, `materialdatenbank.json` | Materialdatenbank, einzige Quelle der Materialwerte (PALM-Tabellen mit Zeilenbeleg, Projektmaterialien, Baumwerte mit Literatur, Projektannahmen); `wert`, `palm_tabelle`, `oberflaechen` | `test_materialdatenbank.py`, `test_materialwerte_im_code.py` |
 | `palm_treiber.py` | Standortpaket → statischer Treiber (PIDS): Orientierung, Materialien, Gebäude-IDs, Kronen, Begrünung, Wasser mit gesetzter Temperatur | `test_palm_treiber.py`, `test_begruenung.py` |
 | `vegetation.py` | Vegetation in drei Bearbeitungsstufen und Adapter auf LAD/BAD | `test_vegetation.py` |
-| `palm_baum.py`, `baumbibliothek.json` | Einzelbäume über den Baumgenerator von palm_csd (zur Laufzeit aus der PALM-Installation, `KC_PALM_CSD`); Baumbibliothek nur mit Literaturquelle | `test_baumbibliothek.py`, `test_vegetation.py` |
+| `palm_baum.py` | Einzelbäume über den Baumgenerator von palm_csd (zur Laufzeit aus der PALM-Installation, `KC_PALM_CSD`); Baumbibliothek (Literaturwerte je Gattung) aus der Materialdatenbank | `test_baumbibliothek.py`, `test_vegetation.py` |
 | `szenario.py` | Szenario = Ist-Standort + Maßnahmenliste (Belag, Baum, Begrünung); Prüfung je Maßnahme | `test_szenario.py` |
 | `antrieb.py` | Antrieb: ideales Meteo-Profil (wie ENVI-met Simple Forcing) oder gemessene Reihe (Stationsdaten, Wassertemperatur), stündliche Randprofile, PALM-meteo-Konfiguration, Strahlungsreihe, Sonnenstand und LES-Fenster | `test_antrieb.py` |
 | `domain.py` | vertikales Gitter (LES-Regel, Geländerelief, gleiche Stufen in PALM und PALM-meteo), Puffer, Kernmaske, Zuschnitt | `test_domain.py` |
 | `komfort.py` | UTCI in der Nachbearbeitung (Bröde et al. 2012 über pythermalcomfort), Feuchte aus q, Wind auf 10 m | `test_komfort.py` |
-| `schatten.py` | geometrischer Schattenwurf und Sonnenstunden für die Bearbeitungskarte (ohne PALM-Lauf) | `test_schatten.py` |
 | `ablage.py` | Datenwurzel `KC_DATEN`, PALM-Arbeits- und Jobordner; einzige Vorgabe in Python | `test_ablage.py` |
 | `laufzeit.py` | Laufzeitschätzung je Puffer für Burntest und Batch | `test_laufzeit.py` |
 | `fallrezept.py` | Vollständiger vorgelagerter Fallvertrag, Eingabekopien/Prüfsummen, gemeinsame CLI-/Web-/Batchvorgaben | `test_fallrezept.py` |
 | `laufkennzeichnung.py` | Organisatorische Domain-/Zweck-/Tagzuordnung; von Rechenparametern getrennt | `test_laufkennzeichnung.py` |
 | `ressourcen.py` | Gemeinsame Zulassung bis physische Kerne minus zwei, Schätzung von Speicherblöcken und Prüfung real verfügbaren RAMs; keine automatische Speicherbeendigung | `test_ressourcen.py` |
+| `zuschnitt.py` | Nachbearbeitung fertiger PALM-Ausgaben (ADR 0006 Schritt 4): Horizontalschnitt auf Kern + Rahmen (`≤ 10 m`), Höhenschnitt `relief + 3 · h_max` (`zs_3d`/`zlad` ungeschnitten), NetCDF4-classic (`zlib` Stufe 4), Manifest `<fall>_ausgabe.json` mit R1-Rand-/Pufferprofilen und `rtm_rad_inswdir_up`-Gebietsmaximum bei unveränderter `<fall>_kern.npy` | `test_zuschnitt.py` |
 
 Wer die Module aufruft: `validation/palm/les_tag/fall_bauen.py` (Fallbau), die Weboberfläche
 ([web/](../web/README.md)) und die Projektwerkzeuge in `site/gemeinsam/scripts`

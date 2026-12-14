@@ -12,21 +12,23 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(REPO / "core"), str(REPO / "validation/palm")]
+sys.path[:0] = [str(REPO / "core"), str(REPO / "web"), str(REPO / "validation/palm")]
 from klimacheck_core import ablage
 from klimacheck_core.standort import Standort, lade_paket, schreibe_paket
+from klimacheck_web import sprachmodul
 from schulhof_synthetisch import szene
 
 TESTHOF = "klimacheck_testhof"
 SCHULHOF = "klimacheck_schulhof"
 
 
-def beispiel_anlegen(daten: Path, quelle: Path | None = None) -> Path:
+def beispiel_anlegen(daten: Path, quelle: Path | None = None, *, sprache: str | None = None) -> Path:
     titel = "KlimaCheck-Schulhof" if quelle else "KlimaCheck-Testhof"
     kennung = SCHULHOF if quelle else TESTHOF
     ziel = daten / "projekte" / kennung
     if ziel.exists():
-        raise FileExistsError(f"Beispielprojekt bereits vorhanden: {ziel}")
+        s = sprachmodul.kommandozeilensprache(sprache)
+        raise FileExistsError(sprachmodul.text("cli.example.exists", {"path": str(ziel)}, s))
     ziel.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".beispiel-", dir=ziel.parent) as temp:
         projekt = Path(temp) / kennung
@@ -81,13 +83,16 @@ def beispiel_anlegen(daten: Path, quelle: Path | None = None) -> Path:
     return ziel
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--daten", type=Path, default=ablage.wurzel())
-    parser.add_argument("--quelle", type=Path, help="Vorhandenes synthetisches Standortpaket aus KlimaCheck v0.8")
-    args = parser.parse_args()
+def main(argv=None) -> None:
+    sprache = sprachmodul.argv_sprache(argv)
+    text = lambda k, **p: sprachmodul.text(f"cli.example.{k}", p, sprache)
+    parser = argparse.ArgumentParser(description=text("description"))
+    parser.add_argument("--daten", type=Path, default=ablage.wurzel(), help=text("data"))
+    parser.add_argument("--quelle", type=Path, help=text("source"))
+    parser.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
+    args = parser.parse_args(argv)
     try:
-        print(beispiel_anlegen(args.daten, args.quelle))
+        print(beispiel_anlegen(args.daten, args.quelle, sprache=args.sprache))
     except FileExistsError as exc:
         parser.exit(1, f"{exc}\n")
 

@@ -1,95 +1,1452 @@
-# STATE – Release 0.1.0
+# STATE – Stand der Umsetzung
 
-Aktuelle Rechenbasis vor der Release-Bereinigung: `d6917b5`.
-Version der öffentlichen Fassung: **0.1.0**. Schema-Versionen der Standortpakete,
-Fallrezepte und Berichte bezeichnen ihre jeweiligen Dateiformate.
+## Stand 14.12.2026 (Übergabe, Funktionsstopp für Release 0.2.0)
 
-## Veröffentlichungsumfang
+**Erledigt:** Betriebsumstellung 8008 auf den Nachfolger von `c714e8a`; Watchdogs neu; Liebig-Neuaufbau;
+Nutzerverwaltung Rollen (Schritt 2) und Mitgliedschaft (3a/3b) in 0.2 (Instanz 8011, Zugangskopie im Modell 3,
+Browser-Abnahme 3b bestanden).
 
-Der Abgleich mit der führenden Entwicklung ist unter `ce8d38c` übernommen.
-Freigegeben ist zunächst ausschließlich der Push des bereinigten öffentlichen
-Entwicklungsstands. Ein GitHub-Release, ein Versions-Tag und die
-Zenodo-Veröffentlichung benötigen eine zusätzliche ausdrückliche Freigabe.
-Die internen Git-Verläufe bleiben erhalten; der öffentliche Erststand enthält
-nur die geprüften Dateien und keine internen Archivzweige.
+**Offen:**
+- Betrieb 8008 hat noch die Zugangsdatei im Modell 2 und die alte Profildatei. Vor jedem Merge nach `main` braucht
+  er ein Wartungsfenster mit Rollen-Zusammenlegung (`scripts/rollen_zusammenlegen.py`) und
+  Mitgliedschaftsumstellung (`scripts/mitgliedschaft_umstellen.py`); das Runbook ist noch zu schreiben. Ohne
+  Umstellung bricht der Start mit diesem Stand ab (Zugangsmodell 3).
+- Nutzerverwaltung Schritte 4–6 im neuen Jahr (Auftrag (internes Archiv)).
+- Cloudflare Access für `/admin`.
+- Drop-in `60-klimacheck-main.conf` entfernen.
+- Release 0.2.0: Ablauf unten (Abschnitt „Release 0.2.0 auf Zenodo“); Funktionsstopp bis zur Veröffentlichung.
 
-Die aktuelle Oberflächenaufnahme ist im README eingebunden. Sie zeigt die vom
-Projektleiter am 04.12.2026 aufgenommene Ansicht der vorberechneten Steinmühle-
-Ergebnisse. Die statische Online-Demo für GitHub Pages ist vorbereitet. Sie zeigt die
-vorberechneten Karten und eine getrennte Ansicht für Maßnahmen-Skizzen.
-Die Bereitstellung folgt über `gh-pages`.
+## Nutzerverwaltung Schritt 3b: Zugangsmodell 3 in Server und Oberfläche (14.12.2026, Arbeitsstand)
 
-Das Lernpaket verwendet jetzt portable Archivverweise statt der drei lokalen
-Pfadfelder. Originale und portable Laufmetadaten sind über Prüfsummen zugeordnet.
-Drei gezielte Tests prüfen die Metadaten, unveränderte Eingabekopien und die
-verlustfreie Auswahl mit NetCDF-Packung, Füllwerten und Koordinaten. Am echten
-Lernpaket wurden alle Manifestprüfsummen, alle Pfadziele und die Bytegleichheit
-von 22 Eingabe-/Ergebnisdateien geprüft. Keine Rechnerpfade bleiben im Archiv.
+Nicht committet, nicht angewendet. Server, Verwaltung und Oberfläche lesen nur noch Modell 3 (`zugaenge.py`);
+`mitgliedschaft.py` ist das Umstellmodul mit den Modell-2-Regeln für den Vergleich. Admin → **Projekte** nach Skizze
+(Tabelle, Dialog Neues Projekt, Leitung, Mitglieder, Teilen, Stände als Anzeige), Reiter Nutzer mit „Mitglied in“,
+Gast-Häkchen, Startprojekt ohne „Automatisch“. Start, Bereitschaftsprüfung und Ersteinrichtung auf Modell 3,
+Modell 2 bricht mit Umstellbefehl ab; Installationstest `install/tests/test_neuinstallation.py`. Umstellskript:
+Läufe im Vergleich (`--jobs`), vier Einträge ohne Katalogprojekt und Daten entfallen. Offen: Freigabe der neuen
+Änderungsliste, Anwenden auf die 0.2-Kopie und Neustart von 8011, Browser-Abnahme; Betrieb in eigenem
+Wartungsfenster.
 
-## Software
+## Nutzerverwaltung Schritt 3a: Mitgliedschaft (14.12.2026, Arbeitsstand)
 
-PALM ist der Rechenkern. Standortpakete, Szenarien und Antrieb werden als
-Fallrezept eingefroren. Die Software unterstützt Oberflächenmodus und LES,
-lokale Warteschlange, Batch, Ergebnisansichten, Einzel- und Vergleichsberichte
-sowie QGIS-Export. Der getrennte Betrieb unterstützt Fallbau und Einzelstart;
-Batch und Abbruch bleiben dort begrenzt. [Architektur](ARCHITECTURE.md)
+Nur gelesen, nichts angewendet, nicht committet: Zugangsmodell 3 in `web/klimacheck_web/mitgliedschaft.py` (Format,
+Umstellung, Sicht vorher/nachher), `scripts/mitgliedschaft_umstellen.py` (Trockenlauf mit Änderungsliste und
+Freigabe; Anwenden erst ab 3b), `web/tests/test_mitgliedschaft.py`. 0.2: 12 Zugänge, 11 mit gleicher Sicht,
+ein Zugang sieht durch die neue Projektleitung von `humf` mehr. Offen: Freigabe der Änderungsliste, Entscheidung über die
+vier Projekteinträge ohne Katalogprojekt, Schritt 3b (Plan (internes Archiv)).
 
-Nutzeroberfläche, Hilfe und Lernpfad-Editor verwenden Sprachkataloge. Deutsch
-und Englisch sind die mitgelieferten Fassungen. Die aktuellen Prüfungen lesen
-Sprachkataloge, Fachdateien und Quellcode direkt. Historische Migrationsinventare
-und Generatoren sind nicht Teil der Release-Fassung.
+## Nutzerverwaltung Schritt 2: Rollen und Nutzer (14.12.2026, Arbeitsstand)
 
-## Abnahme
+Umgesetzt, nicht committet (Projektleiter 14.12., [DECISIONS](DECISIONS.md)); nur in 0.2:
+- Reiter **Rollen** (Rollenleiste mit „Titel (Kennung)“, Neue Rolle aus Vorlage, Kopieren, Entfernen nur ohne
+  Nutzer, Hinweis „wirkt bei“) und **Nutzer** (Tabelle, Detail mit Rolle, Zugang, Expertenmodus; derselbe Editor
+  im Nutzermodus mit grauen Rollenfeldern, markierten Abweichungen und „Abweichung zurücknehmen“):
+  `static/admin.html`, `static/zugaenge.js`, neu `static/zugangseditor.js`.
+- Server: `profile.titel_pruefen`, Rollenmerkmal `expertenmodus`, `zugaenge.profil_abweichen`/`PROFILFELDER`,
+  Aktion `zugang_aendern` mit `profil`, Endpunkt liefert `titel` und Nutzerzahlen je Rolle.
+- Tests: `web/tests/test_rollen.py`, `web/tests/test_rollen_zusammenlegen.py`, Chrome-Test in
+  `test_profile.ProfilAPI.test_browser_editor_und_einfache_oberflaeche`, `test_admin_tabs_ui.js`.
+- Committet (`2263455`, `acb7976`). Nachtrag 14.12.: kein stiller Rechtezuwachs bei der Zusammenlegung
+  (bisherige Rechte als Abweichung), Wechsel der Rechnungsvorgabe je Zugang in der Änderungsliste, Sicherung in
+  `sicherungen/`, Expertenmodus-Schalter nur in der Vorlage Forschung; `kurs_5a518bda87b44a14` entfällt.
+- Zusammenlegung auf die 0.2-Kopien angewendet (Freigabe `d964bd30…`, Sicherung
+  `sicherungen/20261214T071416Z-rollen-zusammenlegen`), 8011 neu gestartet.
+- Browser-Abnahme 14.12. nicht bestanden (Rollenansicht unverständlich). Umbau: Rollenübersicht als Tabelle
+  (Titel (Kennung), Nutzer, davon abweichend), Dialog **+ Neue Rolle …** (Vorlage, Titel, Kennung), je Feld
+  Rollenwert und „weicht ab bei N Nutzern“ mit **Zeigen** und **Rollenwert übernehmen** (je Nutzer, für alle;
+  Bestätigung nennt hinzukommende und wegfallende Rechte), Wirkungsmeldung je Feld beim Speichern, Spalte
+  „Abweichungen (Felder)“ im Reiter Nutzer. Browsertest
+  `test_profile.ProfilAPI.test_browser_rollenansicht_abweichungen_und_uebernahme`.
+- Offen: erneute Browser-Abnahme auf 8011.
 
-- **R1, R3, R4:** Autorenbeiträge, Herkunft der archivierten Steinmühle-Läufe
-  und Ergebnisprüfung sind bestätigt. Die verbleibende Grenze der ursprünglichen
-  Build-Zuordnung steht im Methodenbericht.
-- **R5:** Der Projektleiter hat die Installationsabnahme auf dem zweiten Rechner
-  am 04.12.2026 als abgeschlossen bestätigt.
-- **R8:** Der Projektleiter hat die Abnahme mit normalem Lernzugang am 04.12.2026
-  als abgeschlossen bestätigt.
+## Eigene Materialien im Werkzeug Belag (13.12.2026, Arbeitsstand)
 
-Technische Prüfungen sind keine empirische Validierung. Die Modellannahmen und
-Aussagegrenzen bleiben in [SCIENCE.md](SCIENCE.md) dokumentiert.
+Zweig `fix/eigene-materialien-belag` auf Basis `35addbd` (`main`), davor `c4a5d88` (Cherry-pick von `c9cebf1`,
+Bestandsfehler seit `0fca640`). Maßnahmen → Belag und Abriss zeigen eine Gruppe
+„Eigene Materialien“ (DE/EN) mit den zuweisbaren eigenen Oberflächen, je Kennung einmal mit dem zuletzt gespeicherten
+Stand (`GET /api/materialien/belaege`, `Materialeditor.nutzerbelaege`). Die Wahl geht als `materialauswahl` an
+`POST /api/massnahme`; die Anfrageprüfung lässt sie mit `materialien_bearbeiten` trotz Materialauswahl zu
+(`profile.bibliothek_erlaubt`), Katalogmaterialien bleiben eingeschränkt. Nach Speichern oder Rücksetzen im
+Materialeditor lädt die Liste neu.
+Browserabnahme 12./13.12. auf 8012 nicht bestanden: Ein neuer Belag mit Gründachsubstrat als Bodenprofil fehlte ohne
+Hinweis. Ursachen: Die Prüfung verlangte vom Bodenprofil einen eigenen Vegetationstyp (31 von 37 Profilen unbrauchbar,
+auch für „Diese Fassung zuweisen“), und die Liste ging nicht zuweisbare Einträge still über. Korrektur (DECISIONS
+13.12.): Bodenprofil liefert nur Schichten, einzelner Bodenstoff mit vollständiger Hydraulik als gleichförmige
+Säule (Annahme); nichts wird still ausgeblendet (ausgegraut mit Grund, Voraussetzungen genannt, „Im Modell
+verwendbar“ im Editor); PALM-Bodentyp bei Belägen mit 2 vorbelegt.
+Browserabnahme des Kerns am 13.12. bestanden (testzugang1: unvollständiger Belag ausgegraut mit Grund, nach dem
+Ergänzen wählbar, Zuweisung per Rechteck), Commit `e64f064`; Annahme der gleichförmigen Säule freigegeben.
+Zweiter Commit (Befunde der Abnahme, DECISIONS 13.12.): gesperrte Schreibknöpfe im Materialeditor mit sichtbarem
+Grund (`schreibgrund`), Anzeige „Gespeichert / Nicht gespeichert“, Bezug von „Im Modell verwendbar“, Feldfehler rot
+am Feld. Geprüft am 13.12. (künstliche Daten, ohne `KC_*`): Ende-zu-Ende im Headless-Chrome
+(`test_belag_nutzerweg_browser.py`: anmelden, Szenario, Belag mit zufällig gewähltem angebotenem Bodenprofil neu
+anlegen, unvollständiger Belag mit roter Feldmarke, Werkzeug Belag, zuweisen; Zugang ohne Materialrecht sieht den
+Sperrgrund an „Neu anlegen“), dazu `test_materialeditor_ui.js` mit `--browser`. „Eigene Materialien“ zeigt alle
+Nutzerfassungen der gemeinsamen Bibliothek, nicht nur die des Zugangs (Eigentum folgt mit Schritt 7 der
+Nutzerverwaltung).
+Im Betrieb seit dem Wartungsfenster 13.12.: `main` per Fast-Forward auf `831e24d`, Dienst gestartet 10:25:19, HTTP 200;
+Gruppe „Eigene Materialien“ sichtbar, Testspuren entfernt (testzugang1 wird abgewiesen), in `feat/nutzerverwaltung`
+übernommen. 0.2 startet künftig mit `umgebung-0.2.sh` (eigene Zugangsdatei), nicht mit der Betriebsumgebung. Gesperrte Knöpfe außerhalb des Materialeditors (Rückgängig,
+Szenario löschen, Versionen laden, Rechnen, Bauen u. a.) nennen ihren Grund noch nicht; nicht Teil dieses Auftrags.
 
-## Prüfung des öffentlichen Code-Stands
+**Auftrag Schritt 6, Bedienung des Materialeditors (eigener Auftrag im Materialstrang, nicht umgesetzt):**
+1. Speichern als ein Klick ohne Bestätigungsfenster; die Begründung ist der bewusste Schritt.
+2. Zuweisen nur an einer Stelle, im Werkzeug Belag. „Diese Fassung zuweisen“ / „Assign this copy“ entfällt oder wird
+   zu „Im Belag-Werkzeug verwenden“ (öffnet das Werkzeug mit vorausgewähltem Material); zwei Zuweisungswege für
+   dasselbe wären zwei Wahrheiten.
+3. Hauptaktion „Speichern“, abgesetzt „Als neues Material anlegen …“ mit Pflicht zu einem neuen Namen.
+4. Eigenes Material aus einer Systemvorlage anlegen.
+5. Systemvorlagen als Baum mit Suche statt langer flacher Liste mit vielen „LEGACY: …“-Einträgen.
 
-Am 04.12.2026 auf Grundlage von `d6917b5` und dem Abgleich `ce8d38c`
-einschließlich der aktuellen Public-Bereinigung geprüft:
+## Offene Punkte aus der Belag-Abnahme (13.12.2026, nicht umgesetzt)
 
-| Bereich | Ausgeführt | Bestanden | Übersprungen |
-| --- | ---: | ---: | ---: |
-| Kern | 207 | 200 | 7 |
-| Standortwerkzeuge | 129 | 127 | 2 |
-| Installer | 6 | 6 | 0 |
-| PALM-Fallbau und Burntest-Werkzeuge | 35 | 33 | 2 |
-| Ausgewählte Webtests | 218 | 218 | 0 |
-| JavaScript | 8 | 8 | 0 |
+**Szenarioname: freier Anzeigename, Kennung automatisch (Vorschlag).** Heute gilt für Szenario- und Projektnamen
+`^[a-z0-9_]{1,24}$` (`web/klimacheck_web/speicher.py:45`, für Szenarien in `_sz_datei`), eingeführt mit `914da41`
+(11.11.2026), ohne Eintrag in DECISIONS. Der Name ist zugleich Dateiname (`KC_SZENARIEN/<projekt>/<name>.json`) und
+Teil der Laufkennung `kc_<modell>_<name>…`; PALM erlaubt für `run_identifier` höchstens 80 Zeichen
+(`speicher.py:1230–1242`). Vorschlag: frei wählbarer, änderbarer Anzeigename; Kennung für Datei und Lauf automatisch,
+kurz und unveränderlich. Das hilft auch dem anonymisierten Archiv (Auftrag Nutzerverwaltung, Schritt 5a).
 
-118 zusätzliche HTTP-/Browsertests und vier unveränderte Betriebstests wurden
-in dieser Sandbox nicht ausgeführt. Die Übersprünge betreffen lokale
-ENVI-met-Daten, historische Geometriereferenzen und optionale Standortdaten
-oder Pakete. Diese Prüfung ist keine erneute R5-/R8-Abnahme und enthält keine
-neuen PALM-Simulationsläufe.
+**Schritt „Fehler am Feld überall“.** Der Materialeditor markiert Fehler seit `bf36170` rot am Feld; die übrigen
+Formulare melden sie nur oben, unten oder in der Fußzeile (Codesuche nach den Fehlerausgaben, nicht jedes Formular im
+Browser geprüft):
 
-Die Sprachprüfung erfasst 388 Meldungscodes ohne Befund. Alle 223 Python-Dateien,
-23 JSON-Dateien und 21 Shellskripte bestanden die Syntaxprüfung. Literatur,
-lokale Dokumentverweise und Hilfebau wurden geprüft. Die 407 vorgesehenen
-Dateien enthalten keine Roh-Raster, NetCDF-Ausgaben, internen Archivzweige,
-Sitzungsprotokolle oder gefundenen Zugangsdaten-/Rechnerpfadmuster.
-Beide Methoden-PDFs stimmen mit ihren abgeglichenen Quellen und Prüfsummen
-überein. Die nachträgliche README-Aufnahme und die portable Lernpaket-Ergänzung sind oben dokumentiert.
+| Formular | Wo Fehler heute erscheinen |
+| --- | --- |
+| Hauptseite (Szenario anlegen `#szname`, Projekt und Leerprojekt anlegen, Maßnahmen, Rezept und Antrieb, Batch, Szenario beschreiben) | nur in der Fußzeile `#status` (`index.html`, `meldung()`; 45 Stellen `meldung(e.message…)`) |
+| Anmeldung, Registrierung | Zeile unter dem Formular (`#m`, `#regmeldung` in `benutzer.py`) |
+| Zugangsverwaltung (`zugaenge.js`), Profil und Benutzer (`benutzer.js`) | Fußzeile über `meldung()` |
+| Lernpfad-Editor (`lernpfade.js`) | eigene Status- und Ergebniszeilen |
+| Neuigkeiten, Freigaben, Pipeline, Beobachtungen | eigene Statuszeile im Dialog |
+| Fallformular (`fallformular.js`) | Zahlenbereiche am Feld (`setCustomValidity`), Serverfehler in der Statuszeile |
+| Schulhof-Kartierung (`unterricht.js`) | Browserprüfung am Feld (`reportValidity`), sonst Statuszeile |
+| Materialeditor | am Feld (seit `bf36170`) |
 
-## Vor der Veröffentlichung
+Gesperrte Knöpfe außerhalb des Materialeditors (Rückgängig, Szenario löschen, Versionen laden, Rechnen, Bauen u. a.)
+nennen ihren Grund ebenfalls noch nicht.
 
-- **R7:** Quellstand, beide Methoden-PDFs, Beispiel- und Belegdaten mit Herkunft,
-  Lizenzen und Prüfsummen zum finalen Archiv zusammenstellen.
-- **R2:** Der bereinigte Erststand `16aea89` ist auf `OGERHub/KlimaCheckPalm`
-  gepusht. Ergänzungen und die endgültigen Archivverweise sind noch nachzuführen.
-- **R6:** Version `v0.1.0` taggen und das Paket im bestehenden Zenodo-Entwurf
-  veröffentlichen. Die reservierte DOI lautet `10.5281/zenodo.24750415` und steht
-  in [CITATION.cff](CITATION.cff). Sie wird erst durch Veröffentlichung aktiv.
+**Agentenwerkzeuge dürfen nicht in den Betriebs-Worktree schreiben (Befund Wartungsfenster 13.12.).** Im
+Betriebs-Worktree lagen nicht committete Änderungen an 8 Dateien (Ursache laut Projektleiter: eine am 04.12. dort
+gestartete Codex-Sitzung, per `codex resume` immer wieder mit Schreibrecht fortgesetzt; beendet 13.12.), identisch mit dem Code der fremden Belagsarbeit vom
+12.12.; vom Projektleiter gesichert (`~/dev/sicherung/betrieb-zwischenfix-20261213.patch`) und zurückgesetzt. Der
+Betrieb lief damit auf einem Stand, den kein Commit beschreibt. Vorschlag zur technischen Absicherung, vom stärksten
+Schutz an:
+1. **Eigenes Systemkonto für den Betrieb.** Betriebs-Worktree, Dienst und Betriebsdaten gehören einem Konto ohne
+   Agenten (etwa `klimacheck`); das Arbeitskonto, unter dem Agenten laufen, hat dort nur Leserechte. Die Übernahme neuer
+   Stände (Fast-Forward) macht der Projektleiter als dieses Konto. Einrichtung braucht Root und gehört dem
+   Projektleiter.
+2. **Schreibschutz ohne Kontowechsel:** den Betriebs-Worktree schreibgeschützt einbinden (Bind-Mount `ro`) und nur
+   für das Wartungsfenster beschreibbar machen; ebenfalls Root.
+3. **Startsperre bei verändertem Stand:** umgesetzt 13.12. (DECISIONS): `ExecStartPre` mit
+   `scripts/betriebsstand_pruefen.py` in `klimacheck-web.service`; der Watchdog startet über denselben Dienst neu.
+   Geprüft mit `install/tests/test_betriebsstand.py` (künstliche Repositorys). Im Betrieb wirksam erst nach Übernahme
+   nach `main` und Austausch der Nutzerdienstdatei. Verhindert keinen Schreibzugriff, macht ihn vor dem nächsten
+   Start sichtbar.
+4. **Agentenkonfiguration:** Schreibverbote für den Pfad in den Einstellungen jedes Agentenwerkzeugs (Claude Code:
+   `permissions.deny` für `Edit`/`Write` auf `~/dev/klimacheck-main/**`; Codex: Pfad nicht unter den beschreibbaren
+   Wurzeln) und die Grenze in `AGENTS.local.md` ausdrücklich nennen. Ergänzt 1–3; allein nicht sicher, weil
+   Shell-Befehle die Werkzeugregeln umgehen können.
+Empfehlung: 1 oder 2, dazu 3 und 4.
+Im Betrieb seit 13.12. auf `main` `c714e8a` aktiv (Journal „Betriebsstand sauber … c714e8a“, HTTP 200); Sicherung der
+alten Dienstdatei `klimacheck-web.service.vor-startsperre`.
 
-Die Methodenberichte sind auf den 4. Dezember 2026 datiert. Aktuelle
-Quellen und PDF-Prüfsummen:
-[PDF-Quellen.json](docs/methodenbericht/PDF-Quellen.json).
+**Drop-in `60-klimacheck-main.conf` überflüssig (lesend geprüft 13.12., nichts geändert).** Die alte Grundfassung von
+`~/.config/systemd/user/klimacheck-web.service` zeigte auf den nicht mehr vorhandenen Ordner `~/dev/klimacheck-1.1`;
+wirksam war nur das Drop-in (`klimacheck-web.service.d/60-klimacheck-main.conf`, 1.12.) mit `WorkingDirectory` und
+`ExecStart` auf `~/dev/klimacheck-main`. Seit dem Tausch setzt die Grundfassung dieselben Werte;
+`systemctl --user show` ergibt mit Drop-in dieselbe `WorkingDirectory`, dasselbe `ExecStart` (gleicher Pfad, nur ohne
+Anführungszeichen) und das `ExecStartPre` der Grundfassung, das das Drop-in nicht anfasst. Das Drop-in ist damit
+wirkungslos, aber nicht harmlos: Zeigt eine künftige Grundfassung auf einen anderen Worktree, startet das Drop-in
+weiter `klimacheck-main`, während die Startsperre den Worktree der Grundfassung prüft. `install/konfiguration.py`
+(`dienst_pruefen`) vergleicht nur die Grundfassung und sieht das Drop-in nicht. Vorschlag: Drop-in entfernen
+(`daemon-reload`, Neustart im Wartungsfenster); Verweis im Auftrag (Abschnitt Betriebsumstellung) dann nachziehen.
+
+**Belagliste langsam (Messung 13.12., nicht umgesetzt).** `GET /api/materialien/belaege` braucht etwa 0,43 s
+Serverzeit, `GET /api/materialien` etwa 0,11 s (in der Testumgebung, im Prozess ohne Netz, 641 Einträge, davon
+37 Bodenprofile und 6 eigene Beläge; Median aus 25 Aufrufen; `59cfdfd` 0,46 s, `831e24d` 0,43 s; vor `59cfdfd` gab es
+den Aufruf nicht). Beim Öffnen von Maßnahmen → Belag kommt er zur Netzzeit hinzu. Offen: untersuchen, wohin die Zeit
+geht (Profil des Aufrufs), und ob eine Zwischenspeicherung der Zuweisbarkeitsprüfung je Materialstand (Revision der
+Bibliothek) hilft.
+
+**Prüfungen nach einem Wartungsfenster.** Statische Dateien wie `/materialeditor.js` liefert der Server nur nach
+Anmeldung aus (`web/klimacheck_web/server.py:476`, Liste der offenen Pfade); ein `curl` ohne Sitzung zählt deshalb 0.
+Code-Prüfungen künftig über die Datei im Worktree (`grep -c … ~/dev/klimacheck-main/web/klimacheck_web/static/…`) oder
+über einen Pfad ohne Anmeldepflicht.
+
+## Härtung Zugang und Protokoll (13.12.2026, Arbeitsstand)
+
+Umgesetzt, nicht committet (Projektleiter 13.12., [DECISIONS](DECISIONS.md)):
+- `/kartenwerte.js` nicht mehr ohne Anmeldung; FastAPI-Dokumentation (`/docs`, `/redoc`, `/openapi.json`) aus;
+  `/api/admin/session` ohne `eingerichtet`. Tests: `web/tests/test_haertung.py`.
+- Adminpasswort nur als Hash (`KC_ADMIN_PASSWORT_HASH`), Sitzungen nur mit `KC_SITZUNG_SCHLUESSEL` (≥ 32 Zeichen);
+  kein Rückfall auf ein Klartextpasswort. Fehlt einer oder ist ungültig, bricht `web/starten.sh` ab (DE/EN, nur
+  der Name). `scripts/umgebung_bereitschaft.py` meldet beide als ok/nicht ok, ohne Werte. Eine Neuinstallation
+  startet erst nach `scripts/geheimnisse.py adminpasswort --schreiben` (Installer-Werkzeug „adminpasswort“).
+- Watchdog prüft öffentlich `/api/sprache/de` (Anfang des Katalogs, gzip, höchstens 4 KiB gelesen) statt
+  `/api/admin/session`; lokal bleibt `/api/admin/session`. Vorbereitung einer Cloudflare-Access-Regel vor `/admin`
+  und `/api/admin/*`, die der Projektleiter selbst einrichtet ([Anleitung](docs/web/de/netzbetrieb.md#adminbereich-hinter-cloudflare-access)).
+  Wirksam erst nach Neuinstallation des Watchdogs (`install/watchdog_einrichten.py`).
+- Zugriffsprotokoll als Sicherheitsspur in eigener Datei `KC_ZUGRIFFSPROTOKOLL` (Vorgabe `zugriffe.log` neben
+  `KC_PROTOKOLL`), tägliche Rotation, 14 Tage, nicht mehr im Journal; in den Datenschutzhinweisen DE/EN mit Zweck
+  und Frist (neue Prüfsumme, also erneute Kenntnisnahme). Admin-Anmeldungen (`admin_angemeldet`) und je Minute ein
+  Sammeleintrag `anmeldeversuche` (Fehlversuche, Sperren, 429) in `KC_PROTOKOLL`, ohne Adresse und Login.
+
+Datenschutzhinweise DE/EN überarbeitet (Projektleiter 13.12., vor der Betriebsumstellung, Freigabe des DE-Texts
+ausstehend): Zweck mit Beteiligungsprojekten; keine Verweise auf den Prüfvermerk mehr; Datenkategorien mit
+Speicherdauer, Cookies mit Name, Zweck und Dauer, Empfänger Cloudflare; keine internen Felder.
+- **Löschlauf** (`klimacheck_web/loeschlauf.py`, Tests `web/tests/test_loeschlauf.py` mit künstlich gealterten
+  Einträgen): beim Start und täglich, nur im Betrieb (`KC_LOESCHLAUF=1` aus `web/starten.sh`). Einträge mit Login im
+  Aktionsprotokoll (Anmeldungen, Kenntnisnahmen, Meldungen mit Login) 90 Tage nach der letzten Anmeldung des
+  Zugangs; Besuchsverlauf 90 Tage auch ohne Aufruf; Zugriffsprotokoll 14 Tage. Eintrag `loeschlauf` nur mit
+  Anzahlen; Fehler im Journal und in der Admin-Übersicht (`/api/admin/praesenz`, `msg.cleanup.failed`). Das
+  Aktionsprotokoll wird unter Dateisperre ausgetauscht; `Speicher.protokolliere` sperrt ebenso und öffnet neu,
+  wenn die Datei ausgetauscht wurde. Anmeldungen und Kenntnisnahmen tragen Zugangskennung und Login, Admin-Änderungen
+  am Expertenrecht nur noch die Kennung.
+- **Sprachcookie `kc_sprache2`** nur nach aktivem Umstellen (`sprache.js`, `merken`); sonst Browsersprache, im
+  Browser auf jeder Seite und im Server über `Accept-Language` (`server._browsersprache`). Nacharbeit (Muster
+  `kc_nutzer` → `kc_zugang2`): das alte, auch ohne Umstellen gesetzte `kc_sprache` wirkt nicht mehr; der Server
+  löscht es bei der nächsten Anfrage (`server.alte_cookies_loeschen`, auch bei Abweisungen), `sprache.js` entfernt
+  die alte lokale Ablage. Tests `web/tests/test_sprachcookie.py`, `web/tests/test_anmeldesprache_ui.js`.
+- **Sicherungen mit personenbezogenen Daten: 30 Tage** (Nacharbeit 13.12.). Nur in `sicherungen/` neben der
+  gesicherten Datei, je Sicherung `<UTC-Zeit>-<anlass>/` mit `SHA256SUMS` (`klimacheck_web/sicherungen.py`); der
+  Löschlauf löscht sie nach 30 Tagen (Orte aus Zugangs-, Profil-, Protokoll-, Zugriffsprotokoll- und
+  Umgebungsdatei; `starten.sh` exportiert `KC_UMGEBUNG`). `geheimnisse.py`, `umgebung_bereinigen.py`,
+  `profildatei_umstellen.py` und der Installationsassistent sichern dorthin; `scripts/sicherung.py` sichert im
+  Wartungsfenster, zeigt den Bestand (ohne Inhalte) und sammelt alte Kopien ein. Datenschutzhinweise DE/EN mit
+  Zeile „Sicherungen“. Runbook im Auftrag: Schritt 3 (Sicherung, erster Löschlauf mit Zählung, erwartet 0),
+  Schritt 9 (Rückweg in 30 Tagen), Schritt 10 (alte Kopien einsammeln). Bestand 13.12. (nur Namen, Größen, Daten):
+  in `~/.config/klimacheck/` 7 Kopien `*.vor-*`/`*.modell1-*` (Zugangsdateien, Profildatei, Umgebungsdateien,
+  Zugangsplan, 21.11.–13.12.) und der Ordner `sicherung-testspuren-20261213T092159Z/` (Zugangsdatei, Protokoll);
+  sonst keine Kopien mit Logins in den KlimaCheck-Orten.
+- **Prüfvermerk intern:** `docs/intern/datenschutz-pruefvermerk.md` (verschoben), nachgeführt. Ausschlussliste
+  `docs/veroeffentlichung-ausschluss.txt`; `scripts/pruefe_dokumentation.py` meldet Verweise aus veröffentlichten
+  Dateien auf Ausgeschlossenes (Test `core/tests/test_veroeffentlichung.py`).
+- Vormerkungen im Auftrag (internes Archiv):
+  Lebenszyklus der Zugänge mit Benachrichtigung und Pflicht-Admin-Adresse, Mailversand (hal2 hat keinen),
+  Cloudflare Access in den Hinweisen erst nach Einrichtung, getrennte Admin-Konten als späteres Thema.
+
+Befund Journal hal2 (lesend 13.12.2026): `/etc/systemd/journald.conf.d/size.conf` setzt `SystemMaxUse=25M` und
+`SystemMaxFileSize=2M`, eine Zeitgrenze (`MaxRetentionSec`) gibt es nicht; die Frist ergibt sich aus der Größe,
+ältester Eintrag heute 09:35. `ForwardToSyslog=yes` greift nicht: rsyslog ist inaktiv, `/var/log/syslog` gibt es
+nicht. Zugriffszeilen vor der Umstellung liegen also nur im Journal und fallen derzeit binnen eines Tages heraus.
+
+Beleg Journal (Nacharbeit 13.12.2026, nur Zählungen): Der Betrieb läuft noch mit `c714e8a` (vor der Umstellung).
+Seit dem Dienststart 11:25:48 schrieb `klimacheck-web.service` 2554 Zeilen, davon 2539 uvicorn-Zugriffszeilen mit
+Absenderadresse; Logins: keine (eine Zugriffszeile auf den Pfad `/anmelden`, ohne Query); keine Tracebacks. Der
+Watchdog (1947 Zeilen) schreibt nur Zustand und Last, ohne Adressen und Logins. cloudflared (102 Zeilen) nennt nur
+127.0.0.1 und Cloudflare-Edge-Adressen (`2606:4700:…`), keine Absenderadressen und keine Logins, aber bei
+Fehlschlägen die Ziel-URL mit der pseudonymen Besuchskennung `besuch=` (16 Zeilen, nur bei Dienstneustarts; behoben
+in der Nacharbeit Besuchskennung, siehe unten). Für den
+neuen Code belegt `web/tests/test_journal.py`, dass der über `web/starten.sh` gestartete Server mit Anfragen über
+`X-Forwarded-For`, Anmeldungen, Fehlversuchen und unbekannten Pfaden weder Absenderadresse noch Login noch
+Zugriffszeilen ausgibt; alle Zugriffe stehen nur im Zugriffsprotokoll. Wirksam mit der Betriebsumstellung. Eine
+Zeitgrenze im systemweiten journald hat der Projektleiter gesetzt (`MaxRetentionSec=14day` in
+`/etc/systemd/journald.conf.d/klimacheck-frist.conf`, gelesen 13.12.2026 ohne sudo).
+
+Nacharbeit Besuchskennung (13.12.2026): `profile.js` schickte die Besuchskennung alle 20 s als `?besuch=` an
+`/api/profil`; das Zugriffsprotokoll schrieb den Pfad mit Query, also Kennung neben IP-Adresse, und cloudflared nennt
+bei Fehlschlägen die Ziel-URL. Suche über `static/*.js`, `*.html` und `server.py`: außerdem der Login in
+`GET /api/admin/lernpfad/zugang?profil=…&login=…` (Lernpfad-Editor); sonst nur Auswahlwerte (Standort, Fall,
+Szenario, Anzahl), keine Kennungen, Tokens oder Logins. Umgestellt: Besuchskennung als Kopfzeile `X-KC-Besuch`, die
+Query wirkt nicht mehr; Lernpfadprüfung als `POST` mit Rumpf; das Zugriffsprotokoll schreibt grundsätzlich nur den
+Pfad ohne Query. Datenschutzhinweise: „aufgerufener Pfad ohne Parameter“. Die Bereitschaftsprüfung meldet eine
+fehlende journald-Zeitgrenze als Hinweis. Tests `test_haertung` (Zugriffsprotokoll, Suche über die Oberfläche),
+`test_zugaenge_regeln`, `test_journal` (echter Prozess: kein Login, kein `?` im Zugriffsprotokoll), `test_benutzer`,
+`test_profile_ui.js`, `install/tests/test_umgebung_altzeilen.py`.
+
+Befund (Projektleiter, 13.12.2026): Die Prüfung im Journal des Betriebs ergab heute 4925 Anfragen, davon 1273 von
+127.0.0.1. Über den Tunnel kommen echte Absenderadressen an, die Bremse zählt je Besucher. Kein Handlungsbedarf bei
+der Zählung.
+
+## Nutzerverwaltung Schritt C: Modell 1 und Selbstregistrierung entfallen (13.12.2026, Arbeitsstand)
+
+Umgesetzt, nicht committet (Entscheidungen Projektleiter 13.12., [DECISIONS](DECISIONS.md)):
+- Zugangsdatei (`KC_BENUTZER`) nur noch im Zugangsmodell 2. Fehlt sie, liegt sie im Modell 1 vor oder ist sie
+  ungültig, bricht `web/starten.sh` mit Datei und Hinweis ab (DE/EN, Exit 2, `benutzer.startpruefung`); kein stiller
+  Rückfall auf ein leeres Modell 2 (wie bei `KC_PROFILE`). Zur Laufzeit gilt dasselbe als Sperre für alle außer
+  dem Admin. Der Installer legt bei der Ersteinrichtung ausdrücklich eine leere Modell-2-Datei an (0600, nur wenn
+  keine vorhanden ist; `konfiguration.zugangsdatei_anlegen`).
+- Zugangsdateien von Betrieb und 0.2 vorher lesend über das Feld `version` geprüft: beide Modell 2. Danach
+  `scripts/zugaenge_migrieren.py` entfernt (im Stand `4cca3f5` abrufbar).
+- Entfallen: Tokenanmeldung, Selbstregistrierung (`/api/registrieren`), alte Nutzertabelle
+  (`/api/admin/benutzer`, `/token`), Sammelfreigabe von Läufen (`/api/admin/freigaben`, `freigaben.js`),
+  Selbstlöschung (`DELETE /api/zugang` antwortet 403 `msg.access.managed_by_admin`), Direktlink `#token=`
+  (`anmeldelink.js`, Doku), Akteur „lan“, Modell-1-Zweige in `server.py`/`benutzer.py`, verwaiste Sprachschlüssel
+  (u. a. `ui.login.lan_key_*`, `ui.admin.user.*`, `ui.sharing.*`, `cli.migrate.*`).
+- Die Anmeldebremse (10 Fehlversuche je Absender und Minute) gilt für jede Anmeldung.
+- Allgemeine Regeln der Modell-1-Tests nach Modell 2 übertragen (`web/tests/test_zugaenge_regeln.py`), danach die
+  Modell-1-Tests entfernt; `test_benutzer.py` prüft nur noch Profilabfrage sowie Präsenz und Verlauf im Browser.
+  Schritt C selbst: `web/tests/test_ohne_modell1.py`, Installer: `install/tests/test_zugangsdatei.py`.
+- Datenschutzhinweise an Modell 2 angepasst; die Prüfsumme der Hinweise ändert sich, deshalb fragt KlimaCheck jeden
+  Zugang einmal neu nach der Kenntnisnahme.
+
+Später, eigener Schritt: dynamisch zusammengesetzte Sprachschlüssel-Familien (etwa `ui.admin.` + Endung in
+`admin.html`/`benutzer.js`, `cli.<werkzeug>.` in den CLI-Skripten, `figure.*` aus `static/groessen/*.svg`,
+`resource.*`) ausdrücklich anmelden, dann ein Test auf verwaiste Schlüssel. Der Bericht vom 13.12. ergab ohne
+Anmeldung 190 Meldungen, meist Fehlmeldungen; erst mit angemeldeten Familien ist ein Test zuverlässig.
+
+## Release 0.2.0 auf Zenodo (vorbereitet 13.12.2026, nichts veröffentlicht)
+
+**0.1.0, wie veröffentlicht (Angaben Projektleiter 13.12.):** Versions-DOI `10.5281/zenodo.24750415`, Konzept-DOI
+`10.5281/zenodo.24750414`; Creators in dieser Reihenfolge Ammoneit, Reudenbach; Dateien `KlimaCheck-0.1.0-Zenodo.zip`
+und `KlimaCheck-0.1.0-Zenodo.zip.sha256`; Bezüge „identisch mit“ GitHub-Release `v0.1.0` und „setzt voraus“ PALM
+25.10.1; Lizenzen AGPL-3.0-or-later und CC BY 4.0.
+
+**Befund (lesend, 13.12.):** Ein Skript, das das 0.1.0-Archiv baut, gibt es in diesem Repository nicht, auch nicht im
+Zweig `archiv/public-release-bereinigung` (`a07dad1`) und nicht im git-Verlauf aller Zweige (Suche nach
+`Zenodo.zip`, `zenodo` in `*.sh`/`*.py`). Das Archiv entstand laut Abgleich (internes Archiv) aus der
+Veröffentlichungskopie `klimacheck-public` (`d6917b5`), außerhalb dieses Repositorys; dort nicht gelesen (keine
+Freigabe). Ein Tag `v0.1.0` fehlt hier (vorhanden: `v0.8-frozen`, `v0.9.*`, `v1.0.0`, `v1.0.0-pre1`, historische
+Nummern); das GitHub-Release `v0.1.0` liegt im öffentlichen Repository `OGERHub/KlimaCheckPalm`, `origin` dieses
+Repositorys ist das Entwicklungsrepository. PALM 25.10.1 = `install/lib.sh` (`PALM_COMMIT d0c15822…`), passt.
+
+**Befund in `klimacheck-public` (lesend, Freigabe Projektleiter 13.12.; nichts geschrieben):** Auch dort gibt es
+kein Bauskript. Das Archiv entstand am 04.12.2026 in einer Agentensitzung aus Einmalbefehlen in `/tmp`
+(Sitzungsprotokoll `codex-session-01a23db8-…md` im Wurzelordner von `klimacheck-public`, um Zeile 44065); die
+Arbeitsordner (`/tmp/klimacheck-r7-*`, `/tmp/klimacheck-pages-*`) und das dort erzeugte `github-release.sh` sind
+nicht erhalten. Der Ablauf war:
+- **Veröffentlichungskopie:** `klimacheck-public` (ohne Remote, `main` `d6917b5` plus uncommittete Bereinigung) ist
+  das interne Arbeitsrepository. Für `OGERHub/KlimaCheckPalm` wurde ein geprüfter Dateibaum mit **neuer Git-Wurzel**
+  in einem temporären Klon angelegt (interne Verläufe und Archivzweige werden nicht veröffentlicht; DECISIONS dort
+  „Finalisierung von 0.1.0“), der Commit `020dd78` (datierte Methodenberichte) nach `main` gepusht, darauf Tag
+  `v0.1.0` und GitHub-Release mit `Release-Notiz.md` und den beiden Dateien als Assets (zuvor mit simulierter
+  `gh`-CLI geprüft: Tag-Zuordnung, Upload, Download-Vergleich).
+- **Archiv:** Aufbau in einem Stage-Ordner, im ZIP unter dem Präfix `KlimaCheck-0.1.0/`, 33 Dateien, 31 MiB:
+  `Software/KlimaCheck-0.1.0-Quellcode.tar.gz` (`git archive --format=tar.gz --prefix=KlimaCheck-0.1.0/` des
+  veröffentlichten Commits; der Commit steht im tar-Kopf und wurde geprüft), `Methodenberichte/` (beide PDFs und
+  `PDF-Quellen.json`, Prüfsummen gegen das Manifest), `Beispiele/` (vorberechnetes Steinmühle-Lernpaar, synthetischer
+  Testhof), `Belege/` (ausgewählte Prüfbelege), `Online-Demo/`, `README.md` (Archivbeschreibung mit Commit) und
+  `SHA256SUMS` über alle Dateien. Danach ZIP-Prüfung (`testzip`, jede Prüfsumme aus `SHA256SUMS` gegen den
+  ZIP-Inhalt, keine Entwurfs-PDFs) und `KlimaCheck-0.1.0-Zenodo.zip.sha256` im Format von `sha256sum`.
+- **Bausteine, die es als Skript gibt:** `docs/methodenbericht/scripts/berichte_bauen.py` (PDFs),
+  `docs/methodenbericht/scripts/lernpaar_packen.py` (portables Lernpaar) — beide auch hier; `scripts/demo_daten.py`
+  (Online-Demo) nur in `klimacheck-public`. Die Methodenberichte liegen hier noch als Entwurfs-PDFs vor.
+- Folgerung für 0.2.0: Den Archivbau diesmal als versioniertes Skript anlegen (Stage, `SHA256SUMS`, ZIP, `.sha256`,
+  Prüfungen wie oben), damit er wiederholbar ist; Entscheidung des Projektleiters, ob Beispiele, Belege und
+  Online-Demo wieder hineingehören und ob die Methodenberichte für 0.2.0 neu gebaut und datiert werden.
+
+**`CITATION.cff` (vorhanden):** passt zu Titel, Version 0.1.0, Versions-DOI, Reihenfolge und ORCID der beiden Autoren,
+AGPL-3.0-or-later und `repository-code` `OGERHub/KlimaCheckPalm`. Es fehlen gegenüber dem Zenodo-Eintrag: CC BY 4.0
+(nur eine Lizenz eingetragen; CFF erlaubt eine Liste), die Konzept-DOI (unter `identifiers`), `date-released` und der
+Bezug auf PALM 25.10.1 (`references`). Für 0.2.0 sind `version`, `doi` und `date-released` zu ändern.
+
+**Ablauf 0.2.0 (alle git-, GitHub- und Zenodo-Schritte führt der Projektleiter aus):**
+1. Inhalt festlegen: Stand von `main` nach Abschluss der Nutzerverwaltung, volle Suite grün,
+   `scripts/pruefe_dokumentation.py` ohne Befund; `CHANGELOG.md` Abschnitt 0.2.0 von „in Entwicklung“ auf
+   „veröffentlicht“ mit Datum; `version.py` steht schon auf 0.2.0.
+2. `CITATION.cff` im Release-Schritt nachführen (Projektleiter 13.12.: nicht vorher): `version: "0.2.0"`, `date-released`, `license` als Liste (AGPL-3.0-or-later,
+   CC-BY-4.0), `identifiers` mit Konzept-DOI `10.5281/zenodo.24750414`, `references` auf PALM 25.10.1. Die neue
+   Versions-DOI erst eintragen, wenn Zenodo sie reserviert hat (Schritt 5), dann in `CITATION.cff`, `README.md` und
+   CHANGELOG.
+3. Veröffentlichungskopie: geprüften Dateibaum für `OGERHub/KlimaCheckPalm` zusammenstellen (ohne interne
+   Unterlagen, Sitzungsprotokolle, Archivzweige; Prüfung auf Rechnerpfade und Zugangsdaten wie für 0.1.0). **Nicht
+   hinein** gehört alles aus `docs/veroeffentlichung-ausschluss.txt` (derzeit `docs/intern/` mit dem
+   Datenschutz-Prüfvermerk); `scripts/pruefe_dokumentation.py` muss ohne Befund sein, dann verweist keine
+   veröffentlichte Datei dorthin. Der Prüfvermerk liegt heute noch veröffentlicht unter
+   `docs/web/de/datenschutz-pruefvermerk.md` in `main` von `OGERHub/KlimaCheckPalm` (`020dd78`, verlinkt aus
+   `docs/web/README.md`), im 0.1.0-Archiv auf Zenodo (unveränderlich) und in `klimacheck-public` (versioniert,
+   verlinkt aus `docs/web/README.md`; zusätzlich erwähnt im unversionierten `report.md`). Im Commit für 0.2.0
+   entfernen; er bleibt im Verlauf von `020dd78` sichtbar:
+
+   ```bash
+   git clone https://github.com/OGERHub/KlimaCheckPalm.git ~/dev/KlimaCheckPalm-0.2.0
+   cd ~/dev/KlimaCheckPalm-0.2.0
+   git rm docs/web/de/datenschutz-pruefvermerk.md
+   sed -i '/de\/datenschutz-pruefvermerk\.md/d' docs/web/README.md
+   git diff docs/web/README.md                                    # Sichtprüfung: sed löscht ganze Zeilen
+   git add docs/web/README.md
+   grep -rn "datenschutz-pruefvermerk" --exclude-dir=.git .     # erwartet: keine Ausgabe
+   ```
+
+   Danach den übrigen 0.2.0-Stand darüberlegen und zusammen committen (Schritt 3/4). In `klimacheck-public`:
+
+   ```bash
+   cd ~/dev/klimacheck-public
+   git rm docs/web/de/datenschutz-pruefvermerk.md
+   sed -i '/de\/datenschutz-pruefvermerk\.md/d' docs/web/README.md
+   git diff docs/web/README.md                                    # Sichtprüfung: sed löscht ganze Zeilen
+   git add docs/web/README.md
+   ```
+
+   `sed` löscht jede ganze Zeile, die den Pfad enthält. Steht der Verweis in einer Zeile mit anderem Inhalt (etwa
+   einer Aufzählung über mehrere Dateien), fehlt nach dem Befehl auch dieser Inhalt; deshalb vor dem `git add` das
+   `git diff` lesen und die Zeile gegebenenfalls von Hand wiederherstellen. Anders als
+   0.1.0 (neue Wurzel) setzt 0.2.0 auf dem veröffentlichten Verlauf auf: ein neuer Commit auf `main` des öffentlichen
+   Repositorys über `020dd78`, nicht ein zweiter Neuanfang. Ob dafür wieder `klimacheck-public` als Zwischenstand
+   dient, entscheidet der Projektleiter.
+4. Tag `v0.2.0` auf diesem Commit im öffentlichen Repository, GitHub-Release `v0.2.0` mit Release-Notiz und den beiden
+   Archivdateien als Assets (wie 0.1.0).
+5. Zenodo: im 0.1.0-Eintrag **New version** wählen (gleiche Konzept-DOI), dort **Reserve DOI** für die neue
+   Versions-DOI; Archiv `KlimaCheck-0.2.0-Zenodo.zip` im Aufbau von 0.1.0 bauen (Quellcode per `git archive` des
+   Tags als `Software/KlimaCheck-0.2.0-Quellcode.tar.gz`, Methodenberichte, gegebenenfalls Beispiele, Belege, Demo,
+   `README.md`, `SHA256SUMS`; Präfix `KlimaCheck-0.2.0/`) und `sha256sum KlimaCheck-0.2.0-Zenodo.zip >
+   KlimaCheck-0.2.0-Zenodo.zip.sha256`. Die alten Dateien aus der neuen
+   Version entfernen, die beiden neuen hochladen.
+6. Zu ändernde Felder: Version `0.2.0`; Publication date; Bezug „identisch mit“ auf das GitHub-Release `v0.2.0`
+   (statt `v0.1.0`); Beschreibung/Notes mit den Änderungen aus CHANGELOG 0.2.0 (Nutzerverwaltung: nur Zugänge mit
+   Login, Zugangsmodell 2, kein aktives Profil). Unverändert prüfen: Creators Ammoneit, Reudenbach (Reihenfolge), beide
+   Lizenzen, „setzt voraus“ PALM 25.10.1 (nur ändern, falls 0.2.0 eine andere PALM-Version voraussetzt).
+7. Vor **Publish**: Prüfsumme der hochgeladenen Datei mit der `.sha256` vergleichen, Vorschau prüfen. Danach die
+   reservierte DOI in `CITATION.cff`, `README.md` und CHANGELOG committen (Schritt 2).
+
+## Nutzerverwaltung Schritt 2: eigene Profildatei für 0.2 (13.12.2026, Arbeitsstand)
+
+Erster Punkt umgesetzt (Projektleiter, 13.12.): `umgebung-0.2.sh` setzt `KC_PROFILE` auf
+`~/.config/klimacheck/unterrichtsprofile.entwicklung-0.2.json`, eine Kopie der gemeinsamen Profildatei (Prüfsummen
+beim Anlegen gleich); 0.2 läuft damit auf 8011. Alle Lese- und Schreibwege gehen über `server.profil_speicher()`.
+Nachweis in künstlicher Umgebung: `ProfilAPI.test_kc_profile_eigene_kopie_gemeinsame_datei_unberuehrt`
+(`web/tests/test_profile.py`): gelesen wird die Kopie (`datei` in `GET /api/admin/profile`), eine gespeicherte
+Profiländerung steht nur in der Kopie, die gemeinsame Datei bleibt Byte für Byte gleich. Ab jetzt laufen Profile von
+Betrieb und 0.2 auseinander.
+Erledigt mit Schritt B (13.12.): Eine fehlende Profildatei bricht den Start ab, ebenso eine mit `aktiv`; kein
+Rückfall auf die eingebaute Vorlage mehr. Offen bleibt: `umgebung_ableiten.sh` mit `ERSETZEN=1`
+verliert `KC_PROFILE` wie `KC_BENUTZER` (Auftrag, Abschnitt Betriebsumstellung).
+Reihenfolge (Projektleiter 13.12.): Startsperre (erledigt, `c714e8a`), dann Schritt A „Modus ohne Anmeldung und
+LAN-Schlüssel entfallen“ (umgesetzt und committet 13.12., DECISIONS; 0.2 umgestellt: Umgebungsdatei bereinigt, Start auf
+127.0.0.1:8011, Prüfungen 403/200/403; Betrieb mit seiner Umstellung, vorher `scripts/umgebung_bereitschaft.py`,
+Auftrag Nutzerverwaltung, Betriebsumstellung Schritt 6), dann Schritt C „Modell 1 und Selbstregistrierung entfallen“
+(committet 13.12., `23a4884`), dann Schritt B „`aktiv` entfällt“ (umgesetzt 13.12., nicht committet, DECISIONS): Admin
+ohne „Ansicht als“ erhält in `/api/profil` `profil`, `id`, `lernpfad` als `null` und `profile.RECHNUNG`, Oberfläche
+einfach mit Umschalter, Titelleiste „Admin“; Profildatei ohne `aktiv`, fehlend oder mit `aktiv` Startabbruch
+(`profile.startpruefung`); `scripts/profildatei_umstellen.py`; Installer `konfiguration.profildatei_anlegen`. Tests:
+`web/tests/test_ohne_aktiv.py`. Für 0.2: Kopie unter `KC_PROFILE` mit dem Skript umstellen; für den Betrieb ein
+weiterer Umstellungsschritt (Auftrag, Betriebsumstellung).
+
+**Sicherheitsdurchgang nach A und C (Auftrag Projektleiter 13.12., nur lesend, Bericht):**
+1. Welche Pfade über den Tunnel ohne Anmeldung erreichbar sind (offene Pfade der Middleware, statische Dateien,
+   Sprachdateien, Anmelde- und Datenschutzseiten), mit Begründung je Pfad.
+2. Schutz der Admin-Anmeldung: Versuchsbremse (Anzahl, Zeitfenster, Schlüssel der Zählung über `zugang.absender`),
+   Cookie (Flags, Signatur, Schlüssel `KC_SITZUNG_SCHLUESSEL`), Sitzungsdauer und Widerruf.
+3. Anfrageprotokoll: ob Anmeldeversuche von außen sichtbar sind, nur Zählungen und Zeiträume, keine Adressen oder
+   Logins.
+4. Ob eine zusätzliche Sperre der Adminpfade auf Cloudflare-Seite (etwa Access-Regel für `/admin`, `/api/admin/*`)
+   sinnvoll ist, mit Folgen für Bedienung und Watchdog.
+
+## Nutzerverwaltung Schritt 1: Nutzervorlage plus Abweichungen (12.12.2026, Arbeitsstand)
+
+Arbeitsstand auf `feat/nutzerverwaltung` über `5632935`. Ein Zugang verweist mit `nutzervorlage` auf
+ein Profil und trägt `abweichungen` (in Schritt 1 nur Rechte als `{Recht: true/false}`); `zugaenge.zuordnung` bildet
+daraus das wirksame Profil. `profil` und `palm_experte` am Zugang entfallen, die Datei im alten Format gilt als
+ungültig. Der Expertenmodus ist das Recht `palm_bearbeiten`, nur als Abweichung am Zugang; vergeben kann es nur, wer
+es hat. Migration und Prüforakel: `scripts/zugaenge_nutzervorlage.py`.
+Geprüft am 12.12.: `web/tests/test_nutzervorlage.py` (19 Tests, nur synthetische Bestände); alle Suiten grün in
+einem Klon mit nur Schritt 1. Orakel gegen die Entwicklungskopie der Zugangsdatei mit den Profilen der Umgebung 0.2
+(nur gelesen): 12 Zugänge, wirksame Rechte und übrige Felder überall gleich, eine Abweichung `palm_bearbeiten`.
+Offen: Betriebsumstellung nach Auftrag (internes Archiv).
+Offen, ohne Umsetzung: Betrieb und 0.2 teilen `KC_DATEN/gemeinsam/unterrichtsprofile.json`. Ist diese Datei ungültig
+(etwa durch ein Recht, das der Betriebscode nicht kennt), meldet `Profile.lesen` `msg.teaching_profile.file_invalid`;
+Zugänge in Modell 2 lesen die Profile bei jeder Anfrage, der Betrieb ist dann für alle Zugänge gesperrt. Schritt 1
+schreibt kein solches Recht in Vorlagen (`profile.NUR_AM_ZUGANG`, Test in `web/tests/test_nutzervorlage.py`).
+
+## Nutzerverwaltung Schritt 1a: Profil „offen“ ohne Sonderbehandlung (12.12.2026, Arbeitsstand)
+
+Committet als `5632935` auf `feat/nutzerverwaltung`. Abnahme laut Projektleiter über Tests, keine
+Browser-Abnahme im LAN-Betrieb.
+Implementiert: `profile.offen` und die Abkürzung in `start_pruefen` entfallen. Jede Anfrage eines Zugangs läuft mit
+dem echten Profil durch dieselbe Prüfung, nur der Admin ohne Profil. Die Wegtabelle ist die Modulkonstante
+`profile.WEGRECHTE`. Die Laufnotiz verlangt `rechnen`; für Konten in Modell 2 ist das eine Fehlerbehebung, denn sie war
+dort mangels Tabelleneintrag gesperrt. Altfälle ohne Webprofil startet nur der Admin. Die Oberfläche erhält kein Feld
+`offen` mehr. Ein Batch-Start ohne Namen bricht die Anfrageprüfung nicht mehr ab (vorher Serverfehler, jetzt 422 durch
+das Datenmodell); ohne Sonderfall „offen“ hätte das jeden Zugang getroffen.
+Geprüft am 12.12. auf diesem Arbeitsstand: `web/tests/test_rechtetabelle.py` (13 Tests); sechs bestehende Tests auf das
+entschiedene Verhalten umgestellt (Altfall- und Batch-Altstart nur Admin, Rechenwerte des Profils statt
+Speichervorgaben, kein `profile.offen`). Gesamtsuite grün: `web/tests` 469, `core/tests` 257, `site/gemeinsam/tests` 146,
+`install/tests` 47, die vier Validierungstests, alle zwölf JS-Tests.
+
+Vorher, als eigener Commit `c9cebf1`: sechs seit `0fca640` rote Tests behoben. Lernpfade mit Aktionen öffneten nicht
+(`fallformular.js`, seit `b8620c8`); `speicher.zustand` las den Paketkopf zweimal (seit `2069938`); drei Testaufbauten
+an geänderte Abläufe angepasst. Am Commit selbst (Klon) Gesamtsuite grün.
+Betriebsumstellung siehe Auftrag (internes Archiv).
+
+## Materialbearbeitung für Nutzer freigeben (11.12.2026)
+
+Arbeitsstand auf Basis `fb51161`: Das separate Profilrecht `materialien_bearbeiten`
+(„Eigene Materialien und Profile bearbeiten“) ist unter Administration → Profile → Rechte
+zuweisbar. Der Editor nutzt die Nutzerendpunkte statt der Adminpfade. Vorschau, Speichern
+und Rücksetzen prüfen das Recht sowie Projekt-/Szenariozugriff; Beobachter bleiben lesend.
+Die Originaldatenbank bleibt auch für Admins im Webeditor schreibgeschützt.
+Bestehende Betriebsfreigaben wurden nicht geändert; das neue Recht muss dort zugewiesen werden.
+
+## Materialeditor: Systembasis und Nutzerfassungen (11.12.2026)
+
+Arbeitsstand auf Basis `64d4d1d`: Die Bibliothek trennt aktuelle Materialien,
+Systemvorlagen und eigene Materialien/Anpassungen. Dieselbe stabile ID verbindet
+Vorlage und Anpassung; die Nutzerdefinition hat vollständig Vorrang. Namen allein
+sind keine Referenz. Eine ausdrücklich neue Kopie erhält eine unabhängige ID.
+Vorlagenbezug und „Deine Änderungen gegenüber der Vorlage“ erklären den Unterschied
+als Wertevergleich. Systemvorlagen bleiben auch für Admins im Webeditor schreibgeschützt.
+Fachliche Systemkorrekturen verlangen eine begründete, quellenbelegte Adminpflege im
+versionierten Bestand. Die originale Materialdatenbank ist unverändert gegenüber `64d4d1d`.
+
+Speichern ersetzt genau eine `entwurf.json` je Kennung mit Bearbeitungszähler, Zeit,
+Autor und Begründung. Es erzeugt keine Hashrevision je Bearbeitung. Alte Hashrevisionen
+bleiben lesbar. Neue Materialzuweisungen enthalten die vollständigen gewählten Werte
+ohne Revisionshash; der Kern bildet die Prüfsumme beim Auflösen und der Fallbau hält sie
+im eingefrorenen Simulationsfall fest. Flüchtige Vorschauprüfsummen sind keine gespeicherten
+Bibliotheksrevisionen. Zurücksetzen stellt die aktuelle Systembasis wieder her und bewahrt
+den Schreibschutz gegen veraltete Browserstände. Vorhandene Zuweisungen bleiben unverändert.
+
+Geprüft mit künstlichen Standorten: Vorrang bei gleicher ID, unveränderte Originaldatei,
+55 Bearbeitungen mit nur einer Arbeitsdatei, Rücknahme, alte Hashstände, unabhängige Kopien,
+veraltete Bearbeitungsstände, API-Rechte und Profilübersetzung bis zum PALM-Static.
+Der Node-DOM-Test prüft Systemschutz, Nutzerbearbeitung, Vorlagenvergleich und Rücknahme.
+API-Prüfungen laufen hier mit ausdrücklich synchroner Endpunktausführung
+(`KC_TEST_OHNE_THREADS=1`); eine Browserabnahme im laufenden Server steht aus.
+Keine produktiven Materialdaten, Simulationsdateien oder Dienste verändert.
+[Vertrag und Bedienung](spec/materialeditor.md)
+
+## Schnittlinie bedienen und Vegetation einordnen (11.12.2026)
+
+Arbeitsstand auf Basis `609ad87`: Vertikale Schnittlinien können im Info-Werkzeug
+auf der Modellkarte verschoben werden. Die Auswahl rastet auf gespeicherten Positionen
+ein; erst beim Loslassen lädt der neue Schnitt. Escape, Zeigerabbruch und eine zwischenzeitliche
+Aktualisierung stellen die vorige Position wieder her. Kartenverschieben und aktive
+Objekt-/Maßnahmenwerkzeuge behalten ihre Bedienung.
+
+Eine zuschaltbare Überlagerung zeichnet positive gespeicherte Blatt- und Astflächen auf
+ihrem eigenen Gitter. Bodenbewuchs kommt als Geländelinie aus dem eingefrorenen INPUT-Static;
+eine Wuchshöhe wird daraus nicht angenommen. Zeit und Mittelungsart werden getrennt ausgewiesen.
+Fehlende Vegetationsdaten ergänzen keine künstlichen Kronen und sperren das Ergebnisfeld nicht.
+
+Lesender Rohdatenabgleich am 11.12.2026 mit `kc_liebig_ist_v0_2_0_3`: XZ bei Y = 164,5 m
+und YZ bei X = 45,5 m stimmen für Blatt-/Astflächen und Bodenbewuchs mit direkt gelesenen
+NetCDF-Daten überein. Dabei wurden die Koordinaten der zugeschnittenen Dateien berücksichtigt.
+Komponenten-, API- und Node-Bedientests prüfen Rasterzuordnung, fehlende Daten, beide Zugrichtungen,
+Abbruch und Werkzeugschutz. Die API-Tests verwenden hier weiterhin die ausdrücklich synchrone
+Endpunktausführung (`KC_TEST_OHNE_THREADS=1`). Die neue Bedienung ist noch nicht im laufenden
+Browser abgenommen. Keine Dienste oder Simulationsdaten verändert.
+[Bedienung und Grenzen](docs/web/de/anleitung.md#räumliche-schnitte-erweitert)
+
+## Gespeicherte Ausgaben im Schnitt erschließen (11.12.2026)
+
+Arbeitsstand auf Basis `1174a2b`: `kc_liebig_ist_v0_2_0_3` ist mit
+`FERTIG` und Status `done` abgeschlossen. Das eingefrorene Rezept fordert
+Ausgabestufe `standard`, nicht `all`. Die bisherige Schnittauswahl zeigte
+trotz erweiterter Ausgabe nur fünf fest codierte Luftgrößen.
+
+Die neue Auswahl erschließt alle 41 gespeicherten Volumenfelder dieses
+Laufs, davon 39 als Mittelwerte und Blatt-/Astflächen als Momentanwerte.
+Alle 41 Schnitte wurden unabhängig gegen direkt gelesene NetCDF-Werte
+verglichen, ohne Abweichung. Boden-, Pflanzen- und Strahlungsfelder behalten
+ihre Gitter und Mittelungsart. Feldzahl und tatsächliche Ausgabestufe werden
+angezeigt. Das erschließt keine im alten Rezept nicht angeforderten `all`-Felder.
+
+107 Komponenten-, Sprach-, Werkzeug- und API-Tests bestanden; die drei
+API-Tests liefen mit ausdrücklich synchroner Endpunktausführung im
+Testprozess. Die reguläre AnyIO-Prüfung stößt hier weiter auf ein Zeitlimit.
+
+Zusätzlich korrigiert: Laufprozesse übernehmen die Datenpfade aus ihrer
+effektiven Konfiguration. Die bisherige Abschlussablage fiel beim Start
+über `--konfig` auf die Benutzer-Standardwurzel zurück; im Ablageprotokoll
+scheiterte die Analyse am dort unbekannten Standort. Die erneute Ablage
+in der richtigen Datenwurzel steht aus. Die Volumendaten sind im Jobordner
+vorhanden. Die Aktivierung der Anzeige im laufenden Server und die
+Browserabnahme der erweiterten Auswahl stehen ebenfalls aus.
+[Prüfbericht und Grenzen](docs/palm/liebig-ausgabe-abnahme-2026-12-11.md)
+
+## T_mrt-Struktur im Liebig-Lauf geprüft (11.12.2026)
+
+Lesende Diagnose mit `1174a2b`: Die kantigen niedrigen T_mrt-Werte um
+15:00 Uhr in `kc_liebig_ist_v0_2_0_3` sind bereits in PALMs Rohdaten
+vorhanden; Web-Leser und Rohfeld sind exakt gleich. Im auffälligen
+Ausschnitt stehen im eingefrorenen Eingabemodell kantige Heckenstreifen
+mit 2 und 4 m Höhe. Die niedrigen T_mrt-Werte gehen mit verminderter
+kurzwelliger Strahlung einher, nicht mit einer gleich großen Abkühlung
+der Luft. Realitätsnähe der Heckenparameter und Einfluss der
+Strahlungsdiskretisierung bleiben fachlich zu prüfen. Der Lauf verwendet
+`liebig/ist` vom 07.12., nicht den später korrigierten Stand
+`palm_liebig_ist`. Keine Änderung der Rechnung und keine empirische
+Validierung. [Befund und Beispielwerte](docs/palm/liebig-mrt-struktur-2026-12-11.md)
+
+## LES-Fortsetzung: reguläre Endzeit einhalten (11.12.2026)
+
+Prüfstand auf Basis `cb7521e` mit Korrektur im Arbeitsbaum: Der Lauf
+`kc_liebig_ist_v0_2_0_3` brach vor dem letzten Abschnitt mit PALM `MSN0005` ab.
+Sein reguläres Ende ist 18:00 Uhr, entsprechend 32400 s seit 9:00 Uhr.
+Der dynamische Antrieb reicht bis 32400 s; die erzeugte Fortsetzungs-Namelist
+verlangte durch den Rundungsaufschlag 32400,001 s. Die Sicherung
+`kc_liebig_ist_v0_2_0_3_d3d.017` bei 30600,18 s blieb nach dem Abbruch erhalten.
+Zum Zeitpunkt der Abbruchdiagnose war der Lauf nicht vollständig abgenommen.
+
+Der zentrale Namelist-Schreiber begrenzt jetzt jede Fortsetzung auf die
+ursprüngliche Endzeit und erhält dabei ihren ursprünglichen Zahlenwert.
+Auch ein Überlauf beim Formatieren wird verhindert. Zwischenstände behalten
+den nötigen Rundungsaufschlag. Der neue Test reproduziert den Fehler ohne
+Korrektur und besteht mit ihr; insgesamt 39 Tests zur Teilrechnung,
+Batch-/Warteschlangensteuerung und Pipeline bestanden. Kein erneuter
+PALM-Lauf und keine Änderung der vorhandenen Laufdaten durch diese Prüfung.
+Die Fortsetzung ist inzwischen erfolgreich abgeschlossen; PALM hat die
+Sicherung danach regulär aufgeräumt. Die vollständige Ergebnisabnahme
+einschließlich korrekter Ablage bleibt offen, siehe den aktuellen Stand oben.
+[Ursache und Fortsetzung](docs/laufverwaltung.md#sicherungspunkte-les-in-teilen)
+
+Der Projektleiter meldet weitgehend funktionierende Browserbedienung;
+Farbunterschiede beim Editieren sind teilweise schwer erkennbar. Diese
+Rückmeldung ersetzt keine gesonderte Abnahme des Materialeditors.
+
+## Zusammenführung Palm_Liebig (11.12.2026)
+
+Implementiert in `463ee8f`, bereits in `main`: R_1 und R_2 sind
+Maßnahmenszenarien im bestehenden Projekt `palm_liebig_ist`. Die lesende
+Nachprüfung am 11.12.2026 mit diesem Commit bestätigt die vollständige
+Datenübernahme: beide Szenariodateien, Projektliste und Manifest entsprechen
+der geprüften Lieferung. Basispakete, die bisherigen Bearbeitungsszenarien
+und 14 Historienstände sind gemäß ihren ursprünglichen Prüfsummen erhalten.
+
+Beide Szenarien reproduzieren die jeweiligen eigenständigen Modellpakete
+in allen verglichenen Standortfeldern außer dem Anzeigenamen exakt.
+86 Komponenten- und Installationstests bestanden. Das ist eine technische
+Paritätsprüfung, keine empirische Validierung und kein PALM-Rechenlauf.
+[Prüfbericht und Bedienung](docs/palm/palm-liebig-zusammenfuehrung-2026-12-11.md)
+
+## Geführte Ablage- und SSH-Einrichtung (11.12.2026)
+
+Mit `188f75b` auf Basis `f6770c2` committiert und in `main`: eigener Dialog für den
+Ablageplan und konkrete manuelle Server-/Clientschritte, Prüfung der
+NFS-Quelle sowie Gegenprobe Web → Rechner → Web → Rechner. Ein hinterlegter
+Plan ergänzt die Prüfungen bei getrennten Installations- und Knotenstarts.
+Optionale SSH-Vertrauensstellung mit SHA-256-Abgleich des öffentlichen
+Hostschlüssels, eigenen Clientprofilen und ausdrücklich gestartetem
+Anmeldetest. Jede Anmelderichtung wird gesondert eingerichtet.
+[Bedienfolge und Grenzen](docs/installations-netz.md)
+
+Keine produktive Ablage oder Systemkonfiguration verändert; keine privaten
+Schlüssel gelesen und keine echte SSH-Verbindung aufgebaut. Prüfstand
+11.12.2026 auf Basis `f6770c2` mit uncommittierten Änderungen: 93 ausgewählte
+Installations-, Netz-, Sprach- und Werkzeugtests bestanden; nach Korrektur der
+IPv6-Exportzeile die Netzkomponente nochmals bestanden. Werkzeugvollständigkeit
+im isolierten Repositorybestand bestanden. Der ungefilterte Werkzeuglistentest
+zählt hier zusätzliche unversionierte Arbeitskopien mit und scheitert daran;
+diese Verzeichnisse wurden nicht verändert. Die echte Zweirechnerabnahme
+bleibt offen.
+
+## Installationsverwaltung (10.12.2026)
+
+Mit `f6770c2` implementiert und in `main`: eine Terminalverwaltung mit
+Planvorschau, expliziter Ausführung, Journal, Sperre und Wiederaufnahme
+implementiert. Sie nutzt mit dem klassischen Installer einen gemeinsamen
+Schrittplan. Komponentenprüfung ist vom Datenmanifest und Gesamttest getrennt;
+abgeleitete PALM-Optionen bleiben beim Umgebungsschreiben erhalten.
+Benutzerdienste werden vor Einzelaktionen der ausgewählten Umgebung zugeordnet.
+Analyse, Bedienung und Grenzen: [Installationsanalyse](docs/installationsanalyse.md).
+
+Die ursprüngliche Prüfung erfolgte auf Basis `3c1c03c` mit damals noch
+uncommittierten Änderungen. Die Prüfung
+verwendet künstliche Pfade und Ersatzprogramme. Keine echte Installation,
+Dienstumstellung oder PALM-Rechnung und keine Bearbeitung produktiver Modelle.
+Prüfstand 10.12.2026, Basiscommit `3c1c03c` mit uncommittierten Änderungen:
+75 Installations-, Ableitungs-, Sprach- und Werkzeugtests bestanden,
+einschließlich Öffnen/Beenden der Oberfläche in einem Pseudoterminal.
+Dies ersetzt keine Neuinstallations- oder Betriebsabnahme.
+
+## Material- und Profileditor (10.12.2026)
+
+Im Modellbau ist **Materialien, Profile und Gebäude** implementiert:
+gemeinsame Bibliothek, eigene unveränderliche Revisionen, Quellen je
+Eigenschaft, Materialreferenzen und Schichten, Vorschau und explizite
+Szenariozuweisung. Bodenprofile erhalten den Belag; Wand-/Dachprofile und
+Gebäudehöhe/-typ werden über die bestehenden Maßnahmen bearbeitet.
+Referenzierte Stoffrevisionen und zugewiesene Werte bleiben eingefroren.
+Bibliotheksschreiben benötigt Adminrechte; die bestehenden Projekt-,
+Szenario- und Unterrichtsrechte gelten für Zuweisungen weiter.
+Vertrag, Bedienung und Prüfkommandos: [Materialeditor](spec/materialeditor.md).
+
+Die Komponententests verwenden künstliche Standorte. Reguläre ASGI-Aufrufe
+liefen in dieser Arbeitsumgebung in ein Zeitlimit; die zusätzliche Prüfung
+mit synchronen Handlern im Testprozess ist getrennt ausgewiesen. Chrome
+scheitert hier beim Start mit `setsockopt: Operation not permitted`;
+die Browserabnahme bleibt offen. Kein produktiver Datenbestand wurde
+bearbeitet und kein Dienst umgestellt.
+
+Prüfstand 10.12.2026, Basiscommit `2069938` mit den uncommittierten
+Editoränderungen: 42 betroffene Kernprüfungen und 12 Editor-/API-Prüfungen
+bestanden; letztere mit `KC_TEST_OHNE_THREADS=1`. JavaScript-Syntax,
+DOM-Testdouble für Editorbedienung und bestehende Profil-UI-Prüfungen
+bestanden. Das ist keine Browserabnahme und kein PALM-Rechenlauf.
+
+## Belagsauswahl im Modell (09.12.2026, Arbeitsstand)
+
+Die Webauswahl führt zusätzlich zum Systemkatalog sämtliche Bodensätze des
+geladenen Standortpakets auf: Oberflächen mit Bodenprofil und einfache
+Flächenvegetation. Das Infofenster zeigt deren gespeicherte Parameter und
+Schichten. Neue Maßnahmen unterscheiden `paket:<Code>` und `katalog:<Code>`;
+vorhandene Maßnahmen mit Materialnamen bleiben lesbar. Keine Änderung der
+Materialwerte oder Import weiterer Datenbankeinträge. Dieser Arbeitsstand ist
+auf Anweisung des Projektleiters ohne weiteren Testlauf abgeschlossen und
+nicht als geprüft freigegeben. Einzelheiten:
+[Standortpaket](spec/standortpaket.md).
+
+## PALM-Konfiguration und Ausgabekatalog (06.12.2026)
+
+Zweig `feat/palm-konfiguration` nach [ADR 0006](docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md); Inventar
+[Wo KlimaCheck selbst Physik macht](docs/palm/eigene-physik.md); `canopy_drag_coeff` 0,15.
+Übergabe mit Parallelbetrieb 0.1/0.2, PALM-Befunden und revidiertem Umsetzungsplan:
+Übergabe PALM-Konfiguration (internes Archiv).
+
+Erledigt (06./07.12.2026): PALM-Katalog `core/klimacheck_core/palm_katalog.json` aus der PALM-Dokumentationsdatenbank
+(`scripts/palm_katalog_erzeugen.py`); Ausgabestufen minimal, standard, all mit Beleg je Größe
+(`palm_ausgabe.py`), im Fallbau aufgelöst (`output_level`, Auslassungen im Bauprotokoll); Ausgabeintervall
+Vorgabe 1 h; Standardfälle `school_lab`, `urban_adaptation`, `forest_stand`, `expert`
+(`standardfaelle.py`), wählbar im Simulationsassistenten; Einzelbericht mit Grenzen zum Pflanzenmodell.
+
+Ausgabetest Steinmühle mit Bäumen (07.12.2026, `gfortran_parallel`): standard und all laufen durch, nachdem
+`wdir`/`wdir_10m*` (SIGFPE) und `usm_t_green_<d>` (SIGSEGV) entfernt sind; all läuft auch nachts (1 Uhr) und abends
+(21 Uhr) durch; Messwerte in ADR 0006.
+
+0.2 auf `gfortran_parallel` (DECISIONS 07.12.): Vorgabe zentral in `laufzeit.PALM_KONFIG` (`speicher.py`,
+`install/konfiguration.py`, `web/README.md`, `restart_test.sh`, `kerne_test.sh`, `burntest.py`); eigene Umgebung
+für 0.2 neben 0.1 mit `install/umgebung_ableiten.sh` (eigene Warteschlange, eigener Jobordner mit abgeleiteter
+`.palm.config`, `KC_REPO` auf das 0.2-Repository und `KC_ABARBEITER=0` im Parallelbetrieb). Installer: `02b_palm_parallel.sh`
+in `installieren.sh`, MPI-NetCDF-Pakete in `01_systempakete.sh`, `pruefen.sh` und `rauchtest.sh` mit der
+Konfiguration aus `laufzeit.py` (`PALM_KONFIG` in `install/lib.sh`). Fehlende PALM-meteo-Patches meldet der
+Webserver beim Start und in der Admin-Pipeline (`installationsstand.py`; `palm_meteo_lad_modellgitter.patch` fehlte
+vom 25.11. bis 07.12.). Neustart-Test mit `gfortran_parallel` (HumF, 2 × 2 LES-min, 07.12.): beide Teile fertig,
+Oberflächenausgabe in beiden Zyklen (`_surf.000.nc` 60–120 s, `_surf.001.nc` 180–240 s).
+
+Meldung an die PALM-Entwickler (noch nicht geschrieben): `usm_t_green` steht in `varlist1` und `varlist2`
+(`urban_surface_mod.f90` Z. 1395, 1402), `usm_t_green_<d>` endet mit ungesetztem `iwl` in SIGSEGV; `wdir`/
+`wdir_10m*` rufen `atan2(0,0)` auf, mit `-O3`, libmvec und `-ffpe-trap=invalid` SIGFPE.
+
+Materialdatenbank als einzige Quelle der Materialwerte (Schritt 3, 07.12.2026): umgesetzt, siehe ADR 0006
+Entscheidung 9; `baumbibliothek.json`, `materialien_palm.json`, `scripts/palm_materialwerte.py` und der lokale
+ENVI-met-Teil entfallen.
+
+Danach nach dem revidierten Plan (07.12., Primärtest Liebig, MOF sekundär):
+- **Phase 1 (erledigt, `386991f`):** Blocker in `report_sheet.py`, Zeitbezug der Flächenausgabe (`averaging_interval_surf`, `skip_time_dosurf`, `skip_time_dosurf_av`), Auslassung leerer Kronenstrahlung ohne Bäume, `forest_stand`-Filter im Assistenten, `umgebung_ableiten.sh` nach J1 und Gesamttestlauf über alle 25 Module in `web/tests` (397 Tests bestanden).
+- **Phase 2 (erledigt):** `ausgabe_test.sh` mit `SZENARIO=...`, J1-`PALM_KONFIG` und `KOMPRESSION=1` (`nccopy -k nc7`); Liebig Ist und `kliebig_sz1` nehmen alle 146 Ausgabeeinträge an; Zuschnitt an echter Ausgabe 4,0 → 0,51 GiB (13,1 %).
+- **Phase 3a (erledigt):** Eigenständiges Modul `core/klimacheck_core/zuschnitt.py` mit `core/tests/test_zuschnitt.py` (Horizontal-/Höhenschnitt `relief + 3 * h_max`, `zs_3d`/`zlad` ungeschnitten, NetCDF4-classic `zlib=4`, Manifest `<fall>_ausgabe.json` mit R1-Rand-/Pufferprofilen und `rtm_rad_inswdir_up`-Gebietsmaximum bei unveränderter `<fall>_kern.npy`, Hilfsfunktion `kernmaske_fuer_datei`).
+- **Phase 3b (erledigt 07.12.):** `keep_full_domain` (Forschungsschalter, nur im Expertenmodus); Leser `ergebnisse.py`, `report_data.py`, `einzelbericht_nachrechnen.py` mit Kernausschnitt je Datei, `direct_sun` mit Domainmaximum aus dem Manifest; `schnitte.py`, `export.py`, `bericht.py` ohne Änderung; Flächen-, Profil- und Zeitreihendateien nur komprimiert; Zuschnitt in `batch.lauf_block` vor `FERTIG`/`ablegen`, Manifest in der Ablage. Tests: `core/tests` 237, `web/tests` 400 bestanden.
+- **Stand 07.12., 19 Uhr:** Liebig Ist `kc_liebig_ist_v0_2_0_1` rechnet in der 0.2-Instanz; Umstellung des Betriebs auf 0.2 (Fast-Forward von `main`) nach dessen Prüfung beschlossen; Reihenfolge und offene Aufgaben in der Übergabe (internes Archiv), Abschnitt „Einstieg“.
+- **PALM-Expertenmodus:** Die Freigabe je Zugang ist in Modell 2 implementiert. Die Web-API prüft sie bei Vorbereitung, Bau und Einreihen von Expertenrezepten. Bestehende Zugänge brauchen keine Migration. Die gewünschten Freigaben sind bei der Umstellung im Betrieb zu setzen. [Zugangsverwaltung](docs/web/de/zugaenge.md#verwaltung)
+- **Offen:** Phase 4 (Liebig Ist und Szenario mit 0.2 vollständig rechnen, zuschneiden, ablegen, Berichte DE/EN, `einzelbericht_nachrechnen.py`, `lauf_paket.py pruefen`, Karten, Schnitte, QGIS-Export, Vergleichsbericht); Rohformat der parallelen Ausgabe mit `ncdump -k` bestätigen; Iteration 3 (Koordinatenfilter und eigener Leser der Flächenausgabe), Windrichtung aus `u_av`/`v_av`; Phase 5 (Oberfläche, `output_interval_s` außerhalb Expertenmodus, Tickliste, eigene Namelists, VAPOR, Restpunkte).
+
+Offene Aufgaben Ergebnisanzeige (Befund HumF, `kc_humf_ist_1`, 06.12.2026; Gebäude in Modell und Rechnung
+zellgenau gleich, 2771 Zellen):
+
+1. **„Karten koppeln“ gleicht Maßstab und Ausschnitt nicht an:** Modellkarte 8 px/m mit 100 m, Ergebniskarte
+   etwa 9,8 px/m, unten und rechts abgeschnitten; der Vergleich täuscht verschobene Gebäude vor.
+2. **Vorschau-Beschriftung:** Der Zusatz „xy-Schnitt, über höherem Gelände ohne Wert“ hängt an jeder
+   Vorschaugröße, auch an der UTCI, die geländefolgend aus `ta_2m*`, `qv_2m*`, `wspeed_10m*`, `bio_mrt*` rechnet
+   (`web/klimacheck_web/ergebnisse.py`, `_vorschau_meta`, `_vorschau_feld`).
+3. **`theta_xy` über Gelände:** Die feste Schnittebene liegt bei HumF (Relief 4,1 m im Kern) in 4512 Zellen
+   außerhalb von Gebäuden im Boden; die Expertengröße Lufttemperatur der Vorschau hat dort keine Werte.
+   Geländefolgend wäre `ta_2m*` oder die Maske.
+
+## Zweisprachiger Vergleichsbericht (06.12.2026)
+
+Auf `feat/vergleichsbericht-i18n` erzeugt die Kommandozeile den Bericht
+**Basislauf − Szenariolauf** auf Deutsch und Englisch aus denselben JSON-Daten.
+Unter **Simulationen vergleichen** öffnet die Schaltfläche **Vergleichsbericht**
+den Bericht für A und B in der gewählten Oberflächensprache. Lesezugänge können
+vorhandene Berichte öffnen. Der Abruf prüft das Manifest, ältere Berichte bleiben
+lesbar. Der Bericht paart nach Ausgabeindex und zeigt beide Modellortszeiten.
+[Vergleichsbericht](spec/vergleichsbericht.md)
+
+## Unterricht und Beobachtungen (05.12.2026)
+
+Seit dem Zweig `unterricht-mikroklima` (in `main`) bündelt **Unterricht vorbereiten** Projekt,
+Arbeitsablauf, Lernpfad und Kurszugänge. Der Lernpfad **Mikroklima auf der Spur**
+führt am Beispiel HumF vom Sensorprotokoll über das Fallrezept zum Vergleich.
+Der CSV-Import ist projektgebunden. Vergleichbare Temperaturwerte werden an
+gespeicherten Modellzellen und auf der NetCDF-UTC-Zeitachse gegenübergestellt.
+[Unterrichtsprofile](docs/web/de/unterrichtsprofile.md#unterricht-vorbereiten)
+
+## OpenData und fachliche Vergleichsprüfungen (05.12.2026)
+
+Arbeitsfassung auf Basis `4c222d5` vor den SoftwareX-Referenzläufen. Der OpenData-Import
+unterscheidet leere, fehlgeschlagene, unvollständige und in der Vollständigkeit
+unbelegte Quellenantworten. Gerasterte Kernmaße, Abrufstatus und Modellvorgaben
+erscheinen im Projektbeleg. In der Herkunftskarte sind Szenariozuweisungen von
+der Herkunft der Basis unterscheidbar. Die Ansicht für offene Belagszuweisungen
+zeigt die Freiflächen mit Standardbelag im gewählten Szenario und ihre Fläche.
+Tagesgangvergleiche prüfen das gespeicherte
+Raster. Externe Strahlung wird vor Änderungen am Dynamic Driver auf denselben
+UTC-Ursprung geprüft. Der Steinmühle-Import in Hessen war auf der Testinstanz
+im Browser erfolgreich. Die Rückkehr aus der Umgebung in die Kernkarte hat
+der Projektleiter ebenso wie die Ansicht für offene Belagszuweisungen bestätigt.
+Beim Kartieren sind die sechs PALM-Standardbodentypen unabhängig vom Belag setzbar.
+Der Projektleiter bestätigte die Auswahl im Browser. Sie steht jetzt auch als eigenes
+Kartierwerkzeug zur Verfügung und öffnet die Bodentypenkarte mit Typfarben,
+Szenariomarkierung und Typnummern bei ausreichendem Zoom. Beim ersten NRW-Test
+lief das frühere Gesamtzeitlimit im LoD2-Schritt ab. Die neue Stillstandsüberwachung
+verwendet Fortschrittsmeldungen zu übertragenen Bytes und Verarbeitungsschritten.
+Der spätere NRW-Live-Import mit Stillstandsüberwachung war erfolgreich. Beide Landesadapter
+können jetzt DGM1 für den Kern samt Rand übernehmen. Der NHN-Bezug ist bis zum Static Driver
+mit geprüften Testdaten nachgewiesen. Der NRW-Browserimport `helios2` enthielt DGM1 und
+den NHN-Bezug im Paket. Für HumF bestätigte die Prüfung am 05.12.2026 auf
+DGM-Codebasis `1ec50f8` die Abrufprüfsummen und den NHN-Bezug bis zum temporär
+erzeugten Static Driver. Die hessische DGM1-Live-Abnahme steht aus.
+Neue OpenData-Projekte können zusätzlich DOM1 übernehmen. In einem bearbeitbaren
+Szenario schätzt der gezeichnete Kronenkreis die Höhe eines PALM-Baums über DGM1
+außerhalb von LoD2-Gebäuden. Die Live-Abnahme der DOM1-Dienste steht aus.
+[Methode und Quellen](docs/opendata-abruf.md#baumhöhe-aus-dem-kronenkreis)
+Der NRW-Adapter fragt im Kölner Suchraum optional das amtliche Baumkataster ab.
+Beim Live-Import `helios2` lag das Abruffenster südlich des vom Dienst gemeldeten Gebiets.
+Die Quelle antwortete mit null Treffern. Der Beleg unterscheidet solche Ausschnitte jetzt als
+„Außerhalb des Quellgebiets“. Der NRW-Live-Import `helios3` übernahm am 05.12.2026
+38 Kölner Baumpunkte, davon zwei im Auswertekern.
+Amtliche Bodenkarten haben noch keinen Importpfad. BFD50/BFD5L für Hessen und BK50 für NRW
+sind im Abrufbericht mit den Anforderungen an eine Weiterverarbeitung erfasst. [Abrufvertrag und Abnahme](docs/opendata-abruf.md)
+
+Eigene GeoPackages lassen sich ins Kartenfenster laden. Die Originaldatei wird mit
+Herkunft abgelegt. Die zugeschnittenen Punkt-, Linien- und Flächenebenen erscheinen im
+Auswertekern. Vorhandene Modellattribute können die Szenariozuweisung vorbelegen.
+Der Modellpaketexport bündelt Szenario, NetCDF, Basispaket und Ursprungsdateien mit
+einem SHA‑256-Manifest. [GeoPackage und Modellpaket](docs/opendata-abruf.md#geopackage-im-kartenfenster)
+
+Die Objektzuweisung steht bei der gewählten Fläche oder dem Baumpunkt. Für
+Belagszuweisungen sind Gebäude, 3D-Vegetation und Unterboden geschützt. Vorhandene
+Kölner Baummaße sind für die Zuweisung verfügbar. Die geschützte Importbasis steht
+unter `ist`. Eine bearbeitbare Erstkartierung kann als Ist-Zustand bestätigt und
+als Vorlage für Maßnahmen kopiert werden. Der Bestätigungsstand wird im ZIP
+mitgeführt. GeoPackage, Belag, Bodenprofil, PALM-Baum, Bestätigung und ZIP wurden
+gemeinsam mit einer Kopie von `helios3` bis zum lesbaren Static Driver und zur
+Prüfsummenkontrolle getestet. Die gemeinsame Browserabnahme steht aus.
+[Kartierter Ist-Zustand](docs/opendata-abruf.md#kartierter-ist-zustand)
+
+**Modellbau** steht vor **Szenario** und **Maßnahmen** und bündelt Import,
+Objektzuweisung, Ist-Bestätigung und das Tutorial. Beim Aufheben einer Zuweisung
+berechnet KlimaCheck das Szenario aus den übrigen Maßnahmen und sichert den
+vorherigen Stand als Version. [Modellbau](docs/web/de/anleitung.md#modellbau)
+Das Ablaufdiagramm führt von den Standortdaten über die Kartierung und Prüfung
+des Bestands in den Modellschritt des Simulationsassistenten. Der Assistent
+übernimmt das gewählte Szenario und zeigt bei OpenData seinen Bestätigungsstand.
+
+## Abgleich mit der öffentlichen Fassung (04.12.2026)
+
+Die erste öffentliche Produktversion **0.1.0 ist veröffentlicht**; auf `main`
+läuft die Entwicklung von **0.2.0**. Am 04.12.2026 wurden auf Basis `main` (`ae7fe87`) gezielt die
+zusätzlichen Funktionen der öffentlichen Fassung `d6917b5` einschließlich
+der lokalen Sprachprüfung und Berichtsredaktion abgeglichen; ältere interne Versionsbezeichnungen bleiben in den
+datierten Abschnitten unten als Entwicklungsverlauf erhalten.
+
+Die Git-Abstammung, Legacy-Dateien, Architekturentscheidungen, Migrationsinventare
+und historischen Prüfnachweise bleiben erhalten. Die Release-Bereinigung wird
+nicht pauschal in den Entwicklungsbestand übernommen. Aktuelle Sprachprüfungen
+lesen ihre Eingaben direkt aus Code und Katalogen.
+
+Neu gegenüber `ae7fe87` sind insbesondere Projektarchivierung ohne Datenlöschung,
+sprachabhängige Betreiberhinweise, ein unabhängig erzeugtes Installationsbeispiel
+mit Rauchtest sowie beide Methodenberichte mit geprüftem PDF-Bau. Räumliche
+Vergleichsprüfung und Lernpfad-Editor waren bereits in `main` enthalten.
+
+Der Projektleiter hat R5 (Installation auf einem zweiten Rechner) und R8
+(Lernzugang in Deutsch und Englisch) am 04.12.2026 bestätigt; 0.1.0 ist veröffentlicht.
+Das ersetzt keine Abnahme des getrennten Zwei-Knoten-Betriebs. R7 (Archiv) bleibt offen.
+
+Die historische Betriebsbeschreibung unten ist keine Aussage darüber, ob dieser
+Branch bereits auf einem laufenden Dienst eingesetzt wird.
+
+Prüfung des Abgleichs: 587 Python-Tests und acht JavaScript-Tests bestanden,
+acht übersprungen; 118 HTTP-/Browsertests und vier unveränderte Betriebstests
+hier nicht ausgeführt. Modellkern und Legacy-Dateien bleiben bytegleich zur
+Entwicklungsbasis. Umfang, Herkunft und Grenzen stehen im
+Abgleichsbericht (internes Archiv).
+
+## Bisher dokumentierter Entwicklungs- und Betriebsstand
+
+
+Aktueller Stand oben (0.1.0 veröffentlicht, `main` auf 0.2.0 in Entwicklung). Die datierten Abschnitte unten dokumentieren den früheren internen Entwicklungsverlauf (`1.0`/`1.1`). Einzige Stelle für das, was steht, läuft und offen
+ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
+Projektleiter; Einzelaufgaben in docs/todo-analyse.md (internes Archiv). Regeln: [AGENTS.md](AGENTS.md),
+Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
+[DECISIONS.md](DECISIONS.md). Zusammengeführt am 15.11.2026 aus `docs/arbeitsstand.md` und
+`docs/softwarestand.md` (beide jetzt Verweise). Planung eines eigenen Kerns (ruht, nicht aufgegeben):
+[legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
+
+## Festlegung 22.11.2026: 1.0 einfrieren, 1.1 mit Trennung von Codes und Sprache
+
+[ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md). Bis zum Tag `v1.0.0-pre1` nur noch:
+
+1. Branch `kartenfenster` (Kartenfenster, Messpunkte, Bericht mit Laufmappe, Notiz) und Datenschutzbestätigung je
+   Fassung testen, committen, nach `main`.
+2. KAM-Neuläufe als neue Fälle (Steinmühle Oberfläche und LES mit Messreihe; Liebig `ist` LES `heiss37_still`;
+   `kliebig_sz1` LES `heisser_tag`); dabei den Belag-Unterbau-Fix im echten Lauf bestätigen.
+3. Berichte nachziehen (`klimacheck_web.ablegen` für fertige Läufe ohne Bericht, `bericht alle --fassung2`).
+4. STATE und Aufgabenliste (internes Archiv) auf den echten Stand.
+5. Alle Tests grün (Web aus dem Repo-Wurzelordner, Core, UI), dann Tag und Pflegezweig `release/1.0.x`.
+
+Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb/web-rechenknoten` verbindet Fallbau und Einzelstart mit der dateibasierten Ausführung und Statusmeldung eines Rechenknotens. Der interaktive Installer richtet die Rollen, die gemeinsame Ablagekonfiguration und die Benutzerdienste ein. Die Abnahme auf zwei Rechnern steht aus. [Getrennter Einzelstart](docs/verteilter-betrieb.md#erster-durchstich-einzelstart) · [Installer](install/README.md#getrennter-betrieb) 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
+
+## OpenData-Webimport und PALM-Forschungsparameter (04.12.2026)
+
+- **OpenData-Import in der Weboberfläche.** Untersuchungsgebiet, Mittelpunkt, Größe
+  und Bundesland sind im Web auswählbar. Der Hintergrundimport nutzt die vorhandenen
+  Landesadapter für Hessen und NRW. Nach erfolgreicher Prüfung wird ein Standortpaket
+  mit Herkunft und Prüfsummen im Projektkatalog sichtbar. Der Paketbau mit vorhandenen
+  Steinmühle-Geodaten, der Rasterimport und die Paketprüfsummen wurden geprüft.
+  Am 04.12.2026 gelang auf `89d9801` der Live-Import für den Kölner Testausschnitt
+  mit LoD2, OSM und ALKIS. Die Paketprüfsummen wurden geprüft. Der Live-Abruf in
+  Hessen und die übrige Betriebsabnahme stehen aus.
+  [Standortaufbau](site/README.md)
+- **Nachkartierung und Umgebung.** Im Entwicklungszweig lassen sich importierte Baumpositionen
+  und OSM-/ALKIS-Flächen in der Standortkarte auswählen und im Szenario belegen. Die
+  Übersicht zeigt den vorhandenen Rand des Standortpakets um den Auswertekern.
+  [Webanleitung](docs/web/de/anleitung.md#standort-aus-offenen-daten-anlegen)
+  Die Browserabnahme der Nachkartierung wurde am 04.12.2026 bestätigt.
+- **PALM-Parameter für Forschungsläufe.** Das Webformular speichert geprüfte
+  Parameter für Gitter, LES-Numerik, Vorlauf, Ausgabe, Strahlung, Boden und
+  Kronenwiderstand in Fallrezeptversion 2. Der Testfall erzeugte einen
+  PALM-meteo-Treiber mit acht geprüften Bodenfeuchtewerten. Ein kompletter
+  PALM-Lauf mit Forschungsparametern steht aus. Der Abgleich mit den PALM-Prüfungen
+  PAC0106 bis PAC0108 sichert das Profilmittel bei kürzeren Ausgabeintervallen und
+  den Abtastschritt bei kurzen LES-Mittelungsfenstern. Im Entwicklungszweig gibt
+  es RANS (`tke-l`, experimentell) mit konstanten Anfangsprofilen und periodischen
+  Seitenrändern. Ein PALM-Endlauf über den neuen Rechenweg steht aus.
+  In der oberen Werkzeugzeile stehen Fallplanung und Lernpfade nebeneinander.
+  Mit **Erweitert** und gültiger Expertenfreigabe erscheint dort auch das Häkchen für den experimentellen PALM-Expertenmodus. Nach dem Eingabebau zeigt das Rezept
+  Gitter-, Zeit-, Atmosphären- und Bodenwerte mit ihrer Quelle.
+  Die Rechenart steht vor der Parameterauswahl. Kleine Info-Schaltflächen öffnen
+  die Erklärungen zu normalen Rechen- und Wetterfeldern und zu Expertenparametern.
+  Die Auswahl der offiziellen
+  PALM-Referenzen und die getrennte RANS-Abnahme sind dokumentiert.
+  [Referenzfälle und RANS](docs/palm/experten-referenzfaelle.md)
+  [Fallrezept](spec/fallrezept.md)
+
+Die lokale Prüfung umfasste 102 reguläre Komponententests und zwei JavaScript-Tests.
+Die erweiterte Auswahl mit 188 Tests lief hier mit direkter Ausführung der
+AnyIO-Worker im Testprozess und ohne Browsertest. Im regulären Testlauf hängt
+der AnyIO-Threadstart. Die Sandbox verhindert die Namensauflösung der Geodatenserver
+und die lokale MPI-Initialisierung.
+
+## Laufverwaltung 1.1: Warteschlange statt Startskripte (01.12.2026)
+
+Die Admin-Pipeline verwaltet im Einzelrechnerbetrieb wartende Einträge projektübergreifend.
+Sie kann pausieren, fortsetzen, umsortieren und Einträge entfernen. Für gebaute oder eingereihte Fälle
+kann die Administration einen Start ohne CPU-/RAM-Zulassung vormerken. [Laufverwaltung](docs/laufverwaltung.md#ablauf-eines-laufs)
+
+Seit dem 01.12.2026 läuft `klimacheck-web.service` mit dem
+Merge `bca552d` (vorheriger Dienststand `6f14c4d`). Im Einzelrechnerbetrieb kommen Einzelstarts und Batchfälle in die lokale Warteschlange. Im
+getrennten Betrieb bearbeitet der Rechenknoten Aufträge für Fallbau und Einzelstart.
+
+Am 01.12. um 19:15 Uhr MEZ wurde `kc_mof_sapflow_ist_ofl_1` fertig und mit Berichtspaket v4 und
+Analyseexport abgelegt. `kc_mof_sapflow_ist_ofl_2` wurde zuvor über die Laufliste abgebrochen. Der MOF-LES
+`kc_mof_sapflow_ist_1` lief beim Wechsel des Webservers weiter. Rechenabschluss und Ablage stehen bei ihm aus.
+
+Auf `bca552d` bestanden am 01.12. die isolierten API-Prüfungen für Anmeldung, Laufübersicht und Berichtsabruf
+in Deutsch und Englisch sowie der Node-Test zur Ergebnisoberfläche. Die Betriebsabnahme auf zwei Rechnern steht aus. [Laufverwaltung](docs/laufverwaltung.md) ·
+[Getrennter Betrieb](docs/verteilter-betrieb.md) · Historische Übergabe (internes Archiv)
+
+Gleichzeitiges Einreihen und die Übergabe der Prozessdaten beim Start sind durch eine Dateisperre
+und gezielte Wiederholungstests abgesichert.
+
+## Einzelbericht 1.1 (Schicht 3)
+
+Die Karten-API prüft vor Zellendifferenzen die gespeicherten Kerngitter. Der API-Test mit synthetischen
+NetCDF-Ausgaben prüft gleich liegende, versetzte und gedrehte Gitter sowie abweichende oder fehlende
+Raumbezüge. In den Karten wählen Nutzende die Läufe interaktiv.
+
+Schemaversion 4 ergänzt die Laufmappe. Deutsch und Englisch entstehen beim Ablegen aus demselben JSON mit Paketstand, Wetterherkunft, Materialien und Ausgaben. Die vorhandenen Referenzläufe `kc_liebig_ist_3` und `kc_steinmuehle_ist_ofl_3` wurden erneut als Berichtspakete erzeugt und anhand ihrer Manifeste geprüft. [Laufmappe im Berichtsvertrag](spec/run-report.md#laufmappe) · [Referenzläufe](docs/i18n/roadmap-schicht-3.md#folge-ticket--laufmappe)
+
+Stand 23.11.2026, Branch `i18n/einzelbericht`. Schemaversion 3: Oberflächentemperatur, mittlere Strahlungstemperatur, LES-Lufttemperatur 2 m, Θ, Wind und UTCI. Θ, Wind und UTCI laufen über denselben Leser wie die Ergebniskarte (`ergebnisse.feld`) und belegen Herleitung, Eingangsgrößen mit SHA-256 und Zeitachse. Abgenommen mit `kc_liebig_ist_3` (LES) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus): unabhängige Nachrechnung aus den NetCDF-Rohdaten ohne Abweichung, DE und EN mit gleichen Zahlen. UTCI ist nicht unabhängig nachgerechnet. [Berichtsvertrag](spec/run-report.md) · Nachrechnung `scripts/einzelbericht_nachrechnen.py`
+
+Beim Ablegen eines fertigen Einzel- oder Batchlaufs entsteht das geprüfte Paket aus JSON, DE-HTML, EN-HTML und Manifest. Webabruf und Ergebnis-ZIP lesen das Paket in der Ablage. Bei einem Berichtsfehler kann die Ablage wiederholt werden. Altberichte bleiben über ihre vorhandenen Pfade abrufbar. [Ablage und Webabruf](spec/run-report.md#bericht-beim-ablegen)
+
+Der QGIS-Analyseexport erzeugt zweisprachige GeoTIFF-Titel, sprachneutrale Bandnamen und eine README in der Oberflächensprache. Messpunkte und Zeitreihen haben englische Datei- und Feldnamen. Mit den beiden Referenzläufen wurden die Raster und der Messpunkt-Layer in QGIS geladen. Die Rechenrichtungen und Zeitzuordnungen sind je Ausgabe dokumentiert. QGIS-Abnahme (internes Archiv) · [Roadmap](docs/i18n/roadmap-schicht-3.md)
+
+## Oberflächensprache 1.1 (Schicht 1)
+
+Stand 08.12.2026 im Zweig `feat/i18n-ui-admin`: Die Textstellen aus dem Audit für Hauptseite,
+Fallformular und Administration verwenden die Sprachkataloge. Der Sprachwechsel aktualisiert
+offene Assistenten und die dynamischen Admin-Ansichten. [Umfang und Prüfung](docs/i18n/sprachmodul-plan.md#oberfläche-und-administration-08122026)
+
+Stand 23.11.2026 auf `22e6615` mit lokalen Änderungen. Die Sprachwahl listet die verfügbaren Katalogdateien. Eine weitere Katalogdatei ergänzt die Sprachwahl und die sprachabhängigen Web-API-Abfragen. Fehlende Texte in zusätzlichen Sprachen verwenden den deutschen Katalog. [Sprachdatei ergänzen](docs/i18n/sprachmodul-plan.md#eine-sprache-ergänzen)
+
+DE und EN sind angebunden für den Seitenkopf, markierte Hauptseitentexte und Tooltips, die Anmeldung, das Fallformular und die Feldhilfe. Typvorschläge für Szenarien, Kartenlegenden, der Messpunkt-Leerzustand, die Materialeigenschaften mit Diagrammen und die Laufübersicht beziehen ihre Anzeigetexte aus den Sprachdateien. Der mitgelieferte Lernpfad „Vom Hotspot zur Maßnahme“ verwendet sie für Aufgaben, Abschlusskriterien und Grafikbeschriftungen. In der Verwaltung kommen unter anderem Laufdetails, Ressourcenübersicht, Formulare des zweiten Zugangsmodells und Erklärung zum JSON-Editor hinzu. Die Werkzeugseite übersetzt ihre Bedienelemente. In der Hilfe folgen Navigation und Feldhilfe dem Katalog.
+
+Die nach der Browser-Sichtprüfung bearbeiteten Ausgaben umfassen Vergleichstabellen und Kartenlegenden, Status und Beschriftungen räumlicher Schnitte, Hinweise der Maßnahmenwerkzeuge, Download- und Exportdialoge, den gespeicherten Rezeptstand, Besuchszeiten und die Veröffentlichungsanzeige der Neuigkeiten. Fachtexte zu Größen und Maßnahmen stehen in den Sprachdateien. Die i-Fenster laden sie über `/api/groessen`. Der Hilfegenerator verwendet sie ebenfalls und bindet die SVG-Grafiken mit Sprachwahl ein. In der zweiten Kopfzeile erscheint der Lernpfad bei entsprechender Profilzuweisung. Standort, Projekt, Szenario und Maßnahmen stehen bei der Karte. Das Profil wählt „Untersuchungsgebiet“ oder „Schulhof“. „Simulation planen“ öffnet die mittlere Spalte mit dem Assistenten für das Fallformular. Das Impressum mit Betreiberangaben steht in der Fußzeile.
+
+Am 01.12.2026 wurden belegte direkte Beschriftungen und Meldungen in Kartenfenster, Lernpfad, Wetter- und Ergebnisansicht, Dialogen, Szenarioverwaltung und Laufansicht übertragen. Die von KlimaCheck verfassten Texte der Nutzeroberfläche sollen über Sprachkataloge austauschbar sein. Deutsch und Englisch sind die vorhandenen Fassungen. Englisch genügt für das Admin-Interface. Die Browserabnahme war laut Rückmeldung des Projektleiters am 01.12.2026 positiv. Die automatische Auswahl einer zusätzlichen Katalogsprache bei der Anmeldung wurde anschließend mit einem automatisierten Oberflächentest geprüft. Danach folgen die Prüfung der Installationsroutine und die Abnahme auf einem zweiten Rechner. [Geltungsbereich](docs/i18n/sprachmodul-plan.md#geltungsbereich-der-internationalisierung) · [Fundstellenliste](docs/i18n/offene-texte.csv)
+
+Die Nutzerhilfe unter `/hilfe` führt vom Einstieg bis zur Ergebnisauswertung. Unter `/hilfe/admin` stehen Admin-Rezepte, API-Referenz, Terminalbefehle und Netzbetrieb. Beide Hilfen werden aus den deutschen und englischen Quellen in `docs/web/` gebaut und verwenden gemeinsame Abschnittsanker für den Sprachwechsel. [Pflege der Webhilfe](docs/web/README.md)
+
+Am 08.12.2026 auf Basis von `a858d9f` wurden Nutzertexte und eingeblendete
+Feld- und Größenhilfen gegen die aktuelle Konten-, Projekt-, Rezept- und
+Ergebnislogik abgeglichen. Die DE-/EN-Fassungen erklären getrennte Archive,
+die weitere Berücksichtigung archivierter Szenarien in h_max, den tatsächlichen
+Ausgabezuschnitt und die Auswertewege für UTCI. Die Hilfe enthält ein
+Arbeitsbeispiel, Gruppenarbeit, Wettervergleiche und lokalisierte Ablaufgrafiken.
+Der Hilfebau erzeugt auch für Unterabschnitte erreichbare Links.
+Prüfregister und Testgrenzen (internes Archiv)
+
+
+Die Werkzeugseite lädt Gruppen und Zwecktexte auf Deutsch und Englisch. Aufrufe und Verweisziele kommen aus `docs/werkzeuge.md`. Die Seite `/datenschutz` berücksichtigt die Sprachwahl. Englisch ist eine Übersetzung der maßgeblichen deutschen Fassung, mit derselben Bestätigung beim Anmelden.
+
+Projektanlage, Fallrezept-Vorschau, einige Batchstatus, Logbedienung und zusätzliche Kartenbeschriftungen verwenden die Sprachkataloge. Die [Draw.io-Übersicht](docs/i18n/klimacheck-oberflaeche.drawio) zeigt diese Bereiche und die Anbindungen der Ausgaben.
+
+Szenarioänderungen, Planimporte, Wetter- und Ergebnisprüfungen sowie die Unterrichtsprofilprüfung verwenden Deutsch und Englisch aus den Katalogen. Alle registrierten Meldungen haben deutsche und englische Texte. Die zuletzt ergänzten Pfade betreffen unter anderem Ressourcenplanung, Neuigkeiten und Modelleingabeexport. Eigene Texte des Lehrprofils und verfasste Neuigkeiten erscheinen in ihrer Originalsprache. [Meldungsregister](docs/i18n/meldungscodes.csv)
+
+Anmeldung, Zugangsverwaltung, Freigaben und Besuchsübersicht verwenden die Sprachkataloge. Geprüft sind unter anderem gleichlautende Anmeldefehler, der Schutz der Zugangsdatei bei abgelehnten Admin-Aktionen, Leserechte, die LAN-Anmeldung und die Trennung zwischen sichtbarer Meldung und Serverdiagnose. [Zugangsverwaltung und Abnahme](docs/i18n/sprachmodul-2d-zugang.md#umsetzung-und-abnahme)
+
+Meldungen zu Laufstart, Berichtsabruf, Logs, Archivierung und Lieferung verwenden in den geprüften Fehlerfällen die registrierten Codes und Parameter. Für das Anlegen, Öffnen, Starten und Löschen eines Batches gelten dieselben Meldungsverträge. Die API liefert den Sprachtext nach Auswahl und hält den Kompatibilitätstext in `detail`. [Meldungsverträge](docs/i18n/sprachmodul-2g-lauf-batch.md)
+
+Die Fallrezeptmeldungen einschließlich Struktur, Laufkennzeichnung, Wetterwerten und Rezeptdateien verwenden das Sprachmodul. Vorbereiten, Anzeigen, Download, Kopieren und Ausführen sind mit Fehlerfällen in Deutsch und Englisch geprüft. Der gespeicherte Rezeptvertrag bleibt auf Version 1. [Rezeptvertrag](spec/fallrezept.md#meldungen-beim-arbeiten-mit-rezepten) · [API-Abnahme](docs/i18n/transferpruefung.md#dateiprüfung-für-fallrezepte)
+
+Die Fallbaumeldungen verwenden die vereinbarten Codes und Parameter. Einzelstart, Batch und Pipeline zeigen die lokalisierten Befunde aus dem Bauprozess. Daten zur Fehlersuche bleiben im Bauprotokoll. Neue Modellanpassungen sind als Code und Parameter gespeichert. Vorhandene Texte sind bei eindeutigem Nachweis lesend zuordenbar. [Fallbau und Abnahme](docs/i18n/sprachmodul-2b-fallbau.md#umsetzung-und-abnahme)
+
+Für die Weiterarbeit:
+
+- Die [Fachprüfung des Sprachtransfers](docs/i18n/transferpruefung.md) hält Katalogkorrekturen, fehlende Übersetzungen und die noch deutsch ausgegebenen Arbeitsabläufe fest.
+- Die DE- und EN-Kataloge haben dieselben Schlüssel und Platzhalter. Die durchgehende Abdeckung der sichtbaren Ausgaben wird je Bereich geprüft. Anmeldung, Rechenparameterprüfung und [Dateiprüfung für Fallrezepte](docs/i18n/transferpruefung.md#dateiprüfung-für-fallrezepte) liefern strukturierte Meldungen.
+- Englische Fachbegriffe folgen den Festlegungen der Prüfbögen in `docs/i18n/` (u. a. Maßnahme = intervention, Aufbau = construction profile, Lernziel = learning objective, Zweck = purpose, Unterrichtsprofil = teaching profile). Vor neuen Übersetzungen die Bögen durchsuchen und Bedeutung, Einheiten und Einschränkungen gegen die deutsche Quelle prüfen.
+- Muster, Schritte und Restliste: [Schicht 1: Stand und Muster](docs/i18n/i18n-todo.md#schicht-1-stand-und-muster-zum-weitermachen). Werkzeug `scripts/seitentexte.py` (`markieren`, `skript`, `fehlend`, `uebernehmen`).
+- Lokaler Testserver mit eigenem Port über `KC_PORT=<port> bash web/starten.sh` aus dem Arbeitsordner; teilt er Daten und Zugänge mit einer laufenden Instanz, dort beim Testen keine gültigen Rezepte überschreiben.
+- Tests: `.venv/bin/python -m unittest web.tests.test_sprachmodul web.tests.test_web web.tests.test_run_report`.
+
+## Referenzstand 21.11.2026: Zugangsmodell 2
+
+**Umgesetzt in der Nacht 21./22.11.2026 im späteren Pflegezweig 1.0.** Der Webserver lief zu diesem Zeitpunkt als Nutzerdienst
+`klimacheck-web.service` aus `~/dev/klimacheck-1.0` (venv weiter `~/dev/klimacheck/.venv`), mit Zugangsmodell 2,
+Adminpasswort als Hash und eigenem Sitzungsschlüssel. Alle Nebenzweige sind in `main`. Datenordner
+committet (TRY-Reihen nur mit Prüfsumme). Strahlungslauf `kc_legacy_hof_ist_strahlung` gebaut.
+Abweichungen beim Umstellen: Das Migrationsskript gab das Startpasswort des Klons nicht aus (behoben); fünf
+versehentliche Passwortrücksetzungen für einen Schulzugang in der alten Tabelle (Passwörter neu gesetzt; Tabelle mit
+Bestätigung, `scripts/zugang_passwort.py`).
+
+In 1.1 können Admins unter **Projekte** einzelne Szenarien sichtbar und ausgewählte Szenarien
+bearbeitbar freigeben. Ein Zugang kann genau auf seine zugewiesenen Projekte begrenzt werden
+und eines davon als Startprojekt verwenden. Im Standardzugriff hat die Eigentümerrolle seit dem 01.12. Vorrang vor gezielten Szenariofreigaben im eigenen Projekt. Der Kontomodus **Nur zugewiesene Projekte** beschränkt auch dort auf die gezielt freigegebenen Szenarien. [Projektfreigaben](docs/web/de/zugaenge.md#gezielte-projekt--und-szenariofreigaben)
+
+Enthalten: Zugangsmodell 2 im Server ([Zugangsmodell 2](docs/web/de/zugaenge.md)), Adminbereich Zugänge,
+Kopfzeile ohne Feldknöpfe, Materialdatenbank offen/lokal, Wand-z0 und Fenster nach PALM-Vorgabe,
+`scripts/fall_ableiten.py`. Geprüft in der VM: `test_zugaenge` (16), alle UI-Skripte; **nicht geprüft**:
+Servertests mit FastAPI (`test_zugaenge_web`, `test_benutzer`, `test_web`), daher Schritt 3.
+
+Privater Plan: `~/.config/klimacheck/zugaenge_plan.json` (Logins der Lehrkräfte, ein Schulzugang mit Gruppenklon,
+Beobachterzugänge und ein Kurszugang in `lehre_uni` mit Projekt `liebig_kurs2026`; Namen nur in der privaten
+Datei; Bereiche `lehre_uni`, `lehre_schule` mit `steinmuehle`; Legacy-Stamm `kc_legacy_hof_ist_3`
+und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.11. siehe Schritt 4.
+
+### Umstellung in dieser Reihenfolge (Nacht 21./22.11.; erledigt, Protokoll)
+
+1. **Vor dem Neustart** laufende PALM-Läufe und Batches prüfen (Admin → Simulationen, `ls $KC_BATCHES`):
+   ein Neustart beendet sie. Die KAM- und Liebig-Läufe bleiben fachlich wie sie sind.
+2. Rechner neu starten. Dann `cd ~/dev/klimacheck-1.0 && source ~/.config/klimacheck/umgebung.sh`;
+   `git log --oneline -1` muss `ebb9e24` (oder später auf `main`) zeigen.
+3. Tests: `$KC_PYTHON -m unittest web.tests.test_zugaenge web.tests.test_zugaenge_web web.tests.test_zugang_tunnel web.tests.test_benutzer web.tests.test_web`.
+   Bei Fehlern hier anhalten; der alte Stand bleibt startbar.
+4. Trockenlauf: `$KC_PYTHON scripts/zugaenge_migrieren.py --alt ~/.config/klimacheck/benutzer_profile.json --plan ~/.config/klimacheck/zugaenge_plan.json`.
+   Erwartet: Projekte und Läufe je Zugang wie im privaten Plan; Verschieben `kurs2026_1` nach `liebig_kurs2026`.
+5. Umstellen: derselbe Aufruf mit `--schreiben`. **Startpasswort des Gruppenklons notieren**
+   (erscheint nur einmal). Die übrigen Zugänge melden sich mit Login und ihrem bisherigen Token als Passwort an.
+6. In `~/.config/klimacheck/umgebung.sh` `KC_REPO="$HOME/dev/klimacheck-1.0"` setzen (Installations- und
+   Prüfskripte); `KC_VENV` bleibt.
+7. Schlüssel umstellen: `$KC_PYTHON scripts/geheimnisse.py adminpasswort --schreiben` (neues Adminpasswort als
+   Hash, eigener Sitzungsschlüssel; [Schutz hinter dem Tunnel](docs/web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
+   Danach `source ~/.config/klimacheck/umgebung.sh`. Server starten: `~/dev/klimacheck-1.0/web/starten.sh`.
+8. Sichtprüfung: Anmeldung als Lehrkraft (Liebig eigen, Legacy), als Gruppenklon (beide Steinmühle-Projekte
+   nur lesend, „Als eigenes Projekt kopieren“), Admin → Nutzerzugänge → „Ansicht als“ Beobachter (nur Legacy).
+9. Strahlungslauf zum Legacy-Stamm: `$KC_PYTHON scripts/fall_ableiten.py --von kc_legacy_hof_ist_3 --fall kc_legacy_hof_ist_strahlung --modus oberflaeche`,
+   dann rechnen.
+10. Datenordner committen (`KC_DATEN`, Materialwerte und Pakete vom 21.11.), `main` pushen.
+
+Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren, Szenario `kurs2026_1` samt
+`.verlauf` nach `projekte/liebig/varianten/` zurück, `KC_REPO` zurück, alten Server aus `~/dev/klimacheck` starten.
+
+### Danach, in dieser Reihenfolge
+
+Die beiden folgenden Punkte gehören seit 22.11. zu 1.1 ([ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
+
+1. **Webserver und Rechenknoten trennen** (vordringlich nach Ausfall des Hauptservers, 21.11.):
+   Fallbau und Einzelstart mit dem Installer auf zwei Rechnern abnehmen. [Verteilter Betrieb](docs/verteilter-betrieb.md)
+2. **Leerprojekt mit amtlichem Luftbild** in 1.1. Mittelpunkt in WGS84 und Ausdehnung in Metern ergeben ein
+   rechteckiges 1-m-Raster mit Rasen-Fallback. Beim Anlegen öffnet KlimaCheck die Variante `kartierung`
+   und lädt das amtliche Luftbild für Hessen oder NRW im Hintergrund. Lernpfad und Hilfe stehen auf Deutsch
+   und Englisch bereit. Adresssuche und manuelle Ausrichtung eines ungeoreferenzierten Bildes sind
+   weitere Ausbauschritte. [Verteilter Betrieb, Abschnitt 9](docs/verteilter-betrieb.md#9-leerprojekt-erste-anwendung)
+
+## Fortsetzung ab 19.11.2026
+
+Der Stand für 1.0.0 bündelt den Branch `simulationsassistent` und die danach
+ergänzten Funktionen für Laufübersicht, Nutzerkonten und Laptop-Transport.
+Die produktive Aktivierung ist ein eigener Arbeitsschritt. Historische
+Testberichte gelten für den jeweils dokumentierten Stand und Prüfumfang.
+
+| Arbeit | Stand und nächster konkreter Schritt |
+| --- | --- |
+| Laufanzeigen | Lesbare Titel in Adminpipeline, Simulation und Ergebniswahl. Adminpipeline mit Phasenfortschritt aus lebendem PALM-Arbeitsordner, Wartegrund, Batchposition, Laufdetails und Vergleich. Sicherheitsrelevante Live-Aktivierung ist getrennt. Offen ist die vorgelagerte Eingabe von Serientitel, Fragestellung und Bezugslauf. [Lauftypisierung](docs/web/de/lauftypisierung.md) |
+| Nutzerverwaltung | Abgelöst durch das Zugangsmodell 2, umgestellt 21./22.11. nach der Checkliste [oben](#referenzstand-21112026-zugangsmodell-2); Registrierung, Arbeitsräume alter Art und Einzelfreigaben entfallen. Datenschutzbestätigung einmal je Fassung (22.11.). [Zugangsmodell 2](docs/web/de/zugaenge.md) |
+| Thread-Aussetzer | Ursache offen. Der Hauptthread hat inzwischen wieder geantwortet; andere Antwortläufe bleiben unterbrochen. Statuswechsel sind kein Ursachenbeleg. Diagnose und Beleglücken: Arbeitsfortsetzung (internes Archiv). |
+| Dienstbetrieb | Skripte und Vorlagen vorbereitet; unabhängige Sicherheitsprüfung offen. Zuerst Rechtepfade, Dateieigentum, Nutzerwechsel und feste Neustartziele lesend prüfen. Keine Installation oder Aktivierung durch Agenten; generelles [Verbot der Rechteerhöhung](AGENTS.md#arbeitsweise). |
+| Webimplementierung | Assistent, Freigaben, Versionierung, Ergebniskatalog und Neuigkeiten im Arbeitsstand. Vorhandene isolierte Nachweise sind unten aufgeführt; der aktuelle Backendstand im laufenden Dienst ist nicht bestätigt. Nächster Schritt ist die gezielte Prüfung dieser Nutzerabläufe ohne produktiven Neustart. |
+| Übertrag ENVI-met → PALM | Festgelegt und umgesetzt 21.11.; Abnahmetests nachgeschoben (Projektleiter 21.11.): nur PALM- und Literaturwerte, ENVI-met lokal, KAM-Pakete neu gebaut; Herkunftsprüfung 0 ungeklärte Werte. KAM-Läufe werden neu gerechnet (22.11., „Läuft“); Datenordner committet (21.11.). Lage beider Modelle bestätigt (21.11.). [Homogenisierungsbericht, Übertrag](docs/homogenisierung.md#übertrag-envi-met--palm-stand-21112026) |
+| Referenzzustand | Eigener Strang für einen späteren zweiten Rechenweg, keine Bedingung für die Rechenbasis: Standortstufe und synthetischer Transportvergleich umgesetzt, realer Paket-/Resolver-Fallvergleich (O08) offen. [Offene Schritte](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien) |
+| Fachliche Lücken | Pflanzenprofile/Varianten und Originalbelege offen; eigenschaftsweise unabhängig bearbeitbar. [O06/O07](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien). |
+| Weitere Rechenkerne | Legacy-Fortführung, reduzierter PALM-Weg und SOLWEIG bleiben Optionen; keine Auswahl oder neue Implementierung beschlossen. Erst Prozesse, Reduktionen und Vergleichsfälle festlegen. [O09](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien). |
+
+Dies ist die aktuelle Fortsetzungsfolge. Die allgemeine Studien-/Ausbauliste weiter
+unten bleibt als eigener Arbeitsvorrat erhalten. Threaddiagnose und fehlende
+externe Datenfreigaben sperren keine davon technisch unabhängige Repo-Arbeit.
+Ausführliche Herkunft und Abgrenzung: Arbeitsfortsetzung (internes Archiv).
+
+Prüfung dieser Konsolidierung am 19.11.2026 auf `c3f1261` plus Arbeitsstand:
+Whitespaceprüfung bestanden, Parameter-JSON und lokale Verweise der neuen
+Übergabe statisch geprüft. Python-Test, Literatur-/Dokumentationsprüfung und
+Hilfegenerator scheiterten vor Ausführung an `bwrap … Operation not permitted`.
+Betroffene Hilfetexte direkt synchronisiert; reguläre Generator-/Testläufe
+bleiben nachzuholen. Kein frischer Gesamttest, keine Dienstaktion und keine
+Behebung der Threadursache behauptet. Prüfumfang (internes Archiv).
+
+Adminerweiterung 18.11.2026: Laufzweck und Tags werden bei neuen Fällen/Batchfällen
+eingefroren, Kategorien dynamisch angezeigt; Bestandseinordnung bleibt abgeleitet.
+Metadaten je Fall aufklappbar, Rasterherkunft ausdrücklich angezeigt. Profile mit
+Untertabs, einzelne Nutzerformulare über Suchdropdown; Besuchsverlauf mit Nutzer-
+und Zeitfiltern. Komponenten- und Browserprüfungen mit künstlichen Eingaben,
+keine Simulationen gestartet. Einzelheiten: [Anleitung](docs/web/de/anleitung.md#pipelineübersicht-im-adminbereich).
+
+Kartenablesung 18.11.2026: sofort sichtbare Koordinaten und Werte für XY/XZ/YZ,
+Hof-/Schattenkarten, Einzel-/Zusatz- und Vergleichskarten. Abschaltbar mit
+Browserpersistenz, auf der Hofkarte beim Digitalisieren automatisch unterdrückt.
+Projizierte Ost-/Nordkoordinaten samt EPSG zusätzlich zu Modell-X/Y aus dem
+gespeicherten Fall-Static und der Kernmaske, einschließlich Drehung. Rechtsklick kopiert
+Text ohne Maßnahme oder Messpunkt; Clipboardfallback für LAN-Browser. Node- und
+Browserprüfungen mit synthetischen Feldern sowie analytische Schnittprüfungen.
+Die Oberfläche lädt beim Ablesen keine Modelldaten nach.
+
+## Steht
+
+Watchdog-Ergänzung 19.11.2026, Ausgangscommit `c3f1261` plus Arbeitsstand:
+getrennte Web-/Tunnelprüfungen, zeitgleiches Lastbild, begrenzte Wiederanlaufpolitik
+und eigene Webdienstvorlage vorbereitet. Neun isolierte Tests bestanden;
+System-/Nutzer-Unitvorlagen mit lokalem systemd geprüft. Ein produktiver
+Beobachtungsabruf ohne Aktionsbefugnis erfolgreich, keine neuen Dienste installiert
+oder aktiviert. Dauerhafte Aktivierung und Umstellung des bisherigen Webprozesses
+auf den Nutzerdienst stehen noch aus. [Bedienung](docs/web/de/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
+
+Gemeinsame Suite-Bedienung, ebenfalls 19.11.2026 auf `c3f1261` plus Arbeitsstand:
+`scripts/dienste.sh` für Start/Stopp/Neustart/Status und ausdrückliche Einrichtung.
+Acht Tests gegen Kommandoattrappen; keine realen Dienstaktionen in diesen Tests.
+Stoppreihenfolge, Erkennung eines noch aktiven alten Webprozesses sowie korrekte
+Nutzerzuordnung bei sudo-/Root-Aufruf gesichert. Zusammen mit den neun Watchdogtests
+17 Prüfungen bestanden; Aktivierung weiterhin separat.
+
+Ergänzung 19.11.2026, Branch `simulationsassistent`, uncommittierter Stand:
+private Erstellerzuordnung, getrennte Szenariosichtbarkeit/Bearbeitbarkeit,
+Pflichttyp/-tags bei neuen Szenarien, bytegetreue Versionen und Wiederherstellung
+als neue Kopie. Archivorganisation statt normaler Löschen-Aktionen, Schutz fertiger
+Läufe, ausdrückliche Adminfreigabe gemeinsamer Szenariobearbeitung sowie
+Ergebniskatalog mit Direktlinks und Sammelfreigabe. Altbestand einschließlich
+Teil-/Testläufen bleibt innerhalb zulässiger Projekte lesend erreichbar.
+Assistent erster Reiter im
+Bedienfenster; In-App-Neuigkeiten mit Entwurf/Vorschau/Veröffentlichung und lokaler
+Lesemarkierung ergänzt. 130 synthetische Python-Komponenten-/API-/Browserprüfungen
+und gezielte Node-Prüfungen bestanden; kein Modellstart und kein Neustart des
+produktiven Webservers durch diese Arbeiten. Die Aktivierung des aktuellen Backends
+im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/de/betriebsanleitung.md).
+
+| Bereich | Stand | Einstieg |
+|---|---|---|
+| Adminnavigation und Fallkennzeichnung | 18.11.2026, Basis `fb03895` plus uncommittierter Arbeitsstand: Tabs Simulationen/Profile/Nutzerzugänge/JSON mit Tastaturbedienung und erhaltener Formulareingabe; Fälle nach Domain gruppiert und mit Domain-/Inhaltsfarben samt Textlabels versehen. Kombinierte Domain-, Inhalts- und Archivfilter ohne zusätzliche Serverabfrage. Node-Bedienungstests sowie isolierte Browserprüfungen für Profil- und Nutzerbearbeitung bestanden; keine Simulationen oder Warteschlangen verändert | [Adminübersicht](docs/web/de/anleitung.md#pipelineübersicht-im-adminbereich) |
+| Pipeline und vereinfachte Ressourcenplanung | 18.11.2026, Basis `fb03895` plus uncommittierter Branch `scheduler-ressourcen`: rein lesende Aufnahme mit neun offenen Fällen (einer laufend, zwei wartend, vier geplant, zwei vorbereitet); Adminübersicht mit Zweck, Einordnung, Archivfilter und realen RAM-/CPU-Werten ergänzt. Gezielte Berechnungs-, Pipeline-, Berechtigungs-, Start-/Ablage- und Frontendtests bestanden. Adminübersicht im Webserver aktiviert und per authentifizierter API geprüft; ausschließlich Webserver neu gestartet, dieselben acht PALM-PIDs und Startzeiten davor/danach bestätigt. Keine Modellstarts. Nach Nutzerkorrektur keine systemd-/OOM-Beendigung mehr, keine Live-Abbruchtests. Speicherschätzung mit ausdrücklich angenommenen Feldzahlen bleibt eine Planung, keine garantierte PALM-Allokationsobergrenze | [Aufnahme und Empfehlungen](docs/pipeline-pruefung.md), [Betriebsregeln](docs/web/de/anleitung.md#ressourcenscheduler) |
+| Technischer Referenzausschnitt bis 50 × 50 m | Werkzeug für gittertreue mittige Ausschnitte vorhandener Standortpakete oder der synthetischen Legacy-Szene; erhält Materialangaben und Drehung, schreibt ausschließlich neue externe Pakete mit Herkunft und Prüfsummen. Am 18.11.2026 auf Basis `fb03895` mit dem ergänzten, uncommittierten Werkzeug: acht Ausschnitttests und zwei Werkzeugverzeichnis-Tests bestanden; Legacy-Ausschnitt erzeugt, Transportvergleich seiner 13 Felder ohne Abweichung. Kein Modellstart; realer Liebig-Ausschnitt und Laufzeitmessung offen. Dokumentationsprüfung weiterhin mit den drei bekannten Fehlzielen | [Werkzeug und Grenzen](docs/werkzeuge.md#referenzausschnitt-bis-50--50-m) |
+| HG-Abschluss des ersten Folgeabschnitts | 18.11.2026: 37 Material-, Referenz- und Static-Vergleichstests gemeinsam bestanden, externe palm_csd-Importe und _palm_src-Dateizugriffe dabei gesperrt. Vollständiges Materialschema, Syntax und aktueller Extraktorhash geprüft; Literaturansicht synchron. Dokumentationsprüfung weiterhin mit denselben drei bekannten Fehlzielen. O01/O02 als begrenzte Standortstufe, synthetischer Teil O03 sowie N01/N02 umgesetzt; O08 nur Archivvergleich abgeschlossen. Reale Paket-/Resolver-Fallparität, fachliche Profil-/Literaturfragen und späterer Modellanschluss bleiben offen | [Commits und Aufgabenstatus](docs/homogenisierung.md) |
+| HG: realer Liebig-Archivvergleich | 18.11.2026: drei freigegebene INPUT-Static-Driver mit je 40 Feldern lesend verglichen. ist_2_u4 → ist_3: 31 gleich, 9 unterschiedliche Parameterbelegungen (erst Füllwerte, dann explizite Gebäudewerte). ist_3 → Maßnahmenfall: 32 gleich, 8 abweichend; origin_time zusätzlich 3 h verschieden. Ein synthetischer NetCDF-Test und zwölf Referenztests bestanden. Kein Nachweis einer Resolveränderung, keine Ergebnis-/Prozessprüfung; Paket-/Resolver-Fallparität mangels zusätzlicher Freigaben noch offen | Prüfbericht (internes Archiv), [Einordnung](docs/homogenisierung.md#ergänzung-tatsächlich-gelesene-liebig-static-driver) |
+| HG-N02: Rasterizer-Katalog | 18.11.2026: eigene unvollständige CODES-Tabelle durch Laden des verbindlichen Kernkatalogs ersetzt. Zwei isolierte Tests prüfen alle 17 Namen, unveränderte Codes 1–12 und neue Codes 13–17. Rasterizer nicht gestartet, keine Projektdaten verändert; Extraktor prüft die berechnete Zuordnung statisch ohne Modulimport | [HG-O05](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialcodes.py` |
+| HG-N01: Materialhilfe | 18.11.2026: 29 falsche Tiefenbeschriftungen im Parameterabzug berichtigt; Generatorgrenzen entsprechen kumulierten PALM-Standarddicken bis 2,93 m. Sämtliche übrigen Cachewerte vor/nach Korrektur gleich. Zwei gezielte Tests bestanden; Modelleingaben nicht verändert. Alter Quellenbefund wird als historischer Ausgangsstand gekennzeichnet | [HG-O04](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialhilfe.py` |
+| HG-Testisolierung | 18.11.2026: HG-T01 korrigiert. Der frühere Import eines vorhandenen Testmoduls löste über dessen Dekorator eine nicht freigegebene externe palm_csd-Verfügbarkeitsprüfung aus; Umfang externer Dateilesen dabei nicht protokolliert. Referenztests verwenden jetzt isolierte synthetische Prüffälle; erneute Prüfung unter ausdrücklicher Sperre externer palm_csd-Importe und Dateizugriffe | [HG-Prüfkorrektur](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien), `core/tests/referenz_prueffaelle.py` |
+| HG-Parallelvergleich | 18.11.2026: Resolver und Feldvergleich zusammen zwölf Tests bestanden; Unterschiede in Feldnamen, Form, Datentyp, Maske und einzelnen Werten nachgewiesen erkannt. Zwei synthetische Bestandsszenen exakt transportiert. Vergleich mit demselben Adapter, keine unabhängige Modellvalidierung. Drei reale Liebig-INPUT-Static-Driver ausschließlich inventarisiert (312 × 384, zt 0–4 m); der spätere paarweise Archivvergleich ist gesondert dokumentiert. Reale Paket-/Resolver-Fallparität bleibt offen | `core/klimacheck_core/referenzvergleich.py`, `scripts/referenz_vergleichen.py`, [HG-O03/O08](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien) |
+| HG-Resolver: Standortstufe | 18.11.2026: zusätzliche API `referenzzustand.aufloesen`; alle Standortfelder, Rasterbytes und Metadaten unveränderlich eingefroren, Kennung inhaltsabhängig, verwendete Materialdefinitionen rekursiv referenziert, Katalog-/Datenbankwidersprüche abgewiesen. Acht gezielte Tests; keine produktive Einbindung. Laufblöcke als Originalkonfigurationen/gegebenenfalls offen, keine behauptete thermische Vollständigkeit | [Vertrag](spec/referenzzustand.md), `core/klimacheck_core/referenzzustand.py`, [HG-O02](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien) |
+| Referenzvertrag 0.1 | 18.11.2026: O01 gegen Standort-Datenklasse, Maßnahmenfolge, Treiberreihenfolge, Baumvorrang und nachgelagerte Fallanpassungen abgeglichen. Erste Stufe ist der unveränderliche Standort nach Maßnahmen; Antrieb, thermischer Zustand und Auswertegeometrie bleiben getrennt und gegebenenfalls offen. Keine produktive Umstellung | [Vertrag](spec/referenzzustand.md), [HG-Aufgaben](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien) |
+| Homogenisierungsbericht und Laufbezug | Fortgeschrieben 21.11.2026 (Übertrag ENVI-met → PALM, O06/O07/O10 für die Rechenbasis erledigt). 18.11.2026, Ausgangscommit `26acce9`: Korrekturen HG-K01–K07 und offene Schritte HG-O01–O10 mit Abnahmekriterien erfasst. 17 Katalogoberflächen × Albedo/Emissivität/z0 gegen bisherigen Webabzug geprüft: 51 Werte gleich, maximale Differenz 0. Produktive Modellpfade im Fix-Commit unverändert. Kein Nachweis gleicher Ergebnisse eines konkreten Laufs; reale Eingaben werden separat geprüft | [Homogenisierungsbericht](docs/homogenisierung.md) |
+| Abschlussprüfung Materialbestand | 18.11.2026: Syntax (AST), Einrückung (`tabnanny`) und Whitespace geprüft; 20 gezielte Materialdatenbanktests bestanden; vollständige Schema-0.2-Prüfung bestanden. Ruff, Flake8, Pyflakes und Pylint sind nicht installiert; kein solcher Lintlauf behauptet. Literaturansicht synchron (319 Einträge). Dokumentationsprüfung meldet drei bestehende fehlende Ziele: Liebigstrasse_Literatur.bib, KlimaCheck_Entwicklungsgang.png und KlimaCheck_Wendepunkte.png; diese aufgabenfremden Dateien wurden nicht ergänzt. Webhilfe ausschließlich im Speicher mit bestehendem Generator geprüft; produktive GUI-Dateien nicht geschrieben | [Fixliste und Bericht](docs/materialdatenbank.md#aufbereitung-und-freigegebene-fixliste) |
+| Materialbestand: sieben freigegebene Korrekturen | 17.11.2026, Arbeitsstand auf `5064e52`: Schema 0.2 aus dem gespeicherten Bestand aufbereitet; keine externen Quelldateien erneut gelesen. Zehn hydraulische Vorwerte berichtigt, aktuelle Projektwerte erhalten; getrennte ENVI-met-Schichtbelege und Tiefenableitung; zweite Pflanzenvariante mit sechs normalisierten Eigenschaften, drei ungeklärten Profilfeldern und unveränderter Auswahlwarnung. Nullwertgründe und offener Literaturprüfstatus eigenschaftsbezogen dokumentiert. 20 gezielte Tests bestanden; vollständige Draft-2020-12-Schema-Prüfung mit System-Python bestanden (`jsonschema` fehlt in der Projekt-venv). Keine Modelle oder produktiven GUI-Wege verändert | [Fixliste, Einzelkorrekturen und offene Belege](docs/materialdatenbank.md#aufbereitung-und-freigegebene-fixliste) |
+| Datenablage | Projekte unter `KC_DATEN` (außerhalb des Code-Repositorys), eigenes git-Repository mit Prüfsummen-Manifest für große Dateien | [Ablage](docs/ablage.md), `install/daten_umziehen.sh`, `daten_manifest.py` |
+| Gemeinsamer Materialbestand | Seit 21.11. auf `main`, getrennt in offenen Teil (PALM, Literatur) und lokalen ENVI-met-Teil; von den Modellpfaden nicht geladen (die Pakete lesen die Parameterlisten). Extraktion am 17.11.2026, Ausgangscommit `5064e52`: 1.303 Definitionen aus 51 Quelldateien; Materialien, Aufbauten, Boden/Wasser, Begrünung, 1D-Pflanzenprofile und 3D-Pflanzenparameter. Projektlisten und Korrekturen mit vorhandenen Lesern, PALM 25.10.1/palm_csd und feste UMEP-/SOLWEIG-Quellstände. Herkunft je Eigenschaft, Varianten, Reduktionen und zwei Nutzungsinkonsistenzen dokumentiert. 111 Core-Tests bestanden; 40 ENVI-met-Tests bestanden, 1 mangels matplotlib übersprungen; vollständige JSON-Schema-Prüfung bestanden und Legacy-Hash unverändert. Kein realer Modelllauf, keine Umstellung produktiver Eingaben, erste Resolver-Standortstufe später ergänzt; vollständiger Laufzustand offen | [Materialdatenbank und Befunde](docs/materialdatenbank.md), `scripts/materialdatenbank_extrahieren.py`, `spec/materialdatenbank.schema.json` |
+| Projekte | Hauptweg offene Daten: `opendata_steinmuehle` (mit dem Projektläufer gebaut 14.11.2026: 499 × 505 Zellen, 74 Gebäude, keine Befunde). Sonderweg ENVI-met: `liebig`, `steinmuehle` (Vorläufer-Skript, bewusste Herkunftslücke, Pakete bitgleich neu gebaut). Klima: idealer Tag und gemessener 27.06.2026 | `site/projekt.sh <projekt> [laden\|hof\|basis\|klima\|faelle\|vergleich]`, [Ablage](docs/ablage.md) |
+| Ideale Klimabedingung | Meteo-Profile (Tagesgang aus Min/Max) | Weboberfläche, `gemeinsam/klima/meteo/` |
+| Gemessener Antrieb | Stationsexport Technikerschule Steinmühle plus DWD 01639 (Strahlung, Druck) mit Herkunft; FOX, SIMX, Messreihe für PALM | `antrieb_bauen.py`, [Methode 4.5](docs/palm/methode-les-tagesgang.md) |
+| Länderrezepte | Hessen und NRW (WFS, WMS, WCS, Kachelverzeichnisse), Lizenzen live geprüft | `site/gemeinsam/laender/`, `laender_pruefen.py` |
+| Weboberfläche | Projektablage vor Altablage; im Erweitert-Modus alle ausgeführten Kommandozeilenbefehle (Statuszeile, Reiter „Logs“, `/api/befehle`); georeferenzierter Plan (GeoTIFF) als Zeichenvorlage in „Hof bearbeiten“, Zoom, Spalten an den Rand klappen, Herunterladen je Fall (Ergebnisse, Rohpaket), Wurzel- und Erbprojekte | `web/starten.sh`, [Anleitung](docs/web/de/anleitung.md), [Plan als Vorlage](docs/web/de/anleitung.md#plan-als-vorlage) |
+| Räumliche Schnitte (Branch) | XY/XZ/YZ aus 3D-NetCDF, nur fertige LES und Expertenmodus; neue LES speichern Luftvolumen über die vollständige Rechendomain, Anzeige über die volle gespeicherte Höhe und native X/Y-Auflösung im Kern. Analytische künstliche Felder, API und Browser geprüft; echter PALM-Endlauf und reale Ergebnisdatei mit dieser Ausgabe noch ungeprüft | `web/klimacheck_web/schnitte.py`, [Anleitung](docs/web/de/anleitung.md#räumliche-schnitte-erweitert) |
+| Unterrichtsprofile (Branch) | Darstellung, fachliche Auswahl und Webrechte getrennt; JSON und Adminformular mit eigenem Passwort; zunächst offener Modus für bestehende Aufrufe. API- und isolierte Browsertests mit künstlichen Daten; keine Umstellung der laufenden Installation vorgenommen | [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md) |
+| Individueller Tokenzugang (Branch) | Optional mit `KC_PUBLIC_MODE=1`: Person/Gruppe zu Profil, einem oder mehreren Projekten sowie Startprojekt und Startszenario; weitere Projekte öffnen mit Ist-Zustand, Szenarien gemäß Profil. Zusätzliche Projektgrenze auch bei offenen Profilen an der API. Adminübersicht „Zuletzt gesehen“ und separat persistierter Besuchsverlauf aus bestehender Profilabfrage. LAN-Modus bleibt Standard. Künstliche ASGI- und Browserprüfungen; keine Inbetriebnahme am Tunnel | [Tokenzugang](docs/web/de/zugaenge.md#zugangsdatei-und-modell-1) |
+| Standort und Projekt | Erbprojekte (`"standort"` in `projekt.json`) nutzen Basismodell, Pläne und kuratiertes Klima eines Standorts; Varianten, Fälle, Ergebnisse eigen; **+ Projekt** in der Oberfläche | [Ablage](docs/ablage.md#standort-und-projekt) |
+| Fallnamen | Modellkennung im Namen: `kc_<standort>_…`, `kb_legacy_hof_…`; höchstens 80 Zeichen (PALM) | |
+| Burntest | Stufe A gerechnet (12 Fälle, Jobordner `kb_a_*`), noch nicht ausgewertet; Ergebnisse tragen Code-Stand und Paket | [Burntest](docs/palm/burntest.md) |
+| Koordinaten | alle Pakete in EPSG:25832 (ENVI-met-Lagen in 32632 werden umgestellt) | [ENVI-met-Adapter](docs/envimet-adapter.md) |
+| Lizenz | Code AGPL-3.0-or-later, Doku CC BY 4.0 | [README](README.md#lizenz) |
+| Ergebnisse je Fall | Szenario-Paket (GIS-Fassung), Lauf- und Vergleichsbericht (einmalig, Prüfsummen), Ablage in drei Schichten: Ergebnisse nach `projekte/<p>/ergebnisse/<fall>/` nach jedem Lauf, Rohausgabe auf dem Server, Rohpaket mit Prüfung | [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgabe), [Werkzeuge](docs/werkzeuge.md) |
+| Modellanpassungen | sichtbar je Fall (`palm_anpassungen`, Log, Bericht, Oberfläche): Rauigkeitsgrenze (LSM0048), Gründach-Unterbau auf Metalldächern | [Methode §9](docs/palm/methode-les-tagesgang.md) |
+| Konsistente Datensätze (15.11.) | OpenData Steinmühle Oberflächenmodus: `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle` (heiss37_r180); KAM Steinmühle `ist_1`/`ist_ofl_1` (gemessener 27.06., Schichtdicken-Fehler, siehe Offen); Legacy-Hof Burntest A `kb_a_*` (Konzeptprobe) | `_palm_runs/JOBS`, Aufgaben (internes Archiv) |
+
+## Läuft
+
+Stand 01.12.2026: `kc_mof_sapflow_ist_1` läuft im PALM-Vorlauf. Die aktuellen Betriebsnachweise stehen in der
+[Laufverwaltung 1.1](#laufverwaltung-11-warteschlange-statt-startskripte-01122026).
+
+Historischer Jobstand vom 22.11.2026 um etwa 10 Uhr:
+
+- LES `kc_steinmuehle_ist_2` (KAM Steinmühle, Messreihe `reihe_steinmuehle_hitze_20260626-27`, 27.06., 9–18 Uhr),
+  gebaut 22.11., 07:27 Ortszeit.
+- Vorgesehen als Batch `kam_liebig_neu_20261122` (Kommandozeile, `klimacheck_web.batch`): Liebig `ist` LES
+  `heiss37_still` 12–15 Uhr und `kliebig_sz1` LES `heisser_tag` 9–18 Uhr; der Ressourcenplaner reiht sie hinter die
+  laufende LES.
+- Fertig 22.11.: `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus, Messreihe). Berichte nachgezogen: `kc_liebig_ist_3`
+  und `kc_opendata_steinmuehle_ist_4` abgelegt, ältere fertige Läufe mit zweiter Berichtsfassung.
+
+Historisch, 15.11.2026: LES `kc_opendata_steinmuehle_ist_4` (inzwischen fertig), danach die Kette
+`batches_kette.sh` mit dem OpenData-LES-Satz; Liebig-LES-Probe `kc_liebig_ist_3` (inzwischen fertig).
+
+Prüfung des ganzen Repositoriums auf Aufgaben und Unstimmigkeiten: todo-analyse.md (internes Archiv).
+Ideen für den Ergebnisexplorer aus CityTherm: [bewertung-citytherm.md](docs/bewertung-citytherm.md).
+
+## Merkzettel: bewusst hingenommene Einschränkungen
+
+- **Strahlung im Oberflächenmodus** (Entscheidung Projektleiter 13.11.2026: PALM wird nicht gepatcht,
+  die Einschränkung gilt). PALM 25.10.1 rechnet im Vorlauf bei `external` immer wolkenlos
+  (`radiation_model_mod.f90`, Zeile 1641–1646 und 3398–3403). Gemessene Strahlung wirkt deshalb nur in
+  der LES; im Oberflächenmodus wirken von einer Messung nur die Tageskennwerte. `projekt.py`
+  kennzeichnet solche Fälle im Status mit `*`. Wieder aufnehmen, wenn eine PALM-Version die Strahlung
+  im Vorlauf liest: [Radović et al. (2026)](docs/literatur/literatur.md#radovic2026) rechnen mit PALM 25.04
+  den Vorlauf mit WRF-Strahlung; ob 25.04 anders ist oder angepasst war, ist ungeklärt.
+- Herkunftslücke der Basismodelle Liebigstraße und Steinmühle (Vorläufer-Skript, keine
+  Nachkartierung; Entscheidung 13.11.2026).
+
+## Offen, in dieser Reihenfolge
+
+**Studien und Burntest F:** Konzept, Läufe und Aufrufe in [Studien](docs/studien.md) (Steinmühle Jugend forscht,
+Liebigstraße Plan gegen Realität, Methodenfall für den Softwareartikel). Zielzeitschrift ist SoftwareX (Festlegung 05.12.2026, [DECISIONS](DECISIONS.md));
+die Publikationsstrategie (internes Archiv) mit JORS-Metapaper ist darin überholt; der Demonstrationsfall rechnet seit 14.11.2026
+auf `opendata_steinmuehle` (Szenarien `dc_*` angelegt, Läufe offen).
+
+Nach [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md) kommen neue Funktionen (Punkte 1–5 und die
+Liste darunter, soweit Funktionen) in 1.1; in 1.0 nur noch Fehlerbehebungen.
+
+0. **Liebigstraße stabil rechnen** (erledigt: LES `kc_liebig_ist_3` fertig, 18.11.), danach
+   **Doku, Prüfung und Parameterhilfe aufräumen**, bevor neue Studien starten: Parameter der Weboberfläche mit
+   Mouseover und Hilfetext für Nicht-Meteorologen. Meteodaten (Meteolage, ERA5-Land, Stationen) offline
+   vorbereiten, noch nicht integrieren. Einzelpunkte: Aufgaben (internes Archiv), Abschnitt 1.
+   Weiter vom Hauptweg: Gelände (DGM1) in den Download-Weg, Helios als Projekt; Burntest A mit `auswerten.py`
+   auswerten.
+
+1. **Projekt-Reiter** in der Weboberfläche: Übersicht und Schritte aus `projekt.py`, je Knopf der
+   `site/projekt.sh`-Befehl.
+2. **Liebig-Fälle:** Maßnahmen für `liebig_rad` festlegen (bisher keine, Vergleich ergäbe null),
+   Fälle anlegen, wenn die Pipeline frei ist.
+3. **Auswertung Stufe D** in `auswerten.py` (bisher nur A–C): Differenzkarten Maßnahme − Ist in beiden
+   Modi, Rangfolge, UTCI-Klassen; danach Entscheidung über den Rest von Stufe D.
+4. **Klimabedingungen erweitern** (Analyse und Reihenfolge der Adapter: [Antrieb: Wege, Bedarf, Adapter](docs/palm/antrieb-wege.md)): TRY als Antrieb (FOX-Leser), CMIP-artige Szenarien (Recherche
+   offen), weitere Strahlungsquellen (DWD stündlich mit Zeitbezug WOZ, LSA SAF, CAMS, ERA5).
+5. **Arbeitsablauf je Studie:** neues Projekt aus Mitte, Ausdehnung und Klima (Schritt 1),
+   Download und QGIS mit dem Projektordner verbinden (Schritt 2), Export nach QGIS (Schritt 5).
+
+Weiter offen, ohne feste Reihenfolge:
+
+- Literatur: `literatur.bib` ist seit 14.11.2026 die Gesamtreferenz (299 Einträge). 60 Einträge aus
+  `PALM_SOLWEIG_ENVI-met_Literatur.bib`, `palm-seed.bib`, `envimet.bib`, `seedreferences.bib` und
+  `participation_references.bib` sind übernommen und als „ZU PRUEFEN“ vermerkt; ein ChatGPT-Verlauf aus
+  `envimet.bib` ist nicht übernommen. Den Partizipationsbericht (`participation-review.md`,
+  `participation-artikel.md`) analysieren wir erst nach Version 1.0.
+
+- Stationsdaten Steinmühle: Koordinaten, Messhöhe, Abrufdatum, Lizenz nicht dokumentiert; Liebig
+  liegt 3,4–3,9 km von der Station.
+- ENVI-met `windDir` bei gedrehtem Modell (geografisch oder Modellrahmen) ungeklärt; betrifft nur
+  die SIMX, PALM rechnet die Richtung selbst um.
+- Lage Liebig vom Projektleiter manuell bestätigt, Stonemill aus denselben offenen Daten wie OpenData Steinmühle,
+  Drehung aus ENVI-met (21.11.); Meridiankonvergenz bewusst hingenommen (todo-analyse (internes Archiv));
+  Mineralgemisch `0200MB` genähert ([ENVI-met-Adapter](docs/envimet-adapter.md), „Offen“).
+- Rauschschwellen für Ist gegen Plan (Burntest B, C), Laufzeit eines vollen Tages, zeitlich
+  gemittelte T_mrt und UTCI, Sonnensegel als Maßnahme ([Methode](docs/palm/methode-les-tagesgang.md),
+  Abschnitt 11).
+- Altablage `legacy_hof` und Helios in Projekte überführen (`opendata_steinmuehle` erledigt 14.11.). Arbeitsstände aus
+  `docs/data` am 15.11. in den Datenordner verschoben ([Ablage](docs/ablage.md)).
+- KAM Steinmühle mit korrigierten Schichtdicken neu rechnen: läuft als KAM-Neuläufe (22.11., oben „Läuft“).
+- Literaturprüfung PALM–ENVI-met-Vergleiche (Übertragung von Materialien und Begrünung, Modellanpassungen).
+- Zugang von außen und Netzbetrieb mit mehreren Nutzern ([Netzbetrieb](docs/web/de/netzbetrieb.md)).
+- Verwaiste Sprachschlüssel: Familien dynamischer Schlüssel anmelden, dann Test (Abschnitt Schritt C oben).
+- PALM-meteo-Issue-Entwurf (`_palm_runs/patches`) nicht eingereicht.
+
+
+# Software
+Datenweg Helios) steht als Verlauf in [stand-und-naechste-schritte.md](docs/palm/stand-und-naechste-schritte.md).
+
+## Software 1. Bausteine im Repository
+
+Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
+
+| Bereich | Inhalt | Beschreibung |
+|---|---|---|
+| `core/klimacheck_core` | Standortpaket, statischer Treiber, Vegetation und palm_csd-Bäume, Szenarien, Antrieb (ideal und gemessen), Gitter und Puffer, UTCI, Daten- und Arbeitsordner, Laufzeitschätzung | [core/README.md](core/README.md) |
+| `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](site/README.md), [Ablage](docs/ablage.md), [ENVI-met-Adapter](docs/envimet-adapter.md) |
+| `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
+| `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |
+| `web/` | Weboberfläche 1.0.0 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/de/anleitung.md) |
+| `install/` | Rollenabhängige Einrichtung und Prüfung, Benutzerdienste für getrennte Knoten, Rauchtest für Einzelrechner, Datenwerkzeuge und PALM-meteo-Patches | [install/README.md](install/README.md) |
+| `scripts/` | Literaturliste, Dokumentationsprüfung, venv | [Werkzeuge](docs/werkzeuge.md) |
+
+## Software 2. Tests
+
+Gezählt am 15.11.2026 in einer Umgebung nur mit numpy (übersprungen = braucht Zusatzpakete):
+
+| Suite | Tests | ohne Zusatzpakete |
+|---|---|---|
+| `core/tests` | 91 | 85 bestanden, 6 übersprungen |
+| `web/tests` | 69 | 52 bestanden, 17 übersprungen (netCDF4, rasterio, fastapi) |
+| `site/gemeinsam/tests` | 114 | 106 bestanden, 8 übersprungen |
+| `validation/palm/burntest` | 14 | 13 bestanden, 1 übersprungen |
+| `validation/palm/les_tag/test_fall_bauen.py`, `test_strahlung_einfuegen.py`, `validation/palm/test_legacy_standort.py` | – | brauchen netCDF4, pyproj |
+
+Die vollständige Prüfung im Einzelrechnerbetrieb läuft mit der Repo-venv über `bash install/pruefen.sh`.
+Für Web- und Rechenknoten prüft der Befehl die jeweilige Installation und die gemeinsame Ablage.
+
+## Software 3. Programme außerhalb des Repositoriums
+
+| Programm | Version | Ort (Vorgabe) | Eingriffe |
+|---|---|---|---|
+| PALM | 25.10.1, Commit `d0c15822` | `~/dev/_palm_src`, Build `~/dev/_palm_build`, Läufe `KC_PALM_ARBEIT` (`~/dev/_palm_runs`) | keine; Build mit `CMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4) |
+| PALM-meteo | aus PALM 25.10.1 (`packages/dynamic_driver/palm_meteo`) | `~/dev/_palm_meteo` mit `.venv` | `install/patches/palm_meteo_25.10.1_klimacheck.patch` (Zeitreihen mit mehr als zwei Zeitpunkten, Streckung wie PALM) und `install/patches/palm_meteo_lad_modellgitter.patch` (Höhenbezug aufgelöster Kronen) |
+| palm_csd | aus PALM 25.10.1 | `KC_PALM_CSD` | keine; zur Laufzeit geladen |
+
+Die Einrichtung verwendet `install/02_palm.sh` und `install/03_palm_meteo.sh`. Auf dem Webknoten
+richtet der Installer nur `palm_csd` aus der PALM-Software ein. PALM und PALM-meteo (GPLv3) liegen
+außerhalb des Repositorys. [Installationsanleitung](install/README.md#getrennter-betrieb) · [ADR 0002](docs/adr/0002-palm-vorrang.md)
+
+## Software 4. Wie ein Fall entsteht
+
+```text
+Projekt (KC_DATEN/projekte/<p>)                       Weboberfläche
+  basis/standort.json ── site/projekt.sh <p> basis ──► paket/   ◄── Standort wählen, Szenario
+  klima/*.json        ── site/projekt.sh <p> klima ──► Messreihe       Meteo-Profil
+  projekt.json        ── site/projekt.sh <p> faelle ─► Batch  ◄────── Batch oder Einzelfall
+                                                         │
+                                 klimacheck_web.batch: starten.sh je Fall
+                                                         │
+   fall_bauen.py --paket --szenario --hmax --antrieb|--antrieb-reihe --modus les|oberflaeche
+        → INPUT/<fall>_static, _p3d, <fall>.yaml, <fall>_kern.npy, <fall>_fall.json
+   pmeteo -c <fall>.yaml → INPUT/<fall>_dynamic          (nur LES)
+   strahlung_einfuegen.py                                 (nur LES mit gemessener Strahlung)
+   palmrun -r <fall> -c gfortran_default -a "d3#" -X 8
+                                                         │
+                     Weboberfläche: Ergebnisse (Maske, 2-m-Diagnosen, UTCI), Differenzen
+```
+
+Jeder ausgeführte Befehl steht im Protokoll der Warteschlange (`KC_DATEN/warteschlange/protokoll.jsonl`, ältere Batches: `batch.log`) und im Erweitert-Modus der Weboberfläche.
+
+## Direktlink-Anmeldung
+
+Entfallen mit Schritt C (13.12.2026): `/anmelden#token=…` gehörte zum Tokenmodell. Als Option für Schritt 5 des
+Auftrags Nutzerverwaltung (internes Archiv) vorgemerkt: bequeme Gruppenanmeldung ohne Passwort in
+der URL.
+
+## Vorgelagertes Fallrezept
+
+Assistenten-Einstieg am 19.11.2026 korrigiert: auch die normalen Formulare
+schwebend und verschiebbar; Kartenaktionen behalten die Bearbeitung und
+übernehmen die neue Szenariokopie. Admins können gespeicherte Lernpfade
+unabhängig vom zugewiesenen Profil als schreibgeschützte Vorschau unter
+Simulation oder aus dem Profileditor öffnen. Isolierte Browserprüfung bestätigt
+Nichtmodalität, Eingabeerhalt, unveränderte Profilkonfiguration und fehlende
+Änderungsaktionen in der Vorschau. Keine aktive Zuordnung oder laufende
+Simulation verändert. Die lokale Kursseite wurde im freigegebenen Checkout
+`~/edu/gisma-courses/geo-mar-mod-2026` ergänzt; zwölf HTML-Seiten gebaut,
+neun Seiten durch Themenblöcke/Untertabs gegliedert. Pandoc-Vergleich bestätigt
+unveränderte bestehende Texte und Codebeispiele; vorhandene lokale Kursarbeit
+beibehalten. Alle lokalen Links und Anker der zwölf HTML-Seiten geprüft;
+Browserprüfung für Untertabs und verlinkte Unterkapitel einschließlich schmaler
+PALM-Ansicht bestanden. 40 KlimaCheck-Komponenten-/API-/Strukturprüfungen samt
+Browserablauf bestanden; Direktvorschau aus einem anderen aktiven Profil geprüft.
+
+Bachelor-Lernpfad am 19.11.2026 ergänzt: fünf Schritte vom Satelliten-Hotspot
+zur physikalischen Oberflächenmodellierung, verschiebbares nicht modales Fenster,
+Notizen und Selbstprüfung mit lokalem Textexport. Admin-Baukasten unterstützt
+Abschlusskriterien und Kartenaktionen; mitgelieferte Profilvorlagen lassen sich
+ohne Überschreiben bestehender Profile und ohne Aktivierungswechsel übernehmen.
+Profilvorlage `bachelor_modellieren_2026`
+ohne Projekt-/Rechenfreigabe; keine Aktivierung, Gruppe oder Datenkopie eingerichtet.
+40 Profil-/API-/Strukturprüfungen einschließlich isolierter Browserprüfung
+bestanden. Rein lesende Fallaufnahme: OpenData-Steinmühle hat fünf als fertig
+markierte Oberflächenfälle; Ist, Bäume und Entsiegelung stimmen in den geprüften
+Gitter-/Wetter-/Zeitmetadaten überein. Ergebnisse nicht fachlich ausgewertet,
+keine Simulation gestartet und kein Webserver neu gestartet.
+Literatur und Webhilfe aktualisiert; Dokumentationsprüfung weiterhin mit den
+drei bekannten fehlenden Zielen. Die angeforderte Quarto-Kursseite samt drei
+eigenen SVG-Schemata wurde lokal ohne Renderwarnungen geprüft; Übertragung ins
+Kursrepository zunächst durch HTTP 403 des GitHub-Connectors verhindert.
+
+Lehrpfad-Baukasten im Profil-Untertab Assistent ergänzt: vorhandene Schritte
+auswählen/ordnen, Titel, Aufgaben, Erklärtexte, bestehende Grafiken und
+Feldbeschriftungen anpassen. Bestehende Profile ohne Anpassung bleiben verwendbar.
+Browsertest führt eine eigene Konfiguration vom Adminformular bis zur Nutzeransicht
+durch und prüft den Erhalt von Einheiten. LES ist zweite Auswahl; Entdecken
+entfernt LES und begrenzt neue Vorbereitungen serverseitig auf Oberflächenrechnung.
+Manipulierte LES-Anfragen werden auch bei freien Rechenparametern abgewiesen.
+
+Fallbezogener Simulationsassistent ergänzt (18.11.2026, Arbeitsstand): Überblick, Modell,
+Wetter, Rechnung, Prüfen mit Eingabeerhalt; neue Fälle und unveränderte Vorlagen
+als neue Fassung speichern. Drei klickbare Abläufe mit vorhandenen Grafiken:
+Forschung, Unterricht und Entdecken. Einstieg als kleiner Button unter Simulation,
+Logs als Untertab; Entdecken öffnet ebenfalls ein eigenes geführtes Fenster.
+Admin kann einen Ablauf festlegen;
+die Entdecken-Vorlage benötigt vor Verwendung eine Projektzuweisung. Browsertests
+prüfen alle Einstiege, feste Felder, Vorlagenbearbeitung, eigene Hofvariante und
+den separaten Entdecken-Weg. API-/Kopiertests prüfen Parameter-/Projektgrenzen,
+Wetterrechte und unveränderte Eingaben. Keine echten Modellläufe, keine Änderung
+lokaler Profil-Dateien oder laufender Web-/PALM-Prozesse.
+
+Technischer 50 × 50-m-Exportvergleich am 18.11.2026 bestanden, ohne Modellstart;
+Eingabequellen unverändert. Reproduzierbares Rezept und tatsächliche Befunde:
+[Exportprüfung](docs/referenz-exportpruefung.md). Leere Rezept-/Exportbereiche
+werden ausgeblendet; Batchrezepte bleiben hier lesend, doppelte Web-Bauaufträge
+für denselben Fall sind gesperrt.
+Die aktuelle Auswahl wird vor dem Speichern verständlich zusammengefasst.
+Isolierter Browsertest prüft Erstellen, gefüllte Anzeige, JSON-Download und erneute
+Auswahl sowie tatsächliches Ausblenden leerer Aktionen. Die weitere Kern-Roadmap
+(Legacy weiterführen, PALM reduzieren, SOLWEIG) wurde ausdrücklich noch nicht begonnen.
+
+Domain-/Materialexport ergänzt: neue Paketfälle speichern `<fall>_domain.nc`
+vor PALM-Anpassungen und binden dessen Hash im Bauprotokoll. Rechnen bietet
+GeoPackage, Domain-NetCDF und vollständiges NetCDF-Eingabearchiv an. Lesbare
+NetCDF-Gruppen plus bytegetreue Originaldateien; LES ohne Dynamic unvollständig,
+Gesamtexport während laufender/wartender Fälle gesperrt. Synthetischer Paketfallbau,
+Rundlauf aller Raster/Materialien, analytischer 90°-Raumbezug, Originalbytes,
+NetCDF-Packwerte und API-Rechte geprüft (18.11.2026, Arbeitsstand). Keine Prüfung
+mit realen Standortdateien und kein echter PALM-Lauf. [Vertrag](spec/modellexport.md).
+
+Sichtbarer Zugang ergänzt: Rechnen erstellt zunächst einen Plan, zeigt das
+vollständige Rezept und bietet JSON-Download sowie ein Dropdown gespeicherter
+Rezepte. Erst die anschließende Aktion baut genau diesen Plan samt Hash.
+Gebauter Fall und reine Planung bleiben unterscheidbar; Projekt-/Profilrechte
+gelten auch für Anzeige, Download und Bau. Synthetische API-/Batchtests und
+Node-Oberflächentests am 18.11.2026 im Arbeitsstand geprüft; kein Modellstart.
+
+Umgesetzt am 18.11.2026 im Arbeitsstand: `core/klimacheck_core/fallrezept.py`
+prüft und vervollständigt den gemeinsamen Vertrag aus [spec/fallrezept.md](spec/fallrezept.md).
+Web-Einzelfälle und Batches erhalten vor dem Modellbau `<fall>_rezept.json`.
+Die vorgelagerte `projekt.json` des [Projektläufers](site/gemeinsam/scripts/projekt.py)
+plant weiterhin Varianten × Klima × Rechenprofile; dessen Batchvorbereitung
+verwendet denselben Vertrag. Direkte CLI-Argumente werden zuerst in ein Rezept
+übersetzt. `--nur-rezept` erzeugt ausschließlich die Vorbereitung;
+`--rezept DATEI` baut daraus, ohne zusätzliche Parameterüberschreibung.
+
+Das Rezept enthält Projekt/Domain/Szenario, alle Recheneinstellungen einschließlich
+expliziter automatischer Ableitungsregeln, eingefrorenes Wetter und Szenario,
+Ausgabeprofil, Zweck/Tags und gegebenenfalls die PALM-Startkonfiguration.
+Eingabeprüfsummen erkennen geänderte Basisdateien und hinzugefügte optionale
+Paketdateien. Neue Batchbefehle binden außerdem den Rezepthash; Einzelstarts
+verwenden die gespeicherte Startkonfiguration. Reiner CLI-Fallbau ohne diese
+Konfiguration startet keine Simulation. Bereits gebaute Fälle werden vom neuen
+Fallbau nicht überschrieben, alte Startskripte und Fälle nicht umgeschrieben.
+
+Das nachträgliche `_fall.json` bleibt Bauprotokoll und verweist auf das Rezept
+samt Hash. Die rein lesende Adminübersicht zeigt Rezepte auch vor dem Fallbau;
+die Ergebnisablage übernimmt Rezept und eingefrorene Eingaben. Vertrags-,
+CLI-, Web-, Batch- und Ablagetests mit künstlichen Eingaben; keine echten
+Simulationen oder Speicherlasttests gestartet.
+
+Der kleine synthetische technische Referenz-/Exportvergleich wurde am 18.11.2026
+ausgeführt; Nachweis und Grenzen stehen in der [Exportprüfung](docs/referenz-exportpruefung.md).
+Offen bleiben reale Standort-/Resolver-Fallparität und physikalische Ergebnisvergleiche.
+Eine gemeinsame Steuerdatei und bestandene Transporttests belegen diese nicht.
+
+Testabschottung 18.11.2026: Ein bestehender Profil-Katalogtest importierte
+unerwartet externes `palm_csd`, weil dessen Pfad bereits als Modulkonstante
+vorlag. Die Testfixture sperrt jetzt die externe Ladefunktion selbst;
+Katalogtests verwenden ausdrücklich gesetzte Attrappen. Kein Modelllauf wurde
+dabei gestartet.
+
+Betriebsprüfung 18.11.2026, Arbeitsstand auf Basis von
+`fb0389593bd1d9b9d65fe0731a0bc3746059b8b0` (Erweiterungen noch uncommittet):
+Nur den Webserver für die Adminerweiterung neu gestartet, Admin-API erreichbar
+und ohne gemeldete Metadatenfehler. Unmittelbar davor/danach alle acht
+PALM-Prozessidentitäten einschließlich Startzeiten unverändert;
+laufender Fall `kc_opendata_steinmuehle_ist_5`.

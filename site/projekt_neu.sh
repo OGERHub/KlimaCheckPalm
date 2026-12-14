@@ -17,11 +17,11 @@ log() { echo "$(date '+%F %T') $*" >> "$L"; }
 txt() { PYTHONPATH="$REPO/web" "$PY" -m klimacheck_web.sprachmodul "$@"; }   # Sprachmodul, KC_SPRACHE
 lauf() { log "\$ $*"; "$@" >> "$L" 2>&1 || { log "$(txt cli.rerun.failed)"; exit 1; }; }
 cd "$REPO" || exit 2
-# Batchname wie projekt.py faelle: <batch>_<klima>_<rechnung>
-NAME="$("$PY" -c "import json,sys; sys.path.insert(0,'site/gemeinsam/scripts'); import projekt
+# Batchname wie projekt.py faelle: batchname(r, <szenario>_<klima>_<rechnung>), über 32 Zeichen gekürzt
+NAME="$("$PY" -c "import sys; sys.path.insert(0,'site/gemeinsam/scripts'); import projekt
 r = projekt.lies(sys.argv[1]); a = sys.argv[2:]
-k = a[a.index('--klima')+1] if '--klima' in a else None; e = a[a.index('--rechnung')+1] if '--rechnung' in a else None
-t = '_'.join(x for x in (k, e) if x); print(r['batch'] + ('_' + t if t else ''))" "$P" "$@")" || exit 2
+w = lambda o: a[a.index(o) + 1] if o in a else None
+print(projekt.batchname(r, '_'.join(x for x in (w('--szenario'), w('--klima'), w('--rechnung')) if x)))" "$P" "$@")" || exit 2
 log "$(txt cli.rerun.start "project=$P" "batch=$NAME" "pid=$$" "code=$(git -C "$REPO" describe --always --dirty --abbrev=12)")"
 belegt() { pgrep -x palm > /dev/null && return 0
   compgen -G "$(dirname "${KC_BATCHES:-$KC_DATEN/batches}")/warteschlange/*.json" > /dev/null && return 0; return 1; }

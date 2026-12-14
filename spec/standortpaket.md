@@ -16,10 +16,13 @@ Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbeding
 | `dynamik_maske.tif` | Aktive dynamische Flächen des Rasters; alternativ explizite vollständige Rasterausdehnung in paket.json | bedingt |
 | `gebaeude_hoehe_m.tif` | Gebäudehöhe über Grund, 0 = kein Gebäude | ja |
 | `boden_code.tif` | Bodenmaterial als Code des Materialkatalogs oder als Paket-Code aus `materialien.json` (ab 101; über 255 als uint16) | ja |
+| `boden_typ.tif` | Ausdrücklich zugewiesener PALM-Standardbodentyp 1–6. 0 folgt der wirksamen Bodenvorgabe. | nein |
+| `boden_profil_code.tif` | Material- oder Paketcode des weiterverwendeten Unterbodens nach einer reinen Belagszuweisung. 0 folgt dem aktuellen Material. | nein |
 | `herkunft.tif` | Je Zelle: 1 geprüft, 2 automatisch, 3 Fallback | ja |
 | `gebaeude.gpkg` | Grundrisse mit Dach- und Fassadenklasse (Ziegel, Beton, Lehm, Glas; gedämmt ja/nein) und Herkunft | ja |
 | `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
-| `gelaende_m.tif` | Geländehöhe | nein |
+| `gelaende_m.tif` | Geländehöhe. Bei DGM1 in Metern über dem Paketursprung `gelaende_ursprung_m_nhn` | nein |
+| `dom_objekthoehe_m.tif` | Objekthöhen in Metern über Gelände (DOM1 minus DGM1) für gezeichnete PALM-Baumkronen. LoD2-Gebäude sind maskiert. `paket.json` enthält unter `dom_baumhoehen` Verfahren und SHA‑256 des Rasters und der beiden Eingangsraster. | nein |
 | `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke, 3 Bestand (Gehölzfläche); Höhe in m | nein (nur gemeinsam) |
 | `veg_lad.tif` | Hecken (veg_typ 2): LAD in m²/m³, konstant bis veg_hoehe; 0 = Vorgabe | nein |
 | `veg_lai.tif` | Bestände (veg_typ 3): LAI in m²/m², Profil nach palm_csd (Markkanen et al. 2003); Pflicht bei veg_typ 3 | bedingt |
@@ -39,11 +42,27 @@ Uhrzeigersinn (wie PALM `rotation_angle`); die Raster tragen dann eine gedrehte
 Affintransformation, Zeile 0 ist der Modell-Nordrand. Koordinaten in `pflanzen.json` und
 `baeume.gpkg` sind Weltkoordinaten im Paket-CRS.
 
+Enthält `paket.json` den optionalen Zahlenwert `gelaende_ursprung_m_nhn`, muss das Geländeraster
+die gesamte Paketfläche mit gültigen Höhen abdecken. Der Wert gibt die absolute Höhe des
+Paketursprungs in m NHN (DHHN2016) an. Für den Static Driver wird der tiefste Punkt des
+tatsächlich verwendeten Ausschnitts zu `origin_z`. `zt` enthält die Höhen relativ dazu.
+Gebäudehöhen bleiben über dem jeweiligen lokalen Gelände angegeben.
+
 Für rein synthetische Szenen kennzeichnet der optionale Schlüssel `"lage_synthetisch": true`
 in `paket.json` eine fiktive Verortung. Rastertransformation und Ortsparameter bleiben für
 die Modellrechnung verfügbar. Die Weboberfläche ruft für diese Pakete keine amtlichen Luftbilder ab.
 
 **Paket-Materialsätze** (`materialien.json`): Codes dürfen den Katalog nicht überschneiden.
+Die Webauswahl zeigt alle Bodensätze des geladenen Pakets neben den
+Systemoberflächen an, einschließlich einfacher Flächenvegetation. Neue
+Belags- und Abrissmaßnahmen speichern die Auswahl als `paket:<Code>` bzw.
+`katalog:<Code>`. Die Kennung verweist auf die vorhandene Definition und
+ändert deren Werte nicht. Frühere Materialnamen bleiben unterstützt.
+Die Unterrichtsauswahl prüft Systemeinträge weiterhin anhand ihres bisherigen
+Namens; Paketkennungen benötigen eine eigene Freigabe, sofern die Materialliste
+eingeschränkt ist. Das Infofenster zeigt gespeicherte Paketwerte und Schichten;
+fehlende Werte folgen gemäß dem Paketvertrag dem PALM-Basistyp.
+
 Bodensatz: `art` (`pavement`, `vegetation`, `water`), `herkunft`, optional `albedo` (fehlt oder
 null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null; `emissivity` null ebenso, beim Adapter für Wasser und bewachsene Flächen), Basistyp (`pavement_type`, `vegetation_type`,
 `water_type`, `soil_type`), bei Vegetation optional `lai`; außer bei Wasser `schichten` mit genau
@@ -107,7 +126,7 @@ die Geländehöhe bei der Bestimmung der Kronenoberkante genau einmal.
 Standortdaten, meteorologischer Antrieb, physikalische Initialisierung und
 Auswertegeometrie haben getrennte Verträge. Sie werden im Lauf zusammengeführt;
 kein einzelner Wettereinleser verwaltet all diese Aufgaben. Siehe
-Modellziel (internes Archiv).
+[Modellziel](../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md).
 Temperatur-/Wasserzustände, Windübertragung, Außenrandwerte und Cache-Regeln
 richten sich nach dem [physikalischen Zustandsvertrag](physikalischer-zustandsvertrag.md).
 

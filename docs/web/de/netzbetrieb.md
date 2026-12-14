@@ -1,108 +1,70 @@
-# KlimaCheck im lokalen Netz: Server und Browser auf verschiedenen Rechnern
+# KlimaCheck im Netz: Server und Browser auf verschiedenen Rechnern
 
-KlimaCheck 0.1.0 kann im lokalen Netz bereitgestellt werden.
-Webserver und PALM können auf demselben oder auf getrennten Rechnern laufen. Technik: `web/starten.sh` (Adresse
-`KC_HOST`), Zugangsschlüssel `KC_ZUGANG` (`web/klimacheck_web/zugang.py`). Kurzfassung in der
-[Anleitung](anleitung.md), Abschnitt 1.
+KlimaCheck 0.2.0 lauscht nur auf `127.0.0.1` (`web/starten.sh`). Andere Rechner erreichen den Webserver über einen
+HTTPS-Tunnel oder Proxy, im Betrieb über den Cloudflare-Tunnel. Jede Anfrage braucht einen
+[Zugang](zugaenge.md) mit Login und Passwort oder die Admin-Anmeldung, auch am Rechner selbst
+([Entscheidung 13.12.2026](../../../DECISIONS.md)). Kurzfassung in der [Anleitung](anleitung.md), Abschnitt 1.
 
-Ergänzung 17.11.2026: Der hier beschriebene LAN-Betrieb bleibt unverändert.
-Für den optionalen öffentlichen Tokenzugang hinter einem HTTPS-Proxy
-siehe [individuelle Zugangstokens](unterrichtsprofile.md#individuelle-zugangstokens).
-Dieser Modus wird ausdrücklich mit `KC_PUBLIC_MODE=1` eingeschaltet und benötigt
-die lokale Bindung `127.0.0.1`. Die bestehende Tunnelinstallation wurde bei der
-Implementierung weder geändert noch als öffentliches Deployment geprüft.
+## Entfallen seit 13.12.2026
 
-## Direktlink zur Anmeldung
+- der Modus ohne Anmeldung und sein Schalter `KC_PUBLIC_MODE`;
+- der gemeinsame LAN-Schlüssel `KC_ZUGANG` mit Cookie `kc_zugang`, Kopf `X-KC-Zugang` und Schlüsselseite;
+- jede Adresse für `KC_HOST` außer `127.0.0.1`;
+- das Zugangsmodell 1 (Tokens je Person oder Gruppe, Selbstregistrierung, Direktlink `/anmelden#token=…`,
+  Einzelfreigabe von Läufen).
 
-Syntax für einen gültigen Zugangsschlüssel beziehungsweise ein persönliches Token:
+Enthält die Umgebung `KC_PUBLIC_MODE` (gleich welcher Wert) oder `KC_ZUGANG`, bricht `web/starten.sh` ab. Die
+Meldung nennt Datei und Zeile, auf Deutsch und Englisch, ohne den Wert. Der Installer bricht ebenso ab und schreibt
+die Variablen nicht mehr; `install/umgebung_ableiten.sh` übernimmt sie nicht. Entfernen:
 
-```text
-https://SERVER/anmelden#token=TOKEN
+```bash
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh             # zeigt die Zeilen, ändert nichts
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwenden  # mit Sicherung und Prüfsummen
 ```
 
-Der Browser übernimmt das Token in die bestehende Anmeldung und bereinigt die
-sichtbare URL. Im gemeinsamen Zugangsmodus folgt sofort die normale POST-/Cookie-
-Anmeldung. Beim persönlichen öffentlichen Zugang wird das Token vorausgefüllt;
-die vorhandene Bestätigung der Hinweise bleibt erforderlich. Ein ungültiger
-Schlüssel erzeugt keine Sitzung. Ein Token im Query-Teil wird ebenfalls vom
-Formular übernommen; die empfohlene Linkform verwendet den Fragmentteil `#token=`.
-API-Aufrufe erhalten dadurch keine zusätzliche Freigabe.
-
-Die Funktion ist nach einem regulären Webserver-Neustart verfügbar. Bestehende
-Cookies, Projektgrenzen und Tokenprüfungen bleiben wirksam. Geprüft am 19.11.2026
-mit künstlichen Schlüsseln: vollständiger isolierter Browserdurchlauf zur
-Cookie-Sitzung, persönliche Hinweisprüfung und URL-Übernahme. Keine reale
-Zugangskonfiguration verändert und kein produktiver Server neu gestartet.
-
-## Auf dem Server (klimacheck-server), einmalig
-
-1. Zugangsschlüssel anlegen. `install/04_klimacheck.sh` schreibt die Umgebungsdatei neu, behält die Pfade
-   und einen vorhandenen Schlüssel und erzeugt sonst einen neuen:
-
-   ```bash
-   cd ~/dev/klimacheck && bash install/04_klimacheck.sh
-   grep KC_ZUGANG ~/.config/klimacheck/umgebung.sh      # Schlüssel ansehen
-   ```
-
-2. Server für das Netz freigeben: in `~/.config/klimacheck/umgebung.sh` die Zeile
-   `# export KC_HOST=0.0.0.0` zu `export KC_HOST=0.0.0.0` machen. Alternativ beim Start
-   `KC_HOST=0.0.0.0 web/starten.sh` setzen.
-
-3. Firewall, falls eine aktiv ist (`sudo ufw status`): Port 8008 nur für das lokale Netz öffnen, Netz
-   anpassen:
-
-   ```bash
-   sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp
-   ```
-
-4. Adresse des Servers notieren: `hostname` (Name, z. B. `klimacheck-server`) und `hostname -I` (IP-Adressen), falls der
-   Name auf den anderen Rechnern nicht aufgelöst wird.
+Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt im Sicherungsort daneben als
+`sicherungen/<UTC-Zeit>-bereinigung/umgebung.sh` (Abschnitt „Sicherungen“ unten, Frist 30 Tage).
 
 ## Auf dem Server, bei jedem Start
 
-Laufenden Server beenden (Strg+C im Terminal), dann:
+Im Betrieb startet der Nutzerdienst `klimacheck-web.service` den Webserver (Abschnitt
+[Dienste](#dienste-und-erreichbarkeits-watchdog)). Von Hand:
 
 ```bash
 ~/dev/klimacheck/web/starten.sh
-# KlimaCheck: http://klimacheck-server:8008 (im lokalen Netz; Schlüssel: KC_ZUGANG in …; Firewall-Port 8008/tcp)
+# KlimaCheck: http://127.0.0.1:8008 (dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy)
 ```
 
-Damit der Server weiterläuft, wenn das Terminal geschlossen wird: in `tmux` starten
-(`tmux new -s klimacheck`, darin `web/starten.sh`, mit Strg+B, D lösen; zurück mit
-`tmux attach -t klimacheck`). PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server
-neu startet.
+Vor dem Start prüft `web/starten.sh` die Zugangsdatei (`KC_BENUTZER`, Vorgabe
+`~/.config/klimacheck/benutzer_profile.json`). Fehlt sie, liegt sie noch im Modell 1 vor oder ist sie ungültig,
+bricht der Start ab (Exit 2). Die Meldung nennt die Datei und einen Hinweis, auf Deutsch und Englisch, ohne Inhalte.
+Einen stillen Rückfall auf eine leere Datei gibt es nicht. Die Ersteinrichtung (`bash install/04_klimacheck.sh`) legt
+eine leere Zugangsdatei im Zugangsmodell 3 an; danach meldet sich der Admin an und legt Zugänge und Projekte an. Eine Datei
+im Modell 2 bricht den Start mit dem Umstellbefehl ab ([Zugangsdatei](zugaenge.md#zugangsdatei-und-modell-1)).
 
-Ohne Schlüssel startet `starten.sh` mit `KC_HOST=0.0.0.0` nicht und nennt den Grund.
+Danach prüft `web/starten.sh` die Unterrichtsprofildatei (`KC_PROFILE`, Vorgabe
+`$KC_DATEN/gemeinsam/unterrichtsprofile.json`). Fehlt sie, enthält sie noch den entfallenen Schlüssel `aktiv` oder
+ist sie ungültig, bricht der Start ebenso ab (Exit 2, DE/EN). Die Ersteinrichtung legt sie aus der mitgelieferten
+Vorlage an; `scripts/profildatei_umstellen.py` entfernt `aktiv` aus einer bestehenden Datei oder legt eine fehlende
+an (Trockenlauf, mit `--anwenden` Sicherung und Prüfsummen).
 
-## Auf dem anderen Rechner
+PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu startet.
 
-1. Im Browser `http://klimacheck-server:8008` öffnen (oder `http://<IP>:8008`).
-2. Die Seite „Anmelden“ fragt nach dem Zugangsschlüssel; eingeben. Der Browser merkt sich die Anmeldung
-   30 Tage (Cookie mit einem aus dem Schlüssel abgeleiteten Merkmal, nicht dem Schlüssel selbst).
+## Von einem anderen Rechner
+
+1. Im Browser die öffentliche HTTPS-Adresse des Tunnels öffnen.
+2. Die Seite „Anmelden“ fragt nach Login und Passwort des Zugangs; der Admin meldet sich unter `/admin` an.
 3. Arbeiten wie am Server. Unterschied: Im Log heißt „Im Editor öffnen“ hier „Herunterladen“; der
    QGIS-Export kommt als ZIP-Download auf diesen Rechner.
 
-Prüfen ohne Browser, z. B. aus einem Skript:
-
-```bash
-curl -H "X-KC-Zugang: <Schlüssel>" http://klimacheck-server:8008/api/health
-```
-
 ## Was man wissen sollte
 
-- Der LAN-Zugang verwendet weiter einen gemeinsamen Schlüssel. Zusätzlich gibt es den gesonderten
-  Adminzugang (`KC_ADMIN_PASSWORT`) und ein aktives [Unterrichtsprofil](unterrichtsprofile.md), das
-  Projekte, Werkzeuge, Auswertungen und Webaktionen für Browser ohne Admin-Anmeldung festlegt.
-  Im LAN-Modus gilt dieses Profil global. Individuelle Tokenzuordnungen gehören zum gesonderten
-  öffentlichen Betriebsmodus. Zunächst ist das kompatible offene Profil aktiv.
+- Zugänge legt der Admin an ([Zugänge](zugaenge.md)); was ein Zugang darf, bestimmt seine Nutzervorlage
+  ([Unterrichtsprofile](unterrichtsprofile.md)) mit den Abweichungen am Zugang. Der Adminzugang ist davon getrennt.
 - Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
   Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.
-- Die Verbindung ist unverschlüsseltes HTTP. Nur in einem vertrauenswürdigen lokalen Netz betreiben, nicht
-  aus dem Internet erreichbar machen.
-- Neuer Schlüssel: Zeile `KC_ZUGANG` in `umgebung.sh` ändern, Server neu starten; alle bisherigen
-  Anmeldungen verfallen.
-- Am Server selbst (`http://127.0.0.1:8008`) braucht es keinen LAN-Schlüssel. Für Adminaktionen
-  bleibt das gesonderte Adminpasswort erforderlich.
+- Auch am Server selbst (`http://127.0.0.1:8008`) ist die Anmeldung nötig. Für Adminaktionen bleibt das
+  gesonderte Adminpasswort erforderlich.
 
 ## Betreiberangaben für die eigene Installation
 
@@ -120,26 +82,90 @@ export KC_DATENSCHUTZ="$HOME/.config/klimacheck/datenschutz"
 
 Der Tunnel stellt die Anfragen über `127.0.0.1` zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse
 aus `X-Forwarded-For` (`proxy_headers`, `FORWARDED_ALLOW_IPS=127.0.0.1,::1`), die Anwendung sieht also schon die
-öffentliche Adresse. Damit die Absicherung weder daran noch an `KC_PUBLIC_MODE` allein hängt
+öffentliche Adresse. Damit die Absicherung nicht daran allein hängt
 ([Befund und Korrektur](../../verteilter-betrieb.md#7-schutz)):
 
 - **Tunnel ist nie lokal.** Trägt eine Anfrage einen Kopf `Cf-Connecting-Ip`, `Cf-Ray`, `X-Forwarded-For` oder
-  `Forwarded`, gilt sie nicht als Anfrage vom Rechner selbst (`zugang.lokal`). Im LAN-Modus braucht sie dann den
-  Zugangsschlüssel, auch wenn sie von `127.0.0.1` kommt.
+  `Forwarded`, gilt sie nicht als Anfrage vom Rechner selbst (`zugang.lokal`), etwa für „Im Editor öffnen“.
 - **Absender für Sperren und Protokoll** ist bei Anfragen vom lokalen Tunnel die Adresse aus `Cf-Connecting-Ip`
   (`zugang.absender`); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.
-- **Eigener Sitzungsschlüssel** `KC_SITZUNG_SCHLUESSEL` signiert Admin- und Nutzersitzungen; das Adminpasswort als
-  Hash `KC_ADMIN_PASSWORT_HASH` statt im Klartext. Ohne Sitzungsschlüssel gilt übergangsweise das bisherige
-  Verhalten (Klartext-Passwort als Schlüssel); `web/starten.sh` weist im öffentlichen Modus darauf hin.
+- **Eigener Sitzungsschlüssel** `KC_SITZUNG_SCHLUESSEL` (mindestens 32 Zeichen) signiert Admin- und
+  Nutzersitzungen; das Adminpasswort steht nur als Hash in `KC_ADMIN_PASSWORT_HASH`. Seit 13.12.2026 sind beide
+  Pflicht: Fehlt einer oder ist ungültig, bricht `web/starten.sh` mit einer Meldung ab, die nur den Namen nennt.
+  Ein Klartext-`KC_ADMIN_PASSWORT` gilt nicht mehr, auch nicht als Sitzungsschlüssel.
+  `scripts/umgebung_bereitschaft.py` meldet beide als „ok“ oder „nicht ok“, ohne Werte.
+- **Keine API-Dokumentation:** `/docs`, `/redoc` und `/openapi.json` gibt es nicht, auch nicht für Angemeldete.
+- **Anmeldeversuche im Aktionsprotokoll:** Je Minute ein Sammeleintrag `anmeldeversuche` in `KC_PROTOKOLL` mit
+  Admin- und Zugangs-Fehlversuchen, neuen Sperren und abgewiesenen Anfragen (429), dazu `admin_angemeldet`; ohne
+  Adresse und Login.
+- **Zugriffsprotokoll** (Sicherheitsspur): uvicorn schreibt Zeit (UTC), Absenderadresse, Methode, Pfad ohne Query
+  und Status nicht ins Journal, sondern nach `KC_ZUGRIFFSPROTOKOLL`, voreingestellt `zugriffe.log` neben `KC_PROTOKOLL`
+  (Rechte 0600). Täglicher Wechsel um Mitternacht UTC, 14 Tage Aufbewahrung; ältere Dateien löscht die Rotation
+  und jeder Start. Die globale Journalfrist bleibt davon unberührt; Zugriffszeilen aus der Zeit vor der Umstellung
+  liegen weiter im Journal, bis dessen Frist sie entfernt.
+- **Keine Kennungen in URLs:** Die Besuchskennung geht als Kopfzeile `X-KC-Besuch` an `/api/profil`, die
+  Lernpfadprüfung der Administration nimmt den Login im Rumpf (`POST /api/admin/lernpfad/zugang`). So steht keine
+  Kennung im Zugriffsprotokoll oder im Journal des Tunnels, der bei Fehlschlägen die Ziel-URL nennt.
+- **Systemjournal mit Frist (Systemeinstellung):** journald begrenzt seine Aufbewahrung sonst nur nach Größe. Für
+  Zeilen von cloudflared, Watchdog und Startmeldungen gilt eine Zeitgrenze von 14 Tagen, einmal mit Root-Rechten:
+  ```bash
+  sudo install -d -m 0755 /etc/systemd/journald.conf.d
+  printf '[Journal]\nMaxRetentionSec=14day\n' | sudo tee /etc/systemd/journald.conf.d/klimacheck-frist.conf
+  sudo systemctl restart systemd-journald
+  ```
+  Prüfen ohne Root: `systemd-analyze cat-config systemd/journald.conf | grep MaxRetentionSec`. Fehlt die Zeitgrenze,
+  meldet `scripts/umgebung_bereitschaft.py` das als Hinweis, ohne die Prüfung scheitern zu lassen.
+- **Löschlauf:** Beim Start und danach täglich setzt der Server alle Speicherfristen durch, ohne Zutun des Admins
+  (`klimacheck_web/loeschlauf.py`, `KC_LOESCHLAUF=1` aus `web/starten.sh`): Einträge mit Login im Aktionsprotokoll
+  90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein
+  Eintrag `loeschlauf` in `KC_PROTOKOLL` nur mit Anzahlen. Ein Fehler steht im Journal und in der Admin-Übersicht
+  (Zugangsverwaltung, Besuche). Vorab zählen, ohne zu ändern:
+  `PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen <KC_PROTOKOLL>`.
+- **Sicherungen:** Kopien von Zugangsdatei, Besuchsverlauf, Profildatei, Protokollen und Umgebungsdatei liegen nur
+  im Ordner `sicherungen/` neben der jeweiligen Datei, je Sicherung ein Ordner `<UTC-Zeit>-<anlass>/` mit
+  `SHA256SUMS` (`klimacheck_web/sicherungen.py`). Der Löschlauf löscht sie 30 Tage nach dem Anlegen; ein Rückweg
+  aus einer Sicherung ist also 30 Tage lang möglich. Die Betriebsskripte (`geheimnisse.py`,
+  `umgebung_bereinigen.py`, `profildatei_umstellen.py`, Installationsassistent) sichern dorthin; im
+  Wartungsfenster `python3 scripts/sicherung.py sichern --anlass wartungsfenster <dateien>`. Alte Kopien neben den
+  Dateien (`*.vor-*`, `*.modell1-*`, `sicherung-*/`) verschiebt `python3 scripts/sicherung.py einsammeln <ordner>`
+  (erst ohne, dann mit `--anwenden`) mit der Zeit aus ihrem Namen dorthin; `… bestand <ort>` zeigt Alter und
+  Größe, nie Inhalte.
 
-Umstellen (einmalig; beendet alle Sitzungen, danach Webserver neu starten):
+Umstellen auf Hash und Schlüssel (einmalig; beendet alle Sitzungen, danach Webserver neu starten):
 
 ```bash
 python3 scripts/geheimnisse.py adminpasswort --schreiben    # fragt das neue Passwort, legt Hash und Sitzungsschlüssel an
 ```
 
-`install/04_klimacheck.sh` erhält beim Neuschreiben der Umgebungsdatei die Zeilen `KC_PUBLIC_MODE`, `KC_HOST`,
+`install/04_klimacheck.sh` erhält beim Neuschreiben der Umgebungsdatei die Zeilen `KC_HOST`,
 `KC_PORT`, `KC_ADMIN_PASSWORT(_HASH)` und `KC_SITZUNG_SCHLUESSEL` und legt einen Sitzungsschlüssel an, falls keiner da ist.
+
+### Adminbereich hinter Cloudflare Access
+
+Optional lässt sich der Adminbereich zusätzlich vor der Anwendung sperren: Nur wer sich bei Cloudflare Access
+ausweist, erreicht dann `/admin` und `/api/admin/*`; das Adminpasswort bleibt als zweite Stufe. Der Watchdog prüft
+den öffentlichen Weg seit 13.12.2026 über `/api/sprache/de`, der Watchdog braucht deshalb keine Ausnahme. Die lokale
+Prüfung über `127.0.0.1` läuft nicht durch Cloudflare.
+
+1. Vorher den neuen Watchdog installieren (`install/watchdog_einrichten.py`, siehe
+   [Einrichtung nach Freigabe](#einrichtung-nach-freigabe)); der alte prüft öffentlich noch `/api/admin/session`
+   und würde nach der Regel den Tunnel als gestört werten.
+2. Im Cloudflare-Dashboard unter Zero Trust, Access, Applications eine Anwendung vom Typ „Self-hosted“ anlegen,
+   Domain `palm.spatialmodeling.org`, mit den beiden Pfaden `admin` und `api/admin/*`. Eine einzige Anwendung
+   für beide Pfade, damit die Admin-Seite nach der Anmeldung auch ihre API-Aufrufe durchbekommt.
+3. Eine Policy mit Aktion „Allow“ und als Bedingung die E-Mail-Adressen der Admins; als Anmeldeweg genügt der
+   einmalige Code per E-Mail.
+4. Prüfen, in einem privaten Browserfenster und mit:
+
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' https://palm.spatialmodeling.org/api/admin/session   # 302 oder 403: Access greift
+   curl -s -o /dev/null -w '%{http_code}\n' https://palm.spatialmodeling.org/api/sprache/de      # 200: Anwendung und Watchdog-Pfad frei
+   ```
+
+   Die Nutzeroberfläche und `/anmelden` bleiben ohne Access erreichbar. Danach im Journal des Watchdogs
+   (`journalctl -u klimacheck-tunnel-watchdog.service`) einige Minuten lang keinen 401/403-Befund.
+
+Rückweg: die Access-Anwendung im Dashboard löschen; an KlimaCheck ändert sich nichts.
 
 ## Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)
 
@@ -164,11 +190,11 @@ Vorhaben mit HTTPS, Konten, Rollen und Datenschutzkonzept.
 
 | Beobachtung | Ursache, Abhilfe |
 | --- | --- |
-| Browser erreicht den Server nicht (Zeitüberschreitung) | `KC_HOST` nicht gesetzt (Startmeldung nennt „nur dieser Rechner“) oder Firewall; Schritte 2 und 3 |
-| Name `klimacheck-server` unbekannt | IP-Adresse aus `hostname -I` verwenden |
-| „Zugangsschlüssel falsch“ | Schlüssel aus `umgebung.sh` genau übernehmen; nach einer Änderung Server neu starten |
-| „Auf dem Server ist kein Zugangsschlüssel gesetzt“ | Server ohne `KC_ZUGANG` gestartet; Schritt 1, Neustart |
-| Nach Neustart erneut Anmeldung verlangt | Schlüssel wurde geändert; neu anmelden |
+| Start bricht ab: „… setzt `KC_PUBLIC_MODE` (oder `KC_ZUGANG`); die Variable entfällt“ | Altzeile; mit `scripts/umgebung_bereinigen.py` entfernen (der Befehl steht in der Meldung) |
+| Start bricht ab: „… ist in der Prozessumgebung gesetzt“ | in der aufrufenden Shell `unset KC_PUBLIC_MODE` bzw. `unset KC_ZUGANG` |
+| Start bricht ab: „KC_HOST=… ist nicht zulässig“ | `KC_HOST` entfernen oder `127.0.0.1` setzen; andere Rechner über Tunnel oder Proxy |
+| Anderer Rechner erreicht den Server nicht | Tunnel prüfen (`systemctl status cloudflared`, Watchdog unten) |
+| Anmeldeseite statt Oberfläche, auch am Server | gewollt: Anmeldung mit Login und Passwort oder als Admin |
 
 ## Dienste und Erreichbarkeits-Watchdog
 
@@ -177,7 +203,7 @@ Sicherheitsprüfung und tatsächliche Inbetriebnahme sind getrennte offene Arbei
 Die folgenden administrativen Befehle beschreiben die manuelle Betreiberaufgabe,
 keine Freigabe für Agenten. Für Agenten gilt generell: keine Rechteerhöhung,
 keine privilegierte Verfügbarkeitsprobe und keine Aufforderung zur Passworteingabe
-([Arbeitsregeln](../../../AGENTS.md#zusätzlich-für-ki-assistenten)).
+([Arbeitsregeln](../../../AGENTS.md#arbeitsweise)).
 
 ### Gemeinsame Dienstbefehle
 
@@ -212,11 +238,11 @@ Sitzungsbus. In einer Root-Shell ohne diese Herkunft den normalen Zielnutzer
 ausdrücklich nennen:
 
 ```bash
-bash scripts/dienste.sh --nutzer creu einrichten
+bash scripts/dienste.sh --nutzer kcbetrieb einrichten
 ```
 
 `root` wird als Webnutzer weiterhin abgewiesen. Für einen anderen Rechner ist
-`creu` durch dessen normalen Login zu ersetzen. Die nötigen administrativen
+`kcbetrieb` durch dessen normalen Login zu ersetzen. Die nötigen administrativen
 Aktionen fragen das Passwort im Terminal ab; es wird nicht im Skript gespeichert.
 
 Das installiert die vorbereiteten Dienstdateien, aktiviert Weiterbetrieb nach
@@ -243,9 +269,17 @@ die vorhandene `~/.config/klimacheck/umgebung.sh`; kein neues Anmeldeverfahren.
 seine PALM-/Batchkinder beendet. Vor dem erstmaligen Start muss der bisherige
 einzelne Webprozess auf Port 8008 gezielt beendet werden, sonst ist der Port belegt.
 
+**Startsperre (seit 13.12.2026).** Vor jedem Start, auch vor einem Neustart durch den
+Watchdog, prüft `scripts/betriebsstand_pruefen.py` den Betriebs-Worktree. Weicht eine
+verfolgte Datei vom Commit ab, startet der Dienst nicht; das Journal nennt die Dateien
+(`journalctl --user -u klimacheck-web`). Ungetrackte Dateien zählen nicht. Abhilfe:
+Änderungen sichern (`git diff > Datei`), zurücksetzen, Dienst starten. Ein laufender
+Dienst wird nicht angehalten; die Sperre greift beim nächsten Start.
+
 Nach der Einrichtung steuern:
 
 ```bash
+systemctl --user start klimacheck-web.service
 systemctl --user status klimacheck-web --no-pager
 systemctl --user restart klimacheck-web
 journalctl --user -u klimacheck-web -f
@@ -267,7 +301,7 @@ Resolverprozesses auf fünf Sekunden begrenzt.
 | --- | --- |
 | Lokale API antwortet korrekt | Webprozess erreichbar; kein Neustart nur wegen hoher Last |
 | Lokale API wiederholt ohne Antwort, Last nicht auffällig | Nur den Nutzerdienst `klimacheck-web` neu starten |
-| Öffentliche API antwortet korrekt | Öffentlicher Pfad erreichbar, auch wenn einzelne Tunnelmetriken fehlen |
+| Öffentliche API antwortet korrekt (`/api/sprache/de`, Anfang des Sprachkatalogs) | Öffentlicher Pfad erreichbar, auch wenn einzelne Tunnelmetriken fehlen |
 | Öffentliche API gestört, lokale API und unabhängiger Internetabruf funktionieren | Tunnel nach Fehlerfolge begrenzt neu starten |
 | Internetabruf und öffentlicher Pfad gestört | Netz-/DNS-Störung protokollieren; keine Neustartschleife |
 | Umleitung, 401/403/404/429 | Zugriffs-/Konfigurationsproblem protokollieren; Neustart behebt keine Sicherheitsregel |
@@ -310,7 +344,7 @@ journalctl --user -u klimacheck-web-watchdog.service -f
 Zuerst ohne Eingriff vorbereiten und beobachten:
 
 ```bash
-python3 -B install/watchdog_einrichten.py --nutzer creu --vorbereiten /tmp/kc-watchdog-paket
+python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --vorbereiten /tmp/kc-watchdog-paket
 python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/kc-watchdog-probe.json
 ```
 
@@ -322,7 +356,7 @@ Web-/Watchdog-Units unter `~/.config/systemd/user/`. Zustände liegen anschließ
 unter `/var/lib/klimacheck-watchdog/` und `~/.local/state/klimacheck-watchdog/`.
 
 ```bash
-sudo python3 -B install/watchdog_einrichten.py --nutzer creu --installieren
+sudo python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --installieren
 sudo systemctl daemon-reload
 systemctl --user daemon-reload
 # Erst nach gezieltem Beenden des alten einzelnen Webprozesses:
@@ -333,6 +367,17 @@ sudo systemctl enable --now klimacheck-tunnel-watchdog.timer
 Der Installer aktiviert noch nichts und überschreibt keine abweichenden vorhandenen
 Dienstdateien. Für Weiterbetrieb des Nutzerdienstes nach Abmeldung ist zusätzlich
 ein bestehender Nutzer-Manager beziehungsweise ausdrücklich eingerichtetes
-`loginctl enable-linger creu` erforderlich. Dies ist eine eigene Betriebsfreigabe.
+`loginctl enable-linger kcbetrieb` erforderlich. Dies ist eine eigene Betriebsfreigabe.
 Zum gezielten Pausieren der Automatik die jeweiligen Timer stoppen; die beiden
 eigentlichen Dienste und PALM-Läufe bleiben dabei weiter aktiv.
+
+
+### Vorlagen und bestehende Installationshinweise
+
+Neutrale HTML-Vorlagen liegen unter
+[install/vorlagen/datenschutz.html](../../../install/vorlagen/datenschutz.html) und
+[install/vorlagen/datenschutz.en.html](../../../install/vorlagen/datenschutz.en.html).
+Der Betreiber ergänzt seine Angaben in eigenen Dateien unter `KC_DATENSCHUTZ`.
+Im internen Entwicklungsbestand bleiben die bisherigen installationsspezifischen
+Hinweise erhalten; der Abgleich ersetzt sie nicht durch die neutralen Vorlagen.
+Die Veröffentlichungskopie liefert die allgemeinen Hinweise aus.

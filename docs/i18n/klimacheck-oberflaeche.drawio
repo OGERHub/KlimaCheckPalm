@@ -1,0 +1,201 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" pages="2">
+  <diagram id="kc-ui" name="1 · Oberfläche">
+    <mxGraphModel dx="1620" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1620" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="&lt;b&gt;KlimaCheck Web · Seiten und Bedienbereiche&lt;/b&gt;" vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#173B46;fontSize=24;fontFamily=Helvetica;">
+          <mxGeometry x="30" y="16" width="1200" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="subheading" value="Sitemap mit Anordnung der drei Hauptspalten. Sichtbarkeit und Aktionen folgen dem zugewiesenen Profil und den Zugriffsrechten." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#173B46;fontSize=15;fontFamily=Helvetica;">
+          <mxGeometry x="30" y="60" width="1500" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="signin" value="&lt;b style=&quot;font-size:17px&quot;&gt;Anmeldung&lt;/b&gt;&lt;br&gt;/anmelden · Profil und Zugang prüfen" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#E7F0F8;strokeColor=#6484A1;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="114" width="300" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="privacy" value="&lt;b style=&quot;font-size:17px&quot;&gt;Impressum und Datenschutz&lt;/b&gt;&lt;br&gt;/datenschutz · DE oder EN" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#FFF4DF;strokeColor=#AE8A44;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="386" y="114" width="320" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="main" value="&lt;b style=&quot;font-size:17px&quot;&gt;Hauptseite /&lt;/b&gt;&lt;br&gt;Kopfzeile mit Sprache und Navigation · zweite Zeile mit zugewiesenem Lernpfad und Detailmodus" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#173B46;strokeColor=#173B46;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="32" y="238" width="1550" height="79" as="geometry" />
+        </mxCell>
+        <mxCell id="privacy-open" value="Hinweise lesen" edge="1" parent="1" source="signin" target="privacy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.45;entryX=0;entryY=0.45;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enter" value="Zugang" edge="1" parent="1" source="signin" target="main" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.097;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="left" value="&lt;b style=&quot;font-size:17px&quot;&gt;Links · Untersuchungsgebiet oder Schulhof&lt;/b&gt;&lt;br&gt;Standort, Projekt und Szenario wählen&lt;br&gt;Szenarien verwalten und Maßnahmen bearbeiten&lt;br&gt;Karte, Plan und Schatten" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="374" width="310" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="center" value="&lt;b style=&quot;font-size:17px&quot;&gt;Rechts · Ergebnisse&lt;/b&gt;&lt;br&gt;Lauf, Modellzeit und Skala&lt;br&gt;Ausgewählte Simulation&lt;br&gt;Simulationen vergleichen&lt;br&gt;Maßnahmen vergleichen" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="788" y="374" width="410" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="right" value="&lt;b style=&quot;font-size:17px&quot;&gt;Mitte · Simulation planen&lt;/b&gt;&lt;br&gt;Bei Bedarf aufklappen&lt;br&gt;Fallformular-Assistent, Planung und Logs&lt;br&gt;Eingaben bleiben beim Einklappen erhalten" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="370" y="374" width="390" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="pages" value="&lt;b style=&quot;font-size:17px&quot;&gt;Weitere Seiten&lt;/b&gt;&lt;br&gt;Hilfe /hilfe&lt;br&gt;Werkzeuge /werkzeuge&lt;br&gt;Verwaltung /admin" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#E7F0F8;strokeColor=#6484A1;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="1226" y="374" width="356" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="map" value="&lt;b style=&quot;font-size:17px&quot;&gt;Kartenaktionen&lt;/b&gt;&lt;br&gt;Stelle untersuchen&lt;br&gt;Belag, Vegetation und Gebäude im gewählten Werkzeug bearbeiten&lt;br&gt;Änderung im Szenario sichtbar" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="595" width="310" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="results" value="&lt;b style=&quot;font-size:17px&quot;&gt;Ergebnisansichten und Dialoge&lt;/b&gt;&lt;br&gt;Karten, Messpunkte und Tagesgang&lt;br&gt;Räumliche Schnitte (Erweitert, LES)&lt;br&gt;i-Fenster mit Grafik und Hilfe&lt;br&gt;Download und QGIS-Export" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="788" y="595" width="410" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="planning" value="&lt;b style=&quot;font-size:17px&quot;&gt;Simulation und Laufübersicht&lt;/b&gt;&lt;br&gt;Planung · Wetter, Fallrezept, Batch&lt;br&gt;Läufe · Bericht, Notiz und Randprofile&lt;br&gt;Logs · Logdatei, Befehle und Protokoll&lt;br&gt;Domain und Modelleingaben" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="370" y="595" width="390" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="&lt;b style=&quot;font-size:17px&quot;&gt;Verwaltung&lt;/b&gt;&lt;br&gt;Simulationen und Ressourcen&lt;br&gt;Unterrichtsprofile&lt;br&gt;Nutzerzugänge und Besuche&lt;br&gt;JSON-Konfiguration und Neuigkeiten" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#E7F0F8;strokeColor=#6484A1;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="1226" y="595" width="356" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="mapcol" value="" edge="1" parent="1" source="main" target="left" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.1;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="resultcol" value="" edge="1" parent="1" source="main" target="center" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.62;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="controlcol" value="" edge="1" parent="1" source="main" target="right" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.34;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="navcol" value="" edge="1" parent="1" source="main" target="pages" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.88;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="maptools" value="" edge="1" parent="1" source="left" target="map" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="resultview" value="" edge="1" parent="1" source="center" target="results" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="runview" value="" edge="1" parent="1" source="right" target="planning" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="admintabs" value="" edge="1" parent="1" source="pages" target="admin" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lesson" value="&lt;b style=&quot;font-size:17px&quot;&gt;Typischer Unterrichtsweg&lt;/b&gt;&lt;br&gt;Lernpfad öffnen  →  Baseline und Variante wählen  →  Maßnahme im Untersuchungsgebiet bearbeiten  →  vorhandene Läufe vergleichen oder Fall vorbereiten  →  Ergebnis und Aussagegrenzen besprechen" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#F4F6F7;strokeColor=#9CABB2;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="792" width="1550" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="ui-key" value="&lt;b style=&quot;font-size:17px&quot;&gt;Legende&lt;/b&gt;&lt;br&gt;Blau: Seite oder Navigation · Grün: Bedienbereich · Gelb: ausgegebener oder veröffentlichter Inhalt" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#F4F6F7;strokeColor=#9CABB2;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="890" width="850" height="59" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="kc-dependencies" name="2 · Sprache und Ausgaben">
+    <mxGraphModel dx="1660" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1660" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="&lt;b&gt;KlimaCheck Web · Wie DE und EN in die Oberfläche kommen&lt;/b&gt;" vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#173B46;fontSize=24;fontFamily=Helvetica;">
+          <mxGeometry x="30" y="15" width="1530" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="subheading" value="Die Pfeile zeigen aktive Wege. Der QGIS-Export übernimmt die Sprache der Oberfläche in die README." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#173B46;fontSize=15;fontFamily=Helvetica;">
+          <mxGeometry x="30" y="60" width="1560" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="choice" value="&lt;b style=&quot;font-size:17px&quot;&gt;Sprachwahl im Browser&lt;/b&gt;&lt;br&gt;KCSprache wählt DE oder EN&lt;br&gt;Browser speichert die Auswahl und setzt kc_sprache" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#E7F0F8;strokeColor=#6484A1;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="128" width="350" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="catalogue" value="&lt;b style=&quot;font-size:17px&quot;&gt;Sprachkataloge&lt;/b&gt;&lt;br&gt;i18n/de.json · i18n/en.json&lt;br&gt;/api/sprache/&amp;lt;code&amp;gt; liefert Katalog und Sprachen" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#F4EEF8;strokeColor=#8F73A6;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="480" y="128" width="385" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="html" value="&lt;b style=&quot;font-size:17px&quot;&gt;Oberflächentexte&lt;/b&gt;&lt;br&gt;HTML-Attribute und JavaScript-Laufzeittexte&lt;br&gt;Hauptseite, Anmeldung und Admin" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="970" y="128" width="435" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b style=&quot;font-size:17px&quot;&gt;Sprachabhängige Web-API&lt;/b&gt;&lt;br&gt;Abfrage mit ?sprache=… oder Browser-Cookie&lt;br&gt;Feldhilfe, Größen, Wertelisten und Laufanzeigen" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="480" y="287" width="385" height="91" as="geometry" />
+        </mxCell>
+        <mxCell id="messages" value="&lt;b style=&quot;font-size:17px&quot;&gt;Strukturierte Meldungen&lt;/b&gt;&lt;br&gt;Server liefert Code, Parameter und Text&lt;br&gt;Fallrezept, Fallbau und Zugangsverwaltung" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="970" y="287" width="435" height="91" as="geometry" />
+        </mxCell>
+        <mxCell id="docs" value="&lt;b style=&quot;font-size:17px&quot;&gt;Markdown-Quellen und Katalog&lt;/b&gt;&lt;br&gt;docs/web/de/ · docs/web/en/&lt;br&gt;Feld- und Größenhilfe aus den Katalogen" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#F4EEF8;strokeColor=#8F73A6;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="456" width="350" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="build" value="&lt;b style=&quot;font-size:17px&quot;&gt;Hilfebau&lt;/b&gt;&lt;br&gt;web/hilfe_bauen.py erzeugt HTML&lt;br&gt;Prüft Quellstand der englischen Dokumente" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="480" y="456" width="385" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="help" value="&lt;b style=&quot;font-size:17px&quot;&gt;Hilfe und Datenschutz&lt;/b&gt;&lt;br&gt;/hilfe · /datenschutz&lt;br&gt;Server wählt die HTML-Fassung per Sprach-Cookie.&lt;br&gt;Datenschutz-Bestätigung bezieht sich auf die DE-Fassung." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#FFF4DF;strokeColor=#AE8A44;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="970" y="456" width="435" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="tools_source" value="&lt;b style=&quot;font-size:17px&quot;&gt;Werkzeugquellen&lt;/b&gt;&lt;br&gt;docs/werkzeuge.md für Aufrufe und Verweise&lt;br&gt;i18n/werkzeuge/en.json für englische Zwecktexte" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#F4EEF8;strokeColor=#8F73A6;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="623" width="350" height="99" as="geometry" />
+        </mxCell>
+        <mxCell id="tools_api" value="&lt;b style=&quot;font-size:17px&quot;&gt;Werkzeug-API&lt;/b&gt;&lt;br&gt;/api/werkzeuge?sprache=…&lt;br&gt;Verbindet Zwecktexte mit gemeinsamen Aufrufen" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="480" y="623" width="385" height="99" as="geometry" />
+        </mxCell>
+        <mxCell id="tools" value="&lt;b style=&quot;font-size:17px&quot;&gt;Werkzeugübersicht&lt;/b&gt;&lt;br&gt;/werkzeuge lädt die Texte für die Auswahl neu&lt;br&gt;Deutschsprachige Referenzen sind gekennzeichnet" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#EFF7F5;strokeColor=#659385;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="970" y="623" width="435" height="99" as="geometry" />
+        </mxCell>
+        <mxCell id="runs" value="&lt;b style=&quot;font-size:17px&quot;&gt;Vorhandene PALM-Ausgaben&lt;/b&gt;&lt;br&gt;Fall, Gitter, Ausgabezeit und Ergebnisfelder&lt;br&gt;NetCDF, Fallangaben und Archiv" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#F4EEF8;strokeColor=#8F73A6;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="32" y="809" width="350" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="report" value="&lt;b style=&quot;font-size:17px&quot;&gt;Einzelberichte 1.1&lt;/b&gt;&lt;br&gt;JSON, DE- und EN-HTML, Manifest&lt;br&gt;Automatisch in der Ergebnisablage&lt;br&gt;Spätere Fassungen in KC_REPORTS" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#FFF4DF;strokeColor=#AE8A44;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="480" y="809" width="385" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="webreport" value="&lt;b style=&quot;font-size:17px&quot;&gt;Berichtsabruf im Web&lt;/b&gt;&lt;br&gt;/api/lauf/bericht prüft das Paket und liefert DE und EN.&lt;br&gt;JSON und Manifest sind einzeln abrufbar.&lt;br&gt;Ergebnis-ZIP enthält das geprüfte Berichtspaket." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#FFF4DF;strokeColor=#AE8A44;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="970" y="809" width="435" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="qgis" value="&lt;b style=&quot;font-size:17px&quot;&gt;QGIS-Export aus der Oberfläche&lt;/b&gt;&lt;br&gt;/api/export · GeoTIFF, QML und weitere Dateien&lt;br&gt;GeoTIFF-Titel DE und EN · README in Oberflächensprache" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fontFamily=Helvetica;fontSize=14;strokeWidth=1.4;fillColor=#FFF0EF;strokeColor=#BE716B;fontColor=#20333D;" vertex="1" parent="1">
+          <mxGeometry x="480" y="962" width="385" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="choice-cat" value="Sprache wählen" edge="1" parent="1" source="choice" target="catalogue" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="catalogue-html" value="Texte einsetzen" edge="1" parent="1" source="catalogue" target="html" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="catalogue-api" value="sprachabhängig lesen" edge="1" parent="1" source="catalogue" target="api" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="choice-api" value="Sprache mitsenden" edge="1" parent="1" source="choice" target="api" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="api-messages" value="Meldungen auflösen" edge="1" parent="1" source="api" target="messages" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="docs-build" value="" edge="1" parent="1" source="docs" target="build" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="build-help" value="HTML je Sprache" edge="1" parent="1" source="build" target="help" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="tools-read" value="" edge="1" parent="1" source="tools_source" target="tools_api" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="tools-show" value="Daten je Sprache" edge="1" parent="1" source="tools_api" target="tools" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="runs-report" value="" edge="1" parent="1" source="runs" target="report" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="report-web" value="Paket prüfen" edge="1" parent="1" source="report" target="webreport" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="runs-qgis" value="" edge="1" parent="1" source="runs" target="qgis" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cookie-help" value="Browser-Cookie" edge="1" parent="1" source="choice" target="help" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0.38;exitY=1;entryX=1;entryY=0.48;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="165" y="249" />
+              <mxPoint x="1488" y="249" />
+              <mxPoint x="1488" y="504" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="browser-tools" value="Sprachwechsel" edge="1" parent="1" source="html" target="tools" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526D7B;fontColor=#253E49;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.74;entryX=1;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1550" y="193" />
+              <mxPoint x="1550" y="672" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flow-key" value="Violett: Quelle · Grün: Anwendung oder Aufbereitung · Gelb: Ausgabe · Rot: bekannte Lücke" vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#173B46;fontSize=14;fontFamily=Helvetica;">
+          <mxGeometry x="925" y="973" width="651" height="57" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -5,9 +5,9 @@ H="$(cd "$(dirname "$0")" && pwd)"
 source "$H/lib.sh"
 lade_umgebung
 install_vorgaben
-case "${1:-}" in "") ;; --rauchtest)
+case "${1:-}" in ""|--installation) ;; --rauchtest)
   [ "$KC_ROLLE" = gesamt ] || { echo "--rauchtest benötigt die Rolle gesamt." >&2; exit 2; };;
-  *) echo "Aufruf: $0 [--rauchtest]" >&2; exit 2;;
+  *) echo "Aufruf: $0 [--installation|--rauchtest]" >&2; exit 2;;
 esac
 n=0
 ok()    { printf '  ok     %s\n' "$*" | tee -a "$KC_INSTALL_LOG"; }
@@ -41,6 +41,14 @@ if [ "$KC_ROLLE" != web ]; then
     pruef "Gemeinsame Jobpfade und lokaler PALM-Temporärordner" python3 "$H/konfiguration.py" palm-pruefen "$cfg"
   fi
   pruef "PALM gebaut (MAKE_DEPOSITORY_gfortran_default/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm"
+  if [ "$PALM_KONFIG" != gfortran_default ]; then
+    cfg_p="$KC_PALM_ARBEIT/.palm.config.$PALM_KONFIG"
+    pruef "PALM-Konfiguration $cfg_p (install/02b_palm_parallel.sh)" test -f "$cfg_p"
+    if [ "$KC_ROLLE" = rechner ]; then
+      pruef "Gemeinsame Jobpfade in $PALM_KONFIG" python3 "$H/konfiguration.py" palm-pruefen "$cfg_p"
+    fi
+    pruef "PALM gebaut (MAKE_DEPOSITORY_$PALM_KONFIG/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_$PALM_KONFIG/palm"
+  fi
   pruef "pmeteo in $KC_PMETEO_VENV" test -x "$KC_PMETEO_VENV/bin/pmeteo"
   pruef "PALM-meteo-Import" "$KC_PMETEO_VENV/bin/python" -c 'import palmmeteo'
   for name in "${PALM_METEO_PATCHES[@]}"; do
@@ -51,6 +59,9 @@ PY="$KC_VENV/bin/python"
 export PYTHONPATH="$KC_REPO/core:$KC_REPO/web${PYTHONPATH:+:$PYTHONPATH}"
 pruef "venv $KC_VENV mit allen Paketen" "$PY" -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, fiona, pyproj, scipy, pythermalcomfort'
 pruef "palm_csd-Baumkatalog ($KC_PALM_CSD)" "$PY" -c 'from klimacheck_core.palm_baum import gattungen; assert gattungen()'
+if [ "$KC_ROLLE" != rechner ]; then        # wie web/starten.sh: Zugangsdatei im Zugangsmodell 3, sonst Meldung mit Umstellbefehl
+  pruef "Zugangsdatei im Zugangsmodell 3 (${KC_BENUTZER:-Vorgabe})" "$PY" -B -c 'import sys; from klimacheck_web import benutzer; sys.exit(benutzer.startpruefung())'
+fi
 if [ "$KC_ROLLE" != gesamt ]; then
   pruef "Gemeinsame Ablage und lokaler Knotenschlüssel" python3 "$H/konfiguration.py" daten
   if [ "$KC_ROLLE" = web ]; then
@@ -61,6 +72,7 @@ if [ "$KC_ROLLE" != gesamt ]; then
 else
   pruef "Projektordner ($KC_DATEN/projekte)" test -d "$KC_DATEN/projekte"
   pruef "Gemeinsamer Ordner ($KC_DATEN/gemeinsam)" test -d "$KC_DATEN/gemeinsam"
+  if [ "${1:-}" != --installation ]; then
   for pj in "$KC_DATEN"/projekte/*/projekt.json; do
     [ -f "$pj" ] || continue
     pd=$(dirname "$pj")
@@ -77,6 +89,7 @@ else
            validation/palm/les_tag/test_strahlung_einfuegen.py validation/palm/test_legacy_standort.py; do
     pruef "Tests in $t" "$PY" -m unittest "$t"
   done
+  fi
 fi
 if [ "${1:-}" = "--rauchtest" ] && [ "$n" -eq 0 ]; then
   pruef "PALM-Lauf und Ergebnisbericht des Beispielprojekts" bash "$H/rauchtest.sh"

@@ -1,6 +1,7 @@
 {
   "katalog_version": "0.1",
   "stand": "2026-11-11",
+  "werte": "Zahlenwerte stehen in der Materialdatenbank (core/klimacheck_core/materialdatenbank.json); Einträge \"db:<Kennung>#<Eigenschaft>\" verweisen darauf, ganze Zahlen in palm/palm_pars sind PALM-Typnummern (ADR 0006, Entscheidung 9; Auflösung in standort.lade_katalog).",
   "hinweis": "Codes wie site/helios-autoimport (modellkarte_aktualisieren.py, CODES). Code 0 = Gebaeude/kein Bodenmaterial. Die PALM-Zuordnung ist eine KlimaCheck-Annahme ueber die PALM-Typnamen (land_surface_model_mod.f90, PALM 25.10.1); Materialwerte stammen damit aus den PALM-internen Tabellen, bis eigene Parameter (pavement_pars, soil_pars) uebergeben werden.",
   "materialien": {
     "1": {
@@ -147,7 +148,7 @@
       "annahme": true,
       "palm_pars": {
         "albedo_pars": {
-          "0": 0.22
+          "0": "db:annahme:granitpflaster_albedo#albedo"
         }
       },
       "hinweis": "Geschätzte Breitband-Albedo 0,22 für gemischtes Granitpflaster mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
@@ -161,7 +162,7 @@
       "annahme": true,
       "palm_pars": {
         "albedo_pars": {
-          "0": 0.22
+          "0": "db:annahme:granitpflaster_albedo#albedo"
         }
       },
       "hinweis": "Geschätzte Breitband-Albedo 0,22 für Granitpflaster der Parktasche mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Kein belastbarer Albedounterschied zur Fahrbahn aus den unkalibrierten Fotos ableitbar. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
@@ -172,9 +173,9 @@
     "hinweis": "Boden unter Belaegen: medium (Annahme)"
   },
   "kronendichte_lad_m2_m3": {
-    "licht": 0.5,
-    "mittel": 1.0,
-    "dicht": 1.5,
+    "licht": "db:annahme:kronendichte:licht#lad",
+    "mittel": "db:annahme:kronendichte:mittel#lad",
+    "dicht": "db:annahme:kronendichte:dicht#lad",
     "hinweis": "Blattflaechendichte je Dichteklasse: Annahme ohne Primaerbeleg (Luecke V2 der Bausteinzuordnung)"
   },
   "gebaeude": {

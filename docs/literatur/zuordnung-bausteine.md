@@ -1,10 +1,11 @@
 # Bausteine → Verfahren → offene Implementierung → Prüfung
 
-Diese Zuordnung beschreibt Literatur, Referenzimplementierungen und Prüfziele
-für die Modellbausteine. Die ursprüngliche Planung stammt vom 10.11.2026;
-den aktuellen produktiven Umfang beschreibt [STATE.md](../../STATE.md).
-PALM ist der Rechenkern. Weitere Verfahren in den Tabellen sind Prüf- oder
-Erweiterungsziele und keine Aussage über bereits implementierte Funktionen.
+Stand: 10.11.2026. Vollständige Zuordnung der 54 Einzelbausteine und der fünf
+Querschnittsbefunde aus der [archivierten Ausbauliste](../../legacy/planung-eigener-kern/vor-palm-prioritaet/ausbauliste-physik.md); die führende Übersicht ist die [PALM-priorisierte Ausbauliste](../../legacy/planung-eigener-kern/palm-prioritaet/ausbauliste-physik.md).
+Das [Modell- und Implementierungsziel](../../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md)
+und die [Umsetzungsfolge](../../legacy/planung-eigener-kern/palm-prioritaet/umsetzungsfolge.md) (P0–P5, PALM-Vorrang) legen die Nutzung fest.
+Sie beschreiben Abhängigkeiten ohne globale Freigabekette. Der neue Kern ist
+noch nicht implementiert; PALM wird für P0 eingerichtet; andere Fremdmodelle nur bei konkretem Bedarf.
 Verbindliche KlimaCheck-Eingänge und Näherungen einschließlich Konvektion,
 Blatttemperatur, Speicher, Luft-/Windgrenze und Außenkontext:
 [physikalischer Zustandsvertrag](../../spec/physikalischer-zustandsvertrag.md).
@@ -29,10 +30,11 @@ keinen eigenen RANS-Löser voraus; URock ist diagnostisch.
 
 | Nr. | Entscheidung / Verfahren | Quelle und Implementierung | Prüfung / Umsetzung |
 | --- | --- | --- | --- |
-| Q1 | Gemeinsame Strahlungsfelder mit unterschiedlichen, passend orientierten/gewichteten Empfängerflüssen für Boden, Fassaden und Personen. | [PALM-Vorrang](../adr/0002-palm-vorrang.md); [resler2017](literatur.md#resler2017), [P-R](codefundstellen.md#p-r). | Flüsse je Fläche genau einmal buchen; Boden-, Fassaden- und Personenprojektion getrennt prüfen. Temperatur-Rückkopplung im dynamischen Kern berücksichtigen. |
-| Q2 | Bestands- und Maßnahmenvegetation in derselben Szene abbilden. | Projektvorgabe; [lindberg2011](literatur.md#lindberg2011), [P-V](codefundstellen.md#p-v). | Identische Kronen wirken unabhängig von ihrer Herkunft identisch auf Strahlung. |
+| Q1 | Gemeinsame Strahlungsfelder mit unterschiedlichen, passend orientierten/gewichteten Empfängerflüssen für Boden, Fassaden und Personen. | [ADR 0001](../adr/0001-neustart-und-einfrieren-v08.md); [resler2017](literatur.md#resler2017), [P-R](codefundstellen.md#p-r). | Flüsse je Fläche genau einmal buchen; Boden-, Fassaden- und Personenprojektion getrennt prüfen. Temperatur-Rückkopplung im dynamischen Kern berücksichtigen. |
+| Q2 | Bestands- und Maßnahmenvegetation in derselben Szene abbilden. | [Ausbauliste](../../legacy/planung-eigener-kern/palm-prioritaet/ausbauliste-physik.md); [lindberg2011](literatur.md#lindberg2011), [P-V](codefundstellen.md#p-v). | Identische Kronen wirken unabhängig von ihrer Herkunft identisch auf Strahlung. |
 | Q3 | Ein Wetter-/Zeitobjekt für alle Module. | [energyplus_epw](literatur.md#energyplus_epw); QGIS-Kette [U-C](codefundstellen.md#u-c). | Wetterzeile, Sonnenstand und Ergebniszeit stimmen überein; keine mehrfachen synthetischen Tagesgänge. |
 | Q4 | Alle räumlichen Parameter in Metern; Auflösung getrennt führen. | Projektentscheidung; [U-W](codefundstellen.md#u-w), [P-R](codefundstellen.md#p-r). | Gleiche metrische Szene mit verschiedenen Rasterweiten; Konvergenz getrennt von Bitgleichheit. |
+| Q5 | Legacy bleibt eingefroren; neuer modularer Kern. | [ADR 0001](../adr/0001-neustart-und-einfrieren-v08.md). | Legacy-Hash bleibt erhalten; keine Übernahme des Patchkerns als neue Physik. |
 
 ## A – Antrieb und Sonne
 
@@ -126,6 +128,7 @@ keinen eigenen RANS-Löser voraus; URock ist diagnostisch.
 | M3 | PET und UTCI mit festgelegter Implementierung und Gültigkeitsgrenzen. | [hoeppe1999](literatur.md#hoeppe1999), [walther2018](literatur.md#walther2018), [broede2012](literatur.md#broede2012), [tartarini2020](literatur.md#tartarini2020). | [U-C](codefundstellen.md#u-c); unabhängige UTCI-Werte [broede_utci_testdata](literatur.md#broede_utci_testdata). | Komponentenreferenzen mit passender Approximationstoleranz; Gültigkeitsmasken und PET-Parameter offenlegen. |
 | M4 | PET-Auswertewind und standardisierten UTCI-10-m-Referenzwind getrennt übergeben. | [broede2012](literatur.md#broede2012), [bernard2023urock](literatur.md#bernard2023urock). | [U-C](codefundstellen.md#u-c) belegt unterschiedliche Behandlung. | Keine unmarkierte Umrechnung lokaler Schluchtwindraster zum standardisierten 10-m-Wind. Windmodus und Aussagegrenzen des Komfortvergleichs ausweisen; URock optional. |
 | M5 | Dieselbe Feuchte wie im Antrieb; keine eigene Komfort-Sinuskurve. | [broede2012](literatur.md#broede2012), [energyplus_epw](literatur.md#energyplus_epw). | [U-C](codefundstellen.md#u-c). | Identische Zeit-/Feuchtewerte an Punkt und Raster; RH bei geändertem Ta konsistent behandeln. |
+| M6 | Historischen Hitzelastindex und alte Tmrt-Näherung nur in Legacy führen. | [ADR 0001](../adr/0001-neustart-und-einfrieren-v08.md). | Eingefrorener Projektcode. | Parität ist Regression, keine Messvalidierung; keine Fachquelle für den Ausschluss nötig. |
 | M7 | Keine Aussage über Kinderphysiologie aus Erwachsenenindizes ableiten. | Projektumfang; Referenzpersonen [hoeppe1999](literatur.md#hoeppe1999), [broede2012](literatur.md#broede2012). | Komfortmodule [U-C](codefundstellen.md#u-c) als Referenz, nicht als Freigabe einer Kinderanwendung. | In Handreichung und Ergebnissen eindeutig benennen. |
 
 ## N – Numerik und Betrieb

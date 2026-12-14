@@ -3,6 +3,7 @@
   python3 -m unittest validation/palm/les_tag/test_fall_bauen.py
 """
 import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,6 +32,94 @@ def hof():
 
 
 class PaketStatic(unittest.TestCase):
+    def test_forschungsparameter_erreichen_namelist_und_treiber(self):
+        from klimacheck_core.ablage import sha256
+        from klimacheck_core.standort import schreibe_paket
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            schreibe_paket(hof(), r / "paket")
+            for modus in ("les", "oberflaeche"):
+                with self.subTest(modus=modus):
+                    parameter = {"horizontal_refinement": 2, "dz_m": 2, "surface_spinup_h": 12, "output_interval_s": 900,
+                                 "canopy_drag": 0.4, "soil_moisture": [0.2] * 8,
+                                 "soil_temperature_c": [20, 19, 18, 17, 16, 15, 14, 13]}
+                    if modus == "les":
+                        parameter.update(atmosphere_spinup_min=15, averaging_interval_s=10,
+                                         turbulence_closure="1.5-order-dai")
+                    datei = r / "parameter.json"
+                    datei.write_text(json.dumps(parameter))
+                    f = fb.main(["--paket", str(r / "paket"), "--jobs", str(r / "jobs"), "--fall", modus,
+                                 "--modus", modus, "--von", "8", "--bis", "10",
+                                 "--palm-parameter", str(datei)])
+                    job = r / "jobs" / modus
+                    p3d = job / "INPUT" / f"{modus}_p3d"
+                    text = p3d.read_text()
+                    self.assertRegex(text, r"\bdz\s*= 2,")
+                    self.assertRegex(text, r"\bdx\s*= 0\.5,")
+                    self.assertRegex(text, r"\bspinup_time\s*= 43200,")
+                    self.assertRegex(text, r"\bdt_data_output\s*= 900,")
+                    self.assertRegex(text, r"\bcanopy_drag_coeff\s*= 0\.4,")
+                    self.assertEqual(f["palm_parameter"]["eingestellt"], parameter)
+                    self.assertEqual(f["palm_parameter"]["namelist_sha256"], sha256(p3d))
+                    werk = f["palm_parameter"]["eingabewerte"]
+                    self.assertEqual(werk["grid"]["dx_m"], {"wert": 0.5, "einheit": "m", "quelle": "namelist"})
+                    self.assertEqual(werk["time"]["surface_spinup_h"]["wert"], 12)
+                    self.assertEqual(werk["time"]["output_interval_s"]["wert"], 900)
+                    self.assertEqual(werk["surface"]["soil_temperature_c"]["wert"], parameter["soil_temperature_c"])
+                    self.assertEqual(werk["surface"]["soil_moisture"]["wert"], parameter["soil_moisture"])
+                    self.assertEqual(werk["surface"]["soil_moisture"]["quelle"],
+                                     "palm_meteo" if modus == "les" else "namelist")
+                    kern = np.load(job / f"{modus}_kern.npy")
+                    self.assertEqual(kern.sum() * f["dx_m"] ** 2, 30 * 40)
+                    # Ausgabe nach Stufe (ADR 0006): LES standard mit Oberflächenmodul und Kronengrößen
+                    stufe = "standard" if modus == "les" else "minimal"
+                    self.assertEqual(f["ausgabe"]["stufe"], stufe)
+                    self.assertEqual(werk["time"]["output_level"]["wert"], stufe)
+                    self.assertEqual(text.count("&surface_data_output_parameters"), 1 if modus == "les" else 0)
+                    self.assertEqual(text.count("mrt_nlevels"), 1)
+                    if modus == "les":
+                        self.assertRegex(text, r"\bskip_time_data_output\s*= 900,")
+                        self.assertIn("'pcm_transpirationrate', 'pcm_transpirationrate_av'", text)
+                        self.assertIn("data_output_masks(1,:)", text)
+                        self.assertRegex(text, r"\bdt_dosurf\s*= 900\.0,")
+                        self.assertRegex(text, r"\baveraging_interval\s*= 10,")
+                        self.assertRegex(text, r"\baveraging_interval_pr\s*= 10,")
+                        self.assertRegex(text, r"\bdt_averaging_input\s*= 5\.0,")
+                        self.assertRegex(text, r"\bturbulence_closure\s*= '1.5-order-dai',")
+                        yaml = (job / "les.yaml").read_text()
+                        self.assertIn("    dz: 2", yaml)
+                        self.assertIn("[293.1500, 292.1500", yaml)
+                        self.assertIn("[0.2000, 0.2000", yaml)
+                    else:
+                        self.assertRegex(text, r"\baveraging_interval_pr\s*= 900,")
+                        self.assertIn("293.15, 292.15, 291.15", text)
+                        self.assertRegex(text, r"\bsoil_moisture\s*= 0\.2,")
+
+    def test_standardfall_wald(self):
+        """forest_stand: Vorgaben im Rezept, Bodenfeuchte Pflicht, ohne Kronen Abbruch (ADR 0006)."""
+        from klimacheck_core.meldungen import Meldung
+        from klimacheck_core.standort import schreibe_paket
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            datei = r / "parameter.json"
+            datei.write_text(json.dumps({"standard_case": "forest_stand", "soil_moisture": [0.3] * 8}))
+            for name, s in (("wald", hof()), ("ohne_kronen", hof())):
+                if name == "ohne_kronen":
+                    s.baeume = []
+                schreibe_paket(s, r / name)
+                argv = ["--paket", str(r / name), "--jobs", str(r / "jobs"), "--fall", name, "--modus", "les",
+                        "--von", "8", "--bis", "10", "--palm-parameter", str(datei)]
+                if name == "wald":
+                    f = fb.main(argv)
+                    self.assertEqual(f["standardfall"]["code"], "forest_stand")
+                    self.assertEqual(f["ausgabe"]["stufe"], "standard")
+                    self.assertEqual(f["palm_parameter"]["eingestellt"]["output_interval_s"], 3600)
+                    self.assertIn("soil_m:", (r / "jobs" / name / f"{name}.yaml").read_text())
+                else:
+                    with self.assertRaises(Meldung) as e:
+                        fb.main(argv)
+                    self.assertEqual(e.exception.code, "msg.case_build.standard_case_requires_canopy")
+
     def test_fallbau_friert_domain_vor_palm_anpassungen_ein(self):
         from klimacheck_core.standort import schreibe_paket
         from klimacheck_core.modellexport import domain_laden
@@ -132,7 +221,7 @@ class Schnittausgabe(unittest.TestCase):
             # Außer zusätzlichen Ausgaben bleibt die ganze Namelist gleich.
             zus = "'t_soil', " + ", ".join(f"'{s}'" for s in ("u", "v", "w", "theta", "q", "u_av", "v_av", "w_av", "theta_av", "q_av")) + ","
             self.assertEqual(nachher.replace(zus, "'t_soil',"), vorher)
-        self.assertNotIn("'theta_av'", fb.P3D_OFL)
+        self.assertNotIn("'theta_av'", fb.P3D_PROFILE)
 
 
 class Oberflaechenmodus(unittest.TestCase):
@@ -142,11 +231,71 @@ class Oberflaechenmodus(unittest.TestCase):
         self.assertEqual(fb.mrt_ebene(2.0), 0)
 
     def test_p3d_mit_rtm_mrt(self):
-        g = {"nz": 56, "dz": 1.0}
-        self.assertEqual(fb.nz_do3d(18.0, g), 21)
+        g = {"nz": 56, "dz": 1.0, "zu": np.arange(56) + 0.5}
+        self.assertEqual(fb.nz_do3d(18.0, g), 22)        # erste Ebene darüber zu=18,5 (k=19), +3
         self.assertEqual(fb.nz_do3d(80.0, g), 56)
         for teil in ("'rtm_mrt'", "mrt_nlevels          = 1", "{mrtlev}", "{nzdo3d}"):
-            self.assertIn(teil, fb.P3D_OFL)
+            self.assertIn(teil, fb.P3D_PROFILE)
+
+    def test_nz_do3d_mit_gelaende_und_streckung(self):
+        """Obergrenze liegt über der höchsten Oberfläche einschließlich Gelände, auch im gestreckten Gitter.
+
+        Gegenprobe Absturz kc_humf_import_check_hof_ofl_4 (05.12.2026): h_max 20,28 m, Relief 4,11 m,
+        dz 1 m; altes nz_do3d = ceil(20,28) + 3 = 24, Dach (23,85 m) mit Luftzelle k = 25 darüber.
+        """
+        from klimacheck_core.domain import vertikales_gitter
+        for hm, relief, dz in ((20.28, 4.11, 1.0), (40.0, 0.0, 1.0), (28.0, 6.0, 2.0)):
+            g = vertikales_gitter(hm, dz=dz, relief=relief, nz_vielfaches=fb.VIELFACHES)
+            n = fb.nz_do3d(hm + relief, g)
+            zu = np.asarray(g["zu"])                     # zu[k-1] = Höhe der Ebene k
+            self.assertGreater(zu[n - 1], hm + relief)   # oberste Ausgabeebene über der Oberkante
+            self.assertGreaterEqual(int((zu > hm + relief)[:n].sum()), min(4, g["nz"]))
+        self.assertGreaterEqual(fb.nz_do3d(20.28 + 4.11, vertikales_gitter(20.28, relief=4.11)), 28)
+
+    def test_baulog_in_sprache_des_laufs(self):
+        """fall_bauen.log folgt KC_SPRACHE (vom Webserver gesetzt), sonst Deutsch."""
+        from unittest import mock
+        with mock.patch.dict("os.environ", {"KC_SPRACHE": "en"}):
+            self.assertEqual(fb.T("cli.case_build.case_in", case_id="f", path="/j"), "Case f in /j")
+            self.assertEqual(fb._rollen({"nord": "lee", "sued": "luv"}), "north: leeward, south: windward")
+        with mock.patch.dict("os.environ", {"KC_SPRACHE": "de"}):
+            self.assertEqual(fb.T("cli.case_build.case_in", case_id="f", path="/j"), "Fall f in /j")
+
+    def test_hilfe_in_sprache_des_laufs(self):
+        """--help von fall_bauen.py folgt KC_SPRACHE."""
+        import contextlib
+        import io
+        from unittest import mock
+        for sprache, erwartet in (("en", "site package folder"), ("de", "Standortpaket-Ordner")):
+            aus = io.StringIO()
+            with mock.patch.dict("os.environ", {"KC_SPRACHE": sprache}), contextlib.redirect_stdout(aus), \
+                    self.assertRaises(SystemExit):
+                fb._entwurf(["--help"])
+            self.assertIn(erwartet, aus.getvalue())
+
+    def test_palm_schatten_ausgabe(self):
+        """Beide Vorlagen geben die direkte Sonne auf Boden und Dächer aus (PALM-Schatten)."""
+        for vorlage in (fb.P3D, fb.P3D_PROFILE):
+            self.assertEqual(vorlage.count("'rtm_rad_inswdir_up'"), 1)
+            self.assertEqual(vorlage.count("'t_soil',"), 1)
+
+    def test_ausgabeintervall_vorgabe_eine_stunde(self):
+        """ADR 0006: Vorgabe 1 h für LES-Vorlage und Oberflächenmodus, RANS weiter 300 s."""
+        from klimacheck_core import palm_parameter
+        for name in ("dt_data_output", "dt_data_output_av", "averaging_interval", "dt_dopr", "dt_domask"):
+            self.assertRegex(fb.P3D, rf"\b{name}\s*= 3600\.0,")
+        self.assertEqual(palm_parameter.ausgabe({}, "oberflaeche", 0)[0], 3600)
+        self.assertEqual(palm_parameter.ausgabe({}, "les", 36000)[0], 3600)
+        self.assertEqual(palm_parameter.ausgabe({}, "rans", 36000)[0], 300)
+        self.assertEqual(palm_parameter.FELDER["output_interval_s"]["standard"], 3600)
+
+    def test_stufe_minimal_ist_die_oberflaechenvorlage(self):
+        """palm_ausgabe minimal entspricht genau der Ausgabeliste von P3D_PROFILE."""
+        import re
+        from klimacheck_core import palm_ausgabe as pa
+        block = re.search(r"data_output\s*=(.*?)\n\s*!", fb.P3D_PROFILE, re.S).group(1)
+        self.assertEqual(sorted(re.findall(r"'([^']+)'", block)),
+                         sorted(pa.data_output(pa.auswahl("minimal"), mittel=False)))
 
     def test_ohne_krone_kein_pcm(self):
         """Externe Prüfung E9: ohne LAD > 0 bricht PALM mit PCM0013 ab, also Block entfernen."""
@@ -163,7 +312,7 @@ class Oberflaechenmodus(unittest.TestCase):
             self.assertIn("biometeorology_parameters", p3d.read_text())
             with Dataset(st, "a") as d:
                 d["lad"][0, 0, 0] = 1.0
-            p3d.write_text(fb.P3D_OFL)
+            p3d.write_text(fb.P3D_PROFILE)
             self.assertTrue(fb.pcm_anpassen(p3d, str(st)))
             self.assertIn("plant_canopy_parameters", p3d.read_text())
 
@@ -205,6 +354,27 @@ class GemessenerAntrieb(unittest.TestCase):
         self.assertEqual(z["laufkennzeichnung"]["tags"], ["neue-kategorie", "bäume"])
         self.assertTrue(z["strahlung_noetig"])
         self.assertEqual(z["antrieb"]["t_max"], 32.0)
+
+    def test_rans_tkel_baut_konstante_profile_und_keinen_dynamischen_treiber(self):
+        bau = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_rans",
+                       "--tag", "2026-06-27", "--von", "8", "--bis", "18", "--modus", "rans",
+                       "--antrieb-reihe", str(self.reihe)])
+        job = self.jobs / "kc_rans"
+        from klimacheck_core.palm_parameter import _namelistwerte
+        nml = _namelistwerte((job / "INPUT" / "kc_rans_p3d").read_text())
+        self.assertEqual(nml["turbulence_closure"], "'tke-l'")
+        self.assertEqual(nml["initializing_actions"], "'set_constant_profiles'")
+        self.assertEqual(nml["create_disturbances"], ".F.")
+        self.assertEqual(float(nml["end_time"]), 900)
+        self.assertEqual(float(nml["spinup_time"]), 21600)
+        self.assertEqual(float(nml["dt_run_control"]), 0)
+        self.assertEqual(float(nml["dt_dopr"]), 300)
+        self.assertIn("'#u'", nml["data_output_pr"])
+        self.assertFalse((job / "kc_rans.yaml").exists())
+        self.assertFalse(bau["pmeteo_noetig"])
+        self.assertFalse(bau["strahlung_noetig"])
+        self.assertEqual((bau["modus"], bau["les_minuten"], bau["origin_utc"]), ("rans", 15, "2026-06-27 06:00:00"))
+        self.assertEqual(bau["rans"]["end_time_s"], 900)
 
     def test_oberflaeche_ohne_strahlung(self):
         import json
@@ -260,6 +430,20 @@ class GemessenerAntrieb(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Eingaben.*verändert"):
             fb.main(["--rezept", v["fallrezept"]["datei"]])
         self.assertFalse((self.jobs / "kc_gesperrt" / "INPUT").exists())
+
+    def test_flaechenausgabe_uebernimmt_mittelung_und_vorlauf(self):
+        """LES-Bau: &surface_data_output_parameters hat dasselbe Mittelungsfenster und denselben Vorlauf wie 3D/XY."""
+        import json
+        p = self.jobs.parent / "palm.json"
+        p.write_text(json.dumps({"output_interval_s": 3600, "averaging_interval_s": 600, "atmosphere_spinup_min": 30}))
+        fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_surf_zeit",
+                 "--palm-parameter", str(p)])
+        p3d = (self.jobs / "kc_surf_zeit" / "INPUT" / "kc_surf_zeit_p3d").read_text()
+        self.assertIn("averaging_interval = 600", p3d)
+        self.assertIn("averaging_interval_surf = 600.0,", p3d)
+        self.assertIn("skip_time_data_output = 1800", p3d)
+        self.assertIn("skip_time_dosurf    = 1800.0,", p3d)
+        self.assertIn("skip_time_dosurf_av = 1800.0,", p3d)
 
     def test_nicht_beides(self):
         with self.assertRaises(SystemExit):

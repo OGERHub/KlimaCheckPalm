@@ -131,15 +131,19 @@ class Ablage(unittest.TestCase):
         self.assertEqual(z["kronen_lai"][10][10], 8.0)
 
     def test_fallnamen_und_status(self):
-        self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_1")
-        (self.sp.k.jobs / "kc_hof_ist_1").mkdir(parents=True)
-        self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_2")
-        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche"), "kc_legacy_hof_plan_a_ofl_1")
+        from klimacheck_web.version import VERSION, fallkennung
+        v = fallkennung()                                                  # Versionskennung mit Unterversion
+        self.assertEqual(v, "v" + VERSION.replace(".", "_"))
+        self.assertEqual(fallkennung("0.2.1"), "v0_2_1")
+        self.assertEqual(self.sp._freier_fall("hof", "ist"), f"kc_hof_ist_{v}_1")
+        (self.sp.k.jobs / f"kc_hof_ist_{v}_1").mkdir(parents=True)
+        self.assertEqual(self.sp._freier_fall("hof", "ist"), f"kc_hof_ist_{v}_2")
+        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche"), f"kc_legacy_hof_plan_a_ofl_{v}_1")
         with self.assertRaises(ValueError):
             self.sp._freier_fall("x" * 75, "ist")                          # PALM: höchstens 80 Zeichen
-        self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "unbekannt")
-        (self.sp.k.jobs / "kc_hof_ist_1" / "FERTIG").touch()
-        self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "fertig")
+        self.assertEqual(self.sp.lauf_status(f"kc_hof_ist_{v}_1")["zustand"], "unbekannt")
+        (self.sp.k.jobs / f"kc_hof_ist_{v}_1" / "FERTIG").touch()
+        self.assertEqual(self.sp.lauf_status(f"kc_hof_ist_{v}_1")["zustand"], "fertig")
         with self.assertRaises(ValueError):
             self.sp.lauf_status("../x")
 
@@ -338,6 +342,50 @@ class Projektablage(unittest.TestCase):
         self.assertTrue((self.r / "sz" / "alt" / "plan_b.json").exists())
         self.assertEqual(self.sp.szenarien("neu"), ["ist", "plan_a"])
 
+    @patch("klimacheck_web.speicher.aufgeloest", return_value=({"hoehe": 10.0}, {}))
+    @patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"hoehe": 10.0}, {}))
+    def test_bearbeitbare_referenz_und_baumaenderung_mit_konflikt(self, *_):
+        def laden(ordner):
+            s, kopf = hof(ordner)
+            return s, dict(kopf, basis_szenario="ist_korrektur")
+
+        self.sp.lader = laden
+        quelle = {"quelle": "Erfassung", "ebene": "baeume", "kennung": "2", "massfelder": ["kronendurchmesser"]}
+        baum = {"typ": "palm_baum", "gattung": "Magnolia", "x": 1015, "y": 2010,
+                "hoehe": 9, "kronendurchmesser": 10, "quellobjekt": quelle}
+        self.sp.szenario_import("neu", "ist_korrektur", {"massnahmen": [baum]})
+        z = self.sp.zustand("neu", "ist")
+        self.assertEqual((z["szenario"], z["szenarien"]), ("ist_korrektur", ["ist_korrektur"]))
+        self.assertTrue(z["szenario_bearbeitbar"])
+        self.sp.neues_szenario("neu", "andere_variante", kopie_von="ist")
+
+        neu = dict(baum, kronendurchmesser=11)
+        self.sp.massnahme("neu", "ist_korrektur", neu, baum_index=0, baum_vorher=baum)
+        with self.assertRaisesRegex(ValueError, "Szenario neu laden"):
+            self.sp.massnahme("neu", "ist_korrektur", dict(neu, kronendurchmesser=12), baum_index=0, baum_vorher=baum)
+        ist = self.sp.zustand("neu", "ist")
+        self.assertEqual(len(ist["pflanzen"]), 1)
+        self.assertEqual(ist["pflanzen"][0]["kronendurchmesser"], 11)
+        self.assertEqual(ist["pflanzen"][0]["quellobjekt"]["massfelder"], [])
+        self.assertEqual(self.sp.szenario("neu", "andere_variante")["massnahmen"], [baum])
+
+    def test_dateibasierte_ist_referenz_ist_geschuetzt_und_wird_eingefroren(self):
+        def laden(ordner):
+            s, kopf = hof(ordner)
+            return s, dict(kopf, basis_szenario="ist")
+
+        self.sp.lader = laden
+        self.sp._speichern("neu", {"name": "ist", "basis": "neu", "massnahmen": [BAUM]})
+        z = self.sp.zustand("neu", "ist")
+        self.assertEqual((z["szenario"], z["szenarien"]), ("ist", ["ist"]))
+        self.assertEqual(len(z["baeume"]), 2)
+        self.assertFalse(z["szenario_bearbeitbar"])
+        with self.assertRaises(ValueError):
+            self.sp.massnahme("neu", "ist", BAUM)
+        vorbereitet = self.sp.fall_vorbereiten("neu", "ist")
+        snapshot = vorbereitet["job"] / f"{vorbereitet['fall']}_szenario.json"
+        self.assertEqual(json.loads(snapshot.read_text())["massnahmen"], [BAUM])
+
     def test_projekt_an_fremdem_standort(self):
         """Standort und Projekt (docs/ablage.md): Paket vom Standort, Varianten eigen, Klima als Verweis."""
         (self.r / "projekte" / "neu" / "projekt.json").write_text(json.dumps({"rechnung": ["les_standard"], "klima": [
@@ -497,6 +545,9 @@ class AntriebUndLauf(unittest.TestCase):
         self.assertEqual(self.sp.aktive_laeufe(), [fall])
         with self.assertRaises(ValueError):                                  # Rechner belegt
             self.sp.lauf_starten(fall)
+        from klimacheck_web import warteschlange as ws
+        ws.status_setzen(job, zustand="running", pausen_s=6709.1)               # geweckt (z. B. durch sichern)
+        self.assertIsNone(self.sp._fortschritt(fall)["rest_h"])                # Pause nicht im Tempo: neu beobachten
 
     def test_faelle_sortiert_und_loeschen(self):
         import os, time
@@ -513,6 +564,40 @@ class AntriebUndLauf(unittest.TestCase):
         with self.assertRaises(ValueError):                                  # nicht von KlimaCheck gebaut
             self.sp.fall_loeschen("fremder_lauf")
         self.assertTrue(fremd.exists())
+
+    def test_fortschritt_nutzt_eingefrorenen_palm_arbeitskatalog(self):
+        import os
+
+        from klimacheck_core.ressourcen import prozesskennung
+        from klimacheck_web import warteschlange as ws
+
+        self.sp.k.palmrun_optionen = "-c getrennt"
+        schnell = self.r / "palm_tmp"
+        (self.r / ".palm.config.getrennt").write_text(f"%fast_io_catalog {schnell}\n")
+        fall = self.sp.fall_vorbereiten("hof", "ist")["fall"]
+        rc = schnell / f"{fall}.123" / "RUN_CONTROL"
+        rc.parent.mkdir(parents=True)
+        rc.write_text("  0  450  001:00:00  0.1\n")
+        self.assertIn(fall, self.sp.aktive_laeufe())
+        self.sp.k.palmrun_optionen = "-c andere_instanz"
+        job = self.r / "jobs" / fall
+        (job / f"{fall}_fall.json").write_text(json.dumps({"modus": "les", "les_ortszeit": [9, 13]}))
+        ws.status_setzen(job, zustand="running", pid=os.getpid(), pid_start=prozesskennung(os.getpid()))
+        self.assertEqual(self.sp.lauf_status(fall)["fortschritt"]["anteil"], 0.25)
+        rc.write_text("Run time and time step information:\n")
+        self.assertIsNone(self.sp.lauf_status(fall)["fortschritt"])
+
+    def test_fortschritt_findet_tmp_bei_unlesbarer_konfiguration(self):
+        self.sp.k.palmrun_optionen = "-c getrennt"
+        fall = self.sp.fall_vorbereiten("hof", "ist")["fall"]
+        meta = self.r / "jobs" / fall / f"{fall}_fall.json"
+        meta.write_text(json.dumps({"modus": "les", "les_ortszeit": [9, 13]}))
+        rc = self.r / "tmp" / f"{fall}.123" / "RUN_CONTROL"
+        rc.parent.mkdir(parents=True)
+        rc.write_text("  0  450  001:00:00  0.1\n")
+        with patch("klimacheck_web.palmteile.arbeitskatalog", side_effect=PermissionError):
+            self.assertIn(fall, self.sp.aktive_laeufe())
+            self.assertEqual(self.sp._fortschritt(fall)["simulierte_zeit_s"], 3600)
 
     def test_belegt_schon_in_pmeteo_phase(self):
         import os
@@ -578,7 +663,7 @@ class Ergebnis(unittest.TestCase):
             englisch = ergebnisse.meta(job, "f", sprache="en")
             self.assertEqual(englisch["groessen"]["ta2m"], "Air temperature at 2 m (°C)")
             self.assertEqual(englisch["groessen"]["roh|av|theta_xy|1"],
-                             "theta_xy (K), level 1.5 m above the lowest point – 30-minute mean")
+                             "theta_xy (K), level 1.5 m above the lowest point – mean over the output interval")
             self.assertEqual({k: v for k, v in englisch.items() if k != "groessen"},
                              {k: v for k, v in me.items() if k != "groessen"})
             f, _ = ergebnisse.feld(job, "f", "ta2m", -1)
@@ -617,6 +702,84 @@ class Ergebnis(unittest.TestCase):
             self.assertAlmostEqual(np.nanmin(f), 330.0 - 273.15, places=3)
             self.assertAlmostEqual(np.nanmax(f), 340.0 - 273.15, places=3)
             self.assertEqual(int(np.isnan(f).sum()), 1)
+
+    def test_palm_sonne_schatten_und_sonnenstunden(self):
+        """rtm_rad_inswdir_up: W/m² auf Boden und Dach, Anteil in % am unverschatteten Gebietsmaximum,
+        Sonnenstunden nach WMO (DNI > 120 W/m² erst ab 3° Sonnenhöhe) und 0 % in der Nacht."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            (job / "f_fall.json").write_text(json.dumps({
+                "modus": "oberflaeche", "origin_utc": "2026-07-20 12:00:00",
+                "origin_lat": 50.0, "origin_lon": 0.0, "dx_m": 1.0,
+            }), encoding="utf-8")
+            ny, nx = 6, 6
+            kern = np.zeros((ny, nx), bool); kern[1:5, 1:5] = True
+            np.save(job / "f_kern.npy", kern)
+            # Zeiten relativ zu 12:00 UTC am 20.07. (50°N, 0°O):
+            # k=0: 12:00 UTC (Sonne ~60,6°), k=1: 19:54 UTC (Sonne ~1,5° < 3°), k=2: 23:00 UTC (Nacht)
+            zeiten = [0.0, 7.9 * 3600.0, 11.0 * 3600.0]
+            # Schrittweite: diff = [28440, 11160] -> mit festem Halbstundentakt sauberer: 3 Schritte je 1800 s
+            # Wir legen einen zweiten Fall für die 3°-Grenze an oder nutzen 3 Schritte à 1800 s um Sonnenuntergang.
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                nc.origin_time = "2026-07-20 12:00:00 +00"
+                nc.createDimension("time", 2); nc.createDimension("zu_3d", 4)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [-1800.0, 0.0]   # 11:30 und 12:00 UTC, dt = 0,5 h
+                v = nc.createVariable("rtm_rad_inswdir_up", "f4", ("time", "zu_3d", "y", "x"), fill_value=-999999.0)
+                a = np.full((2, 4, ny, nx), -999999.0, dtype="f4")
+                a[:, 1, :, :] = 800.0          # Boden und Randpuffer unverschattet (800 W/m²)
+                a[:, 1, 4, 1] = 0.0            # Nordwestecke im Kern (Zeile 0, Spalte 0 der Karte): Gebäudeschatten
+                a[:, 1, 4, 2] = 200.0          # lichte Baumkrone: 25 %, DNI ~ 230 W/m² > 120 -> zählt
+                a[:, 1, 4, 3] = 80.0           # dichte Krone: 10 %, DNI ~ 92 W/m² < 120 -> zählt nicht
+                a[:, 1, 4, 4] = -999999.0      # Gebäudesäule: Boden hat Füllwert, Dach auf Ebene k=3 hat 800 W/m²
+                a[:, 3, 4, 4] = 800.0
+                a[0, 1, :, :] = 0.0; a[0, 3, 4, 4] = 0.0   # Schritt 0 künstlich dunkel (0 W/m² -> 0 % Sonne)
+                v[:] = a
+            me = ergebnisse.meta(job, "f")
+            self.assertTrue(me["palm_schatten"])
+            for g, einheit in (("sw_dir", "(W/m²)"), ("direct_sun", "(%)"), ("sun_hours", "(h)")):
+                self.assertIn(g, me["groessen"])
+                self.assertIn(einheit, me["groessen"][g])
+            w, _ = ergebnisse.feld(job, "f", "sw_dir", 1)
+            self.assertEqual([float(w[0, j]) for j in range(4)], [0.0, 200.0, 80.0, 800.0])
+            p1, _ = ergebnisse.feld(job, "f", "direct_sun", 1)
+            self.assertEqual([float(p1[0, j]) for j in range(4)], [0.0, 25.0, 10.0, 100.0])
+            p0, _ = ergebnisse.feld(job, "f", "direct_sun", 0)
+            self.assertTrue(np.allclose(p0, 0.0))          # 0 W/m² überall -> 0 %, keine Division durch 0
+            sh, _ = ergebnisse.feld(job, "f", "sun_hours", 1)
+            self.assertEqual([float(sh[0, j]) for j in range(4)], [0.0, 0.5, 0.0, 0.5])
+            kurve = ergebnisse.sonnenstunden_daten(job, "f")["kurve"]
+            self.assertEqual([float(kurve[0, 0, 1]), float(kurve[1, 0, 1])], [0.0, 0.5])
+
+            # Gegenprobe 3°-Grenze: um 20:00 UTC steht die Sonne auf (50°N, 0°O) unter 3° (~1,3°);
+            # selbst 15 W/m² (ergäbe / sin(1,3°) ≈ 660 W/m² > 120) dürfen nicht als Sonnenstunde zählen.
+            job2 = Path(tmp) / "tief"; (job2 / "OUTPUT").mkdir(parents=True)
+            (job2 / "g_fall.json").write_text(json.dumps({
+                "modus": "les", "origin_utc": "2026-07-20 19:30:00", "origin_lat": 50.0, "origin_lon": 0.0, "dx_m": 1.0,
+            }), encoding="utf-8")
+            np.save(job2 / "g_kern.npy", kern)
+            with Dataset(job2 / "OUTPUT" / "g_3d.000.nc", "w") as nc:
+                nc.origin_time = "2026-07-20 19:30:00 +00"
+                nc.createDimension("time", 2); nc.createDimension("zu_3d", 2)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0, 3600.0]   # 20:00 und 20:30 UTC (< 3°)
+                v = nc.createVariable("rtm_rad_inswdir_up", "f4", ("time", "zu_3d", "y", "x"), fill_value=-999999.0)
+                b = np.full((2, 2, ny, nx), -999999.0, dtype="f4"); b[:, 1] = 15.0
+                v[:] = b
+            sh2, _ = ergebnisse.feld(job2, "g", "sun_hours", -1)
+            self.assertTrue(np.allclose(sh2, 0.0))
+
+            # Ohne geografische Lage keine stille Ersatzlage, sondern eine Meldung
+            from klimacheck_core.meldungen import Meldung
+            fj = json.loads((job2 / "g_fall.json").read_text(encoding="utf-8"))
+            fj.pop("origin_lat"); fj.pop("origin_lon")
+            (job2 / "g_fall.json").write_text(json.dumps(fj), encoding="utf-8")
+            ergebnisse._SONNEN_CACHE.clear()
+            with self.assertRaises(Meldung) as m:
+                ergebnisse.sonnenstunden_daten(job2, "g")
+            self.assertEqual(m.exception.code, "msg.results.missing_origin_location")
 
     def test_bodentemperatur_nach_tiefe(self):
         """3D-Ausgabe t_soil: Tiefe aus zs_3d (= -zs), Kern und Kartenorientierung, Füllwerte, Flächenmittel."""
@@ -761,7 +924,7 @@ class Version(unittest.TestCase):
     def test_eine_versionsnummer(self):
         import re
         repo = WEB.parent
-        v = re.search(r'^VERSION = "([^"]+)"', (WEB / "klimacheck_web" / "server.py").read_text(), re.M).group(1)
+        v = re.search(r'^VERSION = "([^"]+)"', (WEB / "klimacheck_web" / "version.py").read_text(), re.M).group(1)
         self.assertIn(f"<title>KlimaCheck Web {v}</title>", (WEB / "klimacheck_web" / "static" / "index.html").read_text())
         for f in ("docs/web/de/anleitung.md", "docs/web/de/kurzanleitung.md"):
             self.assertIn(f"Version {v}.", (repo / f).read_text(), f)
@@ -914,10 +1077,12 @@ class Export(unittest.TestCase):
 
 
 class Belagswerte(unittest.TestCase):
-    """materialien_palm.json (scripts/palm_materialwerte.py) deckt jeden Katalogbelag mit plausiblen Werten ab."""
+    """Die Belagswerte aus der Materialdatenbank decken jeden Katalogbelag mit plausiblen Werten ab."""
     def test_vollstaendig(self):
-        k = json.loads((WEB.parent / "core" / "klimacheck_core" / "materialkatalog_v0_1.json").read_text(encoding="utf-8"))
-        d = json.loads((WEB / "klimacheck_web" / "materialien_palm.json").read_text(encoding="utf-8"))
+        from klimacheck_core import materialbestand
+        from klimacheck_core.standort import lade_katalog
+        k = lade_katalog()
+        d = materialbestand.oberflaechen(k)
         self.assertIn("PALM", d["quelle"])
         for m in k["materialien"].values():
             w = d["materialien"][m["name"]]
@@ -931,7 +1096,7 @@ class Werkzeugliste(unittest.TestCase):
     """docs/werkzeuge.md nennt jedes Skript, und jeder dort genannte Pfad existiert."""
     AUSNAHMEN = ("/tests/", "/legacy/", "/.venv/", "__init__.py", "/klimacheck_core/", "/static/",
                  "klimacheck_web/server.py", "klimacheck_web/speicher.py", "klimacheck_web/ergebnisse.py",
-                 "klimacheck_web/werkzeuge.py",
+                 "klimacheck_web/werkzeuge.py", "klimacheck_web/version.py",   # Module ohne Aufruf
                  "/util/", "/qgis-stand-", "/_extern/",
                  "/docs/data/")                 # nicht versionierte Projektdaten; Nachvollzug in deren README
 
@@ -963,7 +1128,7 @@ class Werkzeugliste(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("fastapi"), "fastapi fehlt")
 class Vergleichsgroesse(unittest.TestCase):
-    """Vergleich mit einem Fall ohne 30-min-Mittel (Oberflächenmodus): Momentanwert statt Abbruch."""
+    """Vergleich mit einem Fall ohne Zeitmittel (Oberflächenmodus): Momentanwert statt Abbruch."""
     def test_entsprechung(self):
         from unittest import mock
         from klimacheck_web import server
@@ -973,42 +1138,6 @@ class Vergleichsgroesse(unittest.TestCase):
             self.assertEqual(server._entsprechung("ofl", "utci_av"), "utci")
             self.assertEqual(server._entsprechung("les", "utci_av"), "utci_av")
             self.assertIsNone(server._entsprechung("ofl", "bio_perct"))
-
-
-class Zugang(unittest.TestCase):
-    """Client-Server im LAN: Rechner selbst frei, andere nur mit Schlüssel (klimacheck_web/zugang.py)."""
-    def test_regeln(self):
-        from unittest import mock
-        from klimacheck_web import zugang
-        with mock.patch.dict("os.environ", {"KC_ZUGANG": "geheim"}):
-            self.assertTrue(zugang.erlaubt("/api/faelle", "127.0.0.1", None, None))
-            self.assertTrue(zugang.erlaubt("/anmelden", "192.168.1.5", None, None))
-            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", None, None))
-            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", "falsch", "falsch"))
-            self.assertTrue(zugang.erlaubt("/api/faelle", "192.168.1.5", None, "geheim"))
-            self.assertTrue(zugang.erlaubt("/api/faelle", "192.168.1.5", zugang.merkmal("geheim"), None))
-            self.assertNotIn("geheim", zugang.merkmal("geheim"))
-            self.assertTrue(zugang.pruefen(" geheim "))
-        with mock.patch.dict("os.environ", {"KC_ZUGANG": ""}):
-            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", None, ""))
-            self.assertFalse(zugang.pruefen(""))
-
-    @unittest.skipUnless(importlib.util.find_spec("fastapi") and importlib.util.find_spec("httpx"), "fastapi/httpx fehlt")
-    def test_server(self):
-        from unittest import mock
-        from fastapi.testclient import TestClient
-        from klimacheck_web import server
-        with mock.patch.dict("os.environ", {"KC_ZUGANG": "geheim"}), \
-             mock.patch.object(server.sp, "protokolliere", lambda *a, **k: None):
-            c = TestClient(server.app)                       # Client-Adresse "testclient": kein Rechner selbst
-            self.assertEqual(c.get("/api/katalog").status_code, 401)
-            r = c.get("/", follow_redirects=False)
-            self.assertEqual((r.status_code, r.headers["location"]), (303, "/anmelden"))
-            self.assertEqual(c.get("/anmelden").status_code, 200)
-            self.assertEqual(c.post("/api/anmelden", json={"schluessel": "falsch"}).status_code, 401)
-            self.assertEqual(c.post("/api/anmelden", json={"schluessel": "geheim"}).status_code, 200)
-            self.assertEqual(c.get("/api/katalog").status_code, 200)        # Cookie gesetzt
-            self.assertEqual(c.post("/api/lauf/log/oeffnen", json={"fall": "x", "datei": "palmrun.log"}).status_code, 400)
 
 
 class Parameterhilfe(unittest.TestCase):
@@ -1036,3 +1165,4 @@ class Parameterhilfe(unittest.TestCase):
                 self.assertNotEqual(en[key]["kurz"], feld["kurz"])
                 self.assertNotEqual(en[key]["text"], feld["text"])
                 self.assertNotIn("text_key", en[key])
+

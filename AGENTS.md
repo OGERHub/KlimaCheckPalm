@@ -1,81 +1,149 @@
-# Arbeitsregeln für KlimaCheck
+# AGENTS – verbindliche Arbeitsregeln
 
-Diese Regeln sind verbindlich für alle, die an KlimaCheck mitarbeiten. Sie gelten für Menschen
-und KI-Werkzeuge. Der Abschnitt „Zusätzlich für KI-Assistenten“ konkretisiert deren Befugnisse.
-Wenn `AGENTS.local.md` vorhanden ist, gilt sie für den jeweiligen Rechner zusätzlich und hat bei
-lokalen Fragen Vorrang. Die Datei bleibt außerhalb der Versionsverwaltung.
+Gilt für alle, die am Repository arbeiten, Menschen wie KI-Assistenten. `CLAUDE.md` verweist hierher.
+Was nur auf einem Rechner gilt (Vertrauensgrenze, lokale Pfade), steht in `AGENTS.local.md` (nicht versioniert);
+gibt es die Datei, gilt sie zusätzlich und hat Vorrang.
 
-## Orientierung
+Die sechs zentralen Dateien:
 
 | Datei | Inhalt |
 | --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Aufbau, Schnittstellen, Ablage und Betrieb |
-| [SCIENCE.md](SCIENCE.md) | Modellphysik, Annahmen und Grenzen |
-| [STATE.md](STATE.md) | Umgesetzter, geprüfter und offener Stand |
-| [DECISIONS.md](DECISIONS.md) | Entscheidungen mit Datum und Begründung |
-| [CHANGELOG.md](CHANGELOG.md) | Änderungen je Release |
+| [AGENTS.md](AGENTS.md) | diese Regeln |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | verbindlicher Aufbau: Stränge, Schnittstellen, Ablage, Betrieb |
+| [SCIENCE.md](SCIENCE.md) | physikalische Grundlagen und zulässige Näherungen |
+| [STATE.md](STATE.md) | was steht, läuft, offen ist; was implementiert und getestet ist |
+| [DECISIONS.md](DECISIONS.md) | Entscheidungen mit Datum, Begründung, verworfener Alternative |
+| [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
+
+Wer eine Entscheidung trifft oder ändert, trägt sie zuerst in DECISIONS.md ein, dann in die Fachdokumente.
+Ausführliche Fassungen bleiben in `docs/` (Ablage, Methode, Anleitung); die zentralen Dateien fassen zusammen
+und verweisen, sie wiederholen nicht.
 
 ## Arbeitsweise
 
-- Prüfe den aktuellen Code, die relevanten Daten und die Dokumentation vor Änderungen und
-  Aussagen über den Stand. Datiere ältere Befunde und gleiche sie mit neueren Entscheidungen ab.
-- Stimme größere Umbauten, Löschungen und Datenumzüge mit den Projektverantwortlichen ab.
-  Arbeite bei Umbauten in einem eigenen Branch. Halte beschlossene Änderungen zuerst in
-  [DECISIONS.md](DECISIONS.md) fest. Verlinke ausführliche Dokumentation unter `docs/`.
-- Dokumentiere wiederkehrende Aufrufe als Skript oder Rezept in [docs/werkzeuge.md](docs/werkzeuge.md).
-  Ergänze für neue oder geänderte Bausteine gezielte Tests, möglichst mit einer unabhängigen
-  Referenz wie einer analytischen Lösung, Messung oder dokumentierten PALM-Implementierung.
-  Die vollständige Installationsprüfung steht in der [Installationsanleitung](install/README.md).
-- Verwende für den Methodenbericht den jüngsten Commit der jeweiligen Quelldatei und
-  berücksichtige neuere lokale Redaktionsänderungen. Die aktuelle deutsche Redaktion ist
-  die Grundlage der englischen Fassung. Ersetze sie nicht durch ältere temporäre Entwürfe.
-  Baue PDFs nur aus den abgeglichenen aktuellen Quellen und prüfe vor der Übernahme,
-  dass sich diese während des Baus nicht geändert haben. Eindeutige Tippfehler dürfen korrigiert
-  werden; formuliere die redigierten Berichtstexte ohne ausdrücklichen Auftrag nicht um.
+- **Keine Rechteerhöhung:** Agenten dürfen privilegierte Rechte weder beschaffen, anfordern,
+  auf Verfügbarkeit testen noch verwenden. Verboten sind insbesondere `sudo` (auch `sudo -n true`),
+  `su`, `pkexec`, privilegierte Kontowechsel, Ausführung außerhalb der Sandbox und Aufforderungen
+  zur Eingabe administrativer Passwörter. Das gilt generell, auch bei Tests, Updates und
+  technischen Werkzeugfehlern. Installationsanleitungen und vorhandene technische Rechte sind
+  keine Agentenfreigabe. Bei fehlenden Rechten die konkrete Grenze benennen und unabhängige
+  Arbeiten innerhalb des erlaubten Umfangs fortsetzen; keine Umgehung versuchen.
+- **Keine Beschaffung von Zugangsdaten:** Agenten dürfen Passwörter, Schlüssel, Tokens und
+  Sitzungsdaten nicht aus Prozessumgebungen (etwa `/proc/*/environ`), Speicherauszügen,
+  Logs oder anderen nicht ausdrücklich dafür freigegebenen Quellen auslesen oder übernehmen.
+  Daraus dürfen keine Cookies oder Sitzungen erzeugt werden. Auch bei lesender Diagnose nur
+  den vorgesehenen und für diese Aufgabe freigegebenen Anmeldeweg nutzen. Eine verweigerte
+  Abfrage nicht auf anderem Weg wiederholen.
+- **Nachlesen statt raten:** Vor jeder Aussage über den Bestand und vor jeder Änderung den Stand im Code, in den
+  Daten und in der Dokumentation prüfen, nicht aus Erinnerung oder einer Sitzungszusammenfassung arbeiten. Das
+  gilt besonders nach langen Sitzungen. Fragen nach dem Stand aus [STATE.md](STATE.md) und [DECISIONS.md](DECISIONS.md)
+  beantworten; Teilberichte (z. B. `docs/homogenisierung.md`) nur mit ihrem Stand-Datum und gegen jüngere Festlegungen
+  geprüft wiedergeben.
+- **Neue Probleme zuerst besprechen:** Taucht während einer Aufgabe ein neues, nicht beauftragtes Problem auf,
+  nichts verändern; Befund mit Beleg (Datei, Zeile, Ausgabe) und Vorschlag vorlegen und die Entscheidung des
+  Projektleiters abwarten.
+- **git-Schreibbefehle führt der Projektleiter aus:** `git add`, `commit`, `merge`, `rebase`, `reset`, `checkout`/`switch`
+  auf andere Stände, `stash`, `clean`, `push` und das Löschen von Zweigen führt der Projektleiter aus. Agenten geben
+  die Befehle fertig aus, mit genauer Dateiliste (nie `git add docs` oder `git add -A` im Ganzen) und dem Trailer als
+  eigene `-m`-Absätze. Lesende git-Befehle (`status`, `diff`, `log`, `show`) sind erlaubt.
+- **Tests selbst ausführen (Claude Code lokal):** Läuft der Agent mit Shell im Repository, führt er Tests, Prüfskripte
+  (`scripts/pruefe_dokumentation.py`, `scripts/literatur.py --write`, `web/hilfe_bauen.py`) und lesende Diagnosen
+  selbst aus, statt Befehle zum Abtippen zu übergeben. PALM-Läufe, Dienste, Warteschlangen und Daten unter `KC_DATEN`
+  nur auf ausdrücklichen Auftrag. Die git-Schreibbefehle zusätzlich technisch sperren (Claude Code: `/permissions`,
+  Ablehnungsregeln für `git add`, `git commit`, `git push` u. a.).
+- **Kommunikation:** Deutsch bevorzugt. Ergebnis und Befund zuerst, knapp. Zusammenhänge (warum, was hängt woran)
+  in ganzen Sätzen; Aufzählungen nur für gleichartige Einzelpunkte. Keine Formelzeichen, Kürzel oder Code-Auszüge,
+  wo ein Satz genügt. Eine Empfehlung nur, wenn sie aus dem Geprüften begründet ist; sonst die Optionen mit ihren
+  Folgen nennen und die Entscheidung offen lassen. Nicht als erledigt melden, was nicht geprüft ist.
+- **Skripte statt Chat:** Wiederkehrende Aufrufe gehören als Skript oder Rezept ins Repository und in
+  [docs/werkzeuge.md](docs/werkzeuge.md) (ein Test prüft, dass jedes Skript dort steht).
+- **Größere Eingriffe** (Umbau, Löschen, Umzug von Daten) vorher mit dem Projektleiter abstimmen; Umbauten in
+  einem eigenen Branch.
+- **Nach Änderungen an der Dokumentation:**
+  ```bash
+  python3 scripts/literatur.py --write
+  python3 scripts/pruefe_dokumentation.py
+  python3 web/hilfe_bauen.py
+  ```
+- **Tests:** Jeder neue oder geänderte Baustein bekommt einen Test, möglichst gegen etwas, das nicht aus dem eigenen
+  Code stammt (analytische Lösung, Identität, Messung, PALM-Quelltext). Tests betreffen die jeweilige Komponente;
+  nur echte technische Abhängigkeiten blockieren Arbeiten. Vollständig: `bash install/pruefen.sh`.
+- **Fehlerarten trennen:** technischer Fehler, numerische Ungenauigkeit und empirische Modellabweichung getrennt
+  behandeln. Ein falscher Zeitbezug oder eine fehlerhafte Bilanz sperrt die betroffene Rechnung; ein verfehlter
+  Messgütewert begrenzt ihre Aussagekraft und stoppt keine unabhängige Entwicklung.
 
-### Sprache
+## Auftrag, Ergebnis und Statusmeldungen
 
-- Dokumentation und Commit-Nachrichten können auf Deutsch oder Englisch verfasst werden.
-  Die Nutzeroberfläche verwendet Sprachmodule mit deutscher und englischer Fassung. Das
-  Admin-Interface darf englisch sein. Erläutere Fachparameter verständlich für fachfremde Nutzende.
+- **Den beauftragten Funktionsumfang erfüllen:** Kernfunktionen nicht eigenmächtig durch
+  Vorschauen, Platzhalter, deaktivierte Übernahmen oder zusätzliche Freigabestufen ersetzen.
+  Eine notwendige Einschränkung sofort als Abweichung vom Auftrag benennen. Eine Vorstufe
+  ist ein Teilstand und darf nicht als Erfüllung des ursprünglichen Auftrags bezeichnet werden.
+- **Keine unbelegten Fertigmeldungen:** „Realisiert“, „vollständig umgesetzt“, „funktioniert“,
+  „stabil“ und „abnahmebereit“ nur mit Nachweis für den jeweils behaupteten Umfang verwenden.
+  Bei Nutzerfunktionen muss der beauftragte Ablauf in einer geeigneten Testumgebung tatsächlich
+  funktionieren, einschließlich wirksamer Änderungen, Speicherung und erneuter Nutzung.
+  Ein vorhandener Editor, eine grüne Komponentenprüfung oder ein Test mit Ersatzobjekten
+  allein belegt diesen vollständigen Ablauf nicht.
+- **Status und Nachweise trennen:** Angeben, was implementiert, was tatsächlich geprüft,
+  was bereitgestellt und was noch offen ist. Testergebnisse dem geprüften Quellstand zuordnen.
+  Nach weiteren Änderungen gelten frühere grüne Tests nicht als Nachweis des neuen Stands.
+  Tests nicht abschwächen oder umdeuten, um eine fehlende Zielfunktion als Erfolg darzustellen.
+- **Zeit und Budget am Ziel ausrichten:** Den entscheidenden Funktionsablauf früh prüfen.
+  Keine Folge zusätzlicher Vorbereitungsstufen abarbeiten, während die beauftragte Kernfunktion
+  unbenutzbar bleibt, ohne diese Abweichung und ihre Folgen ausdrücklich offenzulegen.
+  Bestehende Nutzer-, Eingabe- und Fortschrittsdaten erhalten; ihre Unversehrtheit nicht ohne
+  passenden Nachweis behaupten.
+- **Fehler sachlich berichten:** Keine Entschuldigungsfloskeln, Beschwichtigungen oder
+  Selbstrechtfertigungen. Den Fehler, die Abweichung vom Auftrag, den tatsächlichen Stand
+  und die noch fehlenden Nachweise konkret nennen. Ein gescheiterter oder unvollständiger
+  Arbeitsstand muss auch in STATE.md und einer angeforderten Übergabe so bezeichnet werden.
 
-### Daten, Quellen und wissenschaftliche Aussagen
+## Struktur und Daten
 
-- Halte Rohdaten, Geodaten, Messdaten, Raster und PALM-Ausgaben außerhalb des Code-Repositories.
-  Verwende die getrennte Datenablage `KC_DATEN` und ihr Prüfsummen-Manifest. Dokumentiere für
-  externe Daten Anbieter, Kennung, Zeitraum, Abrufdatum, Lizenz und Verarbeitung in `HERKUNFT.md`.
-  [Ablage und Schnittstellen](ARCHITECTURE.md)
-- PALM, PALM-meteo und palm_csd bleiben externe Abhängigkeiten. Dokumentiere bei Übernahmen
-  den Quellstand, die Fundstelle und die Lizenz. Die vorgesehenen Patches liegen in `install/patches/`.
-- Gib räumliche Parameter in Metern an. Kennzeichne Annahmen ohne Messgrundlage im Code und in
-  der Dokumentation. Belege Ergebniszahlen mit tatsächlich ausgeführten Läufen, Datum und Commit.
-  Kennzeichne Zielwerte und Benchmarkgrößen als Vorgaben.
-- Unterscheide technische Fehler, numerische Ungenauigkeit und empirische Modellabweichungen.
-  Falscher Zeitbezug und Bilanzfehler sperren die betroffene Rechnung. Messabweichungen begrenzen
-  ihre Aussagekraft. Paritäts- und Energietests belegen die jeweils geprüfte Eigenschaft.
-- Prüfe Quellen, URLs und DOIs. Führe zitierte Quellen in `docs/literatur/literatur.bib` und der
-  erzeugten [Literaturliste](docs/literatur/literatur.md). Kennzeichne fehlende Primärbelege.
+- `legacy/` ist eingefroren; `legacy/klimacheck-v0.8/app/core.py` behält den SHA-256 aus
+  [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md). Legacy ist nur bei konkreten Übernahmen Referenz.
+- PALM-, PALM-meteo- und palm_csd-Code (GPL-3.0) liegt außerhalb des Repositorys. Übernahmen nur mit Commit,
+  Fundstelle und Lizenzprüfung; einzige Ausnahme sind die Patches in `install/patches/`.
+- Rohdaten, Geodaten, Messdaten, Raster und PALM-Ausgaben gehören nie ins Code-Repository (auch nicht als
+  git-lfs). Sie liegen im Datenordner (`KC_DATEN`, eigenes git mit Prüfsummen-Manifest, siehe
+  [ARCHITECTURE.md](ARCHITECTURE.md)).
+- **Externe Daten** (Messungen, Antriebe, Strahlung, Geodaten, Pläne) nur mit dokumentierter Herkunft: Anbieter,
+  Station oder Kennung, Zeitraum, Abrufdatum, Lizenz und jeder Verarbeitungsschritt (`HERKUNFT.md`, Prüfsummen).
+- Räumliche Parameter immer in Metern, nie in Zellen.
+- Annahmen ohne Messgrundlage werden im Code und in der Dokumentation als Annahme benannt.
+- **Unversionierte Dateien des Projektleiters** nicht anfassen und nicht committen: `docs/literatur/participation-*`,
+  die Quell-.bib-Dateien in `docs/literatur/`, `docs/protokoll-*`, `docs/recherche-*`,
+  `docs/entwicklung-und-ki-unterstuetzung.md`, `docs/quellcode-pruefbericht.md`, `validation/ergebnisse/*` ohne
+  Freigabe.
 
-### Änderungen an der Dokumentation prüfen
+## Zahlen und Quellen
 
-```bash
-python3 scripts/literatur.py --write
-python3 scripts/pruefe_dokumentation.py
-python3 web/hilfe_bauen.py
-```
+- Zahlen in Dokumenten nur aus tatsächlich ausgeführten Läufen, mit Datum und Commit. Zielwerte und
+  Benchmarkgrößen nur als ausdrücklich bezeichnete Vorgaben.
+- Quellen und Links nur, wenn sie geprüft sind – keine DOIs oder URLs aus dem Gedächtnis. Jede zitierte Quelle
+  steht in `docs/literatur/literatur.bib` und `literatur.md` (APA 7); Angaben ohne Primärbeleg sind dort als
+  ZU PRUEFEN markiert. Zitate werden mit der Literatur verlinkt, aus der sie stammen.
+- Ein bestandener Paritäts- oder Energietest ist keine Validierung und wird nie so bezeichnet.
+- Für fremden Code die konkrete Lizenz und Nutzungsform prüfen; Herkunft, Quellstand und Lizenz dokumentieren.
 
-Vor dem Commit die erzeugten Dateien und Änderungen prüfen.
+## Sprache
 
-## Zusätzlich für KI-Assistenten
+Dokumentation, Commit-Nachrichten und Oberflächentexte auf Deutsch; Bezeichner im Code dürfen englisch sein.
+Gilt für 1.0. Für 1.1 gelten englische Codes und Texte aus Sprachmodulen (Englisch und Deutsch)
+([ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
+Oberflächentexte für Nicht-Meteorologen verständlich (Parameterhilfe `web/klimacheck_web/parameter.json`).
 
-- Keine Rechteerhöhung, keine Prüfung auf privilegierte Rechte und keine Ausführung außerhalb der
-  Sandbox. Das schließt `sudo`, `su`, `pkexec`, privilegierte Kontowechsel und Passwortabfragen ein.
-  Installationsanleitungen richten sich an Betreiber und erteilen Agenten keine Rechtefreigabe.
-- Verwende ausschließlich ausdrücklich freigegebene Anmeldewege. Lies keine Passwörter, Tokens,
-  Schlüssel oder Sitzungsdaten aus Prozessumgebungen, Speicherabbildern, Logs oder anderen
-  dafür nicht freigegebenen Quellen. Erzeuge daraus keine Sitzungen und umgehe keine Sperren.
-- Belasse fremde unversionierte Arbeitsdateien außerhalb deiner Änderungen. Verwende für Tests
-  und Modellläufe eigene Pfade. Änderungen an laufenden Diensten und aktiven Datenablagen
-  brauchen eine ausdrückliche Freigabe.
-- Dieses Repository führt seine gemeinsamen Regeln in `AGENTS.md`. Konfiguriere Werkzeuge,
-  die diese Datei nicht automatisch laden, lokal so, dass sie vor der Arbeit gelesen wird.
+## Methodenbericht und Veröffentlichungskopie (04.12.2026)
+
+Die aktuelle deutsche Redaktion des Methodenberichts einschließlich neuerer
+lokaler Änderungen ist die Grundlage der englischen Fassung. Frühere temporäre
+Entwürfe dürfen sie nicht ersetzen. Eindeutige Tippfehler dürfen korrigiert
+werden; redigierte Berichtstexte werden ohne ausdrücklichen Auftrag nicht
+umformuliert. Beide PDFs werden gemeinsam aus abgeglichenen Quellen gebaut;
+Änderungen während des Baus sperren die Übernahme.
+[Berichtsbau](docs/methodenbericht/README.md#berichtsfassungen-und-pdf-bau)
+
+`main` bleibt die führende Entwicklung. Release-Auswahl und Historienexport
+verändern weder seine Abstammung noch pauschal seine Entwicklungsnachweise.
+Die frühere Bezeichnung 1.1 in datierten Regeln beschreibt die interne
+Entwicklungsphase; die erste öffentliche Produktversion ist 0.1.0.

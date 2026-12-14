@@ -5,6 +5,7 @@
 #
 #   bash validation/palm/kerne_test.sh [projekt]                 # Vorgabe steinmuehle, 8 und 16 Prozesse
 #   KERNE="8 16 24" MINUTEN=5 PUFFER=2 bash validation/palm/kerne_test.sh steinmuehle
+#   PALM_KONFIG=gfortran_default …   # PALM-Konfiguration (Vorgabe core/klimacheck_core/laufzeit.py: gfortran_parallel)
 #
 # Vorher das Basismodell bauen (site/projekt.sh <projekt> basis); Wasser braucht wasser_t im Paket oder
 # WASSER=<°C>. LES-Fenster 12–13 Uhr Ortszeit (kleiner Zeitschritt um Mittag), heißer Tag, Puffer-Faktor PUFFER (Vorgabe 2),
@@ -15,6 +16,7 @@ U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"; [ -f "$U" ] && . "$U"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 P="${1:-steinmuehle}"; KERNE="${KERNE:-8 16}"; MINUTEN="${MINUTEN:-5}"; PUFFER="${PUFFER:-2}"
 R="${KC_PALM_ARBEIT:-$HOME/dev/_palm_runs}"; J="${KC_JOBS:-$R/JOBS}"
+KONFIG="${PALM_KONFIG:-$(python3 "$REPO/core/klimacheck_core/laufzeit.py" palm-konfig)}"   # Vorgabe: laufzeit.PALM_KONFIG
 PAKET="${KC_DATEN:-$HOME/klimacheck_daten}/projekte/$P/paket"
 PY="${KC_VENV:-$REPO/.venv}/bin/python"; PM="${KC_PMETEO_VENV:-$HOME/dev/_palm_meteo/.venv}"
 [ -f "$PAKET/paket.json" ] || { echo "kein Paket $PAKET (site/projekt.sh $P basis)" >&2; exit 2; }
@@ -29,7 +31,7 @@ for n in $KERNE; do
       ${WASSER:+--wasser-temperatur "$WASSER"} > "$J/$f.fallbau.log" 2>&1 || { echo "Fallbau gescheitert: $J/$f.fallbau.log" | tee -a "$E"; continue; }
   ( . "$PM/bin/activate" && pmeteo -c "$J/$f/$f.yaml" > "$J/$f/pmeteo.log" 2>&1 ) || { echo "pmeteo gescheitert" | tee -a "$E"; continue; }
   a=$(date +%s)
-  ( cd "$R" && palmrun -r "$f" -c gfortran_default -a "d3#" -X "$n" -v -z < /dev/null > "$J/$f/palmrun.log" 2>&1 ) || true
+  ( cd "$R" && palmrun -r "$f" -c "$KONFIG" -a "d3#" -X "$n" -v -z < /dev/null > "$J/$f/palmrun.log" 2>&1 ) || true
   w=$(( $(date +%s) - a ))
   "$PY" - "$REPO" "$J/$f" "$f" "$n" "$w" "$MINUTEN" <<'PYEND' | tee -a "$E"
 import sys
