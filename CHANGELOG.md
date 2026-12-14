@@ -8,6 +8,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Rollen statt Profile: Die Admin-Reiter **Rollen** und **Nutzer** teilen einen Profileditor. Rollen erscheinen
+  als „Titel (Kennung)“, doppelte Titel werden abgewiesen, neue Rollen entstehen aus den Vorlagen Primarstufe,
+  Beteiligung, Schülerinnen und Schüler, Lehrkraft und Forschung. Ein Nutzer weicht je Feld von seiner Rolle ab;
+  Speichern ändert nie die Rolle. Den PALM-Expertenmodus gibt der Admin nur in Rollen mit Expertenmodus frei, der
+  Nutzer blendet ihn nach einer Warnung ein. `scripts/rollen_zusammenlegen.py` legt bestehende Profile mit
+  Änderungsliste und Freigabe zu Rollen zusammen. [Admin-Hilfe](docs/web/de/adminhilfe.md#rolle-bearbeiten-und-einzelne-nutzer-abweichen-lassen)
 - Härtung: Der Start verlangt `KC_ADMIN_PASSWORT_HASH` und `KC_SITZUNG_SCHLUESSEL`; ein Klartext-Adminpasswort
   gilt nicht mehr. Keine API-Dokumentation (`/docs`), `/kartenwerte.js` nur mit Anmeldung. Das Zugriffsprotokoll
   liegt in eigener Datei und wird nach 14 Tagen gelöscht; Anmeldeversuche werden je Minute ohne Adresse gezählt.

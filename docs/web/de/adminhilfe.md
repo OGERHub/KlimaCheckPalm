@@ -8,17 +8,17 @@ Die JSON-Beispiele sind die Daten der jeweils genannten Anfrage.
 
 ### Zugang anlegen und Projekte zuweisen
 
-1. Unter **Admin → Nutzerzugänge → Zugänge bearbeiten** Login, Profil und
+1. Unter **Admin → Nutzer → Zugänge bearbeiten** Login, Rolle und
    Bereich wählen und **Zugang anlegen**. Bei einem eigenen Passwort beide
    Felder ausfüllen. Zwei leere Felder erzeugen ein einmal angezeigtes Startpasswort.
 2. Unter **Projekte** die passende Zuordnung wählen. Für ein eigenes Projekt
    den Zugang als **Eigentümer** speichern. Für eine gemeinsame Ist-Vorlage
    **Freigabe → Bereich** wählen und beim Zugang denselben Bereich setzen.
    Für einzelne Varianten **Szenariofreigaben** öffnen und für den Zugang
-   **Sichtbar** und bei Bedarf **Bearbeitbar** wählen. Das Profil muss die
+   **Sichtbar** und bei Bedarf **Bearbeitbar** wählen. Die Rolle muss die
    gewünschte Aktion ebenfalls erlauben.
-3. Bei Bedarf **Nur zugewiesene Projekte** einstellen, das **Startprojekt**
-   wählen und in der Zugangszeile speichern. **Ansicht als** prüft die
+3. Den Nutzer in der Tabelle anklicken, bei Bedarf **Nur zugewiesene Projekte**
+   einstellen, das **Startprojekt** wählen und **Nutzer speichern**. **Ansicht als** prüft die
    Sichtbarkeit. Schreibrechte mit der regulären Anmeldung des Kontos prüfen.
 
 <details>
@@ -45,13 +45,55 @@ Die Listen ersetzen die bisherige Szenariofreigabe dieses Zugangs für das Proje
 
 </details>
 
+### Rolle bearbeiten und einzelne Nutzer abweichen lassen
+
+1. **Admin → Rollen** öffnen. Die Auswahl zeigt jede Rolle als „Titel (Kennung)“;
+   gespeichert wird die Kennung. Der Hinweis darunter nennt, bei wie vielen
+   Nutzern die Rolle wirkt und wie viele davon abweichen.
+2. Eine neue Rolle entsteht mit **Neue Rolle aus Vorlage** (Primarstufe,
+   Beteiligung, Schülerinnen und Schüler, Lehrkraft, Forschung) oder mit
+   **Kopieren**. Der Titel ist frei wählbar, die Kennung bleibt fest. Ein Titel,
+   den schon eine andere Rolle trägt, wird beim Speichern abgewiesen, auch in
+   anderer Schreibweise oder mit zusätzlichen Leerzeichen. **Entfernen** geht nur
+   bei einer Rolle ohne Nutzer.
+3. Im Editor darunter Darstellung, Lernpfad, Auswahl, Bäume, Rechnung und Rechte
+   einstellen und oben **Speichern**. Die Änderung wirkt bei allen Nutzern der
+   Rolle, außer in Feldern, in denen ein Nutzer abweicht.
+4. Für einen einzelnen Nutzer **Admin → Nutzer** öffnen und ihn in der Tabelle
+   anklicken. Derselbe Editor zeigt die Felder der Rolle grau. Ein geändertes
+   Feld wird markiert und erhält **Abweichung zurücknehmen**. **Nutzer
+   speichern** schreibt nur die Abweichungen; die Rolle bleibt unverändert.
+5. Den **PALM-Expertenmodus** vergibt nur der Admin beim Nutzer, und nur in einer
+   Rolle mit Expertenmodus (Forschung). Der Nutzer kann ihn ausblenden und nach
+   einer Warnung wieder einblenden.
+
+<details>
+<summary>API-Beispiel</summary>
+
+Rolle speichern: `GET /api/admin/profile` liefert Konfiguration und Revision; beides geändert an
+`POST /api/admin/profile` senden. Abweichungen eines Nutzers setzt `POST /api/admin/zugaenge` mit
+`zugang_aendern`; `profil` ersetzt alle Feldabweichungen, `{}` nimmt sie zurück.
+
+```json
+{
+  "aktion": "zugang_aendern",
+  "revision": "REVISION",
+  "daten": {
+    "login": "KONTO",
+    "profil": {"darstellung": {"modus": "ausfuehrlich"}}
+  }
+}
+```
+
+</details>
+
 ### Lernpfad anlegen und einem Kurs zuweisen
 
 1. **Admin → Lernpfade** öffnen. **Leer beginnen** wählen oder eine Vorlage
    als eigenen Pfad kopieren. Im **Geführten Formular** die Inhaltssprache
    wählen und Titel sowie den ersten Auftrag eintragen. Mit **Pfad speichern**
    den Pfad in die Bibliothek übernehmen.
-2. Unter **Admin → Profile → Lernpfad zuordnen** das Profil, den Pfad und das
+2. Unter **Admin → Rollen → Lernpfad** die Rolle, den Pfad und das
    Projekt wählen. Wenn ein Schritt Ergebnisse vergleicht, einen passenden
    Basis- und Maßnahmenlauf auswählen. Die Paarprüfung beachten und
    **Speichern** wählen.
@@ -195,7 +237,7 @@ Interpretation prüfen, ob sie übereinstimmen.
 
 ### Besuche und Warteschlangenverlauf nachsehen
 
-1. **Admin → Nutzerzugänge → Zuletzt gesehen** öffnen und die Übersicht
+1. **Admin → Nutzer → Zuletzt gesehen** öffnen und die Übersicht
    aktualisieren. Unter **Besuchsverlauf** nach Konto oder Gruppe und Zeitraum
    filtern. Die Zeitstempel erfassen Öffnen oder Neuladen und den letzten
    Kontakt des Browsers.
@@ -280,7 +322,7 @@ Für `POST /api/admin/zugaenge` enthält `daten` die Felder zur gewählten Aktio
 | --- | --- | --- |
 | `zugang_anlegen` | `login`, `nutzervorlage` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
 | `zugang_klonen` | `quelle`, `login` | – |
-| `zugang_aendern` | `login` | `nutzervorlage`, `rechte` (Abweichungen von der Nutzervorlage, z. B. `{"palm_bearbeiten": true}`), `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `startprojekt` |
+| `zugang_aendern` | `login` | `nutzervorlage` (Kennung der Rolle), `rechte` (Abweichungen von der Rolle, z. B. `{"palm_bearbeiten": true}`), `profil` (alle Feldabweichungen, ersetzt die bisherigen, z. B. `{"darstellung": {"modus": "ausfuehrlich"}}`; `{}` nimmt alle zurück), `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `startprojekt` |
 | `passwort_neu` | `login` | `passwort` |
 | `zugang_entfernen` | `login` | – |
 | `projekt_setzen` | `projekt` | `eigentuemer`, `bereich`, `freigabe` |
@@ -330,9 +372,9 @@ und in der [Laufverwaltung](../../laufverwaltung.md#nachsehen-und-eingreifen).
 ## Betrieb und Verwaltung
 
 Unter **Simulationen** liegen Pipeline und Warteschlange. **Lernpfade** öffnet die
-Vorlagenbibliothek. Unter **Profile** stellst du Werkzeuge, Rechte und Kurszuordnungen
-ein. **Standorte und Projekte** verwaltet das Archiv. **Nutzerzugänge** bündelt Konten,
-Projekt- und Szenariofreigaben, Bereiche und den Legacy-Stamm. Unter **JSON** kannst
+Vorlagenbibliothek. Unter **Rollen** stellst du Werkzeuge, Rechte und Kurszuordnungen
+ein. **Standorte und Projekte** verwaltet das Archiv. **Nutzer** bündelt Konten mit ihren
+Abweichungen von der Rolle, Projekt- und Szenariofreigaben, Bereiche und den Legacy-Stamm. Unter **JSON** kannst
 du die Profilkonfiguration austauschen. **Neuigkeiten** verwaltet veröffentlichte Hinweise.
 
 ### Pipelineübersicht im Adminbereich
@@ -373,9 +415,9 @@ Bei noch nicht gebauten Fällen steht ausdrücklich, dass das endgültige Gitter
 beim Fallbau entsteht; fehlende Angaben alter Metadaten werden ebenfalls benannt.
 Es werden dafür keine Modellfelder geöffnet oder Gitter rechnerisch nachgebaut.
 
-**Profile** gliedert die Bearbeitung in Darstellung, Auswahl, Bäume, Rechnung und
+**Rollen** gliedert die Bearbeitung in Darstellung, Lernpfad, Auswahl, Bäume, Rechnung und
 Rechte. In Zugangsmodell 2 liegen Konten und Projektzuordnungen unter
-**Nutzerzugänge → Zugänge bearbeiten**. Die Verwaltung speichert Änderungen
+**Nutzer → Zugänge bearbeiten**. Die Verwaltung speichert Änderungen
 über die jeweilige Aktion. Unter **Zuletzt gesehen** und **Besuchsverlauf** kannst
 du Besuche prüfen. Zeitfilter wirken auf den betrachteten Zeitraum.
 

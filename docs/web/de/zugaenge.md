@@ -50,9 +50,14 @@ verrät davon nichts.
 
 ## Verwaltung
 
-Admin → Nutzerzugänge zeigt im Modell 2 vier Tabellen: Zugänge (Alias, Profil, Bereich, Beobachter, aktiv, PALM-Expertenmodus;
-Passwort neu, Klonen, Ansicht als, Entfernen), Projekte (Eigentümer, Bereich, Freigabe), Bereiche (mit
-Obergruppe) und den Legacy-Stamm. Jede Aktion gilt sofort. Startpasswörter erscheinen nur in der Antwort der
+Admin → Nutzer zeigt im Modell 2 die Nutzertabelle (Login, Alias, Rolle als „Titel (Kennung)“, Zahl der
+Abweichungen, aktiv, PALM-Expertenmodus), darunter Projekte (Eigentümer, Bereich, Freigabe), Bereiche (mit
+Obergruppe) und den Legacy-Stamm. Ein Klick auf einen Nutzer öffnet Rolle, Alias, Bereich, Zugriffsmodus,
+Startprojekt, Beobachter, aktiv, Expertenmodus, Passwort neu, Ansicht als und Entfernen sowie den Profileditor
+der Rolle (seit 14.12.2026, Schritt 2). Felder der Rolle sind dort grau; ein geändertes Feld ist eine Abweichung
+dieses Nutzers und lässt sich je Feld zurücknehmen. **Nutzer speichern** schreibt nur die Abweichungen, nie die
+Rolle; eine Änderung der Rolle unter **Admin → Rollen** wirkt bei allen ihren Nutzern außer in abweichenden
+Feldern. Jede Aktion gilt sofort. Startpasswörter erscheinen nur in der Antwort der
 Aktion und werden nicht gespeichert.
 
 - **Eigenes Passwort setzen**: Beim Anlegen oder unter **Passwort neu** das Passwort in beide Felder eingeben.
@@ -62,9 +67,9 @@ Aktion und werden nicht gespeichert.
   nicht angezeigt.
 - **Ansicht als Zugang**: Der Admin sieht die Oberfläche in diesem Browser wie der Zugang, nur lesend; „Ansicht
   beenden“ im Adminbereich oder Abmelden hebt das auf.
-- **Zugang klonen**: übernimmt Profil, Bereich und Beobachter, bekommt einen neuen Login und ein
-  Startpasswort. Eigentum und PALM-Expertenfreigabe werden separat vergeben.
-- **PALM-Expertenmodus**: Die Freigabe ist für jeden Zugang zunächst aus. Sie gilt bei einer persönlichen
+- **PALM-Expertenmodus**: Die Freigabe ist für jeden Zugang zunächst aus. Nur der Admin vergibt sie, und nur in
+  einer Rolle mit Expertenmodus (Vorlage Forschung). Der Nutzer kann ihn ausblenden und nach einer Warnung wieder
+  einblenden. Sie gilt bei einer persönlichen
   Anmeldung mit einem aktiven Zugang, dessen Profil Rechnen und frei einstellbare Rechenwerte erlaubt.
   Das Profil muss den Forschungsablauf vorgeben oder zur Wahl stellen. Admins können den Modus im eigenen
   Zugang verwenden. Gäste, Beobachter und „Ansicht als“ verwenden die Oberfläche lesend.
@@ -78,27 +83,27 @@ Aktion und werden nicht gespeichert.
 
 ## Verwaltungstutorial für den Alltag
 
-Öffne **Admin → Nutzerzugänge → Zugänge bearbeiten**. In der oberen Tabelle verwaltest du Logins
-und Profile. In der Tabelle **Projekte** darunter legst du fest, wer ein Projekt bearbeitet und wer
-seine Vorlage sieht. Weiter unten pflegst du die **Bereiche**. Speichere Änderungen mit dem
-**Speichern**-Knopf in der jeweiligen Zeile. Die neue Zuordnung gilt ab der nächsten Anfrage. Die aufklappbare Hilfe **Wie greifen die Zugriffsrechte zusammen?** erklärt die Einstellungen direkt über der Tabelle.
+Öffne **Admin → Nutzer → Zugänge bearbeiten**. In der oberen Tabelle wählst du einen Nutzer und stellst
+Rolle, Zugang und Abweichungen ein. In der Tabelle **Projekte** darunter legst du fest, wer ein Projekt bearbeitet und wer
+seine Vorlage sieht. Weiter unten pflegst du die **Bereiche**. Speichere einen Nutzer mit **Nutzer speichern**,
+Projekte und Bereiche mit dem Knopf in der jeweiligen Zeile. Die neue Zuordnung gilt ab der nächsten Anfrage.
 
 | Was du erreichen willst | Wo du es einstellst |
 | --- | --- |
 | Eine Person oder Gruppe soll Varianten bearbeiten | **Projekte → Eigentümer** |
 | Ein Kurs soll denselben Ausgangszustand sehen | **Projekte → Bereich** und **Freigabe → Bereich**. Beim Kurszugang denselben Bereich setzen |
 | Alle angemeldeten Zugänge sollen den Ausgangszustand sehen | **Projekte → Freigabe → alle** |
-| Ein Zugang soll rechnen oder exportieren dürfen | **Zugänge → Profil**. Das Projekt muss für den Zugang verfügbar sein |
-| Ein Zugang soll RANS oder eigene PALM-Parameter verwenden | **Zugänge → PALM-Expertenmodus** anhaken und in der Zeile speichern |
-| Jemand soll projektübergreifend prüfen können | **Zugänge → Beob.**. Der Zugang verwendet die Oberfläche lesend |
-| Du willst eine Freigabe kontrollieren | **Zugänge → Ansicht als** und anschließend **Ansicht beenden** |
+| Ein Zugang soll rechnen oder exportieren dürfen | **Nutzer → Rolle** oder im Editor unter **Rechte** als Abweichung. Das Projekt muss für den Zugang verfügbar sein |
+| Ein Zugang soll RANS oder eigene PALM-Parameter verwenden | Rolle Forschung, **Nutzer → PALM-Expertenmodus** anhaken und **Nutzer speichern** |
+| Jemand soll projektübergreifend prüfen können | **Nutzer → Beobachter**. Der Zugang verwendet die Oberfläche lesend |
+| Du willst eine Freigabe kontrollieren | **Nutzer → Ansicht als** und anschließend **Ansicht beenden** |
 
 ### Gezielte Projekt- und Szenariofreigaben
 
 Beispiel. Ein Zugang soll **P1** und **P17** sehen, mit den Szenarien **X**, **Y** und **Z** im
 jeweiligen Projekt. Er soll **Z** bearbeiten und in **P17** starten.
 
-1. Öffne **Admin → Nutzerzugänge → Zugänge bearbeiten → Projekte**. Bei **P1** auf
+1. Öffne **Admin → Nutzer → Zugänge bearbeiten → Projekte**. Bei **P1** auf
    **Szenariofreigaben** klicken und den Zugang auswählen.
 2. Für **X**, **Y** und **Z** die Spalte **Sichtbar** ankreuzen. Für **Z** zusätzlich
    **Bearbeitbar** ankreuzen und mit **Szenariofreigaben speichern** übernehmen.
@@ -127,7 +132,7 @@ entsprechenden Profilrechten gelesen werden.
 
 ### Externe Fachgäste
 
-1. Unter **Admin → Nutzerzugänge → Zugang anlegen** den Login `palm_gast` mit dem Profil
+1. Unter **Admin → Nutzer → Zugang anlegen** den Login `palm_gast` mit dem Profil
    **Forschung** und **Gast (nur lesen)** anlegen. Das einmal angezeigte Startpasswort getrennt
    vom Anmeldelink weitergeben. Der Gastmodus beschränkt die Profilrechte automatisch.
 2. Unter **Projekte → Szenariofreigaben** bei **Liebigstraße** das Szenario `ist` und bei
@@ -154,7 +159,7 @@ Beispiel für eine eigene Auswertung am Standort MOF-sapflow.
 
 1. Öffne als Admin **Untersuchungsgebiet**, wähle **MOF-sapflow** und klicke auf **+ Projekt**.
    Vergib eine Kennung, etwa `mof_auswertung`, und einen Titel, etwa „MOF · Auswertung“.
-2. Öffne **Admin → Nutzerzugänge → Zugänge bearbeiten**. Lege den Zugang bei Bedarf unter
+2. Öffne **Admin → Nutzer → Zugänge bearbeiten**. Lege den Zugang bei Bedarf unter
    **Zugang anlegen** mit Login, Profil und Bereich an. Gib das einmal angezeigte Startpasswort
    der vorgesehenen Person auf einem vereinbarten Weg weiter.
 3. Wähle in **Projekte** in der Zeile des neuen Projekts den vorgesehenen Login, etwa `gisma`,
@@ -269,7 +274,7 @@ vollständiges Projekt mit `projekt.json`, `paket/` und `varianten/`
 vorliegt, den Projektordner als Ganzes unter `KC_DATEN/projekte/` ablegen.
 KlimaCheck erkennt neue Standortpakete beim Neuladen der Weboberfläche.
 In einer Installation mit Nutzerkonten die Freigabe des neuen Projekts
-unter **Admin → Nutzerzugänge → Projekte** einstellen.
+unter **Admin → Nutzer → Projekte** einstellen.
 [Inhalt eines Standortpakets](../../../spec/standortpaket.md#aufbau)
 
 Eine **Szenario-JSON** über **Untersuchungsgebiet → Szenario → Import**

@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: b35a4a01b70932ff019454104a0758a3f3e035614d329c47119455daf8d886a0 -->
+<!-- source-sha256: ad46e33bbfe1a81d8a7ad8081cdc62226d758e1bc16c6127eb67b6576d39bd7e -->
 
 ## Everyday admin recipes
 
@@ -10,16 +10,16 @@ bodies for the indicated endpoints.
 
 ### Create an account and grant project access
 
-1. Under **Admin → User accounts → Edit accounts**, choose a login, profile and group,
+1. Under **Admin → Users → Edit accounts**, choose a login, role and group,
    then select **Create account**. Enter a chosen password in both fields.
    Leaving both fields empty generates an initial password shown once.
 2. Under **Projects**, choose the appropriate grants. For the account's own
    project, save it as the **Owner**. To share the baseline with a group, set
    sharing to **Group** and assign the account to the same group. To grant access
    to individual scenarios, open **Scenario access** and select **Visible** and,
-   where needed, **Editable**. The account's profile must also allow the action.
-3. If needed, choose **Assigned projects only**, select the **Start project**
-   and save the account row. Use **View as** to check visibility. Check editing
+   where needed, **Editable**. The account's role must also allow the action.
+3. Click the user in the table. If needed, choose **Assigned projects only**,
+   select the **Start project** and select **Save user**. Use **View as** to check visibility. Check editing
    rights by signing in normally with the account.
 
 <details>
@@ -46,12 +46,52 @@ The lists replace the account's existing scenario grants for that project.
 
 </details>
 
+### Edit a role and let individual users deviate
+
+1. Open **Admin → Roles**. The selection shows each role as “Title (ID)”; the ID
+   is what is saved. The note below states how many users the role applies to and
+   how many of them deviate.
+2. Create a new role with **New role from template** (Primary school,
+   Participation, Pupils, Teacher, Research) or with **Copy**. The title can be
+   changed, the ID stays fixed. A title already used by another role is rejected
+   when saving, also in different capitalisation or with extra spaces. **Remove**
+   works only for a role without users.
+3. In the editor below, set display, learning path, selection, trees, simulation
+   and permissions, then select **Save** at the top. The change applies to all
+   users of the role, except in fields where a user deviates.
+4. For an individual user, open **Admin → Users** and click the user in the
+   table. The same editor shows the role's fields in grey. A changed field is
+   marked and offers **Revert deviation**. **Save user** saves only the
+   deviations; the role stays unchanged.
+5. Only the admin grants **PALM expert mode** to a user, and only in a role with
+   expert mode (Research). The user can hide it and show it again after a warning.
+
+<details>
+<summary>API example</summary>
+
+Save a role: `GET /api/admin/profile` returns the configuration and revision; send both, changed, to
+`POST /api/admin/profile`. Set a user's deviations with `POST /api/admin/zugaenge` and
+`zugang_aendern`; `profil` replaces all field deviations, `{}` reverts them.
+
+```json
+{
+  "aktion": "zugang_aendern",
+  "revision": "REVISION",
+  "daten": {
+    "login": "KONTO",
+    "profil": {"darstellung": {"modus": "ausfuehrlich"}}
+  }
+}
+```
+
+</details>
+
 ### Create a learning path and assign it to a course
 
 1. Open **Admin → Learning paths**. Select **Start from scratch** or copy a
    template as a new path. In the **Guided form**, choose the content language
    and enter a title and the first task. Select **Save path** to add it to the library.
-2. Under **Admin → Profiles → Assign learning path**, select the profile, path and
+2. Under **Admin → Roles → Learning path**, select the role, path and
    project. If a step compares results, choose a suitable baseline and intervention
    run. Check the pair validation and select **Save**.
 3. Use **Assign to a person or group** to assign the saved profile to an existing
@@ -194,7 +234,7 @@ times match before interpreting the difference.
 
 ### Review visits and queue history
 
-1. Open **Admin → User accounts → Last seen** and refresh. Under **Visit history**,
+1. Open **Admin → Users → Last seen** and refresh. Under **Visit history**,
    filter by account or group and time range. The timestamps record when the
    page was opened or reloaded and the last browser contact.
 2. To inspect a run, change to `web/` and run
@@ -278,7 +318,7 @@ For `POST /api/admin/zugaenge`, `daten` contains the fields for the selected act
 | --- | --- | --- |
 | `zugang_anlegen` | `login`, `nutzervorlage` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
 | `zugang_klonen` | `quelle`, `login` | – |
-| `zugang_aendern` | `login` | `nutzervorlage`, `rechte` (deviations from the user template, e.g. `{"palm_bearbeiten": true}`), `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `startprojekt` |
+| `zugang_aendern` | `login` | `nutzervorlage` (role ID), `rechte` (deviations from the role, e.g. `{"palm_bearbeiten": true}`), `profil` (all field deviations, replaces the previous ones, e.g. `{"darstellung": {"modus": "ausfuehrlich"}}`; `{}` reverts all), `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `startprojekt` |
 | `passwort_neu` | `login` | `passwort` |
 | `zugang_entfernen` | `login` | – |
 | `projekt_setzen` | `projekt` | `eigentuemer`, `bereich`, `freigabe` |
@@ -328,8 +368,8 @@ Further commands are listed in the web tool directory at `/werkzeuge` and in
 ## Operations and administration
 
 **Runs** opens the pipeline and queue. **Learning paths** opens the template library.
-**Profiles** controls tools, permissions and course assignments. **Sites and projects**
-manages the archive. **User accounts** covers accounts, project and scenario grants,
+**Roles** controls tools, permissions and course assignments. **Sites and projects**
+manages the archive. **Users** covers accounts with their deviations from the role, project and scenario grants,
 groups and the legacy collection. Use **JSON** to exchange profile configurations
 and **Announcements** to manage published messages.
 
@@ -366,9 +406,9 @@ and cell width in metres. For pending builds, the page indicates that the final 
 during the build. It also identifies missing historical grid details. This view reads metadata
 without opening model fields or reconstructing grids.
 
-**Profiles** groups the display, selection, tree, simulation and permission
+**Roles** groups the display, learning path, selection, tree, simulation and permission
 settings. In access model 2, manage accounts and project assignments under
-**Accounts → Edit accounts**. Changes are saved through the relevant action.
+**Users → Edit accounts**. Changes are saved through the relevant action.
 Use **Last seen** and **Visit history** to review visits. Time filters apply to
 the selected period.
 

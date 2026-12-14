@@ -1,5 +1,20 @@
 # STATE – Stand der Umsetzung
 
+## Nutzerverwaltung Schritt 2: Rollen und Nutzer (14.12.2026, Arbeitsstand)
+
+Umgesetzt, nicht committet (Projektleiter 14.12., [DECISIONS](DECISIONS.md)); nur in 0.2:
+- Reiter **Rollen** (Rollenleiste mit „Titel (Kennung)“, Neue Rolle aus Vorlage, Kopieren, Entfernen nur ohne
+  Nutzer, Hinweis „wirkt bei“) und **Nutzer** (Tabelle, Detail mit Rolle, Zugang, Expertenmodus; derselbe Editor
+  im Nutzermodus mit grauen Rollenfeldern, markierten Abweichungen und „Abweichung zurücknehmen“):
+  `static/admin.html`, `static/zugaenge.js`, neu `static/zugangseditor.js`.
+- Server: `profile.titel_pruefen`, Rollenmerkmal `expertenmodus`, `zugaenge.profil_abweichen`/`PROFILFELDER`,
+  Aktion `zugang_aendern` mit `profil`, Endpunkt liefert `titel` und Nutzerzahlen je Rolle.
+- Tests: `web/tests/test_rollen.py`, `web/tests/test_rollen_zusammenlegen.py`, Chrome-Test in
+  `test_profile.ProfilAPI.test_browser_editor_und_einfache_oberflaeche`, `test_admin_tabs_ui.js`.
+- Offen: Freigabe der Änderungsliste durch den Projektleiter, dann `scripts/rollen_zusammenlegen.py --anwenden`
+  auf die 0.2-Kopien; Browser-Abnahme auf 8011. Das Profil `kurs_5a518bda87b44a14` hat keinen Zugang; sein
+  Lernpfad bleibt nur in der Sicherung, wenn der Projektleiter nichts anderes entscheidet.
+
 ## Eigene Materialien im Werkzeug Belag (13.12.2026, Arbeitsstand)
 
 Zweig `fix/eigene-materialien-belag` auf Basis `35addbd` (`main`), davor `c4a5d88` (Cherry-pick von `c9cebf1`,
