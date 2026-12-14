@@ -1,5 +1,13 @@
 # STATE – Stand der Umsetzung
 
+## Nutzerverwaltung Schritt 3a: Mitgliedschaft (14.12.2026, Arbeitsstand)
+
+Nur gelesen, nichts angewendet, nicht committet: Zugangsmodell 3 in `web/klimacheck_web/mitgliedschaft.py` (Format,
+Umstellung, Sicht vorher/nachher), `scripts/mitgliedschaft_umstellen.py` (Trockenlauf mit Änderungsliste und
+Freigabe; Anwenden erst ab 3b), `web/tests/test_mitgliedschaft.py`. 0.2: 12 Zugänge, 11 mit gleicher Sicht,
+rammonei sieht durch die Projektleitung von `humf` mehr. Offen: Freigabe der Änderungsliste, Entscheidung über die
+vier Projekteinträge ohne Katalogprojekt, Schritt 3b ([Plan](docs/auftrag-nutzerverwaltung.md#schritt-3-entscheidungen-und-plan-3b-projektleiter-14122026)).
+
 ## Nutzerverwaltung Schritt 2: Rollen und Nutzer (14.12.2026, Arbeitsstand)
 
 Umgesetzt, nicht committet (Projektleiter 14.12., [DECISIONS](DECISIONS.md)); nur in 0.2:
