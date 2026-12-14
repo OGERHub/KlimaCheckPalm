@@ -50,7 +50,7 @@ if [ "$KC_ROLLE" != web ]; then
     pruef "PALM gebaut (MAKE_DEPOSITORY_$PALM_KONFIG/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_$PALM_KONFIG/palm"
   fi
   pruef "pmeteo in $KC_PMETEO_VENV" test -x "$KC_PMETEO_VENV/bin/pmeteo"
-  pruef "PALM-meteo-Import" "$KC_PMETEO_VENV/bin/python" -c 'import palmmeteo'
+  pruef "PALM-meteo-Import (numpy, cftime, netCDF4 aus der venv)" "$KC_PMETEO_VENV/bin/python" -c "$PMETEO_IMPORTTEST"
   for name in "${PALM_METEO_PATCHES[@]}"; do
     pruef "PALM-meteo-Patch $name" patch_pruefen "$name"
   done

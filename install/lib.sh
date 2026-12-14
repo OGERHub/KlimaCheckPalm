@@ -4,6 +4,10 @@
 
 KC_UMGEBUNG="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
 PALM_METEO_PATCHES=(palm_meteo_25.10.1_klimacheck.patch palm_meteo_lad_modellgitter.patch)
+# Importtest der PALM-meteo-venv: numpy, cftime und netCDF4 müssen aus der venv selbst kommen (keine Systempakete).
+PMETEO_IMPORTTEST='import sys, numpy, cftime, netCDF4, palmmeteo
+fremd = [m.__name__ for m in (numpy, cftime, netCDF4) if not m.__file__.startswith(sys.prefix)]
+sys.exit("aus Systempaketen: " + ", ".join(fremd) if fremd else 0)'
 
 # Die lokale Datei liefert Vorgaben. Explizit gesetzte Installationsparameter haben Vorrang.
 lade_umgebung() {

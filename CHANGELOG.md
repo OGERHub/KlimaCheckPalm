@@ -14,6 +14,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Meldung kommt jetzt nur nach vollständigem Plan und bestandener `pruefen.sh --installation`. Neuer Schritt
   Adminpasswort (`scripts/geheimnisse.py --wenn-fehlt`); `pruefen.sh` prüft Hash und Sitzungsschlüssel.
   Vorhandenes PALM wird nach Build-Prüfung übersprungen, die venv bei unveränderten Anforderungen.
+  PALM-meteo erhält eine eigene venv ohne Systempakete (numpy, cftime, netCDF4 aus der venv; vorher brach
+  cftime aus /usr/lib gegen NumPy 2.1 ab), pip mit Timeout 120 s und 10 Wiederholungen, Importtest danach.
 - Zugangsmodell 3 (Mitgliedschaft): Projekte haben eine Projektleitung, Mitglieder und eine Teilen-Einstellung
   (niemand, alle ohne Gäste, Auswahl). Geteilte sehen nur das Ist und können es kopieren. Admin → **Projekte**
   zeigt die Projekttabelle mit Leitung, Mitgliedern, Varianten und Ist-Bestätigung, legt Projekte über
