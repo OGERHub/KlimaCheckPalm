@@ -10,6 +10,8 @@ import unittest
 
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(REPO), str(REPO / "core"), str(REPO / "web")]
+from web.tests.test_profile import STARTGEHEIMNISSE  # noqa: E402
 
 
 class Beispielprojekt(unittest.TestCase):
@@ -57,6 +59,8 @@ class Installer(unittest.TestCase):
             "KC_KERNE": "2",
             "XDG_CONFIG_HOME": str(self.ort / "xdg"),
             "SPUR": str(self.spur),
+            # Ersteinrichtung ohne Terminal: fertiger Hash statt Passwortfrage (scripts/geheimnisse.py --wenn-fehlt)
+            "KC_ADMIN_PASSWORT_HASH": STARTGEHEIMNISSE["KC_ADMIN_PASSWORT_HASH"],
         }
         self.programm(self.bin / "dpkg-query", 'echo "apt:${!#}" >> "$SPUR"\nprintf installed')
         self.programm(self.bin / "systemctl", 'printf "systemctl:%s\\n" "$*" >> "$SPUR"')
@@ -299,6 +303,69 @@ cp "$0" "MAKE_DEPOSITORY_$k/palm"
         self.assertIn("daten_manifest.py pruefen", self.spur.read_text())
         self.assertIn("benutzer.startpruefung()", self.spur.read_text())          # Zugangsmodell 3 (Schritt 3b)
         self.assertIn("unittest discover -s install/tests", self.spur.read_text())
+
+    def test_gesamt_mit_vorhandenem_palm_vollstaendig_ohne_laden_und_uebersetzen(self):
+        """Installationstest 0.2.0-rc1: Ein Schritt, der die Standardeingabe liest (dort mpirun), verbrauchte den
+        Rest des Plans; der Installer meldete trotzdem „Installation geprüft“. Hier liest die Paketprüfung die
+        Standardeingabe. Vorhandenes PALM (Quelltext, beide Builds, netcdf-fortran) wird erkannt und übersprungen;
+        ein zweiter Lauf lädt und übersetzt ebenfalls nichts."""
+        self.programm(self.bin / "dpkg-query", 'cat > /dev/null; printf installed')
+        for name in ("curl", "make", "mpif90", "mpicc", "gfortran", "cmake", "nf-config", "nc-config"):
+            self.programm(self.bin / name, f'echo "verboten:{name} $*" >> "$SPUR"')
+        self.programm(self.bin / "mpirun", 'echo "verboten:mpirun $*" >> "$SPUR"')
+        self.programm(self.bin / "patch", 'exit 0')
+        nf = self.ort / "netcdf_fortran_mpi"
+        self.write(nf / "lib/libnetcdff.so", "")
+        nc_inc, nc_lib = self.ort / "nc_mpi/include", self.ort / "nc_mpi/lib"
+        self.write(nc_inc / "netcdf_par.h", "")
+        self.write(nc_lib / "libnetcdf.so", "")
+        # wie ein echter PALM-Build: rrtmg/rrtmg.so ist relativ und erst im Lauf auffindbar
+        self.programm(self.bin / "ldd", f'printf "\\trrtmg/rrtmg.so => not found\\n\\tlibnetcdff.so.7 => {nf}/lib/libnetcdff.so.7\\n"')
+        quelle = self.ort / "palm_quelle"
+        (quelle / "packages/palm/model/src").mkdir(parents=True)
+        (quelle / "packages/dynamic_driver/palm_meteo").mkdir(parents=True)
+        self.write(quelle / "VERSION", "25.10.1\n")
+        build = self.ort / "palm_build"
+        for name in ("palmrun", "palmbuild"):
+            self.programm(build / f"bin/{name}", f'echo "verboten:{name} $*" >> "$SPUR"; exit 1')
+        arbeit = self.ort / "palm_arbeit"
+        self.write(arbeit / ".palm.config.gfortran_default",
+                   "%base_data /jobs\n%compiler_options -O3 -I /usr/include\n%compiler_options_rrtmg -O3 -I /usr/include\n"
+                   "%linker_options /usr/lib/x86_64-linux-gnu/libnetcdff.so\n"
+                   "%linker_options_rrtmg /usr/lib/x86_64-linux-gnu/libnetcdff.so\n")
+        for k in ("gfortran_default", "gfortran_parallel"):
+            self.programm(arbeit / f"MAKE_DEPOSITORY_{k}/palm", ":")
+        meteo = self.ort / "meteo"
+        (meteo / "palmmeteo").mkdir(parents=True)
+        for name in ("pmeteo", "python"):
+            self.programm(meteo / f".venv/bin/{name}", ":")
+        for name in ("palm_meteo_25.10.1_klimacheck.patch", "palm_meteo_lad_modellgitter.patch"):
+            self.write(self.repo / "install/patches" / name, "Künstlicher Patch\n")
+        env = self.env | {"KC_PALM_SRC": str(quelle), "KC_PALM_BUILD": str(build), "KC_PALM_ARBEIT": str(arbeit),
+                          "KC_PMETEO": str(meteo), "KC_PMETEO_VENV": str(meteo / ".venv"), "KC_NETCDFF_MPI": str(nf),
+                          "KC_NC_MPI_INC": str(nc_inc), "KC_NC_MPI_LIB": str(nc_lib)}
+        env.pop("KC_BATCHES")
+        for lauf in (1, 2):
+            ausgabe = self.aufruf("installieren.sh", "--rolle", "gesamt", "--dienst", "nein",
+                                  eingabe="Eingabe, die ein Schritt liest\n" * 20, env=env)
+            self.assertIn("PALM vorhanden, übersprungen", ausgabe)
+            self.assertIn("PALM parallel vorhanden, übersprungen", ausgabe)
+            self.assertIn("ok     Adminpasswort-Hash und Sitzungsschlüssel", ausgabe)
+            self.assertIn("ok     Projektordner", ausgabe)
+            self.assertIn("Installation geprüft", ausgabe)
+            self.assertNotIn("FEHLT", ausgabe)
+            self.assertNotIn("verboten:", self.spur.read_text(), lauf)
+            self.assertEqual(self.spur.read_text().count("venv\n"), lauf)
+        self.assertIn("Adminpasswort vorhanden", ausgabe)
+        umgebung = self.umgebung.read_text()
+        self.assertEqual(umgebung.count("export KC_ADMIN_PASSWORT_HASH="), 1)
+        self.assertTrue((self.ort / "home/.config/klimacheck/benutzer_profile.json").is_file())
+
+        # Fehlt ein Bestandteil, meldet der Installer nichts als geprüft.
+        (meteo / ".venv/bin/pmeteo").unlink()
+        self.programm(meteo / ".venv/bin/python", 'exit 1')
+        ausgabe = self.aufruf("installieren.sh", "--rolle", "gesamt", eingabe="", env=env, erwartet=1)
+        self.assertNotIn("Installation geprüft", ausgabe)
 
 
 if __name__ == "__main__":

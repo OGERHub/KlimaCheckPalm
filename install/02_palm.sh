@@ -64,9 +64,13 @@ if [ "$nur_csd" -eq 1 ]; then
   exit 0
 fi
 
+# Vorhandenes PALM wird erkannt und nicht neu geladen oder übersetzt (Quelltextversion, Build, Bindung der
+# Bibliotheken); "gebaut" hält fest, ob dieser Lauf etwas entpackt oder übersetzt hat.
+gebaut=0
 if [ -d "$KC_PALM_SRC/packages/palm/model/src" ]; then
   log "PALM-Quelltext vorhanden: $KC_PALM_SRC"
 else
+  gebaut=1
   archiv_pruefen
   mkdir -p "$KC_PALM_SRC"
   lauf tar -xzf "$ARCHIV" -C "$KC_PALM_SRC" --strip-components=1
@@ -78,6 +82,7 @@ if [ -x "$KC_PALM_BUILD/bin/palmrun" ] && [ -x "$KC_PALM_BUILD/bin/palmbuild" ] 
    { [ -f "$KC_PALM_BUILD/.palm.config.default" ] || [ -f "$cfg" ]; }; then
   log "PALM schon gebaut: $KC_PALM_BUILD"
 else
+  gebaut=1
   log "\$ bash install -p $KC_PALM_BUILD   (in $KC_PALM_SRC, dauert einige Minuten)"
   # CMake 4 verlangt bei den alten Projektdateien von PALM 25.10.1 eine Mindest-Policy.
   ( set +o pipefail; cd "$KC_PALM_SRC" && yes y | CMAKE_POLICY_VERSION_MINIMUM=3.5 bash install -p "$KC_PALM_BUILD" ) >> "$KC_INSTALL_LOG" 2>&1 \
@@ -96,9 +101,16 @@ fi
 if [ -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm" ]; then
   log "MAKE_DEPOSITORY_gfortran_default vorhanden"
 else
+  gebaut=1
   log "\$ cd $KC_PALM_ARBEIT && palmbuild -v -c gfortran_default"
   ( cd "$KC_PALM_ARBEIT" && palmbuild -v -c gfortran_default < /dev/null ) >> "$KC_INSTALL_LOG" 2>&1 \
     || fehler "palmbuild fehlgeschlagen (siehe $KC_INSTALL_LOG)"
 fi
 [ -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm" ] || fehler "palmbuild hat kein ausführbares PALM erzeugt"
+# Build-Prüfung: alle gebundenen Bibliotheken auffindbar (rrtmg/rrtmg.so ist relativ und wird erst im Lauf aufgelöst)
+! ldd "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm" 2>&1 | grep -v "^\s*rrtmg/" | grep -q "not found" \
+  || fehler "PALM (gfortran_default) findet Bibliotheken nicht: ldd $KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm"
+if [ "$gebaut" -eq 0 ]; then
+  log "PALM vorhanden, übersprungen: Quelltext $PALM_VERSION, Build $KC_PALM_BUILD, MAKE_DEPOSITORY_gfortran_default geprüft"
+fi
 log "PALM bereit: palmrun = $KC_PALM_BUILD/bin/palmrun, Arbeitsordner $KC_PALM_ARBEIT"
