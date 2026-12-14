@@ -65,14 +65,14 @@ def hinweise_bestaetigt(eintrag: dict) -> bool:
     return (eintrag.get("hinweise") or {}).get("fassung") == hinweise_fassung()
 
 
-def modell2(d) -> bool:
-    """Nutzerdatei im Zugangsmodell 2 (docs/web/de/zugaenge.md)?"""
+def aktuelles_modell(d) -> bool:
+    """Nutzerdatei im aktuellen Zugangsmodell (3, docs/web/de/zugaenge.md)?"""
     return isinstance(d, dict) and d.get("version") == za.VERSION
 
 
 def befund(datei: Path) -> str | None:
     """Prüfung der Zugangsdatei, ohne Inhalte preiszugeben (Fehlertexte der Struktur nennen Logins):
-    None oder fehlt|modell1|ungueltig_json|ungueltig."""
+    None oder fehlt|modell1|modell2|ungueltig_json|ungueltig."""
     if not datei.is_file():
         return "fehlt"
     try:
@@ -81,6 +81,8 @@ def befund(datei: Path) -> str | None:
         return "ungueltig_json"
     if isinstance(d, dict) and "version" not in d and "benutzer" in d:
         return "modell1"
+    if isinstance(d, dict) and d.get("version") == 2:
+        return "modell2"
     try:
         za.pruefe(d if isinstance(d, dict) else {})
     except Meldung:
@@ -89,7 +91,7 @@ def befund(datei: Path) -> str | None:
 
 
 def startpruefung(argv=None) -> int:
-    """Für web/starten.sh: 0, wenn die Zugangsdatei im Zugangsmodell 2 vorliegt; sonst Meldung DE und EN, 2."""
+    """Für web/starten.sh: 0, wenn die Zugangsdatei im Zugangsmodell 3 vorliegt; sonst Meldung DE und EN, 2."""
     datei = datei_pfad()
     art = befund(datei)
     if art is None:
@@ -104,7 +106,7 @@ class Benutzer:
         self.datei = datei
 
     def _lesen(self):
-        """Nur Zugangsmodell 2; eine fehlende Datei ist ein Fehler, kein leerer Bestand (nichts still)."""
+        """Nur das aktuelle Zugangsmodell; eine fehlende Datei ist ein Fehler, kein leerer Bestand (nichts still)."""
         if not self.datei.exists():
             raise za.nutzerdateifehler("Account file missing", "Die Zugangsdatei fehlt")
         try:
@@ -116,7 +118,7 @@ class Benutzer:
         return za.pruefe(d)
 
     def verwalten(self, aktion, q, profile_nach_id, erwartet=None, lernpfade=None):
-        """Admin-Aktion im Zugangsmodell 2; atomar, mit Revisionsprüfung."""
+        """Admin-Aktion im Zugangsmodell; atomar, mit Revisionsprüfung."""
         with profile._sperre:
             d = self._lesen()
             if erwartet is not None and profile.revision(d) != erwartet:
@@ -140,7 +142,7 @@ class Benutzer:
         with profile._sperre:
             d = self._lesen()
             z = za.nach_id(d, akteur["id"])
-            if z is None or not z.get("aktiv", True) or z.get("beobachter") or za.nur_zugewiesen(z):
+            if z is None or not z.get("aktiv", True) or z.get("gast"):
                 raise KeinZugang("msg.access.user_access_required", "Aktiver Zugang mit Modellierungsrecht erforderlich")
             za.projekt_eintragen(d, z, sid, None, titel)
             self._schreiben(za.pruefe(d))
@@ -174,8 +176,8 @@ class Benutzer:
             d = self._lesen()
             if not akteur.get("admin"):
                 z = za.nach_id(d, akteur["id"])
-                if z is None or z.get("beobachter") or not za.szenario_anlegen_erlaubt(d, z, projekt):
-                    raise KeinZugang("msg.access.scenario_create_own_project_only", "Neue Szenarien nur im eigenen Projekt oder in Legacy")
+                if z is None or not za.szenario_anlegen_erlaubt(d, z, projekt):
+                    raise KeinZugang("msg.access.scenario_create_own_project_only", "Neue Varianten nur in einem Projekt, das man leitet")
             key = projekt + "/" + szenario
             if key in d.get("szenarioeigentum", {}):
                 raise Meldung("msg.access.scenario_creator_exists", "Für dieses Szenario ist bereits ein Ersteller erfasst")
@@ -197,14 +199,14 @@ class Benutzer:
         with profile._sperre:
             d = self._lesen()
             e = d.get(feld, {}).get(key)
-            eigentuemer = False
+            leitet = False
             if not akteur["admin"]:
                 z = za.nach_id(d, akteur["id"])
                 sid = key.split("/", 1)[0] if feld == "szenarioeigentum" else None
-                eigentuemer = bool(z and sid and za.rolle(d, z, sid) == "eigentum")
-                if feld == "laufordnung" and key in d["legacy"]["stamm_laeufe"]:
-                    raise profile.Verbotenmeldung("msg.access.legacy_runs_not_archivable", "Läufe des Legacy-Stamms bleiben in der Übersicht")
-            if not akteur["admin"] and not eigentuemer and (not e or e["ersteller_id"] != akteur["id"]):
+                leitet = bool(z and sid and za.rolle(d, z, sid) == "leitung")
+                if feld == "laufordnung" and any(key in p.get("geteilte_laeufe", []) for p in d["projekte"].values()):
+                    raise profile.Verbotenmeldung("msg.access.legacy_runs_not_archivable", "Geteilte Läufe bleiben in der Übersicht")
+            if not akteur["admin"] and not leitet and (not e or e["ersteller_id"] != akteur["id"]):
                 raise profile.Verbotenmeldung("msg.access.archive_own_only", "Nur eigene Arbeiten können archiviert werden")
             if e is None:
                 e = eigentum({"id": "altbestand", "kennung": "legacy_unknown"})

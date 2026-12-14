@@ -1,4 +1,4 @@
-"""Zugangsmodell 2 gegen echte ASGI-Anfragen (künstliche Zugänge; braucht FastAPI)."""
+"""Zugangsmodell 3 gegen echte ASGI-Anfragen (künstliche Zugänge; braucht FastAPI)."""
 import asyncio
 import json
 import os
@@ -10,7 +10,7 @@ from klimacheck_web import benutzer, profile
 from klimacheck_web import zugaenge as za
 
 
-class ZugangsmodellZwei(unittest.TestCase):
+class Zugangsmodell(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         hilfe.ProfilAPI.setUpClass()
@@ -30,11 +30,13 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.h.schule()
         self.h.server._anmeldeversuche.clear()
         d = za.leer()
-        d['legacy'].update(projekt='hof', stamm_szenarien=['ist'], stamm_laeufe=[])
-        for login, beob in (('eigner', False), ('gruppe', False), ('beob', True)):
-            d['zugaenge'][login] = za.zugang_neu(login, login + '_passwort', 'unterricht', beobachter=beob)
+        for login, gast in (('eigner', False), ('gruppe', False), ('beob', True)):
+            d['zugaenge'][login] = za.zugang_neu(login, login + '_passwort', 'unterricht', gast=gast)
         self.ids = {k: z['id'] for k, z in d['zugaenge'].items()}
-        d['projekte']['fremd'] = {'eigentuemer': self.ids['eigner'], 'bereich': 'haupt', 'freigabe': 'keine', 'kopie_von': None}
+        # Bisheriges Legacy-Projekt: ohne Leitung, mit allen geteilt; „beob“ ist Gast und Mitglied von „fremd“.
+        d['projekte']['hof'] = {**za.projekt_neu(), 'geteilt_mit': 'alle', 'geteilte_laeufe': []}
+        d['projekte']['fremd'] = za.projekt_neu('Fremd', self.ids['eigner'])
+        d['projekte']['fremd']['mitglieder'].append(self.ids['beob'])
         self.path.write_text(json.dumps(za.pruefe(d)))
 
     def req(self, method, path, data=None, cookie=None, admin=False):
@@ -53,9 +55,9 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertTrue(wert.startswith(za.COOKIE + '='))
         return wert
 
-    def freigeben(self, freigabe):
+    def teilen(self, geteilt):
         d = json.loads(self.path.read_text())
-        d['projekte']['fremd']['freigabe'] = freigabe
+        d['projekte']['fremd']['geteilt_mit'] = geteilt
         self.path.write_text(json.dumps(d))
 
     def test_admin_kann_eigenes_passwort_setzen(self):
@@ -101,6 +103,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         d = json.loads(self.path.read_text())
         for z in d["zugaenge"].values():
             z["nutzervorlage"] = "forschung"
+        d["projekte"]["hof"].update(projektleitung=self.ids["gruppe"], mitglieder=[self.ids["gruppe"]])   # beide leiten
         self.path.write_text(json.dumps(d))
         eigner, gruppe, beob = (self.anmelden(login) for login in ("eigner", "gruppe", "beob"))
         formular = "/api/fall/formular"
@@ -138,22 +141,20 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(set(nachher["profil"]["rechte"]) - set(vorher["profil"]["rechte"]), {"palm_bearbeiten"})
         self.assertEqual({**nachher["profil"], "rechte": None}, {**vorher["profil"], "rechte": None})
         pruefe_anzeige(gruppe, False)
-        setzen("beob", True)
-        pruefe_anzeige(beob, False)
-        setzen("beob", True, gast=True, beobachter=False)
+        setzen("beob", True)                                        # Gast: nie
         pruefe_anzeige(beob, False)
         status, kopf, antwort = self.req("POST", "/api/admin/ansicht", {"login": "eigner"}, admin=True)
         self.assertEqual(status, 200, antwort)
         pruefe_anzeige(kopf[b"set-cookie"].decode().split(";")[0], False, admin=True)
 
-        q = {"standort": "hof", "szenario": "ist", "ablauf": "wissenschaft"}
+        q = {"standort": "fremd", "szenario": "ist", "ablauf": "wissenschaft"}
         rechnungen = ({"modus": "rans"}, {"modus": "les", "palm": {"output_interval_s": 600}},
                       {"modus": "les", "palm": {"standard_case": "expert"}})
         rezepte = []
         for rechnung in rechnungen:
             with self.subTest(rechnung=rechnung):
                 entwurf = {**q, "rechnung": rechnung}
-                verweigert(formular, entwurf, gruppe)
+                verweigert(formular, {**entwurf, "standort": "hof"}, gruppe)
                 status, _, rezept = self.req("POST", formular, entwurf, cookie=eigner)
                 self.assertEqual(status, 200, rezept)
                 rezepte.append(rezept)
@@ -161,7 +162,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         standard = {**q, "rechnung": {"modus": "oberflaeche", "palm": {"standard_case": "school_lab"}}}
         status, _, normal = self.req("POST", formular, standard, cookie=eigner)
         self.assertEqual(status, 200, normal)
-        status, _, antwort = self.req("POST", formular, standard, cookie=gruppe)
+        status, _, antwort = self.req("POST", formular, {**standard, "standort": "hof"}, cookie=gruppe)
         self.assertEqual(status, 200, antwort)
         rans, _, experte = rezepte
         fall = experte["fall"]
@@ -169,7 +170,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         batch = self.h.sp.k.batches / "altbatch"
         batch.mkdir(parents=True)
         (batch / "batch.json").write_text(json.dumps({
-            "standort": "hof", "eintraege": [{"fall": normal["fall"]}, {"fall": fall}],
+            "standort": "fremd", "eintraege": [{"fall": normal["fall"]}, {"fall": fall}],
         }))
         for batchfall in (normal["fall"], fall):
             (self.h.sp.k.jobs / batchfall / "BATCH").write_text("altbatch\n")
@@ -213,7 +214,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(protokoll, [True, False, True])
 
     def test_kursvorbereitung_und_projektgebundene_leitung(self):
-        self.freigeben("alle")
+        self.teilen("alle")
         eigner, gruppe = self.anmelden("eigner"), self.anmelden("gruppe")
         api = "/api/unterricht"
         start = self.req("GET", api, admin=True)[2]
@@ -343,51 +344,62 @@ class ZugangsmodellZwei(unittest.TestCase):
             self.assertNotEqual(benutzer.hinweise_fassung(), alt)
             self.assertEqual(self.req("GET", "/datenschutz?sprache=de")[2], b"<p>Testbetreiber</p>")
 
-    def test_sichtbarkeit_folgt_freigabe(self):
+    def test_sichtbarkeit_folgt_teilen(self):
         c = self.anmelden('gruppe')
-        ids = lambda: {p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=c)[2]}
-        self.assertEqual(ids(), {'hof': 'legacy'})
+        ids = lambda: {p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=c)[2]}  # noqa: E731
+        self.assertEqual(ids(), {'hof': 'geteilt'})
         self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=c)[0], 403)
-        self.freigeben('alle')
-        self.assertEqual(ids(), {'hof': 'legacy', 'fremd': 'referenz'})
+        self.teilen('alle')
+        self.assertEqual(ids(), {'hof': 'geteilt', 'fremd': 'geteilt'})
         self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=c)[0], 200)
         code, _, a = self.req('POST', '/api/szenario', {'standort': 'fremd', 'name': 'meins'}, cookie=c)
-        self.assertEqual(code, 403, a)                                                  # Vorlage nur lesend
+        self.assertEqual(code, 403, a)                                                  # geteilt: nur lesend
         p = self.req('GET', '/api/profil', cookie=c)[2]
-        self.assertEqual((p['modell'], 'zugang_loeschbar' in p, p['start']['projekt']), (2, False, 'hof'))
+        self.assertEqual((p['modell'], 'zugang_loeschbar' in p, p['start']['projekt'], p['gast']), (3, False, 'fremd', False))
+        self.teilen([self.ids['gruppe']])                                               # Auswahl statt alle
+        self.assertEqual(ids(), {'hof': 'geteilt', 'fremd': 'geteilt'})
+        e = self.anmelden('eigner')
+        self.assertEqual({p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=e)[2]},
+                         {'hof': 'geteilt', 'fremd': 'leitung'})
 
-    def test_legacy_ableitung_bleibt_privat(self):
-        g, e = self.anmelden('gruppe'), self.anmelden('eigner')
+    def test_geteiltes_legacy_ohne_eigene_varianten(self):
+        g = self.anmelden('gruppe')
         code, _, a = self.req('POST', '/api/szenario', {'standort': 'hof', 'name': 'idee'}, cookie=g)
-        self.assertEqual(code, 200, a)
-        self.assertEqual(self.req('GET', '/api/zustand?standort=hof&szenario=idee', cookie=g)[0], 200)
-        self.assertEqual(self.req('GET', '/api/zustand?standort=hof&szenario=idee', cookie=e)[0], 403)
-        d = json.loads(self.path.read_text())
-        self.assertEqual(d['szenarioeigentum']['hof/idee']['ersteller_id'], self.ids['gruppe'])
+        self.assertEqual((code, a['message']['code']), (403, 'msg.access.template_read_only'))
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof&szenario=ist', cookie=g)[0], 200)
 
-    def test_beobachter_liest_nur(self):
+    def test_gast_liest_nur(self):
         b = self.anmelden('beob')
-        self.assertEqual({p['id'] for p in self.req('GET', '/api/standorte', cookie=b)[2]}, {'hof', 'fremd'})
+        self.assertEqual({p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=b)[2]},
+                         {'fremd': 'mitglied'})                                        # „alle“ gilt nicht für Gäste
         self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=b)[0], 200)
-        code, _, antwort = self.req('POST', '/api/szenario', {'standort': 'hof', 'name': 'x'},
+        code, _, antwort = self.req('POST', '/api/szenario', {'standort': 'fremd', 'name': 'x'},
                                      cookie=b + '; kc_sprache2=en')
         self.assertEqual(code, 403)
-        self.assertEqual(antwort['detail'], 'Dieser Zugang sieht alles, ändert aber nichts')
-        self.assertEqual(antwort['message'], {'code': 'msg.access.observer_read_only', 'params': {},
-                                              'text': 'Observers have read-only access.'})
+        self.assertEqual(antwort['detail'], 'Gastzugang: nur lesen')
+        self.assertEqual(antwort['message'], {'code': 'msg.access.guest_read_only', 'params': {},
+                                              'text': 'Guest accounts have read-only access.'})
+        self.assertTrue(self.req('GET', '/api/profil', cookie=b)[2]['gast'])
 
     def test_projekt_aus_vorlage_kopieren(self):
-        self.freigeben('alle')
+        self.teilen('alle')
         g = self.anmelden('gruppe')
         code, _, a = self.req('POST', '/api/arbeitsraum', {'standort': 'fremd', 'titel': 'Gruppe Süd'}, cookie=g)
         self.assertEqual(code, 200, a)
         self.assertTrue(a['id'].startswith('gruppe_sued_'))
         bereiche = {p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=g)[2]}
-        self.assertEqual(bereiche[a['id']], 'meine_arbeit')
+        self.assertEqual(bereiche[a['id']], 'leitung')
         code, _, s = self.req('POST', '/api/szenario', {'standort': a['id'], 'name': 'v1'}, cookie=g)
         self.assertEqual(code, 200, s)
-        d = json.loads(self.path.read_text())
-        self.assertEqual(d['projekte'][a['id']]['kopie_von'], 'fremd')
+        p = json.loads(self.path.read_text())['projekte'][a['id']]
+        self.assertEqual((p['kopie_von'], p['projektleitung'], p['mitglieder'], p['geteilt_mit'], p['titel']),
+                         ('fremd', self.ids['gruppe'], [self.ids['gruppe']], [], 'Gruppe Süd'))
+        code, _, z = self.req('GET', f"/api/zustand?standort={a['id']}&szenario=ist", cookie=g)
+        self.assertFalse(z['szenario_bearbeitbar'])                                     # Kopie: Ist bleibt
+        b = self.anmelden('beob')                                                       # Gast kopiert nicht
+        self.assertEqual(self.req('POST', '/api/arbeitsraum', {'standort': 'fremd', 'titel': 'Gast'}, cookie=b)[0], 403)
+        e = self.anmelden('eigner')                                                     # Mitglied des Originals: nein
+        self.assertEqual(self.req('GET', f"/api/zustand?standort={a['id']}", cookie=e)[0], 403)
 
     def test_leerprojekt_ist_privat_und_kann_kartiert_werden(self):
         from klimacheck_web.speicher import lade_standort_datei
@@ -403,8 +415,8 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(self.req('POST', route, daten, cookie=g)[0], 200)
         self.assertEqual(self.req('POST', route, daten, cookie=g)[0], 400)
         bestand = json.loads(self.path.read_text())['projekte']['schule']
-        self.assertEqual((bestand['eigentuemer'], bestand['freigabe'], bestand['kopie_von']),
-                         (self.ids['gruppe'], 'keine', None))
+        self.assertEqual((bestand['projektleitung'], bestand['mitglieder'], bestand['geteilt_mit'], bestand['kopie_von']),
+                         (self.ids['gruppe'], [self.ids['gruppe']], [], None))
         self.assertEqual(self.req('GET', '/api/zustand?standort=schule', cookie=e)[0], 403)
         code, _, z = self.req('POST', '/api/szenario', {'standort': 'schule', 'name': 'kartierung'}, cookie=g)
         self.assertEqual(code, 200, z)
@@ -427,40 +439,42 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(len(z['massnahmen']), 1)
         self.assertEqual(self.req('GET', '/api/zustand?standort=schule&szenario=ist', cookie=g)[2]['massnahmen'], [])
 
-    def test_eigentuemer_kopiert_bei_zusaetzlicher_szenariofreigabe(self):
+    def test_mitglied_entfernen_weist_die_naechste_anfrage_ab(self):
         self.h.sp.neues_szenario('fremd', 'west')
-        konto = self.anmelden('eigner')
+        konto = self.anmelden('gruppe')
         _, _, admin = self.req('GET', '/api/admin/zugaenge', admin=True)
-        freigabe = {'projekt': 'fremd', 'login': 'eigner', 'sichtbar': ['west'], 'bearbeitbar': ['west']}
-        code, _, admin = self.req('POST', '/api/admin/zugaenge', {
-            'aktion': 'projekt_szenarien_setzen', 'daten': freigabe, 'revision': admin['revision'],
-        }, admin=True)
-        self.assertEqual(code, 200, admin)
+
+        def aendern(aktion, **daten):
+            nonlocal admin
+            code, _, admin = self.req('POST', '/api/admin/zugaenge',
+                                      {'aktion': aktion, 'daten': daten, 'revision': admin['revision']}, admin=True)
+            self.assertEqual(code, 200, admin)
 
         def projektbereich():
             code, _, liste = self.req('GET', '/api/standorte', cookie=konto)
             self.assertEqual(code, 200, liste)
-            return next(p['bereich'] for p in liste if p['id'] == 'fremd')
+            return next((p['bereich'] for p in liste if p['id'] == 'fremd'), None)
 
-        self.assertEqual(projektbereich(), 'meine_arbeit')
-        self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=konto)[0], 200)
-        kopie = {'standort': 'fremd', 'name': 'west_kopie', 'kopie_von': 'west'}
-        code, _, zustand = self.req('POST', '/api/szenario', kopie, cookie=konto)
-        self.assertEqual(code, 200, zustand)
-        self.assertEqual(zustand['szenario'], 'west_kopie')
+        self.assertIsNone(projektbereich())
+        aendern('mitglied_hinzufuegen', projekt='fremd', login='gruppe')
+        self.assertEqual(admin['projekte']['fremd']['mitglieder'], ['eigner', 'beob', 'gruppe'])
+        self.assertEqual(projektbereich(), 'mitglied')
+        code, _, z = self.req('GET', '/api/zustand?standort=fremd&szenario=west', cookie=konto)
+        self.assertEqual(code, 200, z)
+        self.assertFalse(z['szenario_bearbeitbar'])                                     # ohne Auswahl: lesen
+        self.assertEqual(self.req('POST', '/api/szenario', {'standort': 'fremd', 'name': 'neu'}, cookie=konto)[0], 403)
+        aendern('mitglied_entfernen', projekt='fremd', login='gruppe')
+        self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=west', cookie=konto)[0], 403)
+        self.assertIsNone(projektbereich())
+        # Leitung übertragen: die neue Leitung sieht und bearbeitet alles, die bisherige bleibt Mitglied
+        aendern('projekt_setzen', projekt='fremd', projektleitung='gruppe')
+        self.assertEqual(projektbereich(), 'leitung')
+        code, _, z = self.req('POST', '/api/szenario', {'standort': 'fremd', 'name': 'neu'}, cookie=konto)
+        self.assertEqual(code, 200, z)
+        e = self.anmelden('eigner')
+        self.assertEqual({p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=e)[2]}['fremd'], 'mitglied')
 
-        code, _, admin = self.req('GET', '/api/admin/zugaenge', admin=True)
-        self.assertEqual(code, 200, admin)
-        code, _, begrenzt = self.req('POST', '/api/admin/zugaenge', {
-            'aktion': 'zugang_aendern', 'daten': {'login': 'eigner', 'nur_zugewiesen': True},
-            'revision': admin['revision'],
-        }, admin=True)
-        self.assertEqual(code, 200, begrenzt)
-        self.assertEqual(projektbereich(), 'zugewiesen')
-        self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=konto)[0], 403)
-        self.assertEqual(self.req('POST', '/api/szenario', {**kopie, 'name': 'zweite'}, cookie=konto)[0], 403)
-
-    def test_projektfreigabe_start_und_getrennte_szenariorechte(self):
+    def test_mitglied_mit_variantenauswahl_und_startprojekt(self):
         p = self.h.d['profile']['unterricht']
         p['rechte'] = list(dict.fromkeys([*p['rechte'], 'exportieren', 'importieren']))
         profile.Profile(self.h.pfad).speichern(self.h.d)
@@ -481,22 +495,21 @@ class ZugangsmodellZwei(unittest.TestCase):
                 admin = r
             return r
 
-        freigabe = {'projekt': 'p17', 'login': 'gruppe', 'sichtbar': ['x', 'y', 'z'], 'bearbeitbar': ['z']}
-        for daten, meldung in (({**freigabe, 'bearbeitbar': ['geheim']}, 'scenario_grant_invalid'),
-                                ({**freigabe, 'sichtbar': ['fehlt'], 'bearbeitbar': []}, 'scenario_grant_unknown')):
-            r = aendern('projekt_szenarien_setzen', daten, 400)
-            self.assertEqual(r['message']['code'], 'msg.access.' + meldung)
-        aendern('projekt_szenarien_setzen', freigabe)
-        aendern('projekt_szenarien_setzen', {**freigabe, 'projekt': 'fremd', 'sichtbar': ['ist'], 'bearbeitbar': []})
-        aendern('projekt_setzen', {'projekt': 'fremd', 'freigabe': 'alle'})
-        aendern('zugang_aendern', {'login': 'gruppe', 'nur_zugewiesen': True, 'startprojekt': 'p17'})
-        self.assertEqual(admin['projekte']['p17']['szenariofreigaben']['gruppe'],
+        # Übergangsauswahl wie nach der Umstellung (Schritt 4 ersetzt sie): Mitglied mit Variantenauswahl
+        aendern('mitglied_hinzufuegen', {'projekt': 'p17', 'login': 'gruppe'})
+        d = json.loads(self.path.read_text())
+        d['projekte']['p17']['variantenauswahl'] = {self.ids['gruppe']: {'sichtbar': ['x', 'y', 'z'], 'bearbeitbar': ['z']}}
+        self.path.write_text(json.dumps(za.pruefe(d)))
+        admin = self.req('GET', '/api/admin/zugaenge', admin=True)[2]
+        aendern('projekt_setzen', {'projekt': 'fremd', 'geteilt_mit': 'alle'})
+        aendern('zugang_aendern', {'login': 'gruppe', 'startprojekt': 'p17'})
+        self.assertEqual(admin['projekte']['p17']['variantenauswahl']['gruppe'],
                          {'sichtbar': ['x', 'y', 'z'], 'bearbeitbar': ['z']})
         profilstand = self.req('GET', '/api/profil', cookie=konto)[2]
-        self.assertEqual(profilstand['start'], {'projekt': 'p17', 'szenario': 'x', 'projekte': ['fremd', 'p17']})
-        self.assertIsNone(profilstand['leerprojekt'])
+        self.assertEqual(profilstand['start'], {'projekt': 'p17', 'szenario': 'x', 'projekte': ['p17', 'fremd', 'hof']})
+        self.assertIsNotNone(profilstand['leerprojekt'])
         self.assertEqual({p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=konto)[2]},
-                         {'fremd': 'zugewiesen', 'p17': 'zugewiesen'})
+                         {'fremd': 'geteilt', 'p17': 'mitglied', 'hof': 'geteilt'})
         for name, erwartet in (('x', 200), ('y', 200), ('z', 200), ('ist', 403), ('geheim', 403)):
             code, _, r = self.req('GET', '/api/zustand?standort=p17&szenario=' + name, cookie=konto)
             self.assertEqual(code, erwartet, r)
@@ -528,16 +541,17 @@ class ZugangsmodellZwei(unittest.TestCase):
                 code, _, r = self.req('POST', pfad, {**neu, **zusatz}, cookie=konto)
                 self.assertEqual(code, 403, r)
                 self.assertEqual(r['message']['code'], 'msg.access.template_read_only')
-        self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 403)
-        aendern('zugang_aendern', {'login': 'gruppe', 'beobachter': True})
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 200)      # geteilt
+        aendern('zugang_aendern', {'login': 'gruppe', 'gast': True})
         self.assertFalse(self.req('GET', '/api/zustand?standort=p17&szenario=z', cookie=konto)[2]['szenario_bearbeitbar'])
         self.assertEqual(self.req('POST', '/api/massnahme', belegen, cookie=konto)[0], 403)
-        self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 403)
-        aendern('projekt_szenarien_setzen', {**freigabe, 'sichtbar': [], 'bearbeitbar': []})
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 403)      # „alle“: ohne Gäste
+        aendern('zugang_aendern', {'login': 'gruppe', 'gast': False})
+        aendern('mitglied_entfernen', {'projekt': 'p17', 'login': 'gruppe'})
         self.assertEqual(self.req('GET', '/api/zustand?standort=p17&szenario=z', cookie=konto)[0], 403)
         self.assertEqual(self.req('GET', '/api/profil', cookie=konto)[2]['start']['projekt'], 'fremd')
 
-    def test_gast_liest_fertige_freigaben_und_legacy_stamm(self):
+    def test_gast_liest_fertige_laeufe_seiner_auswahl_und_geteilte_laeufe(self):
         sp = self.h.sp
         sp.projekt_anlegen('opendata', 'fremd', 'OpenData')
         sp.projekt_anlegen('intern', 'fremd', 'Intern')
@@ -558,9 +572,6 @@ class ZugangsmodellZwei(unittest.TestCase):
         lauf('privat', 'hof', 'privat')
         lauf('fertig', 'opendata', 'massnahme')
         lauf('angefangen', 'opendata', 'massnahme', fertig=False)
-        d = json.loads(self.path.read_text())
-        d['legacy']['stamm_laeufe'] = ['stamm', 'privat']
-        self.path.write_text(json.dumps(d))
         status, _, admin = self.req('GET', '/api/admin/zugaenge', admin=True)
         self.assertEqual(status, 200, admin)
 
@@ -572,11 +583,19 @@ class ZugangsmodellZwei(unittest.TestCase):
 
         passwort = 'Gast_Passwort7'
         aendern('zugang_anlegen', login='gast', nutzervorlage='offen', gast=True, passwort=passwort)
-        aendern('projekt_setzen', projekt='intern', freigabe='alle', eigentuemer='gast')
-        aendern('projekt_szenarien_setzen', projekt='fremd', login='gast', sichtbar=['ist'], bearbeitbar=[])
-        aendern('projekt_szenarien_setzen', projekt='opendata', login='gast',
-                sichtbar=['massnahme'], bearbeitbar=['massnahme'])
-        aendern('zugang_aendern', login='gast', startprojekt='opendata', beobachter=True)
+        aendern('projekt_setzen', projekt='intern', geteilt_mit='alle', projektleitung='eigner')
+        for sid in ('hof', 'fremd', 'opendata'):
+            aendern('mitglied_hinzufuegen', projekt=sid, login='gast')
+        aendern('zugang_aendern', login='gast', startprojekt='opendata')
+        d = json.loads(self.path.read_text())                     # Übergangsauswahl und geteilte Läufe wie nach der Umstellung
+        gid = d['zugaenge']['gast']['id']
+        d['projekte']['hof'].update(geteilte_laeufe=['stamm', 'privat'],
+                                    variantenauswahl={gid: {'sichtbar': ['ist'], 'bearbeitbar': []}})
+        d['projekte']['fremd']['variantenauswahl'] = {gid: {'sichtbar': ['ist'], 'bearbeitbar': []}}
+        d['projekte']['opendata']['variantenauswahl'] = {gid: {'sichtbar': ['massnahme'], 'bearbeitbar': []}}
+        self.path.write_text(json.dumps(za.pruefe(d)))
+        with self.assertRaises(ValueError):                       # Gast leitet nicht
+            za.verwalten(d, 'projekt_setzen', {'projekt': 'intern', 'projektleitung': 'gast'}, {})
         konto = self.anmelden('gast', passwort)
         status, _, profil = self.req('GET', '/api/profil', cookie=konto)
         self.assertEqual(status, 200, profil)
@@ -622,13 +641,15 @@ class ZugangsmodellZwei(unittest.TestCase):
         code, _, d = self.req('GET', '/api/admin/zugaenge', admin=True)
         self.assertEqual(code, 200, d)
         self.assertTrue(all('passwort' not in z for z in d['zugaenge']))
-        code, _, d2 = self.req('POST', '/api/admin/zugaenge', {'aktion': 'zugang_klonen', 'revision': d['revision'],
-                                                               'daten': {'quelle': 'gruppe', 'login': 'gruppe2'}}, admin=True)
+        code, _, d2 = self.req('POST', '/api/admin/zugaenge', {'aktion': 'zugang_anlegen', 'revision': d['revision'],
+                                                               'daten': {'nutzervorlage': 'unterricht', 'login': 'gruppe2'}}, admin=True)
         self.assertEqual(code, 200, d2)
         self.assertTrue(d2['startpasswort'])
+        self.assertEqual(set(d2['staende']), {e['id'] for e in d2['katalog']})
+        self.assertNotIn('bereiche', d2)
         code, _, konflikt = self.req('POST', '/api/admin/zugaenge',
-                                      {'aktion': 'zugang_klonen', 'revision': d['revision'],
-                                       'daten': {'quelle': 'gruppe', 'login': 'gruppe3'}},
+                                      {'aktion': 'zugang_anlegen', 'revision': d['revision'],
+                                       'daten': {'nutzervorlage': 'unterricht', 'login': 'gruppe3'}},
                                       admin=True, cookie='kc_sprache2=en')
         self.assertEqual(code, 409)
         self.assertEqual(konflikt['message'], {'code': 'msg.access.changed_reload', 'params': {},
@@ -658,15 +679,18 @@ class ZugangsmodellZwei(unittest.TestCase):
              {'field': 'access.active'}, 'Active'),
             ('zugang_aendern', {'login': 'gruppe', 'rechte': {'fliegen': True}}, 'rights_invalid', {},
              'known permissions'),
-            ('zugang_klonen', {'quelle': 'fehlt', 'login': 'neuer_login'}, 'admin_access_not_found',
+            ('mitglied_hinzufuegen', {'projekt': 'fremd', 'login': 'fehlt'}, 'admin_access_not_found',
              {'login': 'fehlt'}, 'Account fehlt was not found.'),
-            ('zugang_entfernen', {'login': 'eigner'}, 'access_owns_projects',
-             {'projects': ['fremd']}, 'Transfer ownership first.'),
-            ('bereich_setzen', {'kennung': 'haupt', 'name': 'Haupt', 'obergruppe': 'haupt'}, 'area_parent_cycle',
-             {}, 'cycle in the area hierarchy'),
-            ('bereich_setzen', {'kennung': 'neu', 'name': ''}, 'area_name_length',
-             {'max_length': 80}, '1 to 80 characters'),
-            ('legacy_setzen', {'stamm_szenarien': []}, 'legacy_baseline_fixed', {}, 'Legacy baseline'),
+            ('zugang_entfernen', {'login': 'eigner'}, 'access_leads_projects',
+             {'projects': ['fremd']}, 'Transfer the project lead first.'),
+            ('projekt_setzen', {'projekt': 'fremd', 'projektleitung': 'beob'}, 'project_lead_guest', {}, 'cannot lead'),
+            ('projekt_setzen', {'projekt': 'fremd', 'geteilt_mit': 'bereich'}, 'shared_with_invalid', {}, 'list of logins'),
+            ('projekt_setzen', {'projekt': 'fremd', 'geteilt_mit': ['beob']}, 'shared_with_member', {}, 'already see'),
+            ('mitglied_entfernen', {'projekt': 'fremd', 'login': 'eigner'}, 'member_is_lead', {}, 'remains a member'),
+            ('zugang_aendern', {'login': 'gruppe', 'startprojekt': 'fremd'}, 'start_project_not_member',
+             {'project_id': 'fremd'}, 'start project'),
+            ('bereich_setzen', {'kennung': 'neu', 'name': 'Neu'}, 'admin_action_unknown', {'action': 'bereich_setzen'},
+             'is unknown'),
             ('projekt_setzen', {'projekt': '../ungueltig'}, 'project_id_invalid', {}, 'The project ID is invalid.'),
         )
         for aktion, daten, schluessel, params, englisch in faelle:
@@ -688,7 +712,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         datei = self.h.r / 'benutzer_history.json'
         datei.write_text('{"version": 0, "besuche": []}')
         d = json.loads(self.path.read_text())
-        d['projekte']['fremd']['bereich'] = 'unbekannter_bereich'
+        d['projekte']['fremd']['geteilt_mit'] = 'unbekannter_bereich'
         with patch.object(self.h.sp, 'protokolliere') as log:
             for lang, text in (('de', 'Die Besuchsdatei ist ungültig'), ('en', 'The visit history file is invalid')):
                 code, _, antwort = self.req('GET', '/api/admin/praesenz', admin=True, cookie=f'kc_sprache2={lang}')
@@ -708,7 +732,7 @@ class ZugangsmodellZwei(unittest.TestCase):
             befunde = {aufruf.kwargs.get('code'): aufruf.kwargs['nur_protokoll']['diagnostic_detail']
                        for aufruf in log.call_args_list if 'nur_protokoll' in aufruf.kwargs}
         self.assertIn('version 1', befunde['msg.access.history_file_invalid'])
-        self.assertIn('unbekannter_bereich', befunde['msg.access.user_file_invalid'])
+        self.assertIn('shared_with', befunde['msg.access.user_file_invalid'])
         self.assertEqual(datei.read_text(), '{"version": 0, "besuche": []}')
 
 

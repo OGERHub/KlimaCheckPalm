@@ -31,7 +31,7 @@ Laufpaar. Arbeitsaufträge bleiben redaktionell zu prüfen. Nach dem Speichern �
 **Ansicht als Lernzugang** öffnet die schreibgeschützte Sicht des zugewiesenen Kontos.
 Lernende öffnen den Kurs mit ihrem eigenen Login über **Lernpfad öffnen**.
 
-Die Kursleitung wird im Zugangsmodell 2 pro Kursprofil ausdrücklich ausgewählt.
+Die Kursleitung wird pro Kursprofil ausdrücklich ausgewählt.
 Sie sieht **Unterricht vorbereiten** in der normalen Oberfläche und kann ihre
 zugewiesenen Kurse pflegen. Sie kann weder das Kursprojekt wechseln noch
 Zugänge zuweisen oder die vom Volladmin freigegebenen Werkzeuge und Rechenrechte
@@ -385,9 +385,9 @@ Die tatsächliche Tunnelkonfiguration und ein öffentlicher Ende-zu-Ende-Test si
 damit nicht geprüft.
 
 Vor dem Start prüft `web/starten.sh` die Zugangsdatei (`KC_BENUTZER`, standardmäßig
-`~/.config/klimacheck/benutzer_profile.json`): Fehlt sie oder liegt sie noch im Modell 1
+`~/.config/klimacheck/benutzer_profile.json`): Fehlt sie oder liegt sie noch im Modell 1 oder 2
 vor, bricht der Start mit Datei und Hinweis ab ([Netzbetrieb](netzbetrieb.md#auf-dem-server-bei-jedem-start)).
-Zur Laufzeit gilt dasselbe als Sperre: Ohne lesbare Zugangsdatei im Zugangsmodell 2
+Zur Laufzeit gilt dasselbe als Sperre: Ohne lesbare Zugangsdatei im Zugangsmodell 3
 erhält jede geschützte Anfrage HTTP 403, nur die Admin-Anmeldung bleibt erreichbar.
 
 ### Zuletzt gesehen

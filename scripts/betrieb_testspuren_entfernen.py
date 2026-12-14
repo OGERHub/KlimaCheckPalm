@@ -37,7 +37,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "web"), str(REPO / "core")]
-from klimacheck_web import zugaenge as za  # noqa: E402
+from klimacheck_web import mitgliedschaft as mg, zugaenge as za  # noqa: E402
 
 ZUGAENGE = ("testzugang1", "testzugang2")
 MATERIALNAME = "TEST Abnahme – nicht verwenden"
@@ -75,7 +75,7 @@ def planen(benutzer: Path, daten: Path, szenarien: Path, jobs: list[Path], login
         raise Abbruch(f"Zugangsdatei fehlt: {benutzer}")
     roh = benutzer.read_bytes()
     d = json.loads(roh)
-    if d.get("version") != za.VERSION or not isinstance(d.get("zugaenge"), dict):
+    if d.get("version") not in (mg.VERSION2, za.VERSION) or not isinstance(d.get("zugaenge"), dict):
         raise Abbruch("Zugangsdatei ist nicht im Zugangsmodell 2")
     zugaenge = {k: z for k, z in d["zugaenge"].items() if z.get("login") in logins}
     if sorted(z["login"] for z in zugaenge.values()) != sorted(logins):
@@ -133,7 +133,7 @@ def planen(benutzer: Path, daten: Path, szenarien: Path, jobs: list[Path], login
         del neu["zugaenge"][k]
     for key in eigentum:
         del neu["szenarioeigentum"][key]
-    za.pruefe(neu)
+    mg.pruefe_bestand(neu)
     return dict(benutzer=benutzer, roh=roh, neu=neu, zugaenge=sorted(zugaenge), eigentum=eigentum,
                 szenariodateien=dateien, massnahmen=massnahmen, materialordner=ordner)
 
@@ -181,7 +181,7 @@ def ausfuehren(plan: dict, sicherung: Path) -> list[str]:
         protokoll.append(f"Bibliothekseintrag entfernt: {ident} „{name}“ (autor {autor}): {o} ({summen_o})")
     # Nachkontrolle
     d = json.loads(b.read_text(encoding="utf-8"))
-    za.pruefe(d)
+    mg.pruefe_bestand(d)
     alt = json.loads(plan["roh"])
     for k in plan["zugaenge"]:
         del alt["zugaenge"][k]

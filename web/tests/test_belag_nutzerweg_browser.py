@@ -68,9 +68,11 @@ class BelagNutzerweg(unittest.TestCase):
         profile.Profile(self.h.pfad).speichern(self.h.d)
         self.h.server._anmeldeversuche.clear()
         d = za.leer()
-        d['legacy'].update(projekt='hof', stamm_szenarien=['ist'], stamm_laeufe=[])
+        d['projekte']['hof'] = za.projekt_neu('Hof')
         d['zugaenge'][self.LOGIN] = za.zugang_neu(self.LOGIN, self.PASSWORT, 'unterricht')
         d['zugaenge'][self.LESEN] = za.zugang_neu(self.LESEN, self.LESEPASSWORT, 'unterricht_lesen')
+        d['projekte']['hof'].update(projektleitung=d['zugaenge'][self.LOGIN]['id'],
+                                    mitglieder=[d['zugaenge'][l]['id'] for l in (self.LOGIN, self.LESEN)])
         self.path.write_text(json.dumps(za.pruefe(d)))
         # Eigenes Szenario des Zugangs (Vorbereitung; geöffnet wird es im Browser)
         code, kopf, antwort = self.req('POST', '/api/anmelden', {'login': self.LOGIN, 'schluessel': self.PASSWORT,

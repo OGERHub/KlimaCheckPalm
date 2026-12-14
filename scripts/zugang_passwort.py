@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Passwort eines Zugangs (Zugangsmodell 2) am Rechner setzen, ohne Weboberfläche.
+"""Passwort eines Zugangs (Zugangsmodell 3) am Rechner setzen, ohne Weboberfläche.
 
     $PY scripts/zugang_passwort.py <login>            # neues Zufallspasswort, wird einmal ausgegeben
     $PY scripts/zugang_passwort.py <login> --eingeben # Passwort selbst eingeben (zweimal, mindestens 8 Zeichen)

@@ -3,7 +3,7 @@
 **Historisch.** Diese Referenz beschreibt Zugangsmodell 1, das am 13.12.2026
 entfallen ist ([Zugangsdatei und Modell 1](zugaenge.md#zugangsdatei-und-modell-1)).
 Registrierung, Tokens und Einzelfreigaben gibt es nicht mehr. Für Konten mit
-Login und Passwort gilt [Zugangsmodell 2](zugaenge.md); die Bedienung steht in der
+Login und Passwort gilt [Zugangsmodell 3](zugaenge.md); die Bedienung steht in der
 [Nutzerhilfe](betriebsanleitung.md).
 
 Der Arbeitsstand unterstützt beantragte persönliche Konten mit E-Mail,

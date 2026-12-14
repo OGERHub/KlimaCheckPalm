@@ -77,7 +77,7 @@ class Startpruefung(unittest.TestCase):
     def test_ungueltige_datei_bricht_ab(self):
         falscher_schluessel = za.leer()
         falscher_schluessel["zugaenge"]["geheimlogin"] = za.zugang_neu("anderer", "pw_nur_test", "unterricht")
-        for inhalt in ("{kaputt", "[]", json.dumps({"version": 2, "zugaenge": "falsch"}), json.dumps(falscher_schluessel)):
+        for inhalt in ("{kaputt", "[]", json.dumps({"version": 3, "zugaenge": "falsch"}), json.dumps(falscher_schluessel)):
             with self.subTest(inhalt=inhalt[:30]):
                 self.datei.write_text(inhalt)
                 fehler = self.abbruch("ungültig", "invalid")
@@ -89,7 +89,16 @@ class Startpruefung(unittest.TestCase):
         self.assertEqual(code, 2, aus + fehler)
         self.assertIn(str(self.r / ".config/klimacheck/benutzer_profile.json"), fehler)
 
-    def test_modell2_startet(self):
+    def test_modell2_bricht_ab_und_nennt_den_umstellbefehl(self):
+        from klimacheck_web import mitgliedschaft as mg
+        d = mg.leer2()
+        d["zugaenge"]["geheimlogin"] = mg.zugang2("geheimlogin", "unterricht")
+        self.datei.write_text(json.dumps(d))
+        fehler = self.abbruch("Zugangsmodell 2", "access model 2", "scripts/mitgliedschaft_umstellen.py",
+                              "--anwenden --freigabe")
+        self.assertNotIn("geheimlogin", fehler)
+
+    def test_modell3_startet(self):
         self.datei.write_text(json.dumps(za.leer()))
         code, aus, fehler = self.start()
         self.assertEqual(code, 0, aus + fehler)
@@ -115,7 +124,7 @@ class Laufzeit(unittest.TestCase):
 
     def test_leere_modell2_datei_aus_der_testhilfe(self):
         d = json.loads((self.r / "benutzer_profile.json").read_text())
-        self.assertTrue(benutzer.modell2(d))
+        self.assertTrue(benutzer.aktuelles_modell(d))
 
     def test_fehlende_oder_alte_datei_sperrt_alle_ausser_admin(self):
         cookie = self.zugang_cookie()

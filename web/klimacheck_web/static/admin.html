@@ -52,7 +52,7 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .za-nutzer tr.za-gewaehlt td{background:#e6f0f7}.za-nutzer td button{padding:1px 6px;font-size:.86rem}
 .za-detail{margin:10px 0;padding:10px;border:1px solid #c9d6d8;border-radius:6px;background:#fafcfc}
 .rollentabelle,.rollenfelder{border-collapse:collapse;margin:6px 0}.rollentabelle th,.rollentabelle td,.rollenfelder th,.rollenfelder td{padding:3px 10px;border-bottom:1px solid #dde4e5;text-align:left;vertical-align:top}
-.rollentabelle td.zahl{text-align:right}.rollentabelle tr.gewaehlt td{background:#e6f0f7;font-weight:600}.rollentabelle td button{all:unset;cursor:pointer}.rollentabelle td button:focus-visible{outline:2px solid #1b6b96}
+.rollentabelle td.zahl{text-align:right}.pv-baum{list-style:none;padding-left:0;margin:4px 0}.pv-baum li{padding:1px 0}#pv_mitglieder td,#pv_mitglieder th{padding:2px 8px;text-align:left}.rollentabelle tr.gewaehlt td{background:#e6f0f7;font-weight:600}.rollentabelle td button{all:unset;cursor:pointer}.rollentabelle td button:focus-visible{outline:2px solid #1b6b96}
 .rollentabelle td button::before{content:'\25B6\FE0E';display:inline-block;width:1.3em;visibility:hidden;font-size:.8em}.rollentabelle tr.gewaehlt td button::before{visibility:visible}
 .rollenkopf{align-items:center;gap:16px}.rollenkopf h2{margin:0}#rollebearbeiten{border-top:2px solid #c9d6d8;padding-top:8px}
 .rollenfelder .nutzerliste td{background:#fafcfc}.rollenfelder .nutzerliste table td{border:0;padding:2px 8px}.rollenfelder .bestaetigen{background:#fff4e2;padding:6px;margin:4px 0}
@@ -246,6 +246,23 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  </section>
  </div>
  <div id="admin-panel-projekte" role="tabpanel" aria-labelledby="admin-tab-projekte" hidden>
+ <section id="projektverwaltung" hidden>
+  <div class="row"><h2 data-i18n="ui.admin.projects">Projekte</h2>
+  <button id="pv_neu" type="button" data-i18n="ui.access_admin.new_project">+ Neues Projekt …</button></div>
+  <p class="hinweis" data-i18n="ui.admin.projects_membership_hint">Ein Projekt hat eine Projektleitung und Mitglieder. Die Leitung sieht und bearbeitet alle Varianten; Mitglieder sehen bis Schritt 4 ihre bisherige Variantenauswahl. Geteilte sehen nur das Ist und können es als eigenes Projekt kopieren.</p>
+  <div style="overflow-x:auto"><table class="rollentabelle pv-tabelle"><thead><tr><th data-i18n="ui.access_admin.project_with_id">Projekt (Kennung)</th><th data-i18n="ui.access_admin.project_lead">Projektleitung</th><th data-i18n="ui.access_admin.members">Mitglieder</th><th data-i18n="ui.access_admin.variants">Varianten</th><th data-i18n="ui.access_admin.ist_confirmed">Ist bestätigt (Datum · SHA)</th></tr></thead>
+  <tbody id="pv_projekte"></tbody></table></div>
+  <div id="pv_bearbeiten" class="za-detail" hidden></div>
+  <p id="pv_meldung" class="hinweis" role="status"></p>
+  <dialog id="pv_dialog" aria-labelledby="pv_dialog_titel"><h3 id="pv_dialog_titel" data-i18n="ui.access_admin.new_project_title">Neues Projekt</h3>
+   <p><label><span data-i18n="ui.access_admin.project_title">Titel</span> <input id="pv_neu_titel" maxlength="100" size="30"></label></p>
+   <p><label><span data-i18n="ui.access_admin.project_id">Kennung</span> <input id="pv_neu_kennung" maxlength="40" size="20" pattern="[a-z0-9_]{1,40}"></label></p>
+   <p><label><span data-i18n="ui.access_admin.ist_source">Ist-Quelle</span> <select id="pv_neu_quelle"></select></label></p>
+   <p><label><span data-i18n="ui.access_admin.project_lead">Projektleitung</span> <select id="pv_neu_leitung"></select></label></p>
+   <p id="pv_dialog_fehler" class="fehler" role="alert"></p>
+   <div class="row"><button id="pv_dialog_anlegen" type="button" class="haupt" data-i18n="ui.access_admin.create_project">Anlegen</button>
+   <button id="pv_dialog_abbrechen" type="button" data-i18n="ui.access_admin.cancel">Abbrechen</button></div></dialog>
+ </section>
   <section id="projektarchiv">
    <div class="row"><h2 data-i18n="ui.admin.site_projects">Standorte und Projekte</h2>
    <button id="projektarchiv-aktualisieren" type="button" data-i18n="ui.admin.refresh">Aktualisieren</button></div>
@@ -262,7 +279,7 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  <section id="nutzerverwaltung" hidden><h2 data-i18n="ui.admin.users">Nutzer</h2>
  <nav class="admin-tabs admin-subtabs" role="tablist" aria-label="Nutzer" data-i18n-aria-label="ui.admin.users"><button id="sub-nutzer-zugaenge" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-zugaenge" aria-selected="true" tabindex="0" data-i18n="ui.admin.edit_accounts">Zugänge bearbeiten</button><button id="sub-nutzer-kontakt" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-kontakt" aria-selected="false" tabindex="-1" data-i18n="ui.admin.last_seen">Zuletzt gesehen</button><button id="sub-nutzer-verlauf" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-verlauf" aria-selected="false" tabindex="-1" data-i18n="ui.admin.visit_history">Besuchsverlauf</button></nav><div id="subpanel-nutzer-zugaenge" role="tabpanel" aria-labelledby="sub-nutzer-zugaenge">
  <section id="zugaenge2" hidden><h3 data-i18n="ui.admin.login_password">Zugänge (Login und Passwort)</h3>
- <p class="hinweis"><span data-i18n="ui.admin.account_intro">Ein Zugang ist eine Person oder eine Gruppe. Login für Personen: erster Buchstabe des Vornamens und Nachname, klein (z. B.</span> <code>mmuster</code><span data-i18n="ui.admin.account_scope_role">). Die Rolle bestimmt die verfügbaren Funktionen; einzelne Felder können je Nutzer abweichen. Gezielte Projekt- und Szenariorechte stellst du unten bei den Projekten ein.</span></p>
+ <p class="hinweis"><span data-i18n="ui.admin.account_intro">Ein Zugang ist eine Person oder eine Gruppe. Login für Personen: erster Buchstabe des Vornamens und Nachname, klein (z. B.</span> <code>mmuster</code><span data-i18n="ui.admin.account_scope_role">). Die Rolle bestimmt die verfügbaren Funktionen; einzelne Felder können je Nutzer abweichen. Mitgliedschaften in Projekten stellst du im Reiter Projekte ein.</span></p>
  <p id="za_ansicht" class="hinweis" hidden><span id="za_ansicht_text"></span> <button id="za_ansicht_ende" type="button" data-i18n="ui.admin.exit_view">Ansicht beenden</button></p>
  <p id="za_passwort" class="hinweis" hidden role="status"><span data-i18n="ui.admin.initial_password">Startpasswort, wird nur jetzt angezeigt:</span> <code id="za_passwort_text"></code>
  <button id="za_passwort_ok" type="button" data-i18n="ui.admin.dismiss_password">Notiert, ausblenden</button></p>
@@ -272,19 +289,11 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  <div id="za_detail" class="za-detail" hidden><div id="za_detailkopf"></div>
   <div id="nutzer_editorplatz"></div>
   <div class="row"><button id="nutzer_speichern" type="button" class="haupt" data-i18n="ui.access_admin.save_user">Nutzer speichern</button></div></div>
- <h3 data-i18n="ui.admin.projects">Projekte</h3><p class="hinweis" data-i18n="ui.admin.projects_sharing_hint">Die Freigabe „Bereich“ oder „alle“ veröffentlicht den Ist-Stand als lesbare Vorlage. Unter „Szenariofreigaben“ stellst du für einzelne Zugänge ein, welche Varianten sie sehen und bearbeiten dürfen.</p>
- <div style="overflow-x:auto"><table><thead><tr><th data-i18n="ui.admin.project">Projekt</th><th data-i18n="ui.admin.owner">Eigentümer</th><th data-i18n="ui.admin.group">Bereich</th><th data-i18n="ui.admin.sharing">Freigabe</th><th></th></tr></thead>
- <tbody id="za_projekte"></tbody></table></div>
- <h3 data-i18n="ui.admin.groups">Bereiche</h3><p class="hinweis" data-i18n="ui.admin.groups_hint">Gruppen von Zugängen und Projekten, z. B. Lehre Universität, Lehre Schule mit Steinmühle.</p>
- <table><thead><tr><th data-i18n="ui.admin.id">Kennung</th><th data-i18n="ui.admin.field_name">Name</th><th data-i18n="ui.admin.parent_group">Obergruppe</th><th></th></tr></thead><tbody id="za_bereiche"></tbody></table>
- <div id="za_bereich_neu" class="row"></div>
- <h3 data-i18n="ui.admin.legacy_base">Legacy-Stamm</h3><p class="hinweis" data-i18n="ui.admin.legacy_hint">Der Stamm ist für Zugänge mit Standardzugriff lesbar. Eigene Ableitungen gehören den jeweiligen Zugängen.</p>
- <div id="za_legacy"></div>
  <p id="za_meldung" class="hinweis" role="status"></p></section>
 </div><div id="subpanel-nutzer-kontakt" role="tabpanel" aria-labelledby="sub-nutzer-kontakt" hidden>
  <h3 data-i18n="ui.admin.last_seen">Zuletzt gesehen</h3><p class="hinweis" data-i18n="ui.admin.presence_hint">Letzter gespeicherter Profilabruf je Kennung. Die Browser fragen ihr Profil bereits alle 20 Sekunden ab. Die Zeitstempel belegen keine durchgehende Verbindung. Der Verlauf bleibt über Webserverneustarts erhalten. Ein Besuch beginnt beim Öffnen oder Neuladen der Oberfläche.</p>
  <button id="nutzer_praesenzladen" data-i18n="ui.admin.refresh_overview">Übersicht aktualisieren</button><p id="nutzer_praesenzstatus" class="hinweis" role="status"></p>
- <table><thead><tr><th data-i18n="ui.admin.id_group">Kennung / Gruppe</th><th data-i18n="ui.admin.shared_projects">Freigegebene Projekte</th><th data-i18n="ui.admin.last_contact">Letzter Kontakt</th></tr></thead>
+ <table><thead><tr><th data-i18n="ui.admin.id_group">Kennung / Gruppe</th><th data-i18n="ui.admin.shared_projects">Mitglied in</th><th data-i18n="ui.admin.last_contact">Letzter Kontakt</th></tr></thead>
  <tbody id="nutzer_praesenz"></tbody></table>
 </div><div id="subpanel-nutzer-verlauf" role="tabpanel" aria-labelledby="sub-nutzer-verlauf" hidden>
  <h3 data-i18n="ui.admin.visit_history">Besuchsverlauf</h3>

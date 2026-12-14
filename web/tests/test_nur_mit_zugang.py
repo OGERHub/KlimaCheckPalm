@@ -37,7 +37,7 @@ class OhneZugangKeinZugriff(unittest.TestCase):
         profiltests.ProfilAPI.setUp(self)
         self.assertNotIn("KC_PUBLIC_MODE", os.environ)
         d = za.leer()
-        d["legacy"].update(projekt="hof", stamm_szenarien=["ist"], stamm_laeufe=[])
+        d["projekte"]["hof"] = {**za.projekt_neu(), "geteilt_mit": "alle", "geteilte_laeufe": []}
         d["zugaenge"]["schule"] = za.zugang_neu("schule", "schule_passwort", "unterricht")
         (self.r / "benutzer_profile.json").write_text(json.dumps(za.pruefe(d)))
         self.server._anmeldeversuche.clear()

@@ -1,7 +1,7 @@
 # Betrieb: eigene Arbeiten, Referenzen und Ergebnisse
 
 Diese Hilfe beschreibt die Bedienung mit einem Zugang aus Login und Passwort
-(Zugangsmodell 2, seit 13.12.2026 das einzige).
+(Zugangsmodell 3 seit 14.12.2026: Projektleitung, Mitglieder, Teilen).
 
 ## Zugang, Profil und Projekt erkennen
 

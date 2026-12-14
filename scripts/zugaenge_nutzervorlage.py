@@ -20,7 +20,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "web"))
 sys.path.insert(0, str(REPO / "core"))
-from klimacheck_web import sprachmodul, zugaenge as za  # noqa: E402
+from klimacheck_web import mitgliedschaft as mg, profile as profile_modul, sprachmodul, zugaenge as za  # noqa: E402
 
 SPRACHE = "de"
 
@@ -51,7 +51,10 @@ def rechte_nachher(d: dict, z: dict, profile: dict) -> tuple[set[str], dict] | N
     if z["nutzervorlage"] not in profile:
         return None
     p = za.zuordnung(d, z, profile[z["nutzervorlage"]], [], lambda sid: [])["profil"]
-    return set(p["rechte"]), _ohne_rechte(p)
+    rechte = set(p["rechte"])
+    if z.get("beobachter"):                     # Modell 2: Beobachter ohne Rechte, die nur am Zugang stehen
+        rechte -= profile_modul.NUR_AM_ZUGANG
+    return rechte, _ohne_rechte(p)
 
 
 def _rest(z: dict, ohne: tuple[str, ...]) -> dict:
@@ -100,7 +103,7 @@ def main(argv=None) -> int:
     alt = _lesen(o.alt)
     profile = _lesen(o.profile)["profile"]
     try:
-        neu, bericht = za.nutzervorlage_migrieren(alt)
+        neu, bericht = mg.nutzervorlage_migrieren(alt)
     except ValueError:
         raise SystemExit(T("already_new")) from None
     abweichend = vergleichen(alt, neu, profile)

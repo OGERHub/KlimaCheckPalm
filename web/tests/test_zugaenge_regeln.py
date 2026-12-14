@@ -1,10 +1,11 @@
-"""Allgemeine Regeln der Nutzerverwaltung, aus den Modell-1-Tests (test_benutzer.NutzerAPI) nach Modell 2 übertragen.
+"""Allgemeine Regeln der Nutzerverwaltung, aus den Modell-1-Tests (test_benutzer.NutzerAPI) übertragen (jetzt Modell 3).
 
 Schritt C (DECISIONS 13.12.2026) entfernt Modell 1. Diese Regeln gelten unabhängig vom Zugangsmodell und bleiben
 deshalb geprüft: eigene Arbeiten getrennt, Neuigkeiten nur veröffentlicht, Zugang entfernen ohne Datenverlust,
 fremde Schreibversuche ändern nichts, Archiv ohne Datenverlust, Versionssicherung, Rücknahme bei Schreibfehler,
 Cookie-Merkmale, fremde Fälle und Batches gesperrt, Präsenz und Besuche, Entzug ohne neue Anmeldung, Ursprungsprüfung.
-Fixture aus test_zugaenge_web.ZugangsmodellZwei: Zugänge eigner, gruppe, beob; Legacy-Projekt hof; eigner besitzt fremd.
+Fixture aus test_zugaenge_web.Zugangsmodell: Zugänge eigner, gruppe, beob (Gast); eigner leitet fremd; hier leitet
+gruppe das Projekt hof (nicht geteilt), damit beide getrennte eigene Arbeiten haben.
 """
 import asyncio
 import json
@@ -19,16 +20,19 @@ from klimacheck_web import zugaenge as za
 ZUSTAND = '/api/zustand?standort={}&szenario={}'
 
 
-class ZugangsregelnModellZwei(unittest.TestCase):
+class Zugangsregeln(unittest.TestCase):
     # Hilfen der Basis übernehmen, nicht erben: deren Tests laufen in test_zugaenge_web.
-    setUpClass = classmethod(test_zugaenge_web.ZugangsmodellZwei.setUpClass.__func__)
-    tearDownClass = classmethod(test_zugaenge_web.ZugangsmodellZwei.tearDownClass.__func__)
-    req = test_zugaenge_web.ZugangsmodellZwei.req
-    anmelden = test_zugaenge_web.ZugangsmodellZwei.anmelden
-    freigeben = test_zugaenge_web.ZugangsmodellZwei.freigeben
+    setUpClass = classmethod(test_zugaenge_web.Zugangsmodell.setUpClass.__func__)
+    tearDownClass = classmethod(test_zugaenge_web.Zugangsmodell.tearDownClass.__func__)
+    req = test_zugaenge_web.Zugangsmodell.req
+    anmelden = test_zugaenge_web.Zugangsmodell.anmelden
+    teilen = test_zugaenge_web.Zugangsmodell.teilen
 
     def setUp(self):
-        test_zugaenge_web.ZugangsmodellZwei.setUp(self)
+        test_zugaenge_web.Zugangsmodell.setUp(self)
+        d = json.loads(self.path.read_text())
+        d['projekte']['hof'] = za.projekt_neu('Hof', self.ids['gruppe'])
+        self.path.write_text(json.dumps(za.pruefe(d)))
         kontakte = patch.object(self.h.server, 'kontakte', besuche.Besuche())
         kontakte.start()
         self.addCleanup(kontakte.stop)
@@ -80,31 +84,30 @@ class ZugangsregelnModellZwei(unittest.TestCase):
                 self.assertEqual(self.req(methode, url, daten, cookie=g)[0], 403, url)
             self.assertEqual(datei.read_bytes(), original)
         alle_gesperrt()
-        # Nur der Admin vergibt Rechte; ein Zugang kann die Zugangsdatei nicht schreiben.
+        # Nur der Admin vergibt Mitgliedschaften; ein Zugang kann die Zugangsdatei nicht schreiben.
         vorher = self.path.read_bytes()
         revision = self.req('GET', '/api/admin/zugaenge', admin=True)[2]['revision']
         self.assertEqual(self.req('POST', '/api/admin/zugaenge', {
-            'aktion': 'projekt_szenarien_setzen', 'revision': revision,
-            'daten': {'projekt': 'fremd', 'login': 'gruppe', 'sichtbar': ['ist', 'mein_modell'],
-                      'bearbeitbar': ['mein_modell']}}, cookie=g)[0], 401)
+            'aktion': 'mitglied_hinzufuegen', 'revision': revision,
+            'daten': {'projekt': 'fremd', 'login': 'gruppe'}}, cookie=g)[0], 401)
         self.assertEqual(self.path.read_bytes(), vorher)
-        # Sichtbar, nicht bearbeitbar: lesen ja, schreiben nein; die Rechte gelten ohne neue Anmeldung.
-        code, _, antwort = self.verwalten('projekt_szenarien_setzen', projekt='fremd', login='gruppe',
-                                          sichtbar=['ist', 'mein_modell'], bearbeitbar=[])
+        # Mitglied ohne Variantenauswahl: lesen ja, schreiben nein; die Rechte gelten ohne neue Anmeldung.
+        code, _, antwort = self.verwalten('mitglied_hinzufuegen', projekt='fremd', login='gruppe')
         self.assertEqual(code, 200, antwort)
         code, _, z = self.req('GET', ZUSTAND.format('fremd', 'mein_modell'), cookie=g)
         self.assertEqual(code, 200, z)
         self.assertFalse(z['szenario_bearbeitbar'])
         alle_gesperrt()
-        self.assertEqual(self.verwalten('projekt_szenarien_setzen', projekt='fremd', login='gruppe',
-                                        sichtbar=['ist', 'mein_modell'], bearbeitbar=['mein_modell'])[0], 200)
+        d = json.loads(self.path.read_text())                     # Übergangsauswahl wie nach der Umstellung
+        d['projekte']['fremd']['variantenauswahl'] = {self.ids['gruppe']: {'sichtbar': ['ist', 'mein_modell'],
+                                                                          'bearbeitbar': ['mein_modell']}}
+        self.path.write_text(json.dumps(za.pruefe(d)))
         self.assertEqual(self.req('POST', '/api/szenario/beschreibung', {
             'standort': 'fremd', 'szenario': 'mein_modell', 'beschreibung': 'Gemeinsam bearbeitet', 'fokus': ''},
             cookie=g)[0], 200)
         self.assertEqual(self.store.lesen()['szenarioeigentum']['fremd/mein_modell']['ersteller_id'], self.ids['eigner'])
         # Entzug wirkt sofort, ohne neue Anmeldung.
-        self.assertEqual(self.verwalten('projekt_szenarien_setzen', projekt='fremd', login='gruppe',
-                                        sichtbar=[], bearbeitbar=[])[0], 200)
+        self.assertEqual(self.verwalten('mitglied_entfernen', projekt='fremd', login='gruppe')[0], 200)
         self.assertEqual(self.req('POST', '/api/rueckgaengig', {'standort': 'fremd', 'szenario': 'mein_modell'},
                                   cookie=g)[0], 403)
         self.assertEqual(self.req('GET', ZUSTAND.format('fremd', 'mein_modell'), cookie=g)[0], 403)
@@ -125,8 +128,8 @@ class ZugangsregelnModellZwei(unittest.TestCase):
     def test_gleichzeitige_zugaenge_mit_getrennten_projekten(self):
         e, g = self.anmelden('eigner'), self.anmelden('gruppe')
         bereiche = lambda c: {p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=c)[2]}
-        self.assertEqual(bereiche(e), {'hof': 'legacy', 'fremd': 'meine_arbeit'})
-        self.assertEqual(bereiche(g), {'hof': 'legacy'})
+        self.assertEqual(bereiche(e), {'fremd': 'leitung'})
+        self.assertEqual(bereiche(g), {'hof': 'leitung'})
         self.h.akteur_fixture = self.akteur('eigner')
         self.h.job('eigener_lauf', sid='fremd')
         self.assertEqual(self.req('GET', '/api/lauf?fall=eigener_lauf', cookie=e)[0], 200)
@@ -157,13 +160,15 @@ class ZugangsregelnModellZwei(unittest.TestCase):
         vorher = datei.read_bytes()
         self.h.akteur_fixture = self.akteur('gruppe')
         (self.h.job('fertig') / 'FERTIG').touch()
-        # Wer Projekte besitzt, wird nicht entfernt: erst Eigentum übertragen.
+        # Wer Projekte leitet, wird nicht entfernt: erst die Projektleitung übertragen.
         dvor = self.path.read_bytes()
         code, _, antwort = self.verwalten('zugang_entfernen', login='eigner')
         self.assertEqual(code, 400, antwort)
-        self.assertEqual(antwort['message']['code'], 'msg.access.access_owns_projects')
+        self.assertEqual(antwort['message']['code'], 'msg.access.access_leads_projects')
         self.assertEqual(self.path.read_bytes(), dvor)
+        self.assertEqual(self.verwalten('projekt_setzen', projekt='hof', projektleitung=None)[0], 200)
         self.assertEqual(self.verwalten('zugang_entfernen', login='gruppe')[0], 200)
+        self.assertEqual(self.store.lesen()['projekte']['hof']['mitglieder'], [])
         d = self.store.lesen()
         for eintrag in (d['szenarioeigentum']['hof/bleibt'], d['laufordnung']['fertig']):
             self.assertEqual(eintrag['ersteller'], 'former_access')
@@ -303,6 +308,7 @@ class ZugangsregelnModellZwei(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), vorher)                            # getrennt persistiert
         self.h.server.kontakte = besuche.Besuche()
         self.assertEqual(len(self.req('GET', '/api/admin/praesenz', admin=True)[2]['besuche']), 2)
+        self.assertEqual(self.verwalten('projekt_setzen', projekt='hof', projektleitung=None)[0], 200)
         self.assertEqual(self.verwalten('zugang_entfernen', login='gruppe')[0], 200)
         self.assertNotIn('gruppe', kontakte())
         self.assertTrue(self.req('GET', '/api/admin/praesenz', admin=True)[2]['besuche'])

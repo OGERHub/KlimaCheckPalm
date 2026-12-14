@@ -1,6 +1,6 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: 93a8401b4ceaa8a765174797f0477f4278203eee5b3d8fa9543d5ea054924be7 -->
+<!-- source-sha256: 7a6a747fdaaf0693ab05ea7c08f8cc81ccd1da3fe3074f886695248e3350b6ee -->
 
 KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
@@ -41,7 +41,8 @@ Before starting, `web/starten.sh` checks the account file (`KC_BENUTZER`, defaul
 `~/.config/klimacheck/benutzer_profile.json`). If it is missing, still uses model 1 or is invalid, the start stops
 (exit 2). The message names the file and gives a hint, in German and English, without any contents. There is no
 silent fallback to an empty file. The initial setup (`bash install/04_klimacheck.sh`) creates an empty account file
-in access model 2; the admin then signs in and creates accounts.
+in access model 3; the admin then signs in and creates accounts and projects. A file in model 2 stops
+the start with the conversion command.
 
 Next, `web/starten.sh` checks the teaching profile file (`KC_PROFILE`, default
 `$KC_DATEN/gemeinsam/unterrichtsprofile.json`). If it is missing, still contains the removed key `aktiv` or is

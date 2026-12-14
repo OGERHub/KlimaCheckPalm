@@ -57,8 +57,8 @@ async function hauptseiteStartet(){
  assert.equal($('profilname').textContent,'Ansicht als Hofgruppe (hofgruppe) · Profil '+titel+' · nur lesend');
  sprache='en';nachSprachwechsel();
  assert.equal($('profilname').textContent,'Viewing as Hofgruppe (hofgruppe) · Profile '+titel+' · read-only');
- kontext.KCProfil._setzen({login:'gast',alias:'gast',beobachter:true,profil});nachSprachwechsel();
- assert.equal($('profilname').textContent,'gast · Profile '+titel+' · Observer');
+ kontext.KCProfil._setzen({login:'gast',alias:'gast',gast:true,profil});nachSprachwechsel();
+ assert.equal($('profilname').textContent,'gast · Profile '+titel+' · Guest (read-only)');
  kontext.KCProfil._setzen({profil});nachSprachwechsel();
  assert.equal($('profilname').textContent,'Shared access · Profile '+titel);
 }
@@ -217,23 +217,23 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
  const bereich=auswahl=>{elem('standort').selectedOptions=[{dataset:{bereich:auswahl}}];c.sichtbarkeit()};
  c.sichtbarkeit();
  assert.equal(angelegt(),false,'Das geladene Profil allein schaltet das Formular noch nicht sichtbar');
- bereich('zugewiesen');
+ bereich('mitglied');
  assert.equal(angelegt(),false);
  assert.equal(elem('szversionskopie').hidden,true);
  assert.equal(elem('szzuweisungshinweis').hidden,false);
  assert.equal(elem('szbeschreiben').klassen.has('profil-weg'),false);
  assert.equal(elem('szexport').klassen.has('profil-weg'),false);
- bereich('meine_arbeit');
+ bereich('leitung');
  assert.equal(angelegt(),true);
  assert.equal(elem('szversionskopie').hidden,false);
  assert.equal(elem('szzuweisungshinweis').hidden,true);
  elem('szversionenladen').disabled=true;
- bereich('meine_arbeit');
+ bereich('leitung');
  assert.equal(angelegt(),true);
  assert.equal(elem('szversionskopie').hidden,true);
  rechte.delete('szenarien_bearbeiten');
- bereich('meine_arbeit');
+ bereich('leitung');
  assert.equal(angelegt(),false);
  assert.equal(elem('szneueinstellungen').hidden,false,'Name, Typ und Tags bleiben für den erlaubten Import sichtbar');
- console.log('Szenario-UI: Anlegen und Versionskopie in eigenen und zugewiesenen Projekten geprüft.');
+ console.log('Szenario-UI: Anlegen und Versionskopie in geleiteten Projekten und als Mitglied geprüft.');
 }

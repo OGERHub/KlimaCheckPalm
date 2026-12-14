@@ -925,7 +925,7 @@ def sichern_tar(daten: Path, ziel: Path, skizze: Path, loeschliste: dict) -> dic
 def zugang_vorbereiten(eintrag: dict) -> tuple[Path, dict]:
     """Einträge streichen (nur im Speicher) und das Ergebnis prüfen; altes Format (profil/palm_experte) über die
     Migration im Speicher, damit die anschließende Umstellung auf nutzervorlage mit der geänderten Datei gelingt."""
-    from klimacheck_web import zugaenge as za
+    from klimacheck_web import mitgliedschaft as mg
     p = Path(eintrag["datei"])
     d = lies(p)
     for feld, k in eintrag["entfernen"]:
@@ -935,9 +935,9 @@ def zugang_vorbereiten(eintrag: dict) -> tuple[Path, dict]:
     for feld, k in eintrag["entfernen"]:
         del d[feld][k]
     try:
-        za.pruefe(za.nutzervorlage_migrieren(d)[0])          # altes Format
+        mg.pruefe_bestand(mg.nutzervorlage_migrieren(d)[0])          # altes Format
     except ValueError:
-        za.pruefe(copy.deepcopy(d))                           # schon nutzervorlage
+        mg.pruefe_bestand(copy.deepcopy(d))                           # schon nutzervorlage
     return p, d
 
 

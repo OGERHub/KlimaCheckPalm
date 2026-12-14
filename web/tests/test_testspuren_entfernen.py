@@ -37,7 +37,7 @@ class Testspuren(unittest.TestCase):
         self.benutzer.parent.mkdir()
         self.jobs.mkdir()
         d = za.leer()
-        d['legacy'].update(projekt='legacy_hof', stamm_szenarien=['ist'], stamm_laeufe=[])
+        d['projekte']['legacy_hof'] = {**za.projekt_neu(), 'geteilt_mit': 'alle', 'geteilte_laeufe': []}
         for login in ('testzugang1', 'testzugang2', 'bleibt'):
             d['zugaenge'][login] = za.zugang_neu(login, 'Kuenstlich-' + login + '-1!', 'unterricht')
         eigen = lambda login: dict(ersteller_id=d['zugaenge'][login]['id'], ersteller=login, kopie_von='ist',

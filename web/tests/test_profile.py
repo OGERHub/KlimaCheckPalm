@@ -719,9 +719,9 @@ class ProfilAPI(unittest.TestCase):
     testvorlage = "offen"         # Nutzervorlage des Testzugangs (Schritt B: das „aktive Profil“ entfällt)
 
     def zugang_cookie(self):
-        """Cookie eines Testzugangs in Modell 2 (Schritt A: jede Anfrage braucht einen Zugang).
+        """Cookie eines Testzugangs im Zugangsmodell (Schritt A: jede Anfrage braucht einen Zugang).
 
-        Die Nutzervorlage ist `self.testvorlage` (Vorgabe „offen“, ein Test kann sie umsetzen); der Zugang besitzt genau die Projekte, die die Projektauswahl dieses Profils erlaubt
+        Die Nutzervorlage ist `self.testvorlage` (Vorgabe „offen“, ein Test kann sie umsetzen); der Zugang leitet genau die Projekte, die die Projektauswahl dieses Profils erlaubt
         (ohne Auswahl: alle Standorte), sieht dort also alle Szenarien wie vorher. Enthält die Zugangsdatei den
         Testzugang nicht (ein Test hat eine eigene geschrieben), geht kein Testcookie mit.
         """
@@ -738,7 +738,7 @@ class ProfilAPI(unittest.TestCase):
         schluessel = (vorlage, tuple(projekte))
         if datei.exists() and datei.read_bytes() != getattr(self, "_leere_zugangsdatei", None):
             d = json.loads(datei.read_text())
-            if not bn.modell2(d) or self.TESTZUGANG not in d.get("zugaenge", {}):
+            if not bn.aktuelles_modell(d) or self.TESTZUGANG not in d.get("zugaenge", {}):
                 return None
             if getattr(self, "_testzugang_schluessel", None) == schluessel:
                 return self._testzugang_cookie
@@ -749,9 +749,8 @@ class ProfilAPI(unittest.TestCase):
         z["nutzervorlage"] = vorlage
         for sid in alle:
             if sid in projekte:
-                d["projekte"].setdefault(sid, {"eigentuemer": z["id"], "bereich": "haupt", "freigabe": "keine",
-                                               "kopie_von": None})
-            elif d["projekte"].get(sid, {}).get("eigentuemer") == z["id"]:
+                d["projekte"].setdefault(sid, za.projekt_neu("", z["id"]))
+            elif d["projekte"].get(sid, {}).get("projektleitung") == z["id"]:
                 del d["projekte"][sid]
         datei.write_text(json.dumps(za.pruefe(d)))
         self.server._anmeldeversuche.clear()
@@ -2372,6 +2371,117 @@ class ProfilAPI(unittest.TestCase):
                          {"nutzer_a": {}, "nutzer_b": {}, "nutzer_c": abw["nutzer_c"]})
         self.assertEqual(konfig["profile"]["forschung"]["darstellung"]["ablauf"], "unterricht")
         self.assertEqual(konfig["profile"]["lehrkraft_physik"]["titel"], "Lehrkraft Physik")
+
+
+    def test_browser_projektansicht_und_nutzerreiter(self):
+        """Schritt 3b: Projekttabelle nach Skizze, Dialog „+ Neues Projekt …“ (Leitung ohne Gäste), Mitglied hinzufügen
+        und entfernen, Teilen mit Auswahl; Reiter Nutzer mit „Mitglied in“, Gast-Häkchen und Startprojekt ohne
+        „Automatisch“. Ergebnis in der Zugangsdatei geprüft."""
+        import re
+        import shutil
+        import socket
+        import subprocess
+        import threading
+        import time
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        if not chrome:
+            self.skipTest("Chrome/Chromium fehlt")
+        import uvicorn
+        from fastapi.responses import HTMLResponse
+        from klimacheck_web import zugaenge as za
+        self.zugang_cookie()
+        datei = self.r / "benutzer_profile.json"
+        d = json.loads(datei.read_text())
+        for login, gast in (("leiterin", False), ("mitarbeit", False), ("gastkonto", True)):
+            d["zugaenge"][login] = za.zugang_neu(login, "startpasswort_" + login, self.testvorlage, gast=gast)
+        datei.write_text(json.dumps(za.pruefe(d)))
+        quelle = self.sp.standorte()[0]["id"]
+        test = """<script>(async()=>{try{
+          const warte=async(fn,was)=>{for(let i=0;i<150;i++){if(await fn())return;await new Promise(r=>setTimeout(r,30))}throw Error(typeof was==='function'?was():was)};
+          await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
+          $('admin-tab-projekte').click();
+          const zeile=sid=>$('pv_projekte').querySelector('[data-projekt="'+sid+'"]');
+          const zellen=sid=>[...zeile(sid).children].slice(1).map(c=>c.textContent).join('|');
+          await warte(()=>zeile('QUELLE'),'Projekttabelle fehlt');
+          if(!zellen('QUELLE').startsWith('TESTZUGANG|1|'))throw Error('Zeile: '+zellen('QUELLE'));
+          const kopf=[...$('projektverwaltung').querySelectorAll('thead th')].map(t=>t.textContent).join('|');
+          if(!kopf.startsWith('Projekt (Kennung)|Projektleitung|Mitglieder|Varianten|Ist bestätigt'))throw Error('Kopf: '+kopf);
+          // Neues Projekt: Leitung ohne Gäste, ungültige Kennung abgewiesen
+          $('pv_neu').click();if(!$('pv_dialog').open)throw Error('Dialog fehlt');
+          const leitungen=[...$('pv_neu_leitung').options].map(o=>o.value);
+          if(leitungen.includes('gastkonto')||!leitungen.includes('leiterin'))throw Error('Leitungswahl: '+leitungen);
+          $('pv_neu_titel').value='Kursprojekt';$('pv_neu_kennung').value='Kurs-1';$('pv_neu_quelle').value='QUELLE';
+          $('pv_dialog_anlegen').click();
+          await warte(()=>$('pv_dialog_fehler').textContent,'Ungültige Kennung nicht abgewiesen');
+          $('pv_neu_kennung').value='kurs1';$('pv_neu_leitung').value='leiterin';$('pv_dialog_anlegen').click();
+          await warte(()=>zeile('kurs1')&&zellen('kurs1').startsWith('leiterin|1|'),()=>'Neues Projekt fehlt: '+$('pv_dialog_fehler').textContent+$('pv_meldung').textContent);
+          if(!zeile('kurs1').classList.contains('gewaehlt')||!$('pv_bearbeiten').textContent.includes('Kursprojekt (kurs1)'))throw Error('Neues Projekt nicht geöffnet');
+          // Mitglieder hinzufügen und entfernen; die Leitung bleibt
+          const box=()=>$('pv_bearbeiten'),mitglied=l=>$('pv_mitglieder')?.querySelector('[data-mitglied="'+l+'"]');
+          const plus=()=>box().querySelector('select[aria-label="Mitglied hinzufügen"]');
+          for(const l of ['mitarbeit','gastkonto']){plus().value=l;plus().dispatchEvent(new Event('change'));await warte(()=>mitglied(l),'Mitglied '+l+' fehlt')}
+          if(!mitglied('leiterin').querySelector('button').disabled)throw Error('Leitung lässt sich entfernen');
+          if(!mitglied('gastkonto').children[0].textContent.includes('Gast'))throw Error('Gast nicht gekennzeichnet');
+          mitglied('gastkonto').querySelector('button').click();
+          await warte(()=>!mitglied('gastkonto')&&zellen('kurs1').startsWith('leiterin|2|'),()=>'Entfernen: '+zellen('kurs1'));
+          // Teilen mit einer Auswahl
+          const teilen=box().querySelector('select[aria-label="Teilen"]');teilen.value='auswahl';teilen.dispatchEvent(new Event('change'));
+          const haken=box().querySelector('input[type=checkbox][value="TESTZUGANG"]');if(!haken||haken.closest('[hidden]'))throw Error('Auswahl fehlt');
+          if(box().querySelector('input[type=checkbox][value="mitarbeit"]'))throw Error('Mitglied zum Teilen angeboten');
+          haken.checked=true;box().querySelector('button.haupt').click();
+          await warte(async()=>(await api('/api/admin/zugaenge')).projekte.kurs1.geteilt_mit.join()==='TESTZUGANG','Teilen nicht gespeichert');
+          // Reiter Nutzer: Mitglied in, Startprojekt ohne „Automatisch“, Gast
+          $('admin-tab-nutzer').click();
+          $('za_nutzer').querySelector('[data-login="mitarbeit"]').children[0].querySelector('button').click();
+          const k=$('za_detailkopf');
+          await warte(()=>k.querySelector('.za-mitglied-in'),'Detail fehlt');
+          if(!k.querySelector('.za-mitglied-in').textContent.includes('Kursprojekt (kurs1)'))throw Error('Mitglied in: '+k.querySelector('.za-mitglied-in').textContent);
+          const start=k.querySelector('select[aria-label="Startprojekt"]'),opt=[...start.options].map(o=>o.value);
+          if(opt.join()!=='kurs1'||[...start.options].some(o=>/Automatisch/.test(o.text)))throw Error('Startprojekt: '+opt);
+          const gast=k.querySelector('input[aria-label="Gast mitarbeit"]')||[...k.querySelectorAll('input[type=checkbox]')][0];
+          gast.checked=true;start.value='kurs1';$('nutzer_speichern').click();
+          await warte(async()=>{const z=(await api('/api/admin/zugaenge')).zugaenge.find(z=>z.login==='mitarbeit');return z.gast===true&&z.startprojekt==='kurs1'},'Nutzer nicht gespeichert');
+          if($('zugaenge2').querySelector('#za_projekte,#za_bereiche,#za_legacy'))throw Error('Alte Abschnitte im Reiter Nutzer');
+          document.body.dataset.test='PASS';
+        }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>""".replace("QUELLE", quelle).replace("TESTZUGANG", self.TESTZUGANG)
+        async def seite():
+            return HTMLResponse((self.server.STATIC / "admin.html").read_text().replace("</body>", test + "</body>"))
+        self.server.app.add_api_route("/__test_projekte", seite)
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        server = uvicorn.Server(uvicorn.Config(self.server.app, log_level="error", access_log=False, lifespan="off"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(server.started)
+            with self.browser_angemeldet():
+                r = subprocess.run([chrome, "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox", "--disable-gpu",
+                                    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run",
+                                    "--no-default-browser-check", f"--user-data-dir={self.r / 'chrome_projekte'}", "--dump-dom",
+                                    "--virtual-time-budget=15000", f"http://127.0.0.1:{port}/__test_projekte"],
+                                   capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+            marke = re.search(r'<body[^>]*data-test="([^"]+)"', r.stdout)
+            self.assertIsNotNone(marke, r.stdout[-1500:])
+            self.assertEqual(marke[1], "PASS")
+        finally:
+            server.should_exit = True
+            thread.join(timeout=3)
+            sock.close()
+        d = json.loads(datei.read_text())
+        ids = {login: z["id"] for login, z in d["zugaenge"].items()}
+        p = d["projekte"]["kurs1"]
+        self.assertEqual((p["titel"], p["projektleitung"], p["mitglieder"], p["geteilt_mit"]),
+                         ("Kursprojekt", ids["leiterin"], [ids["leiterin"], ids["mitarbeit"]], [ids[self.TESTZUGANG]]))
+        self.assertEqual((d["zugaenge"]["mitarbeit"]["gast"], d["zugaenge"]["mitarbeit"]["startprojekt"]), (True, "kurs1"))
+        self.assertFalse(d["zugaenge"]["gastkonto"].get("startprojekt"))
+
+
 
 class Schema(unittest.TestCase):
     def test_bachelorkurs_ohne_laufstart_und_ohne_projektfreigabe(self):

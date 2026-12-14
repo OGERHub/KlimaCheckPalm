@@ -6,42 +6,44 @@ Die Pfade beziehen sich auf dieselbe Instanz, in der du angemeldet bist.
 In den API-Beispielen ersetzt du Platzhalter wie `PROJEKT` und `FALLKENNUNG`.
 Die JSON-Beispiele sind die Daten der jeweils genannten Anfrage.
 
-### Zugang anlegen und Projekte zuweisen
+### Projekt anlegen, Leitung und Mitglieder festlegen
 
-1. Unter **Admin → Nutzer → Zugänge bearbeiten** Login, Rolle und
-   Bereich wählen und **Zugang anlegen**. Bei einem eigenen Passwort beide
-   Felder ausfüllen. Zwei leere Felder erzeugen ein einmal angezeigtes Startpasswort.
-2. Unter **Projekte** die passende Zuordnung wählen. Für ein eigenes Projekt
-   den Zugang als **Eigentümer** speichern. Für eine gemeinsame Ist-Vorlage
-   **Freigabe → Bereich** wählen und beim Zugang denselben Bereich setzen.
-   Für einzelne Varianten **Szenariofreigaben** öffnen und für den Zugang
-   **Sichtbar** und bei Bedarf **Bearbeitbar** wählen. Die Rolle muss die
-   gewünschte Aktion ebenfalls erlauben.
-3. Den Nutzer in der Tabelle anklicken, bei Bedarf **Nur zugewiesene Projekte**
-   einstellen, das **Startprojekt** wählen und **Nutzer speichern**. **Ansicht als** prüft die
-   Sichtbarkeit. Schreibrechte mit der regulären Anmeldung des Kontos prüfen.
+1. Unter **Admin → Nutzer** Login und Rolle wählen, bei Bedarf **Gast (nur lesen)** anhaken
+   und **Zugang anlegen**. Bei einem eigenen Passwort beide Felder ausfüllen. Zwei leere
+   Felder erzeugen ein einmal angezeigtes Startpasswort.
+2. Unter **Admin → Projekte** auf **+ Neues Projekt …** klicken, Titel, Kennung, Standort
+   und **Projektleitung** wählen und **Anlegen**. Ein vorhandenes Projekt öffnest du mit
+   einem Klick auf seine Zeile.
+3. Unter **Mitglieder** mit **+ Mitglied …** weitere Zugänge eintragen. Mitglieder sehen die
+   Varianten und fertigen Läufe des Projekts; Varianten anlegen und rechnen bleibt bis
+   Schritt 4 bei der Projektleitung.
+   Mit **×** trägst du ein Mitglied aus; die Leitung bleibt Mitglied.
+4. Unter **Teilen** festlegen, wer den Ist-Stand lesen und als eigenes Projekt kopieren
+   darf: **niemand**, **alle** (angemeldete Zugänge ohne Gäste) oder eine **Auswahl**.
+   Geteilte sind keine Mitglieder. **Speichern** übernimmt Titel, Leitung und Teilen.
+5. Im Reiter **Nutzer** zeigt der Nutzer unter **Mitglied in** seine Projekte. Dort das
+   **Startprojekt** wählen und **Nutzer speichern**. **Ansicht als** prüft die Sichtbarkeit;
+   Schreibrechte mit der regulären Anmeldung des Kontos prüfen.
 
 <details>
 <summary>API-Beispiel</summary>
 
-Mit `GET /api/admin/zugaenge` die Revision lesen. Per
-`POST /api/admin/zugaenge` einen Zugang mit `zugang_anlegen` erstellen. Mit
-der Revision aus der Antwort im selben Endpunkt eine Szenariofreigabe setzen.
+Mit `GET /api/admin/zugaenge` die Revision lesen. Per `POST /api/admin/zugaenge` mit der
+Revision aus der jeweils letzten Antwort die Leitung setzen und ein Mitglied eintragen.
 
 ```json
 {
-  "aktion": "projekt_szenarien_setzen",
+  "aktion": "projekt_setzen",
   "revision": "REVISION",
-  "daten": {
-    "projekt": "PROJEKT",
-    "login": "KONTO",
-    "sichtbar": ["ist", "variante"],
-    "bearbeitbar": ["variante"]
-  }
+  "daten": {"projekt": "PROJEKT", "titel": "TITEL", "projektleitung": "KONTO", "geteilt_mit": []}
 }
 ```
 
-Die Listen ersetzen die bisherige Szenariofreigabe dieses Zugangs für das Projekt.
+```json
+{"aktion": "mitglied_hinzufuegen", "revision": "REVISION", "daten": {"projekt": "PROJEKT", "login": "KONTO2"}}
+```
+
+`geteilt_mit` ist `"alle"` oder eine Liste von Logins. Ein Gast leitet kein Projekt.
 
 </details>
 
@@ -296,8 +298,8 @@ bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte
 | `GET /api/admin/session` | – | Sitzung prüfen |
 | `POST /api/admin/anmelden` | `passwort` | Admin-Sitzung eröffnen |
 | `POST /api/admin/abmelden` | – | Admin-Sitzung im Client beenden |
-| `GET /api/admin/zugaenge` | – | Zugänge, Projekte und Bereiche in Modell 2 lesen |
-| `POST /api/admin/zugaenge` | `aktion`, `daten`, `revision` | Zugänge und Freigaben ändern. Aktionen stehen unten. |
+| `GET /api/admin/zugaenge` | – | Zugänge, Projekte, Mitglieder und Stände im Zugangsmodell 3 lesen |
+| `POST /api/admin/zugaenge` | `aktion`, `daten`, `revision` | Zugänge, Projektleitung, Mitglieder und Teilen ändern. Aktionen stehen unten. |
 | `POST /api/admin/ansicht` | `login` (`null` zum Beenden) | Lesevorschau starten oder beenden |
 | `GET /api/admin/praesenz` | – | Letzten Kontakt und Besuchsverlauf lesen |
 | `GET /api/admin/profile` | – | Profilkonfiguration und Revision lesen |
@@ -322,27 +324,25 @@ CPU- und RAM-Freigabe. Die Aktionen `pausieren` und `fortsetzen` betreffen
 wartende Fälle. Einen laufenden Fall steuerst du mit `POST /api/lauf/anhalten`
 und den Feldern `fall` und `angehalten`.
 
-### Aktionen für Zugangsmodell 2
+### Aktionen für Zugangsmodell 3
 
 Für `POST /api/admin/zugaenge` enthält `daten` die Felder zur gewählten Aktion.
 
 | Aktion | Pflichtfelder in `daten` | Weitere Felder in `daten` |
 | --- | --- | --- |
-| `zugang_anlegen` | `login`, `nutzervorlage` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
-| `zugang_klonen` | `quelle`, `login` | – |
-| `zugang_aendern` | `login` | `nutzervorlage` (Kennung der Rolle), `rechte` (Abweichungen von der Rolle, z. B. `{"palm_bearbeiten": true}`), `profil` (alle Feldabweichungen, ersetzt die bisherigen, z. B. `{"darstellung": {"modus": "ausfuehrlich"}}`; `{}` nimmt alle zurück), `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `startprojekt` |
+| `zugang_anlegen` | `login`, `nutzervorlage` | `alias`, `gast`, `passwort` |
+| `zugang_aendern` | `login` | `nutzervorlage` (Kennung der Rolle), `rechte` (Abweichungen von der Rolle, z. B. `{"palm_bearbeiten": true}`), `profil` (alle Feldabweichungen, ersetzt die bisherigen, z. B. `{"darstellung": {"modus": "ausfuehrlich"}}`; `{}` nimmt alle zurück), `alias`, `aktiv`, `gast`, `startprojekt` (ein Projekt, in dem der Zugang Mitglied ist oder das mit ihm geteilt ist) |
 | `passwort_neu` | `login` | `passwort` |
 | `zugang_entfernen` | `login` | – |
-| `projekt_setzen` | `projekt` | `eigentuemer`, `bereich`, `freigabe` |
-| `projekt_szenarien_setzen` | `projekt`, `login`, `sichtbar`, `bearbeitbar` | – |
-| `bereich_setzen` | `kennung`, `name` | `obergruppe` |
-| `bereich_entfernen` | `kennung` | – |
-| `legacy_setzen` | – | `stamm_szenarien`, `stamm_laeufe` |
+| `projekt_setzen` | `projekt` | `titel`, `projektleitung` (Login oder `null`), `geteilt_mit` (`"alle"` oder Liste von Logins) |
+| `mitglied_hinzufuegen` | `projekt`, `login` | – |
+| `mitglied_entfernen` | `projekt`, `login` | – |
 
 Ein Passwortwechsel beendet die bisherigen Sitzungen des Zugangs. Wenn beim Anlegen
 oder Passwortwechsel `passwort` fehlt, enthält die Antwort einmalig das erzeugte
-Zufallspasswort in `startpasswort`. Beim Klonen wird immer ein Zufallspasswort erzeugt.
-Vor dem Entfernen eines Zugangs mit eigenen Projekten deren Eigentum übertragen.
+Zufallspasswort in `startpasswort`. Einen Zugang, der Projekte leitet, entfernt die
+Verwaltung erst, wenn die Leitung übertragen ist. Die Projektleitung ist immer Mitglied
+und lässt sich nicht austragen.
 
 ## Terminalbefehle
 
@@ -357,7 +357,7 @@ Warteschlange. Beim Passwortwerkzeug bestimmt `KC_BENUTZER` die Zugangsdatei.
 | `bash web/starten.sh` | Webserver manuell im Vordergrund starten |
 | `bash install/pruefen.sh` | Die eingerichtete Installation prüfen |
 | `.venv/bin/python scripts/pipeline_ansehen.py --jobs <JOBS> --batches <BATCHES> --palm-arbeit <PALM_ARBEIT>` | Pipeline als JSON ausgeben |
-| `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Passwort eines Zugangs in Modell 2 setzen. Ohne `--eingeben` wird ein Zufallspasswort erzeugt. |
+| `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Passwort eines Zugangs setzen. Ohne `--eingeben` wird ein Zufallspasswort erzeugt. |
 | `python3 scripts/geheimnisse.py adminpasswort --schreiben` | Adminpasswort setzen |
 | `python3 scripts/geheimnisse.py sitzungsschluessel --schreiben` | Sitzungsschlüssel setzen |
 
@@ -382,7 +382,7 @@ und in der [Laufverwaltung](../../laufverwaltung.md#nachsehen-und-eingreifen).
 Unter **Simulationen** liegen Pipeline und Warteschlange. **Lernpfade** öffnet die
 Vorlagenbibliothek. Unter **Rollen** stellst du Werkzeuge, Rechte und Kurszuordnungen
 ein. **Standorte und Projekte** verwaltet das Archiv. **Nutzer** bündelt Konten mit ihren
-Abweichungen von der Rolle, Projekt- und Szenariofreigaben, Bereiche und den Legacy-Stamm. Unter **JSON** kannst
+Abweichungen von der Rolle und zeigt, wo sie Mitglied sind. **Projekte** legt Leitung, Mitglieder und Teilen fest. Unter **JSON** kannst
 du die Profilkonfiguration austauschen. **Neuigkeiten** verwaltet veröffentlichte Hinweise.
 
 ### Pipelineübersicht im Adminbereich
@@ -424,8 +424,8 @@ beim Fallbau entsteht; fehlende Angaben alter Metadaten werden ebenfalls benannt
 Es werden dafür keine Modellfelder geöffnet oder Gitter rechnerisch nachgebaut.
 
 **Rollen** gliedert die Bearbeitung in Darstellung, Lernpfad, Auswahl, Bäume, Rechnung und
-Rechte. In Zugangsmodell 2 liegen Konten und Projektzuordnungen unter
-**Nutzer → Zugänge bearbeiten**. Die Verwaltung speichert Änderungen
+Rechte. Konten liegen unter **Nutzer**, Projektleitung,
+Mitglieder und Teilen unter **Projekte**. Die Verwaltung speichert Änderungen
 über die jeweilige Aktion. Unter **Zuletzt gesehen** und **Besuchsverlauf** kannst
 du Besuche prüfen. Zeitfilter wirken auf den betrachteten Zeitraum.
 
@@ -439,9 +439,8 @@ Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im
 
 ### Ersteller und Altbestand
 
-Wer welche Arbeit sieht, regeln Projekteigentum, Ist-Vorlagen, Legacy-Stamm und
-gezielte Szenariofreigaben (siehe das Rezept zur Projektzuweisung am Anfang der
-Admin-Hilfe). Einzelfreigaben einzelner Läufe gibt es nicht mehr; sie gehörten
+Wer welche Arbeit sieht, regeln Projektleitung, Mitgliedschaft und Teilen
+(siehe das Rezept zu Projekten am Anfang der Admin-Hilfe). Einzelfreigaben einzelner Läufe gibt es nicht mehr; sie gehörten
 zum früheren Tokenmodell (Modell 1), das am 13.12.2026 entfallen ist.
 
 Für alte Arbeiten wird kein Ersteller geraten. Sie gelten als Altbestand;
@@ -454,8 +453,8 @@ Die Erstellerverwaltung bleibt in der privaten Zugangsdatei und wird nicht als
 Personenkennung in die Modellgeometrie geschrieben. Beim Entfernen eines Zugangs
 wird dessen Anzeigename dort durch „Ehemaliger Zugang“ ersetzt; die nichtsprechende
 Zuordnung und die Arbeit bleiben erhalten und werden nicht automatisch veröffentlicht.
-Einen Zugang, dem noch Projekte gehören, entfernt die Verwaltung erst, nachdem das
-Eigentum übertragen ist.
+Einen Zugang, der noch Projekte leitet, entfernt die Verwaltung erst, nachdem die
+Leitung übertragen ist.
 
 ### Neuigkeiten veröffentlichen
 

@@ -297,6 +297,7 @@ cp "$0" "MAKE_DEPOSITORY_$k/palm"
         self.assertNotIn("Tests in", ausgabe)
         self.aufruf("pruefen.sh", env=env)
         self.assertIn("daten_manifest.py pruefen", self.spur.read_text())
+        self.assertIn("benutzer.startpruefung()", self.spur.read_text())          # Zugangsmodell 3 (Schritt 3b)
         self.assertIn("unittest discover -s install/tests", self.spur.read_text())
 
 

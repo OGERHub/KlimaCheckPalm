@@ -1,4 +1,4 @@
-"""Schritt C: Der Installer legt bei der Ersteinrichtung ausdrücklich eine leere Zugangsdatei im Zugangsmodell 2 an.
+"""Schritt C: Der Installer legt bei der Ersteinrichtung ausdrücklich eine leere Zugangsdatei im Zugangsmodell 3 an.
 
 Eine vorhandene Datei bleibt Byte für Byte unberührt; der Rechenknoten bekommt keine. Ohne Datei startet der Webdienst
 nicht (web/starten.sh, benutzer.startpruefung).
@@ -29,7 +29,7 @@ class Zugangsdatei(unittest.TestCase):
         with patch.dict(os.environ, werte):
             return konfiguration.zugangsdatei_anlegen()
 
-    def test_ersteinrichtung_legt_leeres_modell2_an(self):
+    def test_ersteinrichtung_legt_leeres_modell3_an(self):
         for rolle in ("gesamt", "web"):
             with self.subTest(rolle=rolle):
                 self.datei.unlink(missing_ok=True)

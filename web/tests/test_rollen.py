@@ -125,11 +125,11 @@ class Abweichungen(unittest.TestCase):
 class RollenAPI(unittest.TestCase):
     """Abnahmetests 1–4 und 6 gegen echte ASGI-Anfragen."""
 
-    setUpClass = zw.ZugangsmodellZwei.setUpClass
-    tearDownClass = zw.ZugangsmodellZwei.tearDownClass
-    setUp = zw.ZugangsmodellZwei.setUp
-    req = zw.ZugangsmodellZwei.req
-    anmelden = zw.ZugangsmodellZwei.anmelden
+    setUpClass = zw.Zugangsmodell.setUpClass
+    tearDownClass = zw.Zugangsmodell.tearDownClass
+    setUp = zw.Zugangsmodell.setUp
+    req = zw.Zugangsmodell.req
+    anmelden = zw.Zugangsmodell.anmelden
 
     def zugaenge(self, aktion, erwartet=200, sprache=None, **daten):
         revision = self.req("GET", "/api/admin/zugaenge", admin=True)[2]["revision"]

@@ -166,7 +166,7 @@ def schreiben(ziel, inhalt, mode, *, ersetzen=True):
 
 
 def zugangsdatei_anlegen():
-    """Ersteinrichtung (Schritt C, DECISIONS 13.12.2026): leere Zugangsdatei im Zugangsmodell 2 anlegen, damit der
+    """Ersteinrichtung (Schritt C, DECISIONS 13.12.2026): leere Zugangsdatei im Zugangsmodell 3 anlegen, damit der
     Webdienst startet und sich der Admin anmelden kann. Eine vorhandene Datei (auch ein Symlink) bleibt unberührt;
     der Rechenknoten braucht keine. Rückgabe: angelegte Datei oder None."""
     if os.environ["KC_ROLLE"] == "rechner":

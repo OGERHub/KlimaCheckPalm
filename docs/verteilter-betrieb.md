@@ -100,7 +100,7 @@ Nachgelesen in `web/klimacheck_web`. Die Stellen, die den Rechenrechner als den 
 
 Unverändert bleiben: Fallrezept und Fallordner, `fall_bauen.py`, Ressourcenplaner (läuft nur noch auf dem
 Rechenknoten), Batchformat, Ablage in drei Schichten, Anzeige und Export der Ergebnisse (das Web liest
-`OUTPUT/*.nc` einschließlich 3D über die Freigabe), Zugangsmodell 2.
+`OUTPUT/*.nc` einschließlich 3D über die Freigabe), Zugangsmodell (seit 14.12.2026 Modell 3).
 
 Einschätzung: überschaubar. Gut zehn Stellen in vier Dateien plus ein neuer Dienst von einigen hundert
 Zeilen; keine Datenformate ändern sich. Die eigentliche Arbeit liegt im Testen mit zwei Rechnern und in der
@@ -278,7 +278,7 @@ kurzen Rasen über mittlerem Boden als Fallback. Es verwendet die Katalogklasse 
 mit PALM `vegetation_type = 3` und `soil_type = 2`.
 
 Der Webknoten erzeugt das kleine Paket lokal in der gemeinsamen Ablage und veröffentlicht den
-Projektordner mit Prüfsummen. Im Zugangsmodell 2 sind Eigentum und private Freigabe gesetzt,
+Projektordner mit Prüfsummen. Im Zugangsmodell 3 ist die Projektleitung gesetzt (nicht geteilt),
 bevor das Projekt für den Zugang im Katalog erscheint. Der Rechenknoten verwendet das Paket bei
 späteren Fallaufträgen über die bestehende Schnittstelle. Vertikales Modellgitter und Puffer
 werden beim Fallbau wie für die anderen Standorte aus dem Fallrezept bestimmt.

@@ -8,6 +8,15 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Zugangsmodell 3 (Mitgliedschaft): Projekte haben eine Projektleitung, Mitglieder und eine Teilen-Einstellung
+  (niemand, alle ohne Gäste, Auswahl). Geteilte sehen nur das Ist und können es kopieren. Admin → **Projekte**
+  zeigt die Projekttabelle mit Leitung, Mitgliedern, Varianten und Ist-Bestätigung, legt Projekte über
+  **+ Neues Projekt …** an und bearbeitet Leitung, Mitglieder und Teilen; der Reiter **Nutzer** zeigt
+  „Mitglied in“, das Gast-Häkchen und das Startprojekt ohne „Automatisch“. Bereiche, Projektfreigaben,
+  Szenariofreigaben, Beobachter, „Nur zugewiesene Projekte“, der Legacy-Stamm und das Klonen von Zugängen
+  entfallen. Eine Zugangsdatei im Modell 2 lässt den Start mit dem Umstellbefehl
+  (`scripts/mitgliedschaft_umstellen.py`, Plan mit Änderungsliste, dann Freigabe) abbrechen; neue Installationen
+  beginnen im Modell 3.
 - Rollen statt Profile: Die Admin-Reiter **Rollen** und **Nutzer** teilen einen Profileditor. Rollen erscheinen
   als „Titel (Kennung)“, doppelte Titel werden abgewiesen, neue Rollen entstehen aus den Vorlagen Primarstufe,
   Beteiligung, Schülerinnen und Schüler, Lehrkraft und Forschung. Ein Nutzer weicht je Feld von seiner Rolle ab;

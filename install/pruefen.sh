@@ -59,6 +59,9 @@ PY="$KC_VENV/bin/python"
 export PYTHONPATH="$KC_REPO/core:$KC_REPO/web${PYTHONPATH:+:$PYTHONPATH}"
 pruef "venv $KC_VENV mit allen Paketen" "$PY" -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, fiona, pyproj, scipy, pythermalcomfort'
 pruef "palm_csd-Baumkatalog ($KC_PALM_CSD)" "$PY" -c 'from klimacheck_core.palm_baum import gattungen; assert gattungen()'
+if [ "$KC_ROLLE" != rechner ]; then        # wie web/starten.sh: Zugangsdatei im Zugangsmodell 3, sonst Meldung mit Umstellbefehl
+  pruef "Zugangsdatei im Zugangsmodell 3 (${KC_BENUTZER:-Vorgabe})" "$PY" -B -c 'import sys; from klimacheck_web import benutzer; sys.exit(benutzer.startpruefung())'
+fi
 if [ "$KC_ROLLE" != gesamt ]; then
   pruef "Gemeinsame Ablage und lokaler Knotenschlüssel" python3 "$H/konfiguration.py" daten
   if [ "$KC_ROLLE" = web ]; then

@@ -37,7 +37,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "web"))
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core.meldungen import Meldung  # noqa: E402
-from klimacheck_web import benutzer, profile, sicherungen, zugaenge as za  # noqa: E402
+from klimacheck_web import benutzer, mitgliedschaft as mg, profile, sicherungen, zugaenge as za  # noqa: E402
 
 ROLLEN = ("primarstufe", "beteiligung", "sus", "lehrkraft", "forschung")
 # Entscheidung 14.12.2026; ``unterricht`` wird je Zugang entschieden.
@@ -165,7 +165,7 @@ def plan_erstellen(konfig: dict, zugaenge: dict, entscheidungen: dict[str, str])
             del neu_konfig["kursleitungen"]
     profile.pruefe(neu_konfig)
     profile.titel_pruefen(neu_konfig)
-    za.pruefe(neu_zugaenge)
+    mg.pruefe_bestand(neu_zugaenge)
     liste = {"rollen": {k: neu_profile[k]["titel"] for k in ROLLEN}, "zugaenge": eintraege, "profile_ohne_zugang": hinweise}
     return {"liste": liste, "freigabe": sha(liste), "konfig": neu_konfig, "zugaenge": neu_zugaenge}
 
@@ -234,7 +234,7 @@ def anwenden(plan: dict, profilpfad: Path, zugangspfad: Path, konfig_alt: dict) 
     speicher.speichern(zwischen)
     b = benutzer.Benutzer(zugangspfad)
     with profile._sperre:
-        b._schreiben(za.pruefe(plan["zugaenge"]))
+        b._schreiben(mg.pruefe_bestand(plan["zugaenge"]))
     speicher.speichern(plan["konfig"])
     return gesichert
 
@@ -259,7 +259,7 @@ def main(argv=None) -> int:
         konfig, zugaenge = _lesen(o.profile), _lesen(o.zugaenge)
         if any("nutzervorlage" not in z for z in zugaenge.get("zugaenge", {}).values()):
             raise Abbruch("Zugangsdatei im alten Format: zuerst scripts/zugaenge_nutzervorlage.py")
-        plan = plan_erstellen(profile.pruefe(konfig), za.pruefe(zugaenge), entscheidungen)
+        plan = plan_erstellen(profile.pruefe(konfig), mg.pruefe_bestand(zugaenge), entscheidungen)
         konsole(plan)
         if o.plan is not None:
             o.plan.mkdir(parents=True)                           # neuer Ordner, nichts überschreiben

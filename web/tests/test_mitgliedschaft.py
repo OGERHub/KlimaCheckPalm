@@ -1,4 +1,4 @@
-"""Nutzerverwaltung Schritt 3a: Umstellung auf Mitgliedschaft (Zugangsmodell 3), DECISIONS 14.12.2026.
+"""Nutzerverwaltung Schritt 3a/3b: Umstellung auf Mitgliedschaft (Zugangsmodell 3), DECISIONS 14.12.2026.
 
 Kernaussage: Jeder Zugang sieht nach der Umstellung dieselben Projekte, Varianten und Ist-Stände und kann dieselben
 Varianten bearbeiten wie vorher; Ausnahmen entstehen nur durch eine ausdrückliche Entscheidung (Projektleitung) und
@@ -24,15 +24,18 @@ from klimacheck_web import mitgliedschaft as mg, zugaenge as za  # noqa: E402
 KATALOG = {"p1": ["ist", "a", "b"], "p2": ["ist", "c"], "p3": ["ist", "d"], "p4": ["ist"],
            "legacy_hof": ["ist", "eigen", "fremd"]}
 szenarien = KATALOG.__getitem__
+# Läufe je Projekt, Variante und Zustand, dazu einer ohne Projekt; Ersteller und Stamm setzt bestand().
+LAEUFE = [{"fall": f"kc_{sid}_{sz}_{int(f)}", "projekt": sid, "szenario": sz, "fertig": f}
+          for sid, namen in KATALOG.items() for sz in namen for f in (True, False)] + \
+         [{"fall": "kb_ohne_projekt", "projekt": None, "szenario": None, "fertig": True}]
 
 
 def bestand():
-    d = za.leer()
+    d = mg.leer2()
     d["bereiche"]["b2"] = {"name": "Zweiter Bereich", "obergruppe": None}
     for login, bereich in (("eigner", "b2"), ("mitglied", "haupt"), ("teiler", "haupt"), ("bereichler", "b2"),
                            ("gast", "haupt"), ("autor", "haupt")):
-        d["zugaenge"][login] = za.zugang_neu(login, "Startpasswort!9", "forschung", bereich=bereich)
-        d["zugaenge"][login]["passwort"] = "x"                        # Hash ist hier ohne Belang
+        d["zugaenge"][login] = mg.zugang2(login, "forschung", bereich=bereich)
     d["zugaenge"]["gast"]["gast"] = True
     i = {l: z["id"] for l, z in d["zugaenge"].items()}
     d["projekte"] = {
@@ -44,9 +47,12 @@ def bestand():
         "verwaist": {"eigentuemer": i["teiler"], "bereich": "haupt", "freigabe": "keine", "kopie_von": None},
     }
     d["szenarioeigentum"] = {"legacy_hof/eigen": {"ersteller_id": i["autor"], "ersteller": "autor"}}
+    d["legacy"]["stamm_laeufe"] = ["kc_legacy_hof_ist_1", "kc_legacy_hof_ist_0", "kc_legacy_hof_fremd_1"]
+    d["laufordnung"] = {f: {"ersteller_id": i[l], "ersteller": l} for f, l in (
+        ("kc_legacy_hof_eigen_0", "autor"), ("kc_p1_b_0", "eigner"), ("kc_p2_c_0", "teiler"), ("kb_ohne_projekt", "teiler"))}
     d["zugaenge"]["gast"]["startprojekt"] = "p1"
     d["zugaenge"]["teiler"]["startprojekt"] = "p3"                     # heute nicht sichtbar -> entfällt
-    return za.pruefe(d), i
+    return mg.pruefe2(d), i
 
 
 class Umstellung(unittest.TestCase):
@@ -69,6 +75,25 @@ class Umstellung(unittest.TestCase):
                  for r in (v["art"] for v in mg.sicht_modell2(self.alt, z, list(KATALOG), szenarien).values())}
         self.assertEqual(arten, {"eigentum", "zugewiesen", "vorlage", "legacy", "legacy_stamm"})
 
+    def test_jeder_zugang_sieht_vorher_und_nachher_dieselben_laeufe(self):
+        geprueft = 0
+        for login, z in self.alt["zugaenge"].items():
+            n = self.neu["zugaenge"][login]
+            for l in LAEUFE:
+                with self.subTest(login=login, fall=l["fall"]):
+                    args = (l["fall"], l["projekt"], l["szenario"], l["fertig"])
+                    self.assertEqual(mg.lauf_sichtbar2(self.alt, z, *args), za.lauf_sichtbar(self.neu, n, *args))
+                    geprueft += mg.lauf_sichtbar2(self.alt, z, *args)
+        self.assertGreater(geprueft, 20)
+
+    def test_eigener_lauf_eines_mitglieds_ist_die_einzige_mehrsicht(self):
+        alt = copy.deepcopy(self.alt)
+        alt["laufordnung"]["kc_p1_a_0"] = {"ersteller_id": self.i["mitglied"], "ersteller": "mitglied"}
+        neu, _ = mg.umstellen(alt, list(KATALOG), szenarien)
+        args = ("kc_p1_a_0", "p1", "a", False)
+        self.assertFalse(mg.lauf_sichtbar2(alt, alt["zugaenge"]["mitglied"], *args))     # zugewiesen: nur fertige
+        self.assertTrue(za.lauf_sichtbar(neu, neu["zugaenge"]["mitglied"], *args))        # Mitglied: auch eigene
+
     def test_datenformat(self):
         i, p = self.i, self.neu["projekte"]
         self.assertEqual(p["p1"]["projektleitung"], i["eigner"])
@@ -80,7 +105,7 @@ class Umstellung(unittest.TestCase):
         self.assertEqual(p["legacy_hof"]["variantenauswahl"],
                          {i["gast"]: {"sichtbar": ["ist"], "bearbeitbar": []},
                           i["autor"]: {"sichtbar": ["eigen", "ist"], "bearbeitbar": ["eigen"]}})
-        self.assertEqual(p["legacy_hof"]["geteilte_laeufe"], [])
+        self.assertEqual(p["legacy_hof"]["geteilte_laeufe"], ["kc_legacy_hof_ist_1", "kc_legacy_hof_ist_0", "kc_legacy_hof_fremd_1"])
         self.assertIn("verwaist", p)                                               # bleibt bis zur Entscheidung
         self.assertNotIn("bereiche", self.neu)
         self.assertNotIn("legacy", self.neu)
@@ -98,7 +123,6 @@ class Umstellung(unittest.TestCase):
                         lambda d: d["projekte"]["p2"].update(geteilt_mit="bereich"),
                         lambda d: d["projekte"]["p3"]["variantenauswahl"].update({self.i["teiler"]: {"sichtbar": [], "bearbeitbar": []}}),
                         lambda d: d["zugaenge"]["eigner"].update(bereich="haupt"),
-                        lambda d: d["zugaenge"]["teiler"].update(startprojekt="p3"),
                         lambda d: d.update(legacy={})):
             d = copy.deepcopy(self.neu)
             aendern(d)
@@ -134,7 +158,7 @@ class Skript(unittest.TestCase):
         self.zugaenge = self.r / "benutzer_profile.json"
         self.zugaenge.write_text(json.dumps(bestand()[0]))
         self.zugaenge.chmod(0o600)
-        self.katalog = patch.object(self.m, "katalog", return_value=(list(KATALOG), szenarien))
+        self.katalog = patch.object(self.m, "katalog", return_value=(list(KATALOG), szenarien, lambda sid: [], LAEUFE))
         self.katalog.start()
 
     def tearDown(self):
@@ -161,34 +185,44 @@ class Skript(unittest.TestCase):
         self.assertNotEqual(liste["freigabe"], self.lauf("--projektleitung", "p4=teiler")[1].split("SHA-256): ")[1][:64])
         self.assertEqual(self.lauf("--projektleitung", "p4=niemand")[0], 1)
 
-    def test_anwenden_erst_ab_schritt_3b_und_nie_auf_die_betriebsdatei(self):
+    def test_eintraege_ohne_katalogprojekt_und_ohne_daten_entfallen(self):
+        code, aus, _ = self.lauf("--plan", str(self.r / "plan"))
+        self.assertEqual(code, 0)
+        liste = json.loads((self.r / "plan/aenderungsliste.json").read_text())
+        self.assertEqual(liste["entfallen"], ["verwaist"])
+        self.assertIn("Entfallende Projekteinträge (kein Katalogprojekt, keine Daten): verwaist", aus)
+        with patch.object(self.m, "katalog", return_value=(list(KATALOG), szenarien,
+                                                           lambda sid: ["projekte/verwaist"] if sid == "verwaist" else [], LAEUFE)):
+            code, aus, _ = self.lauf()
+        self.assertIn("Entfallende Projekteinträge (kein Katalogprojekt, keine Daten): –", aus)
+        with self.assertRaises(ValueError):                                     # Katalogprojekte entfallen nie
+            mg.umstellen(bestand()[0], list(KATALOG), szenarien, entfernen={"p1"})
+
+    def test_nie_auf_die_betriebsdatei(self):
         vorher = self.zugaenge.read_bytes()
         freigabe = self.lauf()[1].split("SHA-256): ")[1][:64]
         self.assertEqual(self.lauf("--anwenden", "--freigabe", "0" * 64)[0], 1)
-        code, _, err = self.lauf("--anwenden", "--freigabe", freigabe)
-        self.assertEqual(code, 1)
-        self.assertIn("erst ab Schritt 3b", err)
-        self.assertEqual(self.zugaenge.read_bytes(), vorher)
-        self.assertFalse((self.r / "sicherungen").exists())
         with patch.object(self.m, "GESCHUETZT_ZUGAENGE", self.zugaenge):
             code, _, err = self.lauf("--anwenden", "--freigabe", freigabe)
         self.assertEqual(code, 1)
         self.assertIn("Betriebs-Zugangsdatei", err)
+        self.assertEqual(self.zugaenge.read_bytes(), vorher)
+        self.assertFalse((self.r / "sicherungen").exists())
 
-    def test_anwenden_mit_modell_3_sichert_und_schreibt(self):
+    def test_anwenden_sichert_und_schreibt_modell_3(self):
         freigabe = self.lauf()[1].split("SHA-256): ")[1][:64]
         vorher = self.zugaenge.read_bytes()
-        with patch.object(self.m, "server_liest_modell3", return_value=True):
-            code, _, err = self.lauf("--anwenden", "--freigabe", freigabe)
+        code, _, err = self.lauf("--anwenden", "--freigabe", freigabe)
         self.assertEqual(code, 0, err)
         neu = mg.pruefe(json.loads(self.zugaenge.read_text()))
         self.assertEqual(neu["version"], 3)
+        self.assertNotIn("verwaist", neu["projekte"])
         self.assertEqual(oct(self.zugaenge.stat().st_mode & 0o777), "0o600")
         [ordner] = (self.r / "sicherungen").iterdir()
         self.assertRegex(ordner.name, r"^\d{8}T\d{6}Z-mitgliedschaft$")
         self.assertEqual((ordner / self.zugaenge.name).read_bytes(), vorher)
         self.assertEqual(sorted(self.r.glob("*.vor-*")), [])
-
+        self.assertEqual(self.lauf()[0], 1)                                     # schon Modell 3: kein zweiter Lauf
 
 if __name__ == "__main__":
     unittest.main()

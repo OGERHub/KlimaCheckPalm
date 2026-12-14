@@ -1,9 +1,9 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 92a750a9fafb05ce92833930f7fc295c270c61376f9c601a6f3fed273f2a08c8 -->
+<!-- source-sha256: 7605268d4fb7e51f65d9162efa21a0bae532a6e9972bbc3083538012a2c91d26 -->
 
 This guide covers use with an account consisting of a username and password
-(access model 2, the only one since 13 December 2026).
+(access model 3 since 14 December 2026: project lead, members, sharing).
 
 ## Identify your account, profile and project
 

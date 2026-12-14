@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO), str(REPO / "web"), str(REPO / "core")]   # Einzellauf ohne PYTHONPATH wie die übrigen Tests
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 from klimacheck_web import profile  # noqa: E402
-from klimacheck_web import zugaenge as za  # noqa: E402
+from klimacheck_web import mitgliedschaft as mg, zugaenge as za  # noqa: E402
 
 PROFILE = json.loads(profile.VORLAGE.read_text(encoding="utf-8"))["profile"]
 
@@ -31,8 +31,8 @@ def skript():
 
 
 def alter_bestand() -> dict:
-    """Zugangsdatei im bisherigen Format (``profil``, ``palm_experte``), alle Sonderfälle einmal."""
-    d = za.leer()
+    """Zugangsdatei im bisherigen Format (Modell 2 mit ``profil``, ``palm_experte``), alle Sonderfälle einmal."""
+    d = mg.leer2()
     faelle = {  # login: (profil, beobachter, aktiv, gast, palm_experte)
         "schule": ("unterricht", False, True, False, False),
         "forschung": ("wissenschaft", False, True, False, False),
@@ -46,7 +46,7 @@ def alter_bestand() -> dict:
     }
     for i, (login, (p, beob, aktiv, gast, experte)) in enumerate(faelle.items()):
         d["zugaenge"][login] = {"id": f"{i:032x}", "login": login, "passwort": "pbkdf2$synthetisch", "profil": p,
-                                "bereich": za.HAUPT, "beobachter": beob, "aktiv": aktiv, "alias": login,
+                                "bereich": mg.HAUPT2, "beobachter": beob, "aktiv": aktiv, "alias": login,
                                 "palm_experte": experte, "sitzungsrevision": 3, "gast": gast}
     return d
 
@@ -114,19 +114,19 @@ class Orakel(unittest.TestCase):
 
     def test_migration_aendert_keine_wirksamen_rechte(self):
         alt = alter_bestand()
-        neu, _ = za.nutzervorlage_migrieren(alt)
+        neu, _ = mg.nutzervorlage_migrieren(alt)
         self.assertEqual(skript().vergleichen(alt, neu, PROFILE), [])
 
     def test_orakel_erkennt_abweichung(self):
         alt = alter_bestand()
-        neu, _ = za.nutzervorlage_migrieren(alt)
+        neu, _ = mg.nutzervorlage_migrieren(alt)
         neu["zugaenge"]["experte"]["abweichungen"] = {}
         neu["zugaenge"]["schule"]["abweichungen"] = {"rechte": {"rechnen": False}}
         self.assertEqual(sorted(skript().vergleichen(alt, neu, PROFILE)), ["experte", "schule"])
 
     def test_orakel_erkennt_veraenderte_uebrige_felder(self):
         alt = alter_bestand()
-        neu, _ = za.nutzervorlage_migrieren(alt)
+        neu, _ = mg.nutzervorlage_migrieren(alt)
         neu["zugaenge"]["kurs"]["sitzungsrevision"] += 1
         neu["laufordnung"]["lauf"] = {"ersteller_id": "0" * 32}
         self.assertEqual(sorted(skript().vergleichen(alt, neu, PROFILE)), ["*bestand", "kurs"])
@@ -144,8 +144,8 @@ class Orakel(unittest.TestCase):
 class Migration(unittest.TestCase):
     def test_felder(self):
         alt = alter_bestand()
-        neu, bericht = za.nutzervorlage_migrieren(alt)
-        za.pruefe(neu)
+        neu, bericht = mg.nutzervorlage_migrieren(alt)
+        mg.pruefe2(neu)
         for login, a in alt["zugaenge"].items():
             n = neu["zugaenge"][login]
             self.assertEqual(n["nutzervorlage"], a["profil"])
@@ -156,9 +156,9 @@ class Migration(unittest.TestCase):
         self.assertIn("profil", alt["zugaenge"]["schule"])           # Eingabe unverändert
 
     def test_neues_format_nicht_erneut_migrieren(self):
-        neu, _ = za.nutzervorlage_migrieren(alter_bestand())
+        neu, _ = mg.nutzervorlage_migrieren(alter_bestand())
         with self.assertRaises(ValueError):
-            za.nutzervorlage_migrieren(neu)
+            mg.nutzervorlage_migrieren(neu)
 
     def test_skript_schreibt_nur_neue_datei_und_nennt_keine_namen(self):
         o = skript()
@@ -170,7 +170,7 @@ class Migration(unittest.TestCase):
             with redirect_stdout(aus):
                 self.assertEqual(o.main(["migrieren", "--alt", str(t / "alt.json"), "--neu", str(t / "neu.json"),
                                          "--profile", str(t / "profile.json")]), 0)
-            za.pruefe(json.loads((t / "neu.json").read_text()))
+            mg.pruefe2(json.loads((t / "neu.json").read_text()))
             self.assertEqual(json.loads((t / "alt.json").read_text()), alter_bestand())
             for login in alter_bestand()["zugaenge"]:
                 self.assertNotIn(login, aus.getvalue())
@@ -216,12 +216,6 @@ class Vergabe(unittest.TestCase):
         aus = za.verwalten(aus["daten"], "zugang_aendern", {"login": "aa", "nutzervorlage": "unterricht"}, self.profile)
         self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {})   # batch fehlt dort ohnehin
 
-    def test_klon_ohne_palm_bearbeiten(self):
-        z = self.d["zugaenge"]["aa"]
-        z["abweichungen"] = {"rechte": {"palm_bearbeiten": True, "batch": False}}
-        k, _ = za.klonen(self.d, "aa", "bb")
-        self.assertEqual((k["nutzervorlage"], k["abweichungen"]), ("forschung", {"rechte": {"batch": False}}))
-
 
 class ZugangHTTP(unittest.TestCase):
     """Entziehen/erteilen wirkt bei der nächsten Anfrage mit demselben Cookie; Material und Expertenmodus."""
@@ -229,7 +223,7 @@ class ZugangHTTP(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from web.tests import test_zugaenge_web
-        cls.basis = test_zugaenge_web.ZugangsmodellZwei
+        cls.basis = test_zugaenge_web.Zugangsmodell
         cls.basis.setUpClass()
 
     @classmethod
@@ -270,10 +264,10 @@ class ZugangHTTP(unittest.TestCase):
 
     def test_materialrecht_als_abweichung(self):
         cookie = self.t.anmelden("eigner")                             # Nutzervorlage unterricht: ohne Materialrecht
-        code, _, antwort = self.t.req("POST", "/api/szenario", {"standort": "hof", "name": "plan", "kopie_von": "ist"},
+        code, _, antwort = self.t.req("POST", "/api/szenario", {"standort": "fremd", "name": "plan", "kopie_von": "ist"},
                                       cookie=cookie)
         self.assertEqual(code, 200, antwort)
-        q = {"eintrag": {}, "standort": "hof", "szenario": "plan", "begruendung": "x"}
+        q = {"eintrag": {}, "standort": "fremd", "szenario": "plan", "begruendung": "x"}
 
         def code():
             c, _, a = self.t.req("POST", "/api/materialien", q, cookie=cookie + "; kc_sprache2=en")
@@ -292,20 +286,20 @@ class ZugangHTTP(unittest.TestCase):
         Sperrgrund im Editor (schreibgrund) und die Zuweisung im Belag-Werkzeug."""
         self.assertIsNotNone(PROFILE["unterricht"]["unterricht"]["materialien"])   # Nutzervorlage mit Materialauswahl
         cookie = self.t.anmelden("eigner")
-        code, _, antwort = self.t.req("POST", "/api/szenario", {"standort": "hof", "name": "plan", "kopie_von": "ist"},
+        code, _, antwort = self.t.req("POST", "/api/szenario", {"standort": "fremd", "name": "plan", "kopie_von": "ist"},
                                       cookie=cookie)
         self.assertEqual(code, 200, antwort)
-        _, _, vorlage = self.t.req("GET", "/api/materialien/eintrag?id=katalog:4&standort=hof&szenario=plan", admin=True)
+        _, _, vorlage = self.t.req("GET", "/api/materialien/eintrag?id=katalog:4&standort=fremd&szenario=plan", admin=True)
         r = copy.deepcopy(vorlage["stand"]["eintraege"]["katalog:4"])
         r.update(id="eigen:abweichung", name="Eigene Prüffläche")
-        code, _, antwort = self.t.req("POST", "/api/admin/materialien", {"eintrag": r, "standort": "hof", "szenario": "plan",
+        code, _, antwort = self.t.req("POST", "/api/admin/materialien", {"eintrag": r, "standort": "fremd", "szenario": "plan",
                                                                          "begruendung": "Synthetischer Test"}, admin=True)
         self.assertEqual(code, 200, antwort)
 
         def stand():
-            c, _, b = self.t.req("GET", "/api/materialien/belaege?standort=hof&szenario=plan", cookie=cookie)
+            c, _, b = self.t.req("GET", "/api/materialien/belaege?standort=fremd&szenario=plan", cookie=cookie)
             self.assertEqual(c, 200, b)
-            c, _, m = self.t.req("GET", "/api/materialien?standort=hof&szenario=plan", cookie=cookie)
+            c, _, m = self.t.req("GET", "/api/materialien?standort=fremd&szenario=plan", cookie=cookie)
             self.assertEqual(c, 200, m)
             return b["voraussetzung"], {e["id"]: e for e in b["eintraege"]}, m["schreiben"], m["schreibgrund"]
 
@@ -314,7 +308,7 @@ class ZugangHTTP(unittest.TestCase):
         voraussetzung, eintraege, schreiben, grund = stand()
         self.assertEqual((voraussetzung, schreiben, grund), (None, True, None))
         self.assertTrue(eintraege["eigen:abweichung"]["zuweisbar"], eintraege)
-        zuweisung = {"standort": "hof", "szenario": "plan",
+        zuweisung = {"standort": "fremd", "szenario": "plan",
                      "massnahme": {"typ": "belag", "rechteck": [1010, 2000, 1012, 2002], "material": "rasen"},
                      "materialauswahl": {"material": {"id": "eigen:abweichung",
                                                       "revision": eintraege["eigen:abweichung"]["revision"]}}}

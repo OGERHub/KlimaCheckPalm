@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 4325b00d6888337f15fff06aaca1a20c136b812975c9072a2b71a219fcd99fc8 -->
+<!-- source-sha256: 0ac9ad88a298f888a688d2989f68ae17f7c3993c16510a56f43dc1b41fa5872b -->
 
 ## Everyday admin recipes
 
@@ -8,41 +8,43 @@ Use paths on the same instance where you signed in. Replace placeholders such as
 `PROJECT` and `CASE_ID` in the API examples. The JSON examples are the request
 bodies for the indicated endpoints.
 
-### Create an account and grant project access
+### Create a project and set its lead and members
 
-1. Under **Admin → Users → Edit accounts**, choose a login, role and group,
-   then select **Create account**. Enter a chosen password in both fields.
-   Leaving both fields empty generates an initial password shown once.
-2. Under **Projects**, choose the appropriate grants. For the account's own
-   project, save it as the **Owner**. To share the baseline with a group, set
-   sharing to **Group** and assign the account to the same group. To grant access
-   to individual scenarios, open **Scenario access** and select **Visible** and,
-   where needed, **Editable**. The account's role must also allow the action.
-3. Click the user in the table. If needed, choose **Assigned projects only**,
-   select the **Start project** and select **Save user**. Use **View as** to check visibility. Check editing
-   rights by signing in normally with the account.
+1. Under **Admin → Users**, choose a login and role, tick **Guest (read-only)** if needed
+   and select **Create account**. Enter a chosen password in both fields. Leaving both
+   fields empty generates an initial password shown once.
+2. Under **Admin → Projects**, select **+ New project …**, choose title, ID, site and
+   **Project lead**, then select **Create**. Click a row to open an existing project.
+3. Under **Members**, add further accounts with **+ Member …**. Members see the project's
+   variants and completed runs; until step 4 only the project lead creates variants and
+   starts runs. **×** removes a member; the
+   lead always stays a member.
+4. Under **Share**, decide who may read the baseline and copy it into a project of their
+   own: **nobody**, **all** (signed-in accounts except guests) or a **selection**. Shared
+   accounts are not members. **Save** stores title, lead and sharing.
+5. On the **Users** tab, **Member of** lists the user's projects. Choose the **Start
+   project** there and select **Save user**. Use **View as** to check visibility. Check
+   editing rights by signing in normally with the account.
 
 <details>
 <summary>API example</summary>
 
-Read the revision with `GET /api/admin/zugaenge`. Create an
-account with `POST /api/admin/zugaenge` and the action `zugang_anlegen`. Use the
-revision returned in the response to set scenario grants at the same endpoint.
+Read the revision with `GET /api/admin/zugaenge`. With `POST /api/admin/zugaenge` and the
+revision from the latest response, set the lead and add a member.
 
 ```json
 {
-  "aktion": "projekt_szenarien_setzen",
+  "aktion": "projekt_setzen",
   "revision": "REVISION",
-  "daten": {
-    "projekt": "PROJECT",
-    "login": "ACCOUNT",
-    "sichtbar": ["ist", "variant"],
-    "bearbeitbar": ["variant"]
-  }
+  "daten": {"projekt": "PROJECT", "titel": "TITLE", "projektleitung": "ACCOUNT", "geteilt_mit": []}
 }
 ```
 
-The lists replace the account's existing scenario grants for that project.
+```json
+{"aktion": "mitglied_hinzufuegen", "revision": "REVISION", "daten": {"projekt": "PROJECT", "login": "ACCOUNT2"}}
+```
+
+`geteilt_mit` is `"alle"` or a list of logins. A guest cannot lead a project.
 
 </details>
 
@@ -292,8 +294,8 @@ The **Input** column lists query parameters for `GET` and body fields for
 | `GET /api/admin/session` | – | Check the current session |
 | `POST /api/admin/anmelden` | `passwort` | Start an admin session |
 | `POST /api/admin/abmelden` | – | Sign out of the admin session in the client |
-| `GET /api/admin/zugaenge` | – | Read model 2 accounts, projects and groups |
-| `POST /api/admin/zugaenge` | `aktion`, `daten`, `revision` | Manage accounts and permissions. See the actions below. |
+| `GET /api/admin/zugaenge` | – | Read access model 3 accounts, projects, members and states |
+| `POST /api/admin/zugaenge` | `aktion`, `daten`, `revision` | Manage accounts, project lead, members and sharing. See the actions below. |
 | `POST /api/admin/ansicht` | `login` (`null` to stop) | Start or stop a read-only preview |
 | `GET /api/admin/praesenz` | – | Read last contact and visit history |
 | `GET /api/admin/profile` | – | Read profile configuration and revision |
@@ -317,27 +319,24 @@ The **Input** column lists query parameters for `GET` and body fields for
 RAM admission checks. `pausieren` and `fortsetzen` apply to queued cases.
 To control an active case, use `POST /api/lauf/anhalten` with `fall` and `angehalten`.
 
-### Actions for access model 2
+### Actions for access model 3
 
 For `POST /api/admin/zugaenge`, `daten` contains the fields for the selected action.
 
 | Action | Required fields in `daten` | Additional fields in `daten` |
 | --- | --- | --- |
-| `zugang_anlegen` | `login`, `nutzervorlage` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
-| `zugang_klonen` | `quelle`, `login` | – |
-| `zugang_aendern` | `login` | `nutzervorlage` (role ID), `rechte` (deviations from the role, e.g. `{"palm_bearbeiten": true}`), `profil` (all field deviations, replaces the previous ones, e.g. `{"darstellung": {"modus": "ausfuehrlich"}}`; `{}` reverts all), `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `startprojekt` |
+| `zugang_anlegen` | `login`, `nutzervorlage` | `alias`, `gast`, `passwort` |
+| `zugang_aendern` | `login` | `nutzervorlage` (role ID), `rechte` (deviations from the role, e.g. `{"palm_bearbeiten": true}`), `profil` (all field deviations, replaces the previous ones, e.g. `{"darstellung": {"modus": "ausfuehrlich"}}`; `{}` reverts all), `alias`, `aktiv`, `gast`, `startprojekt` (a project the account is a member of or that is shared with it) |
 | `passwort_neu` | `login` | `passwort` |
 | `zugang_entfernen` | `login` | – |
-| `projekt_setzen` | `projekt` | `eigentuemer`, `bereich`, `freigabe` |
-| `projekt_szenarien_setzen` | `projekt`, `login`, `sichtbar`, `bearbeitbar` | – |
-| `bereich_setzen` | `kennung`, `name` | `obergruppe` |
-| `bereich_entfernen` | `kennung` | – |
-| `legacy_setzen` | – | `stamm_szenarien`, `stamm_laeufe` |
+| `projekt_setzen` | `projekt` | `titel`, `projektleitung` (login or `null`), `geteilt_mit` (`"alle"` or a list of logins) |
+| `mitglied_hinzufuegen` | `projekt`, `login` | – |
+| `mitglied_entfernen` | `projekt`, `login` | – |
 
 Changing a password ends the account's existing sessions. When `passwort` is
 omitted on creation or reset, the response shows the generated random password
-once in `startpasswort`. Cloning always generates a random password. Transfer
-ownership of any projects before removing their owner account.
+once in `startpasswort`. An account that leads projects can only be removed after the
+lead has been transferred. The project lead is always a member and cannot be removed.
 
 ## Terminal commands
 
@@ -352,7 +351,7 @@ queue. For the password tool, `KC_BENUTZER` selects the account file.
 | `bash web/starten.sh` | Start the web server manually in the foreground |
 | `bash install/pruefen.sh` | Check the configured installation |
 | `.venv/bin/python scripts/pipeline_ansehen.py --jobs <JOBS> --batches <BATCHES> --palm-arbeit <PALM_ARBEIT>` | Print the pipeline as JSON |
-| `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Set a model 2 account password. Omit `--eingeben` to generate a random password. |
+| `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Set an account password. Omit `--eingeben` to generate a random password. |
 | `python3 scripts/geheimnisse.py adminpasswort --schreiben` | Set the admin password |
 | `python3 scripts/geheimnisse.py sitzungsschluessel --schreiben` | Set the session key |
 
@@ -376,8 +375,8 @@ Further commands are listed in the web tool directory at `/werkzeuge` and in
 
 **Runs** opens the pipeline and queue. **Learning paths** opens the template library.
 **Roles** controls tools, permissions and course assignments. **Sites and projects**
-manages the archive. **Users** covers accounts with their deviations from the role, project and scenario grants,
-groups and the legacy collection. Use **JSON** to exchange profile configurations
+manages the archive. **Users** covers accounts with their deviations from the role and shows
+where they are members. **Projects** sets lead, members and sharing. Use **JSON** to exchange profile configurations
 and **Announcements** to manage published messages.
 
 ### Simulation pipeline in the admin area
@@ -414,8 +413,8 @@ during the build. It also identifies missing historical grid details. This view 
 without opening model fields or reconstructing grids.
 
 **Roles** groups the display, learning path, selection, tree, simulation and permission
-settings. In access model 2, manage accounts and project assignments under
-**Users → Edit accounts**. Changes are saved through the relevant action.
+settings. Accounts are under **Users**; project lead, members and sharing
+are under **Projects**. Changes are saved through the relevant action.
 Use **Last seen** and **Visit history** to review visits. Time filters apply to
 the selected period.
 
@@ -428,9 +427,8 @@ two cores, the number of PALM processes, available RAM and the minimum reserve. 
 
 ### Creators and legacy work
 
-Project ownership, baseline templates, the legacy base and targeted scenario grants
-determine who can see which work (see the project assignment recipe at the top of
-this help). Individual run grants no longer exist; they belonged to the earlier
+Project lead, membership and sharing determine who can see which work (see the
+project recipe at the top of this help). Individual run grants no longer exist; they belonged to the earlier
 token model (model 1), which was removed on 13 December 2026.
 
 Earlier work without a recorded creator is labelled legacy work. Missing types and
@@ -441,8 +439,8 @@ as confirmation and is separate from day-to-day organisation.
 The creator record remains in the private account file. The model geometry contains
 no personal identifier from it. After removing an account, its display name in the
 file becomes “Former account”. Its opaque association and work are retained and
-publication still requires an explicit action. An account that still owns projects
-can only be removed after ownership has been transferred.
+publication still requires an explicit action. An account that still leads projects
+can only be removed after the lead has been transferred.
 
 ### Publish announcements
 

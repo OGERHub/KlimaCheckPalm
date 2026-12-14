@@ -39,7 +39,8 @@ Vor dem Start prüft `web/starten.sh` die Zugangsdatei (`KC_BENUTZER`, Vorgabe
 `~/.config/klimacheck/benutzer_profile.json`). Fehlt sie, liegt sie noch im Modell 1 vor oder ist sie ungültig,
 bricht der Start ab (Exit 2). Die Meldung nennt die Datei und einen Hinweis, auf Deutsch und Englisch, ohne Inhalte.
 Einen stillen Rückfall auf eine leere Datei gibt es nicht. Die Ersteinrichtung (`bash install/04_klimacheck.sh`) legt
-eine leere Zugangsdatei im Zugangsmodell 2 an; danach meldet sich der Admin an und legt Zugänge an.
+eine leere Zugangsdatei im Zugangsmodell 3 an; danach meldet sich der Admin an und legt Zugänge und Projekte an. Eine Datei
+im Modell 2 bricht den Start mit dem Umstellbefehl ab ([Zugangsdatei](zugaenge.md#zugangsdatei-und-modell-1)).
 
 Danach prüft `web/starten.sh` die Unterrichtsprofildatei (`KC_PROFILE`, Vorgabe
 `$KC_DATEN/gemeinsam/unterrichtsprofile.json`). Fehlt sie, enthält sie noch den entfallenen Schlüssel `aktiv` oder

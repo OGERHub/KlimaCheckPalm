@@ -138,11 +138,13 @@ class LaufnotizModellZwei(unittest.TestCase):
         self.h.schule()
         self.h.server._anmeldeversuche.clear()
         d = za.leer()
-        d['legacy'].update(projekt='hof', stamm_szenarien=['ist'], stamm_laeufe=[])
-        for login, beob in (('eigner', False), ('gruppe', False), ('beob', True)):
-            d['zugaenge'][login] = za.zugang_neu(login, login + '_passwort', 'unterricht', beobachter=beob)
+        for login, gast in (('eigner', False), ('gruppe', False), ('beob', True)):
+            d['zugaenge'][login] = za.zugang_neu(login, login + '_passwort', 'unterricht', gast=gast)
         ids = {k: z['id'] for k, z in d['zugaenge'].items()}
-        d['projekte']['fremd'] = {'eigentuemer': ids['eigner'], 'bereich': 'haupt', 'freigabe': 'keine', 'kopie_von': None}
+        d['projekte']['hof'] = {**za.projekt_neu('Hof', ids['gruppe']), 'geteilt_mit': [ids['eigner']],
+                                'geteilte_laeufe': ['fremdlauf']}
+        d['projekte']['fremd'] = za.projekt_neu('Fremd', ids['eigner'])
+        d['projekte']['fremd']['mitglieder'].append(ids['beob'])
         for fall, standort, ersteller in (('eigenlauf', 'fremd', 'eigner'), ('fremdlauf', 'hof', 'eigner'),
                                           ('gruppenlauf', 'hof', 'gruppe')):
             job = self.h.sp.k.jobs / fall
@@ -184,7 +186,7 @@ class LaufnotizModellZwei(unittest.TestCase):
         self.assertEqual(antwort['message']['params']['permission'], 'run_simulations')
 
     def test_laufzugriffspruefung_bleibt_wirksam(self):
-        # Fremder Lauf im Legacy-Projekt: Weg und Recht erlaubt, Laufzugriff (lauf_erlaubt) nicht.
+        # Geteilter Lauf im geleiteten Projekt: Weg und Recht erlaubt, Laufzugriff (lauf_erlaubt) nicht.
         code, _, antwort = self.notiz(self.anmelden('gruppe'), 'fremdlauf')
         self.assertEqual(code, 403, antwort)
         self.assertEqual(antwort['message']['code'], 'msg.access.run_not_permitted')
@@ -200,7 +202,7 @@ class LaufnotizModellZwei(unittest.TestCase):
         # Notizen von Zugängen, die einen Lauf nur sehen: zurückgestellt (partizipativer Bereich).
         code, _, antwort = self.notiz(self.anmelden('beob'), 'eigenlauf')
         self.assertEqual(code, 403, antwort)
-        self.assertEqual(antwort['message']['code'], 'msg.access.observer_read_only')
+        self.assertEqual(antwort['message']['code'], 'msg.access.guest_read_only')
 
 
 if __name__ == '__main__':

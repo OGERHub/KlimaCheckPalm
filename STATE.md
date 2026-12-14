@@ -1,5 +1,16 @@
 # STATE – Stand der Umsetzung
 
+## Nutzerverwaltung Schritt 3b: Zugangsmodell 3 in Server und Oberfläche (14.12.2026, Arbeitsstand)
+
+Nicht committet, nicht angewendet. Server, Verwaltung und Oberfläche lesen nur noch Modell 3 (`zugaenge.py`);
+`mitgliedschaft.py` ist das Umstellmodul mit den Modell-2-Regeln für den Vergleich. Admin → **Projekte** nach Skizze
+(Tabelle, Dialog Neues Projekt, Leitung, Mitglieder, Teilen, Stände als Anzeige), Reiter Nutzer mit „Mitglied in“,
+Gast-Häkchen, Startprojekt ohne „Automatisch“. Start, Bereitschaftsprüfung und Ersteinrichtung auf Modell 3,
+Modell 2 bricht mit Umstellbefehl ab; Installationstest `install/tests/test_neuinstallation.py`. Umstellskript:
+Läufe im Vergleich (`--jobs`), vier Einträge ohne Katalogprojekt und Daten entfallen. Offen: Freigabe der neuen
+Änderungsliste, Anwenden auf die 0.2-Kopie und Neustart von 8011, Browser-Abnahme; Betrieb in eigenem
+Wartungsfenster.
+
 ## Nutzerverwaltung Schritt 3a: Mitgliedschaft (14.12.2026, Arbeitsstand)
 
 Nur gelesen, nichts angewendet, nicht committet: Zugangsmodell 3 in `web/klimacheck_web/mitgliedschaft.py` (Format,

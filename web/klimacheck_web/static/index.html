@@ -872,9 +872,7 @@ function standortListe(){
  const gruppe=(titel,opt)=>opt?`<optgroup label="${besc(titel)}">${opt}</optgroup>`:'';
  let offen;
  if(KCProfil.aktuell()?.konto){
-  const v2=KCProfil.aktuell()?.modell===2;
-  const bereiche=v2?[['meine_arbeit',seitentext("ui.display.own_projects","Meine Projekte")],['zugewiesen',seitentext('ui.site.assigned_projects','Zugewiesene Projekte')],['legacy',seitentext("ui.display.legacy","Gemeinsame Basis (Legacy)")],['referenz',KCProfil.aktuell()?.beobachter?seitentext("ui.display.all_projects","Alle Projekte (nur lesen)"):seitentext("ui.display.templates","Vorlagen (nur lesen)")]]
-   :[['meine_arbeit',seitentext("ui.display.workspaces","Meine Arbeitsräume")],['referenz',seitentext("ui.display.references","Referenzbibliothek")]];
+  const bereiche=[['leitung',seitentext("ui.display.own_projects","Meine Projekte")],['mitglied',seitentext('ui.site.member_projects','Mitglied in')],['geteilt',seitentext("ui.display.shared_projects","Geteilte Projekte (nur lesen)")]];
   offen=bereiche.map(([art,titel])=>gruppe(titel,aktive.filter(p=>p.bereich===art).map(p=>option(p)).join(''))).join('');
  }else if(zuordnung){
   offen=aktive.map(p=>option(p)).join('');
@@ -915,13 +913,13 @@ $('meinearbeit').onclick=async()=>{
   const arbeit=await api('/api/meine-arbeit');meld.textContent=arbeit.raeume.length?'':U('ui.my_work.no_workspace','Für diesen Zugang ist noch kein Arbeitsbereich verfügbar.');
   const rechte=['importieren','exportieren','szenarien_bearbeiten','rechnen'];
   const erlaubt=Object.fromEntries(rechte.map(r=>[r,KCProfil.recht(r)]));
-  const v2=KCProfil.aktuell()?.modell===2,beob=KCProfil.aktuell()?.beobachter||KCProfil.aktuell()?.ansicht_als;
-  const referenzen=STANDORTE.filter(p=>p.bereich==='referenz'||v2&&!beob&&p.bereich==='legacy');
-  if(erlaubt.szenarien_bearbeiten&&referenzen.length&&!beob&&!KCProfil.aktuell()?.nur_zugewiesen){
-   const form=document.createElement('form'),wahl=document.createElement('select'),titel=document.createElement('input'),b=text('button',v2?U('ui.page.referenzarbeit','Als eigenes Projekt kopieren'):U('ui.my_work.create_workspace','Arbeitsraum anlegen'));
+  const beob=KCProfil.aktuell()?.gast||KCProfil.aktuell()?.ansicht_als;
+  const referenzen=STANDORTE.filter(p=>!p.archiviert&&(p.bereich==='geteilt'||p.bereich==='leitung'));   // Ist kopieren: geteilt oder selbst geleitet
+  if(erlaubt.szenarien_bearbeiten&&referenzen.length&&!beob){
+   const form=document.createElement('form'),wahl=document.createElement('select'),titel=document.createElement('input'),b=text('button',U('ui.page.referenzarbeit','Als eigenes Projekt kopieren'));
    form.className='row';wahl.setAttribute('aria-label',U('ui.my_work.reference_site','Referenzstandort'));for(const p of referenzen)wahl.add(new Option(p.name||p.id,p.id));
    if(referenzen.some(p=>p.id===$('standort').value))wahl.value=$('standort').value;
-   titel.placeholder=v2?U('ui.my_work.new_project_title','Titel des neuen Projekts'):U('ui.my_work.workspace_title','Titel des Arbeitsraums');titel.setAttribute('aria-label',titel.placeholder);titel.required=true;titel.maxLength=100;
+   titel.placeholder=U('ui.my_work.new_project_title','Titel des neuen Projekts');titel.setAttribute('aria-label',titel.placeholder);titel.required=true;titel.maxLength=100;
    form.append(wahl,titel,b);d.append(form);
    form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const r=await post('/api/arbeitsraum',{standort:wahl.value,titel:titel.value.trim()});location.hash=new URLSearchParams({standort:r.id}).toString();location.reload()}catch(e){meld.textContent=e.message;b.disabled=false}};
   }
@@ -1248,9 +1246,9 @@ function zeigen(){
  $('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''));$('szversion').dataset.quelle='';
  const verwalten=!!KCProfil.aktuell()?.admin||!!Z.szenario_organisation?.[Z.szenario]?.eigen;
  $('zurueck').disabled=ist||!Z.massnahmen.length;$('szloeschen').disabled=Z.szenario==='ist'||!verwalten;$('szversionenladen').disabled=!verwalten;
- if(ist)$('werkzeughinweis').textContent=$('standort').selectedOptions[0]?.dataset.bereich==='zugewiesen'
+ if(ist)$('werkzeughinweis').textContent=$('standort').selectedOptions[0]?.dataset.bereich==='mitglied'
   ?seitentext('ui.site.assigned_read_only','Dieses Szenario ist für deinen Zugang zum Lesen freigegeben.')
-  :$('standort').selectedOptions[0]?.dataset.bereich==='referenz'
+  :$('standort').selectedOptions[0]?.dataset.bereich==='geteilt'
   ?seitentext("ui.display.reference_work","Geschützte Referenz. Eigene Varianten beginnen unter „Meine Arbeit“.")
   :seitentext("ui.display.reference_copy","Geschützte Referenz: nur ansehen. Für Änderungen eine eigene Kopie im Reiter „Szenario“ anlegen.");
  else $('werkzeughinweis').textContent=werkzeugHinweis(werkzeug);

@@ -92,11 +92,11 @@ var KCProfil = (() => {
   const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen',vektorupload:'plaene_hochladen',modellpaketexport:'exportieren'};
   const projektwahl=elem('standort').selectedOptions[0];
   const bereich=projektwahl?.dataset.bereich;
-  const referenz=stand.konto&&(bereich==='referenz'||!!stand.beobachter||!!stand.ansicht_als);   // Zugangsmodell 2: nur lesend
-  const zugewiesen=bereich==='zugewiesen';
+  const referenz=stand.konto&&(bereich==='geteilt'||!!stand.ansicht_als);   // Zugangsmodell 3: geteilt heißt nur lesen
+  const zugewiesen=bereich==='mitglied';
   const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu','vektorupload','modellpaketexport'];
   Object.entries(zuordnung).forEach(([id,r])=>{
-   const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&stand.modell===2&&bereich==='meine_arbeit'&&!referenz);
+   const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&bereich==='leitung'&&!referenz);
    weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam
        ||((referenz||zugewiesen)&&referenzAktionen.includes(id))||(zugewiesen&&id==='szloeschen'));
   });
@@ -106,7 +106,7 @@ var KCProfil = (() => {
   if(elem('szneueinstellungen'))elem('szneueinstellungen').hidden=!kopieAnlegen&&!(neuesSzenario&&recht('importieren'));
   if(elem('szversionskopie'))elem('szversionskopie').hidden=!kopieAnlegen||elem('szversionenladen').disabled;
   if(elem('szzuweisungshinweis'))elem('szzuweisungshinweis').hidden=!zugewiesen;
-  if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.nur_zugewiesen&&recht('szenarien_bearbeiten'));
+  if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.gast&&recht('szenarien_bearbeiten'));
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
   document.querySelectorAll('[data-start],[data-archiv],[data-notiz]').forEach(e=>weg(e,zugewiesen||(e.hasAttribute('data-start')&&!recht('rechnen'))));
   weg(elem('modellexport'),!recht('exportieren'));
@@ -148,8 +148,8 @@ var KCProfil = (() => {
    anzeige.textContent=textKey('identity_preview','Ansicht als {account} · Profil {profile} · nur lesend',werte);
    return;
   }
-  anzeige.textContent=stand.beobachter
-   ?textKey('identity_observer','{account} · Profil {profile} · {role}',{...werte,role:seitentext('ui.access_admin.observer','Beobachter')})
+  anzeige.textContent=stand.gast
+   ?textKey('identity_guest','{account} · Profil {profile} · {role}',{...werte,role:seitentext('ui.access_admin.guest','Gast (nur lesen)')})
    :textKey('identity','{account} · Profil {profile}',werte);
  }
  // Die Materialauswahl des Profils schränkt nur Katalog- und Paketmaterialien ein; eigene liefert der Server nur mit Recht.

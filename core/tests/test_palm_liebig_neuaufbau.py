@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "scripts"), str(REPO / "core"), str(REPO / "web")]
 import palm_liebig_neuaufbau as n  # noqa: E402
 from klimacheck_core.standort import Standort, lade_paket, schreibe_paket  # noqa: E402
-from klimacheck_web import besuche, loeschlauf, profile, sicherungen, zugaenge  # noqa: E402
+from klimacheck_web import besuche, loeschlauf, mitgliedschaft, profile, sicherungen, zugaenge  # noqa: E402
 import zugaenge_nutzervorlage  # noqa: E402
 
 NY, NX = 20, 12
@@ -89,17 +89,17 @@ class Neuaufbau(unittest.TestCase):
         self.zugang02 = self.r / "konfig/benutzer_profile.entwicklung-0.2.json"
         self.zugang.parent.mkdir()
         uid = "a" * 32
-        d = zugaenge.leer()
+        d = mitgliedschaft.leer2()                                     # Modell 2: wie Betrieb und 0.2 damals
         d["zugaenge"]["lehrer"] = {"id": uid, "login": "lehrer", "passwort": "pbkdf2$synthetisch", "profil": "wissenschaft",
-                                   "bereich": zugaenge.HAUPT, "beobachter": False, "aktiv": True, "alias": "lehrer",
+                                   "bereich": mitgliedschaft.HAUPT2, "beobachter": False, "aktiv": True, "alias": "lehrer",
                                    "palm_experte": True, "sitzungsrevision": 1}
-        d["projekte"] = {"palm_liebig_r_1": {"eigentuemer": uid, "bereich": zugaenge.HAUPT, "freigabe": "keine"},
-                         "palm_liebig_r_2": {"eigentuemer": uid, "bereich": zugaenge.HAUPT, "freigabe": "keine"},
-                         "anderes": {"eigentuemer": uid, "bereich": zugaenge.HAUPT, "freigabe": "keine"}}
+        d["projekte"] = {"palm_liebig_r_1": {"eigentuemer": uid, "bereich": mitgliedschaft.HAUPT2, "freigabe": "keine"},
+                         "palm_liebig_r_2": {"eigentuemer": uid, "bereich": mitgliedschaft.HAUPT2, "freigabe": "keine"},
+                         "anderes": {"eigentuemer": uid, "bereich": mitgliedschaft.HAUPT2, "freigabe": "keine"}}
         d["szenarioeigentum"] = {"palm_liebig_r_1/r_1_ist": uid, "palm_liebig_r_2/r_2_ist": uid,
                                  "palm_liebig_ist/ist_v1": uid, "anderes/x": uid}
         self.zugang.write_text(json.dumps(d, indent=1))
-        d02, _ = zugaenge.nutzervorlage_migrieren(d)
+        d02, _ = mitgliedschaft.nutzervorlage_migrieren(d)
         self.zugang02.write_text(json.dumps(d02, indent=1))
         self.profile = self.r / "konfig/unterrichtsprofile.json"
         self.profile.write_bytes(profile.VORLAGE.read_bytes())
