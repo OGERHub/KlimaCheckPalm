@@ -166,14 +166,8 @@ fi""")
         self.write(quelltext / "VERSION", "25.10.1\n")
         pmeteo = quelltext / "packages/dynamic_driver/palm_meteo"
         (pmeteo / "palmmeteo").mkdir(parents=True)
-        self.programm(pmeteo / "setup", """
-read -r antwort
-test "$antwort" = n
-test "$SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PALMMETEO" = 0+palm25.10.1
-mkdir -p .venv/bin
-printf '#!/bin/bash\\nexit 0\\n' > .venv/bin/pmeteo
-cp .venv/bin/pmeteo .venv/bin/python
-chmod +x .venv/bin/python .venv/bin/pmeteo""")
+        self.programm(pmeteo / "setup", 'echo "verboten:pmeteo-setup" >> "$SPUR"')   # setzt --system-site-packages
+        basis = self.basis_python_fuer_pmeteo()
         patches = {
             "palm_meteo_25.10.1_klimacheck.patch": "grundpatch",
             "palm_meteo_lad_modellgitter.patch": "ladpatch",
@@ -194,8 +188,16 @@ cp "$0" "MAKE_DEPOSITORY_$k/palm"
                "%linker_options /usr/lib/x86_64-linux-gnu/libnetcdff.so\n"
                "%linker_options_rrtmg /usr/lib/x86_64-linux-gnu/libnetcdff.so\n")
         self.write(cfg, alt)
-        env |= {"KC_PALM_SRC": str(quelltext), "KC_PALM_BUILD": str(build), "KC_PALM_ARBEIT": str(arbeit)}
+        env |= {"KC_PALM_SRC": str(quelltext), "KC_PALM_BUILD": str(build), "KC_PALM_ARBEIT": str(arbeit),
+                "KC_PMETEO_BASIS_PYTHON": str(basis)}
         self.aufruf("installieren.sh", "--rolle", "rechner", "--dienst", "starten", env=env)
+        spur = self.spur.read_text()
+        self.assertNotIn("verboten:", spur)
+        self.assertIn("venv:-m venv --prompt pmeteo", spur)
+        self.assertNotIn("system-site-packages", spur)
+        self.assertIn("pip:-m pip install --timeout 120 --retries 10 -r requirements.txt numpy cftime netCDF4", spur)
+        self.assertIn("pip:-m pip install --timeout 120 --retries 10 --editable .", spur)
+        self.assertIn("SCM:0+palm25.10.1", spur)
 
         config = cfg.read_text()
         for wunsch in (self.daten / "JOBS", arbeit / "tmp"):
@@ -225,6 +227,55 @@ cp "$0" "MAKE_DEPOSITORY_$k/palm"
         for name, kennung in patches.items():
             self.assertEqual(protokoll.count(f"patch:{kennung}"), 1)
             self.assertIn(f"ok     PALM-meteo-Patch {name}", ausgabe)
+
+    def basis_python_fuer_pmeteo(self):
+        """Ersatz für "python3 -m venv": legt eine venv ohne Systempakete an, deren python pip-Aufrufe protokolliert,
+        bei --editable pmeteo anlegt und den Importtest besteht (lädt und übersetzt nichts)."""
+        basis = self.bin / "basis_python"
+        self.programm(basis, r'''
+echo "venv:$*" >> "$SPUR"
+v="${!#}"; mkdir -p "$v/bin"
+printf 'include-system-site-packages = false\n' > "$v/pyvenv.cfg"
+cat > "$v/bin/python" <<'PY'
+#!/bin/bash
+if [ "$1 $2" = "-m pip" ]; then
+  echo "pip:$*" >> "$SPUR"; echo "SCM:$SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PALMMETEO" >> "$SPUR"
+  if [[ "$*" == *--editable* ]]; then printf '#!/bin/bash\nexit 0\n' > "$(dirname "$0")/pmeteo"; chmod +x "$(dirname "$0")/pmeteo"; fi
+fi
+exit 0
+PY
+chmod +x "$v/bin/python"''')
+        return basis
+
+    def test_pmeteo_venv_mit_systempaketen_wird_ersetzt(self):
+        """Installationstest 0.2.0-rc2: eine venv mit --system-site-packages (cftime aus /usr/lib gegen NumPy 1.x)
+        besteht den Importtest nicht und wird ohne Systempakete neu angelegt."""
+        quelle = self.ort / "palm_quelle"
+        (quelle / "packages/dynamic_driver/palm_meteo/palmmeteo").mkdir(parents=True)
+        meteo = self.ort / "meteo"
+        self.write(meteo / ".venv/pyvenv.cfg", "include-system-site-packages = true\n")
+        self.programm(meteo / ".venv/bin/python", 'echo "ImportError: numpy.core.multiarray failed to import" >&2; exit 1')
+        self.programm(meteo / ".venv/bin/pmeteo", ":")
+        (meteo / "palmmeteo").mkdir(parents=True)
+        for name in ("palm_meteo_25.10.1_klimacheck.patch", "palm_meteo_lad_modellgitter.patch"):
+            self.write(self.repo / "install/patches" / name, "Künstlicher Patch\n")
+        self.programm(self.bin / "patch", 'exit 0')
+        env = self.env | {"KC_ROLLE": "gesamt", "KC_PALM_SRC": str(quelle), "KC_PMETEO": str(meteo),
+                          "KC_PMETEO_VENV": str(meteo / ".venv"), "KC_PMETEO_BASIS_PYTHON": str(self.basis_python_fuer_pmeteo())}
+        ausgabe = self.aufruf("03_palm_meteo.sh", env=env)
+        self.assertIn("nutzt Systempakete, wird neu angelegt", ausgabe)
+        self.assertIn("PALM-meteo bereit", ausgabe)
+        self.assertEqual((meteo / ".venv/pyvenv.cfg").read_text(), "include-system-site-packages = false\n")
+        self.assertIn("--timeout 120 --retries 10", self.spur.read_text())
+        # Ein zweiter Lauf lädt nichts: Importtest besteht, kein pip-Aufruf
+        vorher = self.spur.read_text()
+        self.assertIn("PALM-meteo bereit", self.aufruf("03_palm_meteo.sh", env=env))
+        self.assertEqual(self.spur.read_text(), vorher)
+
+        # Scheitert der Importtest nach der Einrichtung, bricht der Schritt mit Hinweis ab.
+        self.programm(meteo / ".venv/bin/python", 'echo "pip:$*" >> "$SPUR"; [ "$1" = -m ]')
+        ausgabe = self.aufruf("03_palm_meteo.sh", env=env, erwartet=1)
+        self.assertIn("PALM-meteo-Importtest fehlgeschlagen", ausgabe)
 
     def test_abbruch_und_unsichere_pfade_ohne_installation(self):
         self.aufruf("installieren.sh", "--interaktiv", "--rolle", "web", eingabe="\n" * 9)
