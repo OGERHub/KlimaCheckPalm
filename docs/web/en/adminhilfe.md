@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: ad46e33bbfe1a81d8a7ad8081cdc62226d758e1bc16c6127eb67b6576d39bd7e -->
+<!-- source-sha256: 4325b00d6888337f15fff06aaca1a20c136b812975c9072a2b71a219fcd99fc8 -->
 
 ## Everyday admin recipes
 
@@ -48,22 +48,29 @@ The lists replace the account's existing scenario grants for that project.
 
 ### Edit a role and let individual users deviate
 
-1. Open **Admin → Roles**. The selection shows each role as “Title (ID)”; the ID
-   is what is saved. The note below states how many users the role applies to and
-   how many of them deviate.
-2. Create a new role with **New role from template** (Primary school,
-   Participation, Pupils, Teacher, Research) or with **Copy**. The title can be
-   changed, the ID stays fixed. A title already used by another role is rejected
-   when saving, also in different capitalisation or with extra spaces. **Remove**
-   works only for a role without users.
-3. In the editor below, set display, learning path, selection, trees, simulation
-   and permissions, then select **Save** at the top. The change applies to all
-   users of the role, except in fields where a user deviates.
-4. For an individual user, open **Admin → Users** and click the user in the
-   table. The same editor shows the role's fields in grey. A changed field is
-   marked and offers **Revert deviation**. **Save user** saves only the
-   deviations; the role stays unchanged.
-5. Only the admin grants **PALM expert mode** to a user, and only in a role with
+1. Open **Admin → Roles**. The table shows each role as “Title (ID)” with the
+   number of its users and of those with deviations. Clicking a row opens
+   **Edit role** below.
+2. Create a new role with **+ New role …**: the dialog asks for template
+   (Primary school, Participation, Pupils, Teacher, Research), title and ID. Or
+   use **Copy** on the selected role. The ID stays fixed. A title already used by
+   another role is rejected, also in different capitalisation or with extra
+   spaces. **Remove** works only for a role without users.
+3. In the editor, set display, learning path, selection, trees, simulation and
+   permissions, then select **Save** below. The message underneath states for
+   each changed field how many users of the role the change affects immediately;
+   users who deviate in that field keep their value.
+4. The table **Role fields and deviating users** lists the role value of each
+   field and “deviates for N users”. **Show** lists these users with their value.
+   **Apply role value** (per user or for all) states before **Confirm** which
+   permissions are added or removed, and takes effect immediately. The table
+   refers to the saved state of the role.
+5. For an individual user, open **Admin → Users**. The column **Deviations
+   (fields)** names the fields in which the user deviates from the role. Clicking
+   the user opens the same editor; the role's fields are grey, deviating ones are
+   marked with **Revert deviation**. **Save user** saves only the deviations; the
+   role stays unchanged.
+6. Only the admin grants **PALM expert mode** to a user, and only in a role with
    expert mode (Research). The user can hide it and show it again after a warning.
 
 <details>

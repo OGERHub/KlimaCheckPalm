@@ -11,7 +11,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Rollen statt Profile: Die Admin-Reiter **Rollen** und **Nutzer** teilen einen Profileditor. Rollen erscheinen
   als „Titel (Kennung)“, doppelte Titel werden abgewiesen, neue Rollen entstehen aus den Vorlagen Primarstufe,
   Beteiligung, Schülerinnen und Schüler, Lehrkraft und Forschung. Ein Nutzer weicht je Feld von seiner Rolle ab;
-  Speichern ändert nie die Rolle. Den PALM-Expertenmodus gibt der Admin nur in Rollen mit Expertenmodus frei, der
+  Speichern ändert nie die Rolle. Die Rollenübersicht ist eine Tabelle mit Nutzerzahlen; je Feld
+  zeigt sie, bei welchen Nutzern es abweicht, und übernimmt den Rollenwert nach einer Bestätigung mit den
+  betroffenen Rechten. Den PALM-Expertenmodus gibt der Admin nur in Rollen mit Expertenmodus frei, der
   Nutzer blendet ihn nach einer Warnung ein. `scripts/rollen_zusammenlegen.py` legt bestehende Profile mit
   Änderungsliste und Freigabe zu Rollen zusammen. [Admin-Hilfe](docs/web/de/adminhilfe.md#rolle-bearbeiten-und-einzelne-nutzer-abweichen-lassen)
 - Härtung: Der Start verlangt `KC_ADMIN_PASSWORT_HASH` und `KC_SITZUNG_SCHLUESSEL`; ein Klartext-Adminpasswort

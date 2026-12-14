@@ -67,10 +67,11 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
 </details>
 <h3 id="rezept-rollen">Edit a role and let individual users deviate</h3>
 <ol>
-<li>Open <b>Admin → Roles</b>. The selection shows each role as “Title (ID)”; the ID is what is saved. The note below states how many users the role applies to and how many of them deviate.
-<li>Create a new role with <b>New role from template</b> (Primary school, Participation, Pupils, Teacher, Research) or with <b>Copy</b>. The title can be changed, the ID stays fixed. A title already used by another role is rejected when saving, also in different capitalisation or with extra spaces. <b>Remove</b> works only for a role without users.
-<li>In the editor below, set display, learning path, selection, trees, simulation and permissions, then select <b>Save</b> at the top. The change applies to all users of the role, except in fields where a user deviates.
-<li>For an individual user, open <b>Admin → Users</b> and click the user in the table. The same editor shows the role's fields in grey. A changed field is marked and offers <b>Revert deviation</b>. <b>Save user</b> saves only the deviations; the role stays unchanged.
+<li>Open <b>Admin → Roles</b>. The table shows each role as “Title (ID)” with the number of its users and of those with deviations. Clicking a row opens <b>Edit role</b> below.
+<li>Create a new role with <b>+ New role …</b>: the dialog asks for template (Primary school, Participation, Pupils, Teacher, Research), title and ID. Or use <b>Copy</b> on the selected role. The ID stays fixed. A title already used by another role is rejected, also in different capitalisation or with extra spaces. <b>Remove</b> works only for a role without users.
+<li>In the editor, set display, learning path, selection, trees, simulation and permissions, then select <b>Save</b> below. The message underneath states for each changed field how many users of the role the change affects immediately; users who deviate in that field keep their value.
+<li>The table <b>Role fields and deviating users</b> lists the role value of each field and “deviates for N users”. <b>Show</b> lists these users with their value. <b>Apply role value</b> (per user or for all) states before <b>Confirm</b> which permissions are added or removed, and takes effect immediately. The table refers to the saved state of the role.
+<li>For an individual user, open <b>Admin → Users</b>. The column **Deviations (fields)** names the fields in which the user deviates from the role. Clicking the user opens the same editor; the role's fields are grey, deviating ones are marked with <b>Revert deviation</b>. <b>Save user</b> saves only the deviations; the role stays unchanged.
 <li>Only the admin grants <b>PALM expert mode</b> to a user, and only in a role with expert mode (Research). The user can hide it and show it again after a warning.
 </ol>
 <details>

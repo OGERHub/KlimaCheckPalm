@@ -64,6 +64,43 @@ var KCZugangseditor=(()=>{
   wurzel.querySelectorAll('.feld-rolle,.feld-abweichend').forEach(e=>e.classList.remove('feld-rolle','feld-abweichend'));
   wurzel.querySelectorAll('[data-zuruecknehmen]').forEach(k=>k.remove());
  }
- return {PROFILFELDER,anwenden,abweichungen,rechteVoll,anzahl,markieren,entmarkieren,gleich};
+ // Rollenansicht (Abnahme 14.12.): Felder mit Rollenwert und „weicht ab bei“. Rechte ohne die Rechte, die es nur am
+ // Zugang gibt; der PALM-Expertenmodus ist ein eigenes Feld.
+ const NUR_AM_ZUGANG=['palm_bearbeiten'];
+ const FELDER=[['rechte','Rechte'],['rechte.palm_bearbeiten','PALM-Expertenmodus'],
+  ['darstellung.modus','Darstellung'],['darstellung.wechsel','Wechsel der Detailanzeige'],['darstellung.ablauf','Arbeitsablauf'],
+  ['darstellung.kartentitel','Kartentitel'],['darstellung.assistent','Simulationsassistent'],['darstellung.lernpfad','Lernpfad'],
+  ['unterricht.werkzeuge','Werkzeuge'],['unterricht.materialien','Materialien'],['unterricht.baumvorlagen','Baumvorlagen'],
+  ['unterricht.wetter','Wetterlagen'],['unterricht.auswertungen','Auswertungen'],['unterricht.baumparameter_frei','Freie Baumparameter'],
+  ['rechnung.profil','Rechenprofil'],['rechnung.werte','Rechenwerte'],['rechnung.veraenderbar','Veränderbare Einstellungen']]
+  .map(([pfad,de])=>({pfad,de,key:'role_field.'+pfad}));
+ const rollenrechte=p=>p.rechte.filter(r=>!NUR_AM_ZUGANG.includes(r)).sort();
+ function feldwert(p,pfad){
+  if(pfad==='rechte')return rollenrechte(p);
+  if(pfad==='rechte.palm_bearbeiten')return p.rechte.includes('palm_bearbeiten');
+  const [b,f]=pfad.split('.');return wert(p,b,f);
+ }
+ const abweichendeFelder=(rolle,abw)=>{const p=anwenden(rolle,abw||{});
+  return FELDER.filter(f=>!gleich(feldwert(rolle,f.pfad),feldwert(p,f.pfad))).map(f=>f.pfad)};
+ const rechteDifferenz=(vorher,nachher)=>({hinzu:nachher.filter(r=>!vorher.includes(r)).sort(),weg:vorher.filter(r=>!nachher.includes(r)).sort()});
+ // Rollenwert für einen Nutzer übernehmen: Daten für zugang_aendern und die Rechte, die hinzukommen oder wegfallen.
+ function uebernahme(rolle,abw,pfad){
+  const p=anwenden(rolle,abw||{}),neu=kopie(p);
+  if(pfad==='rechte')neu.rechte=[...rollenrechte(rolle),...p.rechte.filter(r=>NUR_AM_ZUGANG.includes(r))];
+  else if(pfad==='rechte.palm_bearbeiten')neu.rechte=p.rechte.filter(r=>r!=='palm_bearbeiten');
+  else{const [b,f]=pfad.split('.');if(f in rolle[b])neu[b][f]=kopie(rolle[b][f]);else delete neu[b][f]}
+  const daten={profil:abweichungen(rolle,neu).profil};
+  if(pfad==='rechte'){const alle=new Set([...rolle.rechte,...p.rechte,...Object.keys(abw?.rechte||{})]);
+   daten.rechte=Object.fromEntries([...alle].filter(r=>!NUR_AM_ZUGANG.includes(r)).map(r=>[r,neu.rechte.includes(r)]))}
+  if(pfad==='rechte.palm_bearbeiten')daten.rechte={palm_bearbeiten:false};
+  return {daten,rechte:rechteDifferenz(p.rechte,neu.rechte)};
+ }
+ // Beim Speichern einer Rolle: je geändertem Feld, bei wie vielen ihrer Nutzer sich der wirksame Wert ändert.
+ function wirkung(alt,neu,abweichungsliste){
+  return FELDER.filter(f=>!gleich(feldwert(alt,f.pfad),feldwert(neu,f.pfad))).map(f=>({pfad:f.pfad,von:abweichungsliste.length,
+   wirkt:abweichungsliste.filter(a=>!gleich(feldwert(anwenden(alt,a||{}),f.pfad),feldwert(anwenden(neu,a||{}),f.pfad))).length}));
+ }
+ return {PROFILFELDER,FELDER,anwenden,abweichungen,rechteVoll,anzahl,markieren,entmarkieren,gleich,feldwert,abweichendeFelder,
+  uebernahme,wirkung,rechteDifferenz};
 })();
 if(typeof module!=='undefined')module.exports=KCZugangseditor;

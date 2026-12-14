@@ -1918,11 +1918,15 @@ class ProfilAPI(unittest.TestCase):
         admin_test = """<script>(async()=>{try{
           await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
           const vorher=aktuell;
+          if($('rolle'))throw Error('Rollenauswahlfeld noch vorhanden');
+          $('rolleneu').click();if(!$('rollendialog').open)throw Error('Dialog Neue Rolle nicht offen');
           if([...$('rollenvorlage').options].map(o=>o.value).join()!=='primarstufe,beteiligung,sus,lehrkraft,forschung')throw Error('Rollenvorlagen fehlen');
-          $('rollenvorlage').value='sus';$('rolleneu').click();
+          $('rollenvorlage').value='sus';$('rollenvorlage').dispatchEvent(new Event('change'));
+          if($('neu_kennung').value!=='sus_2'||$('neu_titel').value!=='Schülerinnen und Schüler 2')throw Error('Dialog nicht vorbelegt: '+$('neu_kennung').value);
+          $('rollendialog_anlegen').click();if($('rollendialog').open)throw Error('Dialog bleibt offen: '+$('rollendialog_fehler').textContent);
           if(aktuell!=='sus_2'||D.profile.sus_2.titel!=='Schülerinnen und Schüler 2'||'aktiv' in D)throw Error('Neue Rolle aus Vorlage: Kennung oder Titel falsch: '+aktuell);
           if(D.profile.sus.titel!=='Schülerinnen und Schüler')throw Error('Vorlage überschreibt bestehende Rolle');
-          if($('rollenkennung').textContent!=='sus_2'||![...$('rolle').options].some(o=>o.value==='sus_2'&&o.textContent==='Schülerinnen und Schüler 2 (sus_2)'))throw Error('Rollenauswahl ohne Titel (Kennung)');
+          if($('rollenkennung').textContent!=='sus_2'||$('rollen_tabelle').querySelector('[data-rolle="sus_2"] button')?.textContent!=='Schülerinnen und Schüler 2 (sus_2)')throw Error('Rollentabelle ohne Titel (Kennung)');
           delete D.profile.sus_2;zeigen(vorher);
           $('admin-tab-profile').click();
           if($('admin-panel-profile').hidden||!$('admin-panel-simulationen').hidden)throw Error('Profil-Tab nicht sichtbar');
@@ -1936,7 +1940,7 @@ class ProfilAPI(unittest.TestCase):
           if(!$('baumalle').checked)throw Error('Untertabwechsel verliert Eingabe');
           D.profile.eigene=klon(D.profile.unterricht);D.profile.eigene.titel='Eigene Bäume';
           D.profile.eigene.unterricht.baumvorlagen=['RiekeBaum','ChristBaum'].map((name,i)=>({id:'eigen_'+i,name,massnahme:{typ:'baum',hoehe:18+i,kronenansatz:3,kronenradius:4,dichte:'mittel'}}));
-          $('rolle').value='unterricht';$('rolle').dispatchEvent(new Event('change'));
+          $('rollen_tabelle').querySelector('[data-rolle="unterricht"] button').click();
           const namen=[...$('baumkatalog').querySelectorAll('[data-baumwahl]')].map(c=>c._vorlage.name);
           if(namen.slice(-2).join(',')!=='ChristBaum,RiekeBaum')throw Error('Eigene benannte Bäume nicht am Ende');
           const abies=[...$('baumkatalog').querySelectorAll('[data-baumwahl]')].find(c=>c._vorlage.massnahme.gattung==='Tilia');
@@ -1952,7 +1956,7 @@ class ProfilAPI(unittest.TestCase):
           if(abies.parentElement.hidden)throw Error('Katalogsuche findet Gattung nicht');
           $('baumsuche').value='';$('baumsuche').dispatchEvent(new Event('input'));
           $('rollekopieren').click();
-          if(!D.profile.unterricht_kopie||$('rolle').value!=='unterricht_kopie')throw Error('Kopierknopf hat kein Profil angelegt: '+$('meldung').textContent);
+          if(!D.profile.unterricht_kopie||aktuell!=='unterricht_kopie')throw Error('Kopierknopf hat kein Profil angelegt: '+$('meldung').textContent);
           if(D.profile.unterricht_kopie.titel!=='Schulhof gestalten (Kopie)')throw Error('Kopie ohne eigenen Titel');
           if(!$('rollenstatus').textContent.includes('Speichern'))throw Error('Speicherhinweis fehlt');
           $('speichern').click();
@@ -1965,17 +1969,17 @@ class ProfilAPI(unittest.TestCase):
           if(!D.profile.unterricht_kopie.unterricht.baumvorlagen.some(t=>t.massnahme.gattung==='Tilia'&&Object.keys(t.massnahme).length===2))throw Error('Auswahl nicht als vorhandene Gattung gespeichert');
           if(!D.profile.unterricht_kopie.unterricht.baumvorlagen.some(t=>t.id==='laubbaum'))throw Error('Eigene Vorlage beim Speichern verloren');
           if(!D.profile.unterricht_kopie.unterricht.baumparameter_frei)throw Error('Anpassbarkeit nicht gespeichert');
-          $('rolle').value='unterricht';$('rolle').dispatchEvent(new Event('change'));
+          $('rollen_tabelle').querySelector('[data-rolle="unterricht"] button').click();
           if(!$('baumalle').checked||$('baumkatalogalle').checked||abies.disabled)throw Error('Auswahl und Anpassbarkeit nach Neuladen falsch');
           $('rollekopieren').click();
-          if(!D.profile.unterricht_kopie_2||$('rolle').value!=='unterricht_kopie_2')throw Error('Freie Kennung bei wiederholtem Kopieren fehlt: '+$('meldung').textContent);
+          if(!D.profile.unterricht_kopie_2||aktuell!=='unterricht_kopie_2')throw Error('Freie Kennung bei wiederholtem Kopieren fehlt: '+$('meldung').textContent);
           if(D.profile.unterricht_kopie_2.titel!=='Schulhof gestalten (Kopie) 2')throw Error('Kopie erzeugt doppelten Titel');
           if('aktiv' in D)throw Error('Kopieren setzt aktiv');
           // Doppelter Titel (andere Schreibweise, Leerzeichen) wird vor dem Speichern abgewiesen
           $('titel').value='  schulhof   GESTALTEN ';$('rollekopieren').click();
           if(D.profile.unterricht_kopie_3||!$('rollenstatus').textContent.includes('schon vergeben'))throw Error('Doppelter Titel beim Kopieren nicht abgewiesen');
           $('titel').value='Schulhof gestalten (Kopie) 2';
-          $('rolle').value='unterricht';$('rolle').dispatchEvent(new Event('change'));
+          $('rollen_tabelle').querySelector('[data-rolle="unterricht"] button').click();
           $('baumalle').checked=false;
           $('wahl_werkzeuge').querySelector('[data-wert="gebaeude"]').checked=false;
           $('sub-profile-assistent').click();$('assistent-eigen').click();
@@ -2009,7 +2013,7 @@ class ProfilAPI(unittest.TestCase):
           const zugang=async()=>(await api('/api/admin/zugaenge')).zugaenge.find(z=>z.login===login);
           await warte(async()=>(await zugang()).abweichungen.profil?.darstellung?.modus==='ausfuehrlich','Abweichung nicht gespeichert: '+$('za_meldung').textContent);
           if(JSON.stringify((await api('/api/admin/profile')).konfiguration.profile.offen)!==rolleVorher)throw Error('Nutzer speichern ändert die Rolle');
-          if($('za_nutzer').querySelector('tr').children[3].textContent!=='1')throw Error('Zahl der Abweichungen fehlt');
+          await warte(()=>$('za_nutzer').querySelector('tr').children[3].textContent==='Darstellung','Abweichende Felder fehlen: '+$('za_nutzer').querySelector('tr').children[3].textContent);
           await warte(()=>$('darstellung').closest('label').querySelector('[data-zuruecknehmen]'),'Zurücknehmen fehlt nach dem Speichern');
           $('darstellung').closest('label').querySelector('[data-zuruecknehmen]').click();
           if($('darstellung').value!=='einfach')throw Error('Zurücknehmen setzt den Rollenwert nicht');
@@ -2245,6 +2249,129 @@ class ProfilAPI(unittest.TestCase):
             thread.join(timeout=3)
             sock.close()
 
+
+    def test_browser_rollenansicht_abweichungen_und_uebernahme(self):
+        """Abnahme 14.12.2026: Rollenübersicht als Tabelle, Dialog „Neue Rolle“, je Feld „weicht ab bei“, Rollenwert
+        übernehmen mit Rechteanzeige vor dem Bestätigen, Wirkung beim Speichern; Rechte vorher/nachher in der Datei."""
+        import re
+        import shutil
+        import socket
+        import subprocess
+        import threading
+        import time
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        if not chrome:
+            self.skipTest("Chrome/Chromium fehlt")
+        import uvicorn
+        from fastapi.responses import HTMLResponse
+        from klimacheck_web import zugaenge as za
+        self.zugang_cookie()
+        datei = self.r / "benutzer_profile.json"
+        d = json.loads(datei.read_text())
+        abw = {"nutzer_a": {"rechte": {"rechnen": False}, "profil": {"darstellung": {"ablauf": "unterricht"}}},
+               "nutzer_b": {"profil": {"darstellung": {"ablauf": "unterricht"}}},
+               "nutzer_c": {"profil": {"darstellung": {"modus": "einfach"}}}}
+        for login, a in abw.items():
+            d["zugaenge"][login] = za.zugang_neu(login, "startpasswort_" + login, "forschung")
+            d["zugaenge"][login]["abweichungen"] = a
+        datei.write_text(json.dumps(za.pruefe(d)))
+        forschung = profile.Profile(self.pfad).lesen()["profile"]["forschung"]
+        rechte = lambda z: set(za.wirksames_profil(forschung, z["abweichungen"])["rechte"])
+        vorher = {k: rechte(z) for k, z in json.loads(datei.read_text())["zugaenge"].items() if k in abw}
+        self.assertNotIn("rechnen", vorher["nutzer_a"])
+        test = """<script>(async()=>{try{
+          const warte=async(fn,was)=>{for(let i=0;i<150;i++){if(await fn())return;await new Promise(r=>setTimeout(r,30))}throw Error(typeof was==='function'?was():was)};
+          await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
+          await warte(()=>KCZugaenge.zugaenge().length===4&&$('rollen_tabelle').querySelector('[data-rolle="forschung"]')?.children[1].textContent==='3','Übersicht ohne Nutzerzahlen');
+          const zeile=id=>$('rollen_tabelle').querySelector('[data-rolle="'+id+'"]'),feld=p=>$('rollenfelder').querySelector('[data-feld="'+p+'"]');
+          const zellen=id=>[...zeile(id).children].map(c=>c.textContent).join('|');
+          if($('rolle')||$('rollenvorlage').closest('#rollebearbeiten'))throw Error('Alte Auswahlfelder in der Bearbeitungsleiste');
+          if(zellen('forschung')!=='Forschung (forschung)|3|3')throw Error('Übersicht: '+zellen('forschung'));
+          zeile('forschung').querySelector('button').click();
+          if(aktuell!=='forschung'||!zeile('forschung').classList.contains('gewaehlt')||$('rollenkopf').textContent!=='Forschung (forschung)')throw Error('Zeile öffnet die Rolle nicht');
+          const n=D.profile.forschung.rechte.filter(r=>r!=='palm_bearbeiten').length;
+          if(feld('rechte').children[1].textContent!==n+' Rechte'||!feld('rechte').children[2].textContent.startsWith('1 Nutzern'))throw Error('Feld Rechte: '+feld('rechte').textContent);
+          if(!feld('darstellung.ablauf').children[2].textContent.startsWith('2 Nutzern')||feld('darstellung.ablauf').children[1].textContent!=='wissenschaft')throw Error('Feld Ablauf: '+feld('darstellung.ablauf').textContent);
+          if(feld('darstellung.wechsel').children[2].textContent!=='–')throw Error('Feld ohne Abweichung zeigt Nutzer');
+          // Rechte einzeln übernehmen: vor dem Bestätigen stehen die hinzukommenden Rechte da
+          feld('rechte').querySelector('button').click();
+          const liste=()=>$('rollenfelder').querySelector('[data-nutzer-feld="rechte"]');
+          const a=liste().querySelector('[data-login="nutzer_a"]');if(!a||!a.children[1].textContent.startsWith('−'))throw Error('Nutzerwert fehlt: '+liste().textContent);
+          a.querySelector('button').click();
+          const box=$('rollenfelder').querySelector('[data-bestaetigung="rechte"]');
+          if(!box||!box.textContent.includes('nutzer_a: Rechte kommen hinzu: '+(K.rechte.rechnen||'rechnen')))throw Error('Bestätigung ohne Rechte: '+box?.textContent);
+          if((await api('/api/admin/zugaenge')).zugaenge.find(z=>z.login==='nutzer_a').abweichungen.rechte?.rechnen!==false)throw Error('Vor dem Bestätigen geändert');
+          box.querySelector('button.haupt').click();
+          await warte(()=>feld('rechte').children[2].textContent==='–',()=>'Rechte nicht übernommen: '+$('meldung').textContent);
+          // Für alle übernehmen (Ablauf, ohne Rechteänderung)
+          feld('darstellung.ablauf').querySelector('button').click();
+          [...$('rollenfelder').querySelectorAll('[data-nutzer-feld="darstellung.ablauf"] > td > button')].at(-1).click();
+          const alle=$('rollenfelder').querySelector('[data-bestaetigung="darstellung.ablauf"]');
+          if(!alle||alle.querySelectorAll('li').length!==2||!alle.textContent.includes('Die Rechte ändern sich nicht.'))throw Error('Bestätigung für alle: '+alle?.textContent);
+          alle.querySelector('button.haupt').click();
+          await warte(()=>feld('darstellung.ablauf').children[2].textContent==='–'&&zellen('forschung')==='Forschung (forschung)|3|1',()=>'Für alle nicht übernommen: '+zellen('forschung'));
+          // Neue Rolle über den Dialog: doppelter Titel und ungültige Kennung werden abgewiesen
+          $('rolleneu').click();if(!$('rollendialog').open)throw Error('Dialog fehlt');
+          $('rollenvorlage').value='lehrkraft';$('rollenvorlage').dispatchEvent(new Event('change'));
+          $('neu_titel').value=' forschung ';$('rollendialog_anlegen').click();
+          if(!$('rollendialog').open||!$('rollendialog_fehler').textContent.includes('schon vergeben'))throw Error('Doppelter Titel nicht abgewiesen');
+          $('neu_titel').value='Lehrkraft Physik';$('neu_kennung').value='Lehrkraft-Physik';$('rollendialog_anlegen').click();
+          if(!$('rollendialog').open||!$('rollendialog_fehler').textContent.includes('Kleinbuchstaben'))throw Error('Ungültige Kennung nicht abgewiesen');
+          $('neu_kennung').value='lehrkraft_physik';$('rollendialog_anlegen').click();
+          if($('rollendialog').open||aktuell!=='lehrkraft_physik'||zellen('lehrkraft_physik')!=='Lehrkraft Physik (lehrkraft_physik)|0|0')throw Error('Neue Rolle fehlt: '+$('rollendialog_fehler').textContent);
+          // Speichern meldet, wo die Änderung wirkt
+          zeile('forschung').querySelector('button').click();
+          $('ablauf').value='unterricht';$('ablauf').dispatchEvent(new Event('change',{bubbles:true}));
+          await warte(()=>!$('rollenfelder_hinweis').hidden,'Hinweis auf ungespeicherte Änderungen fehlt');
+          $('speichern').click();
+          await warte(()=>$('rollenwirkung').textContent,'Keine Wirkungsmeldung');
+          if($('rollenwirkung').textContent!=='Forschung (forschung): Arbeitsablauf wirkt sofort bei 3 von 3 Nutzern.')throw Error('Wirkung: '+$('rollenwirkung').textContent);
+          // Reiter Nutzer: abweichende Felder mit Namen
+          $('admin-tab-nutzer').click();
+          const nz=l=>$('za_nutzer').querySelector('[data-login="'+l+'"]').children[3].textContent;
+          await warte(()=>nz('nutzer_c')==='Darstellung'&&nz('nutzer_a')==='–',()=>'Spalte Abweichungen: '+nz('nutzer_c')+' / '+nz('nutzer_a'));
+          document.body.dataset.test='PASS';
+        }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+        async def seite():
+            return HTMLResponse((self.server.STATIC / "admin.html").read_text().replace("</body>", test + "</body>"))
+        self.server.app.add_api_route("/__test_rollen", seite)
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        server = uvicorn.Server(uvicorn.Config(self.server.app, log_level="error", access_log=False, lifespan="off"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(server.started)
+            with self.browser_angemeldet():
+                r = subprocess.run([chrome, "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox", "--disable-gpu",
+                                    "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run",
+                                    "--no-default-browser-check", f"--user-data-dir={self.r / 'chrome_rollen'}", "--dump-dom",
+                                    "--virtual-time-budget=10000", f"http://127.0.0.1:{port}/__test_rollen"],
+                                   capture_output=True, text=True, timeout=40)
+            self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+            marke = re.search(r'<body[^>]*data-test="([^"]+)"', r.stdout)
+            self.assertIsNotNone(marke, r.stdout[-1500:])
+            self.assertEqual(marke[1], "PASS")
+        finally:
+            server.should_exit = True
+            thread.join(timeout=3)
+            sock.close()
+        # Rechte vorher/nachher in der Datei: nutzer_a hat jetzt die Rollenrechte, b und c unverändert
+        nachher_d = json.loads(datei.read_text())["zugaenge"]
+        konfig = profile.Profile(self.pfad).lesen()
+        self.assertEqual(rechte(nachher_d["nutzer_a"]), set(forschung["rechte"]))
+        self.assertEqual(vorher["nutzer_a"] | {"rechnen"}, set(forschung["rechte"]))
+        for login in ("nutzer_b", "nutzer_c"):
+            self.assertEqual(rechte(nachher_d[login]), vorher[login])
+        self.assertEqual({k: z["abweichungen"] for k, z in nachher_d.items() if k in abw},
+                         {"nutzer_a": {}, "nutzer_b": {}, "nutzer_c": abw["nutzer_c"]})
+        self.assertEqual(konfig["profile"]["forschung"]["darstellung"]["ablauf"], "unterricht")
+        self.assertEqual(konfig["profile"]["lehrkraft_physik"]["titel"], "Lehrkraft Physik")
 
 class Schema(unittest.TestCase):
     def test_bachelorkurs_ohne_laufstart_und_ohne_projektfreigabe(self):

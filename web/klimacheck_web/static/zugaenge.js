@@ -50,6 +50,18 @@ globalThis.KCZugaenge=(()=>{
  const vorgemerkt=new Set();
  function bestaetigt(schluessel,knopf,text){if(vorgemerkt.has(schluessel)){vorgemerkt.delete(schluessel);return true}
   vorgemerkt.clear();vorgemerkt.add(schluessel);knopf.textContent=text;knopf.classList.add('za-bestaetigen');return false}
+ // Spalte „Abweichungen“: die Felder, in denen der Nutzer von seiner Rolle abweicht (gespeicherter Stand der Rolle).
+ function abweichungstext(z){
+  const rolle=editor()?.rolle?.(z.nutzervorlage),E=globalThis.KCZugangseditor;
+  if(!rolle||!E)return anzahl(z.abweichungen)?String(anzahl(z.abweichungen)):'–';
+  return E.abweichendeFelder(rolle,z.abweichungen).map(f=>editor().feldname(f)).join(', ')||'–';
+ }
+ // Rollenansicht: Rollenwert für mehrere Nutzer übernehmen, nacheinander mit der jeweils neuen Revision.
+ async function uebernehmen(liste){
+  try{for(const {login,daten} of liste)D=await anfrage('/api/admin/zugaenge',{aktion:'zugang_aendern',daten:{login,...daten},revision:D.revision})}
+  finally{zeigen();if(auswahl&&liste.some(x=>x.login===auswahl))editorZeigenSpaeter=true}
+ }
+ let editorZeigenSpaeter=false;
  function zugaengeZeigen(){
   const t=el('za_nutzer');t.replaceChildren();
   const konten=[...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login));
@@ -61,7 +73,7 @@ globalThis.KCZugaenge=(()=>{
    knopf.onclick=()=>waehlen(z.login);
    const zeile=neu('tr',{className:z.login===auswahl?'za-gewaehlt':''},
     neu('td',{},knopf),neu('td',{text:z.alias||z.login}),neu('td',{text:rollenname(z.nutzervorlage)}),
-    neu('td',{className:'za-mitte',text:String(anzahl(z.abweichungen))}),
+    neu('td',{className:'za-abweichungen',text:abweichungstext(z)}),
     neu('td',{className:'za-mitte',text:ja(z.aktiv!==false)}),
     neu('td',{className:'za-mitte',text:ja(z.abweichungen?.rechte?.palm_bearbeiten===true)}));
    zeile.dataset.login=z.login;t.append(zeile)
@@ -265,6 +277,7 @@ globalThis.KCZugaenge=(()=>{
   }
  });
  // Rückkehr in den Reiter Nutzer: Der gemeinsame Editor zeigt wieder den gewählten Nutzer samt offener Eingaben.
- document.addEventListener?.('kc-admin-tab',e=>{if(e.detail==='nutzer'&&auswahl&&!editor()?.nutzerWiederherstellen?.(auswahl))editorZeigen()});
- return {laden,rollen:()=>D?.profile||[]};
+ document.addEventListener?.('kc-admin-tab',e=>{if(e.detail!=='nutzer'||!auswahl)return;
+  if(editorZeigenSpaeter||!editor()?.nutzerWiederherstellen?.(auswahl)){editorZeigenSpaeter=false;editorZeigen()}});
+ return {laden,rollen:()=>D?.profile||[],zugaenge:()=>D?.zugaenge||[],uebernehmen,neuZeichnen:()=>{if(D)zugaengeZeigen()}};
 })();

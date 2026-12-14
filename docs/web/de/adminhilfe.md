@@ -47,23 +47,31 @@ Die Listen ersetzen die bisherige Szenariofreigabe dieses Zugangs für das Proje
 
 ### Rolle bearbeiten und einzelne Nutzer abweichen lassen
 
-1. **Admin → Rollen** öffnen. Die Auswahl zeigt jede Rolle als „Titel (Kennung)“;
-   gespeichert wird die Kennung. Der Hinweis darunter nennt, bei wie vielen
-   Nutzern die Rolle wirkt und wie viele davon abweichen.
-2. Eine neue Rolle entsteht mit **Neue Rolle aus Vorlage** (Primarstufe,
-   Beteiligung, Schülerinnen und Schüler, Lehrkraft, Forschung) oder mit
-   **Kopieren**. Der Titel ist frei wählbar, die Kennung bleibt fest. Ein Titel,
-   den schon eine andere Rolle trägt, wird beim Speichern abgewiesen, auch in
-   anderer Schreibweise oder mit zusätzlichen Leerzeichen. **Entfernen** geht nur
-   bei einer Rolle ohne Nutzer.
-3. Im Editor darunter Darstellung, Lernpfad, Auswahl, Bäume, Rechnung und Rechte
-   einstellen und oben **Speichern**. Die Änderung wirkt bei allen Nutzern der
-   Rolle, außer in Feldern, in denen ein Nutzer abweicht.
-4. Für einen einzelnen Nutzer **Admin → Nutzer** öffnen und ihn in der Tabelle
-   anklicken. Derselbe Editor zeigt die Felder der Rolle grau. Ein geändertes
-   Feld wird markiert und erhält **Abweichung zurücknehmen**. **Nutzer
-   speichern** schreibt nur die Abweichungen; die Rolle bleibt unverändert.
-5. Den **PALM-Expertenmodus** vergibt nur der Admin beim Nutzer, und nur in einer
+1. **Admin → Rollen** öffnen. Die Tabelle zeigt jede Rolle als „Titel (Kennung)“
+   mit der Zahl ihrer Nutzer und davon der Nutzer mit Abweichungen. Ein Klick auf
+   eine Zeile öffnet darunter **Rolle bearbeiten**.
+2. Eine neue Rolle entsteht mit **+ Neue Rolle …**: Der Dialog fragt Vorlage
+   (Primarstufe, Beteiligung, Schülerinnen und Schüler, Lehrkraft, Forschung),
+   Titel und Kennung ab. Oder **Kopieren** bei der gewählten Rolle. Die Kennung
+   bleibt fest. Ein Titel, den schon eine andere Rolle trägt, wird abgewiesen,
+   auch in anderer Schreibweise oder mit zusätzlichen Leerzeichen. **Entfernen**
+   geht nur bei einer Rolle ohne Nutzer.
+3. Im Editor Darstellung, Lernpfad, Auswahl, Bäume, Rechnung und Rechte
+   einstellen und unten **Speichern**. Die Meldung darunter nennt je geändertem
+   Feld, bei wie vielen Nutzern der Rolle die Änderung sofort wirkt; Nutzer, die
+   in diesem Feld abweichen, behalten ihren Wert.
+4. Die Tabelle **Felder der Rolle und abweichende Nutzer** nennt je Feld den
+   Rollenwert und „weicht ab bei N Nutzern“. **Zeigen** listet diese Nutzer mit
+   ihrem Wert. **Rollenwert übernehmen** (je Nutzer oder für alle) nennt vor dem
+   **Bestätigen**, welche Rechte hinzukommen oder wegfallen, und wirkt sofort.
+   Die Tabelle bezieht sich auf den gespeicherten Stand der Rolle.
+5. Für einen einzelnen Nutzer **Admin → Nutzer** öffnen. Die Spalte
+   **Abweichungen (Felder)** nennt die Felder, in denen er von seiner Rolle
+   abweicht. Ein Klick auf den Nutzer öffnet denselben Editor; die Felder der
+   Rolle sind grau, abweichende markiert mit **Abweichung zurücknehmen**.
+   **Nutzer speichern** schreibt nur die Abweichungen; die Rolle bleibt
+   unverändert.
+6. Den **PALM-Expertenmodus** vergibt nur der Admin beim Nutzer, und nur in einer
    Rolle mit Expertenmodus (Forschung). Der Nutzer kann ihn ausblenden und nach
    einer Warnung wieder einblenden.
 

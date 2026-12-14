@@ -14,8 +14,15 @@ Umgesetzt, nicht committet (Projektleiter 14.12., [DECISIONS](DECISIONS.md)); nu
 - Committet (`2263455`, `acb7976`). Nachtrag 14.12.: kein stiller Rechtezuwachs bei der Zusammenlegung
   (bisherige Rechte als Abweichung), Wechsel der Rechnungsvorgabe je Zugang in der Änderungsliste, Sicherung in
   `sicherungen/`, Expertenmodus-Schalter nur in der Vorlage Forschung; `kurs_5a518bda87b44a14` entfällt.
-- Offen: Freigabe der neuen Änderungsliste, dann `--anwenden` auf die 0.2-Kopien und Neustart von 8011;
-  Browser-Abnahme auf 8011.
+- Zusammenlegung auf die 0.2-Kopien angewendet (Freigabe `d964bd30…`, Sicherung
+  `sicherungen/20261214T071416Z-rollen-zusammenlegen`), 8011 neu gestartet.
+- Browser-Abnahme 14.12. nicht bestanden (Rollenansicht unverständlich). Umbau: Rollenübersicht als Tabelle
+  (Titel (Kennung), Nutzer, davon abweichend), Dialog **+ Neue Rolle …** (Vorlage, Titel, Kennung), je Feld
+  Rollenwert und „weicht ab bei N Nutzern“ mit **Zeigen** und **Rollenwert übernehmen** (je Nutzer, für alle;
+  Bestätigung nennt hinzukommende und wegfallende Rechte), Wirkungsmeldung je Feld beim Speichern, Spalte
+  „Abweichungen (Felder)“ im Reiter Nutzer. Browsertest
+  `test_profile.ProfilAPI.test_browser_rollenansicht_abweichungen_und_uebernahme`.
+- Offen: erneute Browser-Abnahme auf 8011.
 
 ## Eigene Materialien im Werkzeug Belag (13.12.2026, Arbeitsstand)
 

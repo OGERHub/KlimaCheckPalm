@@ -51,6 +51,12 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .za-zugriffsstatus{display:block;max-width:15rem;white-space:normal;color:#6b4c20;font-size:.8rem;margin-top:3px}
 .za-nutzer tr.za-gewaehlt td{background:#e6f0f7}.za-nutzer td button{padding:1px 6px;font-size:.86rem}
 .za-detail{margin:10px 0;padding:10px;border:1px solid #c9d6d8;border-radius:6px;background:#fafcfc}
+.rollentabelle,.rollenfelder{border-collapse:collapse;margin:6px 0}.rollentabelle th,.rollentabelle td,.rollenfelder th,.rollenfelder td{padding:3px 10px;border-bottom:1px solid #dde4e5;text-align:left;vertical-align:top}
+.rollentabelle td.zahl{text-align:right}.rollentabelle tr.gewaehlt td{background:#e6f0f7;font-weight:600}.rollentabelle td button{all:unset;cursor:pointer}.rollentabelle td button:focus-visible{outline:2px solid #1b6b96}
+.rollentabelle td button::before{content:'\25B6\FE0E';display:inline-block;width:1.3em;visibility:hidden;font-size:.8em}.rollentabelle tr.gewaehlt td button::before{visibility:visible}
+.rollenkopf{align-items:center;gap:16px}.rollenkopf h2{margin:0}#rollebearbeiten{border-top:2px solid #c9d6d8;padding-top:8px}
+.rollenfelder .nutzerliste td{background:#fafcfc}.rollenfelder .nutzerliste table td{border:0;padding:2px 8px}.rollenfelder .bestaetigen{background:#fff4e2;padding:6px;margin:4px 0}
+#rollendialog .dialogfelder{display:grid;gap:6px}
 .feld-rolle{color:#5f6b6d;background:#f1f3f3}.feld-abweichend{background:#fff4e2;outline:2px solid #c9862c;outline-offset:2px}
 button.zuruecknehmen{margin:4px 0 0 8px;padding:1px 6px;font-size:.82rem}
 .za-freigaben{padding:10px;background:#f2f7f7;border:1px solid #dbe4e5;border-radius:6px}
@@ -181,15 +187,22 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  </section>
  </div>
  <div id="admin-panel-profile" role="tabpanel" aria-labelledby="admin-tab-profile" hidden>
- <section><div class="row"><button id="speichern" class="haupt" data-i18n="ui.admin.save">Speichern</button><button id="neuladen" data-i18n="ui.admin.reload">Neu laden</button></div>
- <p id="datei" class="hinweis"></p></section>
- <section><div class="row"><label><span data-i18n="ui.admin.role">Rolle</span> <select id="rolle"></select></label>
- <button id="rollekopieren" type="button" data-i18n="ui.admin.copy_role">Kopieren</button><button id="rolleentfernen" type="button" data-i18n="ui.admin.remove_role">Entfernen</button></div>
- <div class="row"><label><span data-i18n="ui.admin.new_role_from_template">Neue Rolle aus Vorlage</span> <select id="rollenvorlage"></select></label><button id="rolleneu" type="button" data-i18n="ui.admin.create_role">Anlegen</button></div>
- <p id="rollenhinweis" class="hinweis" role="status"></p>
+ <section id="rollenuebersicht"><div class="row rollenkopf"><h2 data-i18n="ui.admin.roles">Rollen</h2><button id="rolleneu" type="button" data-i18n="ui.admin.new_role_button">+ Neue Rolle …</button></div>
+ <table class="rollentabelle"><thead><tr><th scope="col" data-i18n="ui.admin.role">Rolle</th><th scope="col" data-i18n="ui.admin.role_users">Nutzer</th><th scope="col" data-i18n="ui.admin.role_deviating">davon abweichend</th></tr></thead><tbody id="rollen_tabelle"></tbody></table>
  <p id="rollenstatus" class="hinweis" role="status" hidden></p>
+ <p id="datei" class="hinweis"></p></section>
+ <dialog id="rollendialog" aria-labelledby="rollendialog_titel"><form id="rollendialog_form" method="dialog">
+  <h3 id="rollendialog_titel" data-i18n="ui.admin.new_role">Neue Rolle</h3>
+  <div class="dialogfelder"><label><span data-i18n="ui.admin.role_template">Vorlage</span> <select id="rollenvorlage"></select></label>
+  <label><span data-i18n="ui.admin.title">Titel</span> <input id="neu_titel" size="40" maxlength="200"></label>
+  <label><span data-i18n="ui.admin.role_id_new">Kennung</span> <input id="neu_kennung" size="24" maxlength="32"></label></div>
+  <p class="hinweis" data-i18n="ui.admin.role_id_hint">Kennung: Kleinbuchstaben, Ziffern und _, höchstens 32 Zeichen; später nicht änderbar.</p>
+  <p id="rollendialog_fehler" class="fehler" role="alert"></p>
+  <div class="row"><button id="rollendialog_anlegen" type="submit" class="haupt" data-i18n="ui.admin.create_role">Anlegen</button><button id="rollendialog_abbrechen" type="button" data-i18n="ui.admin.cancel">Abbrechen</button></div></form></dialog>
+ <section id="rollebearbeiten"><h2><span data-i18n="ui.admin.edit_role">Rolle bearbeiten</span>: <span id="rollenkopf"></span></h2>
  <div class="row"><label><span data-i18n="ui.admin.title">Titel</span> <input id="titel" size="45" maxlength="200"></label>
- <span class="hinweis"><span data-i18n="ui.admin.role_id">Kennung (fest)</span>: <code id="rollenkennung"></code></span></div>
+ <span class="hinweis"><span data-i18n="ui.admin.role_id">Kennung (fest)</span>: <code id="rollenkennung"></code></span>
+ <button id="rollekopieren" type="button" data-i18n="ui.admin.copy_role">Kopieren</button><button id="rolleentfernen" type="button" data-i18n="ui.admin.remove_role">Entfernen</button></div>
 <div id="profileditor">
 <p id="editor-nutzerhinweis" class="hinweis" hidden data-i18n="ui.admin.user_editor_hint">Graue Felder übernimmt der Nutzer aus seiner Rolle. Markierte Felder weichen für diesen Nutzer ab; gespeichert werden nur diese Abweichungen.</p>
 <nav class="admin-tabs admin-subtabs" role="tablist" aria-label="Rollen" data-i18n-aria-label="ui.admin.roles"><button id="sub-profile-darstellung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-darstellung" aria-selected="true" tabindex="0" data-i18n="ui.admin.display">Darstellung</button><button id="sub-profile-auswahl" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-auswahl" aria-selected="false" tabindex="-1" data-i18n="ui.admin.selection">Auswahl</button><button id="sub-profile-baeume" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-baeume" aria-selected="false" tabindex="-1" data-i18n="ui.admin.trees">Bäume</button><button id="sub-profile-rechnung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechnung" aria-selected="false" tabindex="-1" data-i18n="ui.admin.calculation">Rechnung</button><button id="sub-profile-rechte" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechte" aria-selected="false" tabindex="-1" data-i18n="ui.admin.permissions">Rechte</button><button id="sub-profile-lernpfad" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-lernpfad" aria-selected="false" tabindex="-1" data-i18n="ui.admin.learning_assignment">Lernpfad zuordnen</button><button id="sub-profile-assistent" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-assistent" aria-selected="false" tabindex="-1" data-i18n="ui.admin.assistant">Simulationsassistent</button></nav><div id="subpanel-profile-darstellung" role="tabpanel" aria-labelledby="sub-profile-darstellung">
@@ -225,6 +238,11 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  <fieldset><legend data-i18n="ui.admin.permission">Berechtigung</legend><div id="rechte" class="auswahl"></div></fieldset>
  <label id="expertenmodus-rolle"><input id="expertenmodus" type="checkbox"> <span data-i18n="ui.admin.role_expert_mode">In dieser Rolle kann der Admin einzelnen Nutzern den PALM-Expertenmodus freigeben (Forschung)</span></label></div>
 </div>
+ <h3 data-i18n="ui.admin.role_fields">Felder der Rolle und abweichende Nutzer</h3>
+ <p id="rollenfelder_hinweis" class="hinweis" hidden data-i18n="ui.admin.role_fields_unsaved">Die Rolle hat ungespeicherte Änderungen. Tabelle und „Rollenwert übernehmen“ beziehen sich auf den gespeicherten Stand.</p>
+ <table class="rollenfelder"><thead><tr><th scope="col" data-i18n="ui.admin.field">Feld</th><th scope="col" data-i18n="ui.admin.role_value">Rollenwert</th><th scope="col" data-i18n="ui.admin.deviates_for">weicht ab bei</th></tr></thead><tbody id="rollenfelder"></tbody></table>
+ <div class="row"><button id="speichern" class="haupt" data-i18n="ui.admin.save">Speichern</button><button id="neuladen" data-i18n="ui.admin.reload">Neu laden</button></div>
+ <p id="rollenwirkung" class="hinweis" role="status"></p>
  </section>
  </div>
  <div id="admin-panel-projekte" role="tabpanel" aria-labelledby="admin-tab-projekte" hidden>
@@ -248,7 +266,7 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  <p id="za_ansicht" class="hinweis" hidden><span id="za_ansicht_text"></span> <button id="za_ansicht_ende" type="button" data-i18n="ui.admin.exit_view">Ansicht beenden</button></p>
  <p id="za_passwort" class="hinweis" hidden role="status"><span data-i18n="ui.admin.initial_password">Startpasswort, wird nur jetzt angezeigt:</span> <code id="za_passwort_text"></code>
  <button id="za_passwort_ok" type="button" data-i18n="ui.admin.dismiss_password">Notiert, ausblenden</button></p>
- <div style="overflow-x:auto"><table class="za-nutzer"><thead><tr><th data-i18n="ui.access_admin.login">Login</th><th data-i18n="ui.access_admin.alias">Alias</th><th data-i18n="ui.admin.role">Rolle</th><th data-i18n="ui.access_admin.deviations">Abweichungen</th><th data-i18n="ui.admin.active">aktiv</th><th data-i18n="ui.access_admin.palm_expert">PALM-Expertenmodus</th></tr></thead>
+ <div style="overflow-x:auto"><table class="za-nutzer"><thead><tr><th data-i18n="ui.access_admin.login">Login</th><th data-i18n="ui.access_admin.alias">Alias</th><th data-i18n="ui.admin.role">Rolle</th><th data-i18n="ui.access_admin.deviation_fields">Abweichungen (Felder)</th><th data-i18n="ui.admin.active">aktiv</th><th data-i18n="ui.access_admin.palm_expert">PALM-Expertenmodus</th></tr></thead>
  <tbody id="za_nutzer"></tbody></table></div>
  <div id="za_neu" class="za-zeile"></div>
  <div id="za_detail" class="za-detail" hidden><div id="za_detailkopf"></div>
@@ -498,22 +516,88 @@ function zeigenProfil(p,name){
  if(assistentAlt)$('assistent-baukasten').textContent=adminText("embedded_learning_path","Dieses Profil enthält einen eingebetteten Lernpfad. Unter „Lernpfade“ kannst du Kurse anlegen oder in der Vorschau ansehen.");
  $('assistent-vorschau').href='/#lernprofil='+encodeURIComponent(name);
  $('assistent-altvorschau').hidden=!assistentAlt||!!p.darstellung.lernpfad;
- rollenleiste();$('titel').value=modus==='rolle'?p.titel:D.profile[aktuell].titel;$('expertenmodus').checked=!!p.expertenmodus;$('expertenmodus-rolle').hidden=modus==='nutzer';$('darstellung').value=p.darstellung.modus;$('wechsel').checked=p.darstellung.wechsel;$('ablauf').value=p.darstellung.ablauf||'wahl';$('kartentitel').value=p.darstellung.kartentitel||(p.darstellung.ablauf==='entdecken'?'schoolyard':'study_area');
+ $('titel').value=modus==='rolle'?p.titel:D.profile[aktuell].titel;$('expertenmodus').checked=!!p.expertenmodus;$('expertenmodus-rolle').hidden=modus==='nutzer';$('darstellung').value=p.darstellung.modus;$('wechsel').checked=p.darstellung.wechsel;$('ablauf').value=p.darstellung.ablauf||'wahl';$('kartentitel').value=p.darstellung.kartentitel||(p.darstellung.ablauf==='entdecken'?'schoolyard':'study_area');
  $('auswahlen').replaceChildren();for(const [f,titel] of Object.entries({werkzeuge:adminText('tools','Werkzeuge'),materialien:adminText('materials','Materialien'),wetter:adminText('weather_options','Wetterlagen'),auswertungen:adminText('evaluations','Auswertungen'),projekte:adminText('projects','Projekte')})){
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
  checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);
- optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2)}
-const rollennutzung=id=>globalThis.KCZugaenge?.rollen?.().find(r=>r.id===id);
-function rollenleiste(){
- optionen($('rolle'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,rollenname(k,p)])),aktuell);
- $('rollenkennung').textContent=aktuell||'';
- const vorlagen=Object.fromEntries(ROLLENVORLAGEN.filter(id=>K.profilvorlagen?.[id]).map(id=>[id,K.profilvorlagen[id].titel]));
- const bisher=$('rollenvorlage').value;optionen($('rollenvorlage'),vorlagen,bisher);$('rolleneu').disabled=!Object.keys(vorlagen).length;
- const n=rollennutzung(aktuell);
- $('rollenhinweis').textContent=n?adminText('role_applies','Wirkt bei {count} Nutzern, davon {deviating} mit Abweichungen.',{count:n.nutzer,deviating:n.abweichend}):'';
- $('rolleentfernen').disabled=!!n?.nutzer;
- $('rolleentfernen').title=n?.nutzer?adminText('role_remove_only_unused','Entfernen nur ohne Nutzer'):'';
-}
+ optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2);rollenuebersicht()}
+// Rollenansicht (Abnahme 14.12.2026): Übersicht als Tabelle, darunter die gewählte Rolle mit ihren Feldern und den
+// Nutzern, die je Feld abweichen. Abweichungen und Übernahmen beziehen sich auf den gespeicherten Stand der Rolle.
+let gespeichert={};const geaendert=new Set(),offen=new Set();let bestaetigung=null;
+const E=()=>globalThis.KCZugangseditor;
+const zugangsliste=()=>globalThis.KCZugaenge?.zugaenge?.()||[];
+const nutzerDerRolle=id=>zugangsliste().filter(z=>z.nutzervorlage===id).sort((a,b)=>a.login.localeCompare(b.login));
+const stand=id=>gespeichert[id]||D.profile[id];
+function feldname(pfad){const f=E().FELDER.find(f=>f.pfad===pfad);return f?adminText(f.key,f.de):pfad}
+const rechtname=r=>K?.rechte?.[r]||r;
+function wertText(v){
+ if(v===null)return adminText('value_all','alle');if(v===true)return adminText('value_yes','ja');if(v===false)return adminText('value_no','nein');
+ if(v===undefined||v==='')return '–';
+ if(Array.isArray(v))return !v.length?'–':v.length<=3?v.map(x=>typeof x==='object'?(x?.name||x?.id||'…'):String(x)).join(', '):adminText('value_entries','{count} Einträge',{count:v.length});
+ if(typeof v==='object')return !Object.keys(v).length?'–':v.titel||v.id||adminText('value_own','eigene Einstellung');
+ return String(v)}
+function rollenwertText(rolle,pfad){
+ if(pfad==='rechte')return adminText('value_permissions','{count} Rechte',{count:E().feldwert(rolle,'rechte').length});
+ if(pfad==='rechte.palm_bearbeiten')return rolle.expertenmodus?adminText('expert_per_user','je Nutzer wählbar'):adminText('expert_not_in_role','nicht in dieser Rolle');
+ return wertText(E().feldwert(rolle,pfad))}
+function nutzerwertText(rolle,abw,pfad){const p=E().anwenden(rolle,abw||{});
+ if(pfad==='rechte'){const d=E().rechteDifferenz(E().feldwert(rolle,'rechte'),E().feldwert(p,'rechte'));return [...d.hinzu.map(r=>'+ '+rechtname(r)),...d.weg.map(r=>'− '+rechtname(r))].join(', ')}
+ if(pfad==='rechte.palm_bearbeiten')return adminText('expert_granted','freigegeben');
+ return wertText(E().feldwert(p,pfad))}
+function rechteText(d){const teile=[];
+ if(d.hinzu.length)teile.push(adminText('rights_added','Rechte kommen hinzu: {rights}',{rights:d.hinzu.map(rechtname).join(', ')}));
+ if(d.weg.length)teile.push(adminText('rights_removed','Rechte fallen weg: {rights}',{rights:d.weg.map(rechtname).join(', ')}));
+ return teile.join('; ')||adminText('rights_unchanged','Die Rechte ändern sich nicht.')}
+const el=(tag,attr={},...kinder)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attr)){if(k==='text')e.textContent=v;else if(k in e)e[k]=v;else e.setAttribute(k,v)}e.append(...kinder);return e};
+function rollenuebersicht(){
+ const t=$('rollen_tabelle');t.replaceChildren();
+ for(const [id,p] of Object.entries(D.profile)){
+  const liste=nutzerDerRolle(id),abw=liste.filter(z=>E().abweichendeFelder(stand(id),z.abweichungen).length).length;
+  const tr=el('tr',{className:id===aktuell?'gewaehlt':'','aria-selected':String(id===aktuell)},
+   el('td',{},el('button',{type:'button',text:rollenname(id,p),onclick:()=>rolleWaehlen(id)})),
+   el('td',{className:'zahl',text:String(liste.length)}),el('td',{className:'zahl',text:String(abw)}));
+  tr.dataset.rolle=id;tr.onclick=e=>{if(e.target.tagName!=='BUTTON')rolleWaehlen(id)};t.append(tr)}
+ $('rollenkopf').textContent=aktuell?rollenname(aktuell,D.profile[aktuell]):'';$('rollenkennung').textContent=aktuell||'';
+ const n=nutzerDerRolle(aktuell).length;$('rolleentfernen').disabled=!!n;
+ $('rolleentfernen').title=n?adminText('role_remove_only_unused','Entfernen nur ohne Nutzer'):'';
+ rollenfelder()}
+function rolleWaehlen(id){sicher(()=>{if(modus==='nutzer')rolleModus(false);einsammeln();if(id!==aktuell){offen.clear();bestaetigung=null}zeigen(id)})}
+function rollenfelder(){
+ const t=$('rollenfelder');t.replaceChildren();if(!aktuell)return;
+ const rolle=stand(aktuell),liste=gespeichert[aktuell]?nutzerDerRolle(aktuell):[];
+ $('rollenfelder_hinweis').hidden=!geaendert.has(aktuell);
+ for(const f of E().FELDER){
+  const abw=liste.filter(z=>E().abweichendeFelder(rolle,z.abweichungen).includes(f.pfad));
+  const zelle=el('td');
+  if(abw.length){const auf=offen.has(f.pfad);
+   zelle.append(adminText('deviates_count','{count} Nutzern',{count:abw.length}),' ',
+    el('button',{type:'button',text:auf?adminText('hide','verbergen'):adminText('show','zeigen'),'aria-expanded':String(auf),
+     onclick:()=>{if(auf)offen.delete(f.pfad);else offen.add(f.pfad);if(bestaetigung?.pfad===f.pfad)bestaetigung=null;rollenfelder()}}))}
+  else zelle.textContent='–';
+  const tr=el('tr',{},el('td',{text:feldname(f.pfad)}),el('td',{text:rollenwertText(rolle,f.pfad)}),zelle);tr.dataset.feld=f.pfad;t.append(tr);
+  if(abw.length&&offen.has(f.pfad))t.append(nutzerliste(rolle,f.pfad,abw))}}
+function nutzerliste(rolle,pfad,abw){
+ const zeilen=abw.map(z=>el('tr',{},el('td',{text:z.alias&&z.alias!==z.login?`${z.login} (${z.alias})`:z.login}),
+  el('td',{text:nutzerwertText(rolle,z.abweichungen,pfad)}),
+  el('td',{},el('button',{type:'button',text:adminText('take_role_value','Rollenwert übernehmen'),onclick:()=>vormerken(rolle,pfad,[z])}))));
+ zeilen.forEach((tr,i)=>tr.dataset.login=abw[i].login);
+ const box=el('td',{colSpan:3},el('table',{},el('tbody',{},...zeilen)),
+  el('button',{type:'button',text:adminText('take_role_value_all','Rollenwert für alle {count} übernehmen',{count:abw.length}),onclick:()=>vormerken(rolle,pfad,abw)}));
+ if(bestaetigung?.pfad===pfad)box.append(bestaetigung.box);
+ const tr=el('tr',{className:'nutzerliste'},box);tr.dataset.nutzerFeld=pfad;return tr}
+// Vor jeder Übernahme: Bestätigung mit den Rechten, die je Nutzer hinzukommen oder wegfallen.
+function vormerken(rolle,pfad,nutzerliste){
+ const plan=nutzerliste.map(z=>({login:z.login,...E().uebernahme(rolle,z.abweichungen,pfad)}));
+ const box=el('div',{className:'bestaetigen',role:'group'},
+  el('p',{text:adminText('take_role_value_confirm','Rollenwert „{field}“ für {count} Nutzer übernehmen?',{field:feldname(pfad),count:plan.length})}),
+  el('ul',{},...plan.map(x=>el('li',{text:`${x.login}: ${rechteText(x.rechte)}`}))),
+  el('button',{type:'button',className:'haupt',text:adminText('confirm','Bestätigen'),onclick:()=>uebernehmen(pfad,plan)}),
+  el('button',{type:'button',text:adminText('cancel','Abbrechen'),onclick:()=>{bestaetigung=null;rollenfelder()}}));
+ box.dataset.bestaetigung=pfad;bestaetigung={pfad,box};rollenfelder()}
+function uebernehmen(pfad,plan){sicher(async()=>{bestaetigung=null;
+ try{await globalThis.KCZugaenge.uebernehmen(plan.map(x=>({login:x.login,daten:x.daten})))}
+ finally{plan.forEach(x=>{if(nutzer?.login===x.login)nutzer=null});rollenuebersicht()}
+ rollenstatus(adminText('role_value_taken','Rollenwert „{field}“ für {count} Nutzer übernommen.',{field:feldname(pfad),count:plan.length}))})}
 // Felder für die Markierung im Nutzermodus; Pfad wie zugaenge.PROFILFELDER.
 const nah=(id,sel)=>()=>$(id)?.closest(sel);
 const EDITORFELDER=[
@@ -532,7 +616,9 @@ function markieren(){if(modus!=='nutzer')return;const rolle=D.profile[nutzer.rol
   zeigen()})});
  const projekte=$('wahl_projekte')?.closest('fieldset');if(projekte)projekte.hidden=true}
 let markierungGeplant=null;
-$('profileditor').addEventListener('change',()=>{if(modus!=='nutzer')return;clearTimeout(markierungGeplant);markierungGeplant=setTimeout(()=>{try{einsammeln()}catch(e){return}markieren()},50)});
+let feldplan=null;const rolleGeaendert=()=>{if(modus!=='rolle'||!aktuell)return;geaendert.add(aktuell);clearTimeout(feldplan);feldplan=setTimeout(()=>{$('rollenfelder_hinweis').hidden=false},30)};
+$('titel').addEventListener('input',rolleGeaendert);
+$('profileditor').addEventListener('change',()=>{rolleGeaendert();if(modus!=='nutzer')return;clearTimeout(markierungGeplant);markierungGeplant=setTimeout(()=>{try{einsammeln()}catch(e){return}markieren()},50)});
 const editorHeimat={eltern:$('profileditor').parentNode,danach:$('profileditor').nextSibling};
 function rolleModus(anzeigen=true){if(modus!=='nutzer')return;try{einsammeln(true)}catch(e){}modus='rolle';
  editorHeimat.eltern.insertBefore($('profileditor'),editorHeimat.danach);KCZugangseditor.entmarkieren($('profileditor'));
@@ -546,30 +632,50 @@ globalThis.KCProfileditor={
   const abw=KCZugangseditor.abweichungen(D.profile[nutzer.rolle],nutzer.profil);nutzer.rolle=rolle;nutzer.profil=KCZugangseditor.anwenden(D.profile[rolle],abw);zeigen()},
  nutzerLesen(){if(modus!=='nutzer'||!nutzer)return null;einsammeln();const abw=KCZugangseditor.abweichungen(D.profile[nutzer.rolle],nutzer.profil);
   return {profil:abw.profil,rechte:KCZugangseditor.rechteVoll(nutzer.profil,Object.keys(K.rechte))}},
- rolleModus,rollenleiste:()=>{if(D&&K&&modus==='rolle')rollenleiste()}};
+ feldname,rolle:id=>D&&gespeichert[id]||null,
+ rolleModus,rollenleiste:()=>{if(D&&K)rollenuebersicht()}};
 document.addEventListener('kc-admin-tab',e=>{if(e.detail==='profile')rolleModus()});
-async function laden(){await globalThis.KCSprache?.bereitstellen().catch(()=>null);const sprache=globalThis.KCSprache?.sprache();const pfad=katalogPfad(sprache);const [d,k]=await Promise.all([api('/api/admin/profile'),api(pfad)]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;rolleModus(false);nutzer=null;$('datei').textContent=d.datei;zeigen(aktuell);lernpfadBibliothek();$('editor').hidden=false;$('admin-kurslink').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden(adminText('profiles_loaded','Profile geladen. Änderungen gelten nach dem Speichern.'));projektarchivLaden();globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden();globalThis.KCFreigaben?.laden();globalThis.KCNeuigkeiten?.laden()}
+async function laden(){await globalThis.KCSprache?.bereitstellen().catch(()=>null);const sprache=globalThis.KCSprache?.sprache();const pfad=katalogPfad(sprache);const [d,k]=await Promise.all([api('/api/admin/profile'),api(pfad)]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;rolleModus(false);nutzer=null;gespeichert=klon(D.profile);geaendert.clear();offen.clear();bestaetigung=null;$('datei').textContent=d.datei;zeigen(aktuell);lernpfadBibliothek();$('editor').hidden=false;$('admin-kurslink').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden(adminText('profiles_loaded','Profile geladen. Änderungen gelten nach dem Speichern.'));projektarchivLaden();globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden();globalThis.KCFreigaben?.laden();globalThis.KCNeuigkeiten?.laden()}
 async function sicher(fn){try{await fn()}catch(e){melden(e.message,true)}}
 $('login').onsubmit=e=>{e.preventDefault();sicher(async()=>{await api('/api/admin/anmelden',{passwort:$('passwort').value});$('passwort').value='';await laden()})};
 $('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.href='/'});
-$('rolle').onchange=()=>sicher(()=>{const n=$('rolle').value;einsammeln();zeigen(n)});
 $('rechenprofil').onchange=()=>sicher(()=>{const n=$('rechenprofil').value;einsammeln();D.profile[aktuell].rechnung.profil=n;D.profile[aktuell].rechnung.werte={};rechnungZeigen(D.profile[aktuell])});
 $('baumkatalogalle').onchange=baumsperre;
 $('baumsuche').oninput=baumSuche;
 $('baumneu').onclick=()=>sicher(()=>{const t=eigeneBaeumeLesen(),alle=baeumeLesen();let i=1;while(alle.some(t=>t.id==='baum_'+i))i++;t.push({id:'baum_'+i,name:adminText("new_tree","Neuer Baum"),massnahme:{typ:'baum',hoehe:12,kronenansatz:3,kronenradius:4,dichte:'mittel'}});$('baumkatalogalle').checked=false;baeumeZeigen(t);baumsperre()});
 function rollenstatus(text,fehler=false){$('rollenstatus').textContent=text;$('rollenstatus').className=fehler?'hinweis fehler':'hinweis';$('rollenstatus').hidden=false;melden(text,fehler)}
-function rolleAnlegen(id,p,text){einsammeln();D.profile[id]=p;zeigen(id);rollenstatus(text)}
+function rolleAnlegen(id,p,text){einsammeln();D.profile[id]=p;geaendert.add(id);offen.clear();bestaetigung=null;zeigen(id);rollenstatus(text)}
 $('rollekopieren').onclick=()=>sicher(()=>{einsammeln();const doppelt=titelDoppelt(D.profile);if(doppelt){const t=doppeltMeldung(doppelt);rollenstatus(t,true);throw Error(t)}
  const id=freieKennung(aktuell.slice(0,26)+'_kopie'),neu=klon(D.profile[aktuell]);
  neu.titel=freierTitel(adminText("profile_copy_title","{title} (Kopie)",{title:neu.titel}));
- rolleAnlegen(id,neu,adminText("role_copy_created","Kopie „{title}“ angelegt. Zum Behalten oben „Speichern“ wählen.",{title:rollenname(id,neu)}))});
-$('rolleneu').onclick=()=>sicher(()=>{const v=$('rollenvorlage').value,vorlage=K.profilvorlagen?.[v];if(!vorlage)throw Error(adminText('profile_template_missing','Profilvorlage fehlt'));
- const id=freieKennung(v),neu=klon(vorlage);neu.titel=freierTitel(neu.titel);
- rolleAnlegen(id,neu,adminText("role_created","Rolle „{title}“ aus der Vorlage angelegt. Zum Behalten oben „Speichern“ wählen.",{title:rollenname(id,neu)}))});
-$('rolleentfernen').onclick=()=>sicher(()=>{einsammeln();const n=rollennutzung(aktuell)?.nutzer||0;
+ rolleAnlegen(id,neu,adminText("role_copy_created","Kopie „{title}“ angelegt. Zum Behalten unten „Speichern“ wählen.",{title:rollenname(id,neu)}))});
+function dialogVorbelegen(){const v=$('rollenvorlage').value,vorlage=K.profilvorlagen?.[v];$('rollendialog_fehler').textContent='';
+ if(!vorlage)return;$('neu_titel').value=freierTitel(vorlage.titel);$('neu_kennung').value=freieKennung(v)}
+function dialogZu(){const d=$('rollendialog');if(d.close)d.close();else d.open=false}
+$('rolleneu').onclick=()=>sicher(()=>{if(modus==='nutzer')rolleModus(false);einsammeln();
+ const vorlagen=ROLLENVORLAGEN.filter(id=>K.profilvorlagen?.[id]);
+ if(!vorlagen.length)throw Error(adminText('profile_template_missing','Profilvorlage fehlt'));
+ optionen($('rollenvorlage'),Object.fromEntries(vorlagen.map(id=>[id,K.profilvorlagen[id].titel])),vorlagen[0]);dialogVorbelegen();
+ const d=$('rollendialog');if(!d.open){if(d.showModal)d.showModal();else d.open=true}$('neu_titel').focus?.()});
+$('rollenvorlage').onchange=dialogVorbelegen;
+$('rollendialog_abbrechen').onclick=dialogZu;
+$('rollendialog_form').onsubmit=e=>{e.preventDefault();
+ const v=$('rollenvorlage').value,vorlage=K.profilvorlagen?.[v],id=$('neu_kennung').value.trim(),titel=$('neu_titel').value.trim();
+ const gleich=Object.keys(D.profile).find(k=>titelschluessel(D.profile[k].titel)===titelschluessel(titel));
+ const fehler=!vorlage?adminText('profile_template_missing','Profilvorlage fehlt')
+  :!/^[a-z0-9_]{1,32}$/.test(id)?adminText('role_id_invalid','Kennung: Kleinbuchstaben, Ziffern und _, höchstens 32 Zeichen.')
+  :D.profile[id]?adminText('role_id_taken','Die Kennung {id} ist schon vergeben.',{id})
+  :!titel?adminText('role_title_missing','Bitte einen Titel angeben.')
+  :gleich?doppeltMeldung([gleich]).replace(D.profile[gleich].titel.trim(),titel):'';
+ if(fehler){$('rollendialog_fehler').textContent=fehler;return}
+ dialogZu();const neu=klon(vorlage);neu.titel=titel;
+ rolleAnlegen(id,neu,adminText("role_created","Rolle „{title}“ aus der Vorlage angelegt. Zum Behalten unten „Speichern“ wählen.",{title:rollenname(id,neu)}))};
+$('rolleentfernen').onclick=()=>sicher(()=>{einsammeln();const n=nutzerDerRolle(aktuell).length;
  if(n)throw Error(adminText('role_in_use','Die Rolle hat noch {count} Nutzer. Zuerst die Nutzer einer anderen Rolle zuordnen.',{count:n}));
  if(Object.keys(D.profile).length===1)throw Error(adminText('profile_keep_one','Mindestens ein Profil behalten'));delete D.profile[aktuell];if(D.kursleitungen)delete D.kursleitungen[aktuell];zeigen(Object.keys(D.profile)[0])});
-$('speichern').onclick=()=>sicher(async()=>{if(modus==='nutzer')rolleModus();einsammeln();const doppelt=titelDoppelt(D.profile);if(doppelt){const t=doppeltMeldung(doppelt);rollenstatus(t,true);throw Error(t)}const d=await api('/api/admin/profile',{konfiguration:D,revision});const pfade=D.lernpfade;D=d.konfiguration;D.lernpfade=pfade;revision=d.revision;zeigen(aktuell);melden(adminText("profiles_saved","Gespeichert. Zugänge übernehmen die Änderung innerhalb von 20 Sekunden; die API prüft ab sofort danach."));globalThis.KCBenutzer?.profileAktualisieren()});
+$('speichern').onclick=()=>sicher(async()=>{if(modus==='nutzer')rolleModus();einsammeln();const doppelt=titelDoppelt(D.profile);if(doppelt){const t=doppeltMeldung(doppelt);rollenstatus(t,true);throw Error(t)}const wirkung=Object.keys(D.profile).filter(id=>gespeichert[id]).map(id=>({id,felder:E().wirkung(gespeichert[id],D.profile[id],nutzerDerRolle(id).map(z=>z.abweichungen))})).filter(w=>w.felder.length);
+ const d=await api('/api/admin/profile',{konfiguration:D,revision});const pfade=D.lernpfade;D=d.konfiguration;D.lernpfade=pfade;revision=d.revision;gespeichert=klon(D.profile);geaendert.clear();zeigen(aktuell);melden(adminText("profiles_saved","Gespeichert. Zugänge übernehmen die Änderung innerhalb von 20 Sekunden; die API prüft ab sofort danach."));
+ $('rollenwirkung').textContent=wirkung.map(w=>rollenname(w.id,D.profile[w.id])+': '+w.felder.map(f=>adminText('role_effect','{field} wirkt sofort bei {count} von {total} Nutzern',{field:feldname(f.pfad),count:f.wirkt,total:f.von})).join('; ')+'.').join(' ')||adminText('role_effect_none','Gespeichert; kein Feld einer Rolle mit Nutzern geändert.');globalThis.KCZugaenge?.neuZeichnen?.();globalThis.KCBenutzer?.profileAktualisieren()});
 $('neuladen').onclick=()=>sicher(laden);
 $('jsonzeigen').onclick=()=>sicher(()=>{einsammeln();$('json').value=JSON.stringify(D,null,2)});
 $('jsonuebernehmen').onclick=()=>sicher(()=>{const d=JSON.parse($('json').value);if(d.version!==1||'aktiv' in d||!Object.keys(d.profile??{}).length)throw Error(adminText('json_validate','version und profile prüfen (ohne aktiv)'));D=d;zeigen(aktuell);lernpfadBibliothek();melden(adminText('json_applied','JSON übernommen, noch nicht gespeichert.'))});
