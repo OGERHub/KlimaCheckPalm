@@ -86842,13 +86842,6 @@
    "version": null,
    "lizenz": "nicht gesondert geklaert"
   },
-  "repository:core/klimacheck_core/vegetation.py": {
-   "pfad": "core/klimacheck_core/vegetation.py",
-   "familie": "repository",
-   "sha256": "591cb7b139e73a0fd25f3c4d5185ec840533d0e0425612dd02419f7ab34e5bf6",
-   "version": null,
-   "lizenz": "nicht gesondert geklaert"
-  },
   "repository:site/gemeinsam/scripts/envimet_parameter.py": {
    "pfad": "site/gemeinsam/scripts/envimet_parameter.py",
    "familie": "repository",
@@ -86943,24 +86936,10 @@
    "lizenz": "GPL-3.0; Zahlenextraktion, keine Codeuebernahme",
    "url": "https://github.com/UMEP-dev/solweig/blob/c76dacf48dcdac9decda1353348a68df4789482b/pysrc/solweig/data/default_materials.json"
   },
-  "repository:DECISIONS.md": {
-   "pfad": "DECISIONS.md",
-   "familie": "repository",
-   "sha256": "07beb21b5f4bffb29badc9e9c5cbe5892f72befa1b8d911b829de6aa4823bd74",
-   "version": null,
-   "lizenz": "Projektdokumentation"
-  },
   "repository:docs/literatur/literatur.bib": {
    "pfad": "docs/literatur/literatur.bib",
    "familie": "repository",
    "sha256": "6a53f10090aa017b5663c9a2f9122cb7ccccd38b1ff8c2afb1b54db6e49a7827",
-   "version": null,
-   "lizenz": "Projektdokumentation"
-  },
-  "repository:docs/external-review.md": {
-   "pfad": "docs/external-review.md",
-   "familie": "repository",
-   "sha256": "1c0b224edfe1430a59c99854e8e9180acbb61691cf0809b27bed7af76148f827",
    "version": null,
    "lizenz": "Projektdokumentation"
   },
@@ -87021,10 +87000,10 @@
   }
  ],
  "aufbereitung": {
-  "zeitpunkt_utc": "2026-12-07T10:16:25.838363+00:00",
+  "zeitpunkt_utc": "2026-12-15T01:08:48.366809+00:00",
   "modus": "gespeicherter_Bestand",
   "extraktor_sha256": "f8acaf94a8d0dc98784cad8c18d2c614aec41a7fd8243ed9dd0a5f05d917a727",
-  "eingangsbestand_sha256": "3c9cd4c8b64fc6d5ec0e7542e2cd497e4f7509551ed5fd167cf51570df6fadcd",
+  "eingangsbestand_sha256": "2a8135aea3a1b5d4ef31e3c36fcd8ddcf358c660e6dc0fe1aed8023caf09dd1a",
   "externe_quellen_erneut_gelesen": false,
   "pflege": [
    {

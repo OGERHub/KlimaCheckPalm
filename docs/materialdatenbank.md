@@ -31,7 +31,7 @@ Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist. Quellp
 | material | 277 |
 | modellparameter | 14 |
 | oberflaeche | 80 |
-| optik | 43 |
+| optik | 44 |
 | pflanze_1d | 3 |
 | pflanze_3d | 90 |
 | wasser | 7 |
@@ -47,7 +47,7 @@ Dies sind aufgeloeste Katalogvorgaben, keine Werte einer bereits gebauten realen
 | beton | 0.35 | 0.9 | 0.05 | palm:belagaufbau:3; palm:soil_pars:2 |
 | boden_offen | 0.08 | 0.94 | 0.005 | palm:soil_pars:2 |
 | gehoelz | 0.25 | 0.97 | 0.25 | palm:soil_pars:2 |
-| granit_fahrbahn | 0.22 | 0.93 | 0.05 | palm:belagaufbau:5; palm:soil_pars:2 |
+| granit_fahrbahn | 0.28 | 0.93 | 0.05 | palm:belagaufbau:5; palm:soil_pars:2 |
 | granit_parktasche | 0.22 | 0.93 | 0.05 | palm:belagaufbau:5; palm:soil_pars:2 |
 | kies | 0.12 | 0.92 | 0.05 | palm:belagaufbau:9; palm:soil_pars:2 |
 | kultisol_offen | 0.08 | 0.94 | 0.005 | palm:soil_pars:2 |
@@ -125,7 +125,8 @@ Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Wert
 
 | Kennung | Kategorie | Name | Eigenschaften | Ausgangsschichten |
 | --- | --- | --- | ---: | ---: |
-| `annahme:granitpflaster_albedo` | optik | Granitpflaster mit dunklen Fugen (Schätzung) | 1 | 0 |
+| `annahme:granitpflaster_albedo` | optik | Granitpflaster Parktasche, rot/schwarz (Kotthaus G005) | 1 | 0 |
+| `annahme:granitpflaster_fahrbahn_albedo` | optik | Granitpflaster Fahrbahn, grau-rot-bunt mit Fuge (Mittel Kotthaus G002/G005) | 1 | 0 |
 | `annahme:kronendichte:dicht` | pflanze_3d | Kronendichteklasse dicht | 1 | 0 |
 | `annahme:kronendichte:licht` | pflanze_3d | Kronendichteklasse licht | 1 | 0 |
 | `annahme:kronendichte:mittel` | pflanze_3d | Kronendichteklasse mittel | 1 | 0 |
@@ -781,8 +782,7 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `palm:packages/static_driver/palm_csd/palm_csd/data/value_defaults.csv` | 25.10.1 | `5ff1e5556fb70a32b7858a278530093678131821469f67c606d758ce23b7b968` |
 | `projektlisten:pflanzen_zuordnung.csv` | Repository-/Dateistand | `68985e0e9f6fd4ad7d8ce75250f9f4d18dc5ef167743376e559545bc909d95aa` |
 | `projektlisten:material_quellen.csv` | Repository-/Dateistand | `2f4cb8fb3c7cc09f7f2bf72331d8f807a1801f4ae389afa3902cc3dba3941038` |
-| `repository:core/klimacheck_core/materialkatalog_v0_1.json` | Repository-/Dateistand | `5181369628da869f9d5239a0c9d30eb17647edfbeff6c6d9a0e00917ac1a4d56` |
-| `repository:core/klimacheck_core/vegetation.py` | Repository-/Dateistand | `591cb7b139e73a0fd25f3c4d5185ec840533d0e0425612dd02419f7ab34e5bf6` |
+| `repository:core/klimacheck_core/materialkatalog_v0_1.json` | Repository-/Dateistand | `d980a0b6b6ebcf397abf9c79810dd8a058ebc5a0f68629645bcf9493139f048b` |
 | `repository:site/gemeinsam/scripts/envimet_parameter.py` | Repository-/Dateistand | `b89387424b1696a95122cc670987d0349255b65facfa14d0e7fcd8cdaec443cc` |
 | `repository:core/klimacheck_core/palm_treiber.py` | Repository-/Dateistand | `54ce3d7455c032b713b70fb0075116f16d5f8bc5ca677c7ae23eca7d00ad81cc` |
 | `repository:core/klimacheck_core/palm_baum.py` | Repository-/Dateistand | `a74cb974e9ef10d2130828b9dae50f2cc840bf112e61efe19a8d637cc5390453` |
@@ -796,15 +796,14 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `solweig_UMEP:SOLWEIG/landcoverclasses_2016a.txt` | 0a4b7f97391ac1b9188ee49aa76f078bb3d389de | `98ca44fe1f4dc9bea17898a880db496ddbc62ed340f5ea9b83768f0ed6187117` |
 | `solweig_UMEP-processing:processor/parametersforsolweig.json` | a7798db1698c29fa5ba667e082e7ad564c20e8e8 | `d6c623b56d19b5f83b051c7c70a4a0dc7fd826f8bd806b0553e1536e8618cb98` |
 | `solweig_solweig:pysrc/solweig/data/default_materials.json` | c76dacf48dcdac9decda1353348a68df4789482b | `d6b8ecf2ac576b10acac79f4070e2c55a5726655e65268039973cf903e02b23e` |
-| `repository:DECISIONS.md` | Repository-/Dateistand | `07beb21b5f4bffb29badc9e9c5cbe5892f72befa1b8d911b829de6aa4823bd74` |
-| `repository:docs/literatur/literatur.bib` | Repository-/Dateistand | `cc8415938448cc803a8d52e710450b6a3ca34676cf3b6a1249890b3a8c6c268b` |
-| `repository:docs/external-review.md` | Repository-/Dateistand | `1c0b224edfe1430a59c99854e8e9180acbb61691cf0809b27bed7af76148f827` |
+| `repository:docs/literatur/literatur.bib` | Repository-/Dateistand | `6a53f10090aa017b5663c9a2f9122cb7ccccd38b1ff8c2afb1b54db6e49a7827` |
+| `repository:validation/palm/schulhof_synthetisch.py` | Repository-/Dateistand | `4321c51fbf343bef9a30529d8d9b31ac98e8905158129e00d275c6afb143dc4f` |
 
 Wissenschaftliche und Software-Referenzen: [PALM-Quellstand](literatur/literatur.md#palm_source25101), [UMEP-processing](literatur/literatur.md#umep_processing_source), [UMEP-Referenzklassen](literatur/literatur.md#umep_materialquelle2026), [experimenteller SOLWEIG-Port](literatur/literatur.md#solweig_port_materialquelle2026). Die Dateiquellen und Uebertragungen stehen eigenschaftsbezogen in der JSON-Datei.
 
 ## Aufbereitung und freigegebene Fixliste
 
-Aufbereitung: 2026-12-07T10:16:25.838363+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `f8acaf94a8d0dc98784cad8c18d2c614aec41a7fd8243ed9dd0a5f05d917a727`.
+Aufbereitung: 2026-12-15T01:08:48.366809+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `f8acaf94a8d0dc98784cad8c18d2c614aec41a7fd8243ed9dd0a5f05d917a727`.
 
 Bei einer Bestandsaufbereitung bleiben Datum, Commit und Quellenhashes der ursprünglichen Extraktion erhalten. Keine erneute Sichtung externer Quellen, keine neue Literaturrecherche, keine Modellvalidierung. Der Eingangsbestand ist über seine SHA-256 in `aufbereitung` belegt.
 
@@ -835,10 +834,11 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 
 | Eintrag | Betroffene normalisierte Eigenschaften | Angegebene Literaturstellen; ungeprüft |
 | --- | --- | --- |
-| `annahme:granitpflaster_albedo` | albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `annahme:kronendichte:dicht` | lad | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `annahme:kronendichte:licht` | lad | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `annahme:kronendichte:mittel` | lad | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `annahme:granitpflaster_albedo` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Probe G005 (Granite, smooth, red/black), Breitband-Albedo 0,22, Emissivitaet 0,89 |
+| `annahme:granitpflaster_fahrbahn_albedo` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Mittel 0,28 aus Probe G002 (0,34, Granite with cement, weathered, white/red) und Probe G005 (0,22, Granite, smooth, red/black) |
+| `annahme:kronendichte:dicht` | lad | Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: kompakte Stadtbaumkrone Robinia pseudoacacia 1,28 m2/m3; Iio & Ito (2014) [iio2014]: europaeische Laubbaumbestaende 75. Perzentil LAI 6,9 -> Rotationsellipsoid (h_c = 7 m) 1,48 m2/m3; Stufenwert 1,5 m2/m3 |
+| `annahme:kronendichte:licht` | lad | Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: lichte Stadtbaumkronen auf Rotationsellipsoid (LAD = 1,5*LAI/h_c): Gleditsia triacanthos 0,33, Quercus robur 0,46, Fagus sylvatica 0,47 m2/m3; Stufenwert 0,5 m2/m3 |
+| `annahme:kronendichte:mittel` | lad | Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: mittlere Stadtbaumkronen auf Rotationsellipsoid (LAD = 1,5*LAI/h_c): Acer platanoides 0,65, Carpinus betulus 0,68, Tilia cordata 0,78, Prunus avium 0,82, Corylus colurna 0,91, Robinia pseudoacacia 1,28 m2/m3; Stufenwert 1,0 m2/m3 |
 | `aufbau:asphalt_road` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 2 (asphalt); radiation_model_mod albedo_pars; dort zitiert: Masson et al. (2002) |
 | `aufbau:asphalt_road` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 2 (asphalt); radiation_model_mod albedo_pars; dort zitiert: Oke (1987) |
 | `aufbau:basalt_brick_road` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 4 (sett); radiation_model_mod albedo_pars; dort zitiert: own estimation; PALM-Klasse, Material nicht gemessen |
@@ -902,15 +902,19 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 | `klimacheck:oberflaeche:beton` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:boden_offen` | minimaler_bestandeswiderstand, lai, bedeckungsgrad, leitfaehigkeit_vpd_faktor, z0m, z0h, waermeleitwert_decke_stabil, waermeleitwert_decke_instabil, strahlungsschwelle, oberflaechenwaermekapazitaet, albedo_typ, emissivitaet, albedo, wurzelanteile_referenzschichten, wurzel_referenztiefen | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:gehoelz` | minimaler_bestandeswiderstand, lai, bedeckungsgrad, leitfaehigkeit_vpd_faktor, z0m, z0h, waermeleitwert_decke_stabil, waermeleitwert_decke_instabil, strahlungsschwelle, oberflaechenwaermekapazitaet, albedo_typ, emissivitaet, albedo, wurzelanteile_referenzschichten, wurzel_referenztiefen | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `klimacheck:oberflaeche:granit_fahrbahn` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `klimacheck:oberflaeche:granit_parktasche` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `klimacheck:oberflaeche:granit_fahrbahn` | z0m, z0h, albedo_typ, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `klimacheck:oberflaeche:granit_fahrbahn` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Mittel 0,28 aus Probe G002 (0,34, Granite with cement, weathered, white/red) und Probe G005 (0,22, Granite, smooth, red/black) |
+| `klimacheck:oberflaeche:granit_parktasche` | z0m, z0h, albedo_typ, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `klimacheck:oberflaeche:granit_parktasche` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Probe G005 (Granite, smooth, red/black), Breitband-Albedo 0,22, Emissivitaet 0,89 |
 | `klimacheck:oberflaeche:kies` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:kultisol_offen` | minimaler_bestandeswiderstand, lai, bedeckungsgrad, leitfaehigkeit_vpd_faktor, z0m, z0h, waermeleitwert_decke_stabil, waermeleitwert_decke_instabil, strahlungsschwelle, oberflaechenwaermekapazitaet, albedo_typ, emissivitaet, albedo, wurzelanteile_referenzschichten, wurzel_referenztiefen | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:kunstrasen` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:pflaster` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:pflaster_standard` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:rasen` | minimaler_bestandeswiderstand, lai, bedeckungsgrad, leitfaehigkeit_vpd_faktor, z0m, z0h, waermeleitwert_decke_stabil, waermeleitwert_decke_instabil, strahlungsschwelle, oberflaechenwaermekapazitaet, albedo_typ, emissivitaet, albedo, wurzelanteile_referenzschichten, wurzel_referenztiefen | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `klimacheck:oberflaeche:sand` | minimaler_bestandeswiderstand, lai, bedeckungsgrad, leitfaehigkeit_vpd_faktor, z0m, z0h, waermeleitwert_decke_stabil, waermeleitwert_decke_instabil, strahlungsschwelle, oberflaechenwaermekapazitaet, albedo_typ, emissivitaet, albedo, wurzelanteile_referenzschichten, wurzel_referenztiefen | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `klimacheck:oberflaeche:sand` | minimaler_bestandeswiderstand, lai, bedeckungsgrad, leitfaehigkeit_vpd_faktor, z0m, z0h, waermeleitwert_decke_stabil, waermeleitwert_decke_instabil, strahlungsschwelle, oberflaechenwaermekapazitaet, emissivitaet, wurzelanteile_referenzschichten, wurzel_referenztiefen | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `klimacheck:oberflaeche:sand` | albedo_typ | Wahl von PALM albedo_pars Typ 11 'desert, sandy' (bb 0,43, lw 0,51, sw 0,35, uv 0,15) statt Typ 17 ist Projektannahme (trockener heller Sand, Festlegung 14.11.2026); Werte laut PALM-Quelltextkommentar 'after Briegleb (1992)' [briegleb1992] |
+| `klimacheck:oberflaeche:sand` | albedo | PALM radiation_model_mod.f90 albedo_pars Typ 11 'desert, sandy' (Spalten bb 0,43, lw 0,51, sw 0,35, uv 0,15), laut Quelltextkommentar 'after Briegleb (1992)' [briegleb1992]; Herkunft der PALM-Vorgabe, kein eigener Projektwert |
 | `klimacheck:oberflaeche:tartan` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:tennenbelag` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:wasser` | temperatur, z0m, z0h, waermeleitwert_decke_stabil, waermeleitwert_decke_instabil, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |

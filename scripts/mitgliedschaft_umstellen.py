@@ -14,7 +14,9 @@ Die Änderungsliste nennt je Projekt Leitung, Mitglieder und Geteilte und je Zug
 Varianten und Ist-Stände sieht und bearbeiten kann wie heute; jeder Unterschied steht mit Projekt und Varianten
 darin. Projekteinträge ohne Projekt im Katalog und ohne Daten (projekte/, szenarien/, pakete/) entfallen; mit Daten bleiben sie und sind gekennzeichnet. Freigabe ist der SHA-256 der
 Änderungsliste. ``--anwenden`` sichert die Zugangsdatei in ``sicherungen/`` (Frist 30 Tage) und schreibt Modell 3;
-die Betriebs-Zugangsdatei (``~/.config/klimacheck/benutzer_profile.json``) wird abgewiesen.
+die Betriebs-Zugangsdatei (``~/.config/klimacheck/benutzer_profile.json``) wird abgewiesen, außer mit
+``--betriebsdateien`` (Wartungsfenster): dann nur, wenn kein Webserver sie nutzt (scripts/betriebsdateien.py) und jeder
+Zugang dieselbe Sicht behält.
 Nur lesend auf der Datenwurzel (Katalog der Projekte und ihrer Varianten).
 """
 from __future__ import annotations
@@ -27,11 +29,13 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "web"))
 sys.path.insert(0, str(REPO / "core"))
 
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 from klimacheck_web import mitgliedschaft as mg, sicherungen, zugaenge as za  # noqa: E402
+import betriebsdateien  # noqa: E402
 
 GESCHUETZT_ZUGAENGE = Path.home() / ".config/klimacheck/benutzer_profile.json"
 
@@ -164,14 +168,21 @@ def main(argv=None) -> int:
     a.add_argument("--plan", type=Path, help="neuer Ordner für die Änderungsliste (Markdown und JSON)")
     a.add_argument("--anwenden", action="store_true", help="Plan anwenden (nur mit --freigabe)")
     a.add_argument("--freigabe", help="SHA-256 der freigegebenen Änderungsliste")
+    a.add_argument("--betriebsdateien", action="store_true",
+                   help="Betriebs-Zugangsdatei zulassen: nur bei angehaltenem Server und nur, wenn jeder Zugang "
+                        "dieselbe Sicht behält")
     o = a.parse_args(argv)
     try:
         leitung = dict(e.split("=", 1) for e in o.projektleitung)
     except ValueError:
         a.error("--projektleitung SID=LOGIN")
     try:
-        if o.anwenden and o.zugaenge.resolve() == GESCHUETZT_ZUGAENGE.resolve():
-            raise Abbruch("Die Betriebs-Zugangsdatei wird nicht verändert; Kopie angeben")
+        if o.anwenden and o.betriebsdateien:
+            if pids := betriebsdateien.server_auf([o.zugaenge]):
+                raise Abbruch(f"Server läuft noch auf der Zugangsdatei (PID {', '.join(map(str, pids))}); erst anhalten")
+        elif o.anwenden and o.zugaenge.resolve() == GESCHUETZT_ZUGAENGE.resolve():
+            raise Abbruch("Die Betriebs-Zugangsdatei wird nicht verändert; Kopie angeben "
+                          "(Betrieb: --betriebsdateien im Wartungsfenster)")
         alt = json.loads(o.zugaenge.read_text(encoding="utf-8"))
         alle, szenarien, daten, laeufe = katalog(o.daten, o.jobs)
         plan = plan_erstellen(alt, alle, szenarien, leitung, daten, laeufe)
@@ -194,6 +205,9 @@ def main(argv=None) -> int:
             return 0
         if o.freigabe != plan["freigabe"]:
             raise Abbruch("Freigabe passt nicht zur aktuellen Änderungsliste; nichts geändert")
+        anders = [x["login"] for x in z if x["sicht"] != "gleich"]
+        if o.betriebsdateien and anders:
+            raise Abbruch(f"Im Betrieb muss jeder Zugang dieselbe Sicht behalten: {', '.join(anders)}; nichts geändert")
         if not server_liest_modell3():
             raise Abbruch("Der Server liest Zugangsmodell 3 erst ab Schritt 3b; nichts geändert")
         print(f"Sicherung: {sicherungen.sichern([o.zugaenge], 'mitgliedschaft')}")

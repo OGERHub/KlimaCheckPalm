@@ -209,6 +209,31 @@ class Skript(unittest.TestCase):
         self.assertEqual(self.zugaenge.read_bytes(), vorher)
         self.assertFalse((self.r / "sicherungen").exists())
 
+    def test_betriebsdateien_nur_ohne_laufenden_server_und_bei_gleicher_sicht(self):
+        vorher = self.zugaenge.read_bytes()
+        freigabe = self.lauf()[1].split("SHA-256): ")[1][:64]
+        with patch.object(self.m, "GESCHUETZT_ZUGAENGE", self.zugaenge):
+            with patch.object(self.m.betriebsdateien, "server_auf", return_value=[4711]):
+                code, _, err = self.lauf("--anwenden", "--freigabe", freigabe, "--betriebsdateien")
+            self.assertEqual(code, 1)
+            self.assertIn("Server läuft noch", err)
+            self.assertEqual(self.zugaenge.read_bytes(), vorher)
+            anders = self.m.plan_erstellen
+            def mit_unterschied(*a, **k):
+                plan = anders(*a, **k)
+                plan["liste"]["zugaenge"][0]["sicht"] = "anders"
+                return plan
+            with patch.object(self.m.betriebsdateien, "server_auf", return_value=[]), \
+                    patch.object(self.m, "plan_erstellen", mit_unterschied):
+                code, _, err = self.lauf("--anwenden", "--freigabe", freigabe, "--betriebsdateien")
+            self.assertEqual(code, 1)
+            self.assertIn("dieselbe Sicht", err)
+            self.assertEqual(self.zugaenge.read_bytes(), vorher)
+            with patch.object(self.m.betriebsdateien, "server_auf", return_value=[]):
+                code, _, err = self.lauf("--anwenden", "--freigabe", freigabe, "--betriebsdateien")
+            self.assertEqual(code, 0, err)
+        self.assertEqual(mg.pruefe(json.loads(self.zugaenge.read_text()))["version"], 3)
+
     def test_anwenden_sichert_und_schreibt_modell_3(self):
         freigabe = self.lauf()[1].split("SHA-256): ")[1][:64]
         vorher = self.zugaenge.read_bytes()

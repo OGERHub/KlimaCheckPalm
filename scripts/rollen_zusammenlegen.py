@@ -19,7 +19,9 @@ Freigabe ist der SHA-256 der Änderungsliste; ``--anwenden`` prüft sie gegen de
 Dateien nach der Regel aus der Härtung (``sicherungen/`` neben der Datei, ``web/klimacheck_web/sicherungen.py``, Frist
 30 Tage) und schreibt dann Profile und Zugänge. Die gemeinsame
 Profildatei (``…/gemeinsam/unterrichtsprofile.json``) und die Betriebs-Zugangsdatei
-(``~/.config/klimacheck/benutzer_profile.json``) werden abgewiesen.
+(``~/.config/klimacheck/benutzer_profile.json``) werden abgewiesen, außer mit ``--betriebsdateien`` (Wartungsfenster):
+dann nur, wenn kein Webserver diese Dateien nutzt (scripts/betriebsdateien.py) und kein Zugang Rechte gewinnt oder
+verliert; der Trockenlauf nennt die Zugänge mit Rechteänderung.
 
 Ausgabe auf der Konsole: Zugänge nur mit Kennung (8 Zeichen), ``unterricht``-Zugänge zusätzlich mit Login und
 heutigem Profil (für die Entscheidung). Die Plandateien enthalten die Logins.
@@ -34,10 +36,12 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "web"))
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 from klimacheck_web import benutzer, mitgliedschaft as mg, profile, sicherungen, zugaenge as za  # noqa: E402
+import betriebsdateien  # noqa: E402
 
 ROLLEN = ("primarstufe", "beteiligung", "sus", "lehrkraft", "forschung")
 # Entscheidung 14.12.2026; ``unterricht`` wird je Zugang entschieden.
@@ -208,11 +212,23 @@ def konsole(plan: dict) -> None:
     print(f"Freigabe (SHA-256): {plan['freigabe']}")
 
 
-def geschuetzt(profilpfad: Path, zugangspfad: Path) -> None:
+def geschuetzt(profilpfad: Path, zugangspfad: Path, betrieb: bool = False) -> None:
+    """Betriebsdateien nur mit --betriebsdateien und nur, wenn kein Server sie gerade nutzt."""
+    if betrieb:
+        if pids := betriebsdateien.server_auf([profilpfad, zugangspfad]):
+            raise Abbruch(f"Server läuft noch auf diesen Dateien (PID {', '.join(map(str, pids))}); erst anhalten")
+        return
     if profilpfad.resolve().parent.name == "gemeinsam":
-        raise Abbruch("Die gemeinsame Profildatei wird nicht verändert; KC_PROFILE-Kopie angeben")
+        raise Abbruch("Die gemeinsame Profildatei wird nicht verändert; KC_PROFILE-Kopie angeben "
+                      "(Betrieb: --betriebsdateien im Wartungsfenster)")
     if zugangspfad.resolve() == GESCHUETZT_ZUGAENGE.resolve():
-        raise Abbruch("Die Betriebs-Zugangsdatei wird nicht verändert; Kopie angeben")
+        raise Abbruch("Die Betriebs-Zugangsdatei wird nicht verändert; Kopie angeben "
+                      "(Betrieb: --betriebsdateien im Wartungsfenster)")
+
+
+def rechteaenderungen(plan: dict) -> list[str]:
+    """Kennungen der Zugänge, die Rechte gewinnen oder verlieren (im Betrieb nicht zulässig)."""
+    return [e["kennung"] for e in plan["liste"]["zugaenge"] if e["rechte_mehr"] or e["rechte_weniger"]]
 
 
 def sichern(profilpfad: Path, zugangspfad: Path) -> list[Path]:
@@ -248,6 +264,9 @@ def main(argv=None) -> int:
                    help="Rolle für einen unterricht-Zugang: sus oder lehrkraft")
     a.add_argument("--anwenden", action="store_true", help="Plan anwenden (nur mit --freigabe)")
     a.add_argument("--freigabe", help="SHA-256 der freigegebenen Änderungsliste")
+    a.add_argument("--betriebsdateien", action="store_true",
+                   help="Betriebsdateien (gemeinsame Profildatei, Betriebs-Zugangsdatei) zulassen: nur bei angehaltenem "
+                        "Server und nur, wenn kein Zugang Rechte gewinnt oder verliert")
     o = a.parse_args(argv)
     try:
         entscheidungen = dict(e.split("=", 1) for e in o.entscheidung)
@@ -255,7 +274,7 @@ def main(argv=None) -> int:
         a.error("--entscheidung LOGIN=ROLLE")
     try:
         if o.anwenden:
-            geschuetzt(o.profile, o.zugaenge)
+            geschuetzt(o.profile, o.zugaenge, o.betriebsdateien)
         konfig, zugaenge = _lesen(o.profile), _lesen(o.zugaenge)
         if any("nutzervorlage" not in z for z in zugaenge.get("zugaenge", {}).values()):
             raise Abbruch("Zugangsdatei im alten Format: zuerst scripts/zugaenge_nutzervorlage.py")
@@ -268,11 +287,16 @@ def main(argv=None) -> int:
                 json.dumps({"freigabe": plan["freigabe"], **plan["liste"]}, ensure_ascii=False, indent=1) + "\n",
                 encoding="utf-8")
             print(f"Plan: {o.plan}")
+        aenderung = rechteaenderungen(plan)
+        if o.betriebsdateien:
+            print(f"Betrieb: Zugänge mit Rechteänderung: {', '.join(aenderung) or 'keine'}")
         if not o.anwenden:
             print("Trockenlauf: nichts geändert.")
             return 0
         if o.freigabe != plan["freigabe"]:
             raise Abbruch("Freigabe passt nicht zur aktuellen Änderungsliste; nichts geändert")
+        if o.betriebsdateien and aenderung:
+            raise Abbruch(f"Im Betrieb darf niemand Rechte gewinnen oder verlieren: {', '.join(aenderung)}; nichts geändert")
         for s in anwenden(plan, o.profile, o.zugaenge, konfig):
             print(f"Sicherung: {s}")
         print("Angewendet.")

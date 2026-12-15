@@ -157,6 +157,59 @@ class Zusammenlegen(unittest.TestCase):
         self.assertIn("gemeinsame Profildatei", err.getvalue())
         self.assertEqual(self.stand(), vorher)
 
+    def test_betriebsdateien_nur_ohne_laufenden_server_und_ohne_rechteaenderung(self):
+        from unittest.mock import patch
+        vorher = self.stand()
+        freigabe = self.m.plan_erstellen(*bestand(), {})["freigabe"]
+        args = ["--profile", str(self.gemeinsam), "--zugaenge", str(self.zugaenge), "--betriebsdateien"]
+
+        def lauf(*extra):
+            aus, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(aus), redirect_stderr(err):
+                return self.m.main([*args, *extra]), aus.getvalue(), err.getvalue()
+        code, aus, _ = lauf()                                                           # Trockenlauf nennt Rechteänderungen
+        self.assertEqual(code, 0)
+        self.assertIn("Betrieb: Zugänge mit Rechteänderung: keine", aus)
+        with patch.object(self.m.betriebsdateien, "server_auf", return_value=[4711]):
+            code, _, err = lauf("--anwenden", "--freigabe", freigabe)
+        self.assertEqual(code, 1)
+        self.assertIn("Server läuft noch", err)
+        with patch.object(self.m.betriebsdateien, "server_auf", return_value=[]), \
+                patch.object(self.m, "rechteaenderungen", return_value=["00000001"]):
+            code, _, err = lauf("--anwenden", "--freigabe", freigabe)
+        self.assertEqual(code, 1)
+        self.assertIn("Rechte gewinnen oder verlieren", err)
+        self.assertEqual(self.stand(), vorher)
+        with patch.object(self.m.betriebsdateien, "server_auf", return_value=[]):
+            code, _, err = lauf("--anwenden", "--freigabe", freigabe)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(set(profile.Profile(self.gemeinsam).lesen()["profile"]), set(self.m.ROLLEN))
+
+
+class Betriebsdateien(unittest.TestCase):
+    def test_server_auf_findet_nur_server_mit_dieser_datei(self):
+        import importlib.util as iu
+        spec = iu.spec_from_file_location("betriebsdateien", REPO / "scripts/betriebsdateien.py")
+        b = iu.module_from_spec(spec)
+        spec.loader.exec_module(b)
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t)
+            ziel = r / "home/.config/klimacheck/benutzer_profile.json"
+
+            def prozess(pid, befehl, env):
+                (r / "proc" / str(pid)).mkdir(parents=True)
+                (r / "proc" / str(pid) / "cmdline").write_bytes(b"\0".join(x.encode() for x in befehl))
+                (r / "proc" / str(pid) / "environ").write_bytes(b"\0".join(f"{k}={v}".encode() for k, v in env.items()))
+            prozess(10, ["python", "-m", "uvicorn", "klimacheck_web.server:app"], {"HOME": str(r / "home")})    # Vorgabedatei
+            prozess(11, ["python", "-m", "uvicorn", "klimacheck_web.server:app"], {"KC_BENUTZER": str(r / "andere.json")})
+            prozess(12, ["bash"], {"HOME": str(r / "home")})
+            prozess(13, ["python", "-m", "uvicorn", "klimacheck_web.server:app"],
+                    {"KC_BENUTZER": str(r / "x.json"), "KC_DATEN": str(r / "daten")})
+            (r / "proc/self").mkdir()
+            self.assertEqual(b.server_auf([ziel], proc=r / "proc"), [10])
+            self.assertEqual(b.server_auf([r / "daten/gemeinsam/unterrichtsprofile.json"], proc=r / "proc"), [13])
+            self.assertEqual(b.server_auf([r / "frei.json"], proc=r / "proc"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

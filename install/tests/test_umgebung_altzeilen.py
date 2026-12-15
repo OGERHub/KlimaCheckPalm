@@ -167,7 +167,8 @@ class Bereitschaft(unittest.TestCase):
                 r = self.pruefen(inhalt + GEHEIMZEILEN)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 self.assertEqual(self.zeilen(r), {"KC_PUBLIC_MODE": "ok", "KC_ZUGANG": "ok", "KC_HOST": "ok",
-                                                  "KC_ADMIN_PASSWORT_HASH": "ok", "KC_SITZUNG_SCHLUESSEL": "ok"})
+                                                  "KC_ADMIN_PASSWORT_HASH": "ok", "KC_SITZUNG_SCHLUESSEL": "ok",
+                                                  "KC_PALMRUN_OPTIONEN": "ok"})
 
     def test_hash_und_sitzungsschluessel_ohne_werte(self):
         """Härtung 13.12.2026: ohne beide startet der Dienst nicht; nur „ok“/„nicht ok“, nie Werte."""
@@ -191,11 +192,36 @@ class Bereitschaft(unittest.TestCase):
                 self.assertNotIn("geheim", r.stdout + r.stderr)
                 self.assertNotIn("scrypt", r.stdout + r.stderr)
 
+    def test_palmrun_optionen_gegen_laufzeit_palm_konfig(self):
+        """Wartungsfenster 2: der Betrieb stand auf -c gfortran_default; Sollwert ist laufzeit.PALM_KONFIG."""
+        sys.path.insert(0, str(REPO / "core"))
+        from klimacheck_core import laufzeit
+        soll = laufzeit.PALM_KONFIG
+        with tempfile.TemporaryDirectory() as arbeit:
+            (Path(arbeit) / f".palm.config.{soll}_0_2").write_text("%base_data /x\n")
+            faelle = (
+                ("", "ok"),                                                              # Server nimmt die Vorgabe
+                (f"export KC_PALMRUN_OPTIONEN='-c {soll} -a \"d3#\" -X 8 -v -z'\n", "ok"),
+                (f"export KC_PALMRUN_OPTIONEN='-c gfortran_default -a \"d3#\" -X 8 -v -z'\n", "nicht ok"),
+                (f"export KC_PALMRUN_OPTIONEN='-c {soll}x -X 8'\n", "nicht ok"),
+                ("export KC_PALMRUN_OPTIONEN='-X 8 -v'\n", "nicht ok"),                   # ohne -c
+                ("export KC_PALMRUN_OPTIONEN=\"-c $KONF\"\n", "nicht ok"),               # Shell ersetzt erst
+                (f"export KC_PALM_ARBEIT={arbeit}\nexport KC_PALMRUN_OPTIONEN='-c {soll}_0_2 -X 8'\n", "ok"),
+                (f"export KC_PALM_ARBEIT={arbeit}\nexport KC_PALMRUN_OPTIONEN='-c {soll}_0_3 -X 8'\n", "nicht ok"),
+            )
+            for inhalt, erwartet in faelle:
+                with self.subTest(inhalt=inhalt):
+                    r = self.pruefen(inhalt + GEHEIMZEILEN)
+                    self.assertEqual(self.zeilen(r)["KC_PALMRUN_OPTIONEN"], erwartet)
+                    self.assertEqual(r.returncode, 0 if erwartet == "ok" else 1)
+                    self.assertNotIn("gfortran", r.stdout + r.stderr)                     # nie Werte
+
     def test_befunde_ohne_werte(self):
         r = self.pruefen("export KC_PUBLIC_MODE=geheim_eins\n  KC_ZUGANG=geheim_zwei\nexport KC_HOST=geheim_drei\n")
         self.assertEqual(r.returncode, 1)
         self.assertEqual(self.zeilen(r), {"KC_PUBLIC_MODE": "nicht ok", "KC_ZUGANG": "nicht ok", "KC_HOST": "nicht ok",
-                                          "KC_ADMIN_PASSWORT_HASH": "nicht ok", "KC_SITZUNG_SCHLUESSEL": "nicht ok"})
+                                          "KC_ADMIN_PASSWORT_HASH": "nicht ok", "KC_SITZUNG_SCHLUESSEL": "nicht ok",
+                                          "KC_PALMRUN_OPTIONEN": "ok"})
         self.assertNotIn("geheim", r.stdout + r.stderr)
         self.assertNotRegex(r.stdout, r"\d+:|Zeile")                              # auch keine Zeilennummern
 

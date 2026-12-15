@@ -10,6 +10,10 @@ Meldet je Punkt nur „ok“ oder „nicht ok“, nie Werte oder Zeilennummern (
   KC_ADMIN_PASSWORT_HASH     ok, wenn die letzte Zuweisung ein gültiger scrypt-Hash ist (Härtung 13.12.2026: ohne
                              ihn startet der Dienst nicht; ein Klartext-KC_ADMIN_PASSWORT gilt nicht mehr)
   KC_SITZUNG_SCHLUESSEL      ok, wenn die letzte Zuweisung mindestens 32 Zeichen hat
+  KC_PALMRUN_OPTIONEN        ok, wenn keine Zuweisung da ist (der Server nimmt laufzeit.palmrun_optionen()) oder die
+                             letzte wörtlich `-c <Sollwert>` nennt; Sollwert laufzeit.PALM_KONFIG oder eine davon
+                             abgeleitete Instanzkonfiguration <PALM_KONFIG>_<Instanz> (install/umgebung_ableiten.sh);
+                             steht KC_PALM_ARBEIT wörtlich da, muss dort .palm.config.<Konfiguration> liegen
   Bei beiden zählen nur wörtliche Werte (einfache Anführungszeichen wie von scripts/geheimnisse.py oder ohne $ und `);
   was die Shell erst ersetzen würde, gilt als nicht ok.
 Rückgabe 0: alles ok, 1: mindestens ein Punkt nicht ok, 2: Datei fehlt, ist ein Symlink oder nicht lesbar.
@@ -28,7 +32,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "install"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
 import konfiguration  # noqa: E402
+from klimacheck_core import laufzeit  # noqa: E402
 from klimacheck_web import zugaenge  # noqa: E402
 
 HOST = re.compile(r"^\s*(?:export\s+)?KC_HOST=(.*)$")
@@ -64,6 +70,26 @@ def host_ok(zeilen) -> bool:
     except ValueError:
         return False
     return teile in ([], [""], ["127.0.0.1"])
+
+
+def palmrun_ok(zeilen) -> bool:
+    """-c der letzten Zuweisung ist laufzeit.PALM_KONFIG oder <PALM_KONFIG>_<Instanz>; ohne Zuweisung ok."""
+    if not any(re.match(r"^\s*(?:export\s+)?KC_PALMRUN_OPTIONEN=", z) for z in zeilen):
+        return True
+    roh = wert(zeilen, "KC_PALMRUN_OPTIONEN")
+    if not roh:
+        return False
+    try:
+        teile = shlex.split(roh)
+    except ValueError:
+        return False
+    if "-c" not in teile or teile.index("-c") + 1 >= len(teile):
+        return False
+    konf = teile[teile.index("-c") + 1]
+    if not re.fullmatch(rf"{re.escape(laufzeit.PALM_KONFIG)}(_[A-Za-z0-9_]+)?", konf):
+        return False
+    arbeit = wert(zeilen, "KC_PALM_ARBEIT")
+    return not arbeit or (Path(arbeit).expanduser() / f".palm.config.{konf}").is_file()
 
 
 FRIST = re.compile(r"^\s*MaxRetentionSec\s*=\s*(\S*)\s*$")
@@ -118,6 +144,7 @@ def main(argv=None) -> int:
     befund["KC_HOST"] = host_ok(zeilen)
     befund["KC_ADMIN_PASSWORT_HASH"] = zugaenge.hash_gueltig(wert(zeilen, "KC_ADMIN_PASSWORT_HASH") or "")
     befund["KC_SITZUNG_SCHLUESSEL"] = len(wert(zeilen, "KC_SITZUNG_SCHLUESSEL") or "") >= 32
+    befund["KC_PALMRUN_OPTIONEN"] = palmrun_ok(zeilen)
     for name, ok in befund.items():
         print(f"{name}: {'ok' if ok else ('nicht ok' if de else 'not ok')}")
     journal_hinweis(de)

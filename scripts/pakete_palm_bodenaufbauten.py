@@ -53,6 +53,9 @@ PROFIL_RE = re.compile(r"PROFILE/([A-Za-z0-9_]+)")
 FREIGABE_ZUSATZ_RE = re.compile(r",\s*B[1-5],\s*B5,\s*natürlicher PALM-Boden Typ 2")
 # Oberflächenalbedo aus PALM statt aus der Liebig-Freigabe (Entscheidung 15.12.2026)
 ALBEDO_AUS_PALM = {"–": ("palm:pavement_pars:2", "PALM-Belagtyp 2 asphalt, Masson et al. (2002) [masson2002]")}
+# Albedo bleibt, wird aber als Projektannahme gekennzeichnet (Entscheidung 15.12.2026)
+ALBEDO_ANNAHME = {"–": "Albedo 0,12 Projektannahme (Liebig-Freigabe A2; laut Projektleitung nach McGreevy et al. 2000 [mcgreevy2000] "
+                         "und Li et al. 2013 [li2013albedo], Tabellenstelle nicht eingesehen), Entscheidung 15.12.2026"}
 NACHWEIS = ("nachweis/ist_static", "nachweis/ist_domain.nc", "nachweis/ist_kern.npy")
 
 
@@ -178,6 +181,8 @@ def bodensatz_umstellen(code: str, satz: dict, zuordnung: dict[str, dict], katal
         quelle, text = ALBEDO_AUS_PALM[pid]
         neu["albedo"] = float(mb.wert(quelle, "albedo"))
         zusaetze.append(f"Albedo {neu['albedo']:g} nach {text}, Entscheidung 15.12.2026")
+    if pid in ALBEDO_ANNAHME:
+        zusaetze.append(ALBEDO_ANNAHME[pid])
     bereinigt = FREIGABE_ZUSATZ_RE.sub("", herkunft)
     for z in zusaetze:
         if z not in bereinigt:
@@ -373,9 +378,12 @@ def variante_archivieren(zugangsdatei: Path, variante: str) -> str:
     d = lies(zugangsdatei)
     schluessel = f"{PROJEKT}/{variante}"
     voraussetzung(schluessel in d.get("szenarioeigentum", {}), f"{schluessel} fehlt in {zugangsdatei}")
-    sicherung = sicherungen.sichern([zugangsdatei], "bodenaufbauten")
     d["szenarioeigentum"][schluessel]["archiviert"] = True
-    atomar_schreiben(zugangsdatei, (json.dumps(d, ensure_ascii=False, indent=2) + "\n").encode())
+    if d.get("version") == 3:                         # Zugangsmodell 3 (nach dem Wartungsfenster): vor dem Schreiben prüfen
+        from klimacheck_web import mitgliedschaft as mg
+        mg.pruefe(json.loads(json.dumps(d)))
+    sicherung = sicherungen.sichern([zugangsdatei], "bodenaufbauten")
+    atomar_schreiben(zugangsdatei, (json.dumps(d, ensure_ascii=False, indent=1) + "\n").encode())
     return str(sicherung)
 
 

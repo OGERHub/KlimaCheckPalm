@@ -46,6 +46,8 @@ r = subprocess.run(
      'set -a; . "$1" >/dev/null 2>&1; printf "%s\\0%s\\0%s" "${KC_DATEN:-}" "${KC_PALMRUN_OPTIONEN:-}" "${KC_PALM_ARBEIT:-}"',
      "_", str(quelle)],
     capture_output=True, text=True, check=True,
+    # Nur die Quelldatei zählt: KC_* der aufrufenden Shell (z. B. KC_PALM_ARBEIT des Betriebs) nie erben
+    env={k: v for k, v in os.environ.items() if not k.startswith("KC_")},
 )
 daten, optionen, palm_arbeit = r.stdout.split("\0")
 if not daten or not Path(daten).is_absolute():

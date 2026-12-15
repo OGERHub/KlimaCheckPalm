@@ -43,7 +43,8 @@ class UmgebungAbleiten(unittest.TestCase):
 
     def aufruf(self, **env):
         return subprocess.run(["bash", str(SKRIPT)], capture_output=True, text=True,
-                              env=os.environ | {"QUELLE": str(self.quelle), "ZIEL": str(self.ziel)} | env)
+                              env={k: v for k, v in os.environ.items() if not k.startswith("KC_")}
+                              | {"QUELLE": str(self.quelle), "ZIEL": str(self.ziel)} | env)
 
     def wert(self, name):
         r = subprocess.run(["bash", "-c", f'. "$1"; printf %s "${name}"', "_", str(self.ziel)],
@@ -107,6 +108,18 @@ class UmgebungAbleiten(unittest.TestCase):
         self.assertIn("-c gfortran_parallel", self.wert("KC_PALMRUN_OPTIONEN"))
         self.assertEqual(self.wert("KC_REPO"), str(REPO.resolve()))
         self.assertEqual(self.wert("KC_ABARBEITER"), "0")
+
+    def test_kc_der_shell_wird_nicht_geerbt(self):
+        # Quelle ohne KC_PALM_ARBEIT; die aufrufende Shell nennt einen fremden PALM-Ordner (wie im Betrieb):
+        # dort darf nichts entstehen (Befund 15.12.2026: echte .palm.config.gfortran_parallel_0_2 überschrieben)
+        fremd = self.ort / "fremd_palm"
+        fremd.mkdir()
+        (fremd / ".palm.config.gfortran_parallel").write_text("%base_data /fremd\n", encoding="utf-8")
+        self.quelle.write_text(f"export KC_DATEN={self.daten}\n", encoding="utf-8")
+        r = self.aufruf(KC_PALM_ARBEIT=str(fremd), KC_DATEN="/fremd")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(p.name for p in fremd.iterdir()), [".palm.config.gfortran_parallel"])
+        self.assertIn("-c gfortran_parallel ", self.wert("KC_PALMRUN_OPTIONEN") + " ")
 
     def test_ziel_nur_mit_ersetzen(self):
         self.assertEqual(self.aufruf().returncode, 0)

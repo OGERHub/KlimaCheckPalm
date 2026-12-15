@@ -1174,6 +1174,12 @@ Landesamt für Natur, Umwelt und Klima Nordrhein-Westfalen (o. J.). *Streuobstwi
 
 Le, A.-V., Hip, O.-M., Yang, S.-Y., & Chan, Y.-C. (2024). Sensitivity analysis of building material, ground material, and tree parameters in microclimate simulations. *Urban Climate, 58*, Artikel 102184. https://doi.org/10.1016/j.uclim.2024.102184 — Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
+<a id="li2013albedo"></a>
+
+**`li2013albedo`**
+
+Li, H., Harvey, J., & Kendall, A. (2013). Field measurement of albedo for different land cover materials and effects on thermal performance. *Building and Environment, 59*, 536–546. https://doi.org/10.1016/j.buildenv.2012.10.014 — Metadaten über Crossref am 15.12.2026 geprüft; Albedo dunkler Beläge um 0,12 laut Projektleitung (Liebig-Freigabe A2), Tabellenstelle nicht eingesehen
+
 <a id="lin2024geo4palm"></a>
 
 **`lin2024geo4palm`**
@@ -1341,6 +1347,12 @@ Matzarakis, A., Rutz, F., & Mayer, H. (2010). Modelling radiation fluxes in simp
 **`mcadams1954`**
 
 McAdams, W. H. (1954). *Heat Transmission* (3. Aufl.). McGraw-Hill.
+
+<a id="mcgreevy2000"></a>
+
+**`mcgreevy2000`**
+
+McGreevy, J. P., Warke, P. A., & Smith, B. J. (2000). Controls on stone temperatures and the benefits of interdisciplinary exchange. *Journal of the American Institute for Conservation, 39*(2), 259–274. https://doi.org/10.1179/019713600806082748 — Metadaten über Crossref am 15.12.2026 geprüft; Albedo Basalt 0,12 laut Projektleitung (Liebig-Freigabe A2), Tabellenstelle nicht eingesehen
 
 <a id="W7162002558"></a>
 
@@ -2313,3 +2325,5 @@ von Code, Daten oder Verfahren.
 - [`eingrueber2026diss`](#eingrueber2026diss): Kumulative Dissertation (Kapitel 2.1–2.7 = Einzelartikel), PDF gelesen 22.11.2026. Titel nur bis „…heat mitigation potentials of“ sicher, Rest aus der Kurzfassung erschlossen: ZU PRUEFEN. Grenzen von ENVI-met S. 14–15: eingeschränkt bei sehr ruhigen Bedingungen, Windfeld kann bei sehr geringen Geschwindigkeiten unrealistisch werden; starke Abhängigkeit von der Windrichtung des Antriebs; kleine geschlossene Innenhöfe und treppenförmige Schrägwände führen zu Überschätzung der Lufttemperatur; Randeffekte. S. 2, 19–20: RANS; LES nach Autor genauer für instationäre Strömung, aber rechenintensiver (Aussage des Autors; Rechenaufwand PALM gegen ENVI-met nach Erfahrung des Projektleiters nicht bestätigt, siehe todo-analyse Ideenspeicher)
 - [`umweltimunterricht2023stadtnatur`](#umweltimunterricht2023stadtnatur): Suchtreffer (Druckfassung) gelesen 22.11.2026; Unterrichtsvorschläge für Sekundarstufe und Grundschule. Lizenz ZU PRUEFEN
 - [`wwf2026mikroklima`](#wwf2026mikroklima): Suchtreffer gelesen 22.11.2026; Primarstufe (Schweizer Lehrplan 21, Fach NMG). Lizenz ZU PRUEFEN
+- [`mcgreevy2000`](#mcgreevy2000): Metadaten über Crossref am 15.12.2026 geprüft; Albedo Basalt 0,12 laut Projektleitung (Liebig-Freigabe A2), Tabellenstelle nicht eingesehen
+- [`li2013albedo`](#li2013albedo): Metadaten über Crossref am 15.12.2026 geprüft; Albedo dunkler Beläge um 0,12 laut Projektleitung (Liebig-Freigabe A2), Tabellenstelle nicht eingesehen
