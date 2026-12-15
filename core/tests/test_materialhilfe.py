@@ -25,7 +25,8 @@ class Materialhilfe(unittest.TestCase):
 
     def test_eigene_katalogwerte_gehen_vor(self):
         w = mb.oberflaechen(lade_katalog())["materialien"]
-        self.assertEqual((w["granit_fahrbahn"]["albedo"], w["granit_fahrbahn"]["albedo_eigen"]), (0.22, True))
+        self.assertEqual((w["granit_fahrbahn"]["albedo"], w["granit_fahrbahn"]["albedo_eigen"]), (0.28, True))
+        self.assertEqual((w["granit_parktasche"]["albedo"], w["granit_parktasche"]["albedo_eigen"]), (0.22, True))
         self.assertEqual((w["sand"]["albedo"], w["sand"]["albedo_eigen"]), (0.43, True))
         self.assertFalse(w["rasen"]["albedo_eigen"])
 

@@ -148,10 +148,10 @@
       "annahme": true,
       "palm_pars": {
         "albedo_pars": {
-          "0": "db:annahme:granitpflaster_albedo#albedo"
+          "0": "db:annahme:granitpflaster_fahrbahn_albedo#albedo"
         }
       },
-      "hinweis": "Geschätzte Breitband-Albedo 0,22 für gemischtes Granitpflaster mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
+      "hinweis": "Breitband-Albedo 0,28 für grau-rot-buntes Granitpflaster mit Fuge, literaturgestützter Projektwert: Mittel aus Kotthaus et al. (2014) Tab. C.1 [kotthaus2014] Probe G002 (0,34, weiß/rot verwittert mit Zementfuge) und Probe G005 (0,22, rot/schwarzer Granit); deckungsgleich mit Liebig-Freigabe A3. Annahme bleibt die Zuordnung zu PALM paving stones (Typ 5), aus der alle übrigen Parameter stammen."
     },
     "17": {
       "name": "granit_parktasche",
@@ -165,7 +165,7 @@
           "0": "db:annahme:granitpflaster_albedo#albedo"
         }
       },
-      "hinweis": "Geschätzte Breitband-Albedo 0,22 für Granitpflaster der Parktasche mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Kein belastbarer Albedounterschied zur Fahrbahn aus den unkalibrierten Fotos ableitbar. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
+      "hinweis": "Breitband-Albedo 0,22 für dunkleres rotes Granitpflaster, literaturgestützter Projektwert: Kotthaus et al. (2014) Tab. C.1 [kotthaus2014] Probe G005 (0,22, rot/schwarzer Granit). Annahme bleibt die Zuordnung zu PALM paving stones (Typ 5), aus der alle übrigen Parameter stammen."
     }
   },
   "unterbau_belag": {
@@ -176,7 +176,7 @@
     "licht": "db:annahme:kronendichte:licht#lad",
     "mittel": "db:annahme:kronendichte:mittel#lad",
     "dicht": "db:annahme:kronendichte:dicht#lad",
-    "hinweis": "Blattflaechendichte je Dichteklasse: Annahme ohne Primaerbeleg (Luecke V2 der Bausteinzuordnung)"
+    "hinweis": "Blattflaechendichte je Dichteklasse: literaturgestuetzter Projektwert ueber das homogene Rotationsellipsoid (Moser-Reischl et al. 2025, Iio & Ito 2014; Entscheidung 15.12.2026); die Ellipsoidform bleibt Annahme"
   },
   "gebaeude": {
     "palm_building_type": 5,

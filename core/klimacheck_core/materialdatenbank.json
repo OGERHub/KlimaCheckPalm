@@ -121,33 +121,60 @@
   "annahme:granitpflaster_albedo": {
    "id": "annahme:granitpflaster_albedo",
    "kategorie": "optik",
-   "name": "Granitpflaster mit dunklen Fugen (Schätzung)",
+   "name": "Granitpflaster Parktasche, rot/schwarz (Kotthaus G005)",
    "eigenschaften": {
     "albedo": {
      "wert": 0.22,
      "einheit": "1",
-     "status": "projektannahme",
-     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:DECISIONS.md",
-       "zeile": 172,
-       "beschreibung": "granit_fahrbahn: Schätzung für fotografiertes gemischtes Granitpflaster mit 1 × 1 m Referenzfläche, keine Albedomessung"
-      },
-      {
-       "quelle": "repository:DECISIONS.md",
-       "zeile": 171,
-       "beschreibung": "granit_parktasche: gleiche geschätzte Albedo wie granit_fahrbahn"
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 1428,
+       "literatur": "Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Probe G005 (Granite, smooth, red/black), Breitband-Albedo 0,22, Emissivitaet 0,89"
       }
-     ]
+     ],
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"
     }
    },
    "belege": [],
    "quellparameter": {},
    "zuordnungen": {
     "klimacheck_codes": [
-     16,
      17
+    ]
+   }
+  },
+  "annahme:granitpflaster_fahrbahn_albedo": {
+   "id": "annahme:granitpflaster_fahrbahn_albedo",
+   "kategorie": "optik",
+   "name": "Granitpflaster Fahrbahn, grau-rot-bunt mit Fuge (Mittel Kotthaus G002/G005)",
+   "eigenschaften": {
+    "albedo": {
+     "wert": 0.28,
+     "einheit": "1",
+     "status": "literaturgestuetzter_projektwert",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 1428,
+       "literatur": "Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Mittel 0,28 aus Probe G002 (0,34, Granite with cement, weathered, white/red) und Probe G005 (0,22, Granite, smooth, red/black)"
+      }
+     ],
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"
+    }
+   },
+   "quellparameter": {},
+   "belege": [
+    {
+     "quelle": "repository:docs/literatur/literatur.bib",
+     "zeile": 1428,
+     "literatur": "Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Mittel 0,28 aus Probe G002 (0,34, Granite with cement, weathered, white/red) und Probe G005 (0,22, Granite, smooth, red/black)"
+    }
+   ],
+   "zuordnungen": {
+    "klimacheck_codes": [
+     16
     ]
    }
   },
@@ -159,18 +186,34 @@
     "lad": {
      "wert": 1.5,
      "einheit": "m2/m3",
-     "status": "projektannahme_ohne_primaerbeleg",
+     "status": "literaturgestuetzter_projektwert",
      "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
      "belege": [
       {
-       "quelle": "repository:docs/external-review.md",
-       "zeile": 117,
-       "beschreibung": "Blattflächendichte je Dichteklasse: Annahme ohne örtlichen Messnachweis (Lücke V2)"
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
+       "literatur": "Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: kompakte Stadtbaumkrone Robinia pseudoacacia 1,28 m2/m3"
+      },
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2262,
+       "literatur": "Iio & Ito (2014) [iio2014]: europaeische Laubbaumbestaende 75. Perzentil LAI 6,9 -> Rotationsellipsoid (h_c = 7 m) 1,48 m2/m3; Stufenwert 1,5 m2/m3"
       }
      ]
     }
    },
-   "belege": [],
+   "belege": [
+    {
+     "quelle": "repository:docs/literatur/literatur.bib",
+     "zeile": 627,
+     "literatur": "Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: kompakte Stadtbaumkrone Robinia pseudoacacia 1,28 m2/m3"
+    },
+    {
+     "quelle": "repository:docs/literatur/literatur.bib",
+     "zeile": 2262,
+     "literatur": "Iio & Ito (2014) [iio2014]: europaeische Laubbaumbestaende 75. Perzentil LAI 6,9 -> Rotationsellipsoid (h_c = 7 m) 1,48 m2/m3; Stufenwert 1,5 m2/m3"
+    }
+   ],
    "quellparameter": {},
    "zuordnungen": {}
   },
@@ -182,18 +225,24 @@
     "lad": {
      "wert": 0.5,
      "einheit": "m2/m3",
-     "status": "projektannahme_ohne_primaerbeleg",
+     "status": "literaturgestuetzter_projektwert",
      "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
      "belege": [
       {
-       "quelle": "repository:docs/external-review.md",
-       "zeile": 117,
-       "beschreibung": "Blattflächendichte je Dichteklasse: Annahme ohne örtlichen Messnachweis (Lücke V2)"
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
+       "literatur": "Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: lichte Stadtbaumkronen auf Rotationsellipsoid (LAD = 1,5*LAI/h_c): Gleditsia triacanthos 0,33, Quercus robur 0,46, Fagus sylvatica 0,47 m2/m3; Stufenwert 0,5 m2/m3"
       }
      ]
     }
    },
-   "belege": [],
+   "belege": [
+    {
+     "quelle": "repository:docs/literatur/literatur.bib",
+     "zeile": 627,
+     "literatur": "Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: lichte Stadtbaumkronen auf Rotationsellipsoid (LAD = 1,5*LAI/h_c): Gleditsia triacanthos 0,33, Quercus robur 0,46, Fagus sylvatica 0,47 m2/m3; Stufenwert 0,5 m2/m3"
+    }
+   ],
    "quellparameter": {},
    "zuordnungen": {}
   },
@@ -205,18 +254,24 @@
     "lad": {
      "wert": 1.0,
      "einheit": "m2/m3",
-     "status": "projektannahme_ohne_primaerbeleg",
+     "status": "literaturgestuetzter_projektwert",
      "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
      "belege": [
       {
-       "quelle": "repository:docs/external-review.md",
-       "zeile": 117,
-       "beschreibung": "Blattflächendichte je Dichteklasse: Annahme ohne örtlichen Messnachweis (Lücke V2)"
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 627,
+       "literatur": "Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: mittlere Stadtbaumkronen auf Rotationsellipsoid (LAD = 1,5*LAI/h_c): Acer platanoides 0,65, Carpinus betulus 0,68, Tilia cordata 0,78, Prunus avium 0,82, Corylus colurna 0,91, Robinia pseudoacacia 1,28 m2/m3; Stufenwert 1,0 m2/m3"
       }
      ]
     }
    },
-   "belege": [],
+   "belege": [
+    {
+     "quelle": "repository:docs/literatur/literatur.bib",
+     "zeile": 627,
+     "literatur": "Moser-Reischl et al. (2025) Tab. 1 & 3 [mosereischl2025]: mittlere Stadtbaumkronen auf Rotationsellipsoid (LAD = 1,5*LAI/h_c): Acer platanoides 0,65, Carpinus betulus 0,68, Tilia cordata 0,78, Prunus avium 0,82, Corylus colurna 0,91, Robinia pseudoacacia 1,28 m2/m3; Stufenwert 1,0 m2/m3"
+    }
+   ],
    "quellparameter": {},
    "zuordnungen": {}
   },
@@ -258,7 +313,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 2,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -269,7 +327,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:2"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:2."
   },
   "aufbau:basalt_brick_road": {
    "id": "aufbau:basalt_brick_road",
@@ -309,7 +370,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 4,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -320,7 +384,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:4"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:4."
   },
   "aufbau:brick_road_yellow_stones": {
    "id": "aufbau:brick_road_yellow_stones",
@@ -360,7 +427,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 5,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -371,7 +441,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:5"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:5."
   },
   "aufbau:concrete_pavement_gray": {
    "id": "aufbau:concrete_pavement_gray",
@@ -411,7 +484,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 5,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -423,7 +499,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:5"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:5."
   },
   "aufbau:concrete_pavement_gray_with_gravel": {
    "id": "aufbau:concrete_pavement_gray_with_gravel",
@@ -463,7 +542,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 5,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -474,7 +556,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:5"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:5."
   },
   "aufbau:concrete_pavement_light": {
    "id": "aufbau:concrete_pavement_light",
@@ -514,7 +599,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 5,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -526,7 +614,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:5"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:5."
   },
   "aufbau:dark_basalt_gravel_urban_squares": {
    "id": "aufbau:dark_basalt_gravel_urban_squares",
@@ -566,7 +657,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 10,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -577,7 +671,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:10"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:10."
   },
   "aufbau:default_unsealed_soil_sandy_loam": {
    "id": "aufbau:default_unsealed_soil_sandy_loam",
@@ -603,7 +700,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "vegetation",
+    "vegetation_type": 1,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -615,7 +715,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "bodenprofil": "palm:soil_pars:2"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:soil_pars:2."
   },
   "aufbau:granit_pavement_single_stones": {
    "id": "aufbau:granit_pavement_single_stones",
@@ -655,7 +758,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 5,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -666,7 +772,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:5"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:5."
   },
   "aufbau:gravel": {
    "id": "aufbau:gravel",
@@ -706,7 +815,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 9,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -717,7 +829,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:9"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:9."
   },
   "aufbau:kunstrasen": {
    "id": "aufbau:kunstrasen",
@@ -757,7 +872,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 14,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -768,7 +886,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:14"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:14."
   },
   "aufbau:loamy_soil": {
    "id": "aufbau:loamy_soil",
@@ -794,7 +915,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "vegetation",
+    "vegetation_type": 1,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -806,7 +930,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "bodenprofil": "palm:soil_pars:2"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:soil_pars:2."
   },
   "aufbau:naeherung_durchlaessiges_parkplatzpflaster": {
    "id": "aufbau:naeherung_durchlaessiges_parkplatzpflaster",
@@ -846,7 +973,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 5,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -857,7 +987,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:5"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:5."
   },
   "aufbau:naeherung_heller_loser_schotter_kies": {
    "id": "aufbau:naeherung_heller_loser_schotter_kies",
@@ -897,7 +1030,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 9,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -908,7 +1044,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:9"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:9."
   },
   "aufbau:natural_stone_sealed_red": {
    "id": "aufbau:natural_stone_sealed_red",
@@ -948,7 +1087,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 5,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -959,7 +1101,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:5"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:5."
   },
   "aufbau:pavement_concrete_used_dirty": {
    "id": "aufbau:pavement_concrete_used_dirty",
@@ -999,7 +1144,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 3,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -1011,7 +1159,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:3"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:3."
   },
   "aufbau:sandy_soil": {
    "id": "aufbau:sandy_soil",
@@ -1037,7 +1188,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "vegetation",
+    "vegetation_type": 1,
+    "soil_type": 1
    },
    "herkunft": {
     "projekte": [
@@ -1048,7 +1202,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "bodenprofil": "palm:soil_pars:1"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:soil_pars:1."
   },
   "aufbau:schule_buero_aussenwand_wdvs": {
    "id": "aufbau:schule_buero_aussenwand_wdvs",
@@ -1364,7 +1521,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 13,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -1375,7 +1535,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:13"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:13."
   },
   "aufbau:water_bound_surface_urban_squares": {
    "id": "aufbau:water_bound_surface_urban_squares",
@@ -1415,7 +1578,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 15,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -1426,7 +1592,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:15"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:15."
   },
   "aufbau:wood_planks": {
    "id": "aufbau:wood_planks",
@@ -1466,7 +1635,10 @@
    "belege": [],
    "zuordnungen": {
     "envimet_klasse": "PROFILE",
-    "envimet_id": "–"
+    "envimet_id": "–",
+    "art": "pavement",
+    "pavement_type": 8,
+    "soil_type": 2
    },
    "herkunft": {
     "projekte": [
@@ -1477,7 +1649,10 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle. Werte der ENVI-met-Datenbank und Vorwerte stehen nur im lokalen Teil."
    },
-   "schichten_hinweis": "Schichtaufbau aus dem ENVI-met-Modell ohne freien Beleg; nur im lokalen Teil"
+   "referenzen": {
+    "aufbau": "palm:belagaufbau:8"
+   },
+   "umfang_hinweis": "Oberflaechenwerte belegt; 8-Schicht-Unterbau ueber palm:belagaufbau:8."
   },
   "boden:asphalt_with_basalt": {
    "id": "boden:asphalt_with_basalt",
@@ -4419,30 +4594,18 @@
      "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"
     },
     "albedo": {
-     "wert": 0.22,
+     "wert": 0.28,
      "einheit": "1",
-     "status": "projektannahme",
+     "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:DECISIONS.md",
-       "zeile": 172,
-       "beschreibung": "granit_fahrbahn: Schätzung für fotografiertes gemischtes Granitpflaster mit 1 × 1 m Referenzfläche, keine Albedomessung"
-      }
-     ],
-     "vorherige_angaben": [
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 1428,
+       "literatur": "Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Mittel 0,28 aus Probe G002 (0,34, Granite with cement, weathered, white/red) und Probe G005 (0,22, Granite, smooth, red/black)"
+      },
       {
-       "wert": 0.25,
-       "einheit": "1",
-       "status": "modellvorgabe",
-       "belege": [
-        {
-         "quelle": "palm:packages/palm/model/src/radiation_model_mod.f90",
-         "zeile": 497,
-         "tabelle": "albedo_pars",
-         "typ": 22
-        }
-       ],
-       "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"
+       "quelle": "repository:core/klimacheck_core/materialkatalog_v0_1.json",
+       "zeile": 143
       }
      ],
      "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"
@@ -4534,28 +4697,16 @@
     "albedo": {
      "wert": 0.22,
      "einheit": "1",
-     "status": "projektannahme",
+     "status": "literaturgestuetzter_projektwert",
      "belege": [
       {
-       "quelle": "repository:DECISIONS.md",
-       "zeile": 171,
-       "beschreibung": "granit_parktasche: gleiche geschätzte Albedo wie granit_fahrbahn"
-      }
-     ],
-     "vorherige_angaben": [
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 1428,
+       "literatur": "Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Probe G005 (Granite, smooth, red/black), Breitband-Albedo 0,22, Emissivitaet 0,89"
+      },
       {
-       "wert": 0.25,
-       "einheit": "1",
-       "status": "modellvorgabe",
-       "belege": [
-        {
-         "quelle": "palm:packages/palm/model/src/radiation_model_mod.f90",
-         "zeile": 497,
-         "tabelle": "albedo_pars",
-         "typ": 22
-        }
-       ],
-       "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"
+       "quelle": "repository:core/klimacheck_core/materialkatalog_v0_1.json",
+       "zeile": 157
       }
      ],
      "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"
@@ -5612,6 +5763,11 @@
        "zeile": 56,
        "json_pointer": "/materialien/7",
        "parameter": "palm_pars/vegetation_pars/10"
+      },
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 3746,
+       "literatur": "Wahl von PALM albedo_pars Typ 11 'desert, sandy' (bb 0,43, lw 0,51, sw 0,35, uv 0,15) statt Typ 17 ist Projektannahme (trockener heller Sand, Festlegung 14.11.2026); Werte laut PALM-Quelltextkommentar 'after Briegleb (1992)' [briegleb1992]"
       }
      ],
      "vorherige_angaben": [
@@ -5656,6 +5812,11 @@
        "zeile": 486,
        "tabelle": "albedo_pars",
        "typ": 11
+      },
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 3746,
+       "literatur": "PALM radiation_model_mod.f90 albedo_pars Typ 11 'desert, sandy' (Spalten bb 0,43, lw 0,51, sw 0,35, uv 0,15), laut Quelltextkommentar 'after Briegleb (1992)' [briegleb1992]; Herkunft der PALM-Vorgabe, kein eigener Projektwert"
       }
      ],
      "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"
@@ -86677,7 +86838,7 @@
   "repository:core/klimacheck_core/materialkatalog_v0_1.json": {
    "pfad": "core/klimacheck_core/materialkatalog_v0_1.json",
    "familie": "repository",
-   "sha256": "5181369628da869f9d5239a0c9d30eb17647edfbeff6c6d9a0e00917ac1a4d56",
+   "sha256": "d980a0b6b6ebcf397abf9c79810dd8a058ebc5a0f68629645bcf9493139f048b",
    "version": null,
    "lizenz": "nicht gesondert geklaert"
   },
@@ -86792,7 +86953,7 @@
   "repository:docs/literatur/literatur.bib": {
    "pfad": "docs/literatur/literatur.bib",
    "familie": "repository",
-   "sha256": "cc8415938448cc803a8d52e710450b6a3ca34676cf3b6a1249890b3a8c6c268b",
+   "sha256": "6a53f10090aa017b5663c9a2f9122cb7ccccd38b1ff8c2afb1b54db6e49a7827",
    "version": null,
    "lizenz": "Projektdokumentation"
   },
@@ -86875,6 +87036,17 @@
      "Regel kronendichteklassen verweist auf die Einträge",
      "Befund N01 (Schichttiefen der Materialhilfe aus palm_materialwerte.py) erledigt: Die Hilfe liest die Tiefen jetzt aus palm:belagaufbau (Test core/tests/test_materialhilfe.py)",
      "Regeln LEGACY_BAUM_LAD, LEGACY_BAUM_ANSATZ, LEGACY_HECKE_LAD belegt mit validation/palm/schulhof_synthetisch.py; vegetation.py liest sie aus der Datenbank"
+    ]
+   },
+   {
+    "datum": "2026-12-15",
+    "grund": "Primaerbelege Block A (Kotthaus G002/G005, Briegleb 1992, Moser-Reischl 2025 / Iio & Ito 2014) und Zuordnung der 20 aufbau:*-Bodenprofile auf native PALM-8-Schicht-Aufbauten",
+    "aenderungen": [
+     "granit_parktasche (0,22, Kotthaus G005) und granit_fahrbahn (0,28, Mittel Kotthaus G002/G005) mit Einzelproben belegt",
+     "sand (0,43) bleibt PALM-Vorgabe albedo_pars:11 (Status modellvorgabe); Briegleb (1992) als im Quelltext genannte Herkunft ergaenzt",
+     "annahme:kronendichte:licht/mittel/dicht (0,5 / 1,0 / 1,5 m2/m3) ueber Ellipsoid-LAD mit Moser-Reischl et al. (2025) und Iio & Ito (2014) belegt",
+     "20 aufbau:*-Bodenprofile auf native PALM-Aufbauten (palm:belagaufbau:*, palm:soil_pars:*) referenziert",
+     "annahme:-Kennungen bleiben Namensraum fuer KlimaCheck-Projektwerte; granit-Eintraege je Code (16 Fahrbahn, 17 Parktasche) zugeordnet"
     ]
    }
   ],

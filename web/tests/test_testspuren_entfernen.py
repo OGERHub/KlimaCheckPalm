@@ -7,10 +7,12 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('testspuren', REPO / 'scripts/betrieb_testspuren_entfernen.py')
@@ -30,6 +32,10 @@ def sha(p):
 
 class Testspuren(unittest.TestCase):
     def setUp(self):
+        # Abschottung: KC_* der aufrufenden Umgebung (z. B. KC_DATEN, KC_SZENARIEN des Betriebs) gelten hier nie.
+        umgebung = mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if not k.startswith('KC_')}, clear=True)
+        umgebung.start()
+        self.addCleanup(umgebung.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         r = Path(self.tmp.name)

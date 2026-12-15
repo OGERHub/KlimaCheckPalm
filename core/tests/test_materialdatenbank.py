@@ -53,10 +53,10 @@ class Materialdatenbank(unittest.TestCase):
         self.assertEqual(lai["vorherige_angaben"][0]["wert"],3.)
 
     def test_granit_bleibt_pflaster_mit_expliziter_albedoannahme(self):
-        for name in ["granit_fahrbahn","granit_parktasche"]:
+        for name, soll in [("granit_fahrbahn", .28), ("granit_parktasche", .22)]:
             rec=self.entries["klimacheck:oberflaeche:"+name]
             self.assertEqual(rec["zuordnungen"]["pavement_type"],5)
-            self.assertEqual(rec["eigenschaften"]["albedo"]["wert"],.22)
+            self.assertEqual(rec["eigenschaften"]["albedo"]["wert"],soll)
             self.assertEqual(rec["referenzen"]["aufbau"],"palm:belagaufbau:5")
 
     def test_solweig_referenz_und_port_sind_erkennbar(self):

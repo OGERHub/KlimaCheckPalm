@@ -130,6 +130,12 @@ Briegel, F., Makansi, O., Brox, T., Matzarakis, A., & Christen, A. (2023). Model
 
 Briegel, F., Wehrle, J., Schindler, D., & Christen, A. (2024). High-resolution multi-scaling of outdoor human thermal comfort and its intra-urban variability based on machine learning. *Geoscientific Model Development, 17*(4), 1667–1688. https://doi.org/10.5194/gmd-17-1667-2024 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
+<a id="briegleb1992"></a>
+
+**`briegleb1992`**
+
+Briegleb, B. P. (1992). Delta-Eddington approximation for solar radiation in the NCAR community climate model. *Journal of Geophysical Research: Atmospheres, 97*(D7), 7603–7612. https://doi.org/10.1029/92JD00291 — Im PALM-25.10.1-Quelltext genannte Herkunft von radiation_model_mod.f90 albedo_pars (Kommentar Z. 472 "after Briegleb (1992)"; Typ 11 desert, sandy: bb 0,43, lw 0,51, sw 0,35)
+
 <a id="BrookLawson2026PCMLSMCoupling"></a>
 
 **`BrookLawson2026PCMLSMCoupling`**
