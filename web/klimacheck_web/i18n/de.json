@@ -2863,6 +2863,7 @@
  "msg.access.guest_read_only": "Mit einem Gastzugang kannst du die Inhalte ansehen.",
  "msg.access.guest_series_limit": "Ein Gastzugang kann bis zu {max_locations} Orte pro Zeitreihenabfrage auswerten.",
  "msg.access.origin_rejected": "Öffne KlimaCheck direkt, um diese Aktion auszuführen.",
+ "msg.access.model_package_lead_only": "Nur die Projektleitung kann das Modellpaket exportieren.",
  "msg.access.owner_only": "Nur die Projektleitung kann {resource} bearbeiten.",
  "msg.access.password_length": "Das Passwort muss {min_length} bis {max_length} Zeichen lang sein.",
  "msg.access.password_characters": "Verwende A–Z, a–z, 0–9 und {special_chars}. Das Passwort braucht mindestens ein Zeichen aus jeder Gruppe.",

@@ -2863,6 +2863,7 @@
  "msg.access.guest_read_only": "Guest accounts have read-only access.",
  "msg.access.guest_series_limit": "A guest can evaluate up to {max_locations} locations per time series request.",
  "msg.access.origin_rejected": "Open KlimaCheck directly to perform this action.",
+ "msg.access.model_package_lead_only": "Only the project lead can export the model package.",
  "msg.access.owner_only": "Only the project lead can edit {resource}.",
  "msg.access.password_length": "The password must be {min_length} to {max_length} characters long.",
  "msg.access.password_characters": "Use A–Z, a–z, 0–9 and {special_chars}. Include at least one character from each group.",

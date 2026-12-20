@@ -1943,11 +1943,11 @@ def projekt_modellpaket(standort: str, szenario: str, request: Request):
     sid = sp._sid(standort)
     z = getattr(request.state, 'nutzerprofil', None)
     akteur = profile.AKTEUR.get() or {}
-    if z and not akteur.get('admin') and z.get('rollen', {}).get(sid) != 'eigentum':
-        raise profile.Verbotenmeldung('msg.access.owner_only', 'Ursprungsdaten kann der Projekteigentümer exportieren',
-                                      resource='site_plans')
+    if z and not akteur.get('admin') and z.get('rollen', {}).get(sid) != 'leitung':
+        raise profile.Verbotenmeldung('msg.access.model_package_lead_only',
+                                      'Nur die Projektleitung kann das Modellpaket exportieren')
     basis = sp.standort_von(sid)
-    basis_eigen = bool(akteur.get('admin') or not z or z.get('rollen', {}).get(basis) == 'eigentum')
+    basis_eigen = bool(akteur.get('admin') or not z or z.get('rollen', {}).get(basis) == 'leitung')
     pfad = _fehler(lambda: lieferung.modellpaket_zip(sp, sid, szenario, quellen_des_basisstandorts=basis_eigen))
     return FileResponse(pfad, media_type='application/zip', filename=f'{sid}_{szenario}_modellpaket.zip',
                         headers={'X-SHA256': sha256(pfad)}, background=BackgroundTask(pfad.unlink))

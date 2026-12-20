@@ -60,6 +60,35 @@ class Zugangsmodell(unittest.TestCase):
         d['projekte']['fremd']['geteilt_mit'] = geteilt
         self.path.write_text(json.dumps(d))
 
+    def test_modellpaket_nur_fuer_projektleitung_und_admin(self):
+        """Zugangsmodell 3: rolle() liefert leitung/mitglied/geteilt; exportieren darf nur die Leitung (und Admin)."""
+        import io
+        import zipfile
+        d = json.loads(self.path.read_text())
+        d['zugaenge']['leser'] = za.zugang_neu('leser', 'leser_passwort', 'unterricht')
+        leser = d['zugaenge']['leser']['id']
+        for z in d['zugaenge'].values():
+            z['nutzervorlage'] = 'forschung'                   # trägt das Recht export; die Rolle entscheidet
+        d['projekte']['fremd'].update(mitglieder=[self.ids['eigner'], self.ids['gruppe']], geteilt_mit=[leser])
+        self.path.write_text(json.dumps(za.pruefe(d)))
+        url = '/api/projekt/modellpaket?standort=fremd&szenario=ist'
+        erwartet = {'eigner': 'leitung', 'gruppe': 'mitglied', 'leser': 'geteilt'}
+        for login, rolle in erwartet.items():
+            with self.subTest(rolle=rolle):
+                sitzung = self.anmelden(login)
+                self.assertEqual(self.req('GET', '/api/profil', cookie=sitzung)[2]['rollen']['fremd'], rolle)
+                status, _, antwort = self.req('GET', url, cookie=sitzung)
+                if rolle == 'leitung':
+                    self.assertEqual(status, 200, antwort)
+                    self.assertIn('PRUEFSUMMEN.sha256', zipfile.ZipFile(io.BytesIO(antwort)).namelist())
+                else:
+                    self.assertEqual(status, 403, antwort)
+                    self.assertEqual(antwort['message']['code'], 'msg.access.model_package_lead_only')
+        status, kopf, antwort = self.req('GET', url, admin=True)
+        self.assertEqual(status, 200, antwort)
+        self.assertEqual(kopf[b'content-type'], b'application/zip')
+        self.assertIn('modell.nc', zipfile.ZipFile(io.BytesIO(antwort)).namelist())
+
     def test_admin_kann_eigenes_passwort_setzen(self):
         url = "/api/admin/zugaenge"
         alt, neu = 'Erstes!§9"', 'Zweites/?7'
