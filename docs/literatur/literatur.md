@@ -1054,6 +1054,12 @@ Kastner, P., & Dogan, T. (2022). Eddy3D: A toolkit for decoupled outdoor thermal
 
 Kearney, M. R., & Porter, W. P. (2017). NicheMapR – an R package for biophysical modelling: the microclimate model. *Ecography, 40*(5), 664–674. https://doi.org/10.1111/ecog.02360
 
+<a id="keskinen2025"></a>
+
+**`keskinen2025`**
+
+Keskinen, J.-P., & Hellsten, A. (2025). Ensembles in Urban Large Eddy Simulations with Changing Wind Direction. *Boundary-Layer Meteorology, 191*, 26. https://doi.org/10.1007/s10546-025-00916-x — Artikelnummer 26; Open Access (CC BY 4.0); Preprint arXiv:2502.04836 (v2 vom 15.05.2025). Bibliografische Angaben am 21.12.2026 von Verlagsseite und arXiv-Abstract uebernommen, Volltext nicht gelesen; verwendetes LES-Modell nicht geprueft. Laut Abstract: Kompromiss aus Ensemblegroesse und Genauigkeit mit 30-min-Zeitmittel und 50 Mitgliedern fuer die Stroemung in der urbanen Rauigkeitsunterschicht; zeitlich gemittelte Ensemblestatistik erlaubt 10–50 Mitglieder. Literaturueberblick (arXiv-Fassung): Patnaik et al. 2007 mit 8 Mitgliedern, Harms et al. 2011 mit mindestens 200 Mitgliedern fuer Ausbreitung. Bezug: LES-Streuung (ensemble_member_nr), Pruefprotokoll A32.
+
 <a id="khan2025wes"></a>
 
 **`khan2025wes`**

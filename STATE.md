@@ -15,6 +15,9 @@ Browser-Abnahme 3b bestanden).
 - Cloudflare Access für `/admin`.
 - Drop-in `60-klimacheck-main.conf` entfernen.
 - Release 0.2.0: Ablauf unten (Abschnitt „Release 0.2.0 auf Zenodo“); Funktionsstopp bis zur Veröffentlichung.
+- Ensemble-Werkzeug (Projektleiter 21.12.2026, Priorität zurückgestellt): LES-Streuung als eigenes Werkzeug
+  integrieren, als Spezialbatch, der einen definierten Lauf als Ensemble mit mehreren Zufallsfolgen
+  (`ensemble`, PALM `ensemble_member_nr`) rechnet. Literatur zur Ensemblegröße: `keskinen2025`.
 
 ## Nutzerverwaltung Schritt 3b: Zugangsmodell 3 in Server und Oberfläche (14.12.2026, Arbeitsstand)
 
