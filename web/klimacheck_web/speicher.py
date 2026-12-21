@@ -1252,7 +1252,7 @@ class Speicher:
         return fall
 
     EINSTELLUNGEN = ("stufe", "von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
-                     "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min")
+                     "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min", "vorlauf_verfahren")
 
     def fall_vorbereiten(self, sid: str, name: str,
                          stufe: int = FALLVORGABEN["stufe"], von: int = FALLVORGABEN["von"],
@@ -1266,6 +1266,7 @@ class Speicher:
                          kontext: float = FALLVORGABEN["kontext"], notizen: dict | None = None,
                          antrieb_reihe: str | None = None, ensemble: int = FALLVORGABEN["ensemble"],
                          wind_min: float | None = FALLVORGABEN["wind_min"],
+                         vorlauf_verfahren: str | None = FALLVORGABEN["vorlauf_verfahren"],
                          zweck: str | None = None, tags: list[str] | None = None,
                          rechenwerte: dict | None = None, wetter_werte: dict | None = None) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
@@ -1282,7 +1283,7 @@ class Speicher:
         rechnung = fallrezept.rechnung(dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
             baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus, puffer=puffer,
             transpiration=transpiration, kontext=kontext, ensemble=ensemble, wind_min=wind_min,
-            **(rechenwerte or {})))
+            vorlauf_verfahren=vorlauf_verfahren, **(rechenwerte or {})))
         if wetter_werte is not None:
             wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
             if antrieb_reihe:

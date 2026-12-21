@@ -16,6 +16,6 @@ BIO;biometeorology_mod.f90;1044;Personenhöhe 1.1 m als Gitterzelle;-;-;bei dz =
 BIO;biometeorology_mod.f90;1524;Wind ws = Summe der Beträge von u, v, w (nicht Vektorbetrag);3D-Strömung;gesetzte Werte;Formel im Prüfbericht ausweisen;A
 BIO;biometeorology_mod.f90;1791;UTCI-Wind auf 10 m mit log-Profil, z0 = 0.01 m;-;-;gelesen;D
 SPIN;time_integration_spinup.f90;220,230;Wandnahe Geschwindigkeit;-;u_init/v_init, Vorzeichen erhalten, mindestens 0.1 m/s;Kommentar: sonst Absturz, Ursache unbekannt;A
-SPIN;time_integration_spinup.f90;277;Lufttemperatur;-;spinup_pt_mean + spinup_pt_amplitude * cos(Zenitwinkel), eine Stunde versetzt;Zeitreihe aus Antriebsdatei fehlt;R
+SPIN;time_integration_spinup.f90;272-277;Lufttemperatur;-;spinup_pt_mean + spinup_pt_amplitude * cos(Zenitwinkel), eine Stunde versetzt;Zeitreihe aus Antriebsdatei fehlt; KlimaCheck setzt beide in Theta aus den Stunden Beginn - max(24 h, Vorlaufdauer) bis Beginn (beide Enden), Vorlaufdauer Vorgabe 24 h in allen Rechenarten (S0-8), Verfahren extreme oder wettergang (DECISIONS 21.12. S0-4);R
 SPIN;time_integration_spinup.f90;256;Zeitschritt;CFL des Atmosphärenkerns;MIN(dt_lsm, dt_usm);Diffusionskriterium der Oberflächenmodelle;D
 SPIN;time_integration_spinup.f90;346-386;Aufrufkette;-;surface_layer_fluxes -> lsm_energy_balance -> usm_energy_balance; alle dt_radiation radiation_control -> radiation_interaction;keine Strömungs- und Druckgleichung;D

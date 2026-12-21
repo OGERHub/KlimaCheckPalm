@@ -2329,7 +2329,7 @@ class Fall(BaseModel):
     tag: str = "2026-07-20"
     winddamp: bool = False
     baeume_weglassen: bool = True
-    sonne_ab: float | None = 30.0
+    sonne_ab: float | None = 1.5
     modus: str = "les"
     antrieb: str | None = None
     puffer: float | None = 2.0
@@ -2338,6 +2338,7 @@ class Fall(BaseModel):
     antrieb_reihe: str | None = None
     ensemble: int = 0
     wind_min: float | None = None          # nur mit Messreihe: Mindestwind des Falls, sonst der der Reihe
+    vorlauf_verfahren: str | None = None   # Vorlauf-Luft (S0-4): None = Vorgabe nach Antriebsart; Prüfung fallrezept.rechnung
     wasser_temperatur: float | None = None # nur zum Ablehnen: neue Fälle setzen ihn nie (DECISIONS 21.12., Entscheidung 6)
 
 

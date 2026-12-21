@@ -11,7 +11,9 @@ globalThis.KCFallformular=(()=>{
   transpiration:['Verdunstung der Bäume berücksichtigen','bool'],baeume_weglassen:['Bäume ohne vollständige Maße weglassen','bool'],
   stufe:['Pufferstufe','select',{1:'1 – klein',2:'2 – mittel',3:'3 – groß'}],winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   utc_versatz:['Ortszeit minus UTC (h)','integer',-12,14],hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
-  minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet']};
+  minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet'],
+  // Vorlauf-Luft (DECISIONS 21.12., S0-4): Serverprüfung fallrezept.rechnung, Werte wie fallrezept.VORLAUF_VERFAHREN
+  vorlauf_verfahren:['Vorlauf-Luft','select',{extreme:'Extreme treffen',wettergang:'Wettergang angleichen'}]};
  const WETTER={t_min:['Tiefste Lufttemperatur (°C)','number'],h_t_min:['Uhrzeit der tiefsten Temperatur (h)','integer',0,23],t_max:['Höchste Lufttemperatur (°C)','number'],h_t_max:['Uhrzeit der höchsten Temperatur (h)','integer',0,23],
   rh_min:['Geringste Luftfeuchte (%)','number',0,100],h_rh_min:['Uhrzeit geringster Feuchte (h)','integer',0,23],rh_max:['Höchste Luftfeuchte (%)','number',0,100],h_rh_max:['Uhrzeit höchster Feuchte (h)','integer',0,23],
   wind_10m:['Wind in 10 m (m/s)','number',0],richtung:['Wind aus Richtung (°)','number',0,360],z0:['Rauigkeitslänge (m)','number',.00001],
@@ -27,7 +29,8 @@ globalThis.KCFallformular=(()=>{
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
  const ZUSATZHILFEN={stufe:['buffer_level',''],ensemble:['ensemble',''],utc_versatz:['utc_offset_h','h'],
-  hmax:['h_max_m','m'],minuten:['les_duration_min','min']};
+  hmax:['h_max_m','m'],minuten:['les_duration_min','min'],vorlauf_verfahren:['spinup_air_method','']};
+ const VORLAUF_TEXTE={extreme:'ui.case_form.spinup_air.extreme',wettergang:'ui.case_form.spinup_air.weather_course'};
  const T=(key,params)=>globalThis.KCSprache?KCSprache.t(key,params):key;
  const U=(key,deutsch,params={})=>{const v=T(key,params);return v===key?deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>String(params[n]??m)):v};   // Katalogtext, ohne Katalog der deutsche Text
  function sprachwechsel(dialog,fn){const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);fn()};document.addEventListener('kc-sprache',neu)}
@@ -89,12 +92,13 @@ globalThis.KCFallformular=(()=>{
   if(art==='select'){for(const [v,t] of Object.entries(lo)){
    const option=new Option(t,v);
    if(key==='stufe')lokalisieren(option,'ui.case_form.buffer.'+v,t);
+   if(key==='vorlauf_verfahren')lokalisieren(option,VORLAUF_TEXTE[v],t);
    input.append(option)
   }input.value=String(value)}
   else if(art==='bool'){input.type='checkbox';input.checked=!!value}
   else{input.type=art==='date'?'date':'number';input.value=value??'';if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
   let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,' ',F('span','auto.'+key,automatik));l.append(a);auto.disabled=gesperrt;
-   auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'30':lo??'0'}}
+   auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'1.5':lo??'0'}}
   input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(F('small','fixed_input',"Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt."));
   l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):input.value):Number(input.value)};
  }
@@ -242,7 +246,7 @@ globalThis.KCFallformular=(()=>{
     hilfe.rahmen.hidden=!anwendbar;
     const name=U('ui.palm.parameter.'+key,key);
     const fallabhaengig=f.standard===null||(key==='output_interval_s'&&modell!=='oberflaeche');
-    const standardwert=key==='surface_spinup_h'&&modell==='rans'?6:f.standard;
+    const standardwert=f.standard;
     standard.textContent=fallabhaengig?U('ui.palm.derived','Fallabhängig, nach dem Bau einsehbar')
      :key==='canopy_drag'?U('ui.palm.default_canopy_drag','Vorgabe: 0,15–0,20 (eingesetzt wird 0,15)')
      :U('ui.palm.default','Vorgabe: {value}',{value:typeof standardwert==='boolean'?boolText(standardwert):standardwert});

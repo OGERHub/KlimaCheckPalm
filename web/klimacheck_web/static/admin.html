@@ -360,7 +360,7 @@ function rechnungZeigen(p){const werte={...K.vorgaben,...K.rechenprofile[$('rech
  if($('ablauf').value==='entdecken'){werte.modus='oberflaeche';werte.ensemble=0}
  $('rechenwerte').innerHTML=Object.entries(werte).map(([k,v])=>`<div><label><input type="checkbox" data-frei="${esc(k)}" ${frei===null||frei.includes(k)?'checked':''}> ${esc(k)}</label>`+
   (typeof v==='boolean'?`<select data-rechenwert="${esc(k)}"><option value="true" ${v?'selected':''}>${esc(adminText('on','an'))}</option><option value="false" ${!v?'selected':''}>${esc(adminText('off','aus'))}</option></select>`:
-   `<input data-rechenwert="${esc(k)}" ${['tag','modus','antrieb','antrieb_reihe'].includes(k)?'data-text="1"':''} value="${esc(v===null?(['antrieb','antrieb_reihe'].includes(k)?'':'null'):v)}" aria-label="${esc(k)}">`)+`</div>`).join('');
+   `<input data-rechenwert="${esc(k)}" ${['tag','modus','antrieb','antrieb_reihe','vorlauf_verfahren'].includes(k)?'data-text="1"':''} value="${esc(v===null?(['antrieb','antrieb_reihe','vorlauf_verfahren'].includes(k)?'':'null'):v)}" aria-label="${esc(k)}">`)+`</div>`).join('');
  const sperren=()=>{$('rechenwerte').querySelectorAll('[data-frei]').forEach(e=>e.disabled=$('rechnungalle').checked)};$('rechnungalle').onchange=sperren;sperren()}
 function baeumeZeigen(t){$('baeume').replaceChildren();(t||[]).forEach(v=>{
  const b=document.createElement('div');b.className='baum';b.dataset.baum='1';b._vorlage=klon(v);const m=v.massnahme;

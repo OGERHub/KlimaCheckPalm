@@ -1357,7 +1357,15 @@
               "series_start_utc",
               "series_end_utc",
               "radiation_forcing",
-              "minimum_wind_m_s"
+              "minimum_wind_m_s",
+              "surface_pressure_hpa",
+              "pressure_source",
+              "spinup_air_method",
+              "spinup_air_min_c",
+              "spinup_air_max_c",
+              "spinup_air_mean_deviation_k",
+              "spinup_air_max_deviation_k",
+              "spinup_air_max_deviation_local_time"
             ]
           },
           "title": "Fields",
@@ -1447,7 +1455,9 @@
           "surface_mode_relative_only",
           "metrics_core_area_output_height",
           "pcm_transpiration_fixed_soil_moisture",
-          "plant_canopy_outputs_omitted"
+          "plant_canopy_outputs_omitted",
+          "palm_bio_air_temperature_without_pressure",
+          "built_before_pressure_theta_correction"
         ],
         "type": "string"
       },

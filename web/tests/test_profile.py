@@ -1444,13 +1444,24 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(aufruf("GET", "en")[2]["konfiguration"]["entwurf"], entwurf)
 
     def test_vorgaben_einheitlich_und_wassertemperatur_nur_im_wetter(self):
-        # DECISIONS 21.12., Entscheidungen 1, 2 und 6
+        # DECISIONS 21.12., Entscheidungen 1, 2 und 6; sonne_ab 1,5 nach S0-9 (ersetzt 30)
         from klimacheck_core.fallrezept import VORGABEN
         meta = self.api("GET", "/api/fall/formular", admin=True)[2]
-        for k, v in dict(von=9, winddamp=False, baeume_weglassen=True, sonne_ab=30.0, puffer=2.0).items():
+        for k, v in dict(von=9, winddamp=False, baeume_weglassen=True, sonne_ab=1.5, puffer=2.0).items():
             with self.subTest(feld=k):
                 self.assertEqual((VORGABEN[k], profile.RECHNUNG[k], self.server.Fall.model_fields[k].default,
                                   meta["vorgaben"][k]), (v, v, v, v))
+        # Formular (Wert beim Abwählen der Automatik), Hauptseite und Rechenprofile mit derselben Sonnenschwelle
+        static = Path(__file__).resolve().parents[1] / "klimacheck_web" / "static"
+        self.assertIn("key==='sonne_ab'?'1.5'", (static / "fallformular.js").read_text(encoding="utf-8"))
+        self.assertIn('id="sonneab" type="number" value="1.5"', (static / "index.html").read_text(encoding="utf-8"))
+        rp = json.loads((profile.REPO / "site/gemeinsam/rechenprofile.json").read_text(encoding="utf-8"))
+        self.assertEqual({k: v["sonne_ab"] for k, v in rp.items() if isinstance(v, dict) and v.get("sonne_ab") is not None},
+                         dict.fromkeys(("oberflaeche_standard", "les_standard", "les_rauschen_e1", "les_rauschen_e2"), 1.5))
+        # Vorlaufdauer: eine Vorgabe 24 h für alle Rechenarten (S0-8), keine Sonderzahl für RANS im Formular
+        from klimacheck_core.palm_parameter import FELDER
+        self.assertEqual(FELDER["surface_spinup_h"]["standard"], 24)
+        self.assertNotIn("modell==='rans'?6", (static / "fallformular.js").read_text(encoding="utf-8"))
         self.assertIsNone(VORGABEN["wasser_temperatur"])
         self.assertNotIn("wasser_annahme_c", meta)
         schritte = [{"baustein": b, "titel": b, "text": "", "grafik": ""} for b in ("ueberblick", "pruefen")]

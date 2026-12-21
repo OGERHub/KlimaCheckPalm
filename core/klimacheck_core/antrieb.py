@@ -13,9 +13,11 @@ Wind konstant in 10 m, wolkenlos. Daraus entstehen stündliche Randprofile:
 * u, v: logarithmisches Profil durch den Wert in 10 m, darüber ab z_log_max
   konstant; meteorologische Windrichtung (90° = Wind aus Osten).
 
-Benannte Vereinfachungen: T in 2 m gilt als Θ der Mischungsschicht; Θ = T bei
-p = p0 = 1000 hPa am Boden; Boden-Startwerte sind Platzhalter (der
-Oberflächen-Vorlauf von PALM stellt sie ein).
+Benannte Vereinfachung: T in 2 m gilt als Temperatur der Mischungsschicht am Boden. Θ wird daraus mit dem
+Bodendruck des Falls berechnet, Θ = T·(1000 hPa/p)^(R/c_p) mit R/c_p wie PALM (287/1005,
+basic_constants_and_equations_mod.f90, exner_function); Idealtag p = 1000 hPa, Messreihe gemessenes Mittel
+(DECISIONS 21.12., S0-1 und S0-2). Boden-Startwerte sind Platzhalter (der Oberflächen-Vorlauf von PALM stellt
+sie ein).
 """
 from __future__ import annotations
 
@@ -29,6 +31,9 @@ from .meldungen import Meldung
 
 T0 = 273.15                    # degc_to_k in PALM
 RD_D_RV = 287.0 / 461.51       # r_d / r_v in PALM
+RD_D_CP = 287.0 / 1005.0       # r_d / c_p in PALM (rd_d_cp)
+P0 = 100000.0                  # Pa, Bezugsdruck p_0 der Exner-Funktion in PALM
+G = 9.81                       # m/s², g in PALM
 
 
 ANTRIEB_FELDER = ("t_min", "h_t_min", "t_max", "h_t_max", "rh_min", "h_rh_min", "rh_max", "h_rh_max",
@@ -81,16 +86,42 @@ def magnus(t_k):
     return 611.2 * np.exp(17.62 * (t_k - T0) / (t_k - 29.65))
 
 
+def exner(p):
+    """Exner-Funktion (p/p0)^(R/c_p) wie PALM exner_function (basic_constants_and_equations_mod.f90)."""
+    return (np.asarray(p, dtype=float) / P0) ** RD_D_CP
+
+
+def theta_aus_t(t_c, p):
+    """Potentielle Temperatur Θ (K) aus T (°C) und Druck p (Pa)."""
+    return (np.asarray(t_c, dtype=float) + T0) / exner(p)
+
+
+def t_aus_theta(theta_k, p):
+    """Lufttemperatur T (°C) aus Θ (K) und Druck p (Pa), wie PALM T = Θ·Exner(p)."""
+    return np.asarray(theta_k, dtype=float) * exner(p) - T0
+
+
+def druck_hoehe(p_boden, t_boden_k, z):
+    """Hydrostatischer Druck (Pa) in der Höhe z (m) über dem Boden wie PALM barometric_formula
+    (basic_constants_and_equations_mod.f90): p_s·((T_s − g/c_p·z)/T_s)^(c_p/R)."""
+    t_boden_k = np.asarray(t_boden_k, dtype=float)
+    return p_boden * ((t_boden_k - G / 1005.0 * np.asarray(z, dtype=float)) / t_boden_k) ** (1.0 / RD_D_CP)
+
+
 def mischungsverhaeltnis(t_c, rh, p):
     e = np.asarray(rh) / 100.0 * magnus(np.asarray(t_c) + T0)
     return RD_D_RV * e / (p - e)
 
 
 def _profile(f: SimpleForcing, t, rh, p, wind, theta_0):
-    """Profile pt, qv, u, v je Zeitpunkt aus T (°C), rH (%), p (Pa), Wind (m/s) und Θ0 (K)."""
+    """Profile pt, qv, u, v je Zeitpunkt aus T (°C), rH (%), p (Pa), Wind (m/s) und Θ0 (K).
+
+    Θ der Mischungsschicht aus T mit dem Bodendruck des Falls f.p_boden (derselbe Wert wie p_surf an PALM-meteo
+    bzw. surface_pressure, damit PALM mit T = Θ·Exner(p) wieder T erhält); q mit dem Druck je Stunde p.
+    """
     z = np.asarray(f.hoehen, dtype=float)
     t, rh, p, wind, theta_0 = (np.asarray(x, dtype=float) for x in (t, rh, p, wind, theta_0))
-    theta_m = t + T0
+    theta_m = theta_aus_t(t, f.p_boden)
     zi = np.maximum(theta_m - theta_0, 0.0) / f.gamma
     pt = np.where(z[None, :] <= zi[:, None], theta_m[:, None], theta_0[:, None] + f.gamma * z[None, :])
     qv = np.repeat(np.asarray(mischungsverhaeltnis(t, rh, p))[:, None], z.size, axis=1)
@@ -106,7 +137,7 @@ def stundenprofile(f: SimpleForcing):
     """Stündliche Profile pt, qv, u, v auf den Höhen f.hoehen; außerdem z_i und T, rH."""
     t = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
     rh = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
-    return _profile(f, t, rh, np.full(24, f.p_boden), np.full(24, f.wind_10m), np.full(24, f.t_min + T0))
+    return _profile(f, t, rh, np.full(24, f.p_boden), np.full(24, f.wind_10m), np.full(24, theta_aus_t(f.t_min, f.p_boden)))
 
 
 @dataclass
@@ -255,10 +286,11 @@ def reihenprofile(r: Reihe, f: SimpleForcing):
     """Stündliche Profile aus der Messreihe (nicht periodisch).
 
     Wie stundenprofile, aber mit gemessenem T, rH, p und Wind je Stunde; Richtung aus f (bei
-    gedrehtem Gitter dort schon in den Modellrahmen umgerechnet). Θ0 (Morgenprofil) ist das
-    Minimum von T über die 24 h bis zur jeweiligen Stunde (am Reihenanfang über die vorhandenen).
+    gedrehtem Gitter dort schon in den Modellrahmen umgerechnet). Θ0 (Morgenprofil) ist Θ des
+    Minimums von T über die 24 h bis zur jeweiligen Stunde (am Reihenanfang über die vorhandenen), mit dem
+    Bodendruck des Falls f.p_boden.
     """
-    theta_0 = np.array([r.t[max(0, i - 23):i + 1].min() for i in range(len(r.t))]) + T0
+    theta_0 = theta_aus_t(np.array([r.t[max(0, i - 23):i + 1].min() for i in range(len(r.t))]), f.p_boden)
     return _profile(f, r.t, r.rh, r.p, r.wind, theta_0)
 
 
@@ -349,8 +381,9 @@ def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_u
                          gitter: dict | None = None, winddamp: bool = True, boden: dict | None = None) -> str:
     """Wie synthetic_yaml, aber mit den gemessenen Stundenprofilen der Reihe ab von_utc.
 
-    p_surf ist der mittlere gemessene Druck im Fenster; der Boden startet mit dem Mittel von T über
-    die 24 h vor von_utc (Platzhalter wie beim einfachen Profil, der PALM-Vorlauf stellt ihn ein).
+    p_surf ist der Bodendruck des Falls f.p_boden (gemessenes Mittel, vom Fallbau gesetzt); der Boden startet
+    mit dem Mittel von T über die 24 h vor von_utc (Platzhalter wie beim einfachen Profil, der PALM-Vorlauf
+    stellt ihn ein).
     """
     p = reihenprofile(r, f)
     i0 = r.index(von_utc)
@@ -359,8 +392,7 @@ def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_u
     zeiten = [r.zeiten[i].strftime("%Y-%m-%d %H:%M:%S") for i in idx]
     t_boden = float(np.mean(r.t[max(0, i0 - 24):i0 + 1])) + T0
     kopf = f"# Erzeugt von klimacheck_core.antrieb aus der Messreihe {r.quelle}; Richtung {f.richtung:g} Grad"
-    return _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, None, winddamp,
-                           float(np.mean(r.p[idx])), t_boden, boden)
+    return _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, None, winddamp, f.p_boden, t_boden, boden)
 
 
 def strahlung_reihe(r: Reihe, von_utc: datetime, stunden: int) -> dict:
@@ -381,18 +413,97 @@ def strahlung_reihe(r: Reihe, von_utc: datetime, stunden: int) -> dict:
             "bezug": "horizontal; Globalstrahlung, diffuser Anteil, langwellige Gegenstrahlung"}
 
 
+def cos_zenit(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: float) -> float:
+    """Kosinus des Sonnenzenitwinkels wie PALM solar_angle (time_integration_spinup.f90, Z. 600–630) und
+    calc_zenith (radiation_model_mod.f90): Deklinationskonstanten decl_1..3 (Z. 2490–2492), Stundenwinkel
+    2π · s/86400 + λ − π, ohne Zeitgleichung."""
+    phi, lam = math.radians(breite), math.radians(laenge)
+    d2 = 2.0 * math.pi / 365.0
+    dekl = math.asin(math.sin(math.radians(23.45)) * math.sin(d2 * tag_im_jahr - d2 * 81.0))
+    h = 2.0 * math.pi * (sekunde_utc / 86400.0) + lam - math.pi
+    return math.sin(phi) * math.sin(dekl) + math.cos(phi) * math.cos(dekl) * math.cos(h)
+
+
 def sonnenhoehe(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: float) -> float:
     """Sonnenhöhe in Grad wie PALM (radiation_model_mod.f90 in PALM 25.10.1, Zeile 2490 ff. und 7983 ff.).
 
     Deklination asin(sin 23,45° · sin(2π/365 · (Tag − 81))), Stundenwinkel 2π · s/86400 + λ − π;
     ohne Zeitgleichung, wie in PALM.
     """
-    phi, lam = math.radians(breite), math.radians(laenge)
-    d2 = 2.0 * math.pi / 365.0
-    dekl = math.asin(math.sin(math.radians(23.45)) * math.sin(d2 * tag_im_jahr - d2 * 81.0))
-    h = 2.0 * math.pi * (sekunde_utc / 86400.0) + lam - math.pi
-    cz = math.sin(phi) * math.sin(dekl) + math.cos(phi) * math.cos(dekl) * math.cos(h)
+    cz = cos_zenit(breite, laenge, tag_im_jahr, sekunde_utc)
     return math.degrees(math.asin(max(-1.0, min(1.0, cz))))
+
+
+VORLAUF_VERFAHREN = ("extreme", "wettergang")
+VORLAUF_STUNDEN = 24
+
+
+def _cos_zenit_palm(breite, laenge, t_utc: datetime) -> float:
+    """cos(Zenit) zum UTC-Zeitpunkt, Tag des Jahres und Sekunde des Tags wie PALM get_date_time."""
+    s = t_utc.hour * 3600 + t_utc.minute * 60 + t_utc.second
+    return cos_zenit(breite, laenge, t_utc.timetuple().tm_yday, float(s))
+
+
+def vorlauf_fenster_h(vorlaufdauer_h: float) -> int:
+    """Anpassungsfenster der Vorlauf-Luft in vollen Stunden: die Vorlaufdauer, mindestens 24 h (DECISIONS 21.12., S0-4)."""
+    return max(VORLAUF_STUNDEN, int(math.ceil(vorlaufdauer_h)))
+
+
+def vorlauf_stunden(beginn_utc: datetime, vorlaufdauer_h: float = VORLAUF_STUNDEN) -> list[datetime]:
+    """Die vollen Stunden des Anpassungsfensters, beide Enden eingeschlossen: beginn − N h … beginn (UTC),
+    N = max(24, Vorlaufdauer); bei 24 h also 25 Werte."""
+    n = vorlauf_fenster_h(vorlaufdauer_h)
+    return [beginn_utc - timedelta(hours=n - k) for k in range(n + 1)]
+
+
+def vorlauf_luft(stunden_utc: list, t_c, p_boden: float, beginn_utc: datetime, breite: float, laenge: float,
+                 verfahren: str = "extreme", utc_versatz: int = 0) -> dict:
+    """spinup_pt_mean und spinup_pt_amplitude (Θ, K) für PALMs Vorlauf-Luft (DECISIONS 21.12., S0-4).
+
+    PALM setzt im Vorlauf pt = spinup_pt_mean + spinup_pt_amplitude · cos(Zenit), mit der Zeit
+    simulated_time − spinup_time − 3600 s ab origin_date_time (time_integration_spinup.f90, Z. 272–276), also
+    cos(Zenit) eine Stunde vor dem jeweiligen Zeitpunkt τ ∈ [beginn − N h, beginn]. N ergibt sich aus den
+    Stundenwerten (vorlauf_stunden: beginn − N h … beginn, beide Enden eingeschlossen, N = max(24 h, Vorlaufdauer));
+    Θ mit dem Bodendruck des Falls.
+
+    extreme: Mittel und Amplitude so, dass Minimum und Maximum der PALM-Formel über das Fenster genau Tmin und Tmax
+    der Stunden treffen. wettergang: kleinste Quadrate gegen die Stundenwerte.
+    """
+    if verfahren not in VORLAUF_VERFAHREN:
+        raise Meldung("msg.case_recipe.spinup_air_method_invalid", f"Vorlaufverfahren {verfahren!r} unbekannt",
+                      method=str(verfahren), allowed=", ".join(VORLAUF_VERFAHREN))
+    t = np.asarray(t_c, dtype=float)
+    if len(stunden_utc) != len(t) or len(t) < 2:
+        raise ValueError("Stunden und Temperaturen passen nicht zusammen")
+    if stunden_utc[-1] != beginn_utc:
+        raise ValueError("Die Stundenwerte enden nicht mit dem Rechenbeginn")
+    n_min = round((beginn_utc - stunden_utc[0]).total_seconds() / 60.0)
+    ex = float(exner(p_boden))
+    th = (t + T0) / ex
+    verzug = timedelta(hours=1)
+    gitter = [stunden_utc[0] + timedelta(minutes=m) for m in range(n_min + 1)]   # Minutentakt über [beginn − N h, beginn]
+    c_gitter = np.array([_cos_zenit_palm(breite, laenge, z - verzug) for z in gitter])
+    c = np.array([_cos_zenit_palm(breite, laenge, z - verzug) for z in stunden_utc])
+    if verfahren == "extreme":
+        amp = (th.max() - th.min()) / (c_gitter.max() - c_gitter.min())
+        mittel = th.max() - amp * c_gitter.max()
+    else:
+        mittel, amp = (float(x) for x in np.linalg.lstsq(np.vstack([np.ones_like(c), c]).T, th, rcond=None)[0])
+    formel = (mittel + amp * c_gitter) * ex - T0                           # PALM-T im Vorlauf, °C
+    modell = (mittel + amp * c) * ex - T0
+    abw = modell - t
+    i = int(np.argmax(np.abs(abw)))
+    ort = stunden_utc[i] + timedelta(hours=utc_versatz)
+    return {"verfahren": verfahren, "spinup_pt_mean_k": round(float(mittel), 4),
+            "spinup_pt_amplitude_k": round(float(amp), 4), "p_boden_pa": float(p_boden),
+            "stunden_utc": [stunden_utc[0].isoformat(), stunden_utc[-1].isoformat()],
+            "fenster_h": n_min / 60.0, "stundenwerte": len(stunden_utc),
+            "t_min_c": round(float(t.min()), 3), "t_max_c": round(float(t.max()), 3),
+            "formel_t_min_c": round(float(formel.min()), 3), "formel_t_max_c": round(float(formel.max()), 3),
+            "abweichung_mittel_k": round(float(abw.mean()), 3), "abweichung_max_k": round(float(abw[i]), 3),
+            "abweichung_max_utc": stunden_utc[i].isoformat(), "abweichung_max_ortszeit": ort.strftime("%H:%M"),
+            "hinweis": "PALMs Form legt das Maximum etwa 1 h nach dem Sonnenhöchststand "
+                       "(time_integration_spinup.f90, Z. 269–276)"}
 
 
 def sonnenstand(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: float) -> tuple[float, float]:
@@ -407,12 +518,17 @@ def sonnenstand(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: flo
     return math.degrees(math.asin(cz)), math.degrees(az) % 360.0
 
 
-def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = 30.0,
+SONNE_AB_GRAD = 1.5     # PALM min_stable_coszen = 0.0262, „default equals 1.5 deg above horizon“
+                        # (radiation_model_mod.f90, Z. 451); DECISIONS 21.12., S0-9
+
+
+def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = SONNE_AB_GRAD,
                 utc_versatz: int = 2) -> tuple[int, int, float, float]:
     """LES-Fenster in vollen Stunden Ortszeit, in dem die Sonne höher als mindest_hoehe steht.
 
-    Rückgabe (von, bis, beginn, ende): beginn/ende exakt in Ortszeit-Stunden, von/bis auf die
-    nächste volle Stunde gerundet (PALM-meteo-Antrieb ist stündlich).
+    Rückgabe (von, bis, beginn, ende): beginn/ende exakt in Ortszeit-Stunden; von auf die volle Stunde
+    abgerundet, bis aufgerundet (DECISIONS 21.12., S0-9), damit das Fenster die Sonnenzeit ganz umfasst
+    (PALM-meteo-Antrieb ist stündlich).
     """
     doy = tag.timetuple().tm_yday
     stunden = [i / 60.0 for i in range(24 * 60 + 1)]                  # Ortszeit, Minutentakt
@@ -421,4 +537,4 @@ def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = 30.0,
     if not ueber:
         raise Meldung("msg.forcing.sun_below_min_elevation", f"Sonne erreicht {mindest_hoehe}° an diesem Tag nicht", sun_elevation_min_deg=mindest_hoehe, date=tag.isoformat())
     beginn, ende = min(ueber), max(ueber)
-    return int(round(beginn)), int(round(ende)), beginn, ende
+    return int(math.floor(beginn)), int(math.ceil(ende)), beginn, ende

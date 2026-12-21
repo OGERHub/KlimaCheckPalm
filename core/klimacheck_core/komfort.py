@@ -22,10 +22,25 @@ import numpy as np
 
 from .meldungen import Laufzeitfehler
 
-from .antrieb import RD_D_RV, T0, magnus
+from .antrieb import P0, RD_D_RV, T0, druck_hoehe, exner, magnus  # noqa: F401
 
 QUELLE = ("UTCI-Polynom nach Bröde et al. (2012) über pythermalcomfort.models.utci "
           "(Tartarini und Schiavon 2020), limit_inputs=True")
+
+
+def lufttemperatur(theta_k, z, p_boden=None):
+    """Lufttemperatur (°C) und Druck (Pa) in der Höhe z (m) über dem Boden aus Θ (K) (DECISIONS 21.12., S0-3).
+
+    ta = Θ·Exner(p(z)) − 273,15 mit hydrostatischem p(z) aus dem Bodendruck des Falls wie PALM barometric_formula;
+    Bezugstemperatur am Boden Θ·Exner(p_boden) je Zelle. Bei 1000 hPa weicht das um (0,0098 − g/c_p)·z ≈ 4e-5 K/m
+    von der früheren Rechnung ab. Ohne Bodendruck (Fälle vor S0, S0-7) bleibt die frühere Rechnung wie PALM-BIO
+    unverändert: Θ − 273,15 − 0,0098·z (biometeorology_mod.f90, Z. 1499/1517, ohne Druck), p = 1000 hPa.
+    """
+    theta_k = np.asarray(theta_k, dtype=float)
+    if p_boden is None:
+        return theta_k - T0 - 0.0098 * np.asarray(z, dtype=float), P0
+    pz = druck_hoehe(p_boden, theta_k * exner(p_boden), z)
+    return theta_k * exner(pz) - T0, pz
 
 
 def rh_aus_q(q, t_c, p=100000.0):

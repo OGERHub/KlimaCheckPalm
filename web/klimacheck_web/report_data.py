@@ -267,7 +267,10 @@ PackageField = Literal["id", "title", "method", "origin", "built", "commit", "en
                        "cell_counts", "tree_count", "surface_assignments", "building_assignments"]
 WeatherField = Literal["min_temperature_c", "max_temperature_c", "min_humidity_pct", "max_humidity_pct",
                        "wind_10m_m_s", "wind_direction_deg", "roughness_m", "series_start_utc",
-                       "series_end_utc", "radiation_forcing", "minimum_wind_m_s"]
+                       "series_end_utc", "radiation_forcing", "minimum_wind_m_s", "surface_pressure_hpa",
+                       "pressure_source", "spinup_air_method", "spinup_air_min_c", "spinup_air_max_c",
+                       "spinup_air_mean_deviation_k", "spinup_air_max_deviation_k",
+                       "spinup_air_max_deviation_local_time"]
 ArchiveItem = Literal["report", "inputs", "package_snapshot", "scenario_package", "analysis", "manifest",
                       "note", "raw_package"]
 SheetContext = Literal["job", "project_data", "repository"]
@@ -335,7 +338,8 @@ class RunReport(Record):
     run: Run
     metrics: Metrics
     limitations: list[Literal["surface_mode_relative_only", "metrics_core_area_output_height",
-                              "pcm_transpiration_fixed_soil_moisture", "plant_canopy_outputs_omitted"]]
+                              "pcm_transpiration_fixed_soil_moisture", "plant_canopy_outputs_omitted",
+                              "palm_bio_air_temperature_without_pressure", "built_before_pressure_theta_correction"]]
     run_sheet: RunSheet | None = None
 
     @model_validator(mode="after")
@@ -664,12 +668,16 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
     def field(path, variable, level=None):
         return FieldInput(source=sources.identify(path), variable=variable, level_index=level)
 
+    # Lufttemperatur der UTCI aus Θ mit dem Bodendruck des Falls (DECISIONS 21.12., S0-3); ältere Fälle ohne Angabe
+    # rechnen mit 1000 hPa (ergebnisse.bodendruck).
+    pressure = [field(job / build.path, "druck.p_boden_pa")] if "druck" in record else []
+
     if quantity == "utci" and art == "ofl":
         if axis is None or xy is None or "rtm_mrt" not in names or not {"theta_xy", "q_xy"} <= _variables(xy):
             return None
         return dict(axis=axis, kind="3d", method="surface_prescribed", height_reference="profile_10m", height_m=10.0,
                     inputs=[field(axis, "rtm_mrt"), field(xy, "theta_xy", 0), field(xy, "q_xy", 0),
-                            field(job / build.path, profile_wind)])
+                            field(job / build.path, profile_wind), *pressure])
     if axis is None:
         return None
     if quantity == "utci":
@@ -681,7 +689,7 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
             if "w" in mask_names:                             # ergebnisse._maske: mean of w levels k-1 and k
                 inputs += [field(mask, "w", k - 1), field(mask, "w", k)]
             return dict(axis=axis, kind=art, method="masked_above_ground", height_reference="above_ground",
-                        height_m=mask_height, inputs=[*inputs, mrt])
+                        height_m=mask_height, inputs=[*inputs, mrt, *pressure])
         if ergebnisse.UTCI_DIAGNOSEN <= names:
             return dict(axis=axis, kind=art, method="les_diagnostics", height_reference="diagnostics_2m_10m",
                         height_m=None, inputs=[field(axis, name) for name in ("ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy")] + [mrt])
@@ -690,7 +698,7 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
         if {"w_xy", "zw_xy"} <= names:
             inputs.append(field(axis, "w_xy"))
         return dict(axis=axis, kind=art, method="xy_level", height_reference="output_level", height_m=height,
-                    inputs=[*inputs, mrt])
+                    inputs=[*inputs, mrt, *pressure])
     needed = {"theta"} if quantity == "theta" else {"u", "v"}
     if needed <= mask_names:                                  # same order as ergebnisse.feld: mask first
         inputs = [field(mask, name, k) for name in sorted(needed)]
@@ -826,6 +834,12 @@ def collect(sources: JobSources, case_id: str, report_version: int) -> RunReport
         limitations.append("pcm_transpiration_fixed_soil_moisture")
     if (build.get("ausgabe") or {}).get("ausgelassen"):
         limitations.append("plant_canopy_outputs_omitted")
+    # DECISIONS 21.12., S0-3: PALM-BIO rechnet ta aus Θ ohne Druck (biometeorology_mod.f90, Z. 1499/1517);
+    # S0-7: Fälle ohne Druckangabe sind vor der Θ-/Druck-Korrektur gebaut und bleiben unverändert.
+    if run.case.mode == "les":
+        limitations.append("palm_bio_air_temperature_without_pressure")
+    if "druck" not in build:
+        limitations.append("built_before_pressure_theta_correction")
     return RunReport(
         schema_version=SCHEMA_VERSION, report_version=report_version, created_at_utc=datetime.now(timezone.utc), run=run,
         metrics=read_metrics(sources, run), limitations=limitations, run_sheet=collect_sheet(sources, run),

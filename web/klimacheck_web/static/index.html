@@ -445,7 +445,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
      <input id="puffer" type="range" min="1" max="6" step="0.5" value="2" style="width:8em"></label><span id="puffertext" class="hint"></span></div>
    <div class="row"><label title="Echte Umgebung (Nachbargebäude, Flächen) um den Hof mitrechnen, damit sie Schatten werfen und den Wind umlenken. Nur so weit, wie das Standortpaket reicht; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts." data-i18n-title="ui.page.t_echte_umgebung_nachbargebaude_flachen_um"><span data-i18n="ui.simulation.surroundings_m">Umgebung m</span>
     <input id="kontext" type="number" value="0" min="0" max="300" step="5"></label><span class="hint" data-i18n="ui.page.t_0_nur_hof_z_b">0 = nur Hof; z. B. 35 m bei 20 m hohen Nachbarn</span></div>
-  <div class="row"><label><input id="sonnefenster" type="checkbox" checked> <span data-i18n="ui.simulation.sun_window">Fenster Sonnenhöhe ></span></label><input id="sonneab" type="number" value="30" min="5" max="60" step="5">°
+  <div class="row"><label><input id="sonnefenster" type="checkbox" checked> <span data-i18n="ui.simulation.sun_window">Fenster Sonnenhöhe ></span></label><input id="sonneab" type="number" value="1.5" min="0" max="60" step="0.5">°
     <label><span data-i18n="ui.simulation.otherwise">sonst</span> <input id="von" type="number" value="9" min="0" max="23"></label>–<input id="bis" type="number" value="18" min="1" max="24"> <span data-i18n="ui.simulation.local_time_suffix">Uhr</span></div>
    <div class="row"><label><span data-i18n="ui.simulation.day">Tag</span> <input id="tag" type="date" value="2026-07-20"></label>
     <label title="Randwinddämpfung in PALM-meteo; im Hof ohne nachweisbare Wirkung" data-i18n-title="ui.page.t_randwinddampfung_in_palm_meteo_im"><input id="winddamp" type="checkbox"> winddamp</label>
@@ -2513,7 +2513,7 @@ function batchListe(){
   `<tr><td>${i+1}</td><td><b>${besc(e.szenario)}</b></td><td class="hint">${besc(einstText(e))}${e.zweck?'<br>'+besc(seitentext('ui.simulation.purpose','Zweck'))+': '+besc(e.zweck):''}${e.tags?.length?'<br>Tags: '+besc(e.tags.join(', ')):''}</td><td><button data-bweg="${i}" title="${besc(seitentext('ui.batch.remove_entry','Eintrag entfernen'))}">✕</button></td></tr>`).join(''):
   `<tr><td class="hint">${besc(seitentext('ui.batch.no_entries','Noch keine Einträge.'))}</td></tr>`;
  $('batchliste').querySelectorAll('[data-bweg]').forEach(b=>b.onclick=()=>{batchEintraege.splice(+b.dataset.bweg,1);batchListe()});
- const h=batchEintraege.reduce((s,e)=>s+(e.einstellungen.modus==='oberflaeche'?8:8+2.1*60*(e.einstellungen.sonne_ab!=null?7:Math.max(0,e.einstellungen.bis-e.einstellungen.von))),0)/60;
+ const h=batchEintraege.reduce((s,e)=>s+(e.einstellungen.modus==='oberflaeche'?8:8+2.1*60*(e.einstellungen.sonne_ab!=null?(e.einstellungen.sonne_ab<30?17:9):Math.max(0,e.einstellungen.bis-e.einstellungen.von))),0)/60;
  $('batchdauer').textContent=batchEintraege.length?seitentext("ui.batch.estimate","{count} Simulationen. Summe grober Einzelzeiten: {hours} h. Parallele Starts nach freien Kernen und Arbeitsspeicher.",{count:batchEintraege.length,hours:h.toFixed(1)}):''}
 $('batchbox').addEventListener('toggle',()=>{if($('batchbox').open){batchSzenarien();batchListe();batchesLaden()}});
 $('batchdazu').onclick=()=>{const sz=[...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value);

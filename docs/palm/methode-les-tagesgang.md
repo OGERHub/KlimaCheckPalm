@@ -23,6 +23,8 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
   LES-Fenster läuft von 08 bis 18 Uhr Ortszeit. In dieser Zeit müssen
   Advektion und Transport im Gebiet wirksam sein. Projektleiter: Ab einer
   Sonnenhöhe von etwa 30° ist auch ENVI-met nicht mehr stabil geschichtet.
+  Seit 21.12.2026 (DECISIONS S0-9) reicht das LES-Fenster als Vorgabe von
+  Sonnenaufgang bis Sonnenuntergang (Schwelle 1,5°, siehe Abschnitt 11).
 - **Modell:** PALM mit USM/BSM, LSM, RTM, PCM und BIO ([ADR 0002](../adr/0002-palm-vorrang.md)).
   Es wird LES gerechnet. RANS ist aus Kostengründen verworfen, siehe
   [Stand und nächste Schritte](stand-und-naechste-schritte.md).
@@ -147,7 +149,14 @@ wurde nur das Konzept übernommen und kein Code.
   - T in 2 m wird als Θ der Mischungsschicht gesetzt. Tagesüber liegt die echte
     Mischungsschicht 1–2 K darunter. Die bodennahe Schicht bildet PALM über dem
     Hof selbst aus.
-  - Θ = T bei p = 1000 hPa.
+  - Θ aus T mit dem Bodendruck des Falls: Θ = T·(1000 hPa/p)^(R/c_p), R/c_p = 287/1005 wie PALM
+    (`basic_constants_and_equations_mod.f90`, `exner_function`; `core/klimacheck_core/antrieb.py`,
+    `theta_aus_t`). Idealtag p = 1000 hPa; Messreihe das gemessene Mittel über den Vorlauf (S0-4-Fenster) und das
+    Rechenfenster. Derselbe Druck geht als `p_surf` an PALM-meteo (LES) bzw. als `surface_pressure` in die
+    Namelist (Oberflächenmodus, RANS) und in q; PALM rechnet damit T = Θ·Exner(p) am Boden auf die
+    vorgegebene T zurück (DECISIONS 21.12., S0-1 und S0-2). Fälle vor dem 21.12.2026 setzten Θ = T + 273,15
+    (LES mit gemessenem `p_surf`: Luft bei 994 hPa um ≈ 0,5 K zu kalt; Oberfläche und RANS ohne
+    `surface_pressure`, also 1013,25 hPa: ≈ 1,1 K zu warm); sie bleiben unverändert (S0-7).
   - Bodenstartwerte sind Platzhalter, der Oberflächen-Vorlauf stellt sie ein.
   - Das Standardprofil ergibt am Nachmittag unrealistisch hohe z_i (rund 4 km).
     Für eine Domain von etwa 130 m spielt das keine Rolle, denn z_i liegt ab
@@ -334,7 +343,7 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 | Baustein | Einstellung | Bemerkung |
 |---|---|---|
 | Turbulenzmodell | `1.5-order` (LES) | |
-| Oberflächen-Vorlauf | `spinup_time` = 86400 s; Mittel und Amplitude aus Tmin/Tmax | Der Vorlauf ist mit Offline-Nesting im Code vorgesehen (`nesting_offl_mod.f90`, Zeilen 407 und 3016) |
+| Oberflächen-Vorlauf | `spinup_time` = 86400 s in allen Rechenarten (S0-8); Mittel und Amplitude in Θ an die Stunden des Vorlaufs angepasst (S0-4; vor dem 21.12.2026 aus Tmin/Tmax des Lauftags) | Der Vorlauf ist mit Offline-Nesting im Code vorgesehen (`nesting_offl_mod.f90`, Zeilen 407 und 3016) |
 | Strahlung | `clear-sky`, RTM mit Reflexionen | |
 | Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,15 (PALM-Vorgabe; bis 06.12.2026 0,3 ohne Quelle), `plant_canopy_transpiration = .T.` (ab 11.11.2026, externe Prüfung E7); ohne Krone kein PCM (PCM0013) | |
 | Komfort | BIO, `thermal_comfort = .T.`; Ausgabe `bio_mrt*`, `bio_utci*`, `bio_perct*` | |
@@ -448,12 +457,36 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
     Wirklichkeit liegt, entscheidet erst ein Messvergleich.
   - Lufttemperatur im Vorlauf (`time_integration_spinup.f90`, Zeile 270 ff.): nur in den Zellen
     über Oberflächen, `spinup_pt_mean + spinup_pt_amplitude · cos(Zenitwinkel)`, um 1 h verzögert.
-    Mit 28 ± 7 °C am 20. Juli bei 51° N ergibt das etwa 26 bis 34 °C statt 21 bis 35 °C
-    (Rechnung: cos Z zwischen −0,32 und 0,86). Gleiches Mittel und gleiche Amplitude heißen also
-    nicht gleicher Temperaturverlauf.
+    Mit 28 ± 7 °C am 20. Juli bei 51° N ergab das in Fällen vor dem 21.12.2026 etwa 26 bis 34 °C statt
+    21 bis 35 °C (Rechnung: cos Z zwischen −0,32 und 0,86), und eine Messreihe nahm die Kennwerte des
+    Lauftags statt der 24 h davor (Liebig v0_2_0_1: im Mittel +2,6 K, nachts bis +7 K).
+  - Seit dem 21.12.2026 (DECISIONS, S0-4; `antrieb.py`, `vorlauf_luft`): Die Kennwerte stammen aus den
+    Stunden Rechenbeginn − N h bis Rechenbeginn (`origin_date_time`), beide Enden eingeschlossen,
+    N = max(24 h, Vorlaufdauer), bei 24 h also 25 Werte (Messreihe deren Stunden, Idealtag der lineare Tagesgang),
+    in Θ mit dem Bodendruck des Falls. cos(Zenit) wie PALM `solar_angle` (Deklinationskonstanten aus
+    `radiation_model_mod.f90`, Z. 2490–2492, Lage aus der Namelist, Zeit simulated_time − spinup_time
+    − 3600 s). Verfahren je Fall (`vorlauf_verfahren`): „extreme“ (Vorgabe) trifft Tmin und Tmax des
+    Fensters genau; „wettergang“ gleicht die Stundenwerte nach kleinsten Quadraten an. Fallangaben und
+    Laufmappe nennen Verfahren, erreichte Extreme, mittlere und größte Abweichung mit Ortszeit. PALMs
+    Form legt das Maximum etwa 1 h nach dem Sonnenhöchststand; Liebig 09./10.07.2015 mit „extreme“ und
+    25 Werten bis zum eingefrorenen Beginn (10.07. 07:00 UTC): mittlere Abweichung −0,17 K, größte −4,4 K
+    um 20 Uhr MESZ. Mit dem neuen LES-Beginn 5 Uhr MESZ (S0-9) läge das Fenster 09.07. 03:00 bis 10.07.
+    03:00 UTC: −1,15 K im Mittel, größte −5,7 K um 0 Uhr MESZ (nur gerechnet).
+  - Vorlaufdauer (DECISIONS, S0-8): Vorgabe 24 h in allen Rechenarten, auch RANS (vorher 6 h), einstellbar
+    über `surface_spinup_h`. Nach [maronga2020](../literatur/literatur.md#maronga2020), Abschnitt 4.7, konvergiert der
+    Tagesgang der obersten Materialschicht nach 24 h; tiefere Bodenschichten stellt kein Vorlauf ein (S0-5).
   - Bekannter Unterschied: Im Oberflächenmodus ist die Lufttemperatur ein Sinus, im LES-Treiber linear. Ein linearer Verlauf im Oberflächenmodus braucht den zurückgestellten PALM-Eingriff „Wetterantrieb im Oberflächenmodus“.
 
-- Festgelegt (11.11.2026): LES-Fenster = Zeitraum mit Sonnenhöhe über 30°; Vorrang haben Laufzeit
+- **Ersetzt am 21.12.2026 (DECISIONS S0-9):** LES-Fenster von Sonnenaufgang bis Sonnenuntergang,
+  Schwelle 1,5° Sonnenhöhe an beiden Enden wie PALMs Direktstrahlungsschwelle `min_stable_coszen = 0.0262`
+  („default equals 1.5 deg above horizon“, `radiation_model_mod.f90`, Z. 451). Beginn auf die volle Stunde
+  abgerundet, Ende aufgerundet (`antrieb.py`, `les_fenster`). Begründung Beginn: Abweichungen durch den
+  vereinfachten Vorlauf treten erst nach Sonnenaufgang auf, die LES muss sich bis zum Vormittag einschwingen
+  ([belda2021](../literatur/literatur.md#belda2021), Abschnitt 3). Begründung Ende: Werte für den Aufenthalt auf der Straße bis
+  Sonnenuntergang. Bekanntes Risiko: kurzer LES-Abschnitt in stabiler Morgenschicht (Stabilitätsempfindlichkeit,
+  Gruppe um [resler2021](../literatur/literatur.md#resler2021)). Liebig 10.07.2015 und Steinmühle 26.06.2026: 5–22 Uhr MESZ,
+  17 h statt 9 h; Köln 20. Juli 5–22 Uhr. Die Vorgabe 30° war eine Sparvorgabe.
+- Festgelegt (11.11.2026, durch S0-9 ersetzt): LES-Fenster = Zeitraum mit Sonnenhöhe über 30°; Vorrang haben Laufzeit
   und der relative Vergleich der Szenarien, nicht die absolute Güte. Berechnet mit der Sonnenformel
   von PALM (`radiation_model_mod.f90`, Zeile 2490 ff. und 7983 ff., ohne Zeitgleichung) in
   `core/klimacheck_core/antrieb.py` (`sonnenhoehe`, `les_fenster`), auf volle Stunden gerundet,

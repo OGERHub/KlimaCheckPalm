@@ -39,9 +39,9 @@ SZENARIEN = ContextVar("kc_tokenszenarien", default=None)  # Sichtbarkeit und Be
 AKTEUR = ContextVar("kc_akteur", default=None)  # Keine personenbezogenen Angaben in Modelleingaben.
 ORDNUNG = ContextVar("kc_ordnung", default=None)  # Private Ersteller-/Archivmetadaten je Anfrage.
 RECHNUNG = {"stufe": 1, "von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": False,
-            "baeume_weglassen": True, "sonne_ab": 30.0, "modus": "les", "antrieb": "heisser_tag",
+            "baeume_weglassen": True, "sonne_ab": 1.5, "modus": "les", "antrieb": "heisser_tag",
             "puffer": 2.0, "transpiration": True, "kontext": 0.0, "antrieb_reihe": None,
-            "ensemble": 0, "wind_min": None}
+            "ensemble": 0, "wind_min": None, "vorlauf_verfahren": None}
 RECHTE = {
     "materialien_bearbeiten": "Eigene Materialien und Profile bearbeiten",
     "szenarien_bearbeiten": "Szenarien anlegen, gestalten und zurücknehmen",

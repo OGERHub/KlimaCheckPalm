@@ -105,7 +105,30 @@ class Sonnenstand(unittest.TestCase):
         von, bis, beginn, ende = self.les_fenster(self.phi, self.lam, self.tag, 30.0, 2)
         self.assertAlmostEqual(beginn, mitte - H / 15, delta=1 / 60)
         self.assertAlmostEqual(ende, mitte + H / 15, delta=1 / 60)
-        self.assertEqual((von, bis), (round(mitte - H / 15), round(mitte + H / 15)))
+        # DECISIONS 21.12., S0-9: Beginn abgerundet, Ende aufgerundet
+        self.assertEqual((von, bis), (m.floor(mitte - H / 15), m.ceil(mitte + H / 15)))
+
+    def test_fenster_sonnenaufgang_bis_untergang_15_grad(self):
+        """Vorgabe 1,5° (PALM min_stable_coszen, radiation_model_mod.f90:451): zur Stunde von höchstens 1,5°,
+        zur Stunde von + 1 h darüber; symmetrisch am Ende. Gilt für Köln, Liebig und Steinmühle."""
+        from datetime import date
+        from klimacheck_core.antrieb import SONNE_AB_GRAD
+        self.assertEqual(SONNE_AB_GRAD, 1.5)
+        self.assertAlmostEqual(self.m.cos(self.m.radians(90 - 1.5)), 0.0262, places=4)
+        for phi, lam, tag in ((self.phi, self.lam, self.tag), (50.80501092353062, 8.763544183521477, date(2015, 7, 10)),
+                              (50.7684419, 8.7544749, date(2026, 6, 26))):
+            von, bis, beginn, ende = self.les_fenster(phi, lam, tag, utc_versatz=2)
+            doy = tag.timetuple().tm_yday
+            h = lambda s: self.sonnenhoehe(phi, lam, doy, ((s - 2) % 24) * 3600.0)  # noqa: E731
+            self.assertLessEqual(h(von), 1.5)
+            self.assertGreater(h(von + 1), 1.5)
+            self.assertLessEqual(h(bis), 1.5)
+            self.assertGreater(h(bis - 1), 1.5)
+            self.assertLessEqual(von, beginn)
+            self.assertGreaterEqual(bis, ende)
+        # Liebig 10.07.2015 und Steinmühle 26.06.2026: 5–22 Uhr MESZ, 17 h statt 9 h bei 30° (gerundet 9–18)
+        self.assertEqual(self.les_fenster(50.80501092353062, 8.763544183521477, date(2015, 7, 10))[:2], (5, 22))
+        self.assertEqual(self.les_fenster(50.7684419, 8.7544749, date(2026, 6, 26))[:2], (5, 22))
 
 
 if __name__ == "__main__":
@@ -191,3 +214,136 @@ class Messreihe(unittest.TestCase):
         self.assertEqual(s["time_rad"][-1], 36000.0)
         self.assertEqual(len(s["rad_sw_in"]), 11)
         self.assertAlmostEqual(s["rad_sw_in_dif"][4], 0.2 * s["rad_sw_in"][4])
+
+
+class DruckUndTheta(unittest.TestCase):
+    """DECISIONS 21.12., S0-1/S0-2: Θ = T·(1000 hPa/p)^(R/c_p) wie PALM (R/c_p = 287/1005, p_0 = 1000 hPa)."""
+
+    def test_umrechnung_bei_drei_druecken(self):
+        from klimacheck_core.antrieb import t_aus_theta, theta_aus_t
+        for p_hpa, soll in ((1000.0, 303.15), (994.0, 303.15 * (1000 / 994) ** (287 / 1005)),
+                            (1013.25, 303.15 * (1000 / 1013.25) ** (287 / 1005))):
+            with self.subTest(p_hpa=p_hpa):
+                th = float(theta_aus_t(30.0, p_hpa * 100))
+                self.assertAlmostEqual(th, soll, places=10)
+                self.assertAlmostEqual(float(t_aus_theta(th, p_hpa * 100)), 30.0, places=10)
+        self.assertAlmostEqual(float(theta_aus_t(30.0, 99400.0)) - 303.15, 0.5214, places=3)     # Befund B1
+        self.assertAlmostEqual(float(theta_aus_t(30.0, 101325.0)) - 303.15, -1.1374, places=3)  # Befund B2
+
+    def test_profil_am_boden_ergibt_vorgegebene_t(self):
+        """PALM rechnet T = Θ·Exner(p_surf); mit p_surf = p_boden ergibt sich am Boden die vorgegebene T."""
+        from dataclasses import replace
+        from klimacheck_core.antrieb import t_aus_theta
+        f = replace(SimpleForcing(), p_boden=99400.0)
+        p = stundenprofile(f)
+        t = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
+        np.testing.assert_allclose(t_aus_theta(p["pt"][:, 0], f.p_boden), t, atol=1e-9)
+
+    def test_reihenprofil_und_p_surf(self):
+        """Messreihe: Θ am Boden mit dem Falldruck, p_surf im YAML ist derselbe Wert."""
+        import json
+        import tempfile
+        from dataclasses import replace
+        from klimacheck_core.antrieb import reihe_laden, reihenprofile, synthetic_yaml_reihe, t_aus_theta
+        t0 = datetime(2026, 7, 19)
+        stunden = [{"utc": (t0 + timedelta(hours=i)).isoformat(), "t_c": 15.0 + i % 24 * 0.5, "rh": 60.0,
+                    "wind": 2.0, "p_hpa": 990.0 + (i % 5), "sw_global": 0.0, "sw_dif": 0.0, "lw": 350.0}
+                   for i in range(48)]
+        pfad = Path(tempfile.mkdtemp()) / "r_protokoll.json"
+        pfad.write_text(json.dumps({"richtung": 200.0, "stunden": stunden}))
+        r = reihe_laden(pfad)
+        f = replace(SimpleForcing(), p_boden=99300.0)
+        p = reihenprofile(r, f)
+        np.testing.assert_allclose(t_aus_theta(p["pt"][:, 0], f.p_boden), r.t, atol=1e-9)
+        yaml = synthetic_yaml_reihe(r, f, "x", "/tmp/x", datetime(2026, 7, 20, 8), 2)
+        self.assertIn("p_surf: 99300.0", yaml)
+
+
+class VorlaufLuft(unittest.TestCase):
+    """DECISIONS 21.12., S0-4: Vorlauf-Luft aus den 24 h vor Rechenbeginn, PALM-Formel mit 1 h Verzug."""
+
+    LAT, LON = 50.805, 8.7635
+
+    def formel(self, v, beginn):
+        """PALM: pt = mean + amp·cos(Zenit(τ − 1 h)), τ ∈ [beginn − 24 h, beginn], als T mit Exner(p)."""
+        from klimacheck_core.antrieb import _cos_zenit_palm, exner
+        n = round(v["fenster_h"])
+        z = [beginn - timedelta(hours=n) + timedelta(minutes=m) for m in range(n * 60 + 1)]
+        c = np.array([_cos_zenit_palm(self.LAT, self.LON, x - timedelta(hours=1)) for x in z])
+        return (v["spinup_pt_mean_k"] + v["spinup_pt_amplitude_k"] * c) * float(exner(v["p_boden_pa"])) - 273.15
+
+    def test_extreme_trifft_tmin_tmax(self):
+        from klimacheck_core.antrieb import vorlauf_luft, vorlauf_stunden
+        beginn = datetime(2026, 7, 20, 7)
+        st = vorlauf_stunden(beginn)
+        self.assertEqual((st[0], st[-1], len(st)), (beginn - timedelta(hours=24), beginn, 25))
+        t = linearer_tagesgang(18.0, 5, 33.0, 16)
+        werte = [float(t[(x + timedelta(hours=2)).hour]) for x in st]
+        v = vorlauf_luft(st, werte, 99400.0, beginn, self.LAT, self.LON, "extreme", 2)
+        f = self.formel(v, beginn)
+        self.assertAlmostEqual(f.min(), min(werte), delta=0.01)
+        self.assertAlmostEqual(f.max(), max(werte), delta=0.01)
+        self.assertAlmostEqual(v["formel_t_min_c"], min(werte), delta=0.01)
+
+    def test_wettergang_kleinste_quadrate(self):
+        from klimacheck_core.antrieb import _cos_zenit_palm, exner, vorlauf_luft, vorlauf_stunden
+        beginn = datetime(2026, 7, 20, 7)
+        st = vorlauf_stunden(beginn)
+        werte = [20.0 + 6 * np.sin(i / 3.0) + (i % 4) * 0.3 for i in range(len(st))]
+        v = vorlauf_luft(st, werte, 100000.0, beginn, self.LAT, self.LON, "wettergang")
+        c = np.array([_cos_zenit_palm(self.LAT, self.LON, x - timedelta(hours=1)) for x in st])
+        ex = float(exner(100000.0))
+
+        def ssq(m, a):
+            return float((((m + a * c) * ex - 273.15 - np.array(werte)) ** 2).sum())
+        best = ssq(v["spinup_pt_mean_k"], v["spinup_pt_amplitude_k"])
+        for dm, da in ((0.05, 0), (-0.05, 0), (0, 0.05), (0, -0.05)):
+            self.assertLess(best, ssq(v["spinup_pt_mean_k"] + dm, v["spinup_pt_amplitude_k"] + da))
+        self.assertAlmostEqual(v["abweichung_mittel_k"], 0.0, places=6)
+
+    def test_unbekanntes_verfahren(self):
+        from klimacheck_core.antrieb import vorlauf_luft, vorlauf_stunden
+        beginn = datetime(2026, 7, 20, 7)
+        with self.assertRaises(ValueError):
+            vorlauf_luft(vorlauf_stunden(beginn), [20.0] * 25, 1e5, beginn, self.LAT, self.LON, "mittel")
+
+    def test_fenster_beide_enden_mindestens_24_h(self):
+        """DECISIONS 21.12., S0-4: Stundenwerte beginn − N h … beginn, N = max(24 h, Vorlaufdauer)."""
+        from klimacheck_core.antrieb import vorlauf_luft, vorlauf_stunden
+        beginn = datetime(2026, 7, 20, 7)
+        t = linearer_tagesgang(18.0, 5, 33.0, 16)
+        for dauer, n in ((24, 24), (36, 36), (6, 24)):
+            st = vorlauf_stunden(beginn, dauer)
+            self.assertEqual((st[0], st[-1], len(st)), (beginn - timedelta(hours=n), beginn, n + 1))
+            werte = [float(t[(x + timedelta(hours=2)).hour]) for x in st]
+            v = vorlauf_luft(st, werte, 1e5, beginn, self.LAT, self.LON, "extreme", 2)
+            self.assertEqual((v["fenster_h"], v["stundenwerte"]), (n, n + 1))
+            self.assertEqual(v["stunden_utc"], [(beginn - timedelta(hours=n)).isoformat(), beginn.isoformat()])
+            f = self.formel(v, beginn)
+            self.assertAlmostEqual(f.min(), min(werte), delta=0.01)
+            self.assertAlmostEqual(f.max(), max(werte), delta=0.01)
+        with self.assertRaises(ValueError):                      # Stunden müssen mit dem Rechenbeginn enden
+            st = vorlauf_stunden(beginn)[:-1]
+            vorlauf_luft(st, [20.0] * len(st), 1e5, beginn, self.LAT, self.LON)
+
+    def test_gegenprobe_liebig_2015(self):
+        """Liebig 09./10.07.2015 (Messreihe von kc_liebig_ist_v0_2_0_1, nur gelesen), 25 Stundenwerte bis zum
+        eingefrorenen Rechenbeginn: mittlere Abweichung ≈ −0,17 K."""
+        import json
+        from klimacheck_core.antrieb import vorlauf_luft, vorlauf_stunden
+        pfad = Path("/datadisk/klimacheck_daten/0.2/jobs/kc_liebig_ist_v0_2_0_1/"
+                    "kc_liebig_ist_v0_2_0_1_antrieb_reihe.json")
+        if not pfad.is_file():
+            self.skipTest("Liebig-Messreihe nicht vorhanden")
+        z = {datetime.fromisoformat(h["utc"]): h for h in json.loads(pfad.read_text())["stunden"]}
+        beginn = datetime(2015, 7, 10, 7)                      # origin_date_time des Falls (LES ab 9 Uhr MESZ)
+        st = vorlauf_stunden(beginn)
+        t = [z[x]["t_c"] for x in st]
+        p = float(np.mean([z[x]["p_hpa"] for x in st])) * 100
+        v = vorlauf_luft(st, t, p, beginn, 50.80501092353062, 8.763544183521477, "extreme", 2)
+        self.assertEqual(len(st), 25)
+        self.assertAlmostEqual(v["abweichung_mittel_k"], -0.17, delta=0.05)
+        self.assertAlmostEqual(v["formel_t_max_c"], max(t), delta=0.01)
+        self.assertAlmostEqual(v["formel_t_min_c"], min(t), delta=0.01)
+        # eingefroren gebaut: 299,27 / 7,42 aus dem Lauftag (Befund A); neu deutlich anders
+        self.assertGreater(abs(v["spinup_pt_amplitude_k"] - 7.42), 2.0)

@@ -55,8 +55,9 @@ from netCDF4 import Dataset
 from pyproj import Transformer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
-from klimacheck_core.antrieb import (ANTRIEB_FELDER, SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_annahme, wasser_tagesmittel,  # noqa: E402
-                                     strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
+from klimacheck_core.antrieb import (ANTRIEB_FELDER, P0, SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_annahme, wasser_tagesmittel,  # noqa: E402
+                                     strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe, theta_aus_t, vorlauf_luft,
+                                     vorlauf_stunden, linearer_tagesgang)
 from klimacheck_core.palm_treiber import gruendach_meldung, rauigkeit_meldung  # noqa: E402
 from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
@@ -262,8 +263,8 @@ P3D = """&initialization_parameters
     turbulence_closure   = '1.5-order',
     rayleigh_damping_factor = 0.01,
     spinup_time          = 86400.0,
-    spinup_pt_mean       = {pt_mean:.2f},
-    spinup_pt_amplitude  = {pt_amp:.2f},
+    spinup_pt_mean       = {pt_mean:.4f},
+    spinup_pt_amplitude  = {pt_amp:.4f},
     data_output_during_spinup = .F.,
     topography           = 'read_from_file',
     longitude            = {lon}, latitude = {lat},
@@ -332,6 +333,7 @@ P3D = """&initialization_parameters
 P3D_PROFILE = """! {profilhinweis}
 ! Luft im Vorlauf: pt = spinup_pt_mean + spinup_pt_amplitude * cos(Zenitwinkel), um 1 h verzoegert,
 ! nur in den Zellen ueber Oberflaechen (time_integration_spinup.f90). BIO wird im Vorlauf nicht berechnet.
+! Theta aus T mit surface_pressure (Bodendruck des Falls, derselbe Wert wie fuer q_surface).
 ! T_mrt kommt aus dem Strahlungsmodell (radiation_interaction laeuft im Vorlauf): 3D-Ausgabe rtm_mrt,
 ! eine MRT-Ebene auf Hoehe der BIO-Zelle (INT(1,099 m / dz), wie bio_init).
 &initialization_parameters
@@ -342,14 +344,15 @@ P3D_PROFILE = """! {profilhinweis}
     fft_method           = 'fftw',
     humidity             = .T.,
     initializing_actions = 'set_constant_profiles',
-    pt_surface           = {pt_mean:.2f},
+    pt_surface           = {pt_surface:.2f},
+    surface_pressure     = {p_hpa:.2f},
     q_surface            = {q:.5f},
     ug_surface           = {ug:.3f}, vg_surface = {vg:.3f},
     origin_date_time     = '{origin} +00',
     turbulence_closure   = '{closure}',
     spinup_time          = {spinup_s:.1f},
-    spinup_pt_mean       = {pt_mean:.2f},
-    spinup_pt_amplitude  = {pt_amp:.2f},
+    spinup_pt_mean       = {pt_mean:.4f},
+    spinup_pt_amplitude  = {pt_amp:.4f},
     data_output_during_spinup = {spinup_output},
     topography           = 'read_from_file',
     longitude            = {lon}, latitude = {lat},
@@ -498,6 +501,8 @@ def _entwurf(argv):
     ap.add_argument("--sonne-ab", type=float, metavar="GRAD",
                     help=T("cli.case_build.help.sun_above"))
     ap.add_argument("--ohne-winddamp", action="store_true")
+    ap.add_argument("--vorlauf-verfahren", choices=("extreme", "wettergang"), default=None,
+                    help=T("cli.case_build.help.spinup_air_method"))
     ap.add_argument("--modus", choices=("les", "oberflaeche", "rans"), default="les",
                     help=T("cli.case_build.help.mode"))
     ap.add_argument("--antrieb", help=T("cli.case_build.help.forcing"))
@@ -610,6 +615,26 @@ def main(argv=None) -> dict:
         fenster = {"sonne_ab_grad": a.sonne_ab, "exakt_ortszeit_h": [round(b0, 3), round(b1, 3)],
                    "gerundet": [a.von, a.bis]}
     origin = (tag + timedelta(hours=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")   # Datumsübertrag
+    # Rechenbeginn (origin_date_time): Oberflächenmodus am Fensterende, sonst am Fensteranfang.
+    beginn_utc = tag + timedelta(hours=(a.bis if a.modus == "oberflaeche" else a.von) - a.utc_versatz)
+    # Vorlaufdauer: Vorgabe 24 h in allen Rechenarten, auch RANS (DECISIONS 21.12., S0-8), Experteneinstellung
+    # surface_spinup_h hat Vorrang. Anpassungsfenster der Vorlauf-Luft: beginn − max(24 h, Vorlaufdauer) … beginn,
+    # beide Enden eingeschlossen (S0-4).
+    spinup_h = a.palm.get("surface_spinup_h", 24)
+    vorlauf_zeiten = vorlauf_stunden(beginn_utc, spinup_h)
+    # Bodendruck des Falls (DECISIONS 21.12., S0-2): Idealtag 1000 hPa, Messreihe gemessenes Mittel über den
+    # Vorlauf und das Rechenfenster. Derselbe Wert geht in Θ, q (Oberfläche, RANS), p_surf bzw. surface_pressure.
+    from dataclasses import replace as _druck_setzen
+    if reihe is not None:
+        druck_zeiten = vorlauf_zeiten + [beginn_utc + timedelta(hours=h)
+                                         for h in range(1, (a.bis - a.von) + 1 if a.modus == "les" else 1)]
+        f = _druck_setzen(f, p_boden=float(np.mean([reihe.p[reihe.index(z)] for z in druck_zeiten])))
+        druck = {"quelle": "messreihe_mittel", "stunden_utc": [druck_zeiten[0].isoformat(), druck_zeiten[-1].isoformat()]}
+    else:
+        f = _druck_setzen(f, p_boden=P0)
+        druck = {"quelle": "idealtag_1000hpa", "stunden_utc": None}
+    druck.update(p_boden_pa=round(f.p_boden, 2), theta="Θ = T·(1000 hPa/p)^(R/c_p), R/c_p = 287/1005 (PALM)",
+                 uebergabe="palm_meteo p_surf" if a.modus == "les" else "namelist surface_pressure")
     if a.paket:
         szene, kopf, ring = paket_laden(a.paket, a.kontext)
         basis = szene                          # anwenden() gibt einen neuen Standort zurück
@@ -648,7 +673,6 @@ def main(argv=None) -> dict:
         gitterwerte["fein_puffer"] = max(gitterwerte.get("fein_puffer", 5), 3 * gitterwerte.get("dz", 1))
     gitter = vertikales_gitter(hm, nz_vielfaches=VIELFACHES, relief=relief, **gitterwerte)
     dauer_s = a.minuten * 60 if a.minuten else (a.bis - a.von) * 3600
-    spinup_h = a.palm.get("surface_spinup_h", 6 if a.modus == "rans" else 24)
     if a.modus != "oberflaeche" and dauer_s > (a.bis - a.von) * 3600:
         raise Meldung("msg.case_recipe.les_minutes_invalid", "Rechendauer überschreitet das tatsächliche Antriebsfenster",
                       max_duration_min=(a.bis - a.von) * 60)
@@ -709,17 +733,31 @@ def main(argv=None) -> dict:
             sz_paket = {"fehler": f"{type(e).__name__}: {e}"}
             print(T("cli.case_build.scenario_package_failed", error=sz_paket['fehler']))
     proj_epsg = szene.epsg if a.paket else EPSG          # wie die Variable crs im statischen Treiber
+    # Vorlauf-Luft (DECISIONS 21.12., S0-4): das Fenster vor Rechenbeginn, Messreihe deren Stunden, Idealtag der
+    # lineare Tagesgang; Kennwerte in Θ für die PALM-Formel mit der Lage aus der Namelist.
+    if reihe is not None:
+        vorlauf_t = [float(reihe.t[reihe.index(z)]) for z in vorlauf_zeiten]
+    else:
+        tagesgang = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
+        vorlauf_t = [float(tagesgang[(z + timedelta(hours=a.utc_versatz)).hour]) for z in vorlauf_zeiten]
+    # Verfahren: Rezeptwert, sonst Vorgabe der Antriebsart (Messreihe wettergang, Idealtag extreme; S0-4).
+    verfahren, verfahren_herkunft = fallrezept.vorlauf_verfahren(getattr(a, "vorlauf_verfahren", None), reihe is not None)
+    vorlauf = vorlauf_luft(vorlauf_zeiten, vorlauf_t, f.p_boden, beginn_utc, float(lat), float(lon),
+                           verfahren, a.utc_versatz)
+    vorlauf["quelle"] = "messreihe" if reihe is not None else "idealtag_linear"
+    vorlauf["verfahren_herkunft"] = verfahren_herkunft
 
     if a.modus != "les":
         import math
-        from klimacheck_core.antrieb import linearer_tagesgang, mischungsverhaeltnis
+        from klimacheck_core.antrieb import mischungsverhaeltnis
         rans = a.modus == "rans"
         t_tag = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
         rh_tag = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
         q = float(np.mean(mischungsverhaeltnis(t_tag, rh_tag, f.p_boden)))       # Tagesmittel
         rad = math.radians(f.richtung)
         origin_profil = origin if rans else (tag + timedelta(hours=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
-        pt_mean = (f.t_max + f.t_min) / 2 + 273.15
+        pt_surface = float(theta_aus_t((f.t_max + f.t_min) / 2, f.p_boden))   # Θ des Tagesmittels
+        t_mittel_k = (f.t_max + f.t_min) / 2 + 273.15                         # Boden: Temperatur, kein Θ
         intervall, mittel, _ = palm_parameter.ausgabe(a.palm, a.modus, dauer_s)
         p3d = P3D_PROFILE.format(
             profilhinweis=("RANS tke-l: konstante Anfangsprofile, periodische Seitenraender, kein dynamischer Treiber."
@@ -732,10 +770,10 @@ def main(argv=None) -> dict:
             profile="'#u', '#v', '#theta', '#q', 'e'" if rans else "'#theta', '#q'",
             nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
             lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
-            dzmax=gitter["dz_max"], origin=origin_profil, pt_mean=pt_mean,
-            pt_amp=(f.t_max - f.t_min) / 2, q=q,
+            dzmax=gitter["dz_max"], origin=origin_profil, pt_surface=pt_surface, p_hpa=f.p_boden / 100.0,
+            pt_mean=vorlauf["spinup_pt_mean_k"], pt_amp=vorlauf["spinup_pt_amplitude_k"], q=q,
             ug=-f.wind_10m * math.sin(rad), vg=-f.wind_10m * math.cos(rad),
-            soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat,
+            soil_t=f"{t_mittel_k:.2f}", lon=lon, lat=lat,
             mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm + relief, gitter),
         )
         p3d = palm_parameter.namelist(p3d, a.palm, a.modus, dauer_s)
@@ -755,7 +793,7 @@ def main(argv=None) -> dict:
     p3d = None if a.modus != "les" else P3D.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
                      lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
                      dzmax=gitter["dz_max"], origin=origin,
-                     pt_mean=(f.t_min + f.t_max) / 2 + 273.15, pt_amp=(f.t_max - f.t_min) / 2,
+                     pt_mean=vorlauf["spinup_pt_mean_k"], pt_amp=vorlauf["spinup_pt_amplitude_k"],
                      lon=lon, lat=lat,
                      end_time=a.minuten * 60.0 if a.minuten else (a.bis - a.von) * 3600.0)
     schnittausgabe = None
@@ -830,7 +868,8 @@ def main(argv=None) -> dict:
         "oberflaechenvorlauf_s": spinup_h * 3600,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
         "antrieb": {k: getattr(f, k) for k in
-                    (*ANTRIEB_FELDER, *palm_parameter.ANTRIEB.values())},
+                    (*ANTRIEB_FELDER, *palm_parameter.ANTRIEB.values(), "p_boden")},
+        "druck": druck, "vorlauf_luft": vorlauf,
         "antrieb_reihe": None if reihe is None else {
             "datei": a.antrieb_reihe, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
             "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(),

@@ -28,7 +28,10 @@ Druck- oder Turbulenzgleichungen gelöst. Ausgeführt werden:
    `dt_3d = MIN( dt_lsm, dt_usm )` (Z. 256);
 2. vorgegebene Luft an allen oberflächennahen Gitterpunkten:
    `pt_spinup = spinup_pt_mean + spinup_pt_amplitude * cos(Zenitwinkel)`,
-   um eine Stunde verschoben (Z. 277);
+   um eine Stunde verschoben (Z. 277); KlimaCheck setzt beide Werte seit dem
+   21.12.2026 in Θ aus den Stunden Beginn − max(24 h, Vorlaufdauer) bis
+   Beginn, beide Enden eingeschlossen (DECISIONS, S0-4 und S0-8;
+   `core/klimacheck_core/antrieb.py`, `vorlauf_luft`);
 3. vorgegebener wandnaher Wind: `u_init`/`v_init` mit erhaltenem Vorzeichen
    und mindestens 0,1 m/s (Z. 220, 230). Der Kommentar sagt, die
    Oberflächenschemata stürzten sonst ab; die Ursache sei unbekannt;

@@ -13,11 +13,28 @@ from .laufkennzeichnung import erstellen as kennzeichnen, lesen as kennzeichnung
 from .meldungen import Meldung
 from . import palm_parameter
 
-# Vorgaben für Weboberfläche und Server (DECISIONS 21.12., Entscheidung 1). wasser_temperatur bleibt im Schema,
-# neue Fälle setzen ihn nie (Entscheidung 6).
+# Vorgaben für Weboberfläche und Server (DECISIONS 21.12., Entscheidung 1; sonne_ab 1,5 nach S0-9, ersetzt 30).
+# wasser_temperatur bleibt im Schema, neue Fälle setzen ihn nie (Entscheidung 6).
 VORGABEN = dict(stufe=1, puffer=2.0, kontext=0.0, hmax=None, tag="2026-07-20", von=9, bis=18,
-                utc_versatz=2, sonne_ab=30.0, winddamp=False, modus="les", wasser_temperatur=None,
-                ensemble=0, minuten=None, transpiration=True, baeume_weglassen=True, wind_min=None)
+                utc_versatz=2, sonne_ab=1.5, winddamp=False, modus="les", wasser_temperatur=None,
+                ensemble=0, minuten=None, transpiration=True, baeume_weglassen=True, wind_min=None,
+                vorlauf_verfahren=None)
+# Rechenfelder, die nach dem ersten Rezeptvertrag hinzukamen: gespeicherte Rezepte ohne sie bleiben lesbar und
+# erhalten beim Lesen die Vorgabe (vorlauf_verfahren: DECISIONS 21.12., S0-4).
+NACHGETRAGEN = {"vorlauf_verfahren"}
+VORLAUF_VERFAHREN = ("extreme", "wettergang")
+# Vorlauf-Luft ohne Angabe im Rezept (None): Vorgabe nach Antriebsart (Projektleiter 21.12.2026, S0-4).
+# Messreihe (eingaben.antrieb_reihe, mehrtägig mit wechselndem Tmin) „wettergang“, Idealtag (eingaben.antrieb,
+# periodischer Tagesgang) „extreme“. Aufgelöst wird beim Fallbau (fall_bauen.py), weil rechnung() die Eingaben
+# nicht kennt; der Fall hält Verfahren und Herkunft fest.
+VORLAUF_VORGABE = {"messreihe": "wettergang", "idealtag": "extreme"}
+
+
+def vorlauf_verfahren(wert, messreihe: bool):
+    """(Verfahren, Herkunft): der Rezeptwert, sonst die Vorgabe der Antriebsart."""
+    if wert is not None:
+        return wert, "rezept"
+    return VORLAUF_VORGABE["messreihe" if messreihe else "idealtag"], "vorgabe_antriebsart"
 RANS_MINUTEN = 15
 RECHNUNGSFELDER = {
     "stufe": "buffer_level", "puffer": "buffer_factor", "kontext": "context_m", "hmax": "h_max_m",
@@ -25,6 +42,7 @@ RECHNUNGSFELDER = {
     "sonne_ab": "sun_elevation_min_deg", "winddamp": "winddamp", "ensemble": "ensemble", "modus": "mode",
     "wasser_temperatur": "water_temperature_c", "minuten": "les_duration_min", "transpiration": "transpiration_enabled",
     "baeume_weglassen": "skip_incomplete_trees", "wind_min": "wind_min_ms",
+    "vorlauf_verfahren": "spinup_air_method",
 }
 EINGABEN = {"paket", "quelle", "szenario", "antrieb", "antrieb_reihe"}
 AUSFUEHRUNG = {"palm_arbeit", "palmrun", "palmrun_optionen", "pmeteo_venv"}
@@ -69,7 +87,7 @@ def rechnung(werte):
         elif k in ("stufe", "von", "bis", "utc_versatz", "ensemble"):
             if type(v) is not int:
                 raise Meldung("msg.common.integer_required", f"{k}: ganze Zahl erforderlich", field=feld)
-        elif k not in ("tag", "modus") and v is not None:
+        elif k not in ("tag", "modus", "vorlauf_verfahren") and v is not None:
             if type(v) not in (int, float) or not math.isfinite(v):
                 raise Meldung("msg.common.finite_number_required", f"{k}: endliche Zahl erforderlich", field=feld)
     try:
@@ -78,6 +96,9 @@ def rechnung(werte):
         date.fromisoformat(r["tag"])
     except (TypeError, ValueError):
         raise Meldung("msg.common.date_required", "tag: gültiges Datum JJJJ-MM-TT erforderlich", field="simulation.date") from None
+    if r["vorlauf_verfahren"] is not None and r["vorlauf_verfahren"] not in VORLAUF_VERFAHREN:
+        raise Meldung("msg.case_recipe.spinup_air_method_invalid", "Vorlaufverfahren unbekannt",
+                      method=str(r["vorlauf_verfahren"]), allowed=", ".join(VORLAUF_VERFAHREN))
     if r["modus"] not in ("les", "oberflaeche", "rans") or r["stufe"] not in (1, 2, 3):
         raise Meldung("msg.case_recipe.mode_or_buffer_level_invalid", "Modus oder Pufferstufe ungültig")
     if not 0 <= r["von"] < r["bis"] <= 24 or not -12 <= r["utc_versatz"] <= 14:
@@ -126,7 +147,10 @@ def pruefen(d, *, basis=None):
         raise Meldung("msg.case_recipe.case_id_invalid",
                       f"Fallkennung: 1–{FALLKENNUNG_MAX} Buchstaben, Ziffern oder Unterstriche",
                       max_length=FALLKENNUNG_MAX)
-    _felder(d["rechnung"], VORGABEN.keys() | ({"palm"} if d["version"] == 2 else set()), "rechnung")
+    soll = VORGABEN.keys() | ({"palm"} if d["version"] == 2 else set())
+    if isinstance(d["rechnung"], dict) and set(d["rechnung"]) == soll - NACHGETRAGEN:
+        soll = soll - NACHGETRAGEN                       # Rezept vor dem Nachtrag: Vorgabe ergänzt rechnung()
+    _felder(d["rechnung"], soll, "rechnung")
     d["rechnung"] = rechnung(d["rechnung"])
     _felder(d["eingaben"], EINGABEN, "eingaben")
     e = d["eingaben"]

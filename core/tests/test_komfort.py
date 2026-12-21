@@ -30,3 +30,30 @@ class Utci(unittest.TestCase):
         # 30 m/s liegt außerhalb 0,5–17 m/s: ohne Begrenzung NaN, mit Begrenzung (Vorgabe, wie PALM) 17 m/s
         self.assertTrue(np.isnan(utci(30.0, 30.0, 30.0, 40.0, wind_begrenzen=False)))
         self.assertEqual(float(utci(30.0, 30.0, 30.0, 40.0)), float(utci(30.0, 30.0, 17.0, 40.0)))
+
+
+class LufttemperaturAusTheta(unittest.TestCase):
+    """DECISIONS 21.12., S0-3: ta = Θ·Exner(p(z)) − 273,15 mit hydrostatischem p(z) aus dem Bodendruck des Falls."""
+
+    def test_bei_994_hpa_ergibt_t(self):
+        from klimacheck_core.antrieb import theta_aus_t
+        from klimacheck_core.komfort import lufttemperatur
+        th = float(theta_aus_t(30.0, 99400.0))
+        ta, pz = lufttemperatur(th, 0.0, 99400.0)
+        self.assertAlmostEqual(float(ta), 30.0, places=9)
+        self.assertAlmostEqual(float(pz), 99400.0, places=6)
+        ta, pz = lufttemperatur(np.array([th, th]), 1.5, 99400.0)      # Θ konstant: trockenadiabatisch
+        np.testing.assert_allclose(ta, 30.0 - 9.81 / 1005 * 1.5, atol=1e-4)
+        self.assertLess(float(pz[0]), 99400.0)
+
+    def test_alte_faelle_unveraendert_und_1000_hpa_nahe(self):
+        """Fälle vor S0 (ohne Druckangabe, S0-7) rechnen exakt wie bisher Θ − 0,0098·z mit p = 1000 hPa; mit
+        1000 hPa Falldruck weicht die neue Rechnung nur um (0,0098 − g/c_p)·z ab."""
+        from klimacheck_core.komfort import lufttemperatur
+        th = np.array([300.0, 310.0])
+        for z in (1.0, 1.5, 10.0):
+            ta, pz = lufttemperatur(th, z)
+            np.testing.assert_array_equal(ta, th - 273.15 - 0.0098 * z)
+            self.assertEqual(pz, 100000.0)
+            neu, _ = lufttemperatur(th, z, 100000.0)
+            np.testing.assert_allclose(neu, th - 273.15 - 0.0098 * z, atol=5e-5 * z)

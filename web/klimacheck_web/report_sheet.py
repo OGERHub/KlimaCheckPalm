@@ -30,6 +30,9 @@ WEATHER_FIELDS = {"t_min": "min_temperature_c", "t_max": "max_temperature_c",
                   "rh_min": "min_humidity_pct", "rh_max": "max_humidity_pct", "wind_10m": "wind_10m_m_s",
                   "richtung": "wind_direction_deg", "z0": "roughness_m"}
 SERIES_FIELDS = {"von_utc": "series_start_utc", "bis_utc": "series_end_utc", "strahlung": "radiation_forcing"}
+# Druck und Vorlauf-Luft aus den Fallangaben (DECISIONS 21.12., S0-2 und S0-4)
+PRESSURE = {"messreihe_mittel": "series_mean", "idealtag_1000hpa": "ideal_1000_hpa"}
+SPINUP_AIR = {"extreme": "extremes", "wettergang": "weather_course"}
 RADIATION = {
     "extern ab Startzeitpunkt, Vorlauf clear-sky": "external_after_start",
     "nicht verwendet (Oberflächenmodus = PALM-Vorlauf, clear-sky)": "surface_clear_sky",
@@ -46,6 +49,8 @@ TEXT_KEYS = (
     | {f"report.sheet.weather.{key}" for key in get_args(WeatherField)}
     | {f"report.sheet.archive.{key}" for key in get_args(ArchiveItem)}
     | {f"report.sheet.radiation.{key}" for key in RADIATION.values()}
+    | {f"report.sheet.pressure.{key}" for key in PRESSURE.values()}
+    | {f"report.sheet.spinup_air.{key}" for key in SPINUP_AIR.values()}
     | {f"report.sheet.{key}" for key in (
         "inputs", "package", "weather", "materials", "outputs", "output_files", "archive_guide",
         "field", "value", "name", "code", "origin", "palm_type", "palm_ids", "albedo", "emissivity",
@@ -210,6 +215,20 @@ def collect_sheet(sources: JobSources, run: Run) -> RunSheet:
             weather.origin_text = read(source_path.parent / "HERKUNFT.md", "project_data", data_root, plain=True)
     elif weather.fields or run.case.forcing_name or run.case_recipe is not None:
         weather.kind = "ideal_profile"
+    druck, vorlauf = _object(build.get("druck")), _object(build.get("vorlauf_luft"))
+    if (p := _number(druck.get("p_boden_pa"))) is not None:
+        weather.fields["surface_pressure_hpa"] = round(p / 100.0, 2)
+    if (quelle := _text(druck.get("quelle"))) in PRESSURE:
+        weather.fields["pressure_source"] = PRESSURE[quelle]
+    if (verfahren := _text(vorlauf.get("verfahren"))) in SPINUP_AIR:
+        weather.fields["spinup_air_method"] = SPINUP_AIR[verfahren]
+        for key, field in (("formel_t_min_c", "spinup_air_min_c"), ("formel_t_max_c", "spinup_air_max_c"),
+                           ("abweichung_mittel_k", "spinup_air_mean_deviation_k"),
+                           ("abweichung_max_k", "spinup_air_max_deviation_k")):
+            if (wert := _number(vorlauf.get(key))) is not None:
+                weather.fields[field] = wert
+        if zeit := _text(vorlauf.get("abweichung_max_ortszeit")):
+            weather.fields["spinup_air_max_deviation_local_time"] = zeit
 
     scenario = read(job / f"{case_id}_szenario.json", "job", job)
     interventions = scenario.get("massnahmen")
@@ -252,7 +271,9 @@ def render_sheet(sheet: RunSheet, language: str, text, number) -> str:
     def fields(section, data):
         rows = []
         for key, value in data.items():
-            formatted = label(f"radiation.{value}") if key == "radiation_forcing" and value in RADIATION.values() else display(value)
+            codes = {"radiation_forcing": ("radiation", RADIATION.values()), "pressure_source": ("pressure", PRESSURE.values()),
+                     "spinup_air_method": ("spinup_air", SPINUP_AIR.values())}.get(key)
+            formatted = label(f"{codes[0]}.{value}") if codes and value in codes[1] else display(value)
             rows.append((label(f"{section}.{key}"), formatted))
         return table(("field", "value"), rows) if rows else ""
 

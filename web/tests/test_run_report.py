@@ -197,7 +197,7 @@ class SingleRunReport(unittest.TestCase):
         record.update(pcm_aktiv=False, ausgabe={"stufe": "standard", "ausgelassen": [{"groesse": "pcm_lad"}]})
         self.build_record.write_text(json.dumps(record))
         report = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports2"))
-        self.assertEqual(report.limitations[-1], "plant_canopy_outputs_omitted")
+        self.assertIn("plant_canopy_outputs_omitted", report.limitations)
         self.assertNotIn("pcm_transpiration_fixed_soil_moisture", report.limitations)
 
     def test_schema_is_current_and_requires_version(self):
@@ -338,6 +338,30 @@ class SingleRunReport(unittest.TestCase):
         earlier = report_data.RunReport.model_validate_json(json.dumps(data))
         self.assertEqual(earlier.schema_version, 1)
         self.assertIn("quantity-tsurf", run_report.render(earlier, "de"))
+
+    def test_pressure_and_spinup_air_in_sheet_and_limitations(self):
+        """DECISIONS 21.12., S0-2 to S0-4 and S0-7: case pressure and spinup air in the run sheet; LES notes
+        PALM-BIO without pressure; cases built before S0 are marked."""
+        self.prepare()
+        report = self.read_report(run_report.create_report(self.job, "demo", self.output))
+        self.assertIn("built_before_pressure_theta_correction", report.limitations)
+        self.assertIn("palm_bio_air_temperature_without_pressure", report.limitations)
+        self.assertNotIn("surface_pressure_hpa", report.run_sheet.weather.fields)
+        build = json.loads(self.build_record.read_text())
+        build["druck"] = {"quelle": "messreihe_mittel", "p_boden_pa": 99412.5}
+        build["vorlauf_luft"] = {"verfahren": "extreme", "formel_t_min_c": 18.7, "formel_t_max_c": 32.2,
+                                 "abweichung_mittel_k": -0.28, "abweichung_max_k": -4.37,
+                                 "abweichung_max_ortszeit": "20:00"}
+        self.build_record.write_text(json.dumps(build))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports_s0"))
+        self.assertNotIn("built_before_pressure_theta_correction", report.limitations)
+        fields = report.run_sheet.weather.fields
+        self.assertEqual((fields["surface_pressure_hpa"], fields["pressure_source"], fields["spinup_air_method"]),
+                         (994.12, "series_mean", "extremes"))
+        self.assertEqual((fields["spinup_air_mean_deviation_k"], fields["spinup_air_max_deviation_local_time"]),
+                         (-0.28, "20:00"))
+        for lang, text in (("de", "Extreme treffen"), ("en", "Hit extremes")):
+            self.assertIn(text, run_report.render(report, lang))
 
     def test_run_sheet_uses_saved_values_for_both_languages(self):
         self.prepare()

@@ -186,6 +186,19 @@ def _art(job: Path, fall: str, groesse: str) -> str:
 OFL_WIND_ANNAHME_MS = 2.0
 
 
+def bodendruck(job: Path, fall: str) -> float | None:
+    """Bodendruck des Falls in Pa (Fallangaben druck.p_boden_pa, DECISIONS 21.12., S0-2/S0-3).
+
+    Fälle vor S0 haben keinen: dann None, und die Nachberechnung bleibt wie bisher Θ − 0,0098·z (S0-7)."""
+    import json
+    f = job / f"{fall}_fall.json"
+    if f.is_file():
+        p = (json.loads(f.read_text(encoding="utf-8")).get("druck") or {}).get("p_boden_pa")
+        if isinstance(p, (int, float)) and p > 0:
+            return float(p)
+    return None
+
+
 def _ofl_wind(job: Path, fall: str) -> float | None:
     """Oberflächenmodus: fester 10-m-Wind des Meteo-Profils, sonst None.
 
@@ -334,9 +347,9 @@ def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tu
         if groesse == "wind":
             return kernfeld(ws), t
         k = _komfort()
-        ta = kernfeld(f[("theta_xy", s15)]) - 273.15 - 0.0098 * hoehe       # wie PALM-BIO
+        ta, pz = k.lufttemperatur(kernfeld(f[("theta_xy", s15)]), hoehe, bodendruck(job, fall))   # S0-3
         return k.utci(ta, kernfeld(f[(name, None)]), k.wind_auf_10m(kernfeld(ws), hoehe),
-                      k.rh_aus_q(kernfeld(f[("q_xy", s15)]), ta)), t
+                      k.rh_aus_q(kernfeld(f[("q_xy", s15)]), ta, pz)), t
     feldwert = f[(name, None if "*" in name else s15)]
     return kernfeld(feldwert - 273.15 if kelvin else feldwert), t
 
@@ -521,10 +534,10 @@ def _utci_oberflaeche(job: Path, fall: str, zeit: int) -> tuple[np.ndarray, floa
             a[(np.abs(a) > 1e5) | (a < 0)] = np.nan
             return a
         th, q = homogen(schicht("theta_xy"), fall), homogen(schicht("q_xy"), fall)
-    ta = th - 273.15 - 0.0098 * zu                          # wie PALM-BIO: Θ, trockenadiabatisch
+    ta, pz = k.lufttemperatur(th, zu, bodendruck(job, fall))   # S0-3: Θ·Exner(p(z)) mit dem Bodendruck des Falls
     fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
     wind = float((fj.get("antrieb") or {}).get("wind_10m", OFL_WIND_ANNAHME_MS))
-    return utci(ta, tmrt, wind, rh_aus_q(q, ta)), t
+    return utci(ta, tmrt, wind, rh_aus_q(q, ta, pz)), t
 
 
 def _komfort():
@@ -621,8 +634,8 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
         aus[n] = a[kn].reshape(ny, nx)[::-1]
     if m is None and diagnosen:                            # 2. geländefolgende Diagnosen 2 m / 10 m
         return k.utci(aus["ta2"], aus["mrt"], aus["ws10"], k.rh_aus_q(aus["q2"], aus["ta2"])), t
-    ta = aus["th"] - 273.15 - 0.0098 * hoehe               # 3. feste xy-Ebene (über höherem Gelände leer)
-    return k.utci(ta, aus["mrt"], k.wind_auf_10m(aus["ws"], hoehe), k.rh_aus_q(aus["q"], ta)), t
+    ta, pz = k.lufttemperatur(aus["th"], hoehe, bodendruck(job, fall))   # 3. feste xy-Ebene (über höherem Gelände leer)
+    return k.utci(ta, aus["mrt"], k.wind_auf_10m(aus["ws"], hoehe), k.rh_aus_q(aus["q"], ta, pz)), t
 
 
 def raumbezug(job: Path, fall: str, *, mit_form=False) -> dict:

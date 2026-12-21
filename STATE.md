@@ -22,11 +22,37 @@ Browser-Abnahme 3b bestanden).
   Streuungsvariante ändern → „Als neues Rezept speichern“. Streuungsansicht: eigene, spätere Entscheidung.
   Literatur zur Ensemblegröße: `keskinen2025`.
 
+## Umbau Wind, Richtung, Puffer, Import (geplant, vor Woche 1b)
+
+Entscheidungen W1–W7 vom 21.12. in [DECISIONS.md](DECISIONS.md). Kommt vor Woche 1b des Umbaus
+Simulationssteuerung (W7). Bestandsaufnahme 21.12. (nur gelesen); Größen sind Schätzungen.
+
+| Stufe | Inhalt | Stellen | Größe (Schätzung) |
+| --- | --- | --- | --- |
+| S1 | Mindestwind aus der Reihe lösen: Reihen nur mit gemessenem Wind, Mindestwind je Fall und Rechenart (LES 0, Oberfläche 0,5, RANS 2); vier TRY-Gesamtreihen neu erzeugen (Datenauftrag); Meldung für entfallene Reihen (W6) | `reihe_bauen.py:248`, `station_antrieb.py:105`, `antrieb.py:148–182`, `speicher.py:1292–1306`, `fallrezept.py:140–141`, `fallformular.js:14`, `index.html:437–438`, `:2008`, `:2020–2021`, `:2167`, `ergebnisse.py:184–203`, `komfort.py:41` | mittel |
+| S2 | Stündliche Richtung nach dem Vorlauf; feste Richtung mit Vermerk für Reihen ohne Messung | `antrieb.py:89–102` (`_profile`), `:170–174`, `:254–262` (`reihenprofile`), `fall_bauen.py:633–636` (gedrehtes Gitter) | mittel bis groß |
+| S3 | Puffer aus den Einströmrichtungen des Fensters; Gittergröße und Aufwand je Faktor vor dem Bau anzeigen | `domain.py:100–106`, `:120–144`, `:189` (`mit_puffer`), `fall_bauen.py:660`, `:690`; heute keine Gitterabschätzung vor dem Bau (`ressourcen.py:86` braucht das gebaute Gitter) | mittel |
+| S4 | Web-Import CSV und TRY mit Herkunftsformular; Periodenmerker in der Gesamtreihe und Wahl im Kalender | `reihe_bauen.py:87–135`, `:238–243`, `try_holen.py:182`, `server.py:2595–2607` (nur lesende Reihen-Endpunkte), Upload-Muster `server.py:1790–1803` | groß |
+| S5 | Wind im Oberflächenmodus einstellbar; UTCI-Varianten nachträglich | `fall_bauen.py:737`, `ergebnisse.py:189–203`, `:526`, `komfort.py:41–66` | klein bis mittel |
+
+Wochenplan (Vorschlag 21.12., Freigabe offen), fünf Wochenbudgets bis zur Abnahme:
+
+| Woche | Inhalt | Vor dem Schuleinsatz |
+| --- | --- | --- |
+| 1 | S1 und Neuaufbau der vier TRY-Gesamtreihen (nur auf ausdrücklichen Datenauftrag), Meldung W6 | zwingend |
+| 2 | S4 (Import CSV/TRY, Periodenmerker) | zwingend (W5) |
+| 3 | S2 und S3 gemeinsam (wechselnde Richtung braucht Puffer auf allen Einströmseiten) | zwingend, wenn Schulfälle Reihen mit gemessener Richtung nutzen; mit Idealtag nicht |
+| 4 | Woche 1b gekürzt: Batch entfernen und Formular in „Simulation planen“ einhängen | zwingend nach (5); Batch-Entfernen verschiebbar |
+| 5 | Abnahme auf 8011 | zwingend |
+| danach | S5; Einstiege umstellen und Expertenabschnitt (bisher Woche 3); Hilfe vollständig (bisher Woche 4); Ensemble (E) | nein |
+
 ## Umbau Simulationssteuerung (geplant 21.12.2026)
 
 Ziel: alle Einstellungen in „Simulation planen“ an einer Stelle, indem das bestehende Formular
 (`KCFallformular.oeffnen`) dort eingehängt wird; Hauptseitenfelder, `#rezeptneu` und die Batch-Planung entfallen.
 Entscheidungen (1)–(9) vom 21.12. in [DECISIONS.md](DECISIONS.md). Abnahme vor dem Schuleinsatz in Woche 5.
+Reihenfolge geändert 21.12. (W7): Der Umbau Wind, Richtung, Puffer, Import kommt vor Woche 1b; Wochenplan
+im Abschnitt darüber.
 
 Regeln:
 - Der Betrieb 8008 bekommt nur abgeschlossene, auf 8011 abgenommene Stufen (eigenes Wartungsfenster).

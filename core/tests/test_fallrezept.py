@@ -81,7 +81,7 @@ class Fallrezept(unittest.TestCase):
             {"palm": {"datei": "/tmp/test"}},
             {"modus": "oberflaeche", "palm": {"atmosphere_spinup_min": 5}},
             # Ausgabeintervalle prüft das Rezept nur bei festem Zeitfenster (fallrezept.py:105); die Vorgabe
-            # sonne_ab 30 (DECISIONS 21.12., Entscheidung 1) verschiebt die Prüfung in den Fallbau.
+            # sonne_ab 1,5 (DECISIONS 21.12., S0-9) verschiebt die Prüfung in den Fallbau.
             {"von": 8, "bis": 9, "sonne_ab": None, "palm": {"atmosphere_spinup_min": 50, "output_interval_s": 900}},
             {"sonne_ab": None, "palm": {"output_interval_s": 30, "averaging_interval_s": 60}},
             {"palm": {"soil_temperature_c": [21] * 7}},
@@ -161,3 +161,27 @@ class Fallrezept(unittest.TestCase):
         relativ["eingaben"]["quelle"] = "static.nc"
         self.assertEqual(fr.pruefen(relativ, basis=self.r), d)
         self.assertEqual(json.loads(p.read_text())["version"], 1)
+
+    def test_rezept_vor_vorlaufverfahren_bleibt_lesbar(self):
+        """Gespeicherte Rezepte ohne vorlauf_verfahren (vor S0) erhalten beim Lesen die Vorgabe; sonst bleibt der
+        Feldvergleich streng."""
+        alt = self.entwurf();alt["rechnung"].pop("vorlauf_verfahren")
+        self.assertEqual(fr.pruefen(alt)["rechnung"]["vorlauf_verfahren"], "extreme")
+        x = copy.deepcopy(alt);x["rechnung"].pop("winddamp")
+        with self.assertRaises(ValueError):
+            fr.pruefen(x)
+        self.assertEqual(fr.argumente(fr.pruefen(alt)).vorlauf_verfahren, "extreme")
+
+
+class Vorlaufverfahren(unittest.TestCase):
+    """DECISIONS 21.12., S0-4: Rechenfeld vorlauf_verfahren, Vorgabe extreme; ältere Rezepte ohne Feld lesbar."""
+
+    def test_vorgabe_pruefung_und_alte_rezepte(self):
+        from klimacheck_core.meldungen import Meldung
+        self.assertEqual(fr.VORGABEN["vorlauf_verfahren"], "extreme")
+        self.assertEqual(fr.rechnung({})["vorlauf_verfahren"], "extreme")
+        self.assertEqual(fr.rechnung({"vorlauf_verfahren": "wettergang"})["vorlauf_verfahren"], "wettergang")
+        with self.assertRaises(Meldung) as e:
+            fr.rechnung({"vorlauf_verfahren": "mittel"})
+        self.assertEqual(e.exception.code, "msg.case_recipe.spinup_air_method_invalid")
+        self.assertEqual(fr.RECHNUNGSFELDER["vorlauf_verfahren"], "spinup_air_method")

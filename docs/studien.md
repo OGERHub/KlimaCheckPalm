@@ -24,7 +24,7 @@ Die Idealprofile legt `meteo_richtungen.py` an; Werte außer Tmax und Wind sind 
 
 **Rechnungen** (`site/gemeinsam/rechenprofile.json`): `oberflaeche_standard` (Minuten je Lauf, für das
 Screening über alle Richtungen), `les_standard` (Stunden bis Tage je Lauf, Puffer-Faktor 2, Fenster Sonne über
-30°, für die Hauptaussagen), `les_rauschen_e1`, `les_rauschen_e2` (wie `les_standard`, andere Zufallsfolge, für
+1,5°, also Sonnenaufgang bis -untergang, seit 21.12.2026 nach DECISIONS S0-9, vorher 30°; für die Hauptaussagen), `les_rauschen_e1`, `les_rauschen_e2` (wie `les_standard`, andere Zufallsfolge, für
 die Rauschschwelle).
 
 **Rechenaufwand, grob:** Oberflächenmodus etwa 10 min je Lauf. LES Steinmühle (184 × 216 × 80 Punkte,

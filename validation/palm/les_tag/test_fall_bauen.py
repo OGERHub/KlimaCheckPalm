@@ -207,9 +207,10 @@ class Burntestargumente(unittest.TestCase):
 
     def test_direktaufruf_ohne_rezept_behaelt_festes_fenster(self):
         # DECISIONS 21.12., Entscheidung 1: Direktaufruf setzt von 8, sonne_ab und puffer leer; Schalter unverändert.
+        # DECISIONS 21.12., S0-9 ändert daran nichts: ohne --sonne-ab bleibt das feste Fenster 8–18 Uhr.
         a, _, _ = fb._entwurf(["--quelle", "x", "--jobs", "y", "--fall", "kc_x"])
-        self.assertEqual((a.von, a.sonne_ab, a.puffer, a.ohne_winddamp, a.unvollstaendige_baeume_weglassen),
-                         (8, None, None, False, False))
+        self.assertEqual((a.von, a.bis, a.sonne_ab, a.puffer, a.ohne_winddamp, a.unvollstaendige_baeume_weglassen),
+                         (8, 18, None, None, False, False))
 
 
 class Schnittausgabe(unittest.TestCase):
@@ -373,7 +374,7 @@ class GemessenerAntrieb(unittest.TestCase):
         self.assertEqual(nml["initializing_actions"], "'set_constant_profiles'")
         self.assertEqual(nml["create_disturbances"], ".F.")
         self.assertEqual(float(nml["end_time"]), 900)
-        self.assertEqual(float(nml["spinup_time"]), 21600)
+        self.assertEqual(float(nml["spinup_time"]), 86400)          # Vorgabe 24 h auch für RANS (DECISIONS 21.12., S0-8)
         self.assertEqual(float(nml["dt_run_control"]), 0)
         self.assertEqual(float(nml["dt_dopr"]), 300)
         self.assertIn("'#u'", nml["data_output_pr"])
@@ -396,6 +397,77 @@ class GemessenerAntrieb(unittest.TestCase):
         self.assertFalse((self.jobs / "kc_o" / "kc_o_strahlung.json").exists())
         self.assertFalse(z["strahlung_noetig"])
         self.assertIn("nicht verwendet", z["antrieb_reihe"]["strahlung"])
+
+    def test_druck_theta_und_vorlauf_aus_den_stunden_vor_beginn(self):
+        """DECISIONS 21.12., S0-1/S0-2/S0-4: Falldruck aus der Reihe, surface_pressure und pt_surface in Θ,
+        Vorlauf-Luft aus den Stunden beginn − max(24 h, Vorlaufdauer) … beginn, beide Enden eingeschlossen
+        (nicht aus dem Lauftag); Druckmittel über Vorlauf und Rechenfenster."""
+        import json
+        from datetime import datetime, timedelta
+        from klimacheck_core.antrieb import exner, theta_aus_t
+        from klimacheck_core.palm_parameter import _namelistwerte
+        st = []
+        for i in range(48):                        # Vortag kühl (20/26 °C), Lauftag heiß (30/40 °C), UTC
+            z = datetime(2026, 6, 25, 23) + timedelta(hours=i)
+            warm = 5 <= z.hour <= 17
+            basis = (30.0, 10.0) if z.date().isoformat() == "2026-06-27" else (20.0, 6.0)
+            st.append({"utc": z.isoformat(), "t_c": basis[0] + basis[1] * warm, "rh": 60.0, "wind": 2.0,
+                       "p_hpa": 990.0 + (i % 3), "sw_global": 0.0, "sw_dif": 0.0, "lw": 400.0})
+        self.reihe.write_text(json.dumps({"richtung": 180.0, "stunden": st}))
+        nach_zeit = {datetime.fromisoformat(s["utc"]): s for s in st}
+        for modus, beginn in (("les", datetime(2026, 6, 27, 6)), ("oberflaeche", datetime(2026, 6, 27, 16))):
+            with self.subTest(modus=modus):
+                fall = f"kc_s0_{modus}"
+                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                             "--von", "8", "--bis", "18", "--modus", modus, "--antrieb-reihe", str(self.reihe)])
+                vorlauf = [nach_zeit[beginn - timedelta(hours=24 - k)] for k in range(25)]
+                fenster = vorlauf + [nach_zeit[beginn + timedelta(hours=h)]
+                                     for h in range(1, 11 if modus == "les" else 1)]
+                p = sum(s["p_hpa"] for s in fenster) / len(fenster) * 100
+                self.assertAlmostEqual(z["druck"]["p_boden_pa"], round(p, 2), places=6)
+                self.assertEqual(z["druck"]["quelle"], "messreihe_mittel")
+                v = z["vorlauf_luft"]
+                self.assertEqual(v["verfahren"], "extreme")
+                self.assertEqual(v["stunden_utc"], [(beginn - timedelta(hours=24)).isoformat(), beginn.isoformat()])
+                self.assertEqual((v["fenster_h"], v["stundenwerte"], z["oberflaechenvorlauf_s"]), (24, 25, 86400))
+                tv = [s["t_c"] for s in vorlauf]
+                self.assertEqual((v["t_min_c"], v["t_max_c"]), (min(tv), max(tv)))
+                self.assertAlmostEqual(v["formel_t_min_c"], min(tv), delta=0.01)
+                self.assertAlmostEqual(v["formel_t_max_c"], max(tv), delta=0.01)
+                nml = _namelistwerte((self.jobs / fall / "INPUT" / f"{fall}_p3d").read_text())
+                self.assertAlmostEqual(float(nml["spinup_pt_mean"]), v["spinup_pt_mean_k"], places=4)
+                self.assertAlmostEqual(float(nml["spinup_pt_amplitude"]), v["spinup_pt_amplitude_k"], places=4)
+                if modus == "oberflaeche":         # PALM-T = Θ·Exner(surface_pressure) gibt das Tagesmittel T
+                    ps = float(nml["surface_pressure"]) * 100
+                    self.assertAlmostEqual(ps, z["druck"]["p_boden_pa"], places=1)
+                    t_mittel = (z["antrieb"]["t_max"] + z["antrieb"]["t_min"]) / 2
+                    self.assertAlmostEqual(float(nml["pt_surface"]) * float(exner(ps)) - 273.15, t_mittel, delta=0.006)
+                    self.assertAlmostEqual(float(nml["pt_surface"]), float(theta_aus_t(t_mittel, ps)), delta=0.006)
+                else:
+                    self.assertNotIn("surface_pressure", nml)
+                    self.assertIn(f"p_surf: {z['druck']['p_boden_pa']:.1f}", (self.jobs / fall / f"{fall}.yaml").read_text())
+        # Vorlaufdauer 36 h (Experteneinstellung): Anpassungsfenster 36 h, 37 Stundenwerte; 6 h: Fenster 24 h
+        beginn = datetime(2026, 6, 27, 16)
+        for dauer, n in ((36, 36), (6, 24)):
+            with self.subTest(vorlaufdauer=dauer):
+                datei = self.jobs / f"parameter_{dauer}.json"
+                datei.write_text(json.dumps({"surface_spinup_h": dauer}))
+                fall = f"kc_s0_vorlauf_{dauer}"
+                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                             "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
+                             "--palm-parameter", str(datei)])
+                v = z["vorlauf_luft"]
+                self.assertEqual((v["fenster_h"], v["stundenwerte"]), (n, n + 1))
+                self.assertEqual(v["stunden_utc"], [(beginn - timedelta(hours=n)).isoformat(), beginn.isoformat()])
+                self.assertEqual(z["oberflaechenvorlauf_s"], dauer * 3600)
+                vorlauf = [nach_zeit[beginn - timedelta(hours=n - k)] for k in range(n + 1)]
+                p = sum(s["p_hpa"] for s in vorlauf) / len(vorlauf) * 100
+                self.assertAlmostEqual(z["druck"]["p_boden_pa"], round(p, 2), places=6)
+        ideal = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_s0_ideal",
+                         "--tag", "2026-06-27", "--von", "8", "--bis", "18", "--vorlauf-verfahren", "wettergang"])
+        self.assertEqual((ideal["druck"]["quelle"], ideal["druck"]["p_boden_pa"]), ("idealtag_1000hpa", 100000.0))
+        self.assertEqual(ideal["vorlauf_luft"]["verfahren"], "wettergang")
+        self.assertEqual(ideal["antrieb"]["p_boden"], 100000.0)
 
     def test_nur_rezept_und_spaeterer_bau(self):
         import json

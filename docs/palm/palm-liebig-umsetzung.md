@@ -170,6 +170,14 @@ zwischen R_1 und R_2 enthalten auch Unterschiede in Höhe, Krone und
 LAI. Aus diesem Vergleich lässt sich der isolierte Effekt der
 Stammdurchmesser nicht bestimmen.
 
+### Bekannte Abweichungen der eingefrorenen Läufe (DECISIONS 21.12., S0-7)
+
+Die Läufe `kc_liebig_*_v0_2_0_x` wurden vor der Umstellung vom 21.12.2026
+gebaut und bleiben unverändert. Welche Befunde sie enthalten (B1, A, B3, C),
+mit welchem Vorlauf und welchem Fenster sie gerechnet wurden, steht zusammen
+mit dem OpenData-Fallpaar 0.1.0 in
+[Antriebswege, Abschnitt 2.5](antrieb-wege.md#25-bekannte-abweichungen-der-läufe-vor-s0).
+
 ## Reproduktion des Datenprojekts
 
 Das Skript schreibt ausschließlich in ein neues Ziel mit dem Namen
