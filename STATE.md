@@ -15,9 +15,42 @@ Browser-Abnahme 3b bestanden).
 - Cloudflare Access für `/admin`.
 - Drop-in `60-klimacheck-main.conf` entfernen.
 - Release 0.2.0: Ablauf unten (Abschnitt „Release 0.2.0 auf Zenodo“); Funktionsstopp bis zur Veröffentlichung.
-- Ensemble-Werkzeug (Projektleiter 21.12.2026, Priorität zurückgestellt): LES-Streuung als eigenes Werkzeug
-  integrieren, als Spezialbatch, der einen definierten Lauf als Ensemble mit mehreren Zufallsfolgen
-  (`ensemble`, PALM `ensemble_member_nr`) rechnet. Literatur zur Ensemblegröße: `keskinen2025`.
+- Ensemble-Werkzeug (Projektleiter 21.12.2026, Entscheidungen (4) und (10) in DECISIONS.md): schlanke Rezeptserie
+  aus einem eingefrorenen LES-Rezept, je Zufallsfolge (`ensemble`, PALM `ensemble_member_nr`) ein neues Fallrezept
+  über `rezept_kopieren`; jedes wird einzeln geprüft, gebaut und gestartet. In Woche 4 des Umbaus, falls Puffer
+  bleibt, sonst nach dem Schuleinsatz. Bis dahin von Hand über „Rezept im Assistenten bearbeiten“ →
+  Streuungsvariante ändern → „Als neues Rezept speichern“. Streuungsansicht: eigene, spätere Entscheidung.
+  Literatur zur Ensemblegröße: `keskinen2025`.
+
+## Umbau Simulationssteuerung (geplant 21.12.2026)
+
+Ziel: alle Einstellungen in „Simulation planen“ an einer Stelle, indem das bestehende Formular
+(`KCFallformular.oeffnen`) dort eingehängt wird; Hauptseitenfelder, `#rezeptneu` und die Batch-Planung entfallen.
+Entscheidungen (1)–(9) vom 21.12. in [DECISIONS.md](DECISIONS.md). Abnahme vor dem Schuleinsatz in Woche 5.
+
+Regeln:
+- Der Betrieb 8008 bekommt nur abgeschlossene, auf 8011 abgenommene Stufen (eigenes Wartungsfenster).
+- Jede Stufe endet mit Tests, Browserprüfung und Commit.
+- Woche 5 bleibt Abnahme ohne neue Funktionen.
+
+| Stufe | Inhalt | Lauffähig, weil | Größe |
+| --- | --- | --- | --- |
+| Woche 1 | Vorgaben nach Entscheidung (1) in `VORGABEN` und `Fall`, Kern-Tests nachziehen; `wasser_temperatur` aus dem Formular, `wasser_t` in die Wetterfelder des Formulars (Schlüssel bleibt im Schema, (6)); Batch aus Oberfläche, `/api/batch*`, Pipeline und Projekt-CLI entfernen ((3), (7)), Recht `batch` wirkungslos ((8)); Warteschlange vom Batch-Ordner lösen | alter Dialog und Hauptseite arbeiten weiter | mittel |
+| Woche 2 | Formular in „Simulation planen“ einhängen (eigene Einhängefunktion statt `schweben()`, getrennte id vom Lernpfad-Fenster, kein Schließen, bleibt nach dem Speichern stehen); Startwerte vom Server einschließlich Wettervorgabe; Hauptseitenfelder, `fallEinstellungen()` und `#rezeptneu` entfernen; Rechenhinweis, Vorschau, Kalender und Wetterauswahl an das Formular koppeln; Wetterprofil-Verwaltung bleibt; Tests anpassen | ein Speicherweg statt zwei | groß |
+| Woche 3 | Einstiege umstellen (Fall planen, Modellfluss, Lernpfad-Aktion „planen“, Rezept bearbeiten mit „Neuer Fall“); Expertenmodus als Abschnitt im Formular; Unterricht, Entdecken und Profilschritte im Browser prüfen | alle Einstiege landen im selben Formular | mittel |
+| Woche 4 | Hilfe DE/EN (Formular und Batch), `web/hilfe_bauen.py`, restliche Tests; Archivierung der Batch-Einträge unter `<KC_DATEN>/batches` nur auf ausdrücklichen Auftrag; falls Puffer bleibt: Ensemble-Rezeptserie (Entscheidung (10)) | Dokumentation passt zum Stand; die Rezeptserie nutzt nur `rezept_kopieren` und den vorhandenen Lauf | mittel (+ klein) |
+| Woche 5 | Abnahme vor dem Schuleinsatz: Browser-Durchgang aller Wege und Profile auf 8011 | keine neuen Funktionen | klein |
+| E (nach dem Schuleinsatz, falls nicht in Woche 4) | Ensemble-Rezeptserie nach Entscheidung (10): Feld „Zufallsfolgen von … bis …“ und Knopf „Ensemble-Rezepte anlegen“ am eingefrorenen Rezept, Endpunkt über `rezept_kopieren`, Test; Streuungsansicht nicht enthalten | jedes Ensemble-Rezept ist ein gewöhnlicher Fall; Warteschlange und Ausführung unverändert | klein |
+
+Risiken aus der Bestandsaufnahme:
+
+| Nr. | Risiko | Fundstelle | Entscheidung bzw. Stufe |
+| --- | --- | --- | --- |
+| 9 | Gespeicherte Rezepte brauchen alle Schlüssel von `VORGABEN` | `core/klimacheck_core/fallrezept.py:44–48`, `:127` | Entscheidung (6); Woche 1 |
+| 10 | Lernpfad-Fenster und Formular teilen die id `fallformular` und entfernen sich gegenseitig | `web/klimacheck_web/static/fallformular.js:120`, `:185`, `:333`, `:336` | Woche 2 |
+| 11 | Ort der Warteschlange hängt am Batch-Ordner; dort liegen Betriebsdateien | `web/klimacheck_web/warteschlange.py:65`, `site/gemeinsam/scripts/daten_manifest.py:31` | Woche 1; archiviert werden nur `*/batch.json` (Woche 4) |
+| 12 | Projekt-CLI legt Batches an | `site/gemeinsam/scripts/projekt.py:38`, `:385–411` | Entscheidung (7); Woche 1 |
+| 13 | Recht `batch` in Profilen und Profildateien | `web/klimacheck_web/profile.py:50`, `:657–658`, `:683` | Entscheidung (8); Woche 1 |
 
 ## Nutzerverwaltung Schritt 3b: Zugangsmodell 3 in Server und Oberfläche (14.12.2026, Arbeitsstand)
 
