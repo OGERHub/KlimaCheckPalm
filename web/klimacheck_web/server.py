@@ -2324,20 +2324,21 @@ class Fall(BaseModel):
     standort: str
     szenario: str
     stufe: int = 1
-    von: int = 8
+    von: int = 9                           # Vorgaben wie fallrezept.VORGABEN (DECISIONS 21.12., Entscheidung 1)
     bis: int = 18
     tag: str = "2026-07-20"
-    winddamp: bool = True
-    baeume_weglassen: bool = False
+    winddamp: bool = False
+    baeume_weglassen: bool = True
     sonne_ab: float | None = 30.0
     modus: str = "les"
     antrieb: str | None = None
-    puffer: float | None = None
+    puffer: float | None = 2.0
     transpiration: bool = True
     kontext: float = 0.0
     antrieb_reihe: str | None = None
     ensemble: int = 0
     wind_min: float | None = None          # nur mit Messreihe: Mindestwind des Falls, sonst der der Reihe
+    wasser_temperatur: float | None = None # nur zum Ablehnen: neue Fälle setzen ihn nie (DECISIONS 21.12., Entscheidung 6)
 
 
 def _reihe_kennung(e: dict) -> dict:
@@ -2347,7 +2348,15 @@ def _reihe_kennung(e: dict) -> dict:
     return e
 
 
+def _wassertemperatur_ablehnen(wert):
+    """Neue Web-Rezepte ohne Vorlage tragen keine Wassertemperatur; sie gehört ins Wetter (wasser_t)."""
+    if wert is not None:
+        raise Meldung("msg.case_recipe.water_temperature_weather_only",
+                      "Wassertemperatur im Wetter eintragen, nicht in der Rechnung")
+
+
 def _einstellungen(q: BaseModel) -> dict:
+    _wassertemperatur_ablehnen(getattr(q, "wasser_temperatur", None))
     p = profile.AKTUELL.get()
     if getattr(q, "modus", None) == "rans":
         raise Meldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
@@ -2406,7 +2415,6 @@ def rezept_liste(standort: str):
 
 @app.get("/api/fall/formular")
 def fallformular(request: Request):
-    from klimacheck_core.antrieb import JAHRESZEIT, WASSER_JAHRESZEIT_C
     from klimacheck_core.fallrezept import VORGABEN
     from klimacheck_core import standardfaelle
     from klimacheck_core.palm_parameter import BODENTIEFEN_M, FELDER
@@ -2417,8 +2425,7 @@ def fallformular(request: Request):
                 veraenderbar=list(VORGABEN) if frei is None else frei,
                 wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
                 palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(request),
-                standardfaelle=standardfaelle.formular(),
-                wasser_annahme_c={m: WASSER_JAHRESZEIT_C[j] for m, j in JAHRESZEIT.items()})
+                standardfaelle=standardfaelle.formular())
 
 
 def palm_bearbeiten(request: Request) -> bool:
@@ -2508,6 +2515,8 @@ def formular_speichern(q: RezeptFormular, request: Request):
             if (q.standort,q.szenario) != (alt["projekt"]["kennung"],alt["projekt"]["szenario"]):
                 raise Meldung("msg.case_recipe.template_other_project", "Vorlage gehört zu einem anderen Projekt/Szenario; neuen Fall einstellen")
             basis = alt["rechnung"]
+            if "wasser_temperatur" not in q.rechnung:   # Kopie erbt den Wert der Vorlage (Entscheidung 6)
+                r["wasser_temperatur"] = basis["wasser_temperatur"]
             meta = sp.k.jobs / q.fall / f"{q.fall}_webprofil.json"
             if meta.exists():
                 alt_meta = json.loads(meta.read_text())
@@ -2519,6 +2528,7 @@ def formular_speichern(q: RezeptFormular, request: Request):
                 _, szenario = eingabe_json_lesen(alt["eingaben"]["szenario"], "szenario")
                 profile.massnahmen_pruefen(p, szenario["massnahmen"])
         else:
+            _wassertemperatur_ablehnen(r["wasser_temperatur"])
             e = {**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN},"antrieb":q.antrieb,"antrieb_reihe":q.antrieb_reihe}
             if p is not None:
                 profile.szenario_pruefen(sp,p,q.standort,q.szenario)

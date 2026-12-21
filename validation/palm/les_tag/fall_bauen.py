@@ -522,6 +522,9 @@ def _entwurf(argv):
     ap.epilog = T("cli.case_build.help.epilog")
     from klimacheck_core.fallrezept import VORGABEN
     ap.set_defaults(**{k: v for k, v in VORGABEN.items() if k in {x.dest for x in ap._actions}})
+    # Direktaufruf ohne Rezept: festes Zeitfenster und Stufenpuffer wie bisher, damit Rauchtest, Burntest und
+    # Validierungsskripte unverändert reproduzierbar bleiben (DECISIONS 21.12., Entscheidung 1).
+    ap.set_defaults(von=8, sonne_ab=None, puffer=None)
     a = ap.parse_args(argv)
     if a.szenario and not a.paket:
         ap.error(T("cli.case_build.help.err_scenario"))

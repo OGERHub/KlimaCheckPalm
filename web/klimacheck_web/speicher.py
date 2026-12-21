@@ -1372,6 +1372,8 @@ class Speicher:
         from klimacheck_core.laufkennzeichnung import erstellen
         self.fall_rezept(fall)
         alt = fallrezept.laden(self.k.jobs / fall / f"{fall}_rezept.json", erwartet=sha256)
+        if "wasser_temperatur" not in rechnung:   # Kopie erbt die Wassertemperatur der Vorlage (DECISIONS 21.12., Entscheidung 6)
+            rechnung = {**rechnung, "wasser_temperatur": alt["rechnung"]["wasser_temperatur"]}
         r = fallrezept.rechnung(rechnung)
         if alt["eingaben"]["antrieb_reihe"] and any(r[k] != alt["rechnung"][k] for k in ("tag", "wind_min")):
             raise Meldung("msg.forcing.frozen_series_date_wind_fixed", "Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen")

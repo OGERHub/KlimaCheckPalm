@@ -1443,6 +1443,23 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(aufruf("POST", "en", basis)[0], 200)
         self.assertEqual(aufruf("GET", "en")[2]["konfiguration"]["entwurf"], entwurf)
 
+    def test_vorgaben_einheitlich_und_wassertemperatur_nur_im_wetter(self):
+        # DECISIONS 21.12., Entscheidungen 1, 2 und 6
+        from klimacheck_core.fallrezept import VORGABEN
+        meta = self.api("GET", "/api/fall/formular", admin=True)[2]
+        for k, v in dict(von=9, winddamp=False, baeume_weglassen=True, sonne_ab=30.0, puffer=2.0).items():
+            with self.subTest(feld=k):
+                self.assertEqual((VORGABEN[k], profile.RECHNUNG[k], self.server.Fall.model_fields[k].default,
+                                  meta["vorgaben"][k]), (v, v, v, v))
+        self.assertIsNone(VORGABEN["wasser_temperatur"])
+        self.assertNotIn("wasser_annahme_c", meta)
+        schritte = [{"baustein": b, "titel": b, "text": "", "grafik": ""} for b in ("ueberblick", "pruefen")]
+        profile.assistent_pruefen({"titel": "T", "einleitung": "", "schritte": schritte,
+                                   "beschriftungen": {"wasser_t": "Teichtemperatur"}})
+        with self.assertRaises(profile.Strukturfehler):
+            profile.assistent_pruefen({"titel": "T", "einleitung": "", "schritte": schritte,
+                                       "beschriftungen": {"wasser_temperatur_x": "Unbekannt"}})
+
     def test_fallformular_speichert_und_prueft_feste_werte(self):
         p = self.schule()
         meta = self.api("GET","/api/fall/formular")[2]
@@ -1460,6 +1477,32 @@ class ProfilAPI(unittest.TestCase):
         p["unterricht"]["projekte"] = ["fremd"]
         profile.Profile(self.pfad).speichern(self.d)
         self.assertEqual(self.api("POST","/api/fall/formular",copie)[0],403)
+
+    def test_kopie_erbt_wassertemperatur_der_vorlage_bei_fester_rechnung(self):
+        # DECISIONS 21.12., Entscheidung 6: Kopien erben wasser_temperatur; neue Fälle ohne Vorlage setzen ihn nie.
+        self.schule()
+        meta = self.api("GET","/api/fall/formular")[2]
+        body = dict(standort="hof",szenario="ist",rechnung=meta["vorgaben"],antrieb="heisser_tag")
+        code,_,d = self.api("POST","/api/fall/formular",body)
+        self.assertEqual(code,200,d)
+        alt = self.sp.rezept_kopieren(d["fall"],d["sha256"],{**d["rezept"]["rechnung"],"wasser_temperatur":12.5})
+        self.assertEqual(alt["rezept"]["rechnung"]["wasser_temperatur"],12.5)
+        rechnung = {k:v for k,v in alt["rezept"]["rechnung"].items() if k != "wasser_temperatur"}
+        code,_,neu = self.api("POST","/api/fall/formular",dict(body,fall=alt["fall"],sha256=alt["sha256"],rechnung=rechnung))
+        self.assertEqual(code,200,neu)
+        self.assertEqual(neu["rezept"]["rechnung"]["wasser_temperatur"],12.5)
+        direkt = self.sp.rezept_kopieren(alt["fall"],alt["sha256"],rechnung)
+        self.assertEqual(direkt["rezept"]["rechnung"]["wasser_temperatur"],12.5)
+
+    def test_neues_rezept_mit_wassertemperatur_abgelehnt(self):
+        meta = self.api("GET","/api/fall/formular",admin=True)[2]
+        rechnung = {**meta["vorgaben"],"wasser_temperatur":12.5}
+        for url,q in (("/api/fall/formular",dict(standort="hof",szenario="ist",rechnung=rechnung,antrieb="heisser_tag")),
+                      ("/api/fall/vorbereiten",dict(standort="hof",szenario="ist",antrieb="heisser_tag",wasser_temperatur=12.5)),
+                      ("/api/fall",dict(standort="hof",szenario="ist",antrieb="heisser_tag",wasser_temperatur=12.5))):
+            with self.subTest(url=url):
+                code,_,d = self.api("POST",url,q,admin=True)
+                self.assertEqual((code,d["message"]["code"]),(400,"msg.case_recipe.water_temperature_weather_only"))
 
     def test_formular_wetter_und_detailwerte_ohne_modellstart(self):
         meta = self.api("GET","/api/fall/formular")[2]

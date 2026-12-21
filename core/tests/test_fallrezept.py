@@ -80,8 +80,10 @@ class Fallrezept(unittest.TestCase):
         for falsche_werte in (
             {"palm": {"datei": "/tmp/test"}},
             {"modus": "oberflaeche", "palm": {"atmosphere_spinup_min": 5}},
-            {"von": 8, "bis": 9, "palm": {"atmosphere_spinup_min": 50, "output_interval_s": 900}},
-            {"palm": {"output_interval_s": 30, "averaging_interval_s": 60}},
+            # Ausgabeintervalle prüft das Rezept nur bei festem Zeitfenster (fallrezept.py:105); die Vorgabe
+            # sonne_ab 30 (DECISIONS 21.12., Entscheidung 1) verschiebt die Prüfung in den Fallbau.
+            {"von": 8, "bis": 9, "sonne_ab": None, "palm": {"atmosphere_spinup_min": 50, "output_interval_s": 900}},
+            {"sonne_ab": None, "palm": {"output_interval_s": 30, "averaging_interval_s": 60}},
             {"palm": {"soil_temperature_c": [21] * 7}},
         ):
             with self.subTest(falsche_werte=falsche_werte), self.assertRaises(ValueError):
@@ -93,7 +95,7 @@ class Fallrezept(unittest.TestCase):
         self.assertEqual(fr.laden(fr.speichern(rezept)), rezept)
         self.assertEqual(self.entwurf(modus="rans", minuten=3)["rechnung"]["minuten"], 3)
         for werte in ({"ensemble": 1}, {"palm": {"turbulence_closure": "1.5-order"}},
-                      {"palm": {"output_interval_s": 1800}}):
+                      {"sonne_ab": None, "palm": {"output_interval_s": 1800}}):
             with self.subTest(werte=werte), self.assertRaises(ValueError):
                 self.entwurf(modus="rans", **werte)
 

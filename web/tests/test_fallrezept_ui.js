@@ -232,6 +232,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   for(const wert of [.15,2]){eingabe.value=String(wert);assert.equal(drag.lesen().canopy_drag,wert)}
   assert.equal(eingabe.min,0);
  }
+ // Wassertemperatur nur im Wetter (DECISIONS 21.12., Entscheidungen 2 und 6), Bereich wie der Server (0–40 °C)
+ assert(!('wasser_temperatur' in formular.felder));
+ assert.equal(JSON.stringify(formular.felder.wasser_t.slice(1,4)),'["optional",0,40]');
  const cfg={beschriftungen:{tag:'Unser Messtag'}},standard=el('section');
  const controls=Object.fromEntries(Object.entries(formular.felder).map(([key,schema])=>
   [key,formular.feld(standard,key,key==='tag'?[cfg.beschriftungen.tag,...schema.slice(1)]:schema,1,true)]));

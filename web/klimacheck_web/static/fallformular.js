@@ -11,17 +11,18 @@ globalThis.KCFallformular=(()=>{
   transpiration:['Verdunstung der Bäume berücksichtigen','bool'],baeume_weglassen:['Bäume ohne vollständige Maße weglassen','bool'],
   stufe:['Pufferstufe','select',{1:'1 – klein',2:'2 – mittel',3:'3 – groß'}],winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   utc_versatz:['Ortszeit minus UTC (h)','integer',-12,14],hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
-  wasser_temperatur:['Wassertemperatur (°C)','optional',0,40,'Aus Wetter/Standort bestimmen'],
   minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet']};
  const WETTER={t_min:['Tiefste Lufttemperatur (°C)','number'],h_t_min:['Uhrzeit der tiefsten Temperatur (h)','integer',0,23],t_max:['Höchste Lufttemperatur (°C)','number'],h_t_max:['Uhrzeit der höchsten Temperatur (h)','integer',0,23],
   rh_min:['Geringste Luftfeuchte (%)','number',0,100],h_rh_min:['Uhrzeit geringster Feuchte (h)','integer',0,23],rh_max:['Höchste Luftfeuchte (%)','number',0,100],h_rh_max:['Uhrzeit höchster Feuchte (h)','integer',0,23],
-  wind_10m:['Wind in 10 m (m/s)','number',0],richtung:['Wind aus Richtung (°)','number',0,360],z0:['Rauigkeitslänge (m)','number',.00001]};
+  wind_10m:['Wind in 10 m (m/s)','number',0],richtung:['Wind aus Richtung (°)','number',0,360],z0:['Rauigkeitslänge (m)','number',.00001],
+  // Wassertemperatur nur im Wetter (DECISIONS 21.12., Entscheidungen 2 und 6); Bereich wie speicher.py rezept_wetter_pruefen
+  wasser_t:['Wassertemperatur (°C)','optional',0,40,'Aus Standort oder Jahreszeit bestimmen']};
  // Schicht 1: Feldtexte aus dem Sprachkatalog (field.<gruppe>.<feld>.title/short/text); Einheit und Feldcode bleiben gleich.
  // Weitere Felder: Eintrag hier ergänzen und Schlüssel in de.json und en.json anlegen (Test web.tests.test_sprachmodul).
  const KATALOG={tag:['field.simulation.date',''],modus:['field.simulation.mode',''],sonne_ab:['field.simulation.sun_elevation_min_deg','°'],
   von:['field.simulation.start_local_h','h'],bis:['field.simulation.end_local_h','h'],puffer:['field.simulation.buffer_factor','× h_max'],
   kontext:['field.simulation.context_m','m'],transpiration:['field.simulation.transpiration_enabled',''],baeume_weglassen:['field.simulation.skip_incomplete_trees',''],
-  winddamp:['field.simulation.winddamp',''],wind_min:['field.simulation.wind_min_ms','m/s'],wasser_temperatur:['field.forcing.water_temperature_c','°C'],
+  winddamp:['field.simulation.winddamp',''],wind_min:['field.simulation.wind_min_ms','m/s'],wasser_t:['field.forcing.water_temperature_c','°C'],
   t_min:['field.forcing.t_min_c','°C'],h_t_min:['field.forcing.t_min_time_h','h'],t_max:['field.forcing.t_max_c','°C'],h_t_max:['field.forcing.t_max_time_h','h'],
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
@@ -427,7 +428,7 @@ globalThis.KCFallformular=(()=>{
     wg.append(d?F('p','frozen_date_wind',"Die eingefrorene Messreihe bleibt unverändert. Datum und Mindestwind sind fest."):reihe?F('p','series_dates',"Messdaten: {station} · {first} bis {last}. Wähle ein Datum aus diesem Zeitraum.",{station:reihe.station||reihe.name,first:reihe.tage[0],last:reihe.tage.at(-1)}):F('p','no_series',"Keine Messreihe ausgewählt."));
     if(datum&&reihe){datum.min=reihe.tage[0];datum.max=reihe.tage[reihe.tage.length-1];if(!datum.disabled&&!reihe.tage.includes(datum.value))datum.value=reihe.tage[reihe.tage.length-1]}return}
    if(controls.tag){controls.tag.input.removeAttribute('min');controls.tag.input.removeAttribute('max')}
-   for(const [key,schema] of Object.entries(WETTER))weatherControls[key]=feld(wg,key,feldschema(key,schema,cfg),vals[key],!meta.wetter_bearbeiten);
+   for(const [key,schema] of Object.entries(WETTER))weatherControls[key]=feld(wg,key,feldschema(key,schema,cfg),vals[key]??null,!meta.wetter_bearbeiten);
    beschriften(weatherControls,cfg);wg.oninput=()=>{wetterDirty=true};wg.onchange=()=>{wetterDirty=true};
   }weather.onchange=()=>{wetterDirty=false;wetterZeigen()};wetterZeigen();
   const basis=el('div',undefined,'ff-felder'),extra=el('details'),ex=el('div',undefined,'ff-felder');extra.append(F('summary','more_settings',"Weitere Recheneinstellungen"),ex);details.push(extra);panels.rechnung.append(basis,extra);
@@ -447,18 +448,10 @@ globalThis.KCFallformular=(()=>{
    fallHinweis.textContent=fallwahl.value?T('ui.case_form.standard_case.'+fallwahl.value+'.text'):'';
   }
   fallwahl.addEventListener('change',()=>{const f=meta.standardfaelle?.[fallwahl.value];if(f?.modus&&controls.modus.lesen()!==f.modus)controls.modus.setzen(f.modus);rechenartZeigen()});
-  const primary=['tag','sonne_ab','von','bis','wasser_temperatur'];for(const [key,schema] of Object.entries(FELDER)){
+  const primary=['tag','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});
-  // Wassertemperatur: Einstiegswert nach Jahreszeit des Datums (Festlegung 05.12.2026; Winter 4, Frühjahr PALM 9,85,
-  // Sommer 19, Herbst dazwischen °C, meta.wasser_annahme_c). Mit Messreihe misst die Reihe; eigene Eingaben bleiben.
-  const wasserFest=!meta.veraenderbar.includes('wasser_temperatur');let wasserEigen=r.wasser_temperatur!=null;
-  const wasserVorschlag=()=>{const w=controls.wasser_temperatur;if(!w||wasserFest||wasserEigen)return;
-   if(String(weather.value).startsWith('reihe:')){w.setzen(null);return}
-   const v=(meta.wasser_annahme_c||{})[Number(String(controls.tag?.input.value||'').slice(5,7))];if(v!=null)w.setzen(v)};
-  if(controls.wasser_temperatur)controls.wasser_temperatur.input.addEventListener('input',()=>{wasserEigen=true});
-  controls.tag?.input.addEventListener('change',wasserVorschlag);weather.addEventListener('change',wasserVorschlag);wasserVorschlag();
   auswahl.append(auswahlText,auswahlUmfang);
   function rechenartZeigen(){
    const modell=controls.modus.lesen(),rans=modell==='rans';
@@ -509,7 +502,8 @@ globalThis.KCFallformular=(()=>{
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
     const parameter=palm.lesen();if(fallwahl.value&&!fallwahl.disabled)parameter.standard_case=fallwahl.value;if(Object.keys(parameter).length)rechnung.palm=parameter;
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
-    if(wetterDirty)body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};
+    if(wetterDirty){body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};
+     if(body.wetter.wasser_t==null)delete body.wetter.wasser_t}   // leer: Standort oder Jahreszeit
     const result=await ctx.post('/api/fall/formular',body);await ctx.gespeichert(result);dialog.close();dialog.remove();
    }catch(e){status.textContent=e.message;status.classList.add('fehler')}finally{save.disabled=!meta.rechnen}
   };

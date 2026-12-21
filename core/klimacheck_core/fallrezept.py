@@ -13,9 +13,11 @@ from .laufkennzeichnung import erstellen as kennzeichnen, lesen as kennzeichnung
 from .meldungen import Meldung
 from . import palm_parameter
 
-VORGABEN = dict(stufe=1, puffer=None, kontext=0.0, hmax=None, tag="2026-07-20", von=8, bis=18,
-                utc_versatz=2, sonne_ab=None, winddamp=True, modus="les", wasser_temperatur=None,
-                ensemble=0, minuten=None, transpiration=True, baeume_weglassen=False, wind_min=None)
+# Vorgaben für Weboberfläche und Server (DECISIONS 21.12., Entscheidung 1). wasser_temperatur bleibt im Schema,
+# neue Fälle setzen ihn nie (Entscheidung 6).
+VORGABEN = dict(stufe=1, puffer=2.0, kontext=0.0, hmax=None, tag="2026-07-20", von=9, bis=18,
+                utc_versatz=2, sonne_ab=30.0, winddamp=False, modus="les", wasser_temperatur=None,
+                ensemble=0, minuten=None, transpiration=True, baeume_weglassen=True, wind_min=None)
 RANS_MINUTEN = 15
 RECHNUNGSFELDER = {
     "stufe": "buffer_level", "puffer": "buffer_factor", "kontext": "context_m", "hmax": "h_max_m",

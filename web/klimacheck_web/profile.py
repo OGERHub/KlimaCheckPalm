@@ -214,7 +214,7 @@ def assistent_pruefen(a):
         raise Meldung("msg.teaching_profile.assistant_step_order", "Assistent: Überblick zuerst, Prüfen zuletzt; jeden Baustein höchstens einmal")
     from klimacheck_core.fallrezept import VORGABEN
     from klimacheck_core.antrieb import ANTRIEB_FELDER
-    if not isinstance(a["beschriftungen"],dict) or set(a["beschriftungen"])-set(VORGABEN)-set(ANTRIEB_FELDER):
+    if not isinstance(a["beschriftungen"],dict) or set(a["beschriftungen"])-set(VORGABEN)-set(ANTRIEB_FELDER)-{"wasser_t"}:
         raise Strukturfehler("Assistent: unbekannte Feldbeschriftung")
     for value in a["beschriftungen"].values():
         text(value,120,False)

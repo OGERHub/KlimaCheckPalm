@@ -205,6 +205,13 @@ class Burntestargumente(unittest.TestCase):
                 fb.main(["--quelle", "x", "--jobs", "y", "--fall", "kc_x", *zus])
 
 
+    def test_direktaufruf_ohne_rezept_behaelt_festes_fenster(self):
+        # DECISIONS 21.12., Entscheidung 1: Direktaufruf setzt von 8, sonne_ab und puffer leer; Schalter unverändert.
+        a, _, _ = fb._entwurf(["--quelle", "x", "--jobs", "y", "--fall", "kc_x"])
+        self.assertEqual((a.von, a.sonne_ab, a.puffer, a.ohne_winddamp, a.unvollstaendige_baeume_weglassen),
+                         (8, None, None, False, False))
+
+
 class Schnittausgabe(unittest.TestCase):
     def test_les_volle_domain_ohne_xy_oder_physik_zu_aendern(self):
         for hm in (2, 19, 40):
