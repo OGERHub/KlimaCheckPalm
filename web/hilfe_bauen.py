@@ -7,6 +7,7 @@ als Projektdokumentation gekennzeichnet. Nach Änderungen der Anleitungen neu au
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import html
 import json
@@ -27,6 +28,7 @@ QUELLEN = [DOKU / sprachmodul.RUECKFALL / name for name in
 ADMIN = DOKU / sprachmodul.RUECKFALL / "adminhilfe.md"
 DATENSCHUTZ = DOKU / sprachmodul.RUECKFALL / "datenschutz.md"
 ZIEL = REPO / "web" / "klimacheck_web" / "static" / "hilfe.html"
+_AUSGABEN: dict[Path, bytes] | None = None
 HILFE_ANKER = {"kurzanleitung.md": "kurzanleitung", "anleitung.md": "anleitung",
                "netzbetrieb.md": "netzbetrieb", "betriebsanleitung.md": "betrieb"}
 ABSCHNITTSANKER = {
@@ -385,13 +387,85 @@ def quelle(q: Path, sprache: str, *, ebene: int = 0, ohne_titel: bool = False) -
     return f'<div lang="de">{text}</div>' if rueckfall else text
 
 
-def main() -> None:
-    for q in (*QUELLEN, ADMIN, DATENSCHUTZ):
-        pruefe_englischen_quellstand(q)
-    for sprache in sprachmodul.sprachen():
-        seite(sprache)
-        adminseite(sprache)
-        datenschutz_seite(sprache)
+def quellstand() -> str:
+    """Inhalte der verwendeten Text-/Datenquellen und ihrer Umsetzer binden."""
+    dateien = {
+        REPO / "web" / "hilfe_bauen.py", REPO / "scripts" / "literatur.py",
+        REPO / "docs" / "literatur" / "literatur.bib",
+        REPO / "core" / "klimacheck_core" / "materialbestand.py",
+        REPO / "core" / "klimacheck_core" / "standort.py",
+        REPO / "core" / "klimacheck_core" / "materialdatenbank.json",
+        REPO / "core" / "klimacheck_core" / "materialkatalog_v0_1.json",
+        REPO / "web" / "klimacheck_web" / "sprachmodul.py",
+        REPO / "web" / "klimacheck_web" / "wertelisten.py",
+        REPO / "web" / "klimacheck_web" / "parameter.json",
+        REPO / "web" / "klimacheck_web" / "groessen.json",
+    }
+    for sprache in {"de", "en", *sprachmodul.sprachen()}:
+        dateien.update((DOKU / sprache / q.name) for q in (*QUELLEN, ADMIN, DATENSCHUTZ)
+                       if (DOKU / sprache / q.name).is_file())
+    dateien.update(sprachmodul.ORDNER.rglob("*.json"))
+    stand = hashlib.sha256()
+    for datei in sorted(dateien):
+        stand.update(str(datei.relative_to(REPO)).encode("utf-8") + b"\0")
+        stand.update(hashlib.sha256(datei.read_bytes()).digest())
+    return stand.hexdigest()
+
+
+def erzeuge_ausgaben() -> dict[Path, bytes]:
+    """Vollständig rendern, ohne eine Ausgabedatei zu schreiben."""
+    global _AUSGABEN
+    if _AUSGABEN is not None:
+        raise RuntimeError("Hilfebau wird bereits ausgeführt")
+    _AUSGABEN = {}
+    try:
+        for q in (*QUELLEN, ADMIN, DATENSCHUTZ):
+            pruefe_englischen_quellstand(q)
+        for sprache in sorted(sprachmodul.sprachen()):
+            seite(sprache)
+            adminseite(sprache)
+            datenschutz_seite(sprache)
+        return _AUSGABEN
+    finally:
+        _AUSGABEN = None
+
+
+def schreibe_ausgaben(ausgaben: dict[Path, bytes]) -> None:
+    for ziel, inhalt in sorted(ausgaben.items()):
+        if ziel.is_file() and ziel.read_bytes() == inhalt:
+            print("unverändert:", ziel)
+            continue
+        ziel.write_bytes(inhalt)
+        print("geschrieben:", ziel)
+
+
+def ausgabe(ziel: Path, text: str) -> None:
+    inhalt = text.encode("utf-8")
+    if _AUSGABEN is None:
+        schreibe_ausgaben({ziel: inhalt})
+    else:
+        if ziel in _AUSGABEN:
+            raise ValueError(f"Doppeltes Ausgabeziel: {ziel}")
+        _AUSGABEN[ziel] = inhalt
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pruefen", action="store_true", help="Ausgaben mit den Quellen vergleichen, nichts schreiben")
+    args = parser.parse_args(argv)
+    vorher = quellstand()
+    ausgaben = erzeuge_ausgaben()
+    if quellstand() != vorher:
+        raise SystemExit("Hilfequellen während der Erzeugung geändert; keine Ausgabe geschrieben.")
+    if args.pruefen:
+        veraltet = [ziel for ziel, inhalt in sorted(ausgaben.items())
+                    if not ziel.is_file() or ziel.read_bytes() != inhalt]
+        if veraltet:
+            raise SystemExit("\n".join(f"Hilfeausgabe fehlt oder ist veraltet: {ziel}" for ziel in veraltet))
+        print(f"Hilfe: {len(ausgaben)} Ausgaben entsprechen den Quellen; Quellstand {vorher}.")
+        return
+    schreibe_ausgaben(ausgaben)
+    print(f"Hilfe: Quellstand {vorher}.")
 
 
 def pruefe_englischen_quellstand(q: Path) -> None:
@@ -453,7 +527,7 @@ def hilfeseite_schreiben(sprache: str, inhalt: str, navigation: list[tuple[str, 
     )
     sprachen = " · ".join(
         f'<a href="?sprache={code}" data-hilfe-sprache hreflang="{code}" lang="{code}">{html.escape(label)}</a>'
-        for code, label in sprachmodul.sprachen().items())
+        for code, label in sorted(sprachmodul.sprachen().items()))
     zurueck = "/admin" if admin else "/"
     zurueck_text = hilfetext("back_to_admin" if admin else "back_to_app", sprache)
     andere_hilfe = (f' · <a href="/hilfe?sprache={sprache}">{hilfetext("user_title", sprache)}</a>' if admin else "")
@@ -461,7 +535,7 @@ def hilfeseite_schreiben(sprache: str, inhalt: str, navigation: list[tuple[str, 
     hinweis = ""
     if '<div lang="de">' in inhalt:
         hinweis = f'<p class="q">{hilfetext("german_fallback", sprache)}</p>'
-    ziel_hilfe.write_text(f"""<!doctype html><html lang="{sprache}"><head><meta charset="utf-8">
+    ausgabe(ziel_hilfe, f"""<!doctype html><html lang="{sprache}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KlimaCheck – {titel}</title><style>
 body{{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.55}}
@@ -515,8 +589,7 @@ function hilfeAbschnittAktualisieren(){{
 addEventListener('hashchange',hilfeAbschnittAktualisieren);
 hilfeAbschnittAktualisieren();
 </script></body></html>
-""", encoding="utf-8")
-    print("geschrieben:", ziel_hilfe)
+""")
 
 
 def datenschutz_seite(sprache: str) -> None:
@@ -529,14 +602,13 @@ def datenschutz_seite(sprache: str) -> None:
     if not deutsch:
         nav += ' · <a href="/datenschutz?sprache=de" hreflang="de" lang="de">Deutsche Fassung</a>'
     ziel = ZIEL.with_name("datenschutz.html" if deutsch else f"datenschutz.{sprache}.html")
-    ziel.write_text(f'<!doctype html><html lang="{sprache}"><head><meta charset="utf-8">'
+    ausgabe(ziel, f'<!doctype html><html lang="{sprache}"><head><meta charset="utf-8">'
                     '<meta name="viewport" content="width=device-width,initial-scale=1">'
                     f'<title>KlimaCheck – {html.escape(titel)}</title>'
                     '<style>body{font:16px system-ui,sans-serif;max-width:850px;margin:2rem auto;'
                     'padding:0 1rem;line-height:1.6;color:#202d32}h2{margin-top:2rem}</style>'
                     f'</head><body><p>{nav}</p>' +
-                    quelle(DATENSCHUTZ, sprache) + '</body></html>', encoding="utf-8")
-    print("geschrieben:", ziel)
+                    quelle(DATENSCHUTZ, sprache) + '</body></html>')
 
 
 if __name__ == "__main__":

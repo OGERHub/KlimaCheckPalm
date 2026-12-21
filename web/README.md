@@ -82,6 +82,28 @@ Umgebungsvariablen (Daten- und Arbeitsordner in `core/klimacheck_core/ablage.py`
 
 Daten liegen außerhalb des Repositorys (CLAUDE.md: keine Geodaten im Repo).
 
+## Webhilfe bauen und prüfen
+
+Die Nutzer-, Admin- und Datenschutzhilfe aus den Repository-Quellen erzeugen:
+
+```bash
+python3 web/hilfe_bauen.py
+```
+
+Den gespeicherten Ausgabestand ohne Schreiben mit denselben Quellen vergleichen:
+
+```bash
+python3 web/hilfe_bauen.py --pruefen
+```
+
+Der Hauptaufruf erzeugt zunächst alle Ausgaben im Speicher und weist eine während
+der Erzeugung geänderte Quellenbindung vor dem Schreiben zurück
+(`web/hilfe_bauen.py:452–459`).
+Der Schreibschritt überspringt Dateien mit bereits identischem Inhalt
+(`web/hilfe_bauen.py:433–439`).
+Materialfestlegungen in den Repository-Quellen pflegen; alte HTML-Tabellen nicht
+als Ersatzquelle verwenden.
+
 ## Tests
 
 ```bash
