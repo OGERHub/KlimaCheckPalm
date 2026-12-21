@@ -2135,6 +2135,8 @@
  "ui.results.control_scenario": "Scenario",
  "ui.results.control_section": "Plane",
  "ui.results.control_simulation": "Run",
+ "ui.results.control_simulation_a": "Simulation A",
+ "ui.results.control_intervention": "Intervention",
  "ui.results.no_output": "No results yet. Open Plan simulation to start a run.",
  "ui.results.control_site": "Site",
  "ui.results.data_scale": "Scale from the data",

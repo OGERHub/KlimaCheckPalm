@@ -431,7 +431,10 @@ async function testen(){
   vm.runInContext(zeile("$('svb').onchange="),c);$('svb').onchange();$('svgruppen').onchange();assert.equal(zaehler.sv,2);
   vm.runInContext(zeile("$('vgzeigen').onclick="),c);$('vgbasis').onchange();assert.equal(zaehler.vg,1);
   vm.runInContext(abschnitt('function reiterSetzen(','// Vergleichsfall für Tagesgang:'),c);
-  c.reiterSetzen('simulationen');c.reiterSetzen('massnahmen');c.reiterSetzen('einzeln');
+  $('efallname').dataset={};const beschriftung=()=>[$('efallname').dataset.i18n,$('efallname').textContent];
+  c.reiterSetzen('simulationen');assert.deepEqual(beschriftung(),['ui.results.control_simulation_a','Simulation A']);
+  c.reiterSetzen('massnahmen');assert.deepEqual(beschriftung(),['ui.results.control_intervention','Maßnahme']);
+  c.reiterSetzen('einzeln');assert.deepEqual(beschriftung(),['ui.results.control_simulation','Lauf']);
   assert.equal(zaehler.sv,3);assert.equal(zaehler.vg,2);assert.equal(zaehler.einzeln,1,'Reiterwechsel lädt weiterhin automatisch');
  }
  {

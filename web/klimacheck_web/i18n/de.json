@@ -2135,6 +2135,8 @@
  "ui.results.control_scenario": "Szenario",
  "ui.results.control_section": "Schnitt",
  "ui.results.control_simulation": "Lauf",
+ "ui.results.control_simulation_a": "Simulation A",
+ "ui.results.control_intervention": "Maßnahme",
  "ui.results.no_output": "Noch keine Ergebnisse. Unter „Simulation planen“ einen Lauf starten.",
  "ui.results.control_site": "Standort",
  "ui.results.data_scale": "Skala aus den Daten",
