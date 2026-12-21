@@ -3790,3 +3790,27 @@
   urldate = {2026-12-21},
   note    = {Artikelnummer 26; Open Access (CC BY 4.0); Preprint arXiv:2502.04836 (v2 vom 15.05.2025). Bibliografische Angaben am 21.12.2026 von Verlagsseite und arXiv-Abstract uebernommen, Volltext nicht gelesen; verwendetes LES-Modell nicht geprueft. Laut Abstract: Kompromiss aus Ensemblegroesse und Genauigkeit mit 30-min-Zeitmittel und 50 Mitgliedern fuer die Stroemung in der urbanen Rauigkeitsunterschicht; zeitlich gemittelte Ensemblestatistik erlaubt 10--50 Mitglieder. Literaturueberblick (arXiv-Fassung): Patnaik et al. 2007 mit 8 Mitgliedern, Harms et al. 2011 mit mindestens 200 Mitgliedern fuer Ausbreitung. Bezug: LES-Streuung (ensemble_member_nr), Pruefprotokoll A32.}
 }
+
+@article{dai2021,
+  author  = {Dai, Yi and Basu, Sukanta and Maronga, Bj{\"o}rn and de Roode, Stephan R.},
+  title   = {Addressing the Grid-Size Sensitivity Issue in Large-Eddy Simulations of Stable Boundary Layers},
+  journal = {Boundary-Layer Meteorology},
+  year    = {2021},
+  volume  = {178},
+  number  = {1},
+  pages   = {63--89},
+  doi     = {10.1007/s10546-020-00558-1},
+  note    = {Online 2020 erschienen (PALM-25.10.1-Quelltext nennt "Dai et al. (2020)", turbulence_closure_mod.f90 Z. 1393, 1526); Heftjahrgang 2021 laut Zitat in maronga2021. Bibliografische Angaben am 21.12.2026 aus TU-Delft-Repositorium und Verlagsseite uebernommen, Volltext nicht gelesen; Open Access (CC BY 4.0 laut Repositorium). Laut Verlagsseite: Mischungsweg nach Deardorff (1980) min(Gitterweite, Auftriebslaenge) ersetzt durch 1/lambda = 1/(kappa z) + 1/L_b (D80-R); getestet am stabilen GABLS1-Fall mit DALES und PALM, keine konvektiven Faelle. Bezug: PALM turbulence_closure = '1.5-order-dai' (turbulence_closure_mod.f90 Z. 501-502).}
+}
+
+@article{maronga2021,
+  author  = {Maronga, Bj{\"o}rn and Li, Dan},
+  title   = {An Investigation of the Grid Sensitivity in Large-Eddy Simulations of the Stable Boundary Layer},
+  journal = {Boundary-Layer Meteorology},
+  year    = {2021},
+  volume  = {182},
+  number  = {2},
+  pages   = {251--273},
+  doi     = {10.1007/s10546-021-00656-8},
+  note    = {Bibliografische Angaben am 21.12.2026 aus Verlags-PDF-Kopf, BORA (Universitaet Bergen) und NSF-PAR uebernommen; Open Access (CC BY 4.0). Volltext nicht vollstaendig gelesen. PALM (Revision 4508), GABLS1 mit Gitterweiten 12,5 m bis 1 m; Ergebnis laut Text: D80-R nach dai2021 verbessert die Gitterabhaengigkeit weitgehend, beseitigt sie aber nicht.}
+}

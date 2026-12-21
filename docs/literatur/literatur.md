@@ -316,6 +316,12 @@ Crawford, T. M., & Duchon, C. E. (1999). An improved parameterization for estima
 
 Dachverband Lehm e.V. (2009). *Lehmbau Regeln: Begriffe, Baustoffe, Bauteile* (3., überarb. Aufl.). Vieweg+Teubner. ISBN 978-3-8348-0189-0. — Angaben nach Katalog der Deutschen Nationalbibliothek
 
+<a id="dai2021"></a>
+
+**`dai2021`**
+
+Dai, Y., Basu, S., Maronga, B., & de Roode, S. R. (2021). Addressing the Grid-Size Sensitivity Issue in Large-Eddy Simulations of Stable Boundary Layers. *Boundary-Layer Meteorology, 178*(1), 63–89. https://doi.org/10.1007/s10546-020-00558-1 — Online 2020 erschienen (PALM-25.10.1-Quelltext nennt "Dai et al. (2020)", turbulence_closure_mod.f90 Z. 1393, 1526); Heftjahrgang 2021 laut Zitat in maronga2021. Bibliografische Angaben am 21.12.2026 aus TU-Delft-Repositorium und Verlagsseite uebernommen, Volltext nicht gelesen; Open Access (CC BY 4.0 laut Repositorium). Laut Verlagsseite: Mischungsweg nach Deardorff (1980) min(Gitterweite, Auftriebslaenge) ersetzt durch 1/lambda = 1/(kappa z) + 1/L_b (D80-R); getestet am stabilen GABLS1-Fall mit DALES und PALM, keine konvektiven Faelle. Bezug: PALM turbulence_closure = '1.5-order-dai' (turbulence_closure_mod.f90 Z. 501-502).
+
 <a id="dane2026roadmap"></a>
 
 **`dane2026roadmap`**
@@ -1317,6 +1323,12 @@ Markkanen, T., Rannik, Ü., Marcolla, B., Cescatti, A., & Vesala, T. (2003). Foo
 **`maronga2020`**
 
 Maronga, B., Banzhaf, S., Burmeister, C., Esch, T., Forkel, R., Fröhlich, D., Fuka, V., Gehrke, K. F., Geletič, J., Giersch, S., Gronemeier, T., Groß, G., Heldens, W., Hellsten, A., Hoffmann, F., Inagaki, A., Kadasch, E., Kanani-Sühring, F., Ketelsen, K., … Raasch, S. (2020). Overview of the PALM model system 6.0. *Geoscientific Model Development, 13*(3), 1335–1372. https://doi.org/10.5194/gmd-13-1335-2020 — Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft.
+
+<a id="maronga2021"></a>
+
+**`maronga2021`**
+
+Maronga, B., & Li, D. (2021). An Investigation of the Grid Sensitivity in Large-Eddy Simulations of the Stable Boundary Layer. *Boundary-Layer Meteorology, 182*(2), 251–273. https://doi.org/10.1007/s10546-021-00656-8 — Bibliografische Angaben am 21.12.2026 aus Verlags-PDF-Kopf, BORA (Universitaet Bergen) und NSF-PAR uebernommen; Open Access (CC BY 4.0). Volltext nicht vollstaendig gelesen. PALM (Revision 4508), GABLS1 mit Gitterweiten 12,5 m bis 1 m; Ergebnis laut Text: D80-R nach dai2021 verbessert die Gitterabhaengigkeit weitgehend, beseitigt sie aber nicht.
 
 <a id="fairmode_wg4"></a>
 
