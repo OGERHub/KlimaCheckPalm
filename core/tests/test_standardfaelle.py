@@ -41,6 +41,17 @@ class Standardfaelle(unittest.TestCase):
         with self.assertRaises(Meldung):
             palm_parameter.pruefen({"standard_case": "urban_adaptation", "output_level": "minimal"}, "les")
 
+    def test_canopy_drag_null_abgelehnt(self):
+        for modus in ("les", "rans", "oberflaeche"):
+            for wert in (0, 0.0):
+                with self.subTest(modus=modus, wert=wert), self.assertRaises(Meldung) as e:
+                    palm_parameter.pruefen({"canopy_drag": wert}, modus)
+                self.assertEqual((e.exception.code, e.exception.params["parameter"]),
+                                 ("msg.case_recipe.palm_parameter_invalid", "canopy_drag"))
+            for wert in (0.15, 2):
+                with self.subTest(modus=modus, wert=wert):
+                    self.assertEqual(palm_parameter.pruefen({"canopy_drag": wert}, modus)["canopy_drag"], wert)
+
 
 if __name__ == "__main__":
     unittest.main()

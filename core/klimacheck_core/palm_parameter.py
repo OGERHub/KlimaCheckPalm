@@ -94,6 +94,8 @@ def pruefen(werte, modus):
         raise _feldfehler('dz_max_m')
     if modus == 'oberflaeche' and werte.get('surface_spinup_h', 24) == 0:
         raise _feldfehler('surface_spinup_h')
+    if werte.get('canopy_drag', 0.15) == 0:            # PALM bricht mit PCM0004 ab (canopy_drag_coeff = 0)
+        raise _feldfehler('canopy_drag')
     if 'output_level' in werte:
         from .palm_ausgabe import STUFEN
         if werte['output_level'] not in STUFEN[modus]:
