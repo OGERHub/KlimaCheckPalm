@@ -243,8 +243,10 @@ globalThis.KCFallformular=(()=>{
     const fallabhaengig=f.standard===null||(key==='output_interval_s'&&modell!=='oberflaeche');
     const standardwert=key==='surface_spinup_h'&&modell==='rans'?6:f.standard;
     standard.textContent=fallabhaengig?U('ui.palm.derived','Fallabhängig, nach dem Bau einsehbar')
+     :key==='canopy_drag'?U('ui.palm.default_canopy_drag','Vorgabe: 0,15–0,20 (eingesetzt wird 0,15)')
      :U('ui.palm.default','Vorgabe: {value}',{value:typeof standardwert==='boolean'?boolText(standardwert):standardwert});
-    const grenzen=Number.isFinite(f.min)&&Number.isFinite(f.max)
+    const grenzen=key==='canopy_drag'?U('ui.palm.range_canopy_drag','Eingabebereich > 0 bis 2')
+     :Number.isFinite(f.min)&&Number.isFinite(f.max)
      ?U('ui.palm.range','Eingabebereich {min} bis {max}',{min:zahl.format(f.min),max:zahl.format(f.max)})+(f.einheit?' '+f.einheit:''):'';
     hilfe.beschriften(name+(f.einheit?' ('+f.einheit+')':''),[T('ui.palm.parameter_help.'+key),grenzen]);
     if(input.tagName==='SELECT'){
@@ -269,6 +271,10 @@ globalThis.KCFallformular=(()=>{
     }else if(f.typ==='choice')werte[key]=wert;
     else if(f.typ==='boolean')werte[key]=wert==='true';
     else werte[key]=Number(wert);
+    if(key==='canopy_drag'&&werte[key]===0){                  // PALM bricht mit PCM0004 ab
+     const text=U('ui.palm.range_canopy_drag','Eingabebereich > 0 bis 2');
+     input.setCustomValidity(text);throw Error(text);
+    }
    }
    return werte;
   }

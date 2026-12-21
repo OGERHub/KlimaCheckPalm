@@ -215,6 +215,23 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  assert(!atmos.hidden);
  assert.equal(atmos.children[2].children[0].children.at(-1).children[0].textContent,
   texte['ui.palm.parameter_help.max_timestep_s']);
+ {/* canopy_drag: eigene Bereichs- und Vorgabezeile, 0 wird im Browser abgelehnt (PALM PCM0004). */
+  const flaeche=el('section');
+  const drag=formular.palmFelder(flaeche,{palm_bearbeiten:true,palm_parameter:{
+   canopy_drag:{gruppe:'surface',einheit:'',min:0,max:2,standard:.15,typ:'number'}}},{});
+  const rahmen=flaeche.children[0].children[2].children[2].children[0],eingabe=rahmen.children[1];
+  for(const [s,bereich,vorgabe] of [['de','Eingabebereich > 0 bis 2','Vorgabe: 0,15–0,20 (eingesetzt wird 0,15)'],
+   ['en','Input range > 0 to 2','Default: 0.15–0.20 (0.15 is used)']]){
+   sprache=s;drag.aktualisieren('wissenschaft','les');
+   assert.equal(rahmen.children[2].textContent,vorgabe);
+   assert.equal(rahmen.children.at(-1).children[1].textContent,bereich);
+  }
+  sprache='en';
+  for(const wert of ['0','0.0'])
+   {eingabe.value=wert;assert.throws(()=>drag.lesen(),{message:'Input range > 0 to 2'})}
+  for(const wert of [.15,2]){eingabe.value=String(wert);assert.equal(drag.lesen().canopy_drag,wert)}
+  assert.equal(eingabe.min,0);
+ }
  const cfg={beschriftungen:{tag:'Unser Messtag'}},standard=el('section');
  const controls=Object.fromEntries(Object.entries(formular.felder).map(([key,schema])=>
   [key,formular.feld(standard,key,key==='tag'?[cfg.beschriftungen.tag,...schema.slice(1)]:schema,1,true)]));

@@ -49,6 +49,8 @@ FELDER = {
     'soil_moisture': dict(gruppe='surface', einheit='m³/m³', min=0, max=0.6, standard=0.25,
                           les=False, typ='profile'),
     'deep_soil_temperature_c': _zahl('surface', '°C', -30, 60, None),
+    # Vorgabe 0,15 und üblicher Bereich 0,15–0,20 stehen fest in ui.palm.default_canopy_drag und
+    # ui.palm.range_canopy_drag (i18n/de.json, en.json); bei Änderung mitziehen.
     'canopy_drag': _zahl('surface', '', 0, 2, 0.15),   # PALM-Vorgabe (Festlegung 06.12.2026)
 }
 
