@@ -120,9 +120,11 @@ und verweisen, sie wiederholen nicht.
 
 - Zahlen in Dokumenten nur aus tatsächlich ausgeführten Läufen, mit Datum und Commit. Zielwerte und
   Benchmarkgrößen nur als ausdrücklich bezeichnete Vorgaben.
-- Quellen und Links nur, wenn sie geprüft sind – keine DOIs oder URLs aus dem Gedächtnis. Jede zitierte Quelle
-  steht in `docs/literatur/literatur.bib` und `literatur.md` (APA 7); Angaben ohne Primärbeleg sind dort als
-  ZU PRUEFEN markiert. Zitate werden mit der Literatur verlinkt, aus der sie stammen.
+- Quellen und Links nur, wenn sie am Original geprüft sind – keine DOIs oder URLs aus dem Gedächtnis, keine
+  ungeprüfte Übernahme aus Suchauszügen, Katalogen oder Texten anderer KI. Jede zitierte Quelle steht in
+  `docs/literatur/literatur.bib` und `literatur.md` (APA 7), mit Vermerk, was am Original gelesen wurde.
+  Was nicht geprüft ist, wird nicht aufgenommen und nicht zitiert; eine Markierung „ZU PRUEFEN“ ist kein Ersatz
+  (Festlegung Projektleiter 21.12.2026). Zitate werden mit der Literatur verlinkt, aus der sie stammen.
 - Ein bestandener Paritäts- oder Energietest ist keine Validierung und wird nie so bezeichnet.
 - Für fremden Code die konkrete Lizenz und Nutzungsform prüfen; Herkunft, Quellstand und Lizenz dokumentieren.
 

@@ -88,6 +88,12 @@ Arnold Arboretum of Harvard University (o. J.). *Katsura Tree*. https://arboretu
 
 Batchvarova, E., & Gryning, S.-E. (1991). Applied model for the growth of the daytime mixed layer. *Boundary-Layer Meteorology, 56*(3), 261–274. https://doi.org/10.1007/BF00120423 — Geprueft 2026-11-11 an Springer-Seite und DTU-Orbit. Slab-Modell fuer die Hoehe der Mischungsschicht; braucht Schubspannungsgeschwindigkeit, kinematischen Waermestrom am Boden und den Gradienten der potentiellen Temperatur in der freien Atmosphaere (laut Folgeartikel 1994).
 
+<a id="belda2021"></a>
+
+**`belda2021`**
+
+Belda, M., Resler, J., Geletič, J., Krč, P., Maronga, B., Sühring, M., Kurppa, M., Kanani-Sühring, F., Fuka, V., Eben, K., Benešová, N., & Auvinen, M. (2021). Sensitivity analysis of the PALM model system 6.0 in the urban environment. *Geoscientific Model Development, 14*(7), 4443–4464. https://doi.org/10.5194/gmd-14-4443-2021 — Autorenliste am Artikel-PDF geprueft; Artikel-PDF gelesen 21.12.2026, Abschnitt 2.2.1 und 3: 48 h Vorlauf fuer Gebaeude- und Landoberflaechenmodell zur Einstellung der Material-Anfangstemperaturen bei vertretbarem Rechenaufwand, Laenge nicht eigens begruendet; Abweichungen durch den vereinfachten Vorlauf treten nach Angabe der Autoren erst nach Sonnenaufgang auf.
+
 <a id="bernard2023urock"></a>
 
 **`bernard2023urock`**
@@ -1028,7 +1034,7 @@ Jürges, W. (1924). *Der Wärmeübergang an einer ebenen Wand* (Beihefte zum Ges
 
 **`kadasch2021`**
 
-Kadasch, E., Sühring, M., Gronemeier, T., & Raasch, S. (2021). Mesoscale nesting interface of the PALM model system 6.0. *Geoscientific Model Development, 14*(9), 5435–5465. https://doi.org/10.5194/gmd-14-5435-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Offline-Nesting (dynamischer Treiber) mit synthetischer Turbulenz; semi-idealisierter Benchmark eines konvektiven Tages, Antrieb aus COSMO. Quelle der Vorlaufformel d = 2 u_h z_i / w* im PALM-Guide.
+Kadasch, E., Sühring, M., Gronemeier, T., & Raasch, S. (2021). Mesoscale nesting interface of the PALM model system 6.0. *Geoscientific Model Development, 14*(9), 5435–5465. https://doi.org/10.5194/gmd-14-5435-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Offline-Nesting (dynamischer Treiber) mit synthetischer Turbulenz; semi-idealisierter Benchmark eines konvektiven Tages, Antrieb aus COSMO. Quelle der Vorlaufformel d = 2 u_h z_i / w* im PALM-Guide. PDF erneut gelesen 21.12.2026: Einstroemung nach etwa zwei bis drei Wirbelumlaeufen stromab voll entwickelt (Abschnitt 4.3, d etwa 2,0 u_h z_i/w* um 10 und 13 UTC; TKE um 10 UTC erst 20-30 km stromab konstant, um 16 UTC kein Gleichgewicht); 3-D-Lauf ab 00 UTC nach 2 d Oberflaechen-Vorlauf, Profile ab 09 UTC ausgewertet; wie viele Anfangsstunden verworfen wurden, steht nicht ausdruecklich da.
 
 <a id="kanda2007"></a>
 
@@ -1322,7 +1328,7 @@ Markkanen, T., Rannik, Ü., Marcolla, B., Cescatti, A., & Vesala, T. (2003). Foo
 
 **`maronga2020`**
 
-Maronga, B., Banzhaf, S., Burmeister, C., Esch, T., Forkel, R., Fröhlich, D., Fuka, V., Gehrke, K. F., Geletič, J., Giersch, S., Gronemeier, T., Groß, G., Heldens, W., Hellsten, A., Hoffmann, F., Inagaki, A., Kadasch, E., Kanani-Sühring, F., Ketelsen, K., … Raasch, S. (2020). Overview of the PALM model system 6.0. *Geoscientific Model Development, 13*(3), 1335–1372. https://doi.org/10.5194/gmd-13-1335-2020 — Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft.
+Maronga, B., Banzhaf, S., Burmeister, C., Esch, T., Forkel, R., Fröhlich, D., Fuka, V., Gehrke, K. F., Geletič, J., Giersch, S., Gronemeier, T., Groß, G., Heldens, W., Hellsten, A., Hoffmann, F., Inagaki, A., Kadasch, E., Kanani-Sühring, F., Ketelsen, K., … Raasch, S. (2020). Overview of the PALM model system 6.0. *Geoscientific Model Development, 13*(3), 1335–1372. https://doi.org/10.5194/gmd-13-1335-2020 — Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft. Abschnitt 4.7 (Surface spinup mechanism) in der Endfassung gelesen (21.12.2026): Tagesgang der obersten Materialschicht konvergiert nach 24 h, in 0,8 m Tiefe vernachlaessigbare Schwankungen, Empfehlung mindestens 24 h Vorlauf, von den Autoren als ad hoc bezeichnet.
 
 <a id="maronga2021"></a>
 
@@ -1672,11 +1678,17 @@ Regionalverband FrankfurtRheinMain (o. J.). *Info Streuobst-Kataster*. https://m
 
 Resler, J., Krč, P., Belda, M., Juruš, P., Benešová, N., Lopata, J., Vlček, O., Damašková, D., Eben, K., Derbek, P., Maronga, B., & Kanani-Sühring, F. (2017). PALM-USM v1.0: A new urban surface model integrated into the PALM large-eddy simulation model. *Geoscientific Model Development, 10*, 3635–3659. https://doi.org/10.5194/gmd-10-3635-2017
 
-<a id="W4403849980"></a>
+<a id="resler2024"></a>
 
-**`W4403849980`**
+**`resler2024`**
 
-Resler, J., Bauerová, P., Belda, M., Bureš, M., Eben, K., Fuka, V., Geletič, J., Jareš, R., Karel, J., Keder, J., Krč, P., Patiño, W., Radović, J., Řezníček, H., Sühring, M., Šindelářová, A., & Vlček, O. (2024). Challenges of high-fidelity air quality modeling in urban environments – PALM sensitivity study during stable conditions. *Geoscientific model development*. https://doi.org/10.5194/gmd-17-7513-2024 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+Resler, J., Bauerová, P., Belda, M., Bureš, M., Eben, K., Fuka, V., Geletič, J., Jareš, R., Karel, J., Keder, J., Krč, P., Patiño, W., Radović, J., Řezníček, H., Sühring, M., Šindelářová, A., & Vlček, O. (2024). Challenges of high-fidelity air quality modeling in urban environments – PALM sensitivity study during stable conditions. *Geoscientific Model Development, 17*(20), 7513–7537. https://doi.org/10.5194/gmd-17-7513-2024 — Frueher Schluessel W4403849980 (aus participation_references.bib). Autoren an der Artikelseite, Band/Heft/Seiten an Artikelseite und DOAJ geprueft 21.12.2026. Abschnitt 2.4: Vorlauf ohne Dynamik (RTM, BSM, LSM), danach 6 h Initialisierung mit vollem Modell, beide nicht ausgewertet; Laenge der 6 h nicht begruendet. Stabile Bedingungen: starke Empfindlichkeit gegen Randbedingungen und Modellparameter.
+
+<a id="resler2021"></a>
+
+**`resler2021`**
+
+Resler, J., Eben, K., Geletič, J., Krč, P., Rosecký, M., Sühring, M., Belda, M., Fuka, V., Halenka, T., Huszár, P., Karlický, J., Benešová, N., Ďoubalová, J., Honzáková, K., Keder, J., Nápravníková, Š., & Vlček, O. (2021). Validation of the PALM model system 6.0 in a real urban environment: a case study in Dejvice, Prague, the Czech Republic. *Geoscientific Model Development, 14*(8), 4797–4842. https://doi.org/10.5194/gmd-14-4797-2021 — Autorenliste an der Artikelseite geprueft. Artikelseite gelesen 21.12.2026: Abschnitt 3.1 2 d Vorlauf ohne Atmosphaere (nur LSM, BSM, Strahlung/RTM); Abschnitt 5.1.7 idealisierter Strassenschlucht-Test mit Start 03:00 nach 24 h Vorlauf. Start- und Endzeiten der Hauptepisoden auf der Artikelseite nicht gefunden.
 
 <a id="robinson2009"></a>
 
@@ -2329,7 +2341,6 @@ von Code, Daten oder Verfahren.
 - [`W7222118769`](#W7222118769): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`W3022320731`](#W3022320731): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`W3043790178`](#W3043790178): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4403849980`](#W4403849980): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`W4408187108`](#W4408187108): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`W4409316797`](#W4409316797): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`W4411235844`](#W4411235844): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
