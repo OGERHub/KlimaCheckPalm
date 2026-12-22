@@ -31,6 +31,7 @@ Kategorien: **Annahme** (Wert ohne Messung oder Literatur), **Verfahren** (eigen
 
 | Was | Fundstelle | Verfahren oder Wert | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
+| `turbulence_closure` (LES) | `palm_parameter.py` Z. 29; `fall_bauen.py` Z. 263, 352; Parameterhilfe `ui.palm.parameter_help.turbulence_closure` | Vorgabe `1.5-order`, wählbar `1.5-order-dai` | Dai-Schließung: [dai2021](../literatur/literatur.md#dai2021), Mischungsweg nach Deardorff (1980) ersetzt durch 1/λ = 1/(κz) + 1/L_b (D80-R), getestet am stabilen GABLS1-Fall mit DALES und PALM bei 1–12,5 m | Gittersensitivität der stabilen Grenzschicht in PALM: [maronga2021](../literatur/literatur.md#maronga2021) (GABLS1, 12,5 m bis 1 m), die SGS-Optionen einschließlich D80-R beheben die Gitterabhängigkeit nicht vollständig |
 | Vertikales Gitter | `core/klimacheck_core/domain.py` Z. 1–18, 65 ff. | dz gleichmäßig bis h_max + 5 m, darüber Streckung 1,08 bis 4 m; Höhe ≥ 7,5 · h_max | Richtlinie nach [Zheng et al. 2021](../literatur/literatur.md#zheng2021les) | |
 | Puffer | `domain.py` Z. 120, 189 ff.; `fall_bauen.py` Z. 24 | homogener kurzer Rasen ringsum, Punktzahl auf günstige Vielfache | Festlegung 11.11./14.11. | Rand ohne Stadtstruktur |
 

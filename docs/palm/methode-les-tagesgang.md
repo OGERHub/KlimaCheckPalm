@@ -563,7 +563,7 @@ Vollständig geprüft sind unter anderem [Hellsten et al. 2021](../literatur/lit
 | Bodendruck je Fall | Idealtag 1000 hPa; Messreihe Mittel über Vorlauf und Rechenfenster | DECISIONS S0-2 | Festlegung Projektleiter |
 | UTCI-Lufttemperatur | T = Θ·Exner(p(z)) − 273,15 | PALM (DECISIONS S0-3); Polynom [broede2012](../literatur/literatur.md#broede2012) S. 489, 491 | PALM-Quelltext / Literatur |
 | Vorlauf-Luft | pt = Mittel + Amplitude · cos(Zenit), 1 h Verzug; Verfahren nach Antriebsart (Messreihe „wettergang“, Idealtag „extreme“) | PALM `time_integration_spinup.f90:269–298`; [maronga2020](../literatur/literatur.md#maronga2020) Gl. 93; Verfahren DECISIONS S0-4 | PALM-Quelltext / Literatur / Festlegung Projektleiter |
-| Vorlaufdauer | 24 h | [maronga2020](../literatur/literatur.md#maronga2020) Abschn. 4.7 (ad hoc ≥ 24 h); [belda2021](../literatur/literatur.md#belda2021) 48 h, [resler2021](../literatur/literatur.md#resler2021) 2 d, [kadasch2021](../literatur/literatur.md#kadasch2021) 2 d, jeweils ohne Herleitung; 24 h als Minimum wegen Rechenzeit (DECISIONS S0-8) | Literatur / Festlegung Projektleiter |
+| Vorlaufdauer | 24 h | [maronga2020](../literatur/literatur.md#maronga2020) Abschn. 4.7 (ad hoc ≥ 24 h); [belda2021](../literatur/literatur.md#belda2021) 48 h, [resler2021](../literatur/literatur.md#resler2021) 2 d, [kadasch2021](../literatur/literatur.md#kadasch2021) 2 d, jeweils ohne Herleitung; 24 h als Minimum wegen Rechenzeit (DECISIONS S0-8); Gegenposition: [glocke2025](../literatur/literatur.md#glocke2025) Abschn. 2.4, S. 59, zwei Jahre Bodenvorlauf, „to allow deeper soil layers to adapt“ | Literatur / Festlegung Projektleiter |
 | LES- und RANS-Beginn | 00:00 Ortszeit | [belda2021](../literatur/literatur.md#belda2021) S. 4449; [kadasch2021](../literatur/literatur.md#kadasch2021) 3D-Start 00:00 UTC; [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere) Auswertung nach 15 bzw. 23 h; DECISIONS 22.12. | Literatur / Festlegung Projektleiter |
 | LES-Ende | Sonnenuntergang, 1,5° | PALM `min_stable_coszen`, `radiation_model_mod.f90:451`; Aufenthalt bis Sonnenuntergang (DECISIONS S0-9) | PALM-Quelltext / Festlegung Projektleiter |
 | Sonnenstunden | DNI > 120 W/m², ab 3° Sonnenhöhe | [wmo_no8_2024](../literatur/literatur.md#wmo_no8_2024) Kap. 8.1.1, Gl. 8.3, 8.3(b), Annex 8.B | Literatur |
@@ -589,6 +589,9 @@ Original ergänzt.
 - [kadasch2021](../literatur/literatur.md#kadasch2021), S. 5449–5450: 2 d Oberflächenvorlauf, 3D-Start 00:00 UTC.
 - [resler2024](../literatur/literatur.md#resler2024), Abschn. 2.4, S. 7519: Oberflächenvorlauf ohne Dynamik,
   danach 6 h Initialisierung mit vollem Modell; beide nicht ausgewertet, Dauer nicht begründet.
+- [glocke2025](../literatur/literatur.md#glocke2025), Abschn. 2.4, S. 59: Die Anfangstemperaturen des Bodens
+  kommen aus einem zweijährigen parametrisierten Bodenvorlauf ohne interaktive Atmosphäre; der lange Vorlauf
+  ist gewählt, „to allow deeper soil layers to adapt“. In den eigentlichen Läufen dauert der Bodenvorlauf 3 d.
 
 **b) LES-Beginn.**
 - [belda2021](../literatur/literatur.md#belda2021), S. 4449: Die Abweichung durch den vereinfachten Vorlauf liegt

@@ -656,7 +656,7 @@ Gesellschaft für Didaktik der Chemie und Physik (2026). *Programmheft der GDCP-
 
 **`glocke2025`**
 
-Glocke, P., Holst, C. C., Khan, B., & Benz, S. A. (2025). Assessing coupling between soil temperature and potential air temperature using PALM-4U: implications for idealized scenarios. *Earth System Dynamics, 16*(1), 55–74. https://doi.org/10.5194/esd-16-55-2025 — Autoren laut Artikelseite (DOAJ listet Khan doppelt). Setup Abschnitt 2.4: 500 x 500 m bei 10 m, 50 Schichten, Oberrand 670 m, Profile aus WRF, Clear-Sky, kein dynamischer Treiber; zyklisch gegen Dirichlet/Radiation. Tab. 3 (S. 60, Anfangsbedingungen um 00:00 Ortszeit je Tiefe und Landbedeckung), Spalte -2.0 m, Zeilen Summer soil temperature / Winter soil temperature (im Original in Grad C): Bare soil 294,82/285,65 K, Short grass 290,88/284,22 K, Tall grass 290,37/282,22 K; inhaltliche Pruefung nach der Klimatologie.
+Glocke, P., Holst, C. C., Khan, B., & Benz, S. A. (2025). Assessing coupling between soil temperature and potential air temperature using PALM-4U: implications for idealized scenarios. *Earth System Dynamics, 16*(1), 55–74. https://doi.org/10.5194/esd-16-55-2025 — Autoren laut Artikelseite (DOAJ listet Khan doppelt). Setup Abschnitt 2.4: 500 x 500 m bei 10 m, 50 Schichten, Oberrand 670 m, Profile aus WRF, Clear-Sky, kein dynamischer Treiber; zyklisch gegen Dirichlet/Radiation. Tab. 3 (S. 60, Anfangsbedingungen um 00:00 Ortszeit je Tiefe und Landbedeckung), Spalte -2.0 m, Zeilen Summer soil temperature / Winter soil temperature (im Original in Grad C): Bare soil 294,82/285,65 K, Short grass 290,88/284,22 K, Tall grass 290,37/282,22 K; Tab. 3 am Original geprueft (S. 60).
 
 <a id="gronemeier2017"></a>
 
@@ -800,7 +800,7 @@ ISO (2017). *ISO 52016-1:2017 Energy performance of buildings – Energy needs f
 
 **`jarrah2022`**
 
-Jarrah, M., Mayel, S., Franko, U., & Kuka, K. (2022). Effects of Agricultural Management Practices on the Temporal Variability of Soil Temperature under Different Crop Rotations in Bad Lauchstaedt-Germany. *Agronomy, 12*(5), 1199. https://doi.org/10.3390/agronomy12051199 — Bibliografie am Artikel-PDF geprueft 22.12.2026; Abstract: Tagesgang bis 45 cm, Jahresgang bis 180 cm Tiefe; inhaltliche Pruefung nach der Klimatologie.
+Jarrah, M., Mayel, S., Franko, U., & Kuka, K. (2022). Effects of Agricultural Management Practices on the Temporal Variability of Soil Temperature under Different Crop Rotations in Bad Lauchstaedt-Germany. *Agronomy, 12*(5), 1199. https://doi.org/10.3390/agronomy12051199 — Bibliografie am Artikel-PDF geprueft 22.12.2026; Abstract: Tagesgang bis 45 cm, Jahresgang bis 180 cm Tiefe; am Original geprueft.
 
 <a id="jarvis1976"></a>
 
