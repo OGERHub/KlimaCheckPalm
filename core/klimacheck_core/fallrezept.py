@@ -18,10 +18,14 @@ from . import palm_parameter
 VORGABEN = dict(stufe=1, puffer=2.0, kontext=0.0, hmax=None, tag="2026-07-20", von=9, bis=18,
                 utc_versatz=2, sonne_ab=1.5, winddamp=False, modus="les", wasser_temperatur=None,
                 ensemble=0, minuten=None, transpiration=True, baeume_weglassen=True, wind_min=None,
-                vorlauf_verfahren=None)
+                vorlauf_verfahren=None, boden_quelle=None, boden_tief_c=None, boden_begruendung=None)
 # Rechenfelder, die nach dem ersten Rezeptvertrag hinzukamen: gespeicherte Rezepte ohne sie bleiben lesbar und
-# erhalten beim Lesen die Vorgabe (vorlauf_verfahren: DECISIONS 21.12., S0-4).
-NACHGETRAGEN = {"vorlauf_verfahren"}
+# erhalten beim Lesen die Vorgabe (vorlauf_verfahren: DECISIONS 21.12., S0-4; boden_*: Bodenquelle, 22.12.2026).
+NACHGETRAGEN = {"vorlauf_verfahren", "boden_quelle", "boden_tief_c", "boden_begruendung"}
+# Bodenquelle (DECISIONS S0-5, Projektleiter 22.12.2026): Jahresreihe aus HOSTRADA, TRY oder der Messung, sonst
+# Handwert der tiefsten Temperatur mit Begründung. Bei Messreihen Pflicht (Vorauswahl nach Präferenz nur im
+# Formular, kein Standardwert im Fallbau); beim Idealtag gilt das Potsdam-Monatsmittel automatisch (boden_quelle muss dann None sein, Prüfung im Fallbau).
+BODEN_QUELLEN = ("hostrada", "try", "messung", "handwert")
 VORLAUF_VERFAHREN = ("extreme", "wettergang")
 # Vorlauf-Luft ohne Angabe im Rezept (None): Vorgabe nach Antriebsart (Projektleiter 21.12.2026, S0-4).
 # Messreihe (eingaben.antrieb_reihe, mehrtägig mit wechselndem Tmin) „wettergang“, Idealtag (eingaben.antrieb,
@@ -43,6 +47,7 @@ RECHNUNGSFELDER = {
     "wasser_temperatur": "water_temperature_c", "minuten": "les_duration_min", "transpiration": "transpiration_enabled",
     "baeume_weglassen": "skip_incomplete_trees", "wind_min": "wind_min_ms",
     "vorlauf_verfahren": "spinup_air_method",
+    "boden_quelle": "soil_source", "boden_tief_c": "soil_deep_temperature_c", "boden_begruendung": "soil_reason",
 }
 EINGABEN = {"paket", "quelle", "szenario", "antrieb", "antrieb_reihe"}
 AUSFUEHRUNG = {"palm_arbeit", "palmrun", "palmrun_optionen", "pmeteo_venv"}
@@ -87,7 +92,7 @@ def rechnung(werte):
         elif k in ("stufe", "von", "bis", "utc_versatz", "ensemble"):
             if type(v) is not int:
                 raise Meldung("msg.common.integer_required", f"{k}: ganze Zahl erforderlich", field=feld)
-        elif k not in ("tag", "modus", "vorlauf_verfahren") and v is not None:
+        elif k not in ("tag", "modus", "vorlauf_verfahren", "boden_quelle", "boden_begruendung") and v is not None:
             if type(v) not in (int, float) or not math.isfinite(v):
                 raise Meldung("msg.common.finite_number_required", f"{k}: endliche Zahl erforderlich", field=feld)
     try:
@@ -99,6 +104,19 @@ def rechnung(werte):
     if r["vorlauf_verfahren"] is not None and r["vorlauf_verfahren"] not in VORLAUF_VERFAHREN:
         raise Meldung("msg.case_recipe.spinup_air_method_invalid", "Vorlaufverfahren unbekannt",
                       method=str(r["vorlauf_verfahren"]), allowed=", ".join(VORLAUF_VERFAHREN))
+    if r["boden_quelle"] is not None and r["boden_quelle"] not in BODEN_QUELLEN:
+        raise Meldung("msg.case_recipe.soil_source_invalid", "Bodenquelle unbekannt",
+                      source=str(r["boden_quelle"]), allowed=", ".join(BODEN_QUELLEN))
+    if r["boden_quelle"] == "handwert":
+        if r["boden_tief_c"] is None:
+            raise Meldung("msg.case_recipe.soil_deep_value_required", "Handwert: tiefste Bodentemperatur fehlt",
+                          field="simulation.soil_deep_temperature_c")
+        if not isinstance(r["boden_begruendung"], str) or not r["boden_begruendung"].strip():
+            raise Meldung("msg.case_recipe.soil_reason_required", "Handwert: Begründung fehlt",
+                          field="simulation.soil_reason")
+    elif r["boden_tief_c"] is not None or r["boden_begruendung"] is not None:
+        raise Meldung("msg.case_recipe.soil_hand_value_without_source",
+                      "Tiefste Bodentemperatur und Begründung nur mit Bodenquelle „handwert“")
     if r["modus"] not in ("les", "oberflaeche", "rans") or r["stufe"] not in (1, 2, 3):
         raise Meldung("msg.case_recipe.mode_or_buffer_level_invalid", "Modus oder Pufferstufe ungültig")
     if not 0 <= r["von"] < r["bis"] <= 24 or not -12 <= r["utc_versatz"] <= 14:
@@ -148,8 +166,8 @@ def pruefen(d, *, basis=None):
                       f"Fallkennung: 1–{FALLKENNUNG_MAX} Buchstaben, Ziffern oder Unterstriche",
                       max_length=FALLKENNUNG_MAX)
     soll = VORGABEN.keys() | ({"palm"} if d["version"] == 2 else set())
-    if isinstance(d["rechnung"], dict) and set(d["rechnung"]) == soll - NACHGETRAGEN:
-        soll = soll - NACHGETRAGEN                       # Rezept vor dem Nachtrag: Vorgabe ergänzt rechnung()
+    if isinstance(d["rechnung"], dict) and set(d["rechnung"]) <= soll and soll - set(d["rechnung"]) <= NACHGETRAGEN:
+        soll = set(d["rechnung"])                        # Rezept vor einem Nachtrag: Vorgabe ergänzt rechnung()
     _felder(d["rechnung"], soll, "rechnung")
     d["rechnung"] = rechnung(d["rechnung"])
     _felder(d["eingaben"], EINGABEN, "eingaben")
@@ -216,6 +234,42 @@ def _quellen(e):
     return {str(p): sha256(p) if p.is_file() else None for p in pfade}
 
 
+def _fallmitte(e) -> tuple[float, float]:
+    """Breite und Länge der Gebietsmitte wie im Fallbau: Paket-Georeferenz, sonst origin_lat/lon des Static-Treibers."""
+    if e["paket"]:
+        from .standort import lage_aus_paket
+        lage = lage_aus_paket(e["paket"])
+        return lage["breite"], lage["laenge"]
+    from netCDF4 import Dataset
+    with Dataset(e["quelle"]) as src:
+        return float(getattr(src, "origin_lat", 50.94)), float(getattr(src, "origin_lon", 6.96))
+
+
+def _bodenquellen(d) -> dict:
+    """Jahresdaten des Bodenstarts (HOSTRADA-Monate, für den Boden gelesene TRY- oder Messreihe) mit SHA-256, als Teil
+    der geprüften Eingaben (Projektleiter 22.12.2026, B6). Monate und Zelle wie im Fallbau: Vorlaufbeginn =
+    Rechenbeginn (antrieb.rechenbeginn) − Vorlaufdauer, Zelle aus der Paket-Georeferenz."""
+    from datetime import datetime, timedelta
+    r, e = d["rechnung"], d["eingaben"]
+    quelle = r.get("boden_quelle")
+    if quelle in (None, "handwert") or not e.get("antrieb_reihe") or not Path(e["antrieb_reihe"]).is_file():
+        return {}
+    if e["paket"] and not (Path(e["paket"]) / "gebaeude_hoehe_m.tif").is_file():
+        return {}           # ohne Georaster keine Lage und Zelle; der Fallbau bricht dann selbst ab (lage_aus_paket)
+    from . import ablage, boden
+    from .antrieb import rechenbeginn
+    lage = _fallmitte(e) if r["sonne_ab"] is not None else (None, None)
+    zelle = None
+    if e["paket"]:
+        from .standort import lage_aus_paket
+        zelle = lage_aus_paket(e["paket"])["zelle_3034"]
+    beginn = rechenbeginn(datetime.fromisoformat(r["tag"]), r["modus"], r["von"], r["bis"], r["sonne_ab"],
+                          r["utc_versatz"], *lage)[4]
+    vorlauf_beginn = beginn - timedelta(hours=(r.get("palm") or {}).get("surface_spinup_h", 24))
+    dateien = boden.jahresdateien(quelle, e["antrieb_reihe"], ablage.wurzel(), zelle, vorlauf_beginn)
+    return {str(Path(p).resolve()): sha256(p) if Path(p).is_file() else None for p in dateien}
+
+
 def _fehlende_eingabe() -> Meldung:
     return Meldung("msg.case_recipe.input_file_missing", "Erforderliche Eingabedatei fehlt")
 
@@ -250,7 +304,7 @@ def eingaben_pruefen(d):
         erforderlich.append(Path(e["paket"]) / "paket.json")
     if any(not p.is_file() for p in erforderlich):
         raise _fehlende_eingabe()
-    ist = _quellen(e)
+    ist = _quellen(e) | _bodenquellen(d)
     if ist != d["pruefsummen"]:
         anders = sorted(k for k in set(ist) | set(d["pruefsummen"]) if ist.get(k) != d["pruefsummen"].get(k)
                         or (k in ist) != (k in d["pruefsummen"]))
@@ -307,6 +361,10 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
     e = {k: _pfad(str(eingaben[k]), Path.cwd()) if eingaben.get(k) is not None else None for k in EINGABEN}
     if bool(e["paket"]) == bool(e["quelle"]) or (e["antrieb"] and e["antrieb_reihe"]):
         raise Meldung("msg.case_recipe.base_and_forcing_required", "Eindeutige Basis und Wetterantrieb erforderlich")
+    if r["boden_quelle"] is not None and not e["antrieb_reihe"]:      # Idealtag: Potsdam automatisch (S0-5, 22.12.2026)
+        raise Meldung("msg.case_build.soil_source_ideal_day", "Beim Idealtag keine Bodenquelle wählen")
+    if r["boden_quelle"] is None and e["antrieb_reihe"]:              # keine Vorgabe im Fallbau (22.12.2026)
+        raise Meldung("msg.case_build.soil_source_required", "Bodenquelle fehlt (Messreihe als Wetter)")
     notizen = dict(notizen or {})
     sz_roh, sz = eingabe_json_lesen(e["szenario"], "szenario") if e["szenario"] else (b"", {})
     domain = (kennzeichnung or {}).get("domain") or notizen.get("standort_id") or (Path(e["paket"]).name if e["paket"] else "legacy_static")
@@ -346,7 +404,7 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
     job.mkdir(parents=True, exist_ok=True)
     for ziel, inhalt in kopien.items():
         _neu(ziel, inhalt)
-    d["pruefsummen"] = _quellen(e)
+    d["pruefsummen"] = _quellen(e) | _bodenquellen(d)    # mit den Jahresdaten des Bodenstarts (B6)
     return d
 
 

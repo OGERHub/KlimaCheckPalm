@@ -1,4 +1,5 @@
 """Tests für den Simple-Forcing-Antrieb (nur numpy)."""
+import math
 import sys
 import unittest
 from datetime import datetime, timedelta
@@ -9,6 +10,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from klimacheck_core.antrieb import (SimpleForcing, linearer_tagesgang,  # noqa: E402
                                      mischungsverhaeltnis, stundenprofile, synthetic_yaml)
+from klimacheck_core.meldungen import Meldung  # noqa: E402
+
+BODEN_K = [295.0, 294.5, 294.0, 293.0, 292.0, 290.0, 288.0, 285.0]   # Bodentemperatur aus dem Fallbau (S0-5)
 
 
 class Tagesgang(unittest.TestCase):
@@ -72,10 +76,58 @@ class Profile(unittest.TestCase):
         self.assertAlmostEqual(p["v"][0, i10], 0.0, places=6)
 
     def test_yaml(self):
-        y = synthetic_yaml(self.f, "kc_test", "/tmp", datetime(2026, 7, 20), 0, 24)
+        y = synthetic_yaml(self.f, "kc_test", "/tmp", datetime(2026, 7, 20), 0, 24, boden_t_k=BODEN_K)
         self.assertIn("    - synthetic", y)
         self.assertEqual(y.count("                - 2026-07-20"), 4 * 24)
         self.assertIn("length: 24 h", y)
+
+
+class BodenUndWind(unittest.TestCase):
+    """S0-5: Treiber immer mit acht Bodenwerten; S0-6: Namelist-Windprofil = antrieb._profile."""
+
+    def test_treiber_mit_acht_werten_auf_bodentiefen(self):
+        from klimacheck_core.palm_parameter import BODENTIEFEN_M
+        y = synthetic_yaml(SimpleForcing(), "kc", "/tmp", datetime(2026, 7, 20), 0, 2, boden_t_k=BODEN_K)
+        z = y.splitlines()
+        i = z.index("        soil_t:")
+        self.assertEqual(z[i + 2], "                - [" + ", ".join(f"{t:.4f}" for t in BODEN_K) + "]")
+        self.assertEqual(z[i + 3], "            heights: [" + ", ".join(f"{h:.4f}" for h in BODENTIEFEN_M) + "]")
+        self.assertEqual(z[i + 6], "                - [" + ", ".join(["0.2500"] * 8) + "]")
+        self.assertEqual(z[i + 7], z[i + 3])
+        experte = synthetic_yaml(SimpleForcing(), "kc", "/tmp", datetime(2026, 7, 20), 0, 2, boden_t_k=BODEN_K,
+                                 boden={"soil_temperature_c": [10.0] * 8}).splitlines()
+        self.assertEqual(experte[i + 2], "                - [" + ", ".join(["283.1500"] * 8) + "]")
+        with self.assertRaises(ValueError):
+            synthetic_yaml(SimpleForcing(), "kc", "/tmp", datetime(2026, 7, 20), 0, 2, boden_t_k=BODEN_K[:4])
+
+    def test_windprofil_namelist_wie_profile(self):
+        from klimacheck_core.antrieb import _profile, windprofil_namelist
+        for f in (SimpleForcing(), SimpleForcing(richtung=245.0, wind_10m=3.1, z0=0.5, z_log_max=137.0)):
+            w = windprofil_namelist(f)
+            self.assertEqual((w["z"][0], w["u"][0], w["v"][0]), (0.0, 0.0, 0.0))     # PAC0059/PAC0061
+            self.assertEqual(w["z"][-1], f.z_log_max)
+            self.assertTrue(all(h <= f.z_log_max for h in w["z"]))
+            p = _profile(SimpleForcing(**{**f.__dict__, "hoehen": w["z"]}), [20.0], [50.0], [1e5], [f.wind_10m], [300.0])
+            np.testing.assert_allclose(w["u"], p["u"][0], atol=1e-12)
+            np.testing.assert_allclose(w["v"], p["v"][0], atol=1e-12)
+            gemeinsam = [h for h in f.hoehen if h <= f.z_log_max]
+            self.assertEqual(w["z"][:len(gemeinsam)], gemeinsam)        # dieselben Höhen wie _profile
+
+    def test_messhoehe_ueber_z_log_max_trifft_messwert(self):
+        """Nachauftrag 22.12.2026 (K3): 3 m/s in 150 m bei z_log_max 100 m ergibt 3 m/s in 150 m (oberhalb z_log_max
+        konstant); wind_in_10m und das Namelist-Profil folgen derselben Normierung."""
+        from klimacheck_core.antrieb import _profile, windform, wind_in_10m, windprofil_namelist
+        f = SimpleForcing(wind_10m=3.0, wind_hoehe_m=150.0, z_log_max=100.0, z0=0.1)
+        np.testing.assert_allclose(f.wind_10m * windform([150.0, 100.0, 300.0], f), [3.0, 3.0, 3.0], atol=1e-12)
+        self.assertAlmostEqual(wind_in_10m(f), 3.0 * math.log(10.0 / 0.1) / math.log(100.0 / 0.1), places=12)
+        w = windprofil_namelist(f)
+        self.assertAlmostEqual(math.hypot(w["u"][-1], w["v"][-1]), 3.0, places=12)    # letzte Höhe z_log_max
+        p = _profile(SimpleForcing(**{**f.__dict__, "hoehen": [10.0, 150.0]}), [20.0], [50.0], [1e5], [3.0], [300.0])
+        self.assertAlmostEqual(math.hypot(p["u"][0][1], p["v"][0][1]), 3.0, places=12)
+        g = SimpleForcing(wind_10m=3.0, wind_hoehe_m=8.0, z_log_max=100.0, z0=0.1)       # unter z_log_max unverändert
+        self.assertAlmostEqual(float(g.wind_10m * windform([8.0], g)[0]), 3.0, places=12)
+        with self.assertRaises(Meldung):
+            windform([10.0], SimpleForcing(wind_hoehe_m=150.0, z_log_max=0.05, z0=0.1))
 
 
 class Sonnenstand(unittest.TestCase):
@@ -143,6 +195,33 @@ class Sonnenstand(unittest.TestCase):
                                           beginn_mitternacht=True)[:2], (0, 22))
 
 
+class Messhoehe(unittest.TestCase):
+    """Windmesshöhe als Bezugshöhe des Log-Profils (Projektleiter 22.12.2026, Festlegung 6; Steinmühle 8 m)."""
+
+    def test_profil_geht_durch_den_messwert(self):
+        import math
+        from klimacheck_core.antrieb import wind_in_10m, windform
+        f = SimpleForcing(wind_10m=3.0, wind_hoehe_m=8.0)
+        self.assertAlmostEqual(float(windform([8.0], f)[0]), 1.0, places=12)
+        # 10-m-Wind = 3·ln(10/0,1)/ln(8/0,1) = 3·4,605170/4,382027 = 3,152767 m/s
+        self.assertAlmostEqual(wind_in_10m(f), 3.0 * math.log(100.0) / math.log(80.0), places=12)
+        self.assertAlmostEqual(wind_in_10m(f), 3.152767, places=6)
+        self.assertEqual(wind_in_10m(SimpleForcing(wind_10m=3.0)), 3.0)          # Vorgabe 10 m unverändert
+
+    def test_reihe_liest_messhoehe(self):
+        import json
+        import tempfile
+        from klimacheck_core.antrieb import reihe_laden
+        p = Path(tempfile.mkdtemp()) / "r_protokoll.json"
+        st = [{"modellzeit": f"2026-06-27T{h:02d}:00:00", "utc": (datetime(2026, 6, 26, 23) + timedelta(hours=h)).isoformat(),
+               "t_c": 20.0, "rh": 60.0, "wind": 2.0, "p_hpa": 1000.0} for h in range(24)]
+        kopf = {"stunden": st, "zeit_modell_utc": 1.0, "richtung": 180.0, "wind_min": 2.0}
+        p.write_text(json.dumps({**kopf, "messhoehen_m": {"wind": 8, "t": 2}}))
+        self.assertEqual(reihe_laden(p).wind_hoehe_m, 8.0)
+        p.write_text(json.dumps(kopf))
+        self.assertEqual(reihe_laden(p).wind_hoehe_m, 10.0)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -207,17 +286,16 @@ class Messreihe(unittest.TestCase):
     def test_yaml_aus_reihe(self):
         from klimacheck_core.antrieb import reihe_laden, synthetic_yaml_reihe
         r = reihe_laden(self.pfad)
-        y = synthetic_yaml_reihe(r, self.f, "kc_r", "/tmp", datetime(2026, 7, 20, 6), 10)
+        y = synthetic_yaml_reihe(r, self.f, "kc_r", "/tmp", datetime(2026, 7, 20, 6), 10, boden_t_k=BODEN_K)
         self.assertIn("origin_time: 2026-07-20 06:00:00", y)
         self.assertIn("length: 10 h", y)
         self.assertEqual(y.count("                - 2026-07-20"), 4 * 11)
-        alt = synthetic_yaml(self.f, "kc_r", "/tmp", datetime(2026, 7, 20), 6, 16).splitlines()[1:]
+        alt = synthetic_yaml(self.f, "kc_r", "/tmp", datetime(2026, 7, 20), 6, 16, boden_t_k=BODEN_K).splitlines()[1:]
         neu = y.splitlines()[1:]
-        i = neu.index("        soil_t:") + 2                  # Bodenstart: Mittel der 24 h vor dem Start
-        self.assertEqual(neu[:i] + neu[i + 1:], alt[:i] + alt[i + 1:])   # Profile wie beim einfachen Profil
-        self.assertNotEqual(neu[i], alt[i])
+        self.assertEqual(neu, alt)          # Profile wie beim einfachen Profil, Boden vom Fallbau (S0-5)
         with self.assertRaises(ValueError):
-            synthetic_yaml_reihe(r, self.f, "kc_r", "/tmp", datetime(2026, 7, 20, 20), 6)   # über das Reihenende
+            synthetic_yaml_reihe(r, self.f, "kc_r", "/tmp", datetime(2026, 7, 20, 20), 6,
+                                 boden_t_k=BODEN_K)   # über das Reihenende
 
     def test_strahlung_fuer_palm(self):
         from klimacheck_core.antrieb import reihe_laden, strahlung_reihe
@@ -267,7 +345,7 @@ class DruckUndTheta(unittest.TestCase):
         f = replace(SimpleForcing(), p_boden=99300.0)
         p = reihenprofile(r, f)
         np.testing.assert_allclose(t_aus_theta(p["pt"][:, 0], f.p_boden), r.t, atol=1e-9)
-        yaml = synthetic_yaml_reihe(r, f, "x", "/tmp/x", datetime(2026, 7, 20, 8), 2)
+        yaml = synthetic_yaml_reihe(r, f, "x", "/tmp/x", datetime(2026, 7, 20, 8), 2, boden_t_k=BODEN_K)
         self.assertIn("p_surf: 99300.0", yaml)
 
 

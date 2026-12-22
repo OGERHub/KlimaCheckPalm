@@ -1,0 +1,23 @@
+{
+  "quelle": "glocke2025",
+  "fundstelle": "Tab. 3, S. 60, Spalte -2.0 m",
+  "pruefung": "Am Original geprüft (ESD 16, 55-74, 2025, Endfassung); Werte im Original in °C, identisch mit den K-Werten der Notiz in docs/literatur/literatur.bib, Eintrag glocke2025 (22.12.2026)",
+  "groesse": "Anfangsbodentemperatur der idealisierten Szenarien, 00:00 Ortszeit",
+  "tiefe_m": 2.0,
+  "einheit": "°C",
+  "verwendung": "Vergleichswerte nach Oberflächenart neben dem Potsdam-Monatsmittel (heissler2021) als Vorschlag für den Pflicht-Handwert (DECISIONS S0-5, Methode §13)",
+  "werte_c": {
+    "bare_soil": {
+      "sommer": 21.665,
+      "winter": 12.501
+    },
+    "short_grass": {
+      "sommer": 17.733,
+      "winter": 11.072
+    },
+    "tall_grass": {
+      "sommer": 17.224,
+      "winter": 9.071
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 0ac9ad88a298f888a688d2989f68ae17f7c3993c16510a56f43dc1b41fa5872b -->
+<!-- source-sha256: 402ff07771c92dc07995107acaa2350a0887ba72f06755c81b71da2712a61547 -->
 
 ## Everyday admin recipes
 
@@ -309,6 +309,7 @@ The **Input** column lists query parameters for `GET` and body fields for
 | `GET /api/admin/projektarchiv` | – | List sites and projects with their archive status |
 | `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Archive or restore a project |
 | `GET /api/admin/pipeline` | `sprache` (optional) | Read the pipeline and compute resources |
+| `POST /api/admin/messreihe/zuordnen` | `id`, `standort`, `lage` (`breite`/`laenge` or `rechtswert`/`hochwert`/`epsg`), `messhoehen_m` (optional; without `wind` the case assumes 10 m and records this in `fall.json` and `HERKUNFT.md`), `angaben` | Add site, station location and measurement heights to an own measured series (required before a case uses it) |
 | `POST /api/admin/warteschlange` | `fall`, `aktion` | Manage the queue on a single computer. See the actions below. |
 | `GET /api/admin/neuigkeiten` | – | Read the draft, published announcement and revision |
 | `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | Save a draft (`entwurf`), publish (`veroeffentlichen`) or withdraw (`zurueckziehen`) |

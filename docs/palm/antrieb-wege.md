@@ -21,7 +21,7 @@ LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](metho
 | 5 DWD-Stationsnetz (ergänzt) | nächste DWD-Station: T, rH, Wind mit Richtung, Strahlung, Druck | wie 3, mit gemessener Windrichtung | teilweise: `dwd_holen.py` holt nur Strahlung und Lufttemperatur/Druck |
 | 6 Wettermodell (ergänzt) | Ausgaben von ICON, WRF oder ALADIN | echte 3D-Anfangs- und Randwerte, Windfeld, Schichtung, ggf. Strahlung | nicht umgesetzt; PALM-meteo kann es nativ |
 | 7 Klimaänderung als Delta (ergänzt) | Messung oder Idealtag plus Änderungssignal (z. B. +ΔT) | wie 1 oder 3 | nicht umgesetzt |
-| 8 Boden und Wasser (ergänzt) | Bodenfeuchte und -temperatur nach Tiefe, Wassertemperatur | Startwerte der Bodenschichten, Wassertemperatur | Wasser umgesetzt; Boden fest (Abschnitt 2.4) |
+| 8 Boden und Wasser (ergänzt) | Bodenfeuchte und -temperatur nach Tiefe, Wassertemperatur | Startwerte der Bodenschichten, Wassertemperatur | Wasser umgesetzt; Bodentemperatur aus der Jahreswelle der Bodenquelle (HOSTRADA der Zelle, TRY, Messmonate mit HOSTRADA ergänzt) oder einem Handwert mit Begründung; Potsdam-Monatsmittel nur beim Idealtag (S0-5, DECISIONS Datenbezug 7); Feuchte fest (Abschnitt 2.4) |
 | 9 Schwachwind (Annahme, ergänzt) | Reihe oder Idealtag ohne Mindestwind | Wind wie gemessen, bis 0 m/s | Eingaben möglich seit 0.9.19, LES-Stabilität in Probe (Abschnitt 4.9) |
 
 Kern der Analyse: Alle Wege außer 6 enden im selben Zwischenformat, einer stündlichen Punktreihe
@@ -94,14 +94,35 @@ Literatur zu Vorlauf, LES-Beginn und Einschwingen: [Methode, Abschnitt 14](metho
   auf die volle Stunde aufgerundet (`antrieb.py`, `les_fenster`; DECISIONS 21.12., S0-9). Liebig 10.07.2015:
   0–22 Uhr MESZ, 22 h; RANS ebenso. Der Oberflächenmodus ist reiner Vorlauf von 24 h bis Sonnenuntergang und
   verwendet keinen Fensterbeginn. Vorher mit 30° und Rundung 9–18 Uhr, 9 h.
-- **Boden:** `init_soil_t` ist das Mittel der Lufttemperatur der 24 h vor dem Start, der **Anfangswert** der
-  Bodenfeuchte ist in beiden Modi 0,25 m³/m³ in allen Schichten (`_synthetic_text` in `antrieb.py` mit vier
-  Stützhöhen 0,05/0,25/0,7/1,5 m; im Oberflächenmodus `soil_moisture` in der Namelist für die acht Schichten).
-  Das PALM-LSM ist mehrschichtig: acht Schichten von 0,01 bis 1,86 m Dicke, zusammen 2,93 m
-  (`dz_soil_default` in `land_surface_model_mod.f90`, PALM 25.10.1). Im Vorlauf bleibt die Feuchte stehen
+- **Boden (DECISIONS S0-5, umgesetzt 22.12.2026; Bodenquelle nach Datenbezug (7) vom 22.12.2026):** Die
+  Bodentemperatur zum Vorlaufbeginn kommt aus der analytischen Jahreswelle einer Jahresreihe der Lufttemperatur
+  (`core/klimacheck_core/boden.py`). Die Quelle wählt der Fall (`boden_quelle`, Pflicht außer beim Idealtag; ohne Angabe bricht der Fallbau ab,
+  die Vorauswahl nach Präferenz gibt es nur im Formular): HOSTRADA
+  (tas der Zelle des Falls), TRY (beim TRY-Lauf seine Gesamtreihe, sonst TRY2015 Jahr der Zelle) oder die
+  Messreihe (ganz gemessene Monate, übrige aus HOSTRADA derselben Zelle, Monate je Quelle in den Fallangaben);
+  Jahresreihe = 12 Kalendermonate bis zum Monat des Vorlaufbeginns. Fehlt ein Monat oder die TRY der Zelle:
+  Abbruch. Ohne Jahresreihe trägt der Fall die tiefste Temperatur von Hand ein, mit Begründung; dann
+  T(z) = T_tief + (T_oben − T_tief)·exp(−z/d) mit T_oben = 24-h-Mittel der Vorlauf-Luft. Beim Idealtag gilt
+  das Monatsmittel in 2 m Tiefe in Potsdam ([heissler2021](../literatur/literatur.md#heissler2021), Tab. B-9,
+  S. 193) für alle Schichten und den Rand, gekennzeichnet als standortfremde Ersatzparametrisierung. Die
+  Bodenfeuchte startet mit 0,25 m³/m³ oder der Experteneinstellung `soil_moisture`. Oberflächenmodus und RANS:
+  `soil_temperature` an den acht Schichtmitten 0,005 … 2,0 m und `deep_soil_temperature` bei 3,86 m. LES:
+  `init_soil_t`/`init_soil_m` immer mit acht Werten auf denselben Schichtmitten; PALM interpoliert linear auf seine Schichten (zwischen den
+  Stützstellen linear, außerhalb nächster Wert, `interpolate_soil_profile`, `land_surface_model_mod.f90:6277–6328`)
+  und setzt den Rand gleich der untersten Schicht (:3589). Das PALM-LSM hat acht Schichten von 0,01 bis 1,86 m
+  Dicke, zusammen 2,93 m (`dz_soil_default`, :213–216). Im Vorlauf bleibt die Feuchte stehen
   (`calc_soil_moisture_during_spinup = .F.`, Vorgabe), danach rechnet PALM sie prognostisch weiter
-  (`lsm_soil_model`). Gemessene Bodenwerte gehen nicht ein. Wie PALM die vier Stützhöhen des dynamischen
-  Treibers auf die acht Schichten legt, ist nicht nachgelesen.
+  (`lsm_soil_model`). Gemessene Bodenwerte gehen nicht ein. Die Fallangabe `boden` hält Verfahren, Bodenquelle,
+  Reihe, Bodentyp, Feuchte, κ, d, Tm, A, Phase sowie Schicht- und Randwerte fest.
+- **Wind im Oberflächenmodus und RANS (DECISIONS S0-6):** logarithmisches Profil wie im LES-Treiber über
+  `u_profile`, `v_profile`, `uv_heights` (`uv_heights(1) = 0`, u = v = 0); PALM interpoliert linear auf das
+  Gitter und meldet PAC0060 (Coriolis an, Profile vorgegeben), ohne abzubrechen (`check_parameters.f90:654–703`).
+  Bezugshöhe des Profils ist in allen Rechenarten (auch in den LES-Treiberprofilen, `antrieb._profile`)
+  die Windmesshöhe der Reihe (Protokoll `messhoehen_m.wind`, z. B. Steinmühle 8 m; sonst 10 m); `wind_10m` in
+  den Fallangaben ist der Profilwert in 10 m, der Mindestwind gilt für den Wert in Messhöhe (Datenbezug (6)).
+- **Lage und Ursprung (Datenbezug (3), 22.12.2026):** Sonnenfenster und Zelle aus der Gebietsmitte der
+  Georeferenz (`standort.lage_aus_paket`); `origin_lat`/`origin_lon` und Namelist `latitude`/`longitude` =
+  untere linke Ecke des Modellgitters (Abschnitt 8.1).
 - **Wasser:** Tagesmittel der gemessenen Wassertemperatur, sonst Wert aus dem Meteo-Profil oder dem
   Standortpaket.
 
@@ -125,6 +146,13 @@ unverändert. Die Befunde:
 - **C:** Boden in allen Schichten und am Tiefenrand auf der Lufttemperatur des Tags, Bodenfeuchte 0,25
   (Teil 2, S0-5).
 - **D:** Oberflächenmodus: Wind in allen Höhen gleich dem 10-m-Wind (Teil 2, S0-6).
+- **E (Datenbezug vom 22.12.2026):** Läufe vor dem Datenbezug bleiben eingefroren und unverändert. Für sie
+  gilt: Sonnenfenster aus `paket.json` `breite`/`laenge` (Liebig 50,8/8,77 statt der Gebietsmitte
+  50,80473/8,76759); `origin_lat`/`origin_lon` im Static-Treiber aus `fall_bauen.paket_static` schon die untere
+  linke Ecke, in `palm_treiber.pids_felder` dagegen `paket.json` `breite`/`laenge`; Boden nach S0-5 in der
+  Fassung vom 21.12. (Zuordnung über `projekt.json` und ±500 m, sonst Potsdam); Wind von Messreihen als 10 m
+  behandelt; keine Prüfung von Standort und Stationslage. Die Fallangaben dieser Läufe nennen keine
+  `antrieb_zuordnung` und keine `zelle_3034`.
 
 | Lauf(gruppe) | Rechenart, Antrieb | Befunde | Vorlauf | Fenster |
 | --- | --- | --- | --- | --- |
@@ -150,7 +178,7 @@ Alle Wege außer dem Wettermodell laufen über ein Zwischenformat, das `antrieb_
 | Zeit | UTC, stündlich, lückenlos | ja | Ortszeit über die Zeitzone der Quelle |
 | T | °C in 2 m | ja | |
 | rH | % | ja | daraus q mit der Magnus-Formel wie PALM |
-| Wind | m/s in 10 m | ja | Mindestwind schon angewandt (heute 2 m/s) |
+| Wind | m/s in der Messhöhe | ja | Bezugshöhe des Log-Windprofils `messhoehen_m.wind` (HOSTRADA 10 m, Steinmühle 8 m); fehlt sie, gilt 10 m als vermerkte Annahme (`fall.json` `antrieb.wind_hoehe_herkunft`, HERKUNFT.md); Mindestwind schon angewandt (heute 2 m/s) |
 | Druck | Pa | ja | Mittel über Vorlauf und Fenster ist der Bodendruck des Falls (Θ, q, `p_surf`/`surface_pressure`; DECISIONS 21.12., S0-2) |
 | Richtung | Grad, meteorologisch | ja | heute **fest** für die ganze Reihe |
 | Global, diffus, langwellig | W/m², horizontal | nein | fehlt sie: clear-sky |
@@ -296,8 +324,8 @@ also die Wirkung von Entsiegelung und Grün (siehe Belag-Erklärung in der Oberf
 
 **Futter:** gemessene Werte nach Tiefe zum Starttag. Die Steinmühle hat sie im Wäldchen das ganze
 Jahr. **Adapter (fehlt):** Bodenwerte in die Reihe aufnehmen und an `soil_m`/`soil_t` in der YAML
-sowie an `soil_moisture` in der Namelist geben. Die Tiefen sind auf die Stützhöhen der YAML
-(0,05, 0,25, 0,7, 1,5 m) und die acht Schichten der Namelist abzubilden.
+sowie an `soil_moisture` in der Namelist geben. Die Tiefen sind auf die acht Schichtmitten abzubilden, die
+YAML und Namelist seit S0-5 gemeinsam verwenden (0,005 … 2,0 m).
 
 **Festlegung Projektleiter (15.11.2026):**
 - Gemessene Bodenfeuchte ersetzt nur den Startwert, die Tiefenverteilung bleibt PALMs Vorgabe. Das wird nicht zu
@@ -481,6 +509,8 @@ Eine Reihe muss nicht vollautomatisch entstehen. Wer sie von Hand zusammenstellt
 | Rezept für Station + DWD | `projekte/<projekt>/klima/<rezept>.json` | – |
 | Gebaute Reihe | `projekte/<projekt>/klima/<name>/` mit `<name>_protokoll.json` und `HERKUNFT.md` | entsteht mit `antrieb_bauen.py` oder `reihe_bauen.py`; erscheint in der Oberfläche unter „Wetter“ → „Messreihen“ |
 | Gesamtreihe einer TRY-Zelle | `gemeinsam/klima/try/<zelle>/reihen/try<jahr>_<variante>_<zelle>/` | `reihe_bauen.py try … --ganz`; Tag im Kalender der Oberfläche (Abschnitt 4.10) |
+| HOSTRADA-Monatsdateien (DWD OpenData) | `gemeinsam/klima/hostrada/<parameterverzeichnis>/`, unverändert | `SHA256SUMS` und `download_<zeitraum>.log` im Ordner `hostrada/`; `hostrada_holen.py` (Abschnitt 8) |
+| Reihe aus HOSTRADA für eine Zelle | `projekte/<projekt>/klima/<name>/` | `reihe_bauen.py hostrada`; `HERKUNFT.md` mit Dateien, SHA-256, Abrufdatum, Lizenz, Umrechnungen |
 
 **Pflichtangaben in `HERKUNFT.md` für eigene Daten:**
 - Anbieter oder Gerät (Typ, Sensoren) und Betreiber.
@@ -510,6 +540,127 @@ $PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat -
 $PY site/gemeinsam/scripts/reihe_bauen.py csv $KC_DATEN/projekte/<p>/eingaben/ecowitt_2026-07/reihe.csv \
     --ziel $KC_DATEN/projekte/<p>/klima/ecowitt_2026-07
 ```
+
+## 8. HOSTRADA aus dem lokalen Spiegel
+
+Festlegungen des Projektleiters vom 22.12.2026 (DECISIONS, Datenbezug (1)–(8)). HOSTRADA („High-resolution grids
+of hourly variables for Germany“, Version 1.0, [dwd_hostrada2024](../literatur/literatur.md#dwd_hostrada2024))
+liefert stündliche 1-km-Raster in EPSG:3034. Methodenquelle ist [kraehenmann2016](../literatur/literatur.md#kraehenmann2016);
+sie beschreibt die Vorgängerraster 1995–2012. Quellen je Standort in der Reihenfolge der Vorauswahl: HOSTRADA,
+TRY, eigene Messreihe; alle gleichrangig als Antrieb und als Bodenquelle. Fehlt eine Quelle oder ein Monat,
+bricht der Bau mit einer Meldung ab; es gibt kein Ausweichen.
+
+**Spiegel.** `hostrada_holen.py --von JJJJ-MM --bis JJJJ-MM [--parameter …]` lädt die Monatsdateien unverändert
+nach `<KC_DATEN>/gemeinsam/klima/hostrada/<Parameterverzeichnis>/` (`wget -c`, Wiederholungen) und führt
+`SHA256SUMS` und das Download-Protokoll im Ordner `hostrada/`. Kein Login, keine Registrierung, Lizenz GeoNutzV.
+Im selben Ordner liegen die Datensatzbeschreibungen `DESCRIPTION_gridsgermany_hourly_hostrada_en.pdf` und
+`BESCHREIBUNG_gridsgermany_hourly_hostrada_de.pdf` (Stand 05.07.2024, SHA-256 in `SHA256SUMS` und `HERKUNFT.md`
+des Archivs, geprüft 22.12.2026). Messhöhen laut DESCRIPTION, Abschnitt ABSTRACT: „wind speed and direction (at 10m
+height)“; Temperatur, Taupunkt, relative Feuchte und Mischungsverhältnis „at 2m height“.
+
+**Befunde am Juni 2026** (alle 11 Dateien vollständig gelesen, Projektleiter): Gitter 720 × 938, X ab 3670500,
+Y ab 2242500, aufsteigend, 1000 m; 720 Stunden 01.06. 00 UTC bis 30.06. 23 UTC lückenlos; Landmaske je Stunde
+gleich; in den Zellen Liebig (3916500/2672500), Steinmühle (3915500/2668500) und MOF-Mitte (3910500/2676500)
+kein Fehlwert.
+
+| Variable | Einheit in der Datei | Zeitbezug | Verwendung |
+| --- | --- | --- | --- |
+| `tas` | °C × 0,1 | Augenblickswert zur vollen UTC-Stunde | t_c; Bodenquelle `hostrada` |
+| `hurs` | % × 0,1 | Augenblickswert | rh |
+| `tdew` | °C × 0,1 (long_name „Daily Mean“ falsch) | stündlicher Augenblickswert | eo für die Gegenstrahlung |
+| `mixr` | g/kg × 0,1 | Augenblickswert | nicht verwendet |
+| `ps`, `psl` | hPa, ganzzahlig, obwohl units = „Pa“ | Augenblickswert | p_hpa = ps; psl nicht verwendet |
+| `sfcWind` | m/s × 0,1 | Augenblickswert | wind; Höhe 10 m laut Datensatzbeschreibung (`--wind-hoehe` nur zum Überschreiben) |
+| `sfcWind_direction` | Grad, ganzzahlig, Nord als 0 und 360, kein Calm-Code | Augenblickswert | richtung |
+| `clt` | Achtel | Augenblickswert | c = clt/8; Klasse des Direktanteils |
+| `uhi` | °C × 0,1 | Augenblickswert | nicht verwendet: in `tas` enthalten |
+| `rsds` | W/m² × 0,1 | Wert mit Stempel t = Mittel über [t − 1 h, t); `time_bnds` der Datei ([t, t + 1 h)) falsch | sw_global |
+
+Der Zeitbezug von `rsds` ist am Juni 2026 für die Zelle Steinmühle geprüft und deckt sich mit der
+DWD-Beschreibung und dem TRY-Handbuch ([bbsr2017try](../literatur/literatur.md#bbsr2017try): B, D, A sind Mittel
+der vergangenen Stunde).
+
+### 8.1 Lage und Zelle
+
+Gebietsmitte aus der Georeferenz des Pakets (`standort.lage_aus_paket`): Transform des Bezugsrasters
+`gebaeude_hoehe_m.tif` · (Spalten/2, Zeilen/2), EPSG und Drehung aus `paket.json`; `paket.json` `breite`/`laenge`
+werden nicht verwendet. Zelle = 1-km-Zelle in EPSG:3034, die die Gebietsmitte enthält; Zellmitten auf …500 m,
+ein Punkt auf der Zellgrenze gehört zur östlichen bzw. nördlichen Zelle (`standort.zelle_3034`). Beim
+Datenneubau steht sie in `paket.json` als `zelle_3034`. `origin_lat`/`origin_lon` sind einheitlich die exakte
+untere linke Ecke des Modellgitters (`standort.ecke_wgs84`): PALM liest „latitude of lower left corner“
+(`netcdf_data_input_mod.f90:454`) und überschreibt mit Static-Treiber die Namelist-Werte
+(`check_parameters.f90:764–767`); KlimaCheck setzt die Namelist gleich. Liebig: Gebietsmitte 50,80473° N,
+8,76759° O → Zelle 3916500/2672500 (= TRY-Kachel 508068087732).
+
+### 8.2 Reihe aus HOSTRADA
+
+```bash
+$PY site/gemeinsam/scripts/reihe_bauen.py hostrada (--zelle <rw> <hw> | --paket <paketordner>) \
+    --von JJJJ-MM-TT --bis JJJJ-MM-TT [--wind-hoehe <m>] [--direktanteil n] \
+    --ziel $KC_DATEN/projekte/<p>/klima/<name> [--trocken]
+```
+
+Zeitraum wie beim TRY: Vortag 0 Uhr bis Folgetag 1 Uhr MEZ, `rsds` eine Stunde darüber hinaus.
+
+- t_c = tas, rh = hurs (2 m), wind = sfcWind (10 m, Bezugshöhe des Log-Windprofils), richtung = sfcWind_direction,
+  p_hpa = ps. Protokoll: `messhoehen_m` und `messhoehen_herkunft` (Fundstelle oder „überschrieben mit --wind-hoehe“).
+- sw_global um die volle Stunde t = (rsds(t) + rsds(t + 1 h))/2, also das Mittel über [t − 1 h, t + 1 h).
+- sw_dif = sw_global · (1 − Direktanteil), Direktanteil = ΣB/Σ(B + D) aus der TRY2015 Jahr derselben Zelle je
+  Klasse (eigene Ableitung „Version 2“, Struktur nach [bbsr2017try](../literatur/literatur.md#bbsr2017try)
+  Kap. 4.6.2). Klasse: Bedeckung N (`n`) oder N × Sonnenhöhe in der Mitte der Vorstunde (< 10°, 10–30°, ≥ 30°;
+  `n_sonnenhoehe`). Vorgabe ist `n_sonnenhoehe` (Projektleiter 22.12.2026), `--direktanteil n` nur zum
+  Überschreiben. Klassenwert energiegewichtet ΣB/ΣG (Projektleiter 22.12.2026): je Klasse gibt Σ G·(1 − ΣB/ΣG)
+  genau ΣD, das ungewichtete Stundenmittel von B/G nicht (Herleitung in
+  [eigene-physik.md](eigene-physik.md)). Grundlage: `scripts/direktanteil_pruefen.py` an der TRY2015 Jahr der
+  Liebig-Zelle 508068087732 (gerade gegen ungerade Tage, 4543 Stunden mit G > 0 und N ≤ 8, mittleres D
+  124,4 W/m²; Lauf 22.12.2026, Arbeitsstand auf 69926ad), RMSE und Bias (Modell − TRY) der Diffusstrahlung D in W/m²:
+
+  | Auflösung | Klassen | RMSE ΣB/ΣG | Bias ΣB/ΣG | RMSE Mittel B/G | Bias Mittel B/G |
+  | --- | --- | --- | --- | --- | --- |
+  | konstant | 1 | 82,3 | 0,0 | 123,6 | +47,0 |
+  | Monat | 12 | 77,8 | 0,0 | 110,6 | +39,5 |
+  | N (`n`) | 9 | 47,8 | +0,5 | 64,9 | +22,6 |
+  | N × Sonnenhöhe (`n_sonnenhoehe`) | 27 | 45,1 | +0,6 | 48,8 | +8,7 |
+
+  Kleinste der 27 Klassen: N = 0, Sonnenhöhe < 10°, 37 h; Klassentabelle mit Stunden, beiden Mitteln und Streuung
+  in der Ausgabe des Skripts. Fehlt eine Klasse in der TRY: Abbruch.
+- lw nach [flerchinger2009](../literatur/literatur.md#flerchinger2009), Tab. 1 und 2: wolkenlos nach Dilley und
+  O'Brien (1998, nach Flerchinger et al. 2009) Lclr = 59,38 + 113,7·(To/273,16)^6 + 96,96·√(w/25),
+  w = 4650·eo/To, eo in kPa, To in K; Wolken nach Unsworth und Monteith (1975, nach Flerchinger et al. 2009)
+  εa = (1 − 0,84·c)·εclr + 0,84·c, εclr = Lclr/(σ·To^4), Ld = εa·σ·To^4; eo aus tdew mit der Magnus-Formel wie
+  PALM, c = clt/8, σ wie PALM `sigma_sb`.
+  Formel wie gedruckt. Die Fußnote zu Tab. 1 in Flerchinger et al. (2009) nennt für w die Einheit cm; der Zahlenwert von w = 4650·eo/To (eo in kPa, To in K) entspricht mm bzw. kg/m². Die Lesart wie gedruckt ist plausibel: bei 20 °C und Taupunkt 10 °C Lclr ≈ 318 W/m², εclr ≈ 0,76 (als cm gelesen 260 W/m², 0,62), und gegen die vom DWD berechnete TRY-Gegenstrahlung bei N = 0 der Liebig-Zelle Bias +13,6 statt −36,3 W/m². Das Original Dilley und O'Brien (1998) ist nicht eingesehen (Projektleiter 22.12.2026).
+- TRY-Handbuch Gl. 4.10 (wolkenlose Gegenstrahlung, [bbsr2017try](../literatur/literatur.md#bbsr2017try)) wird im
+  Antrieb nicht verwendet. Nachgerechnet an den Stunden mit N = 0 der TRY der Liebig-Zelle (22.12.2026): Die
+  Einheit von ea in Pa ist durch die TRY bestätigt (mit hPa Bias −55,8, mit kPa −86,0 W/m²). Die Koeffizienten
+  sind nicht reproduzierbar: Die Handbuchformel liegt +18 bis +21 W/m² über der vom DWD berechneten
+  TRY-Gegenstrahlung (2015 Jahr +21,2, Sommer +19,1, Winter +17,8, 2045 Jahr +20,0 W/m²); angepasst ergeben sich
+  a ≈ 0,61–0,63 und b ≈ 0,12–0,14 (RMSE 9,7–10,1 W/m²). Vermutlich rechnet der DWD die wolkenlose Gegenstrahlung
+  SDLcs mit COSMO-CLM-Werten (TRY-Handbuch Gl. 4.11). Alle Vergleiche hier sind gegen die vom DWD berechnete
+  Gegenstrahlung A der TRY, nicht gegen Messungen; ein Vergleich gegen Messung folgt mit Gießen
+  (`docs/todo-analyse.md`).
+- `HERKUNFT.md` der Reihe: Dateien und Datensatzbeschreibungen mit SHA-256, Abrufdatum, Lizenz GeoNutzV, Zitierweise, Methodenquelle,
+  EUMETSAT CM SAF CLAAS V003 / SARAH V003 laut acknowledgment, alle Umrechnungen.
+
+### 8.3 Eigene Messreihen
+
+Bevor eine eigene Messreihe in einem Fall verwendet wird, braucht sie einen Standort, die Lage der Station
+(Breite/Länge WGS84 oder Rechts-/Hochwert mit EPSG) und daraus die Zelle nach 8.1; sonst bricht der Fallbau ab.
+Zuordnen beim Import (Antriebsrezept: `standort`, `station_lage`, `messhoehen_m`; `station_antrieb.py` und
+`reihe_bauen.py csv` mit `--standort`, `--lage-wgs84` oder `--lage … --epsg`, `--messhoehe wind=8`) oder
+nachträglich (`reihe_bauen.py zuordnen <protokoll> … --angaben "<woher>"`; in der Oberfläche der Dialog
+„Standort und Stationslage zuordnen“ unter Simulation → Wetter, Recht `wetter_bearbeiten`, `POST
+/api/messreihe/zuordnen`; Verwaltung `/api/admin/messreihe/zuordnen`; Prüfung im Server mit
+`klimacheck_core.messreihe.zuordnung`; der Dialog ordnet nur Reihen aus Projekten zu, die der Zugang bearbeiten
+darf, Reihen unter `gemeinsam/` bleiben der Verwaltung). Die Messhöhen je Größe kommen aus Rezept bzw. HERKUNFT
+und sind optional; fehlt die Windhöhe, gilt 10 m als Annahme, vermerkt in `fall.json` und in der `HERKUNFT.md` der
+Reihe (Projektleiter 22.12.2026). Eine eigene Messreihe heißt
+„standortfremd“, wenn ihre Zelle nicht die des Falls ist; `fall.json` kennzeichnet sie (`antrieb_zuordnung`,
+`antrieb_reihe.standortfremd`). TRY- und HOSTRADA-Reihen gelten nur aus der eigenen Zelle des Falls: weicht ihre
+Zelle ab, bricht der Fallbau mit `msg.forcing.series_cell_mismatch` ab; aus der eigenen Zelle werden sie nicht
+gekennzeichnet (Projektleiter 22.12.2026). Steinmühle-Station: Ost 482950,78 / Nord 5624263,05 m (EPSG:25832), Zelle
+3915500/2668500, Wind 8 m, Temperatur und Feuchte 2 m. MOF-Messung: Mitte des Südostquadranten des MOF-Gebiets,
+477825/5632116 m (EPSG:25832), Zelle 3910500/2676500.
 
 ## Herkunft des Idealtags (Weg 1)
 

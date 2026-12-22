@@ -568,8 +568,12 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         bericht["lad_vertikalbezug"] = "model_grid"
     if s.gelaende_ursprung_m_nhn is not None:
         bericht["gelaende_ursprung_m_nhn"] = origin_z
+    from .standort import ecke_wgs84
+    ecke = ecke_wgs84(s)
     return {"felder": felder, "bericht": bericht,
-            "meta": {"origin_lat": s.breite, "origin_lon": s.laenge, "origin_x": s.x0, "origin_y": s.y0,
+            # origin_lat/origin_lon: untere linke Ecke des Modellgitters (x0, y0), nicht paket.json breite/laenge
+            # (Projektleiter 22.12.2026; PALM netcdf_data_input_mod.f90:454 „latitude of lower left corner“)
+            "meta": {"origin_lat": ecke[0], "origin_lon": ecke[1], "origin_x": s.x0, "origin_y": s.y0,
                      "origin_z": origin_z, "epsg": s.epsg, "title": f"KlimaCheck {s.name}"}}
 
 

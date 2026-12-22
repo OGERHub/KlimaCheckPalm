@@ -812,6 +812,8 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(code, 200, meta)
         self.assertTrue(meta["palm_bearbeiten"])
         self.assertIn("soil_moisture", meta["palm_parameter"])
+        self.assertEqual(meta["boden_vorschlaege"]["6"]["potsdam"]["wert_c"], 13.55)      # heissler2021 Tab. B-9
+        self.assertEqual(meta["boden_vorschlaege"]["1"]["glocke2025"]["tiefe_m"], 2.0)
         q = {"standort": "hof", "szenario": "ist", "ablauf": "wissenschaft",
              "rechnung": {"modus": "les", "palm": {"output_interval_s": 600, "atmosphere_spinup_min": 20}}}
         code, _, bericht = self.api("POST", "/api/fall/formular", q)
@@ -1709,6 +1711,60 @@ class ProfilAPI(unittest.TestCase):
             with self.subTest(pfad=pfad):
                 self.assertEqual(self.api(method, pfad, d)[0], 403)
         self.assertFalse((self.r / "projekte/neu").exists())
+
+    def test_messreihe_zuordnen_mit_recht_wetter_bearbeiten(self):
+        """Dialog „Standort und Stationslage zuordnen“ (Projektleiter 22.12.2026): POST /api/messreihe/zuordnen mit
+        dem Recht wetter_bearbeiten (Profil wissenschaft), ohne dieses Recht 403; Prüfung im Server. Korrektur
+        22.12.2026 (C4): auch das Quellprojekt der Reihe muss der Zugang bearbeiten dürfen; Reihen aus einem fremden
+        Projekt und unter gemeinsam/ werden abgelehnt (403), ohne das Protokoll zu ändern."""
+        st = [{"modellzeit": f"2026-06-27T{h:02d}:00:00", "t_c": 20.0, "rh": 50.0, "wind": 2.0} for h in range(24)]
+
+        def reihe(*ordner):
+            k = self.r.joinpath(*ordner, "antrieb_x")
+            k.mkdir(parents=True)
+            (k / "reihe_protokoll.json").write_text(json.dumps({"station": "/x/st", "tage": ["2026-06-27"], "stunden": st}))
+            (k / "HERKUNFT.md").write_text("x")
+            return k / "reihe_protokoll.json", "/".join((*ordner, "antrieb_x", "reihe_protokoll.json"))
+        eigen, kennung = reihe("projekte", "hof", "klima")
+        fremd, fremd_id = reihe("projekte", "neu", "klima")
+        gemeinsam, gemeinsam_id = reihe("gemeinsam", "klima")
+        q = {"id": kennung, "standort": "hof", "angaben": "HERKUNFT.md der Station",                  # zugewiesenes Projekt
+             "lage": {"rechtswert": 482950.78, "hochwert": 5624263.05, "epsg": 25832}, "messhoehen_m": {"wind": 8}}
+        self.assertEqual(profile.WEGRECHTE[("POST", "/api/messreihe/zuordnen")], "wetter_bearbeiten")
+        self.schule()                                       # Unterricht: ohne wetter_bearbeiten
+        status, _, r = self.api("POST", "/api/messreihe/zuordnen", q)
+        self.assertEqual(status, 403, r)
+        self.assertNotIn("zelle_3034", json.loads(eigen.read_text()))
+        self.testvorlage = "wissenschaft"
+        profile.Profile(self.pfad).speichern(self.d)
+        status, _, r = self.api("POST", "/api/messreihe/zuordnen", {**q, "messhoehen_m": {"wind": 500}})
+        self.assertEqual((status, r["message"]["code"]), (400, "msg.forcing.measurement_height_invalid"))
+        for falsch in ({"rechtswert": None, "hochwert": 5624263.05, "epsg": 25832},
+                       {"rechtswert": 482950.78, "hochwert": 5624263.05, "epsg": "25832"},
+                       {"breite": None, "laenge": 8.7}):
+            status, _, r = self.api("POST", "/api/messreihe/zuordnen", {**q, "lage": falsch})
+            self.assertEqual((status, r["message"]["code"]), (400, "msg.forcing.station_location_invalid"), falsch)
+        for id_, code in ((fremd_id, "msg.access.project_not_assigned"),
+                          (gemeinsam_id, "msg.access.series_project_not_editable")):
+            status, _, r = self.api("POST", "/api/messreihe/zuordnen", {**q, "id": id_})
+            self.assertEqual((status, r["message"]["code"]), (403, code), id_)
+        for p in (fremd, gemeinsam):
+            self.assertNotIn("zelle_3034", json.loads(p.read_text()))
+        # Nachauftrag 22.12.2026 (K6): Link unter projekte/hof/klima auf eine Reihe in projekte/neu/klima → Projekt des
+        # Ziels (neu) zählt, 403, Protokoll unverändert
+        link = self.r / "projekte" / "hof" / "klima" / "link_y"
+        link.symlink_to(fremd.parent, target_is_directory=True)
+        vorher = fremd.read_bytes()
+        status, _, r = self.api("POST", "/api/messreihe/zuordnen",
+                                {**q, "id": "projekte/hof/klima/link_y/reihe_protokoll.json"})
+        self.assertEqual((status, r["message"]["code"]), (403, "msg.access.project_not_assigned"))
+        self.assertEqual(fremd.read_bytes(), vorher)
+        link.unlink()
+        status, _, r = self.api("POST", "/api/messreihe/zuordnen", q)
+        self.assertEqual(status, 200, r)
+        self.assertEqual(r["zelle_3034"], {"rechtswert": 3915500, "hochwert": 2668500})
+        status, _, m = self.api("GET", "/api/messreihen")
+        self.assertFalse(next(x for x in m if x["id"] == kennung)["zuordnung_fehlt"])
 
     def test_baumvorlage_material_und_kopie(self):
         p = self.schule()

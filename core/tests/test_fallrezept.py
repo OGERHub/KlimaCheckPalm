@@ -193,3 +193,93 @@ class Vorlaufverfahren(unittest.TestCase):
             fr.rechnung({"vorlauf_verfahren": "mittel"})
         self.assertEqual(e.exception.code, "msg.case_recipe.spinup_air_method_invalid")
         self.assertEqual(fr.RECHNUNGSFELDER["vorlauf_verfahren"], "spinup_air_method")
+
+
+class Bodenquelle(unittest.TestCase):
+    """DECISIONS S0-5 (Projektleiter 22.12.2026, Festlegung 7): boden_quelle, Pflicht-Handwert mit Begründung."""
+
+    def test_felder_pruefung_und_alte_rezepte(self):
+        from klimacheck_core.meldungen import Meldung
+        r = fr.rechnung({})
+        self.assertEqual((r["boden_quelle"], r["boden_tief_c"], r["boden_begruendung"]), (None, None, None))
+        self.assertEqual(fr.BODEN_QUELLEN, ("hostrada", "try", "messung", "handwert"))
+        for q in ("hostrada", "try", "messung"):
+            self.assertEqual(fr.rechnung({"boden_quelle": q})["boden_quelle"], q)
+        hand = fr.rechnung({"boden_quelle": "handwert", "boden_tief_c": 9.5, "boden_begruendung": "Erdsonde"})
+        self.assertEqual((hand["boden_tief_c"], hand["boden_begruendung"]), (9.5, "Erdsonde"))
+        for werte, code in (({"boden_quelle": "potsdam"}, "msg.case_recipe.soil_source_invalid"),
+                            ({"boden_quelle": "handwert", "boden_begruendung": "x"}, "msg.case_recipe.soil_deep_value_required"),
+                            ({"boden_quelle": "handwert", "boden_tief_c": 9.0}, "msg.case_recipe.soil_reason_required"),
+                            ({"boden_quelle": "handwert", "boden_tief_c": 9.0, "boden_begruendung": "  "},
+                             "msg.case_recipe.soil_reason_required"),
+                            ({"boden_quelle": "try", "boden_tief_c": 9.0}, "msg.case_recipe.soil_hand_value_without_source")):
+            with self.subTest(werte=werte):
+                with self.assertRaises(Meldung) as e:
+                    fr.rechnung(werte)
+                self.assertEqual(e.exception.code, code)
+        self.assertEqual(fr.RECHNUNGSFELDER["boden_quelle"], "soil_source")
+
+    def test_jahresdaten_des_bodens_eingefroren_und_geprueft(self):
+        """Korrektur 22.12.2026 (B6): HOSTRADA-Monate und die für den Boden gelesene vollständige Reihe (hinter dem
+        Tagesausschnitt im Job) stehen in den Prüfsummen; Änderungen daran erkennt der spätere Bau."""
+        import os
+        from datetime import datetime, timedelta
+        from unittest import mock
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from hostrada_testdaten import monat_schreiben
+        from klimacheck_core import boden
+        from klimacheck_core.meldungen import Meldung
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        r = Path(tmp.name)
+        quelle = r / "static.nc"
+        quelle.write_bytes(b"synthetisch")
+        daten = r / "daten"
+        # Vorgaben: LES 20.07.2026 ab 9 Uhr Ortszeit (UTC+2), ohne Sonnenfenster; Vorlauf 24 h → 19.07. 07 UTC
+        beginn = datetime(2026, 7, 19, 7)
+        monate = boden.zwoelf_monate(beginn)
+        for j, m in monate:
+            monat_schreiben(daten, "tas", j, m, lambda z, ix, iy: 15.0, nx=3, ny=3, x0=3915500.0, y0=2671500.0)
+        t0 = datetime(2026, 7, 18)
+        voll = r / "projekt" / "mess_protokoll.json"
+        voll.parent.mkdir()
+        voll.write_text(json.dumps({"quelle": {"art": "CSV"}, "standort": "p", "zelle_3034": {
+            "rechtswert": 3916500, "hochwert": 2672500}, "stunden": [
+            {"utc": (t0 + timedelta(hours=i)).isoformat(), "t_c": 20.0} for i in range(96)]}))
+        ausschnitt = r / "ausschnitt_protokoll.json"
+        ausschnitt.write_text(json.dumps({"stunden": [], "ausschnitt_quelle": str(voll)}))
+        with mock.patch.dict(os.environ, {"KC_DATEN": str(daten)}):
+            d = fr.vorbereiten(fall="kc_boden", jobs=r / "jobs", werte={"boden_quelle": "messung", "sonne_ab": None},
+                               eingaben={"quelle": str(quelle), "antrieb_reihe": str(ausschnitt)})
+            gelesen = {Path(k).name for k in d["pruefsummen"]}
+            self.assertIn(voll.name, gelesen)
+            self.assertLessEqual({Path(boden._hostrada_tas(daten, [m])[0]).name for m in monate}, gelesen)
+            fr.eingaben_pruefen(d)
+            tas = boden._hostrada_tas(daten, [monate[3]])[0]
+            alt = tas.read_bytes()
+            tas.write_bytes(alt + b"x")
+            with self.assertRaises(Meldung) as e:
+                fr.eingaben_pruefen(d)
+            self.assertEqual((e.exception.code, e.exception.params["inputs"]), ("msg.case_recipe.inputs_changed", [tas.name]))
+            tas.write_bytes(alt)
+            voll.write_text(voll.read_text().replace("20.0", "21.0"))
+            with self.assertRaises(Meldung) as e:
+                fr.eingaben_pruefen(d)
+            self.assertEqual(e.exception.params["inputs"], [voll.name])
+            # Handwert und Idealtag lesen keine Jahresdaten
+            self.assertEqual(fr._bodenquellen({**d, "rechnung": {**d["rechnung"], "boden_quelle": "handwert"}}), {})
+
+    def test_vorbereiten_pflicht_bei_messreihe_und_idealtag_ohne(self):
+        """Abschluss 22.12.2026: Messreihe ohne boden_quelle bricht ab (kein Standardwert); Idealtag mit Quelle ebenso."""
+        import tempfile
+        from klimacheck_core.meldungen import Meldung
+        with tempfile.TemporaryDirectory() as d:
+            reihe = Path(d) / "r_protokoll.json"
+            reihe.write_text("{}")
+            basis = {"paket": d}
+            for eingaben, werte, code in (({**basis, "antrieb_reihe": str(reihe)}, {}, "msg.case_build.soil_source_required"),
+                                          (basis, {"boden_quelle": "try"}, "msg.case_build.soil_source_ideal_day")):
+                with self.subTest(code=code), self.assertRaises(Meldung) as e:
+                    fr.vorbereiten(fall="kc_x", jobs=d, eingaben=eingaben, werte=werte)
+                self.assertEqual(e.exception.code, code)
+        self.assertLessEqual({"boden_quelle", "boden_tief_c", "boden_begruendung"}, fr.NACHGETRAGEN)

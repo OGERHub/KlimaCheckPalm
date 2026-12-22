@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 5219762b46fb2569a25529cdc88bc21107bbcf9a4cdde9e3a3c85ae359318544 -->
+<!-- source-sha256: dbc621ba8f05206fcdb767152e2e1036bfbe7318eb2892348cfd0e1c684983a6 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -500,7 +500,21 @@ for the project.
 the data store. These can contain measurements, imported CSV values or
 test reference years. The provenance below the selection shows available
 stations, dates and radiation sources. Check suitability for your study
-question and site.
+question and site. An own measured series needs a site and the station location
+before a case can use it; without them it is locked in the selection (“site and
+station location missing”). When you select such a series under **Weather**,
+**Assign site and station location** appears. The button only appears with the permission
+“Edit weather parameters and save profiles”, for example in the science and research profiles. In the dialog you enter the
+site (project name), the station location as latitude/longitude (WGS84) or as easting/northing with an
+EPSG code, the measurement heights per quantity in metres above ground and where these details come from.
+The server checks the entries and writes them to the protocol and the series’ `HERKUNFT.md`; the case can
+then use the series. If the station lies in a different 1 km cell than the model area, the case marks the
+own measured series as “standortfremd” (from another site). TRY and HOSTRADA series only apply to the 1 km
+cell of the site: from the site’s own cell they are not marked, and the case build rejects a series from another
+cell with a message. You can only assign series from projects you may edit; shared series are assigned by the
+administration. If the wind measurement height is missing, the case uses 10 m and records this assumption. For
+HOSTRADA the radiation is
+derived ([forcing paths, 8](../../palm/antrieb-wege.md#8-hostrada-aus-dem-lokalen-spiegel)).
 
 Selecting a series replaces the ideal day’s minimum/maximum fields.
 The selected date must be available as a usable day. **Daily cycle**
@@ -559,6 +573,20 @@ generates the model files. **Start with this recipe** builds them and adds the c
   computation. The default depends on the forcing: a measured series uses “wettergang” (hourly values
   fitted by least squares), an idealised day uses “extreme” (matches Tmin and Tmax). You can choose
   per case in the case form.
+- **Soil at the start.** Soil temperature follows the annual wave of air temperature over the twelve months
+  up to the month of the spin-up start. Choose the source of the annual series under **Initial soil from**:
+  HOSTRADA (hourly 1 km grids of the DWD for the cell of the site, preselected in the form), test reference year (for a
+  TRY run its whole year, otherwise the TRY 2015 of the cell) or the measured series (missing months from
+  HOSTRADA, marked in the case details). If a source or a month is missing, the case build stops with a
+  message. Without an annual series you enter the deepest temperature by hand and give a reason; the form
+  shows reference values from Potsdam and from glocke2025. For an idealised day, all layers take the monthly
+  mean at 2 m depth in Potsdam; the case marks this as a substitute parameterisation from another site. Soil
+  moisture starts at 0.25 m³/m³. You can
+  change both per layer in the expert settings; PALM uses the value at the bottom boundary only in surface
+  mode and RANS.
+- **Wind in surface mode and RANS.** Logarithmic profile through the 10 m wind, constant above 200 m, as in
+  the LES. For a measured series the profile passes through the value at the measurement height of the
+  station (for example 8 m at Steinmühle); the case details give the resulting 10 m wind.
 - **Window by sun elevation** (default 1.5°). The PALM solar formula gives the window. LES and RANS run
   from midnight local time until sunset, with the end rounded up to the full hour. Surface mode is a
   24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 CEST).

@@ -251,6 +251,33 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(controls.z0.hilfe.inhalt.children.at(-1).textContent,kataloge[sprache]['field.forcing.z0_m.text']);
  }
 
+ /* Vorlaufbeginn und Bodenmonat wie im Fallbau (Projektleiter 22.12.2026, B4): Rechenbeginn − Vorlaufdauer mit
+    Startzeit und UTC-Versatz; Monat in MEZ. Werte gegen antrieb.rechenbeginn/les_fenster (Python) gerechnet. */
+ {
+  const vb=formular.vorlaufBeginn,bm=formular.bodenMonat;
+  // LES 02.03.2026 ab 00 Uhr MESZ (UTC+2), 24 h: Rechenbeginn 01.03. 22 UTC, Vorlauf ab 28.02. 22 UTC = 23 Uhr MEZ → Februar
+  assert.equal(vb({tag:'2026-03-02',modus:'les',von:0,bis:18,sonne_ab:null,utc_versatz:2}).toISOString(),'2026-02-28T22:00:00.000Z');
+  assert.equal(bm({tag:'2026-03-02',modus:'les',von:0,bis:18,sonne_ab:null,utc_versatz:2}),2);
+  // mit Sonnenfenster beginnt die LES ebenfalls um 00 Uhr Ortszeit (rechenbeginn: 2026-03-01 22:00 UTC)
+  assert.equal(bm({tag:'2026-03-02',modus:'les',von:9,bis:18,sonne_ab:1.5,utc_versatz:2,breite:50.8,laenge:8.77}),2);
+  // 48 h Vorlauf über einen Monatswechsel: LES 02.07. 9 Uhr MESZ → 07 UTC − 48 h = 30.06. 07 UTC → Juni (vorher: Juli)
+  assert.equal(vb({tag:'2026-07-02',modus:'les',von:9,bis:18,sonne_ab:null,utc_versatz:2,vorlauf_h:48}).toISOString(),'2026-06-30T07:00:00.000Z');
+  assert.equal(bm({tag:'2026-07-02',modus:'les',von:9,bis:18,sonne_ab:null,utc_versatz:2,vorlauf_h:48}),6);
+  assert.equal(bm({tag:'2026-07-02',modus:'les',von:9,bis:18,sonne_ab:null,utc_versatz:2,vorlauf_h:24}),7);
+  // Oberflächenmodus mit Sonnenfenster: Ende = aufgerundeter Sonnenuntergang (Python les_fenster 50,8/8,77, 01.07.2026:
+  // 22 Uhr Ortszeit), Rechenbeginn 01.07. 20 UTC, Vorlauf ab 30.06. 20 UTC → Juni
+  assert.equal(vb({tag:'2026-07-01',modus:'oberflaeche',von:9,bis:18,sonne_ab:1.5,utc_versatz:2,breite:50.8,laenge:8.77}).toISOString(),'2026-06-30T20:00:00.000Z');
+  // Winter (UTC+1, 01.12.2026): Python les_fenster Ende 17 Uhr → Rechenbeginn 01.12. 16 UTC, Vorlauf ab 30.11. 16 UTC
+  assert.equal(vb({tag:'2026-12-01',modus:'oberflaeche',von:9,bis:18,sonne_ab:1.5,utc_versatz:1,breite:50.8,laenge:8.77}).toISOString(),'2026-11-30T16:00:00.000Z');
+  assert.equal(bm({tag:'2026-12-01',modus:'oberflaeche',von:9,bis:18,sonne_ab:1.5,utc_versatz:1,breite:50.8,laenge:8.77}),11);
+  // ohne Gebietsmitte kein Vorschlag im Oberflächenmodus mit Sonnenfenster; ohne Datum ebenso
+  assert.equal(bm({tag:'2026-07-01',modus:'oberflaeche',von:9,bis:18,sonne_ab:1.5,utc_versatz:2}),null);
+  assert.equal(bm({tag:'',modus:'les',von:9,bis:18,sonne_ab:null,utc_versatz:2}),null);
+  assert.equal(kataloge.de['ui.case_form.soil_source.summer_winter'],'(Sommer/Winter)');
+  assert.equal(kataloge.en['ui.case_form.soil_source.summer_winter'],'(summer/winter)');
+  console.log('Fallformular: Vorlaufbeginn und Bodenmonat wie im Fallbau');
+ }
+
  /* Öffnen und Speichern durchlaufen denselben Assistenten wie die Oberfläche. */
  (async()=>{
   const requests=[];
@@ -258,7 +285,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   const optionen={ablauf:'wissenschaft',erweitert:()=>erweitert,werte:{standort:'hof',szenario:'ist',modus:'les',
    antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
-   api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null}}),
+   api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null},
+    boden_praeferenz:['hostrada','try','messung'],boden_vorschlaege:{'7':{monat:7,potsdam:{wert_c:15.93,quelle:'heissler2021, Tab. B-9, S. 193'},
+     glocke2025:{werte_c:{bare_soil:{sommer:21.665,winter:12.501}},tiefe_m:2}}}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
   const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
   assert.match(kopfwerkzeuge,/<label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox">/);
@@ -349,6 +378,29 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   vorlauf.value='extreme';await dialog.querySelector('form').onsubmit({preventDefault(){}});
   assert.equal(requests.pop().daten.rechnung.vorlauf_verfahren,'extreme');   // eigene Wahl bleibt erhalten
   vorlauf.value='';
+  /* Bodenquelle (DECISIONS S0-5, Projektleiter 22.12.2026): beim Idealtag leer (null im Rezept) und gesperrt
+     (Potsdam automatisch); bei Messreihen Vorauswahl nach Präferenz; Handwert mit tiefster Temperatur, Begründung und Vorschlägen für den Monat des
+     Vorlaufbeginns (Tag 20.07. → Vorlauf ab 19.07. → Juli). */
+  const bq=dialog.querySelector('#ff-feld-boden_quelle'),tief=dialog.querySelector('#ff-feld-boden_tief_c'),
+   grund=dialog.querySelector('#ff-feld-boden_begruendung'),vorschlag=dialog.querySelector('#ff-boden-vorschlag');
+  assert.deepEqual(Array.from(bq.options,o=>o.value),['','hostrada','try','messung','handwert']);
+  assert.equal(requests[0].daten.rechnung.boden_quelle,null);
+  assert.equal(requests[0].daten.rechnung.boden_tief_c,null);
+  assert.equal(bq.disabled,true);
+  wetter.value='reihe:r1';wetter.dispatchEvent({type:'change'});
+  assert.equal(bq.disabled,false);
+  assert.equal(bq.value,'hostrada');                      // Vorauswahl nach Präferenz nur im Formular
+  assert.equal(vorschlag.textContent,'');
+  bq.value='handwert';bq.dispatchEvent({type:'change'});
+  assert.match(vorschlag.textContent,/15\.93/);
+  assert.match(vorschlag.textContent,/bare_soil 21\.665\/12\.501/);
+  tief.value='9';grund.value=' Erdsonde am Ort ';
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  const boden=requests.pop().daten.rechnung;
+  assert.deepEqual([boden.boden_quelle,boden.boden_tief_c,boden.boden_begruendung],['handwert',9,'Erdsonde am Ort']);
+  wetter.value='heute';wetter.dispatchEvent({type:'change'});
+  assert.equal(bq.disabled,true);
+  assert.deepEqual([bq.value,tief.value,grund.value],['','','']);
   /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
   erweitert=false;
   const schule=await formular.oeffnen({...optionen,ablauf:'unterricht'});

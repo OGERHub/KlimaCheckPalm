@@ -206,14 +206,23 @@ class Speicher:
             zeilen = [z for z in zeilen if z.get("standort") in (standort, None)]
         return zeilen[-n:][::-1]
 
+    def _gebietsmitte(self, sid: str) -> dict | None:
+        """Breite und Länge der Gebietsmitte aus der Paket-Georeferenz (standort.lage_aus_paket), sonst None."""
+        from klimacheck_core.standort import lage_aus_paket
+        try:
+            lage = lage_aus_paket(self.paket_ordner(sid))
+        except Exception:                     # noqa: BLE001 – ohne Georeferenz zeigt das Formular keinen Vorschlag
+            return None
+        return {"breite": lage["breite"], "laenge": lage["laenge"]}
+
     def fall_profile(self, fall: str, sprache: str = "de") -> dict:
         """Stündliche Randprofile des Falls (wie an PALM-meteo übergeben) bis zum Modelloberrand."""
         from . import sprachmodul
-        from klimacheck_core.antrieb import SimpleForcing, reihe_laden, reihenprofile, stundenprofile
+        from klimacheck_core.antrieb import antrieb_aus_fall, reihe_laden, reihenprofile, stundenprofile
         job = self.k.jobs / self._fall(fall)
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         a = f.get("antrieb") or json.loads((job / f"{fall}_antrieb.json").read_text(encoding="utf-8"))["werte"]
-        antrieb = SimpleForcing(**a)
+        antrieb = antrieb_aus_fall(a)       # Windfelder wie gerechnet (Bezugshöhe, Projektleiter 22.12.2026, B7)
         modus = f.get("modus", "les")
         von, bis = f["les_ortszeit"]
         stunden = list(range(von, bis + 1)) if modus != "oberflaeche" else list(range(24))
@@ -923,6 +932,8 @@ class Speicher:
             "unterbau_vorgabe": int(self.katalog['unterbau_belag']['soil_type']),
             "kartenkontext": opendata.kontext_vorhanden(kopf),
             "lage_synthetisch": lage_synthetisch(kopf),
+            # Gebietsmitte wie im Fallbau (Sonnenfenster, Vorlaufbeginn im Formular; Projektleiter 22.12.2026, B4)
+            "gebietsmitte": self._gebietsmitte(sid),
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {
                 "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),
@@ -1063,8 +1074,27 @@ class Speicher:
                         f"aus der Quelle ({(p.get('quelle') or {}).get('art', '?')})" if "sw_global" in st[0] else
                         "keine (PALM rechnet clear-sky)",
                         "herkunft": next((str(h.relative_to(self.daten)) for h in (d.parent / "HERKUNFT.md",
-                                          d.parent.parent / "HERKUNFT.md") if h.exists()), None)})
+                                          d.parent.parent / "HERKUNFT.md") if h.exists()), None),
+                        # Zuordnung (Projektleiter 22.12.2026, Festlegung 6): eigene Messreihen brauchen Standort und
+                        # Stationslage, bevor ein Fall sie verwendet; TRY und HOSTRADA tragen ihre Zelle selbst
+                        "standort": p.get("standort"), "zelle_3034": p.get("zelle_3034"),
+                        "messhoehen_m": p.get("messhoehen_m") or {},
+                        "zuordnung_fehlt": (p.get("quelle") or {}).get("art") not in ("TRY", "HOSTRADA")
+                        and not (p.get("standort") and p.get("zelle_3034"))})
         return aus
+
+    def messreihe_zuordnen(self, kennung: str, standort: str, lage: dict, messhoehen_m: dict | None, angaben: str) -> dict:
+        """Standort, Stationslage und Messhöhen einer eigenen Messreihe nachtragen (wie reihe_bauen.py zuordnen)."""
+        from klimacheck_core import messreihe
+        d = self.messreihe_pfad(kennung)
+        p = json.loads(d.read_text(encoding="utf-8"))
+        if (p.get("quelle") or {}).get("art") in ("TRY", "HOSTRADA"):
+            raise Meldung("msg.forcing.series_assignment_own_only", "Zuordnen gilt nur für eigene Messreihen")
+        if not isinstance(angaben, str) or not angaben.strip():
+            raise Meldung("msg.forcing.series_assignment_source_required", "Woher die Angaben stammen, fehlt")
+        z = messreihe.zuordnung(standort, lage, messhoehen_m)
+        messreihe.zuordnen(d, z, angaben.strip(), self.daten)
+        return z
 
     def messreihe_pfad(self, kennung: str) -> Path:
         """Pfad einer Messreihe aus ihrer Kennung; nur gebaute Reihen im Datenordner."""
@@ -1252,7 +1282,8 @@ class Speicher:
         return fall
 
     EINSTELLUNGEN = ("stufe", "von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
-                     "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min", "vorlauf_verfahren")
+                     "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min", "vorlauf_verfahren",
+                     "boden_quelle", "boden_tief_c", "boden_begruendung")
 
     def fall_vorbereiten(self, sid: str, name: str,
                          stufe: int = FALLVORGABEN["stufe"], von: int = FALLVORGABEN["von"],
@@ -1267,6 +1298,9 @@ class Speicher:
                          antrieb_reihe: str | None = None, ensemble: int = FALLVORGABEN["ensemble"],
                          wind_min: float | None = FALLVORGABEN["wind_min"],
                          vorlauf_verfahren: str | None = FALLVORGABEN["vorlauf_verfahren"],
+                         boden_quelle: str | None = FALLVORGABEN["boden_quelle"],
+                         boden_tief_c: float | None = FALLVORGABEN["boden_tief_c"],
+                         boden_begruendung: str | None = FALLVORGABEN["boden_begruendung"],
                          zweck: str | None = None, tags: list[str] | None = None,
                          rechenwerte: dict | None = None, wetter_werte: dict | None = None) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
@@ -1283,7 +1317,8 @@ class Speicher:
         rechnung = fallrezept.rechnung(dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
             baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus, puffer=puffer,
             transpiration=transpiration, kontext=kontext, ensemble=ensemble, wind_min=wind_min,
-            vorlauf_verfahren=vorlauf_verfahren, **(rechenwerte or {})))
+            vorlauf_verfahren=vorlauf_verfahren, boden_quelle=boden_quelle, boden_tief_c=boden_tief_c,
+            boden_begruendung=boden_begruendung, **(rechenwerte or {})))
         if wetter_werte is not None:
             wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
             if antrieb_reihe:

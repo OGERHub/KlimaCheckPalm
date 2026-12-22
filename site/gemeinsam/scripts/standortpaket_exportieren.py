@@ -48,7 +48,7 @@ sys.path.insert(0, str(REPO / "core"))
 import laender  # noqa: E402
 import modellkarte_aktualisieren as mk  # noqa: E402
 from standort_konfig import KONFIG  # noqa: E402
-from klimacheck_core.standort import lade_katalog, lade_paket, pruefe  # noqa: E402
+from klimacheck_core.standort import lade_katalog, lade_paket, pruefe, zelle_3034  # noqa: E402
 
 VERSION = "0.1"
 STATUS_HERKUNFT = {"NACHDIGITALISIERT": 1, "AUTOMATISCH_UNGEPRUEFT": 2, "UNGEPRUEFTER FALLBACK": 3}
@@ -236,6 +236,8 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     kopf = {
         "schema_version": "0.1", "name": name, "breite": round(lat, 7), "laenge": round(lon, 7),
         "lage_bezug": "Südwestecke des Rasters (PALM origin_lat/origin_lon)",
+        # Zelle der Gebietsmitte (Projektleiter 22.12.2026, Festlegung 3); Raster hier ungedreht
+        "zelle_3034": zelle_3034(x0 + nx * zelle / 2, y0 + ny * zelle / 2, 25832),
         "zeitzone": "Europe/Berlin", "epsg": 25832, "zelle_m": zelle, "spalten": nx, "zeilen": ny,
         "nordrichtung_grad": 0,
         "hoehenbezug": "nur Höhen über Grund; kein Geländemodell exportiert",

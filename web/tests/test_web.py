@@ -436,6 +436,18 @@ class Projektablage(unittest.TestCase):
             self.sp.messreihe_pfad("../../etc/passwd")
         with self.assertRaises(ValueError):
             self.sp.messreihe_tag(m[0]["id"], "2026-06-28")
+        # Zuordnung (Projektleiter 22.12.2026, Festlegung 6): fehlt zunächst, dann nachgetragen
+        self.assertTrue(m[0]["zuordnung_fehlt"])
+        z = self.sp.messreihe_zuordnen(m[0]["id"], "steinmuehle",
+                                       {"rechtswert": 482950.78, "hochwert": 5624263.05, "epsg": 25832},
+                                       {"wind": 8, "t": 2, "rh": 2}, "HERKUNFT.md der Station")
+        self.assertEqual(z["zelle_3034"], {"rechtswert": 3915500, "hochwert": 2668500})
+        m = self.sp.messreihen()
+        self.assertEqual((m[0]["zuordnung_fehlt"], m[0]["standort"], m[0]["messhoehen_m"]["wind"]),
+                         (False, "steinmuehle", 8.0))
+        self.assertIn("Standort und Stationslage", (k / "HERKUNFT.md").read_text())
+        with self.assertRaises(ValueError):
+            self.sp.messreihe_zuordnen(m[0]["id"], "steinmuehle", {"breite": 50.8, "laenge": 8.7}, None, " ")
 
 
 class Gesamtreihe(unittest.TestCase):
@@ -471,15 +483,19 @@ class Gesamtreihe(unittest.TestCase):
 
     def test_fall_schneidet_tag_aus(self):
         v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)),
-                                     wind_min=0.0)
+                                     wind_min=0.0, boden_quelle="hostrada")     # Bodenquelle Pflicht (22.12.2026)
         p = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
         self.assertEqual((p["gesamt"], p["tage"], len(p["stunden"]), p["richtung"], p["wind_angehoben"]),
                          (False, ["2015-07-05"], 50, 90.0, 0))
         self.assertEqual(p["stunden"][0]["modellzeit"], "2015-07-04T00:00:00")
         with self.assertRaises(ValueError):                                    # Vortag fehlt
-            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-01", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)))
+            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-01", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)),
+                                     boden_quelle="hostrada")
         with self.assertRaises(ValueError):                                    # Mindestwind nur mit Messreihe
             self.sp.fall_vorbereiten("hof", "ist", wind_min=0.0)
+        with self.assertRaises(ValueError) as e:                               # Messreihe ohne Bodenquelle
+            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)))
+        self.assertEqual(e.exception.code, "msg.case_build.soil_source_required")
 
 
 class AntriebUndLauf(unittest.TestCase):

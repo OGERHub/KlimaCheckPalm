@@ -10,6 +10,7 @@ die den Ort enthält, lässt das Portal die ZIP erzeugen, lädt sie, meldet sich
 
 Aufruf:
     $PY site/gemeinsam/scripts/try_holen.py --lage <breite> <länge> [--benutzer NAME] [--trocken]
+    $PY site/gemeinsam/scripts/try_holen.py --paket <KC_DATEN>/projekte/<p>/paket [--trocken]   # Gebietsmitte
     $PY site/gemeinsam/scripts/try_holen.py --zip <im Browser geladene ZIP> [--lage …]   # nur ablegen
 
 Ablauf im Portal (gelesen am 15.11.2026 aus https://kunden.dwd.de/obt/, js/base.js, js/main.js, checkout.jsp):
@@ -59,12 +60,17 @@ def nach_3034(breite: float, laenge: float) -> tuple[float, float]:
 
 
 def zelle_waehlen(zellen: list[dict], x: float, y: float) -> dict:
-    """Die Zelle, deren Bezugspunkt (x, y) am nächsten liegt; sie muss den Ort enthalten (1-km-Gitter)."""
+    """Die Zelle, die den Ort (x, y) in EPSG:3034 enthält, nach der Rasterregel wie standort.zelle_3034
+    (Zelle [k·1000, (k+1)·1000), Bezugspunkt Zellmitte); nicht der nächste Mittelpunkt (Projektleiter 22.12.2026, C1).
+    Liefert das Portal diese Zelle nicht, Abbruch."""
+    sys.path.insert(0, str(HIER.parents[2] / "core"))
+    from klimacheck_core.standort import zelle_3034
     if not zellen:
         raise SystemExit("Das Portal liefert hier keine TRY-Zelle (außerhalb Deutschlands?)")
-    z = min(zellen, key=lambda c: (c["x"] - x) ** 2 + (c["y"] - y) ** 2)
-    if abs(z["x"] - x) > 500 or abs(z["y"] - y) > 500:
-        raise SystemExit(f"Nächste Zelle {z['id']} liegt mehr als 500 m entfernt; Ort prüfen")
+    soll = zelle_3034(x, y, 3034)
+    z = next((c for c in zellen if c["x"] == soll["rechtswert"] and c["y"] == soll["hochwert"]), None)
+    if z is None:
+        raise SystemExit(f"Das Portal liefert die Zelle {soll['rechtswert']}/{soll['hochwert']} des Orts nicht; Ort prüfen")
     return {"id": str(z["id"]), "x": z["x"], "y": z["y"]}
 
 
@@ -177,17 +183,26 @@ def zustimmen(frage: str) -> bool:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--lage", nargs=2, type=float, metavar=("BREITE", "LAENGE"), help="Ort in WGS84")
+    ort = ap.add_mutually_exclusive_group()
+    ort.add_argument("--lage", nargs=2, type=float, metavar=("BREITE", "LAENGE"), help="Ort in WGS84")
+    ort.add_argument("--paket", type=Path, help="Standortpaket: Ort = Gebietsmitte aus der Georeferenz "
+                     "(Projektleiter 22.12.2026, nicht paket.json breite/laenge)")
     ap.add_argument("--benutzer", help="Benutzername im Klimaberatungsmodul (sonst Abfrage)")
     ap.add_argument("--zip", type=Path, help="eine im Browser geladene ZIP nur ablegen")
     ap.add_argument("--trocken", action="store_true", help="nur anmelden und die Zelle zeigen, nichts laden")
     a = ap.parse_args(argv)
+    if a.paket:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+        from klimacheck_core.standort import lage_aus_paket
+        lage = lage_aus_paket(a.paket)
+        a.lage = [lage["breite"], lage["laenge"]]
+        print(f"Gebietsmitte des Pakets {a.paket}: Zelle EPSG:3034 {lage['zelle_3034']}")
     if a.zip:
         ablegen(a.zip.read_bytes(), a.zip.name, "manueller Download aus dem Klimaberatungsmodul des DWD "
                 "(https://kunden.dwd.de/obt/) mit dem Konto des Nutzers", tuple(a.lage) if a.lage else None)
         return 0
     if not a.lage:
-        raise SystemExit("--lage BREITE LAENGE oder --zip angeben")
+        raise SystemExit("--lage BREITE LAENGE, --paket ORDNER oder --zip angeben")
     x, y = nach_3034(*a.lage)
     print(f"Ort {a.lage[0]}° N, {a.lage[1]}° O = EPSG:3034 x {x:.0f}, y {y:.0f}")
     print("Anmeldung im Klimaberatungsmodul des DWD mit deinem eigenen Konto (kostenfrei beim DWD einzurichten).")

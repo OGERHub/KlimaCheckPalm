@@ -11,14 +11,14 @@ Wind konstant in 10 m, wolkenlos. Daraus entstehen stündliche Randprofile:
 * q (Mischungsverhältnis): höhenkonstant aus rH(t), T(t) und dem Bodendruck,
   Sättigungsdampfdruck nach der Magnus-Formel mit den Konstanten aus PALM
   (basic_constants_and_equations_mod.f90, magnus_0d).
-* u, v: logarithmisches Profil durch den Wert in 10 m, darüber ab z_log_max
-  konstant; meteorologische Windrichtung (90° = Wind aus Osten).
+* u, v: logarithmisches Profil durch den Wert in der Bezugshöhe (wind_hoehe_m: 10 m, bei Messreihen die
+  Windmesshöhe), darüber ab z_log_max konstant; meteorologische Windrichtung (90° = Wind aus Osten).
 
 Benannte Vereinfachung: T in 2 m gilt als Temperatur der Mischungsschicht am Boden. Θ wird daraus mit dem
 Bodendruck des Falls berechnet, Θ = T·(1000 hPa/p)^(R/c_p) mit R/c_p wie PALM (287/1005,
 basic_constants_and_equations_mod.f90, exner_function); Idealtag p = 1000 hPa, Messreihe gemessenes Mittel
-(DECISIONS 21.12., S0-1 und S0-2). Boden-Startwerte sind Platzhalter (der Oberflächen-Vorlauf von PALM stellt
-sie ein).
+(DECISIONS 21.12., S0-1 und S0-2). Der Bodenstart kommt nicht von hier, sondern aus boden.anfangszustand
+(DECISIONS S0-5, Bodenquelle des Falls).
 """
 from __future__ import annotations
 
@@ -41,6 +41,9 @@ ANTRIEB_FELDER = ("t_min", "h_t_min", "t_max", "h_t_max", "rh_min", "h_rh_min", 
                   "wind_10m", "richtung", "z0")
 
 
+WIND_HOEHE_ANNAHME_M = 10.0    # Windhöhe, wenn eine Messreihe keine angibt (Projektleiter 22.12.2026, A3)
+
+
 @dataclass
 class SimpleForcing:
     """Einstellbare Eingaben; Vorgabe = heißer Tag (Projektleiter, 2026-11-11)."""
@@ -58,6 +61,9 @@ class SimpleForcing:
     gamma: float = 0.0033      # K/m, Θ-Gradient der Normatmosphäre (g/c_p − 6,5 K/km)
     p_boden: float = 100000.0  # Pa
     z_log_max: float = 200.0   # m, darüber Wind konstant
+    # Bezugshöhe des Winds wind_10m (m): 10 m, bei Messreihen die Messhöhe aus dem Protokoll (messhoehen_m.wind,
+    # z. B. Steinmühle 8 m); das Log-Profil geht durch den Wert in dieser Höhe (Projektleiter 22.12.2026)
+    wind_hoehe_m: float = 10.0
     hoehen: list = field(default_factory=lambda: (
         list(np.arange(0.0, 300.0, 5.0)) + list(np.arange(300.0, 3001.0, 100.0))))
 
@@ -114,6 +120,62 @@ def mischungsverhaeltnis(t_c, rh, p):
     return RD_D_RV * e / (p - e)
 
 
+def windform(z, f: SimpleForcing) -> np.ndarray:
+    """Form des Windprofils, auf den Wind in der Bezugshöhe f.wind_hoehe_m (Vorgabe 10 m) normiert: 0 unter z0,
+    logarithmisch bis z_log_max, darüber konstant. Normiert wird auf min(wind_hoehe_m, z_log_max), damit das Profil
+    in der Messhöhe den Messwert trifft, auch wenn sie über z_log_max liegt (Nachauftrag 22.12.2026, K3)."""
+    z = np.asarray(z, dtype=float)
+    zz = np.clip(z, f.z0, f.z_log_max)
+    if not (math.isfinite(f.wind_hoehe_m) and math.isfinite(f.z0) and 0 < f.z0 < f.wind_hoehe_m):
+        # sonst negativer oder unendlicher Wind aus dem Log-Profil (Projektleiter 22.12.2026, B8)
+        raise Meldung("msg.forcing.wind_height_below_z0", f"Bezugshöhe des Winds {f.wind_hoehe_m:g} m muss größer als "
+                      f"die Rauigkeitslänge z0 = {f.z0:g} m sein", height=f.wind_hoehe_m, z0=f.z0)
+    bezug = min(f.wind_hoehe_m, f.z_log_max)
+    if not (math.isfinite(bezug) and bezug > f.z0):
+        raise Meldung("msg.forcing.wind_height_below_z0", f"Obergrenze des Log-Profils z_log_max = {f.z_log_max:g} m muss "
+                      f"größer als die Rauigkeitslänge z0 = {f.z0:g} m sein", height=bezug, z0=f.z0)
+    form = np.log(zz / f.z0) / math.log(bezug / f.z0)
+    form[z < f.z0] = 0.0
+    return form
+
+
+def wind_in_10m(f: SimpleForcing) -> float:
+    """Wind in 10 m aus dem Log-Profil durch den Wert f.wind_10m in der Bezugshöhe f.wind_hoehe_m (bei 10 m gleich)."""
+    return float(f.wind_10m * windform([10.0], f)[0])
+
+
+def antrieb_angabe(f: SimpleForcing) -> dict:
+    """Windfelder für fall.json: wind_10m = Wind in 10 m (aus dem Log-Profil), wind_hoehe_m = Bezugshöhe,
+    wind_in_bezugshoehe = Wert in der Bezugshöhe, mit dem gerechnet wurde (= SimpleForcing.wind_10m)."""
+    return {"wind_10m": wind_in_10m(f), "wind_hoehe_m": f.wind_hoehe_m, "wind_in_bezugshoehe": f.wind_10m}
+
+
+def antrieb_aus_fall(a: dict) -> SimpleForcing:
+    """SimpleForcing aus fall.json["antrieb"] (oder <fall>_antrieb.json werte), genau wie gerechnet: Bei abgelegter
+    Bezugshöhe ist wind_in_bezugshoehe der Rechenwert; ältere Fälle ohne diese Angabe haben wind_10m in 10 m."""
+    from dataclasses import fields
+    namen = {x.name for x in fields(SimpleForcing)}
+    w = {k: v for k, v in a.items() if k in namen}
+    if "wind_in_bezugshoehe" in a:
+        w["wind_10m"] = a["wind_in_bezugshoehe"]
+    return SimpleForcing(**w)
+
+
+def windprofil_namelist(f: SimpleForcing) -> dict:
+    """u_profile, v_profile, uv_heights für PALM (Oberflächenmodus und RANS, DECISIONS S0-6): Form und Höhen wie
+    _profile bis z_log_max (z_log_max selbst als letzte Höhe, darüber hält PALM den letzten Wert,
+    check_parameters.f90:687–696), Betrag f.wind_10m, Richtung wie ug/vg; uv_heights(1) = 0 mit u = v = 0 (:659–662).
+    """
+    z = [float(h) for h in f.hoehen if h <= f.z_log_max]
+    if not z or z[0] != 0.0:
+        z.insert(0, 0.0)
+    if z[-1] < f.z_log_max:
+        z.append(float(f.z_log_max))
+    betrag = f.wind_10m * windform(z, f)
+    rad = math.radians(f.richtung)
+    return dict(z=z, u=list(-betrag * math.sin(rad)), v=list(-betrag * math.cos(rad)))
+
+
 def _profile(f: SimpleForcing, t, rh, p, wind, theta_0):
     """Profile pt, qv, u, v je Zeitpunkt aus T (°C), rH (%), p (Pa), Wind (m/s) und Θ0 (K).
 
@@ -126,10 +188,7 @@ def _profile(f: SimpleForcing, t, rh, p, wind, theta_0):
     zi = np.maximum(theta_m - theta_0, 0.0) / f.gamma
     pt = np.where(z[None, :] <= zi[:, None], theta_m[:, None], theta_0[:, None] + f.gamma * z[None, :])
     qv = np.repeat(np.asarray(mischungsverhaeltnis(t, rh, p))[:, None], z.size, axis=1)
-    zz = np.clip(z, f.z0, f.z_log_max)
-    form = np.log(zz / f.z0) / math.log(10.0 / f.z0)
-    form[z < f.z0] = 0.0
-    betrag = wind[:, None] * form[None, :]
+    betrag = wind[:, None] * windform(z, f)[None, :]
     rad = math.radians(f.richtung)
     return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=-betrag * math.sin(rad), v=-betrag * math.cos(rad))
 
@@ -150,7 +209,7 @@ class Reihe:
     zeiten: list                 # datetime, UTC, stündlich lückenlos
     t: np.ndarray                # °C, 2 m
     rh: np.ndarray               # %
-    wind: np.ndarray             # m/s, 10 m (Mindestwind schon angewandt)
+    wind: np.ndarray             # m/s in wind_hoehe_m (Mindestwind schon angewandt)
     p: np.ndarray                # Pa
     richtung: float              # Grad, meteorologisch
     sw: np.ndarray | None = None       # Globalstrahlung
@@ -158,6 +217,8 @@ class Reihe:
     lw: np.ndarray | None = None       # langwellige Gegenstrahlung
     wasser: np.ndarray | None = None   # Wassertemperatur °C (Stationssensor), optional
     quelle: str = ""
+    wind_hoehe_m: float = 10.0         # Messhöhe des Winds (Protokoll messhoehen_m.wind), sonst 10 m
+    wind_hoehe_annahme: bool = False   # True: Messhöhe fehlt im Protokoll, 10 m angenommen (Projektleiter 22.12.2026, A3)
 
     def index(self, t: datetime) -> int:
         i = round((t - self.zeiten[0]).total_seconds() / 3600.0)
@@ -230,11 +291,14 @@ def reihe_laden(pfad) -> Reihe:
                       series=Path(pfad).stem.removesuffix("_protokoll"), nur_protokoll={"path": str(pfad)})
     arr = lambda k: np.array([s[k] for s in st], dtype=float)   # noqa: E731
     mit_strahlung = all(k in st[0] for k in ("sw_global", "sw_dif", "lw"))
+    # Messhöhen sind optional; fehlt die Windhöhe, gilt 10 m als vermerkte Annahme (fall.json antrieb.wind_hoehe_herkunft)
+    h_wind = (d.get("messhoehen_m") or {}).get("wind")
     return Reihe(zeiten=zeiten, t=arr("t_c"), rh=arr("rh"), wind=arr("wind"), p=arr("p_hpa") * 100.0,
                  richtung=float(d["richtung"]),
                  sw=arr("sw_global") if mit_strahlung else None, sw_dif=arr("sw_dif") if mit_strahlung else None,
                  lw=arr("lw") if mit_strahlung else None,
-                 wasser=arr("wasser_c") if all("wasser_c" in s for s in st) else None, quelle=str(pfad))
+                 wasser=arr("wasser_c") if all("wasser_c" in s for s in st) else None, quelle=str(pfad),
+                 wind_hoehe_m=float(h_wind) if h_wind else WIND_HOEHE_ANNAHME_M, wind_hoehe_annahme=not h_wind)
 
 
 # Wassertemperatur ohne Messung, Meteo-Profil oder Standortwert (Festlegung Projektleiter 05.12.2026): Annahme
@@ -280,7 +344,8 @@ def reihe_als_simple(r: Reihe, tag, utc_versatz: int, basis: SimpleForcing | Non
     return replace(basis or SimpleForcing(), t_min=float(t.min()), h_t_min=h_tn,
                    t_max=float(t.max()), h_t_max=h_tx, rh_min=float(rh.min()),
                    h_rh_min=h_rn, rh_max=float(rh.max()), h_rh_max=h_rx,
-                   wind_10m=float(w.mean()), richtung=r.richtung, p_boden=float(r.p[idx].mean()))
+                   wind_10m=float(w.mean()), richtung=r.richtung, p_boden=float(r.p[idx].mean()),
+                   wind_hoehe_m=r.wind_hoehe_m)
 
 
 def reihenprofile(r: Reihe, f: SimpleForcing):
@@ -295,7 +360,7 @@ def reihenprofile(r: Reihe, f: SimpleForcing):
     return _profile(f, r.t, r.rh, r.p, r.wind, theta_0)
 
 
-def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_surf, t_mittel, boden=None) -> str:
+def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_surf, boden_t_k, boden=None) -> str:
     def liste(a, n=4):
         return "[" + ", ".join(f"{x:.{n}f}" for x in a) + "]"
 
@@ -334,24 +399,22 @@ def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_su
     ]
     out += var("pt", p["pt"], 3) + var("qv", p["qv"], 6) + var("u", p["u"], 3) + var("v", p["v"], 3)
     out += ["        w:", "            profiles:", "                - [0.0]", "            heights: [0.0]"]
-    if boden and ("soil_temperature_c" in boden or "soil_moisture" in boden):
-        from .palm_parameter import BODENTIEFEN_M
-        n = len(BODENTIEFEN_M)
-        t_boden = boden.get("soil_temperature_c", [t_mittel - T0] * n)
-        feuchte = boden.get("soil_moisture", [0.25] * n)
-        out += ["        soil_t:", "            profiles:",
-                f"                - {liste([t + T0 for t in t_boden])}",
-                f"            heights: {liste(BODENTIEFEN_M)}",
-                "        soil_m:", "            profiles:",
-                f"                - {liste(feuchte)}",
-                f"            heights: {liste(BODENTIEFEN_M)}"]
-    else:
-        out += ["        soil_t:", "            profiles:",
-                f"                - {liste([t_mittel] * 4, 2)}",
-                "            heights: [0.05, 0.25, 0.7, 1.5]",
-                "        soil_m:", "            profiles:",
-                "                - [0.25, 0.25, 0.25, 0.25]",
-                "            heights: [0.05, 0.25, 0.7, 1.5]"]
+    # Boden immer mit acht Werten auf den PALM-Schichtmitten (Projektleiter 22.12.2026, S0-5): Temperatur aus dem
+    # Fallbau (boden.anfangszustand, K), Experteneinstellungen haben Vorrang. Den tiefen Rand setzt PALM gleich der
+    # untersten Schicht (land_surface_model_mod.f90:3589).
+    from .palm_parameter import BODENTIEFEN_M
+    n = len(BODENTIEFEN_M)
+    boden = boden or {}
+    if len(boden_t_k) != n:
+        raise ValueError(f"Bodentemperatur braucht {n} Werte auf BODENTIEFEN_M")
+    t_boden = [t + T0 for t in boden["soil_temperature_c"]] if "soil_temperature_c" in boden else list(boden_t_k)
+    feuchte = boden.get("soil_moisture", [0.25] * n)
+    out += ["        soil_t:", "            profiles:",
+            f"                - {liste(t_boden)}",
+            f"            heights: {liste(BODENTIEFEN_M)}",
+            "        soil_m:", "            profiles:",
+            f"                - {liste(feuchte)}",
+            f"            heights: {liste(BODENTIEFEN_M)}"]
     if winddamp:
         out += ["winddamp:", "    damping_dist: 2", "    num_zeroed: 1", "    stagger_method: minimum"]
     out.append("")
@@ -361,39 +424,39 @@ def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_su
 def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
                    stunde_von: int = 0, stunde_bis: int = 24, nz: int | None = None,
                    gitter: dict | None = None, utc_versatz: int = 0,
-                   winddamp: bool = True, boden: dict | None = None) -> str:
+                   winddamp: bool = True, boden: dict | None = None, *, boden_t_k) -> str:
     """Konfiguration für PALM-meteo (Task synthetic, optional winddamp) als YAML-Text.
 
     tag: Datum 00:00. Die Uhrzeiten von Tmin/Tmax usw. gelten als Ortszeit;
     utc_versatz (z. B. 2 für MESZ) verschiebt die Zeitstempel nach UTC, wie
     origin_date_time in PALM. Profile stündlich von stunde_von bis stunde_bis
     (einschließlich, Ortszeit). gitter: Ergebnis von domain.vertikales_gitter;
-    setzt dz, nz und die Streckungsparameter gleich wie in der PALM-Namelist.
+    setzt dz, nz und die Streckungsparameter gleich wie in der PALM-Namelist. boden_t_k: Bodentemperatur in K auf
+    palm_parameter.BODENTIEFEN_M (boden.anfangszustand).
     """
     p = stundenprofile(f)
     stunden = list(range(stunde_von, stunde_bis + 1))
     idx = [h % 24 for h in stunden]
     zeiten = [(tag + timedelta(hours=h - utc_versatz)).strftime("%Y-%m-%d %H:%M:%S") for h in stunden]
     return _synthetic_text(p, idx, zeiten, f"# Erzeugt von klimacheck_core.antrieb ({f})", case, base, gitter, nz,
-                           winddamp, f.p_boden, float(np.mean(p["t"])) + T0, boden)
+                           winddamp, f.p_boden, boden_t_k, boden)
 
 
 def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_utc: datetime, stunden: int,
-                         gitter: dict | None = None, winddamp: bool = True, boden: dict | None = None) -> str:
+                         gitter: dict | None = None, winddamp: bool = True, boden: dict | None = None, *,
+                         boden_t_k) -> str:
     """Wie synthetic_yaml, aber mit den gemessenen Stundenprofilen der Reihe ab von_utc.
 
-    p_surf ist der Bodendruck des Falls f.p_boden (gemessenes Mittel, vom Fallbau gesetzt); der Boden startet
-    mit dem Mittel von T über die 24 h vor von_utc (Platzhalter wie beim einfachen Profil, der PALM-Vorlauf
-    stellt ihn ein).
+    p_surf ist der Bodendruck des Falls f.p_boden (gemessenes Mittel, vom Fallbau gesetzt); boden_t_k wie bei
+    synthetic_yaml.
     """
     p = reihenprofile(r, f)
     i0 = r.index(von_utc)
     r.index(von_utc + timedelta(hours=stunden))
     idx = list(range(i0, i0 + stunden + 1))
     zeiten = [r.zeiten[i].strftime("%Y-%m-%d %H:%M:%S") for i in idx]
-    t_boden = float(np.mean(r.t[max(0, i0 - 24):i0 + 1])) + T0
     kopf = f"# Erzeugt von klimacheck_core.antrieb aus der Messreihe {r.quelle}; Richtung {f.richtung:g} Grad"
-    return _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, None, winddamp, f.p_boden, t_boden, boden)
+    return _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, None, winddamp, f.p_boden, boden_t_k, boden)
 
 
 def strahlung_reihe(r: Reihe, von_utc: datetime, stunden: int) -> dict:
@@ -521,6 +584,18 @@ def sonnenstand(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: flo
 
 SONNE_AB_GRAD = 1.5     # PALM min_stable_coszen = 0.0262, „default equals 1.5 deg above horizon“
                         # (radiation_model_mod.f90, Z. 451); DECISIONS 21.12., S0-9
+
+
+def rechenbeginn(tag: datetime, modus: str, von: int, bis: int, sonne_ab, utc_versatz: int, breite=None, laenge=None):
+    """Rechenfenster und Rechenbeginn wie im Fallbau: mit sonne_ab das Sonnenfenster (les_fenster; LES und RANS ab
+    00:00 Ortszeit), Rechenbeginn im Oberflächenmodus am Fensterende, sonst am Fensteranfang, in UTC.
+    Rückgabe (von, bis, beginn, ende, beginn_utc); beginn/ende exakt (Ortszeit-Stunden) oder None ohne sonne_ab.
+    Vorlaufbeginn = beginn_utc − Vorlaufdauer (fall_bauen.py, Bodenstart; Fallrezept-Prüfsummen)."""
+    b0 = b1 = None
+    if sonne_ab is not None:
+        von, bis, b0, b1 = les_fenster(breite, laenge, tag.date(), sonne_ab, utc_versatz, modus in ("les", "rans"))
+    beginn_utc = tag + timedelta(hours=(bis if modus == "oberflaeche" else von) - utc_versatz)
+    return von, bis, b0, b1, beginn_utc
 
 
 def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = SONNE_AB_GRAD,

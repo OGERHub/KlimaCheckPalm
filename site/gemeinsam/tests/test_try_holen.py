@@ -13,11 +13,20 @@ KOPF = "Koordinatensystem : Lambert konform konisch\nRechtswert        : 3915500
 
 
 class Zelle(unittest.TestCase):
-    def test_naechste_zelle(self):
-        z = [{"id": "39155002668500", "x": 3915500, "y": 2668500}, {"id": "39165002668500", "x": 3916500, "y": 2668500}]
+    def test_zelle_nach_rasterregel(self):
+        """Korrektur 22.12.2026 (C1): die Zelle, die den Ort enthält (wie standort.zelle_3034), auch auf der
+        Zellgrenze; nicht der nächste Mittelpunkt."""
+        z = [{"id": "39155002668500", "x": 3915500, "y": 2668500}, {"id": "39165002668500", "x": 3916500, "y": 2668500},
+             {"id": "39155002667500", "x": 3915500, "y": 2667500}]
         self.assertEqual(try_holen.zelle_waehlen(z, 3915501.2, 2668496.2)["id"], "39155002668500")
+        self.assertEqual(try_holen.zelle_waehlen(z, 3915999.999, 2668500.0)["id"], "39155002668500")
+        self.assertEqual(try_holen.zelle_waehlen(z, 3916000.0, 2668500.0)["id"], "39165002668500")   # Grenze: Ost
+        self.assertEqual(try_holen.zelle_waehlen(z, 3915700.0, 2668000.0)["id"], "39155002668500")   # Grenze: Nord
+        self.assertEqual(try_holen.zelle_waehlen(z, 3915700.0, 2667999.9)["id"], "39155002667500")
         with self.assertRaises(SystemExit):
             try_holen.zelle_waehlen(z, 3914000.0, 2668500.0)
+        with self.assertRaises(SystemExit):              # Zelle des Orts fehlt in der Portalantwort
+            try_holen.zelle_waehlen(z[:1], 3916000.0, 2668500.0)
 
 
 class Ablage(unittest.TestCase):

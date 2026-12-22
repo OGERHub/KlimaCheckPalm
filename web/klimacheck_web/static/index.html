@@ -434,8 +434,45 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="tagesgangbox" style="display:none">
    <canvas id="tagesgang" width="520" height="160" aria-label="Tagesgang" data-i18n-aria-label="ui.runs.canvas_weather"></canvas><div id="tagesganginfo" class="hint"></div></div>
   <div id="reiheinfo" class="hint" style="display:none;margin:2px 0 6px"></div>
+  <div class="row" id="reihezuordnenzeile" style="display:none"><span class="warn" data-i18n="ui.series_assignment.missing_note">Standort und Stationslage fehlen. Erst danach ist die Reihe im Fall wählbar.</span>
+   <button id="reihezuordnen" type="button" data-i18n="ui.series_assignment.open">Standort und Stationslage zuordnen</button></div>
+  <dialog id="reihezuordnung" aria-labelledby="reihezuordnungtitel">
+   <form id="reihezuordnungform">
+    <h3 id="reihezuordnungtitel" data-i18n="ui.series_assignment.title">Messreihe zuordnen</h3>
+    <p id="reihezuordnungname" class="hint"></p>
+    <div class="row"><label><span data-i18n="ui.series_assignment.site">Standort (Projekt)</span> <input name="standort" required maxlength="80"></label></div>
+    <div class="row"><label><span data-i18n="ui.series_assignment.location_kind">Lage der Station</span> <select name="lageart">
+     <option value="wgs84" data-i18n="ui.series_assignment.wgs84">Breite/Länge (WGS84)</option>
+     <option value="projiziert" data-i18n="ui.series_assignment.projected">Rechts-/Hochwert mit EPSG</option></select></label></div>
+    <div class="row" data-lage="wgs84"><label><span data-i18n="ui.series_assignment.latitude">Breite (°)</span> <input name="breite" type="number" step="any" min="-90" max="90"></label>
+     <label><span data-i18n="ui.series_assignment.longitude">Länge (°)</span> <input name="laenge" type="number" step="any" min="-180" max="180"></label></div>
+    <div class="row" data-lage="projiziert" hidden><label><span data-i18n="ui.series_assignment.easting">Rechtswert (m)</span> <input name="rechtswert" type="number" step="any"></label>
+     <label><span data-i18n="ui.series_assignment.northing">Hochwert (m)</span> <input name="hochwert" type="number" step="any"></label>
+     <label>EPSG <input name="epsg" type="number" step="1" min="1000" max="999999" value="25832" style="width:6em"></label></div>
+    <div class="row"><span data-i18n="ui.series_assignment.heights">Messhöhen über Grund (m), leer = nicht angegeben:</span>
+     <label><span data-i18n="ui.series_assignment.height_wind">Wind</span> <input name="h_wind" type="number" step="any" min="0" max="200" style="width:4em"></label>
+     <label><span data-i18n="ui.series_assignment.height_t">Temperatur</span> <input name="h_t" type="number" step="any" min="0" max="200" style="width:4em"></label>
+     <label><span data-i18n="ui.series_assignment.height_rh">Feuchte</span> <input name="h_rh" type="number" step="any" min="0" max="200" style="width:4em"></label>
+     <label><span data-i18n="ui.series_assignment.height_water">Wasser</span> <input name="h_wasser" type="number" step="any" min="0" max="200" style="width:4em"></label></div>
+    <div class="row"><label><span data-i18n="ui.series_assignment.source">Woher stammen die Angaben?</span> <input name="angaben" required maxlength="500" style="width:28em"></label></div>
+    <p id="reihezuordnungfehler" role="alert" class="warn"></p>
+    <div class="row"><button id="reihezuordnungabbrechen" type="button" data-i18n="ui.project.cancel">Abbrechen</button>
+     <button type="submit" data-i18n="ui.common.save">Speichern</button></div>
+   </form>
+  </dialog>
   <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s). 0 = wie gemessen (Schwachwind; LES dabei noch in Prüfung). Gilt nur für diesen Fall; die Reihe bleibt unverändert." data-i18n-title="ui.page.t_wind_je_stunde_mindestens_so"><span data-i18n="ui.simulation.minimum_wind">Mindestwind m/s</span>
    <input id="windmin" type="number" min="0" max="10" step="0.5" style="width:4em"></label><span class="hint" id="windmintext"></span></div>
+  <!-- Bodenstart wie im Simulationsassistenten (Projektleiter 22.12.2026, B5): bei Messreihen Quelle mit Vorauswahl
+       nach Präferenz, Handwert mit Begründung; beim Idealtag keine Wahl (Potsdam automatisch) -->
+  <div class="row" id="bodenzeile"><label id="bodenwahl"><span data-i18n="ui.field_title.simulation.soil_source">Bodenstart aus</span> <select id="bodenquelle">
+    <option value="hostrada" data-i18n="ui.case_form.soil_source.hostrada">HOSTRADA (Lufttemperatur der Zelle, 12 Monate)</option>
+    <option value="try" data-i18n="ui.case_form.soil_source.try">Testreferenzjahr (TRY)</option>
+    <option value="messung" data-i18n="ui.case_form.soil_source.measurement">Messreihe, fehlende Monate aus HOSTRADA</option>
+    <option value="handwert" data-i18n="ui.case_form.soil_source.hand_value">Handwert der tiefsten Temperatur</option></select></label>
+   <span id="bodenhand" hidden><label><span data-i18n="ui.field_title.simulation.soil_deep_temperature_c">Tiefste Bodentemperatur</span> (°C)
+    <input id="bodentief" type="number" min="-30" max="40" step="0.1" style="width:5em"></label>
+    <label><span data-i18n="ui.field_title.simulation.soil_reason">Begründung des Handwerts</span> <input id="bodengrund" maxlength="500" style="width:18em"></label></span>
+   <span class="hint" id="bodenideal" data-i18n="ui.case_form.soil_source.ideal_day">Idealtag: Bodenstart automatisch aus dem Potsdam-Monatsmittel in 2 m (standortfremde Ersatzparametrisierung).</span></div>
   <div class="adv">
    <div class="row nurideal" id="antriebfelder"></div>
    <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" data-i18n-placeholder="ui.simulation.weather_name" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest)." data-i18n-title="ui.page.antriebspeichern_title" data-i18n="ui.page.antriebspeichern">Als Profil speichern</button></div>
@@ -1993,7 +2030,7 @@ async function antriebeLaden(wahl){
  if(wahl)$('antrieb').value=wahl;antriebFelder();
 }
 function antriebFelder(){
- const r=reiheWahl();
+ const r=reiheWahl();reiheZuordnenZeigen();bodenZeigen();
  document.querySelectorAll('.nurideal').forEach(e=>e.style.display=r?'none':'');
  $('reiheinfo').style.display=r?'block':'none';
  if(r){$('reiheinfo').textContent=[
@@ -2016,7 +2053,41 @@ function antriebFelder(){
  if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();parameterHilfe();
 }
 $('antrieb').onchange=antriebFelder;
+// Nachträgliche Zuordnung einer eigenen Messreihe (Projektleiter 22.12.2026): Standort, Stationslage, Messhöhen,
+// Angaben; Prüfung im Server (POST /api/messreihe/zuordnen, Recht wetter_bearbeiten). Danach im Fall wählbar.
+function reiheZuordnenZeigen(){const r=reiheWahl();
+ $('reihezuordnenzeile').style.display=r&&r.zuordnung_fehlt?'flex':'none';
+ $('reihezuordnen').hidden=!KCProfil.recht('wetter_bearbeiten')}
+function reiheLageart(){const f=$('reihezuordnungform'),art=f.elements.namedItem('lageart').value;
+ f.querySelectorAll('[data-lage]').forEach(z=>{z.hidden=z.dataset.lage!==art;z.querySelectorAll('input').forEach(i=>i.required=!z.hidden)})}
+$('reihezuordnungform').elements.namedItem('lageart').onchange=reiheLageart;
+$('reihezuordnen').onclick=()=>{const r=reiheWahl();if(!r)return;const f=$('reihezuordnungform');f.reset();
+ f.elements.namedItem('standort').value=r.projekt&&r.projekt!=='gemeinsam'?r.projekt:'';
+ $('reihezuordnungname').textContent=r.name+' · '+r.id;$('reihezuordnungfehler').textContent='';reiheLageart();
+ f.onsubmit=async ev=>{ev.preventDefault();const e=n=>f.elements.namedItem(n),zahl=n=>e(n).value===''?null:e(n).valueAsNumber;
+  const lage=e('lageart').value==='wgs84'?{breite:zahl('breite'),laenge:zahl('laenge')}:{rechtswert:zahl('rechtswert'),hochwert:zahl('hochwert'),epsg:zahl('epsg')};
+  const messhoehen_m=Object.fromEntries([['wind','h_wind'],['t','h_t'],['rh','h_rh'],['wasser','h_wasser']].map(([k,n])=>[k,zahl(n)]).filter(([,v])=>v!==null));
+  const knopf=f.querySelector('button[type="submit"]');knopf.disabled=true;
+  try{await post('/api/messreihe/zuordnen',{id:r.id,standort:e('standort').value.trim(),lage,messhoehen_m,angaben:e('angaben').value});
+   $('reihezuordnung').close();await antriebeLaden('reihe:'+r.id)}
+  catch(err){$('reihezuordnungfehler').textContent=err.message}finally{knopf.disabled=false}};
+ $('reihezuordnung').showModal()};
+$('reihezuordnungabbrechen').onclick=()=>$('reihezuordnung').close();
 // Mindestwind des Falls: nur gesendet, wenn er vom Wert der Reihe abweicht (die Reihe selbst bleibt unverändert)
+// Bodenstart auf der Hauptseite (Projektleiter 22.12.2026, B5): dieselben Regeln wie im Simulationsassistenten.
+// Messreihe: Quelle mit Vorauswahl nach Präferenz (/api/fall/formular boden_praeferenz), Handwert mit tiefster
+// Temperatur und Begründung; Idealtag: keine Wahl, boden_* bleiben null (Potsdam automatisch).
+let BODEN_PRAEFERENZ=null,bodenPraeferenzLaden=null,bodenGewaehlt=false;
+function bodenZeigen(){const r=!!reiheWahl(),hand=r&&$('bodenquelle').value==='handwert';
+ $('bodenwahl').hidden=!r;$('bodenquelle').disabled=!r;$('bodenhand').hidden=!hand;$('bodenideal').hidden=r;
+ if(r&&BODEN_PRAEFERENZ===null&&!bodenPraeferenzLaden)bodenPraeferenzLaden=api('/api/fall/formular')
+  .then(m=>{BODEN_PRAEFERENZ=m.boden_praeferenz||[];bodenZeigen()}).catch(()=>{bodenPraeferenzLaden=null});
+ if(r&&!bodenGewaehlt&&BODEN_PRAEFERENZ?.length)$('bodenquelle').value=BODEN_PRAEFERENZ[0]}
+function bodenstartWerte(){if(!reiheWahl())return {boden_quelle:null,boden_tief_c:null,boden_begruendung:null};
+ const q=$('bodenquelle').value,hand=q==='handwert',t=$('bodentief').value;
+ return {boden_quelle:q,boden_tief_c:hand&&t!==''?+t:null,boden_begruendung:hand?($('bodengrund').value.trim()||null):null}}
+$('bodenquelle').onchange=()=>{bodenGewaehlt=true;bodenZeigen()};
+// Ende Bodenstart der Hauptseite
 function windminWert(){const r=reiheWahl(),v=$('windmin').value;return r&&r.wind_min!=null&&v!==''&&+v!==r.wind_min?+v:null}
 function windminText(){const r=reiheWahl();$('windmintext').textContent=r&&r.wind_min!=null?(windminWert()!==null?seitentext("ui.display.wind_differs","abweichend von der Reihe ({speed} m/s)",{speed:r.wind_min}):seitentext("ui.display.wind_matches","wie die Reihe")):''}
 $('windmin').oninput=windminText;
@@ -2164,7 +2235,7 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
 function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?seitentext("ui.display.buffer_sides",": luv {upwind} m, lee {downwind} m, seitlich {sides} m",{upwind:(f*h).toFixed(0),downwind:(2*f*h).toFixed(0),sides:(f*h/2).toFixed(0)}):'')}
 $('puffer').oninput=pufferText;
 function fallEinstellungen(){return KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,stufe:1,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
- modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null})}
+ modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null,...bodenstartWerte()})}
 function laufKennzeichnung(){return {zweck:$('laufzweck').value.trim()||null,tags:$('lauftags').value.trim()?$('lauftags').value.split(',').map(t=>t.trim()).filter(Boolean):null}}
 function rezeptAuswahlAktualisieren(){if(!Z)return;const e=fallEinstellungen();
  const model=e.modus==='oberflaeche'?seitentext('ui.recipe.preview_surface','Oberflächenrechnung'):'LES';

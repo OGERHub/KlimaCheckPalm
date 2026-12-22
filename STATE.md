@@ -1310,8 +1310,9 @@ Weiter offen, ohne feste Reihenfolge:
   eine Arbeitsdatei. Den Partizipationsbericht (`participation-review.md`,
   `participation-artikel.md`) analysieren wir erst nach Version 1.0.
 
-- Stationsdaten Steinmühle: Koordinaten, Messhöhe, Abrufdatum, Lizenz nicht dokumentiert; Liebig
-  liegt 3,4–3,9 km von der Station.
+- Stationsdaten Steinmühle: Lage (Ost 482950,78 / Nord 5624263,05 m, EPSG:25832) und Messhöhen (Wind 8 m,
+  t/rh 2 m) dokumentiert ([Antriebswege 8.3](docs/palm/antrieb-wege.md#83-eigene-messreihen)); offen nur
+  Abrufdatum und Lizenz. Liebig liegt 3,4–3,9 km von der Station.
 - ENVI-met `windDir` bei gedrehtem Modell (geografisch oder Modellrahmen) ungeklärt; betrifft nur
   die SIMX, PALM rechnet die Richtung selbst um.
 - Lage Liebig vom Projektleiter manuell bestätigt, Stonemill aus denselben offenen Daten wie OpenData Steinmühle,

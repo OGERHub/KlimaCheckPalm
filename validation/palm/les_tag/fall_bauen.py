@@ -55,9 +55,10 @@ from netCDF4 import Dataset
 from pyproj import Transformer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
-from klimacheck_core.antrieb import (ANTRIEB_FELDER, P0, SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_annahme, wasser_tagesmittel,  # noqa: E402
+from klimacheck_core.antrieb import (ANTRIEB_FELDER, P0, SimpleForcing, reihe_als_simple, reihe_laden, wasser_annahme, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe, theta_aus_t, vorlauf_luft,
-                                     vorlauf_stunden, linearer_tagesgang)
+                                     vorlauf_stunden, linearer_tagesgang, windprofil_namelist, wind_in_10m,
+                                     antrieb_angabe, rechenbeginn)
 from klimacheck_core.palm_treiber import gruendach_meldung, rauigkeit_meldung  # noqa: E402
 from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
@@ -142,6 +143,9 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
     ox, oy = Transformer.from_crs("EPSG:4326", f"EPSG:{EPSG}", always_xy=True).transform(lon, lat)
     dst.origin_x = float(ox) - n["west"] * dx
     dst.origin_y = float(oy) - n["sued"] * dx
+    # origin_lat/lon an dieselbe neue Ecke wie origin_x/y (Projektleiter 22.12.2026, C2; nur Legacy-Pfad --quelle)
+    lon_neu, lat_neu = Transformer.from_crs(f"EPSG:{EPSG}", "EPSG:4326", always_xy=True).transform(dst.origin_x, dst.origin_y)
+    dst.origin_lat, dst.origin_lon = float(lat_neu), float(lon_neu)
     for d, dim in src.dimensions.items():
         dst.createDimension(d, {"x": nx, "y": ny}.get(d, len(dim)))
     for name, v in src.variables.items():
@@ -175,7 +179,9 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
         crs_variable(dst)
     src.close(); dst.close()
     kern = np.zeros((ny, nx), bool); kern[py[0]:py[0] + ny0, px[0]:px[0] + nx0] = True
-    return nx, ny, dx, kern, {"rollen": rolle, "zellen": n}, lat, lon
+    # neue Ecke zurück, dieselben origin_lat/lon wie in der Datei (Nachauftrag 22.12.2026, K4): Namelist, fall.json
+    # und Static stimmen überein
+    return nx, ny, dx, kern, {"rollen": rolle, "zellen": n}, float(lat_neu), float(lon_neu)
 
 
 def hmax_static(pfad: str) -> float:
@@ -241,7 +247,8 @@ def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: f
             raise ValueError("Wassertemperatur fehlt")
         n = wassertemperatur_setzen(erg["felder"], wasser_t)
         erg["bericht"]["wasser"] = {"zellen": n, "temperatur_c": round(wasser_t, 2), "quelle": wasser_quelle}
-    lon, lat = Transformer.from_crs(f"EPSG:{sp.epsg}", "EPSG:4326", always_xy=True).transform(sp.x0, sp.y0)
+    from klimacheck_core.standort import ecke_wgs84
+    lat, lon = ecke_wgs84(sp)          # untere linke Ecke des gepufferten Gitters = origin_lat/lon = Namelist (Festlegung 3)
     erg["meta"].update(origin_lat=float(lat), origin_lon=float(lon))
     schreibe_static(ziel, erg, origin_time)
     with Dataset(ziel, "a") as nc:
@@ -348,7 +355,7 @@ P3D_PROFILE = """! {profilhinweis}
     surface_pressure     = {p_hpa:.2f},
     q_surface            = {q:.5f},
     ug_surface           = {ug:.3f}, vg_surface = {vg:.3f},
-    origin_date_time     = '{origin} +00',
+{windprofil}    origin_date_time     = '{origin} +00',
     turbulence_closure   = '{closure}',
     spinup_time          = {spinup_s:.1f},
     spinup_pt_mean       = {pt_mean:.4f},
@@ -388,9 +395,9 @@ P3D_PROFILE = """! {profilhinweis}
     constant_roughness     = .T.,
     aero_resist_kray       = .T.,
     conserve_water_content = .T.,
-    soil_temperature       = {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t},
+    soil_temperature       = {soil_t},
     soil_moisture          = 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
-    deep_soil_temperature  = {soil_t},
+    deep_soil_temperature  = {soil_rand},
  /
  &urban_surface_parameters
  /
@@ -400,6 +407,118 @@ P3D_PROFILE = """! {profilhinweis}
     plant_canopy_transpiration = .T.,
  /
 """
+
+def namelist_liste(werte, n: int, je_zeile: int = 10) -> str:
+    """Fortran-Namelistwerte mit n Nachkommastellen, je_zeile Werte pro Zeile (Folgezeilen eingerückt)."""
+    teile = [f"{w:.{n}f}" for w in werte]
+    zeilen = [", ".join(teile[i:i + je_zeile]) for i in range(0, len(teile), je_zeile)]
+    return (",\n" + " " * 27).join(zeilen)
+
+
+def windprofil_text(f: SimpleForcing) -> tuple[str, dict]:
+    """u_profile, v_profile, uv_heights für Oberflächenmodus und RANS (DECISIONS S0-6) und die Fallangabe."""
+    w = windprofil_namelist(f)
+    text = "".join(f"    {name:<20} = {namelist_liste(w[k], n)},\n"
+                   for name, k, n in (("uv_heights", "z", 1), ("u_profile", "u", 4), ("v_profile", "v", 4)))
+    return text, {"form": "logarithmisch wie antrieb._profile (0 unter z0, log bis z_log_max, darueber konstant)",
+                  "z0_m": f.z0, "z_log_max_m": f.z_log_max, "wind_10m": round(wind_in_10m(f), 4),
+                  "wind_bezugshoehe_m": f.wind_hoehe_m, "wind_in_bezugshoehe": f.wind_10m, "richtung": f.richtung,
+                  "uv_heights_m": w["z"], "u_profile": [round(x, 4) for x in w["u"]],
+                  "v_profile": [round(x, 4) for x in w["v"]],
+                  "hinweis": "PALM warnt PAC0060 (Coriolis an und Profile vorgegeben), kein Abbruch"}
+
+
+def reihe_zuordnung(reihe_pfad, fall_zelle: dict | None, mit_paket: bool = False) -> dict:
+    """Zelle und Standort der Antriebsreihe gegen die Zelle des Falls (Projektleiter 22.12.2026, Festlegung 6).
+
+    Eigene Messreihen brauchen Standort, Stationslage und Zelle (Protokoll standort, station_lage, zelle_3034); sonst
+    Abbruch.
+    TRY-Reihen tragen ihre Zelle im Dateikopf (quelle.kopf), HOSTRADA-Reihen zelle_3034; weicht sie von der Zelle des
+    Falls ab, bricht der Bau ab (nur die eigene Zelle). Mit Paket (mit_paket) bricht der Bau auch ab, wenn die Zelle
+    einer TRY- oder HOSTRADA-Reihe oder die Zelle des Falls unbekannt ist; der Legacy-Pfad ohne Paket (--quelle)
+    bleibt unverändert (Nachauftrag 22.12.2026, K1). Bei eigenen Reihen muss die Zelle aus station_lage
+    (standort.zelle_aus_lage) gleich zelle_3034 im Protokoll sein (K2). „standortfremd“ nur bei eigenen Messreihen: Zelle der Reihe
+    ungleich der Zelle des Falls (gleicher Ort = gleiche 1-km-Zelle, etwa opendata_steinmuehle und Steinmühle); bei
+    TRY und HOSTRADA None (Projektleiter 22.12.2026).
+    """
+    from klimacheck_core.meldungen import Meldung
+    d = json.loads(Path(reihe_pfad).read_text(encoding="utf-8"))
+    q = d.get("quelle") or {}
+    art = q.get("art") or ("Station" if d.get("dwd") is not None else "Messung")
+    zelle = d.get("zelle_3034")
+    if zelle is None and art == "TRY":
+        kopf = {m.group(1): int(float(m.group(2))) for z in q.get("kopf", [])
+                for m in [re.match(r"\s*(Rechtswert|Hochwert)\s*:\s*([0-9.]+)", z)] if m}
+        if {"Rechtswert", "Hochwert"} <= set(kopf):
+            zelle = {"rechtswert": kopf["Rechtswert"], "hochwert": kopf["Hochwert"]}
+    eigen = art not in ("TRY", "HOSTRADA")
+    name = Path(reihe_pfad).stem.removesuffix("_protokoll")
+    # Stationslage ist für eigene Messreihen Pflicht, neben Zelle und Standort (Projektleiter 22.12.2026, A2)
+    if eigen and not (zelle and d.get("standort") and isinstance(d.get("station_lage"), dict)):
+        raise Meldung("msg.forcing.series_location_required",
+                      "Messreihe ohne Standort und Stationslage: vor der Verwendung zuordnen "
+                      "(reihe_bauen.py zuordnen oder Oberfläche)", series=name)
+    if eigen:                             # Lage und gespeicherte Zelle müssen zusammenpassen (Nachauftrag, K2)
+        from klimacheck_core.standort import zelle_aus_lage
+        aus_lage = zelle_aus_lage(d["station_lage"])       # {} oder ungültig: Meldung station_location_*
+        if aus_lage != zelle:
+            raise Meldung("msg.forcing.series_location_cell_mismatch",
+                          f"Messreihe {name}: Stationslage liegt in Zelle {aus_lage}, das Protokoll nennt {zelle}; "
+                          "neu zuordnen", series=name)
+    if mit_paket and fall_zelle is None:  # Nachauftrag 22.12.2026, K1
+        raise Meldung("msg.forcing.case_cell_unknown", "Zelle des Falls aus dem Paket unbekannt", series=name)
+    if mit_paket and not eigen and zelle is None:
+        raise Meldung("msg.forcing.series_cell_unknown",
+                      f"{art}-Reihe {name} ohne Zelle (TRY: Rechts-/Hochwert im Dateikopf, HOSTRADA: zelle_3034)",
+                      series=name, art=art)
+    # TRY und HOSTRADA nur aus der eigenen Zelle des Falls (Projektleiter 22.12.2026, A1)
+    if not eigen and zelle is not None and fall_zelle is not None and zelle != fall_zelle:
+        raise Meldung("msg.forcing.series_cell_mismatch",
+                      f"{art}-Reihe {name} gehört zu einer anderen 1-km-Zelle als der Fall: "
+                      "TRY und HOSTRADA nur aus der eigenen Zelle", series=name, art=art)
+    # „standortfremd“ nur für eigene Messreihen (Projektleiter 22.12.2026)
+    fremd = None if not eigen or zelle is None or fall_zelle is None else zelle != fall_zelle
+    return {"art": art, "standort_der_reihe": d.get("standort"), "zelle_der_reihe": zelle, "zelle_des_falls": fall_zelle,
+            "station_lage": d.get("station_lage"), "messhoehen_m": d.get("messhoehen_m"),
+            "standortfremd": fremd, "kennzeichnung": "standortfremd" if fremd else None}
+
+
+def boden_anfang(a, reihe, ziel: str, vorlauf_beginn_utc: datetime, mit_rand: bool, zelle: dict | None,
+                 vorlauf_zeiten=None, vorlauf_t=None) -> dict:
+    """Anfangszustand des Bodens (DECISIONS S0-5): Jahreswelle der gewählten Bodenquelle, Handwert oder beim Idealtag
+    Potsdam (Projektleiter 22.12.2026, Festlegung 7)."""
+    from klimacheck_core import ablage, boden
+    from klimacheck_core.meldungen import Meldung
+    from klimacheck_core.palm_parameter import BODENTIEFEN_M
+    quelle, herkunft = getattr(a, "boden_quelle", None), "rezept"
+    jahr = hand = None
+    if reihe is None:
+        if quelle is not None:
+            raise Meldung("msg.case_build.soil_source_ideal_day", "Idealtag: Bodenstart automatisch aus dem "
+                          "Potsdam-Monatsmittel; keine Bodenquelle wählen")
+    else:
+        if quelle is None:                       # Vorauswahl nur im Formular (Projektleiter 22.12.2026)
+            raise Meldung("msg.case_build.soil_source_required",
+                          "Bodenquelle fehlt: hostrada, try, messung oder handwert angeben (außer beim Idealtag)")
+        if quelle == "handwert":
+            t24 = [float(t) for t in (vorlauf_t or [])[:24]]
+            if len(t24) != 24:
+                raise ValueError("Handwert: 24 Stundenwerte der Vorlauf-Luft fehlen")
+            hand = {"t_tief_c": a.boden_tief_c, "t_oben_c": sum(t24) / 24.0, "begruendung": a.boden_begruendung,
+                    "t_oben_herkunft": f"24-h-Mittel der Lufttemperatur über den Vorlauf, {vorlauf_zeiten[0]:%Y-%m-%d %H:%M} "
+                                       f"bis {vorlauf_zeiten[23]:%Y-%m-%d %H:%M} UTC"}
+        else:
+            jahr = boden.jahresreihe(quelle, a.antrieb_reihe, ablage.wurzel(), zelle, vorlauf_beginn_utc)
+    feuchte = a.palm.get("soil_moisture", [0.25] * len(BODENTIEFEN_M))
+    aus = boden.anfangszustand(vorlauf_beginn_utc, boden.bodentyp(ziel), feuchte, jahr, mit_rand, hand)
+    aus["bodenquelle_herkunft"] = herkunft if reihe is not None else "idealtag"
+    ueberschrieben = [k for k in ("soil_temperature_c", "deep_soil_temperature_c", "soil_moisture") if k in a.palm]
+    if ueberschrieben:
+        aus["experteneinstellung_hat_vorrang"] = ueberschrieben
+    if "deep_soil_temperature_c" in a.palm and not mit_rand:
+        aus["hinweis_les"] = "deep_soil_temperature_c wirkt in der LES nicht (Rand = unterste Schicht)"
+    return aus
+
 
 def hat_krone(static: str) -> bool:
     """True, wenn der Static Driver irgendwo LAD > 0 hat."""
@@ -503,6 +622,10 @@ def _entwurf(argv):
     ap.add_argument("--ohne-winddamp", action="store_true")
     ap.add_argument("--vorlauf-verfahren", choices=("extreme", "wettergang"), default=None,
                     help=T("cli.case_build.help.spinup_air_method"))
+    ap.add_argument("--boden-quelle", choices=("hostrada", "try", "messung", "handwert"), default=None,
+                    help=T("cli.case_build.help.soil_source"))
+    ap.add_argument("--boden-tief-c", type=float, metavar="GRAD_C", help=T("cli.case_build.help.soil_deep_c"))
+    ap.add_argument("--boden-begruendung", metavar="TEXT", help=T("cli.case_build.help.soil_reason"))
     ap.add_argument("--modus", choices=("les", "oberflaeche", "rans"), default="les",
                     help=T("cli.case_build.help.mode"))
     ap.add_argument("--antrieb", help=T("cli.case_build.help.forcing"))
@@ -597,7 +720,14 @@ def main(argv=None) -> dict:
     f = antrieb_laden(a.antrieb)                          # Vorgabe heißer Tag
     tag = datetime.fromisoformat(a.tag)
     reihe = None
+    # Lage und Zelle des Falls aus der Georeferenz des Pakets (Projektleiter 22.12.2026, Festlegung 3)
+    fall_zelle = None
+    if a.paket:
+        from klimacheck_core.standort import lage_aus_paket
+        fall_zelle = lage_aus_paket(a.paket)["zelle_3034"]
+    zuordnung = None
     if a.antrieb_reihe:                                   # gemessener Antrieb: Kennwerte des Ortstags
+        zuordnung = reihe_zuordnung(a.antrieb_reihe, fall_zelle, mit_paket=bool(a.paket))   # Festlegung 6, K1, K2
         reihe = reihe_laden(a.antrieb_reihe)
         f = reihe_als_simple(reihe, tag.date(), a.utc_versatz)
     if a.palm:
@@ -605,17 +735,17 @@ def main(argv=None) -> dict:
         f = replace(f, **{intern: a.palm[key] for key, intern in palm_parameter.ANTRIEB.items() if key in a.palm})
     fenster = None
     if a.sonne_ab is not None:
-        if a.paket:
-            kopf0 = json.loads((Path(a.paket) / "paket.json").read_text(encoding="utf-8"))
-            lat0, lon0 = kopf0["breite"], kopf0["laenge"]
+        if a.paket:                                   # Gebietsmitte aus der Georeferenz (Festlegung 3, 22.12.2026)
+            from klimacheck_core.standort import lage_aus_paket
+            lage0 = lage_aus_paket(a.paket)
+            lat0, lon0 = lage0["breite"], lage0["laenge"]
         else:
             with Dataset(a.quelle) as src:
                 lat0 = float(getattr(src, "origin_lat", 50.94)); lon0 = float(getattr(src, "origin_lon", 6.96))
         # LES und RANS beginnen um 00:00 Ortszeit des Lauftags, Ende Sonnenuntergang (Projektleiter 22.12.2026,
         # ersetzt den Beginn aus S0-9). Der Oberflächenmodus ist reiner Vorlauf von 24 h bis zum Fensterende; einen
         # Fensterbeginn verwendet er nicht (Rechenbeginn unten, palm_parameter.ausgabe).
-        mitternacht = a.modus in ("les", "rans")
-        a.von, a.bis, b0, b1 = les_fenster(lat0, lon0, tag.date(), a.sonne_ab, a.utc_versatz, mitternacht)
+        a.von, a.bis, b0, b1, _b = rechenbeginn(tag, a.modus, a.von, a.bis, a.sonne_ab, a.utc_versatz, lat0, lon0)
         if a.modus == "oberflaeche":
             fenster = {"sonne_ab_grad": a.sonne_ab, "ende_exakt_ortszeit_h": round(b1, 3), "ende": a.bis}
         else:
@@ -623,7 +753,7 @@ def main(argv=None) -> dict:
                        "gerundet": [a.von, a.bis], "beginn": "mitternacht"}
     origin = (tag + timedelta(hours=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")   # Datumsübertrag
     # Rechenbeginn (origin_date_time): Oberflächenmodus am Fensterende, sonst am Fensteranfang.
-    beginn_utc = tag + timedelta(hours=(a.bis if a.modus == "oberflaeche" else a.von) - a.utc_versatz)
+    beginn_utc = rechenbeginn(tag, a.modus, a.von, a.bis, None, a.utc_versatz)[4]     # wie fallrezept (B6)
     # Vorlaufdauer: Vorgabe 24 h in allen Rechenarten, auch RANS (DECISIONS 21.12., S0-8), Experteneinstellung
     # surface_spinup_h hat Vorrang. Anpassungsfenster der Vorlauf-Luft: beginn − max(24 h, Vorlaufdauer) … beginn,
     # beide Enden eingeschlossen (S0-4).
@@ -754,6 +884,9 @@ def main(argv=None) -> dict:
                            verfahren, a.utc_versatz)
     vorlauf["quelle"] = "messreihe" if reihe is not None else "idealtag_linear"
     vorlauf["verfahren_herkunft"] = verfahren_herkunft
+    # Boden zum Vorlaufbeginn (DECISIONS S0-5, Projektleiter 22.12.2026); ersetzt Tagesmittel und Treibermittel.
+    boden = boden_anfang(a, reihe, ziel, beginn_utc - timedelta(hours=spinup_h), mit_rand=a.modus != "les",
+                         zelle=fall_zelle, vorlauf_zeiten=vorlauf_zeiten, vorlauf_t=vorlauf_t)
 
     if a.modus != "les":
         import math
@@ -765,7 +898,7 @@ def main(argv=None) -> dict:
         rad = math.radians(f.richtung)
         origin_profil = origin if rans else (tag + timedelta(hours=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
         pt_surface = float(theta_aus_t((f.t_max + f.t_min) / 2, f.p_boden))   # Θ des Tagesmittels
-        t_mittel_k = (f.t_max + f.t_min) / 2 + 273.15                         # Boden: Temperatur, kein Θ
+        windprofil, wind_angabe = windprofil_text(f)                          # DECISIONS S0-6
         intervall, mittel, _ = palm_parameter.ausgabe(a.palm, a.modus, dauer_s)
         p3d = P3D_PROFILE.format(
             profilhinweis=("RANS tke-l: konstante Anfangsprofile, periodische Seitenraender, kein dynamischer Treiber."
@@ -780,8 +913,9 @@ def main(argv=None) -> dict:
             lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
             dzmax=gitter["dz_max"], origin=origin_profil, pt_surface=pt_surface, p_hpa=f.p_boden / 100.0,
             pt_mean=vorlauf["spinup_pt_mean_k"], pt_amp=vorlauf["spinup_pt_amplitude_k"], q=q,
-            ug=-f.wind_10m * math.sin(rad), vg=-f.wind_10m * math.cos(rad),
-            soil_t=f"{t_mittel_k:.2f}", lon=lon, lat=lat,
+            ug=-wind_in_10m(f) * math.sin(rad), vg=-wind_in_10m(f) * math.cos(rad),
+            soil_t=namelist_liste(boden["schichten_k"], 2, 8), soil_rand=f"{boden['rand_k']:.2f}",
+            windprofil=windprofil, lon=lon, lat=lat,
             mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm + relief, gitter),
         )
         p3d = palm_parameter.namelist(p3d, a.palm, a.modus, dauer_s)
@@ -789,12 +923,14 @@ def main(argv=None) -> dict:
     elif reihe is not None:
         von_utc = tag + timedelta(hours=a.von - a.utc_versatz)
         yaml = synthetic_yaml_reihe(reihe, f, a.fall, str(Path(a.jobs).expanduser()), von_utc, a.bis - a.von,
-                                    gitter=gitter, winddamp=not a.ohne_winddamp, boden=a.palm)
+                                    gitter=gitter, winddamp=not a.ohne_winddamp, boden=a.palm,
+                                    boden_t_k=boden["schichten_k"])
         yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
     else:
         yaml = synthetic_yaml(f, a.fall, str(Path(a.jobs).expanduser()), tag, a.von, a.bis,
-                              gitter=gitter, utc_versatz=a.utc_versatz, winddamp=not a.ohne_winddamp, boden=a.palm)
+                              gitter=gitter, utc_versatz=a.utc_versatz, winddamp=not a.ohne_winddamp, boden=a.palm,
+                              boden_t_k=boden["schichten_k"])
         yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
 
@@ -875,11 +1011,19 @@ def main(argv=None) -> dict:
         "ensemble": a.ensemble, "les_minuten": a.minuten,
         "oberflaechenvorlauf_s": spinup_h * 3600,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
-        "antrieb": {k: getattr(f, k) for k in
-                    (*ANTRIEB_FELDER, *palm_parameter.ANTRIEB.values(), "p_boden")},
-        "druck": druck, "vorlauf_luft": vorlauf,
+        "antrieb": {**{k: getattr(f, k) for k in (*ANTRIEB_FELDER, *palm_parameter.ANTRIEB.values(), "p_boden")},
+                    # wind_10m = Wind in 10 m (bei anderer Bezugshöhe aus dem Log-Profil), wind_in_bezugshoehe = Rechenwert
+                    # in wind_hoehe_m; antrieb.antrieb_aus_fall baut daraus den gerechneten Antrieb (Projektleiter
+                    # 22.12.2026, B7); fehlt die Messhöhe in der Reihe, ist 10 m eine vermerkte Annahme (A3)
+                    **antrieb_angabe(f),
+                    "wind_hoehe_herkunft": ("Antriebswerte ohne Messreihe" if reihe is None else
+                                            "Annahme 10 m: Windmesshöhe fehlt in der Messreihe (messhoehen_m.wind)"
+                                            if reihe.wind_hoehe_annahme else "Messreihe, messhoehen_m.wind")},
+        "druck": druck, "vorlauf_luft": vorlauf, "boden": boden,
+        "windprofil": wind_angabe if a.modus != "les" else None,
+        "antrieb_zuordnung": zuordnung, "zelle_3034": fall_zelle,
         "antrieb_reihe": None if reihe is None else {
-            "datei": a.antrieb_reihe, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
+            "datei": a.antrieb_reihe, "standortfremd": zuordnung["standortfremd"] if zuordnung else None, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
             "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(),
             "strahlung": ("extern ab Startzeitpunkt, Vorlauf clear-sky" if strahlung else
                           "nicht verwendet (PALM clear-sky)" if reihe.sw is not None
@@ -892,7 +1036,8 @@ def main(argv=None) -> dict:
     }
     if a.modus == "rans":
         zusammen["rans"] = {"closure": "tke-l", "end_time_s": dauer_s,
-                            "forcing": "constant_profiles_periodic", "wind": "10m_as_geostrophic_proxy"}
+                            "forcing": "constant_profiles_periodic",
+                            "wind": "log_profile_u_profile_v_profile, ug_vg_10m"}
     p3d_datei = job / "INPUT" / f"{a.fall}_p3d"
     yaml_datei = job / f"{a.fall}.yaml"
     zusammen["palm_parameter"] = {

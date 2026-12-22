@@ -296,7 +296,7 @@ Deutscher Wetterdienst (o. J.). *Nutzungsbedingungen Climate Data Center (OpenDa
 
 **`dwd_hostrada2024`**
 
-Deutscher Wetterdienst (2024). *HOSTRADA – High-resolution grids of hourly variables for Germany, Version 1.0*. https://opendata.dwd.de/climate_environment/CDC/grids_germany/hourly/hostrada/ — Veroeffentlicht 2024-01-15; Grundlage aktueller Testreferenzjahre
+Deutscher Wetterdienst (2024). *HOSTRADA – High-resolution grids of hourly variables for Germany, Version 1.0*. https://opendata.dwd.de/climate_environment/CDC/grids_germany/hourly/hostrada/ — Veroeffentlicht 2024-01-15; laut DWD-Methodenseite (Abruf 22.12.2026) Basisdaten fuer eine Weiterentwicklung und Aktualisierung der derzeitigen Testreferenzjahre; Zitierweise und Lizenz GeoNutzV, Satellitendaten laut acknowledgment EUMETSAT CM SAF CLAAS V003 und SARAH V003
 
 <a id="palmconference2026"></a>
 
@@ -560,7 +560,7 @@ Fischereit, J. (2021). The simple urban radiation model for estimating mean radi
 
 **`flerchinger2009`**
 
-Flerchinger, G. N., Xaio, W., Marks, D., Sauer, T. J., & Yu, Q. (2009). Comparison of algorithms for incoming atmospheric long-wave radiation. *Water Resources Research, 45*, W03423. https://doi.org/10.1029/2008WR007394
+Flerchinger, G. N., Xaio, W., Marks, D., Sauer, T. J., & Yu, Q. (2009). Comparison of algorithms for incoming atmospheric long-wave radiation. *Water Resources Research, 45*, W03423. https://doi.org/10.1029/2008WR007394 — Volltext vom Projektleiter geliefert, am Original geprueft (22.12.2026): Tab. 1 (wolkenlos, Dilley und O'Brien 1998), Tab. 2 (Wolkenkorrektur, Unsworth und Monteith 1975), Tab. 10 und 12; Gegenstrahlung der HOSTRADA-Reihen. Dilley und O'Brien sowie Unsworth und Monteith nur nach Flerchinger et al. 2009 zitiert
 
 <a id="franceschi2022"></a>
 
@@ -968,13 +968,13 @@ Kreis Viersen (o. J.). *Bäume Stadt Viersen*. https://data.gov.de/suche/daten/b
 
 **`dwd_try_basis_v001`**
 
-Krähenmann, S., Walter, A., Brienen, S., Imbery, F., & Matzarakis, A. (2016). *Hourly grids of air temperature for Germany (project TRY Advancement), Version V001* [DWD Climate Data Center (CDC)]. https://doi.org/10.5676/DWD_CDC/TRY_Basis_v001 — Zitierform laut DWD-Datensatzbeschreibung; Basis der Testreferenzjahre 2017, 1 km, 1995–2012.
+Krähenmann, S., Walter, A., Brienen, S., Imbery, F., & Matzarakis, A. (2016). *Monthly, daily and hourly grids of 12 commonly used meteorological variables for Germany estimated by the Project TRY Advancement* [DWD Climate Data Center (CDC), Version v001]. https://doi.org/10.5676/DWD_CDC/TRY_Basis_v001 — Titel, Version v001, Jahr und Herausgeber laut DOI-Landing-Page; Zeitraum 1995-01-01 bis 2012-12-31; am Original (DOI-Landing-Page) geprueft 22.12.2026. Basis der Testreferenzjahre 2017, 1 km.
 
 <a id="kraehenmann2016"></a>
 
 **`kraehenmann2016`**
 
-Krähenmann, S., Walter, A., Brienen, S., Imbery, F., & Matzarakis, A. (2018). High-resolution grids of hourly meteorological variables for Germany. *Theoretical and Applied Climatology, 131*, 899–926. https://doi.org/10.1007/s00704-016-2003-7 — Online 28.12.2016; Schluessel historisch
+Krähenmann, S., Walter, A., Brienen, S., Imbery, F., & Matzarakis, A. (2018). High-resolution grids of hourly meteorological variables for Germany. *Theoretical and Applied Climatology, 131*, 899–926. https://doi.org/10.1007/s00704-016-2003-7 — Online 28.12.2016; Schluessel historisch; beschreibt die Vorgaengerraster 1995–2012, Methodenquelle fuer HOSTRADA. Am Original geprueft 22.12.2026: Theor. Appl. Climatol. 131, 899–926 (2018), online 28.12.2016, Open Access; Raster 1995–2012, 1 km²
 
 <a id="krc2026meteo"></a>
 

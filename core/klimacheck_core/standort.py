@@ -7,6 +7,7 @@ lade_paket() gekapselt und braucht rasterio/geopandas nur dort.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -231,6 +232,96 @@ def _affin(zelle: float, drehung: float) -> tuple[float, float, float, float]:
     return (zelle * np.cos(t), -zelle * np.sin(t), -zelle * np.sin(t), -zelle * np.cos(t))
 
 
+# Lage und Zelle eines Standorts (Projektleiter 22.12.2026, Festlegung 3): Lage = Gebietsmitte aus der
+# Georeferenz des Pakets (EPSG, Ursprung, Zellgröße, Spalten, Zeilen, Drehung), nicht paket.json breite/laenge;
+# Zelle = die 1-km-Zelle in EPSG:3034 (ETRS89-LCC, Gitter von TRY und HOSTRADA, Zellmitten auf …500 m), die die
+# Lage enthält. Eine Lage genau auf einer Zellgrenze gehört zur östlichen bzw. nördlichen Zelle.
+ZELLE_EPSG = 3034
+ZELLE_M = 1000.0
+
+
+def zelle_3034(x: float, y: float, epsg: int) -> dict:
+    """Rechts- und Hochwert (EPSG:3034, Zellmitte) der 1-km-Zelle, die den Punkt (x, y) in EPSG epsg enthält."""
+    if int(epsg) != ZELLE_EPSG:
+        from pyproj import Transformer
+        x, y = Transformer.from_crs(f"EPSG:{int(epsg)}", f"EPSG:{ZELLE_EPSG}", always_xy=True).transform(x, y)
+    return {"rechtswert": int(np.floor(x / ZELLE_M) * ZELLE_M + ZELLE_M / 2),
+            "hochwert": int(np.floor(y / ZELLE_M) * ZELLE_M + ZELLE_M / 2)}
+
+
+def zelle_aus_lage(lage: dict) -> dict:
+    """Zelle aus einer Lagenangabe: {"breite", "laenge"} (WGS84) oder {"rechtswert", "hochwert", "epsg"}."""
+    if not isinstance(lage, dict):
+        raise Meldung("msg.forcing.station_location_required", "Lage der Station fehlt")
+    def zahl(v) -> float:          # ungültige Angaben als fachliche Meldung, kein TypeError (Projektleiter 22.12.2026, C3)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise Meldung("msg.forcing.station_location_invalid", "Lage der Station ungültig")
+        return float(v)
+    if {"breite", "laenge"} <= set(lage):
+        b, l = zahl(lage["breite"]), zahl(lage["laenge"])
+        if not (-90 <= b <= 90 and -180 <= l <= 180):
+            raise Meldung("msg.forcing.station_location_invalid", "Lage der Station ungültig")
+        try:                              # wie im EPSG-Zweig (Nachauftrag 22.12.2026, K5), etwa Pol: nicht abbildbar
+            return zelle_3034(l, b, 4326)
+        except Meldung:
+            raise
+        except Exception:
+            raise Meldung("msg.forcing.station_location_invalid",
+                          "Lage der Station ungültig: nicht nach EPSG:3034 transformierbar") from None
+    if {"rechtswert", "hochwert", "epsg"} <= set(lage):
+        e = lage["epsg"]
+        if isinstance(e, bool) or not isinstance(e, int) or e <= 0:
+            raise Meldung("msg.forcing.station_location_invalid", "Lage der Station ungültig: EPSG als ganze Zahl")
+        try:
+            return zelle_3034(zahl(lage["rechtswert"]), zahl(lage["hochwert"]), e)
+        except Meldung:
+            raise
+        except Exception:                 # unbekannter EPSG-Code oder nicht transformierbar (pyproj)
+            raise Meldung("msg.forcing.station_location_invalid", "Lage der Station ungültig: EPSG unbekannt") from None
+    raise Meldung("msg.forcing.station_location_required",
+                  "Lage der Station: breite/laenge (WGS84) oder rechtswert/hochwert mit epsg")
+
+
+def gebietsmitte_xy(x0: float, y0: float, zelle: float, spalten: int, zeilen: int, drehung: float) -> tuple[float, float]:
+    """Mitte des (gedrehten) Modellgitters aus der unteren linken Ecke (x0, y0) im Paket-CRS."""
+    a, b, d, e = _affin(zelle, drehung)
+    return (x0 + a * spalten / 2 - b * zeilen / 2, y0 + d * spalten / 2 - e * zeilen / 2)
+
+
+def nach_wgs84(x: float, y: float, epsg: int) -> tuple[float, float]:
+    """(breite, laenge) eines Punkts im CRS epsg."""
+    from pyproj import Transformer
+    lon, lat = Transformer.from_crs(f"EPSG:{int(epsg)}", "EPSG:4326", always_xy=True).transform(x, y)
+    return float(lat), float(lon)
+
+
+def ecke_wgs84(s: "Standort") -> tuple[float, float]:
+    """(breite, laenge) der unteren linken Ecke des Modellgitters (x0, y0): PALM origin_lat/origin_lon
+    (netcdf_data_input_mod.f90:454 „latitude of lower left corner“), Projektleiter 22.12.2026."""
+    return nach_wgs84(s.x0, s.y0, s.epsg)
+
+
+def lage_aus_paket(ordner: str | Path) -> dict:
+    """Gebietsmitte, untere linke Ecke und Zelle eines Standortpakets aus seiner Georeferenz.
+
+    Transformation (Ursprung, Zellgröße) und Rastermaße (Spalten, Zeilen) aus dem Bezugsraster gebaeude_hoehe_m.tif
+    (wie lade_paket), EPSG und Drehung aus paket.json; paket.json breite/laenge werden nicht verwendet."""
+    import rasterio
+    o = Path(ordner)
+    kopf = json.loads((o / "paket.json").read_text(encoding="utf-8"))
+    with rasterio.open(o / "gebaeude_hoehe_m.tif") as r:
+        t, zeilen, spalten = r.transform, r.height, r.width
+    epsg, dr = int(kopf["epsg"]), float(kopf.get("drehung_grad", 0.0))
+    mx, my = t * (spalten / 2, zeilen / 2)
+    ex, ey = t * (0, zeilen)                                   # untere linke Ecke = linke Kante der letzten Zeile
+    mb, ml = nach_wgs84(mx, my, epsg)
+    eb, el = nach_wgs84(ex, ey, epsg)
+    return {"epsg": epsg, "mitte_x": float(mx), "mitte_y": float(my), "breite": mb, "laenge": ml,
+            "ecke_x": float(ex), "ecke_y": float(ey), "ecke_breite": eb, "ecke_laenge": el,
+            "zelle_3034": zelle_3034(mx, my, epsg), "drehung_grad": dr, "spalten": spalten, "zeilen": zeilen,
+            "bezug": "Gebietsmitte aus der Georeferenz (gebaeude_hoehe_m.tif, paket.json epsg/drehung)"}
+
+
 KATALOG = Path(__file__).with_name("materialkatalog_v0_1.json")
 
 
@@ -418,6 +509,7 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
     kopf = {"schema_version": "0.1", "name": s.name, "breite": s.breite, "laenge": s.laenge,
             "zeitzone": "Europe/Berlin", "epsg": s.epsg, "zelle_m": s.zelle, "spalten": nx, "zeilen": ny,
             "nordrichtung_grad": 0, "drehung_grad": s.drehung_grad,
+            "zelle_3034": zelle_3034(*gebietsmitte_xy(s.x0, s.y0, s.zelle, nx, ny, s.drehung_grad), s.epsg),
             "hoehenbezug": "nur Höhen über Grund", "katalog_version": s.katalog_version,
             "erstellt": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
             "quellen": quellen or []}

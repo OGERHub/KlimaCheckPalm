@@ -313,6 +313,7 @@ bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte
 | `GET /api/admin/projektarchiv` | – | Standorte und Projekte mit Archivstatus lesen |
 | `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Projekt archivieren oder wiederherstellen |
 | `GET /api/admin/pipeline` | `sprache` (optional) | Pipeline und Ressourcen lesen |
+| `POST /api/admin/messreihe/zuordnen` | `id`, `standort`, `lage` (`breite`/`laenge` oder `rechtswert`/`hochwert`/`epsg`), `messhoehen_m` (optional; fehlt `wind`, rechnet der Fall mit der Annahme 10 m und vermerkt sie in `fall.json` und `HERKUNFT.md`), `angaben` | Standort, Stationslage und Messhöhen einer eigenen Messreihe nachtragen (Pflicht vor der Verwendung im Fall) |
 | `POST /api/admin/warteschlange` | `fall`, `aktion` | Warteschlange im Einzelrechnerbetrieb verwalten. Aktionen stehen unten. |
 | `GET /api/admin/neuigkeiten` | – | Entwurf, Veröffentlichung und Revision lesen |
 | `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | `entwurf` speichern, `veroeffentlichen` oder `zurueckziehen` |

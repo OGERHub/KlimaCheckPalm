@@ -1,8 +1,12 @@
 """Unterrichtsprofile: Darstellung, fachliche Auswahl und Web-Berechtigungen.
 
-Keine Änderung am Rechenkern oder an bereits laufenden Jobs. Ohne eigene
-Konfiguration gilt das mitgelieferte offene Profil. Die Admin-Anmeldung ist
-unabhängig vom LAN-Zugang, auch auf localhost.
+Keine Änderung am Rechenkern oder an bereits laufenden Jobs. Jeder Zugang trägt eine
+Nutzervorlage (Rolle); ohne eigene Konfiguration gelten die mitgelieferten Vorlagen
+(unterrichtsprofile.json), ein Zugang ohne vorhandene Vorlage wird abgewiesen
+(msg.access.no_teaching_profile). Die Vorlage „offen“ ist noch mitgeliefert und entfällt im
+Wartungsfenster (scripts/rollen_zusammenlegen.py, Abbildung auf „forschung“). Der Admin ohne
+„Ansicht als“ hat kein Profil. Die Admin-Anmeldung ist unabhängig vom LAN-Zugang, auch auf
+localhost.
 """
 from __future__ import annotations
 
@@ -41,7 +45,8 @@ ORDNUNG = ContextVar("kc_ordnung", default=None)  # Private Ersteller-/Archivmet
 RECHNUNG = {"stufe": 1, "von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": False,
             "baeume_weglassen": True, "sonne_ab": 1.5, "modus": "les", "antrieb": "heisser_tag",
             "puffer": 2.0, "transpiration": True, "kontext": 0.0, "antrieb_reihe": None,
-            "ensemble": 0, "wind_min": None, "vorlauf_verfahren": None}
+            "ensemble": 0, "wind_min": None, "vorlauf_verfahren": None,
+            "boden_quelle": None, "boden_tief_c": None, "boden_begruendung": None}
 RECHTE = {
     "materialien_bearbeiten": "Eigene Materialien und Profile bearbeiten",
     "szenarien_bearbeiten": "Szenarien anlegen, gestalten und zurücknehmen",
@@ -292,7 +297,7 @@ def pruefe(d):
         for k in ("stufe", "von", "bis", "ensemble"):
             if type(werte[k]) is not int:
                 raise Strukturfehler(f"Rechnung: {k} braucht eine ganze Zahl")
-        for k in ("puffer", "sonne_ab", "kontext", "wind_min"):
+        for k in ("puffer", "sonne_ab", "kontext", "wind_min", "boden_tief_c"):
             v = werte[k]
             if v is None and k != "kontext":
                 continue
@@ -646,6 +651,7 @@ WEGRECHTE = {
     ("POST", "/api/projekt/leer"): "szenarien_bearbeiten",
     ("POST", "/api/projekt/opendata"): "projekte_verwalten",
     ("POST", "/api/antrieb"): "wetter_bearbeiten",
+    ("POST", "/api/messreihe/zuordnen"): "wetter_bearbeiten",   # Zuordnung eigener Messreihen (22.12.2026)
     ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
     ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
     ("POST", "/api/lauf/abbrechen"): "rechnen",

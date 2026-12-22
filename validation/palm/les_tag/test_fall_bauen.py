@@ -20,6 +20,8 @@ import fall_bauen as fb  # noqa: E402
 from klimacheck_core.domain import ausschneiden  # noqa: E402
 from klimacheck_core.standort import Baum, Standort  # noqa: E402
 
+HAND = ["--boden-quelle", "handwert", "--boden-tief-c", "10", "--boden-begruendung", "Testwert"]
+
 X0, Y0 = 353178.21170726605, 5646128.835808505
 
 
@@ -140,6 +142,22 @@ class PaketStatic(unittest.TestCase):
             np.testing.assert_array_equal(neu.gebaeude_hoehe, s.gebaeude_hoehe)
             self.assertEqual(meta["fallrezept"]["fall"], "eingefroren")
             self.assertTrue((job / "INPUT" / "eingefroren_static").exists())
+
+    def test_legacy_puffer_verschiebt_ursprung_und_lage(self):
+        """Korrektur 22.12.2026 (C2, Legacy-Pfad --quelle): puffer_static setzt origin_lat/lon an dieselbe neue
+        Ecke wie origin_x/y."""
+        with tempfile.TemporaryDirectory() as tmp:
+            quelle, ziel = str(Path(tmp) / "q_static"), str(Path(tmp) / "p_static")
+            fb.paket_static(ausschneiden(hof(), 0, 30, 0, 40), quelle, 180.0, 0, 0, 0, "2026-07-20 06:00:00 +00")
+            with Dataset(quelle) as q:
+                alt = (q.origin_lat, q.origin_lon)
+            fb.puffer_static(quelle, ziel, 180.0, 24.0, 24.0, 12.0)
+            with Dataset(ziel) as nc:
+                x, y = Transformer.from_crs("EPSG:4326", f"EPSG:{fb.EPSG}", always_xy=True).transform(
+                    nc.origin_lon, nc.origin_lat)
+                self.assertAlmostEqual(x, nc.origin_x, delta=0.01)
+                self.assertAlmostEqual(y, nc.origin_y, delta=0.01)
+                self.assertNotEqual((nc.origin_lat, nc.origin_lon), alt)
 
     def test_static_aus_standort(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -343,7 +361,13 @@ class GemessenerAntrieb(unittest.TestCase):
             st.append({"utc": t.isoformat(), "t_c": 22.0 + 10 * (5 <= t.hour <= 17), "rh": 60.0, "wind": 2.0,
                        "p_hpa": 993.0, "sw_global": sw, "sw_dif": sw / 4, "lw": 400.0})
         self.reihe = d / "r_protokoll.json"
-        self.reihe.write_text(json.dumps({"richtung": 180.0, "stunden": st}))
+        # eigene Messreihe mit Zuordnung (Festlegung 6, 22.12.2026); ohne Paket hat der Fall keine Zelle, daher
+        # nennen die Bauaufrufe die Bodenquelle ausdrücklich (HAND); ohne boden_quelle bricht der Fallbau ab
+        # (Pflichtfeld, msg.case_build.soil_source_required, keine Vorauswahl im Fallbau)
+        self.reihe.write_text(json.dumps({"richtung": 180.0, "stunden": st, "standort": "hof",
+                                          "station_lage": {"breite": 50.95, "laenge": 6.91},
+                                          "zelle_3034": {"rechtswert": 3790500, "hochwert": 2691500},
+                                          "messhoehen_m": {"wind": 10.0, "t": 2.0}}))
         self.jobs = d / "jobs"
 
     def tearDown(self):
@@ -352,7 +376,7 @@ class GemessenerAntrieb(unittest.TestCase):
     def test_les_mit_strahlung(self):
         import json
         z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_r", "--tag", "2026-06-27",
-                     "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe),
+                     "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe), *HAND,
                      "--zweck", "Referenzvergleich", "--lauf-tag", "neue-kategorie", "--lauf-tag", "bäume"])
         job = self.jobs / "kc_r"
         self.assertIn("origin_time: 2026-06-27 06:00:00", (job / "kc_r.yaml").read_text())
@@ -364,10 +388,27 @@ class GemessenerAntrieb(unittest.TestCase):
         self.assertTrue(z["strahlung_noetig"])
         self.assertEqual(z["antrieb"]["t_max"], 32.0)
 
+    def test_legacy_lage_in_namelist_fallangaben_und_static_gleich(self):
+        """Nachauftrag 22.12.2026 (K4): Legacy-Pfad --quelle, puffer_static gibt die neue Ecke zurück; Namelist
+        (longitude/latitude), fall.json (origin_lat/lon) und Static (origin_lat/lon) tragen dieselben Werte."""
+        import re
+        z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_lage", "--tag", "2026-06-27",
+                     "--von", "8", "--bis", "10", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND])
+        job = self.jobs / "kc_lage"
+        m = re.search(r"longitude\s*=\s*([-0-9.eE]+),\s*latitude\s*=\s*([-0-9.eE]+)",
+                      (job / "INPUT" / "kc_lage_p3d").read_text())
+        with Dataset(job / "INPUT" / "kc_lage_static") as nc:
+            static = (float(nc.origin_lat), float(nc.origin_lon))
+        with Dataset(self.static) as q:
+            alt = (float(q.origin_lat), float(q.origin_lon))
+        self.assertEqual((z["origin_lat"], z["origin_lon"]), static)
+        self.assertEqual((float(m.group(2)), float(m.group(1))), static)
+        self.assertNotEqual(static, alt)                    # Puffer verschiebt die Ecke
+
     def test_rans_tkel_baut_konstante_profile_und_keinen_dynamischen_treiber(self):
         bau = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_rans",
                        "--tag", "2026-06-27", "--von", "8", "--bis", "18", "--modus", "rans",
-                       "--antrieb-reihe", str(self.reihe)])
+                       "--antrieb-reihe", str(self.reihe), *HAND])
         job = self.jobs / "kc_rans"
         from klimacheck_core.palm_parameter import _namelistwerte
         nml = _namelistwerte((job / "INPUT" / "kc_rans_p3d").read_text())
@@ -385,13 +426,93 @@ class GemessenerAntrieb(unittest.TestCase):
         self.assertEqual((bau["modus"], bau["les_minuten"], bau["origin_utc"]), ("rans", 15, "2026-06-27 06:00:00"))
         self.assertEqual(bau["rans"]["end_time_s"], 900)
 
+    @staticmethod
+    def namelist_liste(text, name):
+        """Werte einer Namelist-Zuweisung, auch über Folgezeilen."""
+        import re
+        m = re.search(rf"^\s*{name}\s*=\s*((?:[-0-9.]+,\s*)+)", text, re.M)
+        return [float(v) for v in m.group(1).replace("\n", " ").split(",") if v.strip()]
+
+    def test_boden_und_windprofil_oberflaeche_und_rans(self):
+        """S0-5/S0-6: Handwert → Exponentialprofil für Schichten und Rand; Windprofil = antrieb._profile;
+        Tiefenwert (deep_soil_temperature_c) überschreibt den Rand."""
+        from klimacheck_core import boden
+        from klimacheck_core.antrieb import SimpleForcing, windprofil_namelist
+        for modus in ("oberflaeche", "rans"):
+            with self.subTest(modus=modus):
+                fall = f"kc_boden_{modus}"
+                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                             "--von", "8", "--bis", "18", "--modus", modus, "--antrieb-reihe", str(self.reihe), *HAND])
+                text = (self.jobs / fall / "INPUT" / f"{fall}_p3d").read_text()
+                b = z["boden"]
+                # Handwert: T(z) = T_tief + (T_oben − T_tief)·exp(−z/d), T_oben = 24-h-Mittel der Vorlauf-Luft
+                d = boden.waermeleitung(b["bodentyp"], 0.25)["daempfungstiefe_m"]
+                self.assertEqual((b["verfahren"], b["t_tief_c"], b["begruendung"]), ("handwert", 10.0, "Testwert"))
+                np.testing.assert_allclose(b["schichten_k"], [10.0 + (b["t_oben_c"] - 10.0) * math.exp(-zz / d) + 273.15
+                                                              for zz in boden.SCHICHTMITTEN_M], atol=0.006)
+                self.assertEqual(self.namelist_liste(text, "soil_temperature"), b["schichten_k"])
+                self.assertEqual(self.namelist_liste(text, "deep_soil_temperature"), [b["rand_k"]])
+                self.assertEqual(b["bodentyp"], boden.bodentyp(self.static)[0])
+                f = SimpleForcing(**{k: z["antrieb"][k] for k in ("wind_10m", "richtung", "z0")})
+                w = windprofil_namelist(f)
+                self.assertEqual(self.namelist_liste(text, "uv_heights"), [round(h, 1) for h in w["z"]])
+                np.testing.assert_allclose(self.namelist_liste(text, "u_profile"), w["u"], atol=5e-5)
+                np.testing.assert_allclose(self.namelist_liste(text, "v_profile"), w["v"], atol=5e-5)
+                self.assertEqual(self.namelist_liste(text, "u_profile")[0], 0.0)
+                self.assertIn("ug_surface", text)
+        datei = self.jobs / "tief.json"
+        datei.write_text(json.dumps({"deep_soil_temperature_c": 9.0}))
+        z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_boden_tief", "--tag", "2026-06-27",
+                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND,
+                     "--palm-parameter", str(datei)])
+        text = (self.jobs / "kc_boden_tief" / "INPUT" / "kc_boden_tief_p3d").read_text()
+        self.assertEqual(self.namelist_liste(text, "deep_soil_temperature"), [282.15])
+        self.assertEqual(self.namelist_liste(text, "soil_temperature"), z["boden"]["schichten_k"])
+        self.assertEqual(z["boden"]["experteneinstellung_hat_vorrang"], ["deep_soil_temperature_c"])
+
+    def test_boden_les_try_lauf_acht_werte(self):
+        """S0-5: Bodenquelle try beim TRY-Lauf → Welle aus seiner Gesamtreihe; LES-Treiber mit acht Werten,
+        Rand = unterste Schicht."""
+        from datetime import datetime, timedelta
+        from unittest import mock
+        from klimacheck_core import boden
+        from klimacheck_core.palm_parameter import BODENTIEFEN_M, _yaml_bodenprofil
+        daten = Path(self.tmp.name) / "daten"
+        ordner = daten / "gemeinsam" / "klima" / "try" / "508068087732" / "reihen" / "g"
+        ordner.mkdir(parents=True)
+        quelle = {"art": "TRY", "datei": "TRY2015_508068087732_Somm.dat", "sha256": "x"}
+        t0 = datetime(2015, 1, 1, 1)
+        welle = [{"modellzeit": (t0 + timedelta(hours=i)).isoformat(),
+                  "t_c": 9.5 + 9.0 * math.cos(2 * math.pi * (i // 24 + 0.5 - 198.0) / 365)} for i in range(8760)]
+        (ordner / "g_protokoll.json").write_text(json.dumps({"quelle": quelle, "gesamt": True, "stunden": welle}))
+        lauf = json.loads(self.reihe.read_text())
+        lauf["quelle"] = quelle
+        self.reihe.write_text(json.dumps(lauf))
+        with mock.patch.dict("os.environ", {"KC_DATEN": str(daten)}):
+            z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_boden_les", "--tag",
+                         "2026-06-27", "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe),
+                         "--boden-quelle", "try"])
+        b = z["boden"]
+        self.assertEqual((b["verfahren"], b["bodenquelle"], b["reihe"]["art"], b["bodenquelle_herkunft"]),
+                         ("jahreswelle", "try", "try_gesamtreihe_des_laufs", "rezept"))
+        self.assertAlmostEqual(b["t_max_tag"], 198.0, places=6)
+        self.assertEqual(b["vorlauf_beginn_utc"], "2026-06-26T06:00:00")
+        d = boden.waermeleitung(b["bodentyp"], 0.25)["daempfungstiefe_m"]
+        tag = boden.tag_im_jahr(datetime(2026, 6, 26, 6))
+        erwartet = [round(boden.welle_c(zz, tag, 9.5, 9.0, 198.0, d) + 273.15, 2) for zz in BODENTIEFEN_M]
+        np.testing.assert_allclose(b["schichten_k"], erwartet, atol=0.011)
+        self.assertEqual((b["rand_tiefe_m"], b["rand_k"]), (None, b["schichten_k"][-1]))
+        temperatur, tiefen = _yaml_bodenprofil((self.jobs / "kc_boden_les" / "kc_boden_les.yaml").read_text(), "soil_t")
+        self.assertEqual(tiefen, list(BODENTIEFEN_M))
+        self.assertEqual(temperatur, b["schichten_k"])
+
     def test_oberflaeche_ohne_strahlung(self):
         import json
         k = {"version": 1, "domain": "hof", "zweck": "Vorbereitete Frage", "tags": ["test"]}
         snapshot = self.jobs.parent / "kennzeichnung.json"
         snapshot.write_text(json.dumps(k))
         z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_o", "--tag", "2026-06-27",
-                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
+                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND,
                      "--kennzeichnung", str(snapshot)])
         self.assertEqual(z["laufkennzeichnung"]["zweck"], k["zweck"])
         self.assertEqual(z["laufkennzeichnung"]["domain"], "hof")
@@ -414,13 +535,19 @@ class GemessenerAntrieb(unittest.TestCase):
             basis = (30.0, 10.0) if z.date().isoformat() == "2026-06-27" else (20.0, 6.0)
             st.append({"utc": z.isoformat(), "t_c": basis[0] + basis[1] * warm, "rh": 60.0, "wind": 2.0,
                        "p_hpa": 990.0 + (i % 3), "sw_global": 0.0, "sw_dif": 0.0, "lw": 400.0})
-        self.reihe.write_text(json.dumps({"richtung": 180.0, "stunden": st}))
+        # eigene Messreihe mit Zuordnung (Festlegung 6, 22.12.2026); ohne Paket hat der Fall keine Zelle, daher
+        # nennen die Bauaufrufe die Bodenquelle ausdrücklich (HAND); ohne boden_quelle bricht der Fallbau ab
+        # (Pflichtfeld, msg.case_build.soil_source_required, keine Vorauswahl im Fallbau)
+        self.reihe.write_text(json.dumps({"richtung": 180.0, "stunden": st, "standort": "hof",
+                                          "station_lage": {"breite": 50.95, "laenge": 6.91},
+                                          "zelle_3034": {"rechtswert": 3790500, "hochwert": 2691500},
+                                          "messhoehen_m": {"wind": 10.0, "t": 2.0}}))
         nach_zeit = {datetime.fromisoformat(s["utc"]): s for s in st}
         for modus, beginn in (("les", datetime(2026, 6, 27, 6)), ("oberflaeche", datetime(2026, 6, 27, 16))):
             with self.subTest(modus=modus):
                 fall = f"kc_s0_{modus}"
                 z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
-                             "--von", "8", "--bis", "18", "--modus", modus, "--antrieb-reihe", str(self.reihe),
+                             "--von", "8", "--bis", "18", "--modus", modus, "--antrieb-reihe", str(self.reihe), *HAND,
                              "--vorlauf-verfahren", "extreme"])        # eigene Wahl statt Vorgabe der Messreihe
                 vorlauf = [nach_zeit[beginn - timedelta(hours=24 - k)] for k in range(25)]
                 fenster = vorlauf + [nach_zeit[beginn + timedelta(hours=h)]
@@ -451,7 +578,7 @@ class GemessenerAntrieb(unittest.TestCase):
         # RANS: Druckmittel über Vorlauf und Rechenfenster wie LES (S0-2, Projektleiter 22.12.2026)
         with self.subTest(modus="rans"):
             z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_s0_rans", "--tag", "2026-06-27",
-                         "--von", "8", "--bis", "18", "--modus", "rans", "--antrieb-reihe", str(self.reihe)])
+                         "--von", "8", "--bis", "18", "--modus", "rans", "--antrieb-reihe", str(self.reihe), *HAND])
             beginn = datetime(2026, 6, 27, 6)
             fenster = [nach_zeit[beginn - timedelta(hours=24 - k)] for k in range(25)] + \
                       [nach_zeit[beginn + timedelta(hours=h)] for h in range(1, 11)]
@@ -466,7 +593,7 @@ class GemessenerAntrieb(unittest.TestCase):
                 datei.write_text(json.dumps({"surface_spinup_h": dauer}))
                 fall = f"kc_s0_vorlauf_{dauer}"
                 z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
-                             "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
+                             "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND,
                              "--palm-parameter", str(datei)])
                 v = z["vorlauf_luft"]
                 # ohne Angabe: Vorgabe der Messreihe (Projektleiter 21.12.2026, S0-4)
@@ -514,7 +641,7 @@ class GemessenerAntrieb(unittest.TestCase):
         import json
         from unittest.mock import patch
         args = ["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_vorher", "--tag", "2026-06-27",
-                "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe)]
+                "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe), *HAND]
         # Die reine Vorbereitung darf nicht einmal die Geometrie des Static-Drivers laden.
         with patch.object(fb, "hmax_static", side_effect=AssertionError("Geometrie zu früh geladen")):
             v = fb.main(args + ["--nur-rezept"])
@@ -565,10 +692,170 @@ class GemessenerAntrieb(unittest.TestCase):
         self.assertIn("skip_time_dosurf    = 1800.0,", p3d)
         self.assertIn("skip_time_dosurf_av = 1800.0,", p3d)
 
+    def test_zuordnung_pflicht_und_standortfremd(self):
+        """Festlegung 6 (22.12.2026): eigene Messreihe ohne Standort/Stationslage bricht ab; andere Zelle als der Fall
+        = standortfremd, gekennzeichnet in fall.json; Windmesshöhe 8 m als Bezugshöhe, wind_10m aus dem Log-Profil."""
+        import json
+        import math
+        from klimacheck_core.meldungen import Meldung
+        from klimacheck_core.standort import lage_aus_paket, schreibe_paket
+        roh = json.loads(self.reihe.read_text())
+        ohne = {k: v for k, v in roh.items() if k not in ("standort", "station_lage", "zelle_3034")}
+        self.reihe.write_text(json.dumps(ohne))
+        argv = ["--quelle", self.static, "--jobs", str(self.jobs), "--tag", "2026-06-27", "--von", "8", "--bis", "18",
+                "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND]
+        with self.assertRaises(Meldung) as m:
+            fb.main(argv + ["--fall", "kc_ohne_lage"])
+        self.assertEqual(m.exception.code, "msg.forcing.series_location_required")
+        s = hof()
+        s.baeume = []
+        paket = Path(self.tmp.name) / "paket"
+        schreibe_paket(s, paket)
+        zelle = lage_aus_paket(paket)["zelle_3034"]
+        for name, z, fremd in (("kc_fremd", {"rechtswert": zelle["rechtswert"] + 1000, "hochwert": zelle["hochwert"]}, True),
+                               ("kc_eigen", zelle, False)):
+            with self.subTest(name=name):
+                lage = {"rechtswert": z["rechtswert"], "hochwert": z["hochwert"], "epsg": 3034}   # passend zur Zelle (K2)
+                self.reihe.write_text(json.dumps({**roh, "zelle_3034": z, "station_lage": lage,
+                                                  "messhoehen_m": {"wind": 8.0, "t": 2.0}}))
+                f = fb.main(["--paket", str(paket), "--jobs", str(self.jobs), "--fall", name, "--tag", "2026-06-27",
+                             "--von", "8", "--bis", "10", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
+                             *HAND])
+                gespeichert = json.loads((self.jobs / name / f"{name}_fall.json").read_text())
+                self.assertEqual(gespeichert["antrieb_zuordnung"]["standortfremd"], fremd)
+                self.assertEqual(gespeichert["antrieb_zuordnung"]["kennzeichnung"], "standortfremd" if fremd else None)
+                self.assertEqual(gespeichert["antrieb_reihe"]["standortfremd"], fremd)
+                self.assertEqual(gespeichert["zelle_3034"], zelle)
+                a = f["antrieb"]
+                self.assertEqual(a["wind_hoehe_m"], 8.0)
+                self.assertEqual(a["wind_hoehe_herkunft"], "Messreihe, messhoehen_m.wind")
+                self.assertAlmostEqual(a["wind_10m"], a["wind_in_bezugshoehe"] * math.log(10.0 / a["z0"]) /
+                                       math.log(8.0 / a["z0"]), places=9)
+                if name == "kc_eigen":
+                    self._profil_wie_gerechnet(name, gespeichert["antrieb"])
+
+    def _profil_wie_gerechnet(self, fall, a):
+        """Korrektur 22.12.2026 (B7): fall_profile baut aus fall.json den gerechneten Antrieb; bei 8 m Messhöhe geht
+        das Log-Profil durch den Wert in 8 m, in 10 m steht wind_10m (keine zweite Umrechnung, kein Abbruch)."""
+        import math
+        sys.path.insert(0, str(HIER.parents[2] / "web"))
+        from klimacheck_web.speicher import Konfig, Speicher
+        r = Path(self.tmp.name)
+        sp = Speicher(Konfig(pakete=r, szenarien=r, jobs=self.jobs, palm_arbeit=r, daten=r,
+                             protokoll=r / "web.jsonl", batches=r / "batches"), lader=lambda _o=None: None)
+        p = sp.fall_profile(fall)
+        z, w = p["z_m"], p["wind"][0]
+        w8, z0 = a["wind_in_bezugshoehe"], a["z0"]
+        for i, h in enumerate(z):
+            if z0 < h <= a.get("z_log_max", 200.0):
+                self.assertAlmostEqual(w[i], round(w8 * math.log(h / z0) / math.log(8.0 / z0), 2), places=6, msg=h)
+        self.assertAlmostEqual(w[z.index(10.0)], round(a["wind_10m"], 2), places=6)
+
+    def test_windhoehe_fehlt_annahme_vermerkt(self):
+        """Korrektur 22.12.2026 (A3): Reihe ohne Windmesshöhe → 10 m als vermerkte Annahme in fall.json."""
+        roh = json.loads(self.reihe.read_text())
+        roh.pop("messhoehen_m")
+        self.reihe.write_text(json.dumps(roh))
+        fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_ohne_hoehe", "--tag", "2026-06-27",
+                 "--von", "8", "--bis", "10", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND])
+        a = json.loads((self.jobs / "kc_ohne_hoehe" / "kc_ohne_hoehe_fall.json").read_text())["antrieb"]
+        self.assertEqual(a["wind_hoehe_m"], 10.0)
+        self.assertIn("Annahme 10 m", a["wind_hoehe_herkunft"])
+        self.assertEqual(a["wind_10m"], a["wind_in_bezugshoehe"])
+
+    def test_bodenquelle_beim_idealtag_abgelehnt(self):
+        from klimacheck_core.meldungen import Meldung
+        with self.assertRaises(Meldung) as m:
+            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_ideal_boden", "--tag", "2026-06-27",
+                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--boden-quelle", "try"])
+        self.assertEqual(m.exception.code, "msg.case_build.soil_source_ideal_day")
+
+    def test_bodenquelle_fehlt_abgelehnt(self):
+        """Abschluss 22.12.2026: Fallbau mit Messreihe ohne boden_quelle bricht ab, kein Standardwert."""
+        from klimacheck_core.meldungen import Meldung
+        with self.assertRaises(Meldung) as m:
+            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_ohne_boden", "--tag", "2026-06-27",
+                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe)])
+        self.assertEqual(m.exception.code, "msg.case_build.soil_source_required")
+        self.assertFalse((self.jobs / "kc_ohne_boden").exists())
+
+    def test_standortfremd_nur_eigene_messreihen(self):
+        """Korrektur 22.12.2026 (A1, A2): TRY- und HOSTRADA-Reihen nur aus der eigenen Zelle, andere Zelle bricht mit
+        Meldung ab, gleiche Zelle ohne Kennzeichnung (None); eigene Messreihen aus anderer Zelle sind standortfremd und
+        brauchen die Stationslage."""
+        import json
+        from klimacheck_core.meldungen import Meldung
+        fall = {"rechtswert": 3916500, "hochwert": 2672500}
+        andere = {"rechtswert": 3915500, "hochwert": 2668500}
+        p = Path(self.tmp.name) / "r_protokoll.json"
+        for art in ("HOSTRADA", "TRY"):
+            with self.subTest(art=art):
+                p.write_text(json.dumps({"quelle": {"art": art}, "zelle_3034": andere, "standort": "x"}))
+                with self.assertRaises(Meldung) as m:
+                    fb.reihe_zuordnung(p, fall)
+                self.assertEqual(m.exception.code, "msg.forcing.series_cell_mismatch")
+                p.write_text(json.dumps({"quelle": {"art": art}, "zelle_3034": fall, "standort": "x"}))
+                z = fb.reihe_zuordnung(p, fall)
+                self.assertIsNone(z["standortfremd"])
+                self.assertIsNone(z["kennzeichnung"])
+        with self.subTest(art="TRY-Kopf"):
+            kopf = ["Rechtswert        : 3915500", "Hochwert          : 2668500"]
+            p.write_text(json.dumps({"quelle": {"art": "TRY", "kopf": kopf}}))
+            with self.assertRaises(Meldung) as m:
+                fb.reihe_zuordnung(p, fall)
+            self.assertEqual(m.exception.code, "msg.forcing.series_cell_mismatch")
+        lage = {"rechtswert": 482950.78, "hochwert": 5624263.05, "epsg": 25832}      # Steinmühle, Zelle „andere“
+        p.write_text(json.dumps({"quelle": {"art": "Messung"}, "zelle_3034": andere, "standort": "x", "station_lage": lage}))
+        z = fb.reihe_zuordnung(p, fall)
+        self.assertIs(z["standortfremd"], True)
+        self.assertEqual(z["kennzeichnung"], "standortfremd")
+        p.write_text(json.dumps({"quelle": {"art": "Messung"}, "zelle_3034": andere, "standort": "x"}))
+        with self.assertRaises(Meldung) as m:
+            fb.reihe_zuordnung(p, fall)
+        self.assertEqual(m.exception.code, "msg.forcing.series_location_required")
+
+    def test_unbekannte_zelle_und_lage_gegen_zelle(self):
+        """Nachauftrag 22.12.2026: K1 – mit Paket bricht eine TRY-Reihe ohne Kopfzelle, eine HOSTRADA-Reihe ohne
+        zelle_3034 und ein Fall ohne Zelle ab; ohne Paket (Legacy --quelle) wie bisher. K2 – station_lage {} und eine
+        Lage, die nicht zur gespeicherten Zelle passt, brechen ab."""
+        import json
+        from klimacheck_core.meldungen import Meldung
+        fall = {"rechtswert": 3916500, "hochwert": 2672500}
+        p = Path(self.tmp.name) / "r_protokoll.json"
+        for art, inhalt in (("TRY", {"quelle": {"art": "TRY", "kopf": ["Datum ohne Lage"]}}),
+                            ("HOSTRADA", {"quelle": {"art": "HOSTRADA"}, "standort": "x"})):
+            with self.subTest(art=art):
+                p.write_text(json.dumps(inhalt))
+                with self.assertRaises(Meldung) as m:
+                    fb.reihe_zuordnung(p, fall, mit_paket=True)
+                self.assertEqual((m.exception.code, m.exception.params["art"]), ("msg.forcing.series_cell_unknown", art))
+                self.assertIsNone(fb.reihe_zuordnung(p, None)["zelle_der_reihe"])          # Legacy unverändert
+        p.write_text(json.dumps({"quelle": {"art": "HOSTRADA"}, "zelle_3034": fall}))
+        with self.assertRaises(Meldung) as m:
+            fb.reihe_zuordnung(p, None, mit_paket=True)
+        self.assertEqual(m.exception.code, "msg.forcing.case_cell_unknown")
+        steinmuehle = {"rechtswert": 3915500, "hochwert": 2668500}
+        for lage, code in (({}, "msg.forcing.station_location_required"),
+                           ({"breite": 50.585, "laenge": 8.678}, "msg.forcing.series_location_cell_mismatch")):
+            with self.subTest(lage=lage):
+                p.write_text(json.dumps({"quelle": {"art": "Messung"}, "zelle_3034": steinmuehle, "standort": "x",
+                                         "station_lage": lage}))
+                with self.assertRaises(Meldung) as m:
+                    fb.reihe_zuordnung(p, fall, mit_paket=True)
+                self.assertEqual(m.exception.code, code)
+
+    def test_handwert_ohne_begruendung_abgelehnt(self):
+        # Rezeptprüfung (fallrezept.rechnung, msg.case_recipe.soil_reason_required) → Aufruffehler wie bei den übrigen Feldern
+        with self.assertRaises(SystemExit):
+            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_hand", "--tag", "2026-06-27",
+                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
+                     "--boden-quelle", "handwert", "--boden-tief-c", "10"])
+        self.assertFalse((self.jobs / "kc_hand").exists())
+
     def test_nicht_beides(self):
         with self.assertRaises(SystemExit):
             fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_x", "--antrieb", "x.json",
-                     "--antrieb-reihe", str(self.reihe)])
+                     "--antrieb-reihe", str(self.reihe), *HAND])
 
 
 if __name__ == "__main__":

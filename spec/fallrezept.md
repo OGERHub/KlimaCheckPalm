@@ -35,7 +35,7 @@ gespeicherten Rezeptvertrag. [Meldungsregister](../docs/i18n/meldungscodes.csv)
 | `ausfuehrung` | PALM-Arbeitsordner, palmrun und dessen Optionen, pmeteo-Umgebung; `null` bei reinem CLI-Fallbau ohne Startkonfiguration |
 | `laufkennzeichnung` | Domain, Zweck, Tags und deren Herkunft |
 | `notizen` | zusätzliche Textmetadaten, keine Überschreibung von Rechenparametern |
-| `pruefsummen` | SHA-256 der verwendeten Eingabedateien, einschließlich Abwesenheit optionaler Paketdateien |
+| `pruefsummen` | SHA-256 der verwendeten Eingabedateien, einschließlich Abwesenheit optionaler Paketdateien, und der Jahresdaten des Bodenstarts (HOSTRADA-Monate, für den Boden gelesene TRY- oder Messreihe; Projektleiter 22.12.2026) |
 
 Die bisherigen Rechenvorgaben stehen in `fallrezept.VORGABEN`. Zeitangaben
 sind Ortszeit mit ausdrücklichem UTC-Versatz. Räumliche Werte sind Meter,

@@ -518,7 +518,20 @@ hängt von den für das Projekt hinterlegten Reihen ab.
 des Datenbestands. Dazu gehören Messreihen, importierte CSV-Dateien und
 Testreferenzjahre. Die Herkunftsangaben unter der Auswahl zeigen verfügbare
 Stationen, Zeitraum und Strahlungsquelle. Prüfe, ob die Reihe zur Fragestellung
-und zum Standort passt.
+und zum Standort passt. Eine eigene Messreihe braucht einen Standort und die Lage der
+Station, bevor ein Fall sie verwendet; ohne diese Angaben ist sie in der Auswahl
+gesperrt („Standort und Stationslage fehlen“). Wählst du eine solche Reihe unter
+**Wetter**, erscheint **Standort und Stationslage zuordnen**. Der Knopf erscheint nur mit dem Recht
+„Wetterparameter bearbeiten und Profile speichern“, etwa in den Profilen Wissenschaft und Forschung. Im Dialog trägst du den Standort
+(Projektname), die Lage der Station als Breite/Länge (WGS84) oder als Rechts-/Hochwert mit EPSG-Code, die
+Messhöhen je Größe in Metern über Grund und die Herkunft dieser Angaben ein. Der Server prüft die Angaben und
+schreibt sie in das Protokoll und die `HERKUNFT.md` der Reihe; danach ist die Reihe im Fall wählbar. Liegt die
+Station in einer anderen 1-km-Zelle als das Modellgebiet, kennzeichnet der Fall die eigene Messreihe als
+„standortfremd“. Reihen aus TRY und HOSTRADA gelten nur für die 1-km-Zelle des Standorts: Aus der eigenen Zelle
+werden sie nicht gekennzeichnet, eine Reihe aus einer anderen Zelle lehnt der Fallbau mit einer Meldung ab. Zuordnen
+kannst du nur Reihen aus Projekten, die du bearbeiten darfst; gemeinsame Reihen ordnet die Verwaltung zu. Fehlt die
+Messhöhe des Winds, rechnet der Fall mit 10 m und vermerkt diese Annahme. Bei HOSTRADA ist die
+Strahlung abgeleitet ([Antriebswege, 8](../../palm/antrieb-wege.md#8-hostrada-aus-dem-lokalen-spiegel)).
 
 Bei einer Zeitreihe entfallen die Min-/Max-Felder des Idealtags. Das Datum
 muss als nutzbarer Tag in der Reihe vorliegen. **Tagesgang** zeigt die
@@ -579,6 +592,19 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
 - **Vorlauf-Luft:** Mittel und Amplitude der vorgegebenen Luft kommen aus den Stunden vor
   Rechenbeginn. Vorgabe nach Antriebsart: Messreihe „wettergang“ (Stundenwerte nach kleinsten
   Quadraten angeglichen), Idealtag „extreme“ (trifft Tmin und Tmax); je Fall im Fallformular wählbar.
+- **Boden zu Beginn:** Die Bodentemperatur folgt der Jahreswelle der Lufttemperatur aus zwölf Monaten bis
+  zum Monat des Vorlaufbeginns. Woher die Jahresreihe kommt, wählst du unter **Bodenstart aus**: HOSTRADA
+  (stündliche 1-km-Raster des DWD für die Zelle des Standorts, im Formular vorausgewählt), Testreferenzjahr (beim TRY-Lauf
+  dessen ganzes Jahr, sonst das TRY 2015 der Zelle) oder die Messreihe (fehlende Monate aus HOSTRADA, in den
+  Fallangaben gekennzeichnet). Fehlt eine Quelle oder ein Monat, bricht der Fallbau mit einer Meldung ab.
+  Ohne Jahresreihe trägst du die tiefste Temperatur von Hand ein und begründest sie; das Formular zeigt dazu
+  Vergleichswerte aus Potsdam und aus glocke2025. Beim Idealtag gilt in allen Schichten das Monatsmittel in
+  2 m Tiefe in Potsdam; der Fall kennzeichnet das als standortfremde Ersatzparametrisierung. Die Bodenfeuchte
+  startet mit 0,25 m³/m³. Beides lässt sich in den Experteneinstellungen je Schicht ändern; den Wert am unteren Rand
+  übernimmt PALM nur im Oberflächenmodus und in RANS.
+- **Wind im Oberflächenmodus und in RANS:** logarithmisches Profil durch den 10-m-Wind, ab 200 m konstant,
+  wie in der LES. Bei einer Messreihe geht das Profil durch den Wert in der Messhöhe der Station (z. B. 8 m an
+  der Steinmühle); die Fallangaben nennen den daraus folgenden 10-m-Wind.
 - **Fenster nach Sonnenhöhe** (Vorgabe 1,5°): mit der Sonnenformel von PALM berechnet. LES und RANS
   rechnen von 0 Uhr Ortszeit bis Sonnenuntergang, Ende auf die volle Stunde aufgerundet; der
   Oberflächenmodus ist ein Vorlauf von 24 h bis Sonnenuntergang. Köln, 20. Juli: 0–22 Uhr

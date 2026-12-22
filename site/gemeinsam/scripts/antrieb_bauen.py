@@ -33,6 +33,7 @@ from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER))
+sys.path.insert(0, str(HIER.parents[2] / "core"))
 import station_antrieb  # noqa: E402
 from standort_bauen import WURZEL, commit, oeffentlich, ordner, pfad, pruefsummen, tausche  # noqa: E402
 
@@ -94,6 +95,17 @@ def argumente(r: dict, ziel: Path) -> list[str]:
     for k in ("strahlung", "druck"):
         if r.get("dwd", {}).get(k):
             a += [f"--{k}", str(pfad(r["dwd"][k], ordner(r)))]
+    # Standort, Stationslage und Messhöhen (Projektleiter 22.12.2026, Festlegung 6): Rezeptfelder standort,
+    # station_lage ({breite, laenge} oder {rechtswert, hochwert, epsg}), messhoehen_m ({wind: 8, t: 2, ...})
+    if r.get("standort") or r.get("station_lage"):
+        lage = r.get("station_lage") or {}
+        a += ["--standort", str(r.get("standort", ""))]
+        if {"breite", "laenge"} <= set(lage):
+            a += ["--lage-wgs84", str(lage["breite"]), str(lage["laenge"])]
+        elif {"rechtswert", "hochwert", "epsg"} <= set(lage):
+            a += ["--lage", str(lage["rechtswert"]), str(lage["hochwert"]), "--epsg", str(lage["epsg"])]
+        for k, v in (r.get("messhoehen_m") or {}).items():
+            a += ["--messhoehe", f"{k}={v}"]
     return a
 
 
@@ -150,6 +162,14 @@ def herkunft_md(r: dict, prot: dict, summen: dict[str, str]) -> str:
               "- Summen DS_10, GS_10, LS_10 (J/cm², vorangegangene 10 min) → W/m²-Mittel über [h-30 min, h+30 min).",
               "- swDif = DS, swDir = GS − DS (horizontal), lwRad = LS; forceRadClouds 1; Wolken -999.",
               "- PP_10 (hPa, Stationshöhe) zur vollen Stunde als Druck; nur für die Feuchteumrechnung und pProfile."]
+    if prot.get("zelle_3034"):
+        from klimacheck_core.messreihe import herkunft_text
+        z += herkunft_text({k: prot[k] for k in ("standort", "station_lage", "zelle_3034", "messhoehen_m")},
+                           f"Antriebsrezept `{r.get('_rezept', '')}`").rstrip("\n").split("\n")
+    else:
+        z += ["", "## Standort und Stationslage", "",
+              "- Nicht zugeordnet: vor der Verwendung in einem Fall Standort und Stationslage angeben "
+              "(Rezeptfelder standort, station_lage, messhoehen_m oder reihe_bauen.py zuordnen)."]
     z += ["", "## Eingaben (sha256)", ""] + [f"- `{n}` `{h}`" for n, h in summen.items()]
     return "\n".join(z) + "\n"
 

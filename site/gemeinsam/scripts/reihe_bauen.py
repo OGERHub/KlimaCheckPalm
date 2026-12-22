@@ -17,14 +17,26 @@ man vorher selbst ab (Ablage: docs/palm/antrieb-wege.md, Abschnitt 6).
   csv   Eigene Stundenreihe (Ecowitt, Weather Underground, Logger …), von Hand in die Spalten unten gebracht.
         Neben der CSV muss eine HERKUNFT.md liegen (Anbieter/Gerät, Ort, Messhöhe, Zeitraum, Abruf, Lizenz,
         Bearbeitung); sie wird ins Ergebnis übernommen.
-        $PY site/gemeinsam/scripts/reihe_bauen.py csv <reihe.csv> --ziel <…>/klima/<name> [--wind-min 2] [--ganz]
+        $PY site/gemeinsam/scripts/reihe_bauen.py csv <reihe.csv> --ziel <…>/klima/<name> [--wind-min 2] [--ganz] \\
+            [--standort <projekt> --lage-wgs84 <breite> <länge> | --lage <rw> <hw> --epsg <code>] [--messhoehe wind=8 …]
         --ganz: Gesamtreihe wie bei try (Tag, Richtung und Mindestwind je Fall).
+        Standort und Stationslage sind Pflicht, bevor die Reihe in einem Fall verwendet wird (Projektleiter
+        22.12.2026, Festlegung 6); beim Import oder nachträglich mit „zuordnen“.
+  zuordnen  Standort, Stationslage und Messhöhen einer gebauten eigenen Messreihe nachtragen (Protokoll und HERKUNFT.md).
+        $PY site/gemeinsam/scripts/reihe_bauen.py zuordnen <…>_protokoll.json --standort <projekt> \\
+            --lage <rw> <hw> --epsg 25832 --messhoehe wind=8 --messhoehe t=2 --messhoehe rh=2 --angaben "<woher>"
+  hostrada  Antriebsreihe einer 1-km-Zelle aus dem lokalen HOSTRADA-Spiegel (hostrada_holen.py); Umrechnungen siehe
+        klimacheck_core.hostrada. Fehlt ein Monat: Abbruch.
+        $PY site/gemeinsam/scripts/reihe_bauen.py hostrada (--zelle <rw> <hw> | --paket <paketordner>) \\
+            --von 2026-06-10 --bis 2026-06-12 [--wind-hoehe <m>] [--direktanteil n] --ziel <…>/<name>
+        Windhöhe 10 m laut Datensatzbeschreibung; Direktanteil N × Sonnenhöhe (Projektleiter 22.12.2026).
 
 CSV-Spalten (Komma, Punkt als Dezimalzeichen, eine Zeile je volle Stunde, lückenlos):
   zeit_utc   ISO-Zeit in UTC, Wert zur vollen Stunde (z. B. 2026-06-27T12:00:00)       Pflicht
   t_c        Lufttemperatur 2 m, °C                                                  Pflicht
   rh         relative Feuchte, %                                                     Pflicht
-  wind       Windgeschwindigkeit 10 m, m/s                                           Pflicht
+  wind       Windgeschwindigkeit in der Messhöhe (--messhoehe wind=M; ohne Angabe gilt
+             im Fallbau die vermerkte Annahme 10 m), m/s                             Pflicht
   richtung   Windrichtung, Grad (Herkunft, 0/360 = Nord), leer erlaubt               optional
   p_hpa      Luftdruck in Standorthöhe, hPa; leer = 1000                             optional
   sw_global, sw_dif, lw   Global-, Diffus-, langwellige Gegenstrahlung, W/m², horizontal,
@@ -65,6 +77,8 @@ def rel(pfad: Path, ziel: Path) -> str:
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from daten import sha256  # noqa: E402,F401  (eine Stelle für Prüfsummen)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+from klimacheck_core import hostrada, messreihe  # noqa: E402
 
 
 def richtungsmittel(rs, ws) -> float | None:
@@ -232,6 +246,94 @@ def annahmen(prot: dict) -> str:
             f"- Modellzeit MEZ (UTC+1); in der Oberfläche liegt der Tag in MESZ (UTC+2).\n")
 
 
+def hostrada_bauen(a, name: str, jetzt: str) -> tuple[dict, str]:
+    """Antriebsreihe einer Zelle aus dem lokalen HOSTRADA-Spiegel (Projektleiter 22.12.2026, Festlegungen 4 und 5)."""
+    from klimacheck_core import ablage
+    from klimacheck_core.antrieb import sonnenhoehe
+    from klimacheck_core.standort import lage_aus_paket, nach_wgs84
+    if a.ganz:
+        raise SystemExit("hostrada: --ganz nicht vorgesehen; Zeitraum mit --von/--bis")
+    daten = ablage.wurzel()
+    if a.wind_hoehe is None:
+        wind_hoehe, hoehe_herkunft = hostrada.WIND_HOEHE_M, hostrada.MESSHOEHEN_FUNDSTELLE
+    else:
+        # wie messreihe.zuordnung: endliche Zahl über 0 bis 200 m (Projektleiter 22.12.2026, B8)
+        wind_hoehe, hoehe_herkunft = messreihe.messhoehe_pruefen("wind", a.wind_hoehe), "überschrieben mit --wind-hoehe"
+    beschreibungen = hostrada.beschreibungen(daten)      # Abbruch, wenn eine Beschreibung oder ihre SHA-256 fehlt (B9)
+    zelle = (lage_aus_paket(a.paket)["zelle_3034"] if a.paket else
+             {"rechtswert": a.zelle[0], "hochwert": a.zelle[1]})
+    breite, laenge = nach_wgs84(zelle["rechtswert"], zelle["hochwert"], 3034)      # Zellmitte für die Sonnenhöhe
+    von, bis = dt.date.fromisoformat(a.von), dt.date.fromisoformat(a.bis)
+    if bis < von:
+        raise SystemExit("--bis vor --von")
+    # wie try: Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) = UTC eine Stunde früher; rsds eine Stunde darüber hinaus
+    u0 = dt.datetime.combine(von - dt.timedelta(days=1), dt.time()) - MEZ
+    u1 = dt.datetime.combine(bis + dt.timedelta(days=1), dt.time(1)) - MEZ
+    werte, dateien = {}, []
+    for var in hostrada.ANTRIEB:
+        ende = u1 + dt.timedelta(hours=1) if var == "rsds" else u1
+        zeiten, werte[var] = hostrada.zellwerte(daten, var, zelle, u0, ende)
+        dateien += [hostrada.datei(daten, var, j, m) for j, m in hostrada.monate(u0, ende)]
+    zeiten = [u0 + dt.timedelta(hours=k) for k in range(len(werte["tas"]))]
+    sw = hostrada.global_um_stunde(werte["rsds"][:-1], werte["rsds"][1:])
+    h = [sonnenhoehe(breite, laenge, z.timetuple().tm_yday, z.hour * 3600.0) for z in zeiten]
+    try_dat = hostrada.try_der_zelle(daten, zelle)
+    tabelle = hostrada.direktanteil_tabelle(try_dat, breite, laenge, a.direktanteil)
+    dif = hostrada.diffus(sw, werte["clt"], h, tabelle)
+    lw = hostrada.gegenstrahlung(werte["tas"], werte["tdew"], werte["clt"])
+    stunden = []
+    for k, z in enumerate(zeiten):
+        stunden.append({"mez": z + MEZ, "t_c": round(float(werte["tas"][k]), 2), "rh": round(float(werte["hurs"][k]), 1),
+                        "wind_gemessen": round(float(werte["sfcWind"][k]), 2),
+                        "richtung_gemessen": float(werte["sfcWind_direction"][k]) % 360.0,
+                        "p_hpa": float(werte["ps"][k]),                 # hPa trotz units „Pa“ (Festlegung 4)
+                        "sw_global": round(float(sw[k]), 1), "sw_dif": round(float(dif[k]), 1),
+                        "sw_dir": round(float(sw[k] - dif[k]), 1), "lw": round(float(lw[k]), 1),
+                        "bedeckung_achtel": int(round(float(werte["clt"][k])))})
+    tage = [von + dt.timedelta(days=k) for k in range((bis - von).days + 1)]
+    angaben = hostrada.spiegel_angaben(daten, sorted(set(dateien)))
+    from netCDF4 import Dataset
+    with Dataset(dateien[0]) as d0:
+        dank = str(getattr(d0, "acknowledgment", ""))
+    prot = protokoll(stunden, a.wind_min, a.richtung, tage,
+                     {"art": "HOSTRADA", "datei": f"{hostrada.VERSION} Zelle {zelle['rechtswert']}/{zelle['hochwert']}",
+                      "version": "v1.0", "dateien": angaben, "zitierweise": hostrada.ZITIERWEISE,
+                      "lizenz": hostrada.LIZENZ, "methodenquelle": hostrada.METHODENQUELLE, "acknowledgment": dank})
+    prot.update(zelle_3034=zelle, messhoehen_m={"wind": wind_hoehe, "t": hostrada.T_HOEHE_M, "rh": hostrada.T_HOEHE_M},
+                messhoehen_herkunft=hoehe_herkunft, direktanteil=tabelle,
+                strahlung_ableitung={
+                    "sw_global": "(rsds(t) + rsds(t+1 h))/2; rsds(t) = Mittel über [t−1 h, t) (time_bnds der Datei falsch)",
+                    "sw_dif": f"sw_global·(1 − Direktanteil B/(B+D)), TRY {try_dat.name}, Auflösung {a.direktanteil}",
+                    "lw": "flerchinger2009 Tab. 1/2: Dilley & O'Brien wolkenlos, Unsworth & Monteith Wolken, c = clt/8, "
+                          "eo aus tdew (Magnus wie PALM)",
+                    "zeitbezug": "tas, hurs, sfcWind, sfcWind_direction, ps, tdew, clt: Augenblickswerte zur vollen UTC-Stunde"})
+    prot["strahlung"] = "abgeleitet aus HOSTRADA (Version 2, siehe strahlung_ableitung)"
+    zeilen = [f"# Herkunft: {name}", "", f"Gebaut am {jetzt} mit `site/gemeinsam/scripts/reihe_bauen.py hostrada` aus dem "
+              f"lokalen HOSTRADA-Spiegel, Zelle EPSG:3034 Rechtswert {zelle['rechtswert']}, Hochwert {zelle['hochwert']} "
+              f"(Mitte {breite:.5f}° N, {laenge:.5f}° O).", "", "## Quelle", "",
+              f"- Zitierweise: „{hostrada.ZITIERWEISE}“.", f"- Lizenz: {hostrada.LIZENZ}; Quellenvermerk: Deutscher Wetterdienst.",
+              f"- Methodenquelle: {hostrada.METHODENQUELLE}.",
+              "- Rastergröße, Format, Projektion und UTC-Bezug: DWD-Methodenseite "
+              "(dwd.de/DE/leistungen/uhi/info_methodic/01_hostrada.html, Abruf 22.12.2026).",
+              f"- Satellitendaten laut acknowledgment im Dateikopf: {dank}", "", "## Dateien", ""]
+    zeilen += [f"- `{x['datei']}` sha256 `{x['sha256']}`, Abruf {x['abruf'] or 'nicht im Protokoll'}, {x['url']}" for x in angaben]
+    zeilen += [f"- Datensatzbeschreibung `{x['datei']}` sha256 `{x['sha256']}`" for x in beschreibungen]
+    zeilen += ["", "## Bearbeitung", "",
+               "- t_c = tas, rh = hurs (2 m), wind = sfcWind (Messhöhe " + f"{wind_hoehe:g} m; {hoehe_herkunft}), "
+               "richtung = sfcWind_direction (Nord als 0 und 360), p_hpa = ps (Werte in hPa, units-Attribut „Pa“ ignoriert); "
+               "Augenblickswerte zur vollen UTC-Stunde. uhi nicht verwendet (in tas enthalten).",
+               "- sw_global um die volle Stunde t = (rsds(t) + rsds(t+1 h))/2; rsds(t) ist das Mittel über [t−1 h, t) "
+               "(time_bnds der Datei [t, t+1 h) falsch; geprüft am Juni 2026, Zelle Steinmühle).",
+               f"- sw_dif = sw_global·(1 − Direktanteil), Direktanteil = Summe B/Summe (B+D) aus `{try_dat.name}` derselben "
+               f"Zelle je Klasse ({a.direktanteil}; eigene Ableitung „Version 2“, Struktur nach TRY-Handbuch Kap. 4.6.2).",
+               "- lw nach Flerchinger et al. (2009), Tab. 1 und 2: Lclr = 59,38 + 113,7·(To/273,16)^6 + 96,96·√(w/25), "
+               "w = 4650·eo/To wie gedruckt (die Fußnote zu Tab. 1 nennt für w cm, der Zahlenwert entspricht mm bzw. "
+               "kg/m²; Original Dilley & O'Brien nicht eingesehen), eo (kPa) aus tdew mit der Magnus-Formel wie PALM; εa = (1 − 0,84·c)·εclr + 0,84·c, "
+               "εclr = Lclr/(σ·To^4), Ld = εa·σ·To^4, c = clt/8, σ = 5,67037E-08 wie PALM.",
+               "- Zeitraum: Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) um die gewählten Tage.", "", "## Annahmen", "", annahmen(prot)]
+    return prot, "\n".join(zeilen)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     u = ap.add_subparsers(dest="art", required=True)
@@ -242,7 +344,24 @@ def main(argv=None) -> int:
     t.add_argument("--jahr", type=int, help="Kalenderjahr (Vorgabe aus dem Dateinamen: TRY2015 → 2015, TRY2045 → 2045)")
     c = u.add_parser("csv", help="eigene Stundenreihe")
     c.add_argument("datei", type=Path)
-    for p in (t, c):
+    messreihe.argumente(c)
+    h = u.add_parser("hostrada", help="Zelle aus dem lokalen HOSTRADA-Spiegel")
+    zort = h.add_mutually_exclusive_group(required=True)
+    zort.add_argument("--zelle", nargs=2, type=int, metavar=("RECHTSWERT", "HOCHWERT"), help="Zellmitte EPSG:3034")
+    zort.add_argument("--paket", type=Path, help="Standortpaket: Zelle der Gebietsmitte")
+    h.add_argument("--von", required=True, help="erster Tag JJJJ-MM-TT (MEZ)")
+    h.add_argument("--bis", required=True, help="letzter Tag JJJJ-MM-TT (MEZ)")
+    h.add_argument("--wind-hoehe", type=float, default=None,
+                   help=f"nur zum Überschreiben: Höhe von sfcWind über Grund in m (Vorgabe {hostrada.WIND_HOEHE_M:g} m "
+                        "laut Datensatzbeschreibung, Abschnitt ABSTRACT)")
+    h.add_argument("--direktanteil", default=hostrada.DIREKTANTEIL_VORGABE, choices=sorted(hostrada.DIREKTANTEIL_AUFLOESUNGEN),
+                   help="Auflösung des Direktanteils B/(B+D) aus der TRY2015 Jahr derselben Zelle "
+                        f"(Vorgabe {hostrada.DIREKTANTEIL_VORGABE}; n nur zum Überschreiben)")
+    z = u.add_parser("zuordnen", help="Standort und Stationslage einer eigenen Messreihe nachtragen")
+    z.add_argument("protokoll", type=Path)
+    messreihe.argumente(z)
+    z.add_argument("--angaben", required=True, help="woher die Angaben stammen (z. B. HERKUNFT.md der Rohdaten)")
+    for p in (t, c, h):
         p.add_argument("--ziel", required=True, type=Path, help="neuer Ordner, z. B. <KC_DATEN>/projekte/<p>/klima/<name>")
         p.add_argument("--name", help="Name der Reihe (Vorgabe: Name des Zielordners)")
         p.add_argument("--wind-min", type=float, default=2.0)
@@ -252,6 +371,16 @@ def main(argv=None) -> int:
         p.add_argument("--trocken", action="store_true")
         p.add_argument("--ersetzen", action="store_true", help="eine früher gebaute Reihe gleichen Namens überschreiben")
     a = ap.parse_args(argv)
+    if a.art == "zuordnen":
+        zu = messreihe.aus_argumenten(a)
+        if zu is None:
+            raise SystemExit("zuordnen: --standort und Lage angeben")
+        d = json.loads(a.protokoll.read_text(encoding="utf-8"))
+        if (d.get("quelle") or {}).get("art") in ("TRY", "HOSTRADA"):
+            raise SystemExit("zuordnen gilt für eigene Messreihen; TRY und HOSTRADA tragen ihre Zelle selbst")
+        messreihe.zuordnen(a.protokoll, zu, a.angaben)
+        print(f"zugeordnet: {a.protokoll} → Standort {zu['standort']}, Zelle {zu['zelle_3034']}, Messhöhen {zu['messhoehen_m']}")
+        return 0
     name = a.name or a.ziel.name
     if not re.fullmatch(r"[a-z0-9_\-]+", name):
         raise SystemExit("Name: a–z, 0–9, _ und -")
@@ -304,6 +433,8 @@ def main(argv=None) -> int:
                     "aus Zeile h.\n- Globalstrahlung = B + D, diffus = D, langwellig = A.\n"
                     f"- Gegenprobe rH aus x und p (Magnus): größte Abweichung {prot['kontrolle_rh_aus_x_max_abweichung']} "
                     "Prozentpunkte.\n\n## Annahmen\n\n" + annahmen(prot))
+    elif a.art == "hostrada":
+        prot, herkunft = hostrada_bauen(a, name, jetzt)
     else:
         roh = a.datei.parent / "HERKUNFT.md"
         if not roh.exists():
@@ -315,9 +446,15 @@ def main(argv=None) -> int:
         prot = protokoll(stunden, a.wind_min, a.richtung, tage,
                          {"art": "CSV", "datei": a.datei.name, "sha256": sha256(a.datei),
                           "herkunft_roh": roh.read_text(encoding="utf-8")})
+        zu = messreihe.aus_argumenten(a)
+        if zu is not None:
+            prot.update(zu)
         herkunft = (f"# Herkunft: {name}\n\nGebaut am {jetzt} mit `site/gemeinsam/scripts/reihe_bauen.py csv` aus "
                     f"`{rel(a.datei, a.ziel)}` (sha256 `{prot['quelle']['sha256']}`).\n\n## Angaben zu den Rohdaten "
-                    f"(aus `{rel(roh, a.ziel)}`)\n\n" + roh.read_text(encoding="utf-8").strip() + "\n\n## Annahmen\n\n" + annahmen(prot))
+                    f"(aus `{rel(roh, a.ziel)}`)\n\n" + roh.read_text(encoding="utf-8").strip() + "\n\n## Annahmen\n\n" + annahmen(prot)
+                    + (messreihe.herkunft_text(zu, "Aufruf reihe_bauen.py csv") if zu else
+                       "\n## Standort und Stationslage\n\n- Nicht zugeordnet: vor der Verwendung in einem Fall mit "
+                       "`reihe_bauen.py zuordnen` nachtragen.\n"))
     if a.ganz:
         prot["gesamt"] = True
         prot["richtung_herkunft"] = ("--richtung" if a.richtung is not None else

@@ -4,6 +4,24 @@ globalThis.KCFallformular=(()=>{
  const WEGE={wissenschaft:{titel:'Forschung',bild:'bilanz',text:'Modell, Antrieb und Rechenparameter vollständig prüfen.'},
   unterricht:{titel:'Unterricht',bild:'mrt',text:'Schritt für Schritt einen Hof untersuchen und Varianten vergleichen.'},
   entdecken:{titel:'Entdecken',bild:'baum',text:'Unser Beispielhof: Bäume, Boden und Schatten entdecken.'}};
+ // Vorlaufbeginn wie fall_bauen.py (antrieb.rechenbeginn, Projektleiter 22.12.2026, B4): Rechenbeginn = Lauftag +
+ // (Oberflächenmodus: Fensterende, sonst Fensteranfang) − UTC-Versatz; mit Sonnenfenster beginnen LES und RANS um
+ // 00:00 Ortszeit, der Oberflächenmodus endet zur aufgerundeten Stunde des Sonnenuntergangs (Sonne über sonne_ab,
+ // Formel wie PALM ohne Zeitgleichung, antrieb.sonnenhoehe); Vorlaufbeginn = Rechenbeginn − Vorlaufdauer.
+ function sonnenhoehe(breite,laenge,doy,sek){const r=Math.PI/180,d2=2*Math.PI/365,dekl=Math.asin(Math.sin(23.45*r)*Math.sin(d2*doy-d2*81)),
+  h=2*Math.PI*(sek/86400)+laenge*r-Math.PI,cz=Math.sin(breite*r)*Math.sin(dekl)+Math.cos(breite*r)*Math.cos(dekl)*Math.cos(h);
+  return Math.asin(Math.max(-1,Math.min(1,cz)))/r}
+ function sonnenEnde(breite,laenge,tag,min,utc){const t0=Date.UTC(+tag.slice(0,4),+tag.slice(5,7)-1,+tag.slice(8,10)),
+  doy=Math.round((t0-Date.UTC(+tag.slice(0,4),0,1))/864e5)+1;let ende=null;
+  for(let i=0;i<=1440;i++){const s=i/60;if(sonnenhoehe(breite,laenge,doy,(((s-utc)%24)+24)%24*3600)>min)ende=s}return ende}
+ function vorlaufBeginn({tag,modus,von,bis,sonne_ab,utc_versatz,vorlauf_h=24,breite=null,laenge=null}){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(tag||''))return null;
+  if(sonne_ab!=null){if(modus==='oberflaeche'){if(breite==null||laenge==null)return null;const e=sonnenEnde(breite,laenge,tag,sonne_ab,utc_versatz);if(e==null)return null;bis=Math.ceil(e)}
+   else von=0}
+  const t0=Date.UTC(+tag.slice(0,4),+tag.slice(5,7)-1,+tag.slice(8,10));
+  return new Date(t0+((modus==='oberflaeche'?bis:von)-utc_versatz-vorlauf_h)*36e5)}
+ // Monat des Vorlaufbeginns in MEZ (UTC+1), wie boden.anfangszustand
+ function bodenMonat(werte){const b=vorlaufBeginn(werte);return b?new Date(b.getTime()+36e5).getUTCMonth()+1:null}
  const FELDER={
   tag:['Datum','date'],modus:['Rechenart','select',{oberflaeche:'Oberflächenrechnung – Luft vorgeben',les:'LES – Luftströmung berechnen'}],
   sonne_ab:['Sonnenfenster ab Höhe (°)','optional',0,90,'Festes Uhrzeitfenster'],von:['Beginn (Ortszeit, h)','integer',0,23],bis:['Ende (Ortszeit, h)','integer',1,24],
@@ -14,7 +32,12 @@ globalThis.KCFallformular=(()=>{
   minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet'],
   // Vorlauf-Luft (DECISIONS 21.12., S0-4): Serverprüfung fallrezept.rechnung, Werte wie fallrezept.VORLAUF_VERFAHREN;
   // leer = null = Vorgabe nach Antriebsart (fallrezept.VORLAUF_VORGABE), Text wechselt mit dem gewählten Wetter
-  vorlauf_verfahren:['Vorlauf-Luft','select',{'':'Vorgabe nach Antriebsart',extreme:'Extreme treffen',wettergang:'Wettergang angleichen'}]};
+  vorlauf_verfahren:['Vorlauf-Luft','select',{'':'Vorgabe nach Antriebsart',extreme:'Extreme treffen',wettergang:'Wettergang angleichen'}],
+  // Bodenquelle (DECISIONS S0-5, Projektleiter 22.12.2026): Serverprüfung fallrezept.rechnung, Werte wie fallrezept.BODEN_QUELLEN;
+  // Pflicht bei Messreihen; Vorauswahl nach Präferenz nur hier im Formular (meta.boden_praeferenz, Projektleiter 22.12.2026);
+  // leer = null nur beim Idealtag (Potsdam automatisch, Feld gesperrt).
+  boden_quelle:['Bodenstart aus','select',{'':'Beim Idealtag automatisch (Potsdam)',hostrada:'HOSTRADA (Lufttemperatur der Zelle, 12 Monate)',try:'Testreferenzjahr (TRY)',messung:'Messreihe, fehlende Monate aus HOSTRADA',handwert:'Handwert der tiefsten Temperatur'}],
+  boden_tief_c:['Tiefste Bodentemperatur (°C)','optional',-30,40,'Kein Handwert'],boden_begruendung:['Begründung des Handwerts','text']};
  const WETTER={t_min:['Tiefste Lufttemperatur (°C)','number'],h_t_min:['Uhrzeit der tiefsten Temperatur (h)','integer',0,23],t_max:['Höchste Lufttemperatur (°C)','number'],h_t_max:['Uhrzeit der höchsten Temperatur (h)','integer',0,23],
   rh_min:['Geringste Luftfeuchte (%)','number',0,100],h_rh_min:['Uhrzeit geringster Feuchte (h)','integer',0,23],rh_max:['Höchste Luftfeuchte (%)','number',0,100],h_rh_max:['Uhrzeit höchster Feuchte (h)','integer',0,23],
   wind_10m:['Wind in 10 m (m/s)','number',0],richtung:['Wind aus Richtung (°)','number',0,360],z0:['Rauigkeitslänge (m)','number',.00001],
@@ -30,7 +53,10 @@ globalThis.KCFallformular=(()=>{
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
  const ZUSATZHILFEN={stufe:['buffer_level',''],ensemble:['ensemble',''],utc_versatz:['utc_offset_h','h'],
-  hmax:['h_max_m','m'],minuten:['les_duration_min','min'],vorlauf_verfahren:['spinup_air_method','']};
+  hmax:['h_max_m','m'],minuten:['les_duration_min','min'],vorlauf_verfahren:['spinup_air_method',''],
+  boden_quelle:['soil_source',''],boden_tief_c:['soil_deep_temperature_c','°C'],boden_begruendung:['soil_reason','']};
+ const BODEN_TEXTE={'':'ui.case_form.soil_source.default',hostrada:'ui.case_form.soil_source.hostrada',try:'ui.case_form.soil_source.try',
+  messung:'ui.case_form.soil_source.measurement',handwert:'ui.case_form.soil_source.hand_value'};
  const VORLAUF_TEXTE={'':'ui.case_form.spinup_air.default_ideal',extreme:'ui.case_form.spinup_air.extreme',wettergang:'ui.case_form.spinup_air.weather_course'};
  // Vorgabe je Antriebsart wie fallrezept.VORLAUF_VORGABE: Messreihe wettergang, Idealtag extreme
  const VORLAUF_VORGABE={reihe:['ui.case_form.spinup_air.default_series','Vorgabe für Messreihen: Wettergang angleichen'],
@@ -97,14 +123,16 @@ globalThis.KCFallformular=(()=>{
    const option=new Option(t,v);
    if(key==='stufe')lokalisieren(option,'ui.case_form.buffer.'+v,t);
    if(key==='vorlauf_verfahren')lokalisieren(option,VORLAUF_TEXTE[v],v?t:VORLAUF_VORGABE.ideal[1]);
+   if(key==='boden_quelle')lokalisieren(option,BODEN_TEXTE[v],t);
    input.append(option)
   }input.value=value==null?'':String(value)}
   else if(art==='bool'){input.type='checkbox';input.checked=!!value}
+  else if(art==='text'){input.type='text';input.maxLength=500;input.value=value??''}
   else{input.type=art==='date'?'date':'number';input.value=value??'';if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
   let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,' ',F('span','auto.'+key,automatik));l.append(a);auto.disabled=gesperrt;
    auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'1.5':lo??'0'}}
   input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(F('small','fixed_input',"Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt."));
-  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):key==='vorlauf_verfahren'&&input.value===''?null:input.value):Number(input.value)};
+  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(key==='stufe'?Number(input.value):['vorlauf_verfahren','boden_quelle'].includes(key)&&input.value===''?null:input.value):key==='boden_tief_c'&&input.value===''?null:Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
  const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();
@@ -427,7 +455,9 @@ globalThis.KCFallformular=(()=>{
   const weather=el('select');weather.id='ff-wetter';
   if(d)weather.append(lokalisieren(new Option('','eingefroren'),...(d.rezept.eingaben.antrieb_reihe
    ?['ui.case_form.frozen_series','Eingefrorene Messreihe']:['ui.case_form.frozen_weather','Eingefrorenes Fallwetter'])));
-  else{for(const a of ctx.antriebe)weather.append(new Option(a.name,a.name));for(const a of ctx.messreihen)weather.append(new Option(a.name,'reihe:'+a.id));weather.value=ctx.werte.antrieb_reihe?'reihe:'+ctx.werte.antrieb_reihe:ctx.werte.antrieb}
+  else{for(const a of ctx.antriebe)weather.append(new Option(a.name,a.name));for(const a of ctx.messreihen){const o=new Option(a.name,'reihe:'+a.id);
+   // eigene Messreihe ohne Standort und Stationslage: im Fall nicht verwendbar (Festlegung 6, 22.12.2026)
+   if(a.zuordnung_fehlt){o.disabled=true;o.textContent=a.name+' – '+U('ui.case_form.series_assignment_missing','Standort und Stationslage fehlen')}weather.append(o)}weather.value=ctx.werte.antrieb_reihe?'reihe:'+ctx.werte.antrieb_reihe:ctx.werte.antrieb}
   weather.disabled=!!d||(!meta.veraenderbar.includes('antrieb')&&!meta.veraenderbar.includes('antrieb_reihe'));
   const wl=el('label');wl.append(F('span','choose_weather',"Wetter auswählen"),' ',weather);panels.wetter.append(wl,F('p','ideal_day',"Ein Idealtag beschreibt einen vereinfachten Tagesgang. Eine Messreihe verwendet vorbereitete Messdaten."));
   const wf=el('details'),ws=F('summary','weather_values',"Wetterwerte ansehen / bearbeiten"),wg=el('div',undefined,'ff-felder');wf.append(ws,wg);panels.wetter.append(wf);details.push(wf);
@@ -462,8 +492,31 @@ globalThis.KCFallformular=(()=>{
   // Vorlauf-Luft: Text der Vorgabe nach dem gewählten Wetter (eingefroren: nach der Vorlage)
   function vorlaufVorgabeZeigen(){const o=controls.vorlauf_verfahren?.input.options[0];if(!o)return;
    const reihe=d?!!d.rezept.eingaben.antrieb_reihe:String(weather.value).startsWith('reihe:');lokalisieren(o,...VORLAUF_VORGABE[reihe?'reihe':'ideal'])}
-  weather.addEventListener('change',vorlaufVorgabeZeigen);vorlaufVorgabeZeigen();
-  const palm=palmFelder(panels.rechnung,meta,r.palm||{});
+  vorlaufVorgabeZeigen();
+  // Bodenstart: beim Idealtag automatisch (Potsdam), sonst Quelle; Handwert mit Pflicht-Begründung und Vorschlägen
+  // (Potsdam-Monatsmittel 2 m des Monats des Vorlaufbeginns wie im Fallbau, vorlaufBeginn; heissler2021 Tab. B-9; glocke2025 Tab. 3)
+  const bodenVorschlag=el('p',undefined,'hint');bodenVorschlag.id='ff-boden-vorschlag';controls.boden_tief_c?.hilfe.rahmen.append(bodenVorschlag);
+  const bodenIdeal=el('p',undefined,'hint');bodenIdeal.id='ff-boden-idealtag';controls.boden_quelle?.hilfe.rahmen.append(bodenIdeal);
+  function bodenZeigen(){if(!controls.boden_quelle)return;
+   const reihe=d?!!d.rezept.eingaben.antrieb_reihe:String(weather.value).startsWith('reihe:'),hand=reihe&&controls.boden_quelle.lesen()==='handwert';
+   controls.boden_quelle.input.disabled=!reihe||!meta.veraenderbar.includes('boden_quelle')||!!d;
+   bodenIdeal.textContent=reihe?'':U('ui.case_form.soil_source.ideal_day','Idealtag: Bodenstart automatisch aus dem Potsdam-Monatsmittel in 2 m (standortfremde Ersatzparametrisierung).');
+   if(!reihe)controls.boden_quelle.setzen(null);
+   else if(controls.boden_quelle.lesen()===null&&!d)controls.boden_quelle.setzen((meta.boden_praeferenz||['hostrada'])[0]);   // Vorauswahl nach Präferenz
+   for(const k of ['boden_tief_c','boden_begruendung'])if(controls[k]){controls[k].hilfe.rahmen.hidden=!hand;
+    if(!hand)controls[k].setzen(null);else if(controls[k].lesen()===null)controls[k].setzen('')}   // Handwert: Eingabe frei, leer = Pflichtmeldung
+   // Monat des Vorlaufbeginns exakt wie im Fallbau (Startzeit, UTC-Versatz, Vorlaufdauer; B4)
+   const w=k=>controls[k]?controls[k].lesen():r[k],spinup=palmRef?.lesen?.().surface_spinup_h??r.palm?.surface_spinup_h??24,mitte=(ctx.modellAktuell?.()||ctx.modell)?.gebietsmitte;
+   const monat=bodenMonat({tag:w('tag'),modus:w('modus'),von:w('von'),bis:w('bis'),sonne_ab:w('sonne_ab'),utc_versatz:w('utc_versatz'),vorlauf_h:spinup,breite:mitte?.breite,laenge:mitte?.laenge});
+   const v=monat&&meta.boden_vorschlaege?.[String(monat)];
+   bodenVorschlag.textContent=hand&&v?U('ui.case_form.soil_source.proposal','Vorschläge: Potsdam, Monatsmittel in 2 m ({month}): {potsdam} °C ({potsdam_source}); glocke2025 Tab. 3 in 2 m: {glocke}',
+    {month:v.monat,potsdam:v.potsdam.wert_c,potsdam_source:v.potsdam.quelle,glocke:Object.entries(v.glocke2025.werte_c).map(([o,w])=>o+' '+w.sommer+'/'+w.winter+' °C').join('; ')+' '+U('ui.case_form.soil_source.summer_winter','(Sommer/Winter)')}):'';
+  }
+  let palmRef=null;
+  weather.addEventListener('change',()=>{vorlaufVorgabeZeigen();bodenZeigen()});controls.boden_quelle?.input.addEventListener('change',bodenZeigen);
+  for(const k of ['tag','modus','von','bis','sonne_ab','utc_versatz'])for(const ev of ['change','input'])controls[k]?.input.addEventListener(ev,bodenZeigen);
+  bodenZeigen();
+  const palm=palmFelder(panels.rechnung,meta,r.palm||{});palmRef=palm;panels.rechnung.addEventListener('change',bodenZeigen);
   auswahl.append(auswahlText,auswahlUmfang);
   function rechenartZeigen(){
    const modell=controls.modus.lesen(),rans=modell==='rans';
@@ -479,7 +532,7 @@ globalThis.KCFallformular=(()=>{
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    sprachwechsel(dialog,()=>{
     beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
-    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();vorlaufVorgabeZeigen();
+    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();vorlaufVorgabeZeigen();bodenZeigen();
     if(!panels.pruefen.hidden)pruefen();
    })}
   panels.rechnung.append(F('p','sun_note',"Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt."));
@@ -548,5 +601,5 @@ globalThis.KCFallformular=(()=>{
   }body.append(labels);rahmen.append(body);ziel.append(rahmen);
   return {lesen:()=>{if(!eigen.checked)return null;merken();return {titel:titel.value.trim(),einleitung:intro.value,...(lernmodus.checked?{lernmodus:true}:{}),schritte:schritte.filter(s=>s.aktiv).map(({baustein,titel,text,grafik,abschluss,aktionen})=>({baustein,titel,text,grafik,...(lernmodus.checked?{abschluss:abschluss||'',aktionen:aktionen||[]}: {})})),beschriftungen:Object.fromEntries(Object.entries(beschriftungen).filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.value.trim()]))}}};
  }
- return {oeffnen,lernpfadOeffnen,karten,editor,palmEingabetabelle,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER}};
+ return {oeffnen,lernpfadOeffnen,karten,editor,palmEingabetabelle,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER},vorlaufBeginn,bodenMonat};
 })();

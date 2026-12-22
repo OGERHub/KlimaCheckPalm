@@ -2339,6 +2339,12 @@ class Fall(BaseModel):
     ensemble: int = 0
     wind_min: float | None = None          # nur mit Messreihe: Mindestwind des Falls, sonst der der Reihe
     vorlauf_verfahren: str | None = None   # Vorlauf-Luft (S0-4): None = Vorgabe nach Antriebsart; Prüfung fallrezept.rechnung
+    # Bodenquelle (S0-5, Projektleiter 22.12.2026): hostrada, try, messung oder handwert (dann Wert und Begründung
+    # Pflicht); None = keine Bodenquelle: Pflicht außer beim Idealtag (Potsdam), der Fallbau bricht sonst mit
+    # msg.case_build.soil_source_required ab; Vorauswahl nach Präferenz nur im Formular. Prüfung fallrezept.rechnung
+    boden_quelle: str | None = None
+    boden_tief_c: float | None = None
+    boden_begruendung: str | None = None
     wasser_temperatur: float | None = None # nur zum Ablehnen: neue Fälle setzen ihn nie (DECISIONS 21.12., Entscheidung 6)
 
 
@@ -2419,6 +2425,7 @@ def fallformular(request: Request):
     from klimacheck_core.fallrezept import VORGABEN
     from klimacheck_core import standardfaelle
     from klimacheck_core.palm_parameter import BODENTIEFEN_M, FELDER
+    from klimacheck_core import boden
     p = profile.AKTUELL.get()
     werte = profile.rechenwerte(p) if p is not None else profile.RECHNUNG
     frei = None if p is None else p["rechnung"]["veraenderbar"]
@@ -2426,7 +2433,10 @@ def fallformular(request: Request):
                 veraenderbar=list(VORGABEN) if frei is None else frei,
                 wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
                 palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(request),
-                standardfaelle=standardfaelle.formular())
+                standardfaelle=standardfaelle.formular(),
+                # Vorschläge für den Pflicht-Handwert der Bodenquelle „handwert“ je Monat (S0-5, 22.12.2026)
+                boden_vorschlaege={str(m): boden.vorschlaege(m) for m in range(1, 13)},
+                boden_praeferenz=list(boden.PRAEFERENZ))
 
 
 def palm_bearbeiten(request: Request) -> bool:
@@ -2596,6 +2606,49 @@ def rezept_ausfuehren(q: RezeptBau, request: Request):
 @app.get("/api/messreihen")
 def messreihen():
     return _sichtbar(_fehler(sp.messreihen), "wetter", "id")
+
+
+class Zuordnung(BaseModel):
+    id: str
+    standort: str
+    lage: dict
+    messhoehen_m: dict | None = None
+    angaben: str
+
+
+@app.post("/api/admin/messreihe/zuordnen")
+def messreihe_zuordnen(q: Zuordnung):
+    """Standort und Stationslage einer eigenen Messreihe nachtragen (Festlegung 6, 22.12.2026); Verwaltung
+    (Schutz aller /api/admin/-Wege in der Anfrageprüfung)."""
+    return _fehler(lambda: sp.messreihe_zuordnen(q.id, q.standort, q.lage, q.messhoehen_m, q.angaben))
+
+
+@app.post("/api/messreihe/zuordnen")
+def messreihe_zuordnen_nutzer(q: Zuordnung, request: Request):
+    """Derselbe Weg im Dialog der Oberfläche (Projektleiter 22.12.2026): Recht wetter_bearbeiten (profile.WEGRECHTE),
+    nur für Reihen, die das Profil sieht (Auswahl „wetter“ wie /api/messreihen). Die Anfrageprüfung prüft das
+    Zielprojekt (standort); hier zusätzlich das Quellprojekt, in dem die Reihe liegt, mit denselben Regeln (C4).
+    Das Quellprojekt kommt aus dem aufgelösten Pfad relativ zur aufgelösten Datenwurzel, nicht aus der Kennung: zeigt
+    ein Link in ein anderes Projekt, gilt das Projekt des Ziels (Nachauftrag 22.12.2026, K6). Reihen unter gemeinsam/
+    liegen in keinem Projekt und bleiben der Verwaltung (/api/admin/messreihe/zuordnen)."""
+    p = profile.AKTUELL.get()
+    if not profile.auswahl(p, "wetter", q.id):
+        raise profile.rechtmeldung("wetter_bearbeiten", "Messreihe im Profil nicht freigegeben")
+    if not getattr(request.state, "admin", False):
+        ziel = sp.messreihe_pfad(q.id).resolve()          # Meldung series_not_found, wenn außerhalb oder fehlend
+        teile = ziel.relative_to(sp.daten.resolve()).parts
+        quelle = teile[1] if len(teile) > 2 and teile[0] == "projekte" else None
+        if quelle is None:
+            raise profile.Verbotenmeldung("msg.access.series_project_not_editable",
+                                          "Messreihe liegt in keinem Projekt dieses Zugangs; gemeinsame Reihen ordnet die Verwaltung zu")
+        if not profile.auswahl(p, "projekte", quelle):
+            raise profile.Verbotenmeldung("msg.access.project_not_assigned", "Quellprojekt der Messreihe ist nicht freigegeben")
+        z = getattr(request.state, "nutzerprofil", None)
+        if z:
+            a = {"standort": quelle}
+            projekt_anfrage_pruefen(z["projekte"], "POST", "/api/messreihe/zuordnen", {}, a)
+            v2_anfrage_pruefen(z, "POST", "/api/messreihe/zuordnen", {}, a)
+    return _fehler(lambda: sp.messreihe_zuordnen(q.id, q.standort, q.lage, q.messhoehen_m, q.angaben))
 
 
 @app.get("/api/messreihe/kalender")

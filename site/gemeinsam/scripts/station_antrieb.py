@@ -19,8 +19,12 @@ Annahmen (stehen auch im Protokoll):
   Mittel der beiden angrenzenden Stundenmittel.
 - Stationszeit ist UTC+--station-utc (MESZ = 2). ENVI-met rechnet in der Zeitzone der INX
   (locationTimeZone_Longitude / 15), KlimaCheck in MESZ (fall_bauen --utc-versatz 2).
-- Wind: Stundenmittel, mindestens --wind-min (kein Modell rechnet mit Wind 0); Richtung fest,
-  die Station misst keine. Messhöhe gilt als 10 m.
+- Wind: Stundenmittel, angehoben auf mindestens --wind-min (Vorgabe 2,0 m/s; Zahl der angehobenen Stunden im
+  Protokoll, wind_angehoben); Richtung fest,
+  die Station misst keine. Messhöhe des Winds für PALM aus --messhoehe wind=… (Protokoll messhoehen_m; Bezugshöhe
+  des Log-Windprofils, Projektleiter 22.12.2026), sonst 10 m.
+- Standort und Stationslage (--standort, --lage-wgs84 oder --lage mit --epsg): Pflicht, bevor die Reihe in einem
+  Fall verwendet wird (klimacheck_core.messreihe); die Zelle für PALM kommt daraus, nicht aus der INX-Lage.
 - Wassertemperatur: liegt im Stationsordner eine Datei wassertemp*.csv, kommt sie wie T als Wert zur
   vollen Stunde ins Protokoll (wasser_c); fall_bauen.py setzt das Tagesmittel als Wassertemperatur.
 - Druck: mit --druck PP_10 (Stationshöhe) der DWD-Station zur vollen Stunde, sonst 1000 hPa;
@@ -108,7 +112,11 @@ def main(argv=None) -> int:
     a.add_argument("--start", default="05:00:00", help="Startzeit der SIMX (Modellzeit)")
     a.add_argument("--strahlung", type=Path, help="DWD-CDC-ZIP 10_minutes/solar (DS_10, GS_10, LS_10)")
     a.add_argument("--druck", type=Path, help="DWD-CDC-ZIP 10_minutes/air_temperature (PP_10)")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+    from klimacheck_core import messreihe
+    messreihe.argumente(a)
     o = a.parse_args(argv)
+    zuordnung = messreihe.aus_argumenten(o)
     tage = [dt.date.fromisoformat(t) for t in o.tage]
     name = o.name or f"{o.inx.stem}_{tage[0]:%Y%m%d}-{tage[-1]:%Y%m%d}"
     r = {k: lies_reihe(finde(o.station, v)) for k, v in DATEIEN.items()}
@@ -216,7 +224,8 @@ def main(argv=None) -> int:
         "richtung": o.richtung, "druck_hpa": None if "druck" in dwd else p_pa / 100,
         "wasser": wasser_datei.name if wasser_datei else None,
         "dwd": {k: v[1] for k, v in dwd.items()}, "stunden": stunden,
-        "wind_angehoben": sum(1 for s in stunden if s["wind_gemessen"] < o.wind_min)}, indent=1), encoding="utf-8")
+        "wind_angehoben": sum(1 for s in stunden if s["wind_gemessen"] < o.wind_min), **(zuordnung or {})},
+        indent=1), encoding="utf-8")
     print(f"{name}: {len(stunden)} Stunden, Modellzeit UTC+{tz_modell:g}, Station UTC+{o.station_utc:g}; "
           f"Wind in {sum(1 for s in stunden if s['wind_gemessen'] < o.wind_min)} Stunden auf {o.wind_min} m/s angehoben")
     print("KlimaCheck:", antrieb)
