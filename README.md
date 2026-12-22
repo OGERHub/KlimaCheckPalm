@@ -69,8 +69,9 @@ Einrichtung auf einem anderen Rechner (PALM, PALM-meteo, venv, Prüfung):
 ## Dokumentation pflegen
 
 Literaturangaben werden in `docs/literatur/literatur.bib` gepflegt; sie ist die Gesamtreferenz (Festlegung
-14.11.2026). Weitere BibTeX-Dateien werden mit `scripts/bib_zusammenfuehren.py` übernommen (Doppelte über DOI
-oder Titel, Vermerk „ZU PRUEFEN“) und danach nicht mehr gepflegt. Danach:
+14.11.2026). Weitere BibTeX-Dateien bereitet `scripts/bib_zusammenfuehren.py` vor (Doppelte über DOI oder Titel); neue
+Einträge gehen in eine Arbeitsdatei außerhalb von `literatur.bib` und werden erst nach Prüfung am Original
+einzeln übernommen. Danach:
 
 ```bash
 python3 scripts/literatur.py --write

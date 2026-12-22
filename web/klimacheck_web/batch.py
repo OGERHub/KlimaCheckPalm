@@ -240,13 +240,15 @@ def schaetzung_min(einst: dict) -> float:
     if einst.get("modus") == "oberflaeche":
         return FEST_MIN
     if einst.get("sonne_ab") is not None:
-        # Sonnenfenster nach DECISIONS 21.12., S0-9 am Bezugsort Köln (Standort hier unbekannt), Tag des Falls:
-        # bei 1,5° am 20. Juli 5–22 Uhr, also 17 h (bei 30° wären es 9 h).
+        # Sonnenfenster nach DECISIONS 21.12., S0-9 am Bezugsort Köln (Standort hier unbekannt), Tag des Falls;
+        # LES und RANS ab 00:00 Ortszeit bis Sonnenuntergang (Projektleiter 22.12.2026): bei 1,5° am 20. Juli
+        # 0–22 Uhr, also 22 h.
         from datetime import date
         from klimacheck_core.antrieb import les_fenster
         try:
             von, bis, _, _ = les_fenster(50.94, 6.96, date.fromisoformat(str(einst.get("tag") or "2026-07-20")),
-                                         float(einst["sonne_ab"]), int(einst.get("utc_versatz", 2)))
+                                         float(einst["sonne_ab"]), int(einst.get("utc_versatz", 2)),
+                                         einst.get("modus", "les") in ("les", "rans"))
             stunden = float(bis - von)
         except (Meldung, ValueError):
             stunden = 0.0

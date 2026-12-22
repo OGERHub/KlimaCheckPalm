@@ -23,9 +23,8 @@ Die Idealprofile legt `meteo_richtungen.py` an; Werte außer Tmax und Wind sind 
 (`core/klimacheck_core/antrieb.py`). Tmax 37 °C und 2 m/s sind Festlegungen des Projektleiters (14.11.2026).
 
 **Rechnungen** (`site/gemeinsam/rechenprofile.json`): `oberflaeche_standard` (Minuten je Lauf, für das
-Screening über alle Richtungen), `les_standard` (Stunden bis Tage je Lauf, Puffer-Faktor 2, Fenster Sonne über
-1,5°, also Sonnenaufgang bis -untergang, seit 21.12.2026 nach DECISIONS S0-9, vorher 30°; für die Hauptaussagen), `les_rauschen_e1`, `les_rauschen_e2` (wie `les_standard`, andere Zufallsfolge, für
-die Rauschschwelle).
+Screening über alle Richtungen), `les_standard` (Stunden bis Tage je Lauf, Puffer-Faktor 2, Fenster bis Sonnenuntergang bei
+1,5° Sonnenhöhe, seit 21.12.2026 nach DECISIONS S0-9, vorher 30°; Beginn seit 22.12.2026 um 0 Uhr Ortszeit; für die Hauptaussagen). Die Rauschprofile `les_rauschen_e1/e2` entfallen: Rauschen in die Ensemble-Rezeptserie verschoben (Projektleiter 22.12.2026, [STATE.md](../STATE.md), Ensemble-Werkzeug).
 
 **Rechenaufwand, grob:** Oberflächenmodus etwa 10 min je Lauf. LES Steinmühle (184 × 216 × 80 Punkte,
 Puffer 2, 8 Prozesse) für 9–18 Uhr: ein bis zwei Tage je Lauf; die genaue Rate liefert der laufende Fall
@@ -40,8 +39,9 @@ Puffer 2, 8 Prozesse) für 9–18 Uhr: ein bis zwei Tage je Lauf; die genaue Rat
 3. Kenngrößen: T_mrt und UTCI (30-min-Mittel), Oberflächentemperatur, Lufttemperatur 2 m; je Nutzungsfläche
    (Fläche im Tagesgang, z. B. Pausenhof, Sportfeld, Gehweg) Mittel 10–17 Uhr und Maximum, Anteil UTCI ≥ 32 °C
    (starke Wärmebelastung); Energiebilanz und Bodentemperatur nach Tiefe zur Erklärung.
-4. LES-Unterschiede gelten erst oberhalb der Rauschschwelle aus den Läufen `les_rauschen_e1/e2`
-   (Studie C, F4); vorher nur als Tendenz berichten.
+4. LES-Unterschiede gelten erst oberhalb der Rauschschwelle (Studie C, F4); vorher nur als Tendenz berichten.
+   Die Läufe für die Schwelle kommen aus der Ensemble-Rezeptserie, nicht mehr aus eigenen Rechenprofilen
+   (Rauschen in die Ensemble-Rezeptserie verschoben (Projektleiter 22.12.2026, [STATE.md](../STATE.md), Ensemble-Werkzeug)).
 5. Oberflächenmodus nur relativ (Luft und Wind vorgegeben): Rangfolge und Muster, keine absoluten UTCI-Werte.
 
 ## 2. Studie A: Steinmühle, Jugend forscht – wann reicht welches Modell?
@@ -128,7 +128,7 @@ Klimabedingung nur `heiss37_r180`. Synthetische Szenarien im gepflasterten Hof, 
 die Gesamtvariante `dc_alle` (`site/gemeinsam/scripts/demo_szenarien.py`); gerechnet werden davon nur
 `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle`, die übrigen dienen dem Eingabetest F1. Läufe: C0 diese vier und
 ist im Oberflächenmodus, C1 `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle` als LES, C2 `ist` mit
-`les_rauschen_e1/e2`; dazu der Export für QGIS. Einzelheiten: Publikationsstrategie (internes Archiv),
+zwei weiteren Zufallsfolgen (Rauschen in die Ensemble-Rezeptserie verschoben (Projektleiter 22.12.2026, [STATE.md](../STATE.md), Ensemble-Werkzeug)); dazu der Export für QGIS. Einzelheiten: Publikationsstrategie (internes Archiv),
 Abschnitt 4.
 
 **Burntest F:**
@@ -138,7 +138,7 @@ Abschnitt 4.
 | F1 Eingabetreue | Ändert jede Maßnahme genau die beabsichtigten PALM-Eingaben und sonst nichts? | keine PALM-Läufe, nur Fallbau | Static Driver Variante gegen Basis: geänderte Zellen nur innerhalb der Maßnahmenflächen, Werte wie beabsichtigt |
 | F2 Auswertungstreue | Stimmen Karten, Tagesgänge und Export mit den PALM-Dateien überein? | fertige Fälle aus C1 | Größen direkt aus der NetCDF-Datei gegen `ergebnisse.feld` und GeoTIFF; UTCI KlimaCheck gegen PALM-BIO als Kenngröße |
 | F3 Reproduzierbarkeit, einfach = erweitert | Ergibt derselbe Fall zweimal gebaut (Oberfläche einfach, Kommandozeile mit expliziten Vorgaben) identische Eingaben? | keine PALM-Läufe | Static Driver und Namelist identisch bis auf den Fallnamen |
-| F4 Rauschschwelle | Wie groß sind Unterschiede zweier LES desselben Falls mit anderer Zufallsfolge? | C2: `ist` × `heiss37_r180` × `les_rauschen_e1`, `_e2` (2 LES, `opendata_steinmuehle`) | Flächenmittel und 95-%-Perzentil der Differenzen je Größe und Zeit; Schwelle für A2 und B2 |
+| F4 Rauschschwelle | Wie groß sind Unterschiede zweier LES desselben Falls mit anderer Zufallsfolge? | C2: `ist` × `heiss37_r180` mit zwei weiteren Zufallsfolgen (2 LES, `opendata_steinmuehle`); Rauschen in die Ensemble-Rezeptserie verschoben (Projektleiter 22.12.2026, [STATE.md](../STATE.md), Ensemble-Werkzeug) | Flächenmittel und 95-%-Perzentil der Differenzen je Größe und Zeit; Schwelle für A2 und B2 |
 | F5 Laufzeit | Was kostet ein Fall? | aus allen Läufen | Wandzeit je LES-Minute und Gitter aus `MONITORING` (wie Kerntest) |
 | F6 Installation | Läuft die Kette auf einem frischen Rechner? | Installation | `install/installieren.sh`, `install/pruefen.sh --rauchtest` auf einem zweiten Rechner, Protokoll |
 
@@ -207,8 +207,8 @@ wartenden oder laufenden Batch werden übersprungen, der Rest kommt in einen neu
 PALM-Lauf beginnt dabei von vorn (noch kein PALM-Restart). Lange Batchnamen kürzt `projekt.py` auf 32 Zeichen
 mit einer Prüfsumme.
 
-**Studie C, Demonstrationsfall** (`opendata_steinmuehle`; Szenarien und die Rechnungen `les_rauschen_e1/e2`
-sind seit 14.11.2026 in `projekt.json` eingetragen):
+**Studie C, Demonstrationsfall** (`opendata_steinmuehle`; Szenarien sind seit 14.11.2026 in `projekt.json`
+eingetragen; die Rechnungen `les_rauschen_e1/e2` sind seit 22.12.2026 dort ausgetragen und entfallen, Rauschen in die Ensemble-Rezeptserie verschoben (Projektleiter 22.12.2026, [STATE.md](../STATE.md), Ensemble-Werkzeug)):
 
 ```bash
 $PY site/gemeinsam/scripts/demo_szenarien.py --trocken            # Szenarien dc_* (schon angelegt)
@@ -217,12 +217,13 @@ site/projekt.sh opendata_steinmuehle faelle --klima heiss37_r180 --rechnung ober
 for sz in ist dc_entsiegelung dc_baeume dc_kombi dc_alle; do                                            # C1, 5 LES
   site/projekt.sh opendata_steinmuehle faelle --szenario $sz --klima heiss37_r180 --rechnung les_standard
 done
-site/projekt.sh opendata_steinmuehle faelle --szenario ist --klima heiss37_r180 --rechnung les_rauschen_e1   # C2
-site/projekt.sh opendata_steinmuehle faelle --szenario ist --klima heiss37_r180 --rechnung les_rauschen_e2
 ```
 
+C2 (Rauschpaar) entsteht künftig über die Ensemble-Rezeptserie aus dem eingefrorenen LES-Rezept von `ist`
+(STATE.md, Ensemble-Werkzeug), nicht über `faelle --rechnung`.
+
 Jeder Aufruf erst mit `--trocken` ansehen. Eine Rechnung muss in `rechnung` der `projekt.json` stehen, sonst
-lehnt `faelle` ab; für Rauschläufe auf der Steinmühle dort `les_rauschen_e1`, `les_rauschen_e2` ergänzen.
+lehnt `faelle` ab.
 
 **Studie C, F1 bis F4 auswerten** (`validation/palm/burntest_f.py`):
 
@@ -232,7 +233,7 @@ for sz in dc_entsiegelung dc_hell dc_baeume dc_kombi dc_hecke dc_palmbaum dc_ent
   $PY validation/palm/burntest_f.py eingaben opendata_steinmuehle --szenario $sz --klima heiss37_r180
 done
 $PY validation/palm/burntest_f.py auswertung <fall>                       # F2, je Fall aus C1
-$PY validation/palm/burntest_f.py rauschen <fall_e0> <fall_e1> <fall_e2>  # F4: ist aus C1 und die beiden aus C2
+$PY validation/palm/burntest_f.py rauschen <fall_e0> <fall_e1> <fall_e2>  # F4: ist aus C1 und die beiden Ensemblefälle aus C2
 ```
 
 **Export nach QGIS** (alle Fälle und Vergleiche eines Projekts):

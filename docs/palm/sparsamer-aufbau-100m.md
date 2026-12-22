@@ -144,7 +144,7 @@ Die PALM-Community treibt realistische Tagesgänge fast immer mit Mesoskalenmode
 
 | Methode | Eingaben | Bemerkung |
 |---|---|---|
-| Parcel-Methode [@holzworth1964] | Bodentemperatur im Tagesgang (TRY), ein Morgenprofil bzw. Gradient der freien Atmosphäre | einfachste Form: die Mischungsschicht wächst in ein festes stabiles Profil hinein; z_i und Θ sind konsistent |
+| Parcel-Methode [@holzworth1964] | Bodentemperatur im Tagesgang (TRY), ein gemessenes oder vorgegebenes Temperaturprofil bzw. Gradient der freien Atmosphäre | einfachste Form: die Mischungsschicht wächst in ein festes stabiles Profil hinein; z_i und Θ sind konsistent |
 | Slab-Modell nach Batchvarova und Gryning [@batchvarova1991] | u*, kinematischer Wärmestrom am Boden, Gradient der freien Atmosphäre | TRY enthält keinen Wärmestrom. Er müsste aus Strahlung, Bewölkung, Temperatur und Wind abgeschätzt werden |
 | CLASS [@vila2015class] | Morgenprofil, Strahlung, Land- und Bodenparameter | offenes Mischungsschichtmodell mit Landoberfläche; gegen Radiosonden validiert [@wouters2019class4gl] |
 
@@ -281,13 +281,12 @@ Projektentscheidung: Der Anker h_max ist das Maximum über alle Szenarien eines 
 
 | Quelle | Oberrand über dem höchsten Objekt | weitere Abstände | Geltungsbereich |
 |---|---|---|---|
-| COST 732 [@franke2007cost], wiedergegeben in [@fairmode_wg4] | mindestens 5 H_max | 5H luv, 15H lee, 5H seitlich; Blockierungsgrad unter 3 % | gebäudeauflösende Stadtströmung, vorwiegend RANS |
+| COST 732 (Franke et al. 2007), wiedergegeben in [@fairmode_wg4] | mindestens 5 H_max | – | gebäudeauflösende Stadtströmung, vorwiegend RANS |
 | AIJ [@tominaga2008aij] | 5H oder mehr; mit Umgebung so hoch wie die Grenzschicht | Blockierungsgrad unter 3 % | Fußgängerwind, RANS |
 | ENVI-met KB05 [@envimet_kb05] | Gesamthöhe mindestens 2 H_max und mindestens 30 m | Telescoping erst über dem höchsten Gebäude | ENVI-met mit 1D-Randmodell |
 
 - PALM selbst nennt keine solche Zahl. Die Regeln stammen aus der Windtechnik. Ihr Kern ist der Blockierungseffekt: Ein zu niedriger Oberrand zwingt die Strömung über die Hindernisse. Bei PALM mit vorgegebenem u am Oberrand (Dirichlet aus dem Treiber) gilt dieselbe Logik.
 - Für h_max = 20 m ergäbe COST/AIJ einen Oberrand von etwa 120 m und ENVI-met von 40 m.
-- Die Seitenabstände nach COST (5H luv, also 100 m) passen nicht zu 100 × 100 m mit kurzem Puffer. Dieser Widerspruch ist offen und zu entscheiden.
 
 ### 8.5 LES statt RANS: Regeln für LES (2026-11-11)
 

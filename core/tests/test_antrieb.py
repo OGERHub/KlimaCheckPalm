@@ -130,6 +130,18 @@ class Sonnenstand(unittest.TestCase):
         self.assertEqual(self.les_fenster(50.80501092353062, 8.763544183521477, date(2015, 7, 10))[:2], (5, 22))
         self.assertEqual(self.les_fenster(50.7684419, 8.7544749, date(2026, 6, 26))[:2], (5, 22))
 
+    def test_les_beginn_mitternacht(self):
+        """LES-Beginn 00:00 Ortszeit des Lauftags, Ende bleibt Sonnenuntergang (1,5°, aufgerundet); Projektleiter
+        22.12.2026, ersetzt den Beginn aus S0-9. Ohne Schalter unverändert."""
+        from datetime import date
+        for phi, lam, tag in ((self.phi, self.lam, self.tag), (50.80501092353062, 8.763544183521477, date(2015, 7, 10)),
+                              (50.7684419, 8.7544749, date(2026, 6, 26))):
+            sonne = self.les_fenster(phi, lam, tag, utc_versatz=2)
+            mitternacht = self.les_fenster(phi, lam, tag, utc_versatz=2, beginn_mitternacht=True)
+            self.assertEqual(mitternacht, (0,) + sonne[1:])
+        self.assertEqual(self.les_fenster(50.80501092353062, 8.763544183521477, date(2015, 7, 10),
+                                          beginn_mitternacht=True)[:2], (0, 22))
+
 
 if __name__ == "__main__":
     unittest.main()

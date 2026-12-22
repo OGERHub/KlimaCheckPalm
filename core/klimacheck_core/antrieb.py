@@ -5,8 +5,9 @@ Tagesgang von T und rH linear zwischen einstellbarem Minimum und Maximum,
 Wind konstant in 10 m, wolkenlos. Daraus entstehen stündliche Randprofile:
 
 * Θ: höhenkonstant bis z_i (Mischungsschicht), darüber das feste Morgenprofil
-  Θ0 + γ z. Θ0 ist der Wert zur Uhrzeit von Tmin; z_i folgt aus der
-  Parcel-Methode (Holzworth 1964): z_i = (Θ_m − Θ0) / γ.
+  Θ0 + γ z. Θ0 ist der Wert zur Uhrzeit von Tmin; z_i nach dem Verfahren nach
+  Holzworth 1964, als Anwendung auf das lineare Profil z_i = (Θ_m − Θ0) / γ
+  (diese Form steht nicht im Artikel).
 * q (Mischungsverhältnis): höhenkonstant aus rH(t), T(t) und dem Bodendruck,
   Sättigungsdampfdruck nach der Magnus-Formel mit den Konstanten aus PALM
   (basic_constants_and_equations_mod.f90, magnus_0d).
@@ -523,12 +524,14 @@ SONNE_AB_GRAD = 1.5     # PALM min_stable_coszen = 0.0262, „default equals 1.5
 
 
 def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = SONNE_AB_GRAD,
-                utc_versatz: int = 2) -> tuple[int, int, float, float]:
+                utc_versatz: int = 2, beginn_mitternacht: bool = False) -> tuple[int, int, float, float]:
     """LES-Fenster in vollen Stunden Ortszeit, in dem die Sonne höher als mindest_hoehe steht.
 
-    Rückgabe (von, bis, beginn, ende): beginn/ende exakt in Ortszeit-Stunden; von auf die volle Stunde
-    abgerundet, bis aufgerundet (DECISIONS 21.12., S0-9), damit das Fenster die Sonnenzeit ganz umfasst
-    (PALM-meteo-Antrieb ist stündlich).
+    Rückgabe (von, bis, beginn, ende): beginn/ende exakt in Ortszeit-Stunden (Sonne über mindest_hoehe);
+    von auf die volle Stunde abgerundet, bis aufgerundet (DECISIONS 21.12., S0-9), damit das Fenster die
+    Sonnenzeit ganz umfasst (PALM-meteo-Antrieb ist stündlich). beginn_mitternacht: von = 0, also 00:00 Ortszeit
+    des Lauftags; das Ende bleibt der Sonnenuntergang (LES-Beginn, Projektleiter 22.12.2026, ersetzt den Beginn
+    aus S0-9).
     """
     doy = tag.timetuple().tm_yday
     stunden = [i / 60.0 for i in range(24 * 60 + 1)]                  # Ortszeit, Minutentakt
@@ -537,4 +540,4 @@ def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = SONNE_
     if not ueber:
         raise Meldung("msg.forcing.sun_below_min_elevation", f"Sonne erreicht {mindest_hoehe}° an diesem Tag nicht", sun_elevation_min_deg=mindest_hoehe, date=tag.isoformat())
     beginn, ende = min(ueber), max(ueber)
-    return int(math.floor(beginn)), int(math.ceil(ende)), beginn, ende
+    return 0 if beginn_mitternacht else int(math.floor(beginn)), int(math.ceil(ende)), beginn, ende

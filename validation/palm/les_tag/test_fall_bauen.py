@@ -5,6 +5,7 @@
 import sys
 import json
 import tempfile
+import math
 import unittest
 from pathlib import Path
 
@@ -419,7 +420,8 @@ class GemessenerAntrieb(unittest.TestCase):
             with self.subTest(modus=modus):
                 fall = f"kc_s0_{modus}"
                 z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
-                             "--von", "8", "--bis", "18", "--modus", modus, "--antrieb-reihe", str(self.reihe)])
+                             "--von", "8", "--bis", "18", "--modus", modus, "--antrieb-reihe", str(self.reihe),
+                             "--vorlauf-verfahren", "extreme"])        # eigene Wahl statt Vorgabe der Messreihe
                 vorlauf = [nach_zeit[beginn - timedelta(hours=24 - k)] for k in range(25)]
                 fenster = vorlauf + [nach_zeit[beginn + timedelta(hours=h)]
                                      for h in range(1, 11 if modus == "les" else 1)]
@@ -427,7 +429,7 @@ class GemessenerAntrieb(unittest.TestCase):
                 self.assertAlmostEqual(z["druck"]["p_boden_pa"], round(p, 2), places=6)
                 self.assertEqual(z["druck"]["quelle"], "messreihe_mittel")
                 v = z["vorlauf_luft"]
-                self.assertEqual(v["verfahren"], "extreme")
+                self.assertEqual((v["verfahren"], v["verfahren_herkunft"]), ("extreme", "rezept"))
                 self.assertEqual(v["stunden_utc"], [(beginn - timedelta(hours=24)).isoformat(), beginn.isoformat()])
                 self.assertEqual((v["fenster_h"], v["stundenwerte"], z["oberflaechenvorlauf_s"]), (24, 25, 86400))
                 tv = [s["t_c"] for s in vorlauf]
@@ -446,6 +448,16 @@ class GemessenerAntrieb(unittest.TestCase):
                 else:
                     self.assertNotIn("surface_pressure", nml)
                     self.assertIn(f"p_surf: {z['druck']['p_boden_pa']:.1f}", (self.jobs / fall / f"{fall}.yaml").read_text())
+        # RANS: Druckmittel über Vorlauf und Rechenfenster wie LES (S0-2, Projektleiter 22.12.2026)
+        with self.subTest(modus="rans"):
+            z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_s0_rans", "--tag", "2026-06-27",
+                         "--von", "8", "--bis", "18", "--modus", "rans", "--antrieb-reihe", str(self.reihe)])
+            beginn = datetime(2026, 6, 27, 6)
+            fenster = [nach_zeit[beginn - timedelta(hours=24 - k)] for k in range(25)] + \
+                      [nach_zeit[beginn + timedelta(hours=h)] for h in range(1, 11)]
+            p = sum(s["p_hpa"] for s in fenster) / len(fenster) * 100
+            self.assertAlmostEqual(z["druck"]["p_boden_pa"], round(p, 2), places=6)
+            self.assertEqual(z["druck"]["stunden_utc"], [fenster[0]["utc"], fenster[-1]["utc"]])
         # Vorlaufdauer 36 h (Experteneinstellung): Anpassungsfenster 36 h, 37 Stundenwerte; 6 h: Fenster 24 h
         beginn = datetime(2026, 6, 27, 16)
         for dauer, n in ((36, 36), (6, 24)):
@@ -457,6 +469,8 @@ class GemessenerAntrieb(unittest.TestCase):
                              "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
                              "--palm-parameter", str(datei)])
                 v = z["vorlauf_luft"]
+                # ohne Angabe: Vorgabe der Messreihe (Projektleiter 21.12.2026, S0-4)
+                self.assertEqual((v["verfahren"], v["verfahren_herkunft"]), ("wettergang", "vorgabe_antriebsart"))
                 self.assertEqual((v["fenster_h"], v["stundenwerte"]), (n, n + 1))
                 self.assertEqual(v["stunden_utc"], [(beginn - timedelta(hours=n)).isoformat(), beginn.isoformat()])
                 self.assertEqual(z["oberflaechenvorlauf_s"], dauer * 3600)
@@ -466,8 +480,35 @@ class GemessenerAntrieb(unittest.TestCase):
         ideal = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_s0_ideal",
                          "--tag", "2026-06-27", "--von", "8", "--bis", "18", "--vorlauf-verfahren", "wettergang"])
         self.assertEqual((ideal["druck"]["quelle"], ideal["druck"]["p_boden_pa"]), ("idealtag_1000hpa", 100000.0))
-        self.assertEqual(ideal["vorlauf_luft"]["verfahren"], "wettergang")
+        self.assertEqual((ideal["vorlauf_luft"]["verfahren"], ideal["vorlauf_luft"]["verfahren_herkunft"]),
+                         ("wettergang", "rezept"))
         self.assertEqual(ideal["antrieb"]["p_boden"], 100000.0)
+        # Idealtag ohne Angabe: Vorgabe extreme, trifft Tmin/Tmax des periodischen Tagesgangs
+        ideal = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_s0_ideal_vorgabe",
+                         "--tag", "2026-06-27", "--von", "8", "--bis", "18"])
+        v = ideal["vorlauf_luft"]
+        self.assertEqual((v["verfahren"], v["verfahren_herkunft"]), ("extreme", "vorgabe_antriebsart"))
+        self.assertAlmostEqual(v["formel_t_min_c"], ideal["antrieb"]["t_min"], delta=0.01)
+        self.assertAlmostEqual(v["formel_t_max_c"], ideal["antrieb"]["t_max"], delta=0.01)
+        # LES und RANS: Beginn 00:00 Ortszeit des Lauftags, Ende Sonnenuntergang (1,5°), Vorlauf 24 h davor (Vortag
+        # 00–00 Uhr); Projektleiter 22.12.2026. Oberflächenmodus: reiner Vorlauf 24 h bis Sonnenuntergang, ohne Beginn.
+        for modus in ("les", "rans", "oberflaeche"):
+            with self.subTest(sonnenfenster=modus):
+                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", f"kc_s0_sonne_{modus}",
+                             "--tag", "2026-06-27", "--sonne-ab", "1.5", "--modus", modus])
+                sonne = z["les_fenster_sonne"]
+                if modus == "oberflaeche":
+                    self.assertNotIn("beginn", sonne)
+                    self.assertNotIn("gerundet", sonne)
+                    self.assertEqual(sonne["ende"], math.ceil(sonne["ende_exakt_ortszeit_h"]))
+                    ende_utc = f"2026-06-27T{sonne['ende'] - 2:02d}:00:00"
+                    self.assertEqual(z["vorlauf_luft"]["stunden_utc"][1], ende_utc)
+                else:
+                    self.assertEqual(sonne["beginn"], "mitternacht")
+                    self.assertEqual(z["les_ortszeit"], sonne["gerundet"])
+                    self.assertEqual(sonne["gerundet"][0], 0)
+                    self.assertEqual(sonne["gerundet"][1], math.ceil(sonne["exakt_ortszeit_h"][1]))
+                    self.assertEqual(z["vorlauf_luft"]["stunden_utc"], ["2026-06-25T22:00:00", "2026-06-26T22:00:00"])
 
     def test_nur_rezept_und_spaeterer_bau(self):
         import json

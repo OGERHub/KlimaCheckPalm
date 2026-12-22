@@ -8,6 +8,11 @@ ausgewertet wird nur der Hof; das Paket muss die Umgebung enthalten (Helios: Hof
 Tabelle unten dient als Faustregel für die Wahl; die automatische Bestimmung (Vorschlag unten)
 bleibt zurückgestellt.
 
+**Geltungsbereich (Stand 22.12.2026):** Tabelle und Faustregel wurden für das frühere Auswertefenster
+„Sonnenhöhe über 30°“ gerechnet (Stand 11.11.2026). Der Ring wird weiter von Hand gewählt (DECISIONS
+11.11.); Schatten und Sonnenstunden kommen aus der PALM-Ausgabe (DECISIONS 05.12.). Bei tiefer Sonne
+fehlen Schatten von Gebäuden außerhalb des Rings (siehe Problem: bei 5° Sonnenhöhe 11,4 H).
+
 ## Problem
 
 `fall_bauen.py` schneidet das Paket auf `dynamik_ausdehnung` zu und legt außen einen homogenen
@@ -17,7 +22,7 @@ ein Schatten 11,4-mal so lang wie das Gebäude hoch, ein 20-m-Bau reicht 230 m w
 
 ## Ansatz: die Reichweite folgt aus dem Auswertefenster
 
-Ausgewertet wird nur bei Sonnenhöhe über 30° (LES-Fenster). Ein Gebäude der Höhe H im Abstand d
+Ausgewertet wurde nur bei Sonnenhöhe über 30° (LES-Fenster bis 21.12.2026). Ein Gebäude der Höhe H im Abstand d
 in Richtung der Sonne beschattet den Hof nur, wenn d ≤ H / tan(Sonnenhöhe). Zerlegt nach
 Himmelsrichtungen, für Köln (50,94° N, 6,96° O), Sonnenstand in 5-min-Schritten
 (`validation/palm/schattenreichweite.py`):

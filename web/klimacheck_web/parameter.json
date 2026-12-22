@@ -123,14 +123,14 @@
   "sonnefenster": {
    "text_key": "field.simulation.sun_window_enabled",
    "kurz": "LES-Fenster aus der Sonnenhöhe statt fester Uhrzeiten.",
-   "text": "Das Fenster umfasst die Stunden, in denen die Sonne höher steht als der angegebene Winkel (PALM-Formel); Beginn auf die volle Stunde abgerundet, Ende aufgerundet. Vorgabe 1,5° wie die Direktstrahlungsschwelle des PALM-Strahlungsmodells. Köln, 20. Juli: 5–22 Uhr (bei 30°: 9–19 Uhr).",
+   "text": "LES und RANS beginnen um 0 Uhr Ortszeit des Lauftags und enden, wenn die Sonne unter den angegebenen Winkel sinkt (PALM-Formel, auf die volle Stunde aufgerundet). Die Oberflächenrechnung ist ein reiner Vorlauf von 24 h bis zu diesem Ende. Vorgabe 1,5° wie die Direktstrahlungsschwelle des PALM-Strahlungsmodells. Köln, 20. Juli: 0–22 Uhr.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Fenster nach Sonnenhöhe"
   },
   "sonneab": {
    "text_key": "field.simulation.sun_elevation_min_deg",
-   "kurz": "Mindest-Sonnenhöhe in Grad für das LES-Fenster (Vorgabe 1,5 = Sonnenaufgang bis -untergang).",
-   "text": "Der Winkel bestimmt das nach Sonnenhöhe gewählte Zeitfenster. Die Vorgabe 1,5° ist dieselbe Schwelle, ab der das PALM-Strahlungsmodell Direktstrahlung rechnet; das Fenster reicht damit von Sonnenaufgang bis Sonnenuntergang. Beginn wird auf die volle Ortsstunde abgerundet, Ende aufgerundet. Der Oberflächenvorlauf wird separat festgelegt. Prüfe das tatsächliche Fenster in der Fallübersicht.",
+   "kurz": "Mindest-Sonnenhöhe in Grad für das Fensterende (Vorgabe 1,5 = Sonnenuntergang; LES und RANS beginnen um 0 Uhr).",
+   "text": "Der Winkel bestimmt das nach Sonnenhöhe gewählte Zeitfenster. Die Vorgabe 1,5° ist dieselbe Schwelle, ab der das PALM-Strahlungsmodell Direktstrahlung rechnet; LES und RANS rechnen damit von 0 Uhr Ortszeit des Lauftags bis Sonnenuntergang, das Ende wird auf die volle Ortsstunde aufgerundet. Die Oberflächenrechnung ist ein reiner Vorlauf von 24 h bis Sonnenuntergang. Prüfe das tatsächliche Fenster in der Fallübersicht.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Mindest-Sonnenhöhe"
   },

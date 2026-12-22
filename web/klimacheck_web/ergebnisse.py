@@ -709,7 +709,7 @@ def mrt_spalten(a: np.ndarray) -> np.ndarray:
 
 
 SONNENSTUNDEN_DNI_SCHWELLE = 120.0   # WMO: DNI > 120 W/m² (literatur.bib: wmo_wmdr_sunshine, wmo_no8_2024)
-SONNENSTUNDEN_MIN_HOEHE_GRAD = 3.0   # Annahme: keine Rückrechnung über sin(h) unter 3° (Quelle ZU PRUEFEN, DECISIONS 05.12.)
+SONNENSTUNDEN_MIN_HOEHE_GRAD = 3.0   # unter 3° keine Sonne: WMO-No. 8 (2024) Annex 8.B S. 349, h < 3° → SD = 0 (DECISIONS 05.12.)
 _SONNEN_CACHE: dict[tuple[str, int], dict] = {}
 
 

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Weitere BibTeX-Dateien in die Gesamtreferenz docs/literatur/literatur.bib übernehmen.
+"""Weitere BibTeX-Dateien für die Gesamtreferenz docs/literatur/literatur.bib vorbereiten.
+
+Ungeprüfte Einträge kommen nicht in literatur.bib (AGENTS.md, Quellenregel): --schreiben schreibt die neuen
+Einträge in eine Arbeitsdatei außerhalb von literatur.bib. Erst nach Prüfung am Original werden sie einzeln
+von Hand übernommen.
 
 Doppelte erkennt das Skript an der DOI (ohne Groß-/Kleinschreibung), sonst am normalisierten Titel;
 die vorhandene, geprüfte Fassung in literatur.bib gewinnt immer. Neue Einträge werden mit
@@ -9,7 +13,7 @@ werden auf BibTeX abgebildet (journaltitle → journal, date → year). Kennunge
 bekommen eine Endung (_b, _c …).
 
   python3 scripts/bib_zusammenfuehren.py datei.bib [weitere.bib …]            # nur zeigen
-  python3 scripts/bib_zusammenfuehren.py datei.bib [weitere.bib …] --schreiben [--ohne kennung …]
+  python3 scripts/bib_zusammenfuehren.py datei.bib [weitere.bib …] --schreiben ARBEITSDATEI [--ohne kennung …]
 Danach: python3 scripts/literatur.py --write; python3 scripts/pruefe_dokumentation.py
 """
 from __future__ import annotations
@@ -46,7 +50,7 @@ def eintrag(e: dict, quelle: str, heute: str) -> str:
     if "author" in f and "," not in f["author"] and "{" not in f["author"]:   # „Vorname Name“ → „Name, Vorname“
         f["author"] = " and ".join((lambda t: f"{t[-1]}, {' '.join(t[:-1])}" if len(t) > 1 else t[0])(n.split())
                                    for n in re.split(r"\s+and\s+", f["author"]))
-    vermerk = f"Übernommen aus {quelle} am {heute}; Metadaten nicht einzeln geprüft (ZU PRUEFEN)."
+    vermerk = f"Übernommen aus {quelle} am {heute}; ungeprüft, erst nach Prüfung am Original in literatur.bib aufnehmen."
     f["note"] = (f["note"].rstrip(". ") + ". " + vermerk) if f.get("note") else vermerk
     namen = [k for k in REIHENFOLGE if k in f] + sorted(k for k in f if k not in REIHENFOLGE)
     breite = max(len(k) for k in namen)
@@ -57,7 +61,8 @@ def eintrag(e: dict, quelle: str, heute: str) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("dateien", nargs="+")
-    ap.add_argument("--schreiben", action="store_true")
+    ap.add_argument("--schreiben", type=Path, metavar="ARBEITSDATEI",
+                    help="neue Einträge in diese Arbeitsdatei schreiben (nicht literatur.bib)")
     ap.add_argument("--ohne", nargs="*", default=[], help="Kennungen, die nicht übernommen werden (z. B. keine Quelle)")
     a = ap.parse_args()
     heute = dt.date.today().isoformat()
@@ -87,10 +92,11 @@ def main() -> None:
             print(f"neu  {k:<40} {e.get('title', '')[:70]}")
     print(f"{len(neu)} neu, {doppelt} schon vorhanden (DOI oder Titel)")
     if a.schreiben and neu:
-        text = BIB.read_text().rstrip("\n") + "\n\n" + "\n".join(neu)
-        BIB.write_text(text)
-        read_bib()                                          # Kennungen eindeutig, Klammern geschlossen
-        print("geschrieben:", BIB)
+        if a.schreiben.resolve() == BIB.resolve():
+            ap.error("ungeprüfte Einträge nicht in literatur.bib schreiben; eine Arbeitsdatei angeben")
+        a.schreiben.write_text("\n".join(neu))
+        read_bib(a.schreiben)                               # Klammern geschlossen
+        print("geschrieben:", a.schreiben)
 
 
 if __name__ == "__main__":

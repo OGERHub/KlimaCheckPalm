@@ -29,13 +29,14 @@ Simulationssteuerung (W7). Bestandsaufnahme 21.12. (nur gelesen); Größen sind 
 
 | Stufe | Inhalt | Stellen | Größe (Schätzung) |
 | --- | --- | --- | --- |
+| S0 | Initialisierung: Teil 1 mit Nachbesserungen 1–3c erledigt; Teil 2 Boden (S0-5) und Wind im Oberflächenmodus (S0-6) offen; Teil 3 Einschwingzeit (S0-10) offen | DECISIONS S0-1 bis S0-10 | – |
 | S1 | Mindestwind aus der Reihe lösen: Reihen nur mit gemessenem Wind, Mindestwind je Fall und Rechenart (LES 0, Oberfläche 0,5, RANS 2); vier TRY-Gesamtreihen neu erzeugen (Datenauftrag); Meldung für entfallene Reihen (W6) | `reihe_bauen.py:248`, `station_antrieb.py:105`, `antrieb.py:148–182`, `speicher.py:1292–1306`, `fallrezept.py:140–141`, `fallformular.js:14`, `index.html:437–438`, `:2008`, `:2020–2021`, `:2167`, `ergebnisse.py:184–203`, `komfort.py:41` | mittel |
 | S2 | Stündliche Richtung nach dem Vorlauf; feste Richtung mit Vermerk für Reihen ohne Messung | `antrieb.py:89–102` (`_profile`), `:170–174`, `:254–262` (`reihenprofile`), `fall_bauen.py:633–636` (gedrehtes Gitter) | mittel bis groß |
 | S3 | Puffer aus den Einströmrichtungen des Fensters; Gittergröße und Aufwand je Faktor vor dem Bau anzeigen | `domain.py:100–106`, `:120–144`, `:189` (`mit_puffer`), `fall_bauen.py:660`, `:690`; heute keine Gitterabschätzung vor dem Bau (`ressourcen.py:86` braucht das gebaute Gitter) | mittel |
 | S4 | Web-Import CSV und TRY mit Herkunftsformular; Periodenmerker in der Gesamtreihe und Wahl im Kalender | `reihe_bauen.py:87–135`, `:238–243`, `try_holen.py:182`, `server.py:2595–2607` (nur lesende Reihen-Endpunkte), Upload-Muster `server.py:1790–1803` | groß |
 | S5 | Wind im Oberflächenmodus einstellbar; UTCI-Varianten nachträglich | `fall_bauen.py:737`, `ergebnisse.py:189–203`, `:526`, `komfort.py:41–66` | klein bis mittel |
 
-Wochenplan (Vorschlag 21.12., Freigabe offen), fünf Wochenbudgets bis zur Abnahme:
+Wochenplan (Vorschlag 21.12., Freigabe offen; S2 und S3 in Woche 3 (Projektleiter 21.12.2026)), fünf Wochenbudgets bis zur Abnahme:
 
 | Woche | Inhalt | Vor dem Schuleinsatz |
 | --- | --- | --- |
@@ -58,6 +59,11 @@ Regeln:
 - Der Betrieb 8008 bekommt nur abgeschlossene, auf 8011 abgenommene Stufen (eigenes Wartungsfenster).
 - Jede Stufe endet mit Tests, Browserprüfung und Commit.
 - Woche 5 bleibt Abnahme ohne neue Funktionen.
+- Alles wird zuerst auf 8011 gebaut.
+- Fälle unter KC_DATEN werden erst beim Merge im Wartungsfenster neu gebaut, weil 8008 und 8011 KC_DATEN teilen;
+  einzige Ausnahme bisher: Nachbesserung 3 Punkt 8 (Rauschprofile aus `opendata_steinmuehle/projekt.json`).
+- Neubau nach S0: OpenData-Fallpaar des Methodenberichts, Steinmühle in beiden Varianten; Idealtage bleiben
+  (Projektleiter 21.12.2026).
 
 | Stufe | Inhalt | Lauffähig, weil | Größe |
 | --- | --- | --- | --- |
@@ -1297,7 +1303,11 @@ Weiter offen, ohne feste Reihenfolge:
 - Literatur: `literatur.bib` ist seit 14.11.2026 die Gesamtreferenz (299 Einträge). 60 Einträge aus
   `PALM_SOLWEIG_ENVI-met_Literatur.bib`, `palm-seed.bib`, `envimet.bib`, `seedreferences.bib` und
   `participation_references.bib` sind übernommen und als „ZU PRUEFEN“ vermerkt; ein ChatGPT-Verlauf aus
-  `envimet.bib` ist nicht übernommen. Den Partizipationsbericht (`participation-review.md`,
+  `envimet.bib` ist nicht übernommen. Bereinigt am 22.12.2026 (Projektleiter, Prüfbericht vom 21./22.12.):
+  67 nirgends verwendete Einträge sowie `maleki2014` und `franke2007cost` entfernt, 4 neue geprüfte Einträge
+  (`woo2026james`, `woo2025atmosphere`, `nazarian2025urbantales`, `nelson2017pof`); kein Eintrag in
+  `literatur.bib` trägt mehr den Prüfvermerk, `scripts/bib_zusammenfuehren.py` schreibt Importe nur noch in
+  eine Arbeitsdatei. Den Partizipationsbericht (`participation-review.md`,
   `participation-artikel.md`) analysieren wir erst nach Version 1.0.
 
 - Stationsdaten Steinmühle: Koordinaten, Messhöhe, Abrufdatum, Lizenz nicht dokumentiert; Liebig

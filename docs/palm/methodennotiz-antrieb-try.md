@@ -22,7 +22,7 @@ diffuse sowie langwellige Strahlung. **Höhenprofile enthält sie nicht.**
 
 | Modell | Bodennah | Vertikale Struktur | Quelle |
 | --- | --- | --- | --- |
-| ENVI-met | Wind 10 m mit z0 am Bezugspunkt, Temperatur, Feuchte; mit Simple/Full Forcing Tagesgang aus der Reihe | 1D-Randmodell bis 2500 m; Anfangstemperatur als potentielle Temperatur in allen Schichten, Nullgradient, Schichtung entwickelt sich während der Initialisierung; Feuchte als Festwert in 2500 m (Empfehlung bis etwa 8 g/kg); Seitenränder bei Forcing immer „forced“ aus dem 1D-Modell | [Konfiguration v3](../literatur/literatur.md#envimet_v3_config), [Ränder](../literatur/literatur.md#envimet_lbc), [Support](../literatur/literatur.md#envimet_support), [Maleki et al. 2014](../literatur/literatur.md#maleki2014) |
+| ENVI-met | Wind 10 m mit z0 am Bezugspunkt, Temperatur, Feuchte; mit Simple/Full Forcing Tagesgang aus der Reihe | 1D-Randmodell bis 2500 m; Anfangstemperatur als potentielle Temperatur in allen Schichten, Nullgradient, Schichtung entwickelt sich während der Initialisierung; Feuchte als Festwert in 2500 m (Empfehlung bis etwa 8 g/kg); Seitenränder bei Forcing immer „forced“ aus dem 1D-Modell | [Konfiguration v3](../literatur/literatur.md#envimet_v3_config), [Ränder](../literatur/literatur.md#envimet_lbc), [Support](../literatur/literatur.md#envimet_support) |
 | ARPS | – | horizontal homogener, zeitlich konstanter, hydrostatischer Grundzustand aus Sondierung oder analytisch (isentrop, isotherm, konstante statische Stabilität) | [ARPS 4.0 Kap. 6](../literatur/literatur.md#arps4_ch6), [globcst.inc](../literatur/literatur.md#arps_globcst) |
 | WRF (idealisiert) | – | Start aus einer mitgelieferten Sondierung; Grundzustand aus der Sondierung ohne Feuchte | [WRF Users' Guide](../literatur/literatur.md#wrf_ideal) |
 | MUKLIMO_3 (DWD) | idealisierter heißer, wolkenloser Tag mit schwacher Anströmung | 3D-Oberrand 1500 m, angetrieben von einem 1D-Vorschaltmodell; Klimaaussagen über die Quadermethode (16 Läufe + ≥ 30-jährige Tagesreihe) | [KLIMPRAX 2017](../literatur/literatur.md#klimprax2017) |
@@ -30,9 +30,10 @@ diffuse sowie langwellige Strahlung. **Höhenprofile enthält sie nicht.**
 | PALM-4U | – | Vergleich von Anfangsprofilen aus Messmast + CERRA + ERA5, CERRA + ERA5 und ERA5 allein | [Loprieno et al. 2026](../literatur/literatur.md#loprieno2026egu) |
 | PALM | – | eingebautes 1D-Modell für stationäre Windprofile zur 3D-Initialisierung (`set_1d-model_profiles`, `model_1d_mod.f90`) | [Maronga et al. 2020](../literatur/literatur.md#maronga2020) |
 
-ARPS und WRF sind getrennt entwickelte Modelle; ARPS-Analysekomponenten wurden
-zur WRF-Initialisierung genutzt ([Xue et al. 2003](../literatur/literatur.md#xue2003arps),
-[ARPS2WRF](../literatur/literatur.md#carpenter_arps2wrf)). Für die idealisierte
+ARPS und WRF sind keine getrennten Entwicklungen: Ziele und Strategien von WRF ähneln
+denen von ARPS, ARPS-Arbeiten zur Datenassimilation fließen in WRF ein
+([Xue et al. 2003](../literatur/literatur.md#xue2003arps), S. 167). Zur WRF-Initialisierung
+dienen ADAS und ARPS2WRF ([ARPS2WRF](../literatur/literatur.md#carpenter_arps2wrf)). Für die idealisierte
 Initialisierung verfahren beide gleich.
 
 ## 3. Folgerung für KlimaCheck

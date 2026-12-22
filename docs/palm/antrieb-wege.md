@@ -75,14 +75,25 @@ Sonne folgt aus Ort und Zeit, Wolken gibt es nicht.
 
 ### 2.4 Initialisierung in KlimaCheck heute
 
+Literatur zu Vorlauf, LES-Beginn und Einschwingen: [Methode, Abschnitt 14](methode-les-tagesgang.md#14-vorlauf-les-beginn-und-einschwingen-literaturstand-geprüft-22122026).
+
 - **Atmosphäre:** Das erste Stundenprofil ist der Anfangszustand. Vorher läuft ein Vorlauf von 24 h
   (`spinup_time = 86400`), der nur die Oberflächen einschwingt. Seit 21.12.2026 gilt die Vorgabe 24 h in allen
   Rechenarten, auch RANS (vorher 6 h); einstellbar über `surface_spinup_h` (DECISIONS 21.12., S0-8;
   [maronga2020](../literatur/literatur.md#maronga2020), Abschnitt 4.7).
-- **LES-Fenster:** Vorgabe Sonnenaufgang bis Sonnenuntergang, Schwelle 1,5° Sonnenhöhe wie PALMs
-  `min_stable_coszen = 0.0262` (`radiation_model_mod.f90`, Z. 451), Beginn auf die volle Stunde abgerundet,
-  Ende aufgerundet (`antrieb.py`, `les_fenster`; DECISIONS 21.12., S0-9). Liebig 10.07.2015 und Steinmühle
-  26.06.2026: 5–22 Uhr MESZ, 17 h; vorher mit 30° und Rundung 9–18 Uhr, 9 h.
+- **Vorlauf-Luft:** PALM setzt im Vorlauf nur in den Zellen über Land- und Stadtoberflächen
+  pt = `spinup_pt_mean` + `spinup_pt_amplitude` · cos(Zenit), Zeit 1 h zurückverschoben
+  (`time_integration_spinup.f90:269–298`), und schreibt am Vorlaufende pt, pt_p, u und v auf den
+  Anfangszustand zurück (Z. 556–559). Weiter wirken nur die im Vorlauf gerechneten Oberflächen-, Wand- und
+  Bodentemperaturen (PALM-Namelist-Doku `spinup_time`; die Amplitude entspricht nach `spinup_pt_amplitude`
+  nicht der tatsächlichen). KlimaCheck passt Mittel und Amplitude an die Stundenwerte des Vorlaufs an
+  (DECISIONS S0-4): ohne eigene Wahl Messreihe „wettergang“, Idealtag „extreme“. Nachrechnung und
+  Begründung: [Methode 4.5](methode-les-tagesgang.md); Werkzeug `scripts/vorlauf_luft_vergleich.py`.
+- **LES-Fenster:** Beginn 00:00 Ortszeit des Lauftags (Projektleiter 22.12.2026), Ende Sonnenuntergang mit
+  Schwelle 1,5° Sonnenhöhe wie PALMs `min_stable_coszen = 0.0262` (`radiation_model_mod.f90`, Z. 451),
+  auf die volle Stunde aufgerundet (`antrieb.py`, `les_fenster`; DECISIONS 21.12., S0-9). Liebig 10.07.2015:
+  0–22 Uhr MESZ, 22 h; RANS ebenso. Der Oberflächenmodus ist reiner Vorlauf von 24 h bis Sonnenuntergang und
+  verwendet keinen Fensterbeginn. Vorher mit 30° und Rundung 9–18 Uhr, 9 h.
 - **Boden:** `init_soil_t` ist das Mittel der Lufttemperatur der 24 h vor dem Start, der **Anfangswert** der
   Bodenfeuchte ist in beiden Modi 0,25 m³/m³ in allen Schichten (`_synthetic_text` in `antrieb.py` mit vier
   Stützhöhen 0,05/0,25/0,7/1,5 m; im Oberflächenmodus `soil_moisture` in der Namelist für die acht Schichten).
@@ -108,21 +119,26 @@ unverändert. Die Befunde:
   bleibt sie so (`ergebnisse.bodendruck` ohne `druck`); die Laufmappe vermerkt
   `built_before_pressure_theta_correction`.
 - **A:** Vorlauf-Luft mit Mittel und Halbspanne von Tmin/Tmax des Lauftags, über 24 h, ohne Anpassung an
-  PALMs cos(Zenit)-Form und ohne Θ.
+  PALMs cos(Zenit)-Form und ohne Θ. Die Zahlen dazu (unten und in [Methode 4.5](methode-les-tagesgang.md))
+  beschreiben die Abweichung der vorgegebenen Luft von den Stundenwerten, nicht den Fehler der
+  Oberflächentemperaturen zu Rechenbeginn; der ist für diese Läufe nicht bestimmt.
 - **C:** Boden in allen Schichten und am Tiefenrand auf der Lufttemperatur des Tags, Bodenfeuchte 0,25
   (Teil 2, S0-5).
 - **D:** Oberflächenmodus: Wind in allen Höhen gleich dem 10-m-Wind (Teil 2, S0-6).
 
 | Lauf(gruppe) | Rechenart, Antrieb | Befunde | Vorlauf | Fenster |
 | --- | --- | --- | --- | --- |
-| Eingefrorene Liebig-Fälle `kc_liebig_ist_v0_2_0_x` (gebaut: `_1`, `_3`; `_2` und `kc_liebig_ist_ofl_v0_2_0_1` nur Rezept im Jobordner) | LES, Messreihe 10.07.2015, `p_surf` 99400 Pa | B1, A (`spinup_pt_mean` 299,27 K, `spinup_pt_amplitude` 7,42 K; gegenüber dem gemessenen 09./10.07. im Mittel +2,6 K, nachts bis +7 K), B3, C | 24 h, alte Anpassung | LES-Beginn 9 Uhr MESZ aus `sonne_ab` 30 (8,8 → 9 gerundet), Ende 18 Uhr; `origin_date_time` 2015-07-10 07:00 UTC |
+| Eingefrorene Liebig-Fälle `kc_liebig_ist_v0_2_0_x` (gebaut: `_1`, `_3`; `_2` und `kc_liebig_ist_ofl_v0_2_0_1` nur Rezept im Jobordner) | LES, Messreihe 10.07.2015, `p_surf` 99400 Pa | B1, A (`spinup_pt_mean` 299,27 K, `spinup_pt_amplitude` 7,42 K; vorgegebene Luft gegenüber den Stundenwerten der Messreihe im Mittel +3,04 K, größte Abweichung +9,19 K um 06:00 MESZ am 09.07.; `scripts/vorlauf_luft_vergleich.py`, Vorlaufende 10.07. 00:00 MESZ), B3, C | 24 h, alte Anpassung | LES-Beginn 9 Uhr MESZ aus `sonne_ab` 30 (8,8 → 9 gerundet), Ende 18 Uhr; `origin_date_time` 2015-07-10 07:00 UTC |
 | OpenData-Fallpaar 0.1.0 `kc_opendata_steinmuehle_ist_ofl_3` und `kc_opendata_steinmuehle_dc_entsiegelung_ofl_3` | Oberflächenmodus, Idealtag heißer Tag 20.07.2026 (Tmin 21, Tmax 37 °C) | B2 (`pt_surface` 302,15 K ohne `surface_pressure`), A (`spinup_pt_mean` 302,15 K, `spinup_pt_amplitude` 8,00 K), B3, C (`soil_temperature` und `deep_soil_temperature` 302,15 K, `soil_moisture` 0,25), D (`ug_surface`/`vg_surface` in allen Höhen) | 24 h, alte Anpassung | Fenster 9–18 Uhr aus `sonne_ab` 30, Rechenbeginn am Fensterende: `origin_date_time` 2026-07-20 16:00 UTC |
 
 Fundstellen (nur gelesen): `<KC_DATEN>/0.2/jobs/kc_liebig_ist_v0_2_0_{1,3}/INPUT/*_p3d`, `*_fall.json`,
 `*.yaml`; `<KC_DATEN>/projekte/opendata_steinmuehle/ergebnisse/<fall>/lauf/<fall>_parin.000` und
 `<fall>_fall.json`. Gegenprobe neue Vorlauf-Luft für Liebig mit derselben `origin_date_time` (25
-Stundenwerte 09.07. 07:00 bis 10.07. 07:00 UTC, „extreme“): mittlere Abweichung −0,17 K, größte −4,37 K
-um 20 Uhr MESZ.
+Stundenwerte 09.07. 07:00 bis 10.07. 07:00 UTC, „extreme“): mittlere Abweichung der vorgegebenen Luft
+−0,17 K, größte −4,37 K um 20 Uhr MESZ. Mit dem LES-Beginn 00:00 MESZ (Vorlaufende 10.07. 00:00) gibt
+`scripts/vorlauf_luft_vergleich.py` (22.12.2026, Stand be97ce2 mit den Änderungen der Nachbesserungen 2 und 3;
+Druck wie im Fallbau 995,85 hPa) für die alte Belegung +3,04 K im Mittel, für „wettergang“ 0,00 K und für
+„extreme“ −0,84 K (Tabelle in [Methode 4.5](methode-les-tagesgang.md)).
 
 ## 3. Das Zwischenformat: die Reihe
 
@@ -238,7 +254,7 @@ brauchbare Richtung für den Hof. Besser ist die Richtung aus Modelldaten am nä
 (Wettermodell oder Reanalyse). Dort liegt der Wind oberhalb der Grenzschicht; die bodennahe Richtung lässt
 sich daraus über die Ekman-Spirale annähern: In der Reibungsschicht dreht der Wind zum Boden hin gegen den
 Uhrzeigersinn (Nordhalbkugel), zum tieferen Druck. Der anzusetzende Drehwinkel über Land ist vor einer
-Umsetzung aus der Literatur festzulegen (ZU PRUEFEN). Umsetzung: ein Adapter, der die Richtung je Stunde in
+Umsetzung aus der Fachliteratur festzulegen; noch nicht implementiert. Umsetzung: ein Adapter, der die Richtung je Stunde in
 eine vorhandene Reihe einträgt, mit Quelle und Drehwinkel in der Herkunft. PALM nutzt heute ohnehin eine
 feste Richtung je Lauf (Abschnitt 3); die Reihe hält die Richtung je Stunde schon fest (`richtung_gemessen`),
 die feste Richtung ist das mit der Geschwindigkeit gewichtete Mittel der gewählten Tage oder eine Vorgabe.

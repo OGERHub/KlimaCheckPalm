@@ -281,6 +281,11 @@ class Batch(unittest.TestCase):
         self.assertIn("touch /j/kc_a_1/FERTIG", t)
         self.assertNotIn("\nlog ", "\n" + t)                               # ohne Batchprotokoll
         self.assertEqual(schaetzung_min({"modus": "oberflaeche"}), 8.0)
+        # LES und RANS ab 00:00 bis Sonnenuntergang (Projektleiter 22.12.2026): Köln 20. Juli 0–22 Uhr = 22 h
+        from klimacheck_core import laufzeit
+        sonne = {"sonne_ab": 1.5, "tag": "2026-07-20", "utc_versatz": 2, "puffer": 2.0}
+        self.assertEqual(schaetzung_min({**sonne, "modus": "les"}), laufzeit.schaetzung_min(60.0 * 22, 2.0))
+        self.assertEqual(schaetzung_min({**sonne, "modus": "rans"}), laufzeit.schaetzung_min(60.0 * 22, 2.0))
         t = lauf_block("kc_a_1", Path("/j/kc_a_1"), Path("/p"), "-c x", Path("/v"), False, palmrun="/b/bin/palmrun")
         self.assertIn("/b/bin/palmrun -r kc_a_1", t)
         self.assertIn("export PATH=/b/bin:", t)

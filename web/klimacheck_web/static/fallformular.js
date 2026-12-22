@@ -12,8 +12,9 @@ globalThis.KCFallformular=(()=>{
   stufe:['Pufferstufe','select',{1:'1 – klein',2:'2 – mittel',3:'3 – groß'}],winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   utc_versatz:['Ortszeit minus UTC (h)','integer',-12,14],hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
   minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet'],
-  // Vorlauf-Luft (DECISIONS 21.12., S0-4): Serverprüfung fallrezept.rechnung, Werte wie fallrezept.VORLAUF_VERFAHREN
-  vorlauf_verfahren:['Vorlauf-Luft','select',{extreme:'Extreme treffen',wettergang:'Wettergang angleichen'}]};
+  // Vorlauf-Luft (DECISIONS 21.12., S0-4): Serverprüfung fallrezept.rechnung, Werte wie fallrezept.VORLAUF_VERFAHREN;
+  // leer = null = Vorgabe nach Antriebsart (fallrezept.VORLAUF_VORGABE), Text wechselt mit dem gewählten Wetter
+  vorlauf_verfahren:['Vorlauf-Luft','select',{'':'Vorgabe nach Antriebsart',extreme:'Extreme treffen',wettergang:'Wettergang angleichen'}]};
  const WETTER={t_min:['Tiefste Lufttemperatur (°C)','number'],h_t_min:['Uhrzeit der tiefsten Temperatur (h)','integer',0,23],t_max:['Höchste Lufttemperatur (°C)','number'],h_t_max:['Uhrzeit der höchsten Temperatur (h)','integer',0,23],
   rh_min:['Geringste Luftfeuchte (%)','number',0,100],h_rh_min:['Uhrzeit geringster Feuchte (h)','integer',0,23],rh_max:['Höchste Luftfeuchte (%)','number',0,100],h_rh_max:['Uhrzeit höchster Feuchte (h)','integer',0,23],
   wind_10m:['Wind in 10 m (m/s)','number',0],richtung:['Wind aus Richtung (°)','number',0,360],z0:['Rauigkeitslänge (m)','number',.00001],
@@ -30,7 +31,10 @@ globalThis.KCFallformular=(()=>{
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
  const ZUSATZHILFEN={stufe:['buffer_level',''],ensemble:['ensemble',''],utc_versatz:['utc_offset_h','h'],
   hmax:['h_max_m','m'],minuten:['les_duration_min','min'],vorlauf_verfahren:['spinup_air_method','']};
- const VORLAUF_TEXTE={extreme:'ui.case_form.spinup_air.extreme',wettergang:'ui.case_form.spinup_air.weather_course'};
+ const VORLAUF_TEXTE={'':'ui.case_form.spinup_air.default_ideal',extreme:'ui.case_form.spinup_air.extreme',wettergang:'ui.case_form.spinup_air.weather_course'};
+ // Vorgabe je Antriebsart wie fallrezept.VORLAUF_VORGABE: Messreihe wettergang, Idealtag extreme
+ const VORLAUF_VORGABE={reihe:['ui.case_form.spinup_air.default_series','Vorgabe für Messreihen: Wettergang angleichen'],
+  ideal:['ui.case_form.spinup_air.default_ideal','Vorgabe für Idealtage: Extreme treffen']};
  const T=(key,params)=>globalThis.KCSprache?KCSprache.t(key,params):key;
  const U=(key,deutsch,params={})=>{const v=T(key,params);return v===key?deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>String(params[n]??m)):v};   // Katalogtext, ohne Katalog der deutsche Text
  function sprachwechsel(dialog,fn){const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);fn()};document.addEventListener('kc-sprache',neu)}
@@ -92,15 +96,15 @@ globalThis.KCFallformular=(()=>{
   if(art==='select'){for(const [v,t] of Object.entries(lo)){
    const option=new Option(t,v);
    if(key==='stufe')lokalisieren(option,'ui.case_form.buffer.'+v,t);
-   if(key==='vorlauf_verfahren')lokalisieren(option,VORLAUF_TEXTE[v],t);
+   if(key==='vorlauf_verfahren')lokalisieren(option,VORLAUF_TEXTE[v],v?t:VORLAUF_VORGABE.ideal[1]);
    input.append(option)
-  }input.value=String(value)}
+  }input.value=value==null?'':String(value)}
   else if(art==='bool'){input.type='checkbox';input.checked=!!value}
   else{input.type=art==='date'?'date':'number';input.value=value??'';if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
   let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,' ',F('span','auto.'+key,automatik));l.append(a);auto.disabled=gesperrt;
    auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'1.5':lo??'0'}}
   input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(F('small','fixed_input',"Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt."));
-  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):input.value):Number(input.value)};
+  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):key==='vorlauf_verfahren'&&input.value===''?null:input.value):Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
  const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();
@@ -455,6 +459,10 @@ globalThis.KCFallformular=(()=>{
   const primary=['tag','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
+  // Vorlauf-Luft: Text der Vorgabe nach dem gewählten Wetter (eingefroren: nach der Vorlage)
+  function vorlaufVorgabeZeigen(){const o=controls.vorlauf_verfahren?.input.options[0];if(!o)return;
+   const reihe=d?!!d.rezept.eingaben.antrieb_reihe:String(weather.value).startsWith('reihe:');lokalisieren(o,...VORLAUF_VORGABE[reihe?'reihe':'ideal'])}
+  weather.addEventListener('change',vorlaufVorgabeZeigen);vorlaufVorgabeZeigen();
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});
   auswahl.append(auswahlText,auswahlUmfang);
   function rechenartZeigen(){
@@ -471,7 +479,7 @@ globalThis.KCFallformular=(()=>{
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    sprachwechsel(dialog,()=>{
     beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
-    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();
+    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();vorlaufVorgabeZeigen();
     if(!panels.pruefen.hidden)pruefen();
    })}
   panels.rechnung.append(F('p','sun_note',"Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt."));

@@ -23,8 +23,9 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
   LES-Fenster läuft von 08 bis 18 Uhr Ortszeit. In dieser Zeit müssen
   Advektion und Transport im Gebiet wirksam sein. Projektleiter: Ab einer
   Sonnenhöhe von etwa 30° ist auch ENVI-met nicht mehr stabil geschichtet.
-  Seit 21.12.2026 (DECISIONS S0-9) reicht das LES-Fenster als Vorgabe von
-  Sonnenaufgang bis Sonnenuntergang (Schwelle 1,5°, siehe Abschnitt 11).
+  Seit 21.12.2026 (DECISIONS S0-9) endet das LES-Fenster als Vorgabe mit
+  Sonnenuntergang (Schwelle 1,5°, siehe Abschnitt 11); seit 22.12.2026 beginnt die
+  LES um 0 Uhr Ortszeit des Lauftags (Projektleiter), der Vorlauf liegt 24 h davor.
 - **Modell:** PALM mit USM/BSM, LSM, RTM, PCM und BIO ([ADR 0002](../adr/0002-palm-vorrang.md)).
   Es wird LES gerechnet. RANS ist aus Kostengründen verworfen, siehe
   [Stand und nächste Schritte](stand-und-naechste-schritte.md).
@@ -133,8 +134,9 @@ wurde nur das Konzept übernommen und kein Code.
   - Bis z_i ist Θ höhenkonstant gleich T(t). Darüber liegt das feste
     Morgenprofil Θ0 + γ z mit Θ0 = Tmin.
   - γ = 3,3 K/km entspricht der Normatmosphäre: g/c_p − 6,5 K/km.
-  - z_i folgt aus der Parcel-Methode, (Θ_m − Θ0)/γ
-    ([Holzworth 1964](../literatur/literatur.md#holzworth1964)). So wachsen
+  - z_i nach dem Verfahren nach [Holzworth 1964](../literatur/literatur.md#holzworth1964);
+    die Form (Θ_m − Θ0)/γ ist dessen Anwendung auf das lineare Profil und steht nicht im
+    Artikel. So wachsen
     Mischungsschicht und Θ konsistent in ein festes Profil hinein, statt die
     freie Atmosphäre mit der Bodentemperatur zu verschieben.
   - Eine Alternative wäre das Slab-Modell nach
@@ -244,7 +246,7 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 
 | Quelle | Oberrand | Geltungsbereich |
 |---|---|---|
-| COST 732 ([Franke et al. 2007](../literatur/literatur.md#franke2007cost), wiedergegeben in [FAIRMODE WG4](../literatur/literatur.md#fairmode_wg4)) | mindestens 5 H_max über dem höchsten Gebäude | Stadtströmung, vorwiegend RANS |
+| COST 732 (Franke et al. 2007), wiedergegeben in [FAIRMODE WG4](../literatur/literatur.md#fairmode_wg4) | mindestens 5 H_max über dem höchsten Gebäude | Stadtströmung, vorwiegend RANS |
 | AIJ ([Tominaga et al. 2008](../literatur/literatur.md#tominaga2008aij)) | 5H oder mehr; mit Umgebung so hoch wie die Grenzschicht; Blockierung < 3 % | Fußgängerwind, RANS |
 | ENVI-met ([KB05](../literatur/literatur.md#envimet_kb05)) | mindestens 2 H_max und mindestens 30 m | ENVI-met mit 1D-Randmodell |
 | LES-Richtlinie ([Zheng et al. 2021](../literatur/literatur.md#zheng2021les)) | Gesamthöhe 7,5H; luv 5H, lee 10H, Breite ≥ 2,5H | LES einer Straßenschlucht |
@@ -459,7 +461,8 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
     über Oberflächen, `spinup_pt_mean + spinup_pt_amplitude · cos(Zenitwinkel)`, um 1 h verzögert.
     Mit 28 ± 7 °C am 20. Juli bei 51° N ergab das in Fällen vor dem 21.12.2026 etwa 26 bis 34 °C statt
     21 bis 35 °C (Rechnung: cos Z zwischen −0,32 und 0,86), und eine Messreihe nahm die Kennwerte des
-    Lauftags statt der 24 h davor (Liebig v0_2_0_1: im Mittel +2,6 K, nachts bis +7 K).
+    Lauftags statt der 24 h davor (Liebig v0_2_0_1: im Mittel +3,04 K, größte Abweichung +9,19 K um 06:00 MESZ
+    am 09.07.; Werkzeugwerte der alten Belegung in der Tabelle unten).
   - Seit dem 21.12.2026 (DECISIONS, S0-4; `antrieb.py`, `vorlauf_luft`): Die Kennwerte stammen aus den
     Stunden Rechenbeginn − N h bis Rechenbeginn (`origin_date_time`), beide Enden eingeschlossen,
     N = max(24 h, Vorlaufdauer), bei 24 h also 25 Werte (Messreihe deren Stunden, Idealtag der lineare Tagesgang),
@@ -470,21 +473,62 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
     Laufmappe nennen Verfahren, erreichte Extreme, mittlere und größte Abweichung mit Ortszeit. PALMs
     Form legt das Maximum etwa 1 h nach dem Sonnenhöchststand; Liebig 09./10.07.2015 mit „extreme“ und
     25 Werten bis zum eingefrorenen Beginn (10.07. 07:00 UTC): mittlere Abweichung −0,17 K, größte −4,4 K
-    um 20 Uhr MESZ. Mit dem neuen LES-Beginn 5 Uhr MESZ (S0-9) läge das Fenster 09.07. 03:00 bis 10.07.
-    03:00 UTC: −1,15 K im Mittel, größte −5,7 K um 0 Uhr MESZ (nur gerechnet).
+    um 20 Uhr MESZ.
+  - Vorgabe des Verfahrens nach Antriebsart (Projektleiter 21.12.2026): ohne eigene Wahl im Rezept
+    Messreihe „wettergang“, Idealtag „extreme“ (`fallrezept.VORLAUF_VORGABE`); die Fallangaben nennen
+    die Herkunft (`verfahren_herkunft`). Begründung: Ein Idealtag ist periodisch, jeder Morgen gleich,
+    „extreme“ trifft Tmin und Tmax. Eine mehrtägige Messreihe hat wechselnde Tiefstwerte; eine Kurve
+    kann nur ein Minimum abbilden, „wettergang“ minimiert die Quadratsumme über alle Stundenwerte.
+  - Was PALM im Vorlauf mit der Luft macht (PALM 25.10.1, `time_integration_spinup.f90`): Vor dem
+    Vorlauf werden pt, u und v gesichert (Z. 197–208); die Zellen über Land- und Stadtoberflächen
+    bekommen einen Wind aus `u_init`/`v_init` mit mindestens 0,1 m/s (Z. 210–233). In jedem Zeitschritt
+    setzt PALM in diesen Zellen pt = `spinup_pt_mean` + `spinup_pt_amplitude` · cos(Zenit) mit der Zeit
+    simulated_time − spinup_time − 1 h (Z. 269–298), die Lufttemperatur folgt der Einstrahlung also
+    1 h verspätet; die übrige Atmosphäre wird nicht gerechnet, nur Oberflächen-, Wand- und Bodenmodell
+    mit Strahlung (Z. 318–366, 373 ff.). Am Vorlaufende schreibt PALM pt, pt_p, u und v auf den
+    gesicherten Anfangszustand zurück (Z. 556–559). Weiter wirken nur die im Vorlauf gerechneten
+    Oberflächen-, Wand- und Bodentemperaturen. Die PALM-Namelist-Doku sagt dasselbe:
+    „the near-surface temperatures are reset after the spinup to their initial values“ (`spinup_time`),
+    und die Amplitude „does not match the true temperature amplitude during spinup“, weil die
+    Einstrahlung von Tag und Lage abhängt (`spinup_pt_amplitude`; `docs/content/data/namelists/
+    initialization_parameters.yml`, Z. 2368–2401, Quellstand d0c15822).
+  - Nachrechnung mit `scripts/vorlauf_luft_vergleich.py` (22.12.2026, Stand be97ce2 mit den Änderungen
+    der Nachbesserungen 2 und 3), Vorlaufende 10.07.2015 00:00 MESZ (neuer LES-Beginn), 25 Stundenwerte 08.07. 22:00 bis
+    09.07. 22:00 UTC, Liebig-Lage 50,80501° N, 8,76354° O. Abweichung Modell − Stundenwert in K:
+
+    | Antrieb | Belegung | mean/amp (K) | Mittel | Vorlaufende | letzte 6 h | größte (Ortszeit) |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | Messreihe `kc_liebig_ist_v0_2_0_1` | extreme | 293,65/13,72 | −0,84 | −5,73 | −5,24 | −5,73 (10.07. 00:00) |
+    | | wettergang | 295,12/11,48 | 0,00 | −3,87 | −4,11 | +5,26 (09.07. 07:00) |
+    | | alt (Lauftag) | 299,27/7,42 | +3,04 | +1,00 | −0,55 | +9,19 (09.07. 06:00) |
+    | Idealtag `heisser_tag` (21/35 °C) | extreme | 297,61/11,99 | −0,17 | −4,05 | −2,86 | −4,05 (10.07. 00:00) |
+    | | wettergang | 298,86/8,09 | 0,00 | −2,12 | −2,19 | +3,40 (09.07. 05:00) |
+    | | alt | 301,15/7,00 | +1,99 | +0,37 | −0,05 | +5,87 (09.07. 05:00) |
+
+    Die Tabelle zeigt, wie weit die vorgegebene Vorlauf-Luft von den Stundenwerten abweicht, **nicht**
+    den Fehler der Oberflächentemperaturen am LES-Beginn; der ist nicht bestimmt. Druck für Exner:
+    wie im Fallbau, Messreihe Mittel über Vorlauf und Rechenfenster (08.07. 22:00 bis 10.07. 20:00 UTC,
+    995,85 hPa), Idealtag 1000 hPa. Die alte Belegung ist die der
+    Fälle vor S0 ((Tmin + Tmax)/2 + 273,15 K, (Tmax − Tmin)/2 des Lauftags); für Liebig gibt das die
+    Werte der eingefrorenen Namelist (299,27/7,42 K).
   - Vorlaufdauer (DECISIONS, S0-8): Vorgabe 24 h in allen Rechenarten, auch RANS (vorher 6 h), einstellbar
     über `surface_spinup_h`. Nach [maronga2020](../literatur/literatur.md#maronga2020), Abschnitt 4.7, konvergiert der
     Tagesgang der obersten Materialschicht nach 24 h; tiefere Bodenschichten stellt kein Vorlauf ein (S0-5).
   - Bekannter Unterschied: Im Oberflächenmodus ist die Lufttemperatur ein Sinus, im LES-Treiber linear. Ein linearer Verlauf im Oberflächenmodus braucht den zurückgestellten PALM-Eingriff „Wetterantrieb im Oberflächenmodus“.
 
-- **Ersetzt am 21.12.2026 (DECISIONS S0-9):** LES-Fenster von Sonnenaufgang bis Sonnenuntergang,
+- **Beginn ersetzt am 22.12.2026 (Projektleiter, DECISIONS S0-9):** Die LES beginnt um 00:00 Ortszeit des
+  Lauftags, das Ende bleibt Sonnenuntergang (1,5°, aufgerundet); der Vorlauf liegt 24 h davor (Vortag
+  00–00 Uhr). Liebig 10.07.2015: 0–22 Uhr MESZ, 22 h. RANS ebenso. Der Oberflächenmodus ist reiner Vorlauf von
+  24 h bis Sonnenuntergang und verwendet keinen Fensterbeginn; ohne Rezept bleibt `fall_bauen.py` bei 8–18 Uhr.
+  Begründung: Nach [belda2021](../literatur/literatur.md#belda2021) (Abschnitt 3, S. 4449) liegt die Abweichung
+  durch den vereinfachten Vorlauf in den ersten Stunden nach Ende des Vorlaufs und klingt danach ab; die
+  Unterschiede zwischen den verglichenen Läufen setzen überwiegend erst nach Sonnenaufgang ein. Ein Start um
+  00:00 lässt diesen Anfangseffekt bis Sonnenaufgang abklingen.
+- **Ersetzt am 21.12.2026 (DECISIONS S0-9; Beginn seit 22.12. ersetzt, siehe oben):** LES-Fenster von Sonnenaufgang bis Sonnenuntergang,
   Schwelle 1,5° Sonnenhöhe an beiden Enden wie PALMs Direktstrahlungsschwelle `min_stable_coszen = 0.0262`
   („default equals 1.5 deg above horizon“, `radiation_model_mod.f90`, Z. 451). Beginn auf die volle Stunde
-  abgerundet, Ende aufgerundet (`antrieb.py`, `les_fenster`). Begründung Beginn: Abweichungen durch den
-  vereinfachten Vorlauf treten erst nach Sonnenaufgang auf, die LES muss sich bis zum Vormittag einschwingen
-  ([belda2021](../literatur/literatur.md#belda2021), Abschnitt 3). Begründung Ende: Werte für den Aufenthalt auf der Straße bis
-  Sonnenuntergang. Bekanntes Risiko: kurzer LES-Abschnitt in stabiler Morgenschicht (Stabilitätsempfindlichkeit,
-  Gruppe um [resler2021](../literatur/literatur.md#resler2021)). Liebig 10.07.2015 und Steinmühle 26.06.2026: 5–22 Uhr MESZ,
+  abgerundet, Ende aufgerundet (`antrieb.py`, `les_fenster`). Begründung Ende: Werte für den Aufenthalt auf der
+  Straße bis Sonnenuntergang. Liebig 10.07.2015 und Steinmühle 26.06.2026: 5–22 Uhr MESZ,
   17 h statt 9 h; Köln 20. Juli 5–22 Uhr. Die Vorgabe 30° war eine Sparvorgabe.
 - Festgelegt (11.11.2026, durch S0-9 ersetzt): LES-Fenster = Zeitraum mit Sonnenhöhe über 30°; Vorrang haben Laufzeit
   und der relative Vergleich der Szenarien, nicht die absolute Güte. Berechnet mit der Sonnenformel
@@ -509,13 +553,69 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
 
 ## 12. Stand der Quellenprüfung
 
-Die folgenden Einträge sind in `literatur.bib` noch als ZU PRÜFEN markiert.
-Ihre Aussagen stammen hier aus Sekundärquellen oder aus Abstracts:
-
-- [Franke et al. 2007](../literatur/literatur.md#franke2007cost): Das Original ist nicht gelesen; die Werte stammen aus FAIRMODE und einer Studie zur Domaingröße.
-- [FAIRMODE WG4](../literatur/literatur.md#fairmode_wg4): Jahr und Autorenliste sind ungeprüft.
-- [Holzworth 1964](../literatur/literatur.md#holzworth1964): Band und Seiten stammen aus Literaturlisten.
-- [Gronemeier et al. 2017](../literatur/literatur.md#gronemeier2017): Die Angaben stammen aus der PALM-Doku.
-- [Vilà-Guerau de Arellano et al. 2015](../literatur/literatur.md#vila2015class) und [Wouters et al. 2019](../literatur/literatur.md#wouters2019class4gl): Seiten bzw. DOI sind ungeprüft.
-
 Vollständig geprüft sind unter anderem [Hellsten et al. 2021](../literatur/literatur.md#hellsten2021), [Kadasch et al. 2021](../literatur/literatur.md#kadasch2021), [Zheng et al. 2021](../literatur/literatur.md#zheng2021les), [Grylls et al. 2020](../literatur/literatur.md#grylls2020), [Tominaga et al. 2008](../literatur/literatur.md#tominaga2008aij), [Batchvarova und Gryning 1991](../literatur/literatur.md#batchvarova1991) und [Khan et al. 2025](../literatur/literatur.md#khan2025wes).
+
+## 13. Vorgaben nach S0 und ihre Grundlage
+
+| Vorgabe | Wert | Grundlage | Art |
+|---|---|---|---|
+| Θ aus T mit Druck | Θ = T·(1000 hPa/p)^(287/1005) | PALM `exner_function` (DECISIONS S0-1) | PALM-Quelltext |
+| Bodendruck je Fall | Idealtag 1000 hPa; Messreihe Mittel über Vorlauf und Rechenfenster | DECISIONS S0-2 | Festlegung Projektleiter |
+| UTCI-Lufttemperatur | T = Θ·Exner(p(z)) − 273,15 | PALM (DECISIONS S0-3); Polynom [broede2012](../literatur/literatur.md#broede2012) S. 489, 491 | PALM-Quelltext / Literatur |
+| Vorlauf-Luft | pt = Mittel + Amplitude · cos(Zenit), 1 h Verzug; Verfahren nach Antriebsart (Messreihe „wettergang“, Idealtag „extreme“) | PALM `time_integration_spinup.f90:269–298`; [maronga2020](../literatur/literatur.md#maronga2020) Gl. 93; Verfahren DECISIONS S0-4 | PALM-Quelltext / Literatur / Festlegung Projektleiter |
+| Vorlaufdauer | 24 h | [maronga2020](../literatur/literatur.md#maronga2020) Abschn. 4.7 (ad hoc ≥ 24 h); [belda2021](../literatur/literatur.md#belda2021) 48 h, [resler2021](../literatur/literatur.md#resler2021) 2 d, [kadasch2021](../literatur/literatur.md#kadasch2021) 2 d, jeweils ohne Herleitung; 24 h als Minimum wegen Rechenzeit (DECISIONS S0-8) | Literatur / Festlegung Projektleiter |
+| LES- und RANS-Beginn | 00:00 Ortszeit | [belda2021](../literatur/literatur.md#belda2021) S. 4449; [kadasch2021](../literatur/literatur.md#kadasch2021) 3D-Start 00:00 UTC; [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere) Auswertung nach 15 bzw. 23 h; DECISIONS 22.12. | Literatur / Festlegung Projektleiter |
+| LES-Ende | Sonnenuntergang, 1,5° | PALM `min_stable_coszen`, `radiation_model_mod.f90:451`; Aufenthalt bis Sonnenuntergang (DECISIONS S0-9) | PALM-Quelltext / Festlegung Projektleiter |
+| Sonnenstunden | DNI > 120 W/m², ab 3° Sonnenhöhe | [wmo_no8_2024](../literatur/literatur.md#wmo_no8_2024) Kap. 8.1.1, Gl. 8.3, 8.3(b), Annex 8.B | Literatur |
+| Mischungsschicht | z_i nach dem Verfahren nach Holzworth | [holzworth1964](../literatur/literatur.md#holzworth1964) S. 236 | Literatur |
+| Bodentemperatur in der Tiefe ohne Jahresreihe | Monatsmittel in 2 m Tiefe, Potsdam, für alle Schichten, standortfremde Ersatzparametrisierung | [heissler2021](../literatur/literatur.md#heissler2021), Tab. B-9, S. 193; Vergleichswerte 2 m nach Oberflächenart [glocke2025](../literatur/literatur.md#glocke2025) Tab. 3; Jahresgang bis 1,80 m Tiefe [jarrah2022](../literatur/literatur.md#jarrah2022); DECISIONS S0-5 | Festlegung Projektleiter |
+| Bodenfeuchte | 0,25 m³/m³ | DECISIONS 15.11. | Festlegung Projektleiter |
+| Wind im Oberflächenmodus | logarithmisches Profil | DECISIONS S0-6 | Festlegung Projektleiter |
+| Einschwingzeit | zwei Wirbelumläufe τ (S0-10) | [kadasch2021](../literatur/literatur.md#kadasch2021), [woo2026james](../literatur/literatur.md#woo2026james), [nazarian2025urbantales](../literatur/literatur.md#nazarian2025urbantales), [nelson2017pof](../literatur/literatur.md#nelson2017pof), [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere) (Abschnitt 14) | Literatur / Festlegung Projektleiter |
+| Rauschen | Ensemble-Rezeptserie | DECISIONS 22.12.; Ensemblegröße [keskinen2025](../literatur/literatur.md#keskinen2025) (STATE.md:23) | Festlegung Projektleiter / Literatur |
+
+Weitere Quellen zu Vorlauf und Startzeit aus der Recherche vom 21.12.2026 werden nach ihrer Prüfung am
+Original ergänzt.
+
+## 14. Vorlauf, LES-Beginn und Einschwingen: Literaturstand (geprüft 22.12.2026)
+
+**a) Oberflächenvorlauf.**
+- [maronga2020](../literatur/literatur.md#maronga2020), Abschn. 4.7, S. 1353–1354: Der Tagesgang der obersten
+  Materialschicht konvergiert nach 24 h, in 0,8 m Tiefe sind die Schwankungen vernachlässigbar; die Empfehlung
+  von mindestens 24 h ist ausdrücklich ad hoc.
+- [belda2021](../literatur/literatur.md#belda2021), Abschn. 2.2.1: 48 h ohne Herleitung.
+- [resler2021](../literatur/literatur.md#resler2021), Abschn. 3.1, S. 4806: 2 d ohne Herleitung; Abschn. 5.1.7,
+  S. 4823: Straßenschlucht-Test mit Start 03:00 nach 24 h.
+- [kadasch2021](../literatur/literatur.md#kadasch2021), S. 5449–5450: 2 d Oberflächenvorlauf, 3D-Start 00:00 UTC.
+- [resler2024](../literatur/literatur.md#resler2024), Abschn. 2.4, S. 7519: Oberflächenvorlauf ohne Dynamik,
+  danach 6 h Initialisierung mit vollem Modell; beide nicht ausgewertet, Dauer nicht begründet.
+
+**b) LES-Beginn.**
+- [belda2021](../literatur/literatur.md#belda2021), S. 4449: Die Abweichung durch den vereinfachten Vorlauf liegt
+  in den ersten Stunden nach Ende des Vorlaufs und klingt danach ab; die Unterschiede zwischen den verglichenen
+  Läufen setzen überwiegend erst nach Sonnenaufgang ein.
+- [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere), Abschn. 2.3: 24-h-Lauf von 15 LST bis 15 LST
+  ohne Oberflächenvorlauf, weil die Oberflächentemperaturen gemessen vorgegeben sind; Auswertungen um 06 LST
+  (nach 15 h) und 14 LST (nach 23 h). S. 7: Für urbane LES mit Einströmturbulenz ist kein absolutes
+  Konvergenzkriterium etabliert.
+
+**c) Einschwingen und Kriterien.**
+- [kadasch2021](../literatur/literatur.md#kadasch2021), Abschn. 4.3, S. 5455–5456: Die Strömung ist nach etwa zwei
+  Wirbelumläufen voll entwickelt. Einströmstrecke d ≈ 2,0 u_h z_i/w* um 10 und 13 UTC; für das Kriterium ±10 %
+  der TKE 10–15 km um 13 UTC und 20–30 km um 10 UTC; um 16 UTC kein Gleichgewicht.
+- [woo2026james](../literatur/literatur.md#woo2026james), Abschn. 2.1: Quasi-Gleichgewicht des Vorläufers über die
+  vertikal integrierte Gesamt-TKE bis z_i (Kim 2001), 5400 s instabil, 75 600 s neutral und stabil; Hauptlauf
+  10 800 s, ausgewertet die letzte Stunde. Abschn. 3.3: Einströmstrecke als Abstand, ab dem die TKE in 0,5 z_i im
+  Band ±10 % des Gleichgewichts bleibt; bei U_g = 10 m/s instabil SPM 7,0 km, STG 12,32 km, CPM 13,32 km,
+  NOT 21,36 km; neutral CPM 17,74 km, SPM 25,02 km, STG 32,58 km, NOT ohne Konvergenz in 51,2 km; stabil
+  SPM 4,16 km, STG 5,79 km, CPM 7,29 km, NOT ohne Gleichgewicht in 12 km.
+- [nazarian2025urbantales](../literatur/literatur.md#nazarian2025urbantales), Abschn. 2a und 3: 4 h Einschwingen
+  (etwa 140 Wirbelumläufe H/u_τ), geprüft am Abflachen der volumengemittelten kinetischen Energie; neutral,
+  periodische Ränder, keine Einströmstrecke.
+- [nelson2017pof](../literatur/literatur.md#nelson2017pof), Abschn. II.B: Kriterium 2|P − ε|/(|P| + |ε|) ≤ 0,02,
+  gemittelt über eine Wirbelumlaufdauer H/u*; Abschn. III–IV: 10 Umläufe statt über 65 mit konstantem
+  Druckgradienten; Kanalströmung, periodisch.
+
+**d) Übertragbarkeit.** Die Kriterien in c) stammen aus stationären oder periodischen Rechnungen (woo2026james,
+nazarian2025urbantales, nelson2017pof) bzw. aus einem Fall mit Offline-Nesting (kadasch2021); für urbane LES mit
+Einströmturbulenz nennt woo2025atmosphere kein absolutes Kriterium.

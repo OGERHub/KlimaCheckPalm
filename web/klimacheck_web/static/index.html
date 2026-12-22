@@ -2513,7 +2513,7 @@ function batchListe(){
   `<tr><td>${i+1}</td><td><b>${besc(e.szenario)}</b></td><td class="hint">${besc(einstText(e))}${e.zweck?'<br>'+besc(seitentext('ui.simulation.purpose','Zweck'))+': '+besc(e.zweck):''}${e.tags?.length?'<br>Tags: '+besc(e.tags.join(', ')):''}</td><td><button data-bweg="${i}" title="${besc(seitentext('ui.batch.remove_entry','Eintrag entfernen'))}">✕</button></td></tr>`).join(''):
   `<tr><td class="hint">${besc(seitentext('ui.batch.no_entries','Noch keine Einträge.'))}</td></tr>`;
  $('batchliste').querySelectorAll('[data-bweg]').forEach(b=>b.onclick=()=>{batchEintraege.splice(+b.dataset.bweg,1);batchListe()});
- const h=batchEintraege.reduce((s,e)=>s+(e.einstellungen.modus==='oberflaeche'?8:8+2.1*60*(e.einstellungen.sonne_ab!=null?(e.einstellungen.sonne_ab<30?17:9):Math.max(0,e.einstellungen.bis-e.einstellungen.von))),0)/60;
+ const h=batchEintraege.reduce((s,e)=>s+(e.einstellungen.modus==='oberflaeche'?8:8+2.1*60*(e.einstellungen.sonne_ab!=null?(e.einstellungen.sonne_ab<30?22:19):Math.max(0,e.einstellungen.bis-e.einstellungen.von))),0)/60;
  $('batchdauer').textContent=batchEintraege.length?seitentext("ui.batch.estimate","{count} Simulationen. Summe grober Einzelzeiten: {hours} h. Parallele Starts nach freien Kernen und Arbeitsspeicher.",{count:batchEintraege.length,hours:h.toFixed(1)}):''}
 $('batchbox').addEventListener('toggle',()=>{if($('batchbox').open){batchSzenarien();batchListe();batchesLaden()}});
 $('batchdazu').onclick=()=>{const sz=[...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value);

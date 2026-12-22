@@ -258,7 +258,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   const optionen={ablauf:'wissenschaft',erweitert:()=>erweitert,werte:{standort:'hof',szenario:'ist',modus:'les',
    antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
-   api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:'extreme'}}),
+   api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
   const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
   assert.match(kopfwerkzeuge,/<label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox">/);
@@ -331,12 +331,24 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(requests[0].daten.ablauf,'wissenschaft');
   assert.equal(requests[0].daten.rechnung.modus,'rans');
   assert.equal(requests[0].daten.rechnung.ensemble,0);
-  /* Vorlauf-Luft (DECISIONS 21.12., S0-4): Auswahl mit Vorgabe extreme, Optionen über die Katalogschlüssel
-     (der Prüfrahmen beschriftet gebundene Optionen nicht neu, wie bei der Pufferstufe). */
+  /* Vorlauf-Luft (DECISIONS 21.12., S0-4; Projektleiter 21.12.2026): leere Auswahl = Vorgabe nach Antriebsart
+     (null im Rezept), Text der Vorgabe wechselt mit dem Wetter (Messreihe wettergang, Idealtag extreme);
+     Optionen über die Katalogschlüssel (der Prüfrahmen beschriftet gebundene Optionen nicht neu). */
   const vorlauf=dialog.querySelector('#ff-feld-vorlauf_verfahren');
-  assert.deepEqual(Array.from(vorlauf.options,o=>[o.value,o.textContent]),
-   [['extreme',kataloge.de['ui.case_form.spinup_air.extreme']],['wettergang',kataloge.de['ui.case_form.spinup_air.weather_course']]]);
-  assert.equal(requests[0].daten.rechnung.vorlauf_verfahren,'extreme');
+  assert.deepEqual(Array.from(vorlauf.options,o=>o.value),['','extreme','wettergang']);
+  assert.deepEqual(Array.from(vorlauf.options.slice(1),o=>o.textContent),
+   [kataloge.de['ui.case_form.spinup_air.extreme'],kataloge.de['ui.case_form.spinup_air.weather_course']]);
+  assert.equal(vorlauf.value,'');
+  assert.equal(requests[0].daten.rechnung.vorlauf_verfahren,null);
+  const wetter=dialog.querySelector('#ff-wetter'),vorgabeText=()=>vorlauf.options[0].textContent;
+  assert.equal(vorgabeText(),kataloge.en['ui.case_form.spinup_air.default_ideal']);
+  wetter.value='reihe:r1';wetter.dispatchEvent({type:'change'});
+  assert.equal(vorgabeText(),kataloge.en['ui.case_form.spinup_air.default_series']);
+  wetter.value='heute';wetter.dispatchEvent({type:'change'});
+  assert.equal(vorgabeText(),kataloge.en['ui.case_form.spinup_air.default_ideal']);
+  vorlauf.value='extreme';await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  assert.equal(requests.pop().daten.rechnung.vorlauf_verfahren,'extreme');   // eigene Wahl bleibt erhalten
+  vorlauf.value='';
   /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
   erweitert=false;
   const schule=await formular.oeffnen({...optionen,ablauf:'unterricht'});

@@ -295,6 +295,9 @@ der Hilfe unter „Beläge erklärt“. Beläge ändern das Material der Zellen,
 Fläche liegt; Gebäude bleiben unverändert. Geänderte Zellen erhalten die Herkunft 1
 (festgelegt).
 
+Prüfe vor der Materialwahl die [Modellgrenzen](../../handbuch/de/modellgrenzen.md#belag-offener-boden-und-vegetation).
+Bearbeite für Entsiegelungsfragen das [Liebig-Beispiel mit Eingabeprüfung und fachlicher Einordnung](../../handbuch/de/entsiegelung.md).
+
 Unter den Werkzeugen steht eine Zeile **Erklärungen** mit Knöpfen **i** für Belag, Vegetation, Baum, PALM-Baum,
 Begrünung und Gebäude; dieselben Knöpfe stehen bei den Eingabefeldern des jeweiligen Werkzeugs. Sie öffnen Text
 und Schemazeichnung (Hilfe: „Größen und Gebäude erklärt“).
@@ -550,8 +553,8 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
 überschrieben.
 
 - **Modus LES:** standardmäßig 24 h Vorlauf der Oberflächen (PALM-Spinup), danach Grobstruktursimulation
-  der Strömung im LES-Fenster. Ränder über Offline-Nesting mit dynamischem Treiber aus
-  PALM-meteo ([Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021)), Turbulenz am
+  der Strömung im LES-Fenster. Ränder über Offline-Nesting nach
+  [Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021) (dynamischer Treiber aus PALM-meteo), Turbulenz am
   Einströmrand aus dem synthetischen Turbulenzgenerator. Ergebnisse: Θ, Wind, Oberflächen und
   BIO (T_mrt, UTCI; [Fröhlich und Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).
 - **Modus Oberfläche:** nur der Vorlauf, er endet am Fensterende; Ausgabe je Ausgabeintervall
@@ -573,8 +576,13 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   UTCI aus beiden Modi ist deshalb nicht direkt vergleichbar. Sein Rechenaufwand hängt von Domain und Einstellungen ab.
   Er stellt den Austausch anders dar als die LES (siehe [Methode](../../palm/methode-les-tagesgang.md),
   Vergleich Oberflächenmodus gegen LES).
-- **Fenster „Sonnenhöhe über 30°“** (Vorgabe): mit der Sonnenformel von PALM berechnet und auf
-  volle Stunden gerundet; Köln, 20. Juli: 9–18 Uhr. Sonst gelten „von–bis“.
+- **Vorlauf-Luft:** Mittel und Amplitude der vorgegebenen Luft kommen aus den Stunden vor
+  Rechenbeginn. Vorgabe nach Antriebsart: Messreihe „wettergang“ (Stundenwerte nach kleinsten
+  Quadraten angeglichen), Idealtag „extreme“ (trifft Tmin und Tmax); je Fall im Fallformular wählbar.
+- **Fenster nach Sonnenhöhe** (Vorgabe 1,5°): mit der Sonnenformel von PALM berechnet. LES und RANS
+  rechnen von 0 Uhr Ortszeit bis Sonnenuntergang, Ende auf die volle Stunde aufgerundet; der
+  Oberflächenmodus ist ein Vorlauf von 24 h bis Sonnenuntergang. Köln, 20. Juli: 0–22 Uhr
+  (Sonnenuntergang bei 1,5° um 21:10 MESZ). Sonst gelten „von–bis“.
 - **Puffer:** homogener Rasen um das Modellgebiet. Der Schieber setzt den
   Faktor in Schritten von 0,5 zwischen 1 und 6, Vorgabe 2. Die
   Anströmseite erhält Faktor · h_max, die Abströmseite das Doppelte und die
@@ -597,6 +605,9 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur der Hof. Nur so weit, wie das
   Standortpaket reicht. Faustregel für Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd
   0,6 ×, Nord fast nichts ([Schattenkontext](../../palm/schattenkontext.md)). Größer = langsamer.
+  Tabelle und Faustregel gelten für das frühere Auswertefenster „Sonnenhöhe über 30°“ (Stand 11.11.).
+  Den Ring wählst du weiter selbst (Entscheidung 11.11.); Schatten und Sonnenstunden kommen aus der
+  PALM-Ausgabe (Entscheidung 05.12.). Bei tiefer Sonne fehlen Schatten von Gebäuden außerhalb des Rings.
 - **Transpiration:** Verdunstungskühlung der Baumkronen in PALM (`plant_canopy_transpiration`),
   standardmäßig an (externe Prüfung E7). Ausschalten nur zur Diagnose; die Kronen geben dann
   ihre aufgenommene Energie nur als fühlbare Wärme ab.
@@ -1003,6 +1014,9 @@ Höhen und Umgebung du brauchst.
 [Ausgabe und Nachbearbeitung](../../adr/0006-palm-konfiguration-und-ausgabekatalog.md)
 
 ### Laden und Vergleichen
+
+Verwende zum Einordnen eines Flächenwechsels das [Entsiegelungsbeispiel](../../handbuch/de/entsiegelung.md).
+Prüfe dabei die [Modellgrenzen und den Zeitbezug](../../handbuch/de/modellgrenzen.md#ergebnisse-mit-ihrem-zeitbezug-lesen).
 
 Aktive Änderungen an Simulation, Vergleichspartner, Uhrzeit, Reiter und Darstellungsoptionen
 laden die Ansicht automatisch. Zum Aktualisieren einer unveränderten Auswahl gibt es

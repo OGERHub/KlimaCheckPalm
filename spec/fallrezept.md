@@ -42,8 +42,9 @@ sind Ortszeit mit ausdrücklichem UTC-Versatz. Räumliche Werte sind Meter,
 Pufferfaktoren ausdrücklich Vielfache von h_max. `hmax=null` heißt Maximum aus
 der gewählten Szene; bei Web/Projektvorbereitung wird der standortweite Anker
 vorab eingetragen. `sonne_ab=null` verwendet `von`/`bis`, sonst wird das konkrete
-Fenster erst aus Datum und Lage berechnet (Vorgabe 1,5°, Sonnenaufgang bis
-Sonnenuntergang; Beginn abgerundet, Ende aufgerundet; DECISIONS 21.12., S0-9). `wasser_temperatur=null` übernimmt
+Fenster erst aus Datum und Lage berechnet (Vorgabe 1,5°; DECISIONS 21.12., S0-9): LES von
+00:00 Ortszeit des Lauftags bis Sonnenuntergang, Ende aufgerundet, ebenso RANS (Beginn: Projektleiter 22.12.2026);
+der Oberflächenmodus ist reiner Vorlauf von 24 h bis Sonnenuntergang, ohne Fensterbeginn. `wasser_temperatur=null` übernimmt
 die vorhandene Wetter-/Messreihenregel; erforderliche fehlende Werte bleiben
 ein Fehler. `wind_min` dokumentiert eine bereits vorab angewandte
 Messreihenaufbereitung, keine zweite Windanhebung im Fallbauer.
@@ -51,12 +52,15 @@ Messreihenaufbereitung, keine zweite Windanhebung im Fallbauer.
 `vorlauf_verfahren` wählt, wie die Vorlauf-Luft von PALM (`spinup_pt_mean`,
 `spinup_pt_amplitude`) an die Stunden Rechenbeginn − max(24 h, Vorlaufdauer)
 bis Rechenbeginn (beide Enden eingeschlossen) angepasst wird: `extreme`
-(Vorgabe) trifft Tmin und Tmax genau, `wettergang` gleicht die Stundenwerte
-nach kleinsten Quadraten an (DECISIONS 21.12., S0-4). Die Vorlaufdauer ist in
+trifft Tmin und Tmax genau, `wettergang` gleicht die Stundenwerte
+nach kleinsten Quadraten an (DECISIONS 21.12., S0-4). Vorgabe `null`: nach Antriebsart,
+Messreihe (`eingaben.antrieb_reihe`) `wettergang`, Idealtag `extreme`
+(`fallrezept.VORLAUF_VORGABE`); der Fallbau löst sie auf und hält
+`vorlauf_luft.verfahren_herkunft` (`rezept` oder `vorgabe_antriebsart`) fest. Die Vorlaufdauer ist in
 allen Rechenarten 24 h, einstellbar über `palm.surface_spinup_h` (S0-8). Das Feld kam nach dem
 ersten Rezeptvertrag hinzu (`fallrezept.NACHGETRAGEN`): Gespeicherte Rezepte, in
 denen genau dieses Feld fehlt, bleiben lesbar und erhalten beim Lesen die
-Vorgabe; die Datei und ihre Prüfsumme bleiben unverändert. Jedes andere
+Vorgabe `null`, also die Vorgabe ihrer Antriebsart; die Datei und ihre Prüfsumme bleiben unverändert. Jedes andere
 fehlende oder zusätzliche Feld bleibt ein Fehler.
 
 ### PALM-Parameter für Forschungsläufe

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 191e5f9d03f7e5bd9aa3419bd596fb57c1d794e59430d7d9a4a256b3192c654c -->
+<!-- source-sha256: 5219762b46fb2569a25529cdc88bc21107bbcf9a4cdde9e3a3c85ae359318544 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -286,6 +286,9 @@ structure down to 3 m. Sand uses the light PALM albedo type “desert, sandy” 
 Changing the material affects non-building cells whose centres are within the selected area. The new cells
 are marked with provenance 1 (specified).
 
+Before choosing a material, review the [model limitations (German)](../../handbuch/de/modellgrenzen.md#belag-offener-boden-und-vegetation).
+For questions about removing sealed surfaces, work through the [Liebig example with input checks and scientific interpretation (German)](../../handbuch/de/entsiegelung.md).
+
 Below the tools, **Explanations** offers **i** buttons for surface materials, vegetation, trees, PALM
 trees, greenery and buildings. Each tool also has its own button beside the input fields.
 They open an explanation and a schematic diagram. See **Quantities and interventions explained** in Help.
@@ -531,8 +534,8 @@ generates the model files. **Start with this recipe** builds them and adds the c
 `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, e.g. `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
 
 - **LES mode.** By default, start with 24 h of surface spin-up, then run large-eddy simulation of the airflow
-  within the LES time window. The boundaries use offline nesting with a dynamic driver from
-  PALM-meteo ([Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021)). A synthetic turbulence
+  within the LES time window. The boundaries use offline nesting after
+  [Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021) (dynamic driver from PALM-meteo). A synthetic turbulence
   generator supplies the inflow boundary. Outputs include Θ, wind, surfaces and BIO (T_mrt, UTCI,
   [Fröhlich and Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).
 - **Surface mode.** The run consists of spin-up alone, ending at the end of the chosen window.
@@ -552,8 +555,14 @@ generates the model files. **Start with this recipe** builds them and adds the c
   the modes. Its computational cost depends on the domain and settings.
   It represents exchange differently from LES. See the [method](../../palm/methode-les-tagesgang.md),
   comparison of surface mode and LES.
-- **Sun elevation above 30°** is the default window. The PALM solar formula gives the window rounded
-  to whole hours. For Cologne on 20 July, this is 09:00–18:00. Otherwise the **from** and **to** fields apply.
+- **Spin-up air.** Mean and amplitude of the prescribed air come from the hours before the start of the
+  computation. The default depends on the forcing: a measured series uses “wettergang” (hourly values
+  fitted by least squares), an idealised day uses “extreme” (matches Tmin and Tmax). You can choose
+  per case in the case form.
+- **Window by sun elevation** (default 1.5°). The PALM solar formula gives the window. LES and RANS run
+  from midnight local time until sunset, with the end rounded up to the full hour. Surface mode is a
+  24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 CEST).
+  Otherwise the **from** and **to** fields apply.
 - **Buffer.** Set the surrounding grass buffer in steps of 0.5 from 1 to 6,
   with a default factor of 2. The inflow side receives factor · h_max,
   the outflow side twice that distance, and the lateral sides half.
@@ -576,6 +585,9 @@ generates the model files. **Start with this recipe** builds them and adds the c
   extends at most as far as the site package. Rule of thumb for sun above 30°: east and west up to
   1.7 × the height of neighbouring buildings, south 0.6 ×, north almost nothing.
   See [Shadow context](../../palm/schattenkontext.md). A larger ring takes longer to compute.
+  Table and rule of thumb were computed for the former evaluation window “sun elevation above 30°”
+  (as of 11 Nov). You still choose the ring yourself (decision of 11 Nov); shade and sunshine hours
+  come from the PALM output (decision of 5 Dec). At low sun, shade from buildings outside the ring is missing.
 - **Transpiration.** PALM’s evaporative cooling from tree crowns (`plant_canopy_transpiration`),
   on by default (external check E7). Turn it off only for diagnostics. In that case the crowns
   release absorbed energy as sensible heat only.
@@ -944,6 +956,9 @@ Check the heights and surroundings you need for later analysis before
 running. [Output and post-processing](../../adr/0006-palm-konfiguration-und-ausgabekatalog.md)
 
 ### Loading and comparing
+
+Use the [example of removing sealed surfaces (German)](../../handbuch/de/entsiegelung.md) to interpret a change of surface class.
+Review the [model limitations and time reference (German)](../../handbuch/de/modellgrenzen.md#ergebnisse-mit-ihrem-zeitbezug-lesen).
 
 Changing the simulation, comparison run, time, tab or display options loads the view automatically.
 Use **Reload** to refresh the same selection. On **Selected simulation**, the button is by the

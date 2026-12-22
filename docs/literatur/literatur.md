@@ -10,18 +10,6 @@ Siehe [Bausteinzuordnung](zuordnung-bausteine.md),
 [Modellübersicht](mikroklimamodelle.md) und
 [Modell- und Implementierungsziel](../../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md).
 
-<a id="noauthor_effects_nodate"></a>
-
-**`noauthor_effects_nodate`**
-
- (o. J.). *The Effects of Tree Canopy Structure and Tree Coverage Ratios on Urban Air Temperature Based on ENVI-Met*. https://www.mdpi.com/1999-4907/14/1/80 — Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="noauthor_effects_nodate-3"></a>
-
-**`noauthor_effects_nodate-3`**
-
- (o. J.). *Effects of Tree Arrangement and Leaf Area Index on the Thermal Comfort of Outdoor Children’s Activity Space in Hot-Humid Areas*. https://www.mdpi.com/2075-5309/13/1/214 — Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="allen1998fao56"></a>
 
 **`allen1998fao56`**
@@ -34,29 +22,11 @@ Allen, R. G., Pereira, L. S., Raes, D., & Smith, M. (1998). *Crop evapotranspira
 
 Amanatides, J., & Woo, A. (1987). A fast voxel traversal algorithm for ray tracing. In *Eurographics 1987 – Technical Papers*. The Eurographics Association. https://doi.org/10.2312/egtp.19871000
 
-<a id="ammoneit2022dissertation"></a>
-
-**`ammoneit2022dissertation`**
-
-Ammoneit, R. (2022). *Teacher Professionalization in Higher Education through Geographic Modeling Competence* [Dissertation, Philipps-Universität Marburg]. https://doi.org/10.17192/z2022.0106 — **ZU PRÜFEN**: Originalvolltext und Instrumente. Metadatennachweis im Fachportal Pädagogik, FId 3403581, geprüft; Primärziel open.uni-marburg.de/handle/10.17192/z2022.0106 lieferte einen Bot-Schutz. Nur als offene Vertiefungsquelle verzeichnet, keine Ergebnisbehauptungen daraus abgeleitet
-
 <a id="ammoneit2024volition"></a>
 
 **`ammoneit2024volition`**
 
 Ammoneit, R., Göhner, M. F., Bielik, T., & Krell, M. (2024). Why most definitions of modeling competence in science education fall short: Analyzing the relevance of volition for modeling. *Science Education, 108*(2), 443–466. https://doi.org/10.1002/sce.21841 — Originalvolltext auf der Verlagsseite geprüft, insbesondere Abschnitte 3–4 und 6. Sekundäranalyse von Modellierprozessen 36 angehender naturwissenschaftlicher Lehrkräfte an einer Wasser-Blackbox. Kein Versuch zur Wirkung einer Fortbildung und kein Nachweis für KlimaCheck; Online-Erstveröffentlichung 15.11.2023, Heftjahr 2024
-
-<a id="ammoneit_krell2024digitalesmodellieren"></a>
-
-**`ammoneit_krell2024digitalesmodellieren`**
-
-Ammoneit, R., & Krell, M. (2024). Digitales Modellieren im Biologieunterricht: Kurzvorstellung von drei Tools. *MNU-Journal*(6). https://www.mnu.de/images/publikationen/zeitschrift/Heft_6-24/MNU_Inhalt_06_2024_Abstracts.pdf — Verlagsinhaltsverzeichnis (Beginn Druckseite 464) und Autorenabstract (PDF-Seite 6) geprüft. **ZU PRÜFEN**: Artikelvolltext, Endseite und etwaiger DOI. Nur als Nachweis thematisch passender Publikationspraxis verwendet, nicht als empirischer Wirksamkeitsbeleg
-
-<a id="ammoneit2024computermodeling"></a>
-
-**`ammoneit2024computermodeling`**
-
-Ammoneit, R., Reudenbach, C., & Peter, C. (2024). Developing geographic computer modeling competencies in higher education. *Journal of Geography in Higher Education, 48*(3), 345–367. https://doi.org/10.1080/03098265.2023.2250991 — Verlagsmetadaten und Autorenabstract geprüft; Online-Erstveröffentlichung 30.08.2023, Heftjahr 2024. **ZU PRÜFEN**: Volltext, detaillierter Kursablauf und Instrumente; Volltextabruf über das verwendete Webwerkzeug mit HTTP 403 gescheitert. Keine Stichproben- oder Testkennwerte aus Sekundärquellen übernommen
 
 <a id="ammoneit2019modellierkompetenz"></a>
 
@@ -69,12 +39,6 @@ Ammoneit, R., Reudenbach, C., Turek, A., Nauß, T., & Peter, C. (2019). Geograph
 **`anders2025lczwizard`**
 
 Anders, J., & Maronga, B. (2025). Urban microscale simulations based on a Local Climate Zone wizard: Concept and validation using the PALM model system. *Urban Climate, 63*, Artikel 102576. https://doi.org/10.1016/j.uclim.2025.102576 — Lokaler Originalvolltext, Abschnitte 2–3, insbesondere PDF-S. 10 zum realen Quartiersvergleich. Keine aktuelle GUI-Nutzungs- oder Adoptionsprüfung; Releaseaktivität separat erfasst.
-
-<a id="Anders2025Simplifying"></a>
-
-**`Anders2025Simplifying`**
-
-Anders, J., Schubert, S., Maronga, B., & Salim, M. (2025). Simplifying heat stress assessment: Evaluating meteorological variables as single indicators of outdoor thermal comfort in urban environments. *Building and Environment, 274*, Artikel 112658. https://doi.org/10.1016/j.buildenv.2025.112658 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="arnoldarboretumkatsura"></a>
 
@@ -92,7 +56,7 @@ Batchvarova, E., & Gryning, S.-E. (1991). Applied model for the growth of the da
 
 **`belda2021`**
 
-Belda, M., Resler, J., Geletič, J., Krč, P., Maronga, B., Sühring, M., Kurppa, M., Kanani-Sühring, F., Fuka, V., Eben, K., Benešová, N., & Auvinen, M. (2021). Sensitivity analysis of the PALM model system 6.0 in the urban environment. *Geoscientific Model Development, 14*(7), 4443–4464. https://doi.org/10.5194/gmd-14-4443-2021 — Autorenliste am Artikel-PDF geprueft; Artikel-PDF gelesen 21.12.2026, Abschnitt 2.2.1 und 3: 48 h Vorlauf fuer Gebaeude- und Landoberflaechenmodell zur Einstellung der Material-Anfangstemperaturen bei vertretbarem Rechenaufwand, Laenge nicht eigens begruendet; Abweichungen durch den vereinfachten Vorlauf treten nach Angabe der Autoren erst nach Sonnenaufgang auf.
+Belda, M., Resler, J., Geletič, J., Krč, P., Maronga, B., Sühring, M., Kurppa, M., Kanani-Sühring, F., Fuka, V., Eben, K., Benešová, N., & Auvinen, M. (2021). Sensitivity analysis of the PALM model system 6.0 in the urban environment. *Geoscientific Model Development, 14*(7), 4443–4464. https://doi.org/10.5194/gmd-14-4443-2021 — Autorenliste am Artikel-PDF geprueft; Artikel-PDF gelesen 21.12.2026. Abschnitt 2.2.1, S. 4445: 48 h Vorlauf fuer Gebaeude- und Landoberflaechenmodell zur Einstellung der Material-Anfangstemperaturen bei vertretbarem Rechenaufwand, Laenge nicht eigens begruendet. Abschnitt 3, S. 4449: Die Abweichung durch den vereinfachten Vorlauf liegt in den ersten Stunden nach Ende des Vorlaufs und klingt danach ab; die Unterschiede zwischen den verglichenen Laeufen setzen ueberwiegend erst nach Sonnenaufgang ein. Beleg fuer den LES-Beginn 00:00 (DECISIONS S0-9).
 
 <a id="bernard2023urock"></a>
 
@@ -106,47 +70,17 @@ Bernard, J., Lindberg, F., & Oswald, S. (2023). URock 2023a: an open-source GIS-
 
 Bischof, J., Knoll, S., & Hörner, M. (o. J.). *DIBS – Dynamic ISO Building Simulator*. https://github.com/IWUGERMANY/DibsComputingCore — RC-Modell nach vereinfachtem Stundenverfahren ISO 13790:2008; o. J. fuer das fortgeschriebene Software-Repository, keine unbelegte Jahresangabe.
 
-<a id="Blocken2018LES"></a>
-
-**`Blocken2018LES`**
-
-Blocken, B. (2018). LES over RANS in building simulation for outdoor and indoor applications: A foregone conclusion?. *Building Simulation, 11*(5), 821–870. https://doi.org/10.1007/s12273-018-0459-3 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="umweltimunterricht2023stadtnatur"></a>
-
-**`umweltimunterricht2023stadtnatur`**
-
-BMUV-Bildungsservice (o. J.). *Was Stadtnatur für Mensch, Umwelt und Klima leistet* [Umwelt im Unterricht, Hintergrundtext vom 11.05.2023]. https://www.umwelt-im-unterricht.de/hintergrund/was-stadtnatur-fuer-mensch-umwelt-und-klima-leistet/ — Suchtreffer (Druckfassung) gelesen 22.11.2026; Unterrichtsvorschläge für Sekundarstufe und Grundschule. Lizenz **ZU PRÜFEN**
-
 <a id="knmi_tr384"></a>
 
 **`knmi_tr384`**
 
 Bosveld, F. C. (2020). *The Cabauw In-situ Observational Program 2000 – Present: Instruments, Calibrations and Set-up* (TR-384). Koninklijk Nederlands Meteorologisch Instituut. https://cdn.knmi.nl/knmi/pdf/bibliotheek/knmipubTR/TR384.pdf — Titel, Autor, Jahr und Berichtsnummer am Deckblatt des Original-PDF geprueft.
 
-<a id="Briegel2023Modelling"></a>
-
-**`Briegel2023Modelling`**
-
-Briegel, F., Makansi, O., Brox, T., Matzarakis, A., & Christen, A. (2023). Modelling long-term thermal comfort conditions in urban environments using a deep convolutional encoder-decoder as a computational shortcut. *Urban Climate, 47*, Artikel 101359. https://doi.org/10.1016/j.uclim.2022.101359 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="Briegel2024Highresolution"></a>
-
-**`Briegel2024Highresolution`**
-
-Briegel, F., Wehrle, J., Schindler, D., & Christen, A. (2024). High-resolution multi-scaling of outdoor human thermal comfort and its intra-urban variability based on machine learning. *Geoscientific Model Development, 17*(4), 1667–1688. https://doi.org/10.5194/gmd-17-1667-2024 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="briegleb1992"></a>
 
 **`briegleb1992`**
 
 Briegleb, B. P. (1992). Delta-Eddington approximation for solar radiation in the NCAR community climate model. *Journal of Geophysical Research: Atmospheres, 97*(D7), 7603–7612. https://doi.org/10.1029/92JD00291 — Im PALM-25.10.1-Quelltext genannte Herkunft von radiation_model_mod.f90 albedo_pars (Kommentar Z. 472 "after Briegleb (1992)"; Typ 11 desert, sandy: bb 0,43, lw 0,51, sw 0,35)
-
-<a id="BrookLawson2026PCMLSMCoupling"></a>
-
-**`BrookLawson2026PCMLSMCoupling`**
-
-Brook-Lawson, J., Schubert, S., Krč, P., Resler, J., Geletič, J., & Kershaw, T. (2026). Bidirectional Coupling of the Plant Canopy Model and Land Surface Model in PALM: A New Module for Improved Soil-Canopy-Atmosphere Interactions. In *PALM Model Conference 2026: Book of Abstracts*. https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf — Conference abstract; 23–26 February 2026; PDF pages 30–31. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="bruse1998"></a>
 
@@ -170,7 +104,7 @@ Bröde, P. (2021). *UTCI-Test-Data* [Datensatz, Zenodo]. https://doi.org/10.5281
 
 **`broede2012`**
 
-Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, B., Tinz, B., & Havenith, G. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). *International Journal of Biometeorology, 56*(3), 481–494. https://doi.org/10.1007/s00484-011-0454-1 — Das operationelle Verfahren wird laut Abstract durch eine Skala der Waermebelastung ergaenzt (Lund-Record, geprueft 2026-11-11). Schwellen 26/32/38/46 Grad C (maessig/stark/sehr stark/extrem) aus der UMEP-SOLWEIG-Doku mit Verweis auf diese Arbeit; Tabelle im Artikel selbst **ZU PRÜFEN**
+Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, B., Tinz, B., & Havenith, G. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). *International Journal of Biometeorology, 56*(3), 481–494. https://doi.org/10.1007/s00484-011-0454-1 — Am Original gelesen (Projektleiter, 22.12.2026): Tab. 3 S. 489 Klassen 26/32/38/46 Grad C (maessig/stark/sehr stark/extrem); Polynom 6. Ordnung mit 210 Koeffizienten S. 489; Gueltigkeitsbereich und Wind in 10 m S. 491.
 
 <a id="bueno2012"></a>
 
@@ -178,17 +112,17 @@ Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, 
 
 Bueno, B., Norford, L., Hidalgo, J., & Pigeon, G. (2013). The urban weather generator. *Journal of Building Performance Simulation, 6*(4), 269–281. https://doi.org/10.1080/19401493.2012.718797 — Heftjahr 2013 am Verlagsoriginal geprueft; online 31.08.2012. Schluessel historisch.
 
+<a id="bbsr2017try"></a>
+
+**`bbsr2017try`**
+
+Bundesamt für Bauwesen und Raumordnung (BBR), & Deutscher Wetterdienst (DWD) (2017). *Handbuch: Ortsgenaue Testreferenzjahre von Deutschland für mittlere, extreme und zukünftige Witterungsverhältnisse*. https://www.bbsr.bund.de/BBSR/DE/forschung/programme/zb/Auftragsforschung/5EnergieKlimaBauen/2013/testreferenzjahre/01-start.html — Deckblatt des Handbuchs gelesen (Pruefbericht 22.12.2026): BBR und DWD, Offenbach, Juli 2017, veroeffentlicht beim BBSR; Handbuch-PDF try-handbuch.pdf auf der Projektseite (url). Handbuch S. 2 und Kap. 2–5: 1-km2-Raster, Basisperiode 1995–2012, Zukunfts-TRY 2031–2060.
+
 <a id="gmodg_try2017"></a>
 
 **`gmodg_try2017`**
 
 Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR) (o. J.). *Testreferenzjahre (TRY) 2017* [Webseite GModG, Praxishilfen]. https://www.gmodg.bund.de/GModG/DE/Praxishilfen/Testreferenzjahre/TRY2017/TRY2017-node.html — Gelesen 15.11.2026: Handbuch und Projektbericht kostenfrei; ortsgenaue TRY-2017-Datensätze kostenfrei im Klimaberatungsmodul des DWD, nach einmaliger Einrichtung eines Nutzerkontos; Zukunftsdatensätze für 2031–2060. Nutzungsbedingungen und automatisierter Abruf auf der Seite nicht genannt
-
-<a id="bbsr2017try"></a>
-
-**`bbsr2017try`**
-
-Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR), & Deutscher Wetterdienst (DWD) (2017). *Ortsgenaue Testreferenzjahre von Deutschland für mittlere, extreme und zukünftige Witterungsverhältnisse – Handbuch*. — Existenz und Jahr belegt (baulinks 29.6.2017); genauer Titel, Herausgeber und URL **ZU PRÜFEN**
 
 <a id="geonutzv"></a>
 
@@ -207,12 +141,6 @@ Bundesrepublik Deutschland (o. J.). *Gebäudeenergiegesetz (GEG), Anlage 2: Tech
 **`tdddg2026`**
 
 Bundesrepublik Deutschland (2026). *Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz*. https://www.gesetze-im-internet.de/ttdsg/BJNR198210021.html — Amtliche Bereitstellung, Stand nach Aenderung 10.03.2026 laut Seite. Paragraph 25 Absatz 2 Nummer 2 gelesen: unbedingt erforderliche Speicherung/Zugriffe; keine pauschale Ausnahme fuer alle Browserablagen
-
-<a id="Buo2026Cool"></a>
-
-**`Buo2026Cool`**
-
-Buo, I., Khan, W. H., Crabtree, E., Emmott, F., Hariyani, D., & Middel, A. (2026). Cool routes: Real-time human thermal exposure routing. *Building and Environment, 298*, Artikel 114622. https://doi.org/10.1016/j.buildenv.2026.114622 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="burmeister2023praxistauglichkeit"></a>
 
@@ -236,7 +164,7 @@ Canonical (o. J.). *Ubuntu 24.04 LTS release notes*. https://documentation.ubunt
 
 **`carpenter_arps2wrf`**
 
-Carpenter, J. R. L., & Bassett, G. M. (o. J.). *A Globally Relocatable Numerical Weather Prediction System Based on WRF and ADAS* [AMS Conference Paper 14.3]. https://ams.confex.com/ams/pdfpapers/73106.pdf — ARPS2WRF: ADAS und weitere ARPS-Analysekomponenten zur WRF-Initialisierung. Tagung und Jahr **ZU PRÜFEN**.
+Carpenter, J. R. L., Bassett, G. M., Brewster, K. A., Weber, D., Wang, Y., Brotzge, J. A., Thomas, K. W., Kong, F., & Jahn, D. (o. J.). *A Globally Relocatable Numerical Weather Prediction System Based on WRF and ADAS* [AMS Conference Paper 14.3]. https://ams.confex.com/ams/pdfpapers/73106.pdf — PDF (Paper 14.3) gelesen: neun Autoren laut PDF-Kopf; Abschnitt 1 und 2.4 (Conversion between ARPS and WRF, S. 1–3, Abb. 2): ADAS und ARPS2WRF erzeugen WRF-Initialisierungs- und Randdateien. Der PDF-Kopf nennt weder Tagung noch Jahr; juengstes Zitat im Text 2004 (Skamarock et al.); daher ohne Jahr.
 
 <a id="arps4_ch6"></a>
 
@@ -308,7 +236,7 @@ Copernicus Atmosphere Monitoring Service (o. J.). *CAMS solar radiation time-ser
 
 **`era5_sl_timeseries`**
 
-Copernicus Climate Change Service (o. J.). *ERA5 hourly time-series data on single levels from 1940 to present* [Climate Data Store]. https://doi.org/10.24381/1cf1ad76 — Gelesen 13.11.2026: stuendlich, 1940 bis heute, 0,25 Grad, naechster Gitterpunkt; die Seite nennt keine Einzelvariablen, ob ssrd, fdir und strd enthalten sind **ZU PRÜFEN**; CC-BY
+Copernicus Climate Change Service (2025). *ERA5 hourly time-series data on single levels from 1940 to present* [Climate Data Store]. https://doi.org/10.24381/1cf1ad76 — Gelesen 13.11.2026: stuendlich, 1940 bis heute, 0,25 Grad, naechster Gitterpunkt; die oeffentliche Overview-Seite listet die Einzelvariablen nicht auf (ob ssrd, fdir und strd enthalten sind, ist dort nicht angegeben); Jahr nach DataCite (issued 2025); CC-BY
 
 <a id="crawford1999"></a>
 
@@ -326,7 +254,7 @@ Dachverband Lehm e.V. (2009). *Lehmbau Regeln: Begriffe, Baustoffe, Bauteile* (3
 
 **`dai2021`**
 
-Dai, Y., Basu, S., Maronga, B., & de Roode, S. R. (2021). Addressing the Grid-Size Sensitivity Issue in Large-Eddy Simulations of Stable Boundary Layers. *Boundary-Layer Meteorology, 178*(1), 63–89. https://doi.org/10.1007/s10546-020-00558-1 — Online 2020 erschienen (PALM-25.10.1-Quelltext nennt "Dai et al. (2020)", turbulence_closure_mod.f90 Z. 1393, 1526); Heftjahrgang 2021 laut Zitat in maronga2021. Bibliografische Angaben am 21.12.2026 aus TU-Delft-Repositorium und Verlagsseite uebernommen, Volltext nicht gelesen; Open Access (CC BY 4.0 laut Repositorium). Laut Verlagsseite: Mischungsweg nach Deardorff (1980) min(Gitterweite, Auftriebslaenge) ersetzt durch 1/lambda = 1/(kappa z) + 1/L_b (D80-R); getestet am stabilen GABLS1-Fall mit DALES und PALM, keine konvektiven Faelle. Bezug: PALM turbulence_closure = '1.5-order-dai' (turbulence_closure_mod.f90 Z. 501-502).
+Dai, Y., Basu, S., Maronga, B., & de Roode, S. R. (2021). Addressing the Grid-Size Sensitivity Issue in Large-Eddy Simulations of Stable Boundary Layers. *Boundary-Layer Meteorology, 178*(1), 63–89. https://doi.org/10.1007/s10546-020-00558-1 — Online 2020 erschienen (PALM-25.10.1-Quelltext nennt "Dai et al. (2020)", turbulence_closure_mod.f90 Z. 1393, 1526); Heftjahrgang 2021 laut Zitat in maronga2021. Bibliografische Angaben am 21.12.2026 aus TU-Delft-Repositorium und Verlagsseite uebernommen; Verlags-PDF (Open Access) gelesen 22.12.2026, Prüfbericht docs/intern/literaturpruefung-2026-12-21.md Nr. 98; Open Access (CC BY 4.0 laut Repositorium). Laut Verlagsseite: Mischungsweg nach Deardorff (1980) min(Gitterweite, Auftriebslaenge) ersetzt durch 1/lambda = 1/(kappa z) + 1/L_b (D80-R); getestet am stabilen GABLS1-Fall mit DALES und PALM, keine konvektiven Faelle. Bezug: PALM turbulence_closure = '1.5-order-dai' (turbulence_closure_mod.f90 Z. 501-502).
 
 <a id="dane2026roadmap"></a>
 
@@ -364,12 +292,6 @@ Deutsche Physikalische Gesellschaft, Fachverband Didaktik der Physik (2025). *Ak
 
 Deutscher Wetterdienst (o. J.). *Nutzungsbedingungen Climate Data Center (OpenData)* [PDF auf opendata.dwd.de, Stand Mai 2024]. https://opendata.dwd.de/climate_environment/CDC/Nutzungsbedingungen_German.pdf — Gelesen 15.11.2026: für den CDC-OpenData-Bereich gilt CC BY 4.0, Einzelheiten unter dwd.de/copyright. Ob das Klimaberatungsmodul (TRY-Download) darunterfällt, lässt sich daraus nicht ableiten
 
-<a id="klimprax2017"></a>
-
-**`klimprax2017`**
-
-Deutscher Wetterdienst (2017). *KLIMPRAX AP3: Klimaanalyse und -projektion fuer das erweiterte Stadtgebiet Wiesbaden und Mainz, Abschlussbericht*. Hessisches Landesamt fuer Naturschutz, Umwelt und Geologie / Deutscher Wetterdienst. https://www.hlnug.de/fileadmin/dokumente/klima/klimprax/KLIMPRAXStadtklima2019/KLIMPRAX-AP3_Abschlussbericht-Endversion_19072017-reduziert_.pdf — MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und mindestens 30-jaehriger Tagesreihe. Kapitel 4–6 gelesen; Anhang B.3 nicht gelesen; Autorenschaft im Einzelnen **ZU PRÜFEN**.
-
 <a id="dwd_hostrada2024"></a>
 
 **`dwd_hostrada2024`**
@@ -394,23 +316,11 @@ Di Napoli, C., Hogan, R. J., & Pappenberger, F. (2020). Mean radiant temperature
 
 Dogan, T., Kastner, P., & Mermelstein, R. (2021). Surfer: A fast simulation algorithm to predict surface temperatures and mean radiant temperatures in large urban models. *Building and Environment, 196*, Artikel 107762. https://doi.org/10.1016/j.buildenv.2021.107762 — DOI und Bibliografie auf der Publikationsseite des Projekts Eddy3D geprueft.
 
-<a id="W7138846404"></a>
-
-**`W7138846404`**
-
-Dunlop, L., Diepen, M. T. v., & Hudson, P. (2026). Extreme Heat Adaptation in UK Schools: Education Policy and Practice. *Journal of Education for Sustainable Development*. https://doi.org/10.1177/09734082261423612 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="dwd_solar_10min"></a>
 
 **`dwd_solar_10min`**
 
 DWD Climate Data Center (CDC) (o. J.). *10-minute station observations of solar incoming radiation, longwave downward radiation and sunshine duration for Germany*. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/solar/DESCRIPTION_obsgermany_climate_10min_solar_en.pdf — DESCRIPTION-PDF gelesen 12.11.2026 (sha256 727ce34c…, in <KC_DATEN>/gemeinsam/dwd/01639/): Summen der vorangegangenen 10 min in J/cm2, UTC ab 2000, Global- und Diffusstrahlung auf die Horizontale; CC BY 4.0
-
-<a id="dwd_solar_hourly"></a>
-
-**`dwd_solar_hourly`**
-
-DWD Climate Data Center (CDC) (o. J.). *Hourly station observations of solar incoming radiation, longwave downward radiation and sunshine duration for Germany*. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/solar/DESCRIPTION_obsgermany_climate_hourly_solar_en.pdf — DESCRIPTION-PDF gelesen 13.11.2026: ATMO_LBERG, FD_LBERG, FG_LBERG als Stundensummen in J/cm2, ab 1945; neben MESS_DATUM auch MESS_DATUM_WOZ (wahre Ortszeit), Zeitbezug der Summen **ZU PRÜFEN**; 56 Stations-ZIPs
 
 <a id="dwd_try_basis"></a>
 
@@ -429,6 +339,12 @@ DWD Climate Data Center (CDC) (2024). *Daily station observations of soil temper
 **`dwd_soil_hourly`**
 
 DWD Climate Data Center (CDC) (2024). *Hourly station observations of of soil temperature for Germany, Version v24.03*. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/soil_temperature/DESCRIPTION_obsgermany_climate_hourly_soil_temperature_en.pdf — Titel einschliesslich doppeltem of nach offizieller Zitierempfehlung; Version v24.03 und Publikationsdatum 29.03.2024 am Original geprueft.
+
+<a id="dwd_solar_hourly"></a>
+
+**`dwd_solar_hourly`**
+
+DWD Climate Data Center (CDC) (2024). *Hourly station observations of solar incoming (total/diffuse) and longwave downward radiation for Germany, Version v24.03*. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/solar/DESCRIPTION_obsgermany_climate_hourly_solar_en.pdf — DESCRIPTION-PDF Version v24.03 (Stand 29.03.2024, CC BY 4.0) gelesen: ATMO_LBERG, FD_LBERG, FG_LBERG als Stundensummen in J/cm2, ab 1945; neben MESS_DATUM auch MESS_DATUM_WOZ (wahre Ortszeit); auf welches Intervall sich die Summen beziehen, gibt das PDF nicht an; 56 Stations-ZIPs
 
 <a id="eros2020landsat89"></a>
 
@@ -458,7 +374,7 @@ Eichhorn, J., & Kniffka, A. (2010). The numerical flow model MISKAM: State of de
 
 **`eingrueber2026diss`**
 
-Eingrüber, N. (2026). *Investigation and comparison of heat mitigation potentials of climate change adaptation measures in urban areas* [Dissertation, Universität zu Köln, Mathematisch-Naturwissenschaftliche Fakultät]. https://kups.ub.uni-koeln.de/79652/1/Dissertation_Eingrueber_Nils_Publication_final.pdf — Kumulative Dissertation (Kapitel 2.1–2.7 = Einzelartikel), PDF gelesen 22.11.2026. Titel nur bis „…heat mitigation potentials of“ sicher, Rest aus der Kurzfassung erschlossen: **ZU PRÜFEN**. Grenzen von ENVI-met S. 14–15: eingeschränkt bei sehr ruhigen Bedingungen, Windfeld kann bei sehr geringen Geschwindigkeiten unrealistisch werden; starke Abhängigkeit von der Windrichtung des Antriebs; kleine geschlossene Innenhöfe und treppenförmige Schrägwände führen zu Überschätzung der Lufttemperatur; Randeffekte. S. 2, 19–20: RANS; LES nach Autor genauer für instationäre Strömung, aber rechenintensiver (Aussage des Autors; Rechenaufwand PALM gegen ENVI-met nach Erfahrung des Projektleiters nicht bestätigt, siehe todo-analyse Ideenspeicher)
+Eingrüber, N. (2026). *Investigation and comparison of heat mitigation potentials of climate change adaptation measures in urban areas between Cologne/Germany and Pune/India using the urban microclimate simulation model ENVI-met* [Dissertation, Universität zu Köln, Mathematisch-Naturwissenschaftliche Fakultät]. https://kups.ub.uni-koeln.de/79652/1/Dissertation_Eingrueber_Nils_Publication_final.pdf — Kumulative Dissertation (Kapitel 2.1–2.7 = Einzelartikel), PDF gelesen 22.11.2026. Titel nach Deckblatt S. i. Grenzen von ENVI-met S. 14–15: eingeschränkt bei sehr ruhigen Bedingungen, Windfeld kann bei sehr geringen Geschwindigkeiten unrealistisch werden; starke Abhängigkeit von der Windrichtung des Antriebs; kleine geschlossene Innenhöfe und treppenförmige Schrägwände führen zu Überschätzung der Lufttemperatur; Randeffekte. S. 2, 19–20: RANS; LES nach Autor genauer für instationäre Strömung, aber rechenintensiver (Aussage des Autors; Rechenaufwand PALM gegen ENVI-met nach Erfahrung des Projektleiters nicht bestätigt, siehe todo-analyse Ideenspeicher)
 
 <a id="eingrueber2026cacint"></a>
 
@@ -496,29 +412,17 @@ Eingrüber, N., Korres, W., Löhnert, U., & Schneider, K. (2025). Setup of a den
 
 Eingrüber, N., Korres, W., & Schneider, K. (2022). Microclimatic field measurements to support microclimatological modelling with ENVI-met for an urban study area in Cologne. *Advances in Science and Research, 19*, 81–90. https://doi.org/10.5194/asr-19-81-2022 — Artikelseite asr.copernicus.org gelesen 22.11.2026: Netz aus 33 NETATMO-Sensoren und Ultraschallanemometern auf 16 ha in Köln, gegen Referenzsensor kalibriert, Campbell-Station als Referenz; Grundlage der späteren ENVI-met-Validierung
 
-<a id="eingrueber2026buildenv"></a>
-
-**`eingrueber2026buildenv`**
-
-Eingrüber, N., Peterschmitt, T., Bongartz, M., Nehren, U., & Dlugoß, V. (2026). Urban heat mitigation assessment based on surface unsealing potential and microclimate modelling. *Building and Environment, 304*, Artikel 115127. https://doi.org/10.1016/j.buildenv.2026.115127 — Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); ScienceDirect-Seite (Suchtreffer): zwei 16-ha-Gebiete in Köln (Mülheim, Neustadt-Süd), sensorvalidiertes ENVI-met, drei Entsiegelungsszenarien je Gebiet. Vorname zu T. Peterschmitt **ZU PRÜFEN**
-
 <a id="eingrueber2026crm"></a>
 
 **`eingrueber2026crm`**
 
 Eingrüber, N., Zimmermann, D., Korres, W., Löhnert, U., & Schneider, K. (2026). Evaluation of heat stress mitigation potentials of climate change adaptation measures in cities: Scenario analyses for technical- and nature-based solutions using 3D microclimate modelling. *Climate Risk Management, 54*, Artikel 100894. https://doi.org/10.1016/j.crm.2026.100894 — Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); Highlights auf ScienceDirect gelesen: 92 Szenarien technischer und naturbasierter Maßnahmen, mittlere PET-Abkühlung -4,3 K, bis -11,1 K; Kombinationen wirken stärker. Validierung mit 59 NETATMO-Sensoren
 
-<a id="eingrueber2026envc"></a>
-
-**`eingrueber2026envc`**
-
-Eingrüber, N., Zimmermann, D., Löhnert, U., Korres, W., Kumar, S., & Schneider, K. (2026). Comparison of cooling effects of climate change adaptation pathways for urban areas in different climatic zones based on microclimate modelling: Scenario analyses for mid-latitude and tropical conditions. *Environmental Challenges, 23*, Artikel 101456. https://doi.org/10.1016/j.envc.2026.101456 — Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); Inhalt nicht selbst gelesen (**ZU PRÜFEN**). Vorname zu S. Kumar **ZU PRÜFEN**
-
 <a id="elsevier_research_elements"></a>
 
 **`elsevier_research_elements`**
 
-Elsevier (o. J.). *Research Elements journals* [Offizielle Verlagsübersicht]. https://www.elsevier.com/en-gb/researcher/author/tools-and-resources/research-elements-journals — Originalübersicht geprüft: SoftwareX für Forschungssoftware und Anwendung, Software Impacts für kurze Softwareanwendungsbeiträge, MethodsX für methodische Fortschritte; Peer Review. **ZU PRÜFEN**: Detailrichtlinien, Gebühren und konkrete Umfangsgrenzen. SoftwareX-Guide über ScienceDirect mit HTTP 403 nicht zugänglich
+Elsevier (o. J.). *Research Elements journals* [Offizielle Verlagsübersicht]. https://www.elsevier.com/en-gb/researcher/author/tools-and-resources/research-elements-journals — Originalübersicht geprüft: SoftwareX für Forschungssoftware und Anwendung, Software Impacts für kurze Softwareanwendungsbeiträge, MethodsX für methodische Fortschritte; Peer Review. Übersichtsseite geprüft am 22.12.2026; enthält Kurzprofile zu SoftwareX und Software Impacts ohne Gebührenbeträge. SoftwareX-Guide über ScienceDirect mit HTTP 403 nicht zugänglich
 
 <a id="energyplus_epw"></a>
 
@@ -598,12 +502,6 @@ ENVI-met (2025). *License Management*. https://www.envi-met.net/hg2e/doku.php?id
 
 ENVI-met (2026). *ENVI-met updates: Version 6.0, September 2026*. https://help.envi-met.com/en/articles/843435-envi-met-updates-version-6-0-september-2026 — Original-Release-Notes vom 23.09.2026 gelesen, insbesondere Highlights, ENVI-guide und Leonardo. Produkt-/Dateiformat- und Modulwechsel sowie Business-exklusive Funktionen. Geschwindigkeitswerbung nicht als Benchmark übernommen.
 
-<a id="ENVImetDevelopersUpdateHistory"></a>
-
-**`ENVImetDevelopersUpdateHistory`**
-
-ENVI-met Developers (o. J.). *ENVI-met Update History*. https://www.envi-met.net/hg2e/doku.php?id=apps%3Aupdates — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="envimet_doku_atmosphere"></a>
 
 **`envimet_doku_atmosphere`**
@@ -658,12 +556,6 @@ FAO/IIASA/ISRIC/ISS-CAS/JRC (2012). *Harmonized World Soil Database (version 1.2
 
 Fischereit, J. (2021). The simple urban radiation model for estimating mean radiant temperature in idealised street canyons. *Urban Climate, 35*, Artikel 100694. https://doi.org/10.1016/j.uclim.2020.100694 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
 
-<a id="W6903105851"></a>
-
-**`W6903105851`**
-
-Fitzky, M., Brozovsky, J. G., & Ghandehari, M. (2025). A synoptic analysis of the effect of radiance on human perceived temperature. *Energy and Buildings*. https://doi.org/10.1016/j.enbuild.2025.116161 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="flerchinger2009"></a>
 
 **`flerchinger2009`**
@@ -675,12 +567,6 @@ Flerchinger, G. N., Xaio, W., Marks, D., Sauer, T. J., & Yu, Q. (2009). Comparis
 **`franceschi2022`**
 
 Franceschi, E., Moser-Reischl, A., Rahman, M. A., Pauleit, S., Pretzsch, H., & Rötzer, T. (2022). Crown shapes of urban trees – their dependences on tree species, tree age and local environment, and effects on ecosystem services. *Forests, 13*(5), 748. https://doi.org/10.3390/f13050748 — Tabelle 5: Kronenformen je Art
-
-<a id="franke2007cost"></a>
-
-**`franke2007cost`**
-
-Franke, J., Hellsten, A., Schlünzen, K. H., & Carissimo, B. (2007). *Best Practice Guideline for the CFD Simulation of Flows in the Urban Environment*. COST Action 732: Quality Assurance and Improvement of Microscale Meteorological Models. — Originaldokument nicht gelesen (**ZU PRÜFEN**: Verlag/Ort, ISBN, URL). Aussagen nur ueber Sekundaerquellen belegt: Oberrand mindestens 5 Hmax ueber dem hoechsten Gebaeude (FAIRMODE WG4, fairmode_wg4); Abstaende 5H luv, 15H lee, 5H seitlich und Blockierungsgrad unter 3 Prozent (Franke et al. 2007, zitiert in einer Studie zur Domaingroesse, PMC8066405). Zusammenfassung: Franke et al. 2011, Int. J. Environment and Pollution (Inderscience).
 
 <a id="palm4u_gui_handbuch"></a>
 
@@ -734,7 +620,7 @@ Gastellu-Etchegorry, J.-P., Yin, T., Lauret, N., Cajgfinger, T., Gregoire, T., G
 
 **`gehrke2021`**
 
-Gehrke, K. F., et al. (2021). Modeling of land–surface interactions in the PALM model system 6.0: land surface model description, first evaluation, and sensitivity to model parameters. *Geoscientific Model Development, 14*. https://doi.org/10.5194/gmd-14-5307-2021 — Titel, Erstautorin und DOI ueber die GMD-Artikelseite geprueft; Seitenbereich und vollstaendige Autorenliste **ZU PRÜFEN**.
+Gehrke, K. F., Sühring, M., & Maronga, B. (2021). Modeling of land–surface interactions in the PALM model system 6.0: land surface model description, first evaluation, and sensitivity to model parameters. *Geoscientific Model Development, 14*(8), 5307–5329. https://doi.org/10.5194/gmd-14-5307-2021 — Titel, Autoren, Heft, Seiten und DOI an GMD-Artikelseite und PDF geprueft (Pruefbericht 22.12.2026). Nur in legacy/ verlinkt.
 
 <a id="geo4palm_code2026"></a>
 
@@ -770,31 +656,13 @@ Gesellschaft für Didaktik der Chemie und Physik (2026). *Programmheft der GDCP-
 
 **`glocke2025`**
 
-Glocke, P., Holst, C. C., Khan, B., & Benz, S. A. (2025). Assessing coupling between soil temperature and potential air temperature using PALM-4U: implications for idealized scenarios. *Earth System Dynamics, 16*(1), 55–74. https://doi.org/10.5194/esd-16-55-2025 — Autoren laut Artikelseite (DOAJ listet Khan doppelt). Setup Abschnitt 2.4: 500 x 500 m bei 10 m, 50 Schichten, Oberrand 670 m, Profile aus WRF, Clear-Sky, kein dynamischer Treiber; zyklisch gegen Dirichlet/Radiation.
-
-<a id="W4405137605"></a>
-
-**`W4405137605`**
-
-Glodeanu, A., Pérez, I. G., & Cerezo, N. P. (2024). Optimization at microscale level of climate-informed decision-making processes regarding human thermal comfort. *Journal of Urban Management*. https://doi.org/10.1016/j.jum.2024.11.010 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W7138847967"></a>
-
-**`W7138847967`**
-
-Glodeanu, A., Souverijns, N., Navarro, D., & Moraza, A. M. (2026). From modeling representative mesoscale weather types to a sidewalk-level thermal comfort assessment ready for climate action. *Environmental Challenges*. https://doi.org/10.1016/j.envc.2026.101473 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W4409316797"></a>
-
-**`W4409316797`**
-
-Gresse, T., Soriano, J., Rodler, A., Krapez, J.-C., Pierro, J., Schmitt, F., Galtier, M., André, F., Kuznik, F., Soulhac, L., David, D., Jacob, J., Musy, M., & Merlier, L. (2025). Qualification of microclimate models and simulation tools: An academic benchmark. *Building and Environment*. https://doi.org/10.1016/j.buildenv.2025.112913 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+Glocke, P., Holst, C. C., Khan, B., & Benz, S. A. (2025). Assessing coupling between soil temperature and potential air temperature using PALM-4U: implications for idealized scenarios. *Earth System Dynamics, 16*(1), 55–74. https://doi.org/10.5194/esd-16-55-2025 — Autoren laut Artikelseite (DOAJ listet Khan doppelt). Setup Abschnitt 2.4: 500 x 500 m bei 10 m, 50 Schichten, Oberrand 670 m, Profile aus WRF, Clear-Sky, kein dynamischer Treiber; zyklisch gegen Dirichlet/Radiation. Tab. 3 (S. 60, Anfangsbedingungen um 00:00 Ortszeit je Tiefe und Landbedeckung), Spalte -2.0 m, Zeilen Summer soil temperature / Winter soil temperature (im Original in Grad C): Bare soil 294,82/285,65 K, Short grass 290,88/284,22 K, Tall grass 290,37/282,22 K; inhaltliche Pruefung nach der Klimatologie.
 
 <a id="gronemeier2017"></a>
 
 **`gronemeier2017`**
 
-Gronemeier, T., Raasch, S., & Ng, E. (2017). Effects of Unstable Stratification on Ventilation in Hong Kong. *Atmosphere, 8*(9), 168. https://doi.org/10.3390/atmos8090168 — Angaben aus der Literaturliste der PALM-Doku (Reference/Boundary_Conditions.md, Commit d0c15822); Artikelseite nicht aufgerufen (**ZU PRÜFEN**). Dort zitiert fuer x_recycle in der Groessenordnung 1000 m bei schwachem Wind und grosser Stadtdomain.
+Gronemeier, T., Raasch, S., & Ng, E. (2017). Effects of Unstable Stratification on Ventilation in Hong Kong. *Atmosphere, 8*(9), 168. https://doi.org/10.3390/atmos8090168 — Artikelseite und PDF gelesen (Pruefbericht 22.12.2026). Abschnitt 2.2–2.3, S. 4–6: Recyclinggebiet 1024 m neutral, 6144 m instabil bei Ug = 1,5 m/s (schwacher Wind, Stadtgebiet Kowloon City 3,9 km x 4,7 km); von der PALM-Doku (Reference/Boundary_Conditions.md, Commit d0c15822) fuer x_recycle zitiert.
 
 <a id="grylls2021"></a>
 
@@ -814,35 +682,23 @@ Grylls, T., & van Reeuwijk, M. (2021). Tree model with drag, transpiration, shad
 
 Grylls, T., Suter, I., & van Reeuwijk, M. (2020). Steady-State Large-Eddy Simulations of Convective and Stable Urban Boundary Layers. *Boundary-Layer Meteorology, 175*, 309–341. https://doi.org/10.1007/s10546-020-00508-x — Geprueft 2026-11-11 an der Springer-Seite (PDF-Kopf). Konvektiv: Wird die Grenzschicht durch den Oberrand auf h/5 bzw. h/10 gedeckelt, sinkt die turbulente kinetische Energie um bis zu 61 bzw. 44 Prozent.
 
-<a id="Gal2020Modeling"></a>
-
-**`Gal2020Modeling`**
-
-Gál, C. V., & Kántor, N. (2020). Modeling mean radiant temperature in outdoor spaces, A comparative numerical simulation and validation study. *Urban Climate, 32*, Artikel 100571. https://doi.org/10.1016/j.uclim.2019.100571 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W7117481380"></a>
-
-**`W7117481380`**
-
-Gál, T., Alinasab, N., Abdulhaq, H. A., & Skarbit, N. (2025). A Structured Literature Review of the Application of Local Climate Zones (LCZ) in Urban Climate Modelling. *Earth*. https://doi.org/10.3390/earth7010003 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W4415756035"></a>
-
-**`W4415756035`**
-
-Hanan, S., & Carhart, N. (2025). A review of urban planning tools for empowering public participation. *Frontiers of Urban and Rural Planning*. https://doi.org/10.1007/s44243-025-00067-0 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="harman2004"></a>
 
 **`harman2004`**
 
 Harman, I. N., Barlow, J. F., & Belcher, S. E. (2004). Scalar fluxes from urban street canyons. Part II: Model. *Boundary-Layer Meteorology, 113*(3), 387–410. https://doi.org/10.1007/s10546-004-6205-7
 
+<a id="heissler2021"></a>
+
+**`heissler2021`**
+
+Heißler, K. M. (2021). *5th Generation District Heating Networks – Potentials for Reducing CO2-Emissions and Increasing the Share of Renewable Energies in Residential Districts* [Dissertation, Technische Universität München, TUM School of Engineering and Design]. https://doi.org/10.14459/2021md1577768 — Am Original-PDF geprüft (Projektleiter, 21.12.2026). Tab. B-9, S. 193: Monatsmittel der Bodentemperatur in 2 m Tiefe, Potsdam, in °C: Jan 5,33; Feb 4,29; Mrz 4,45; Apr 6,55; Mai 10,03; Jun 13,55; Jul 15,93; Aug 17,07; Sep 16,19; Okt 13,61; Nov 10,26; Dez 7,29. Verwendet als standortfremde Ersatzparametrisierung des Tiefenwerts (DECISIONS S0-5).
+
 <a id="heldens2020"></a>
 
 **`heldens2020`**
 
-Heldens, W., Burmeister, C., Kanani-Sühring, F., Maronga, B., Pavlik, D., Sühring, M., Zeidler, J., & Esch, T. (2020). Geospatial input data for the PALM model system 6.0: model requirements, data sources and processing. *Geoscientific Model Development, 13*, 5833–5873. https://doi.org/10.5194/gmd-13-5833-2020 — Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel **ZU PRÜFEN**
+Heldens, W., Burmeister, C., Kanani-Sühring, F., Maronga, B., Pavlik, D., Sühring, M., Zeidler, J., & Esch, T. (2020). Geospatial input data for the PALM model system 6.0: model requirements, data sources and processing. *Geoscientific Model Development, 13*(11), 5833–5873. https://doi.org/10.5194/gmd-13-5833-2020 — Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Abschnitt 5.3.1–5.3.2 (S. 5851–5853, Abb. 13–14, Tab. 5) gelesen: Einzelbaumgenerator mit Baumhoehe, Kronendurchmesser, Stammdurchmesser, Kronenform (6 Grundformen), Verhaeltnis Kronenhoehe/-breite und LAI, Berliner Gattungstabelle.
 
 <a id="hellsten2021"></a>
 
@@ -890,19 +746,13 @@ Hessisches Ministerium fuer Kultus, Bildung und Chancen (o. J.). *Verarbeitung p
 
 **`holzworth1964`**
 
-Holzworth, G. C. (1964). Estimates of mean maximum mixing depths in the contiguous United States. *Monthly Weather Review, 92*(5), 235–242. — Band und Seiten aus Literaturlisten (Hsu 1979, Seidel et al. 2010) und Scilit; Artikelseite und DOI nicht geprueft (**ZU PRÜFEN**). Parcel-Methode: Mischungshoehe als Schnitt der Trockenadiabate durch die Bodentemperatur mit dem Morgenprofil.
+Holzworth, G. C. (1964). Estimates of mean maximum mixing depths in the contiguous United States. *Monthly Weather Review, 92*(5), 235–242. https://doi.org/10.1175/1520-0493(1964)092%3C0235:EOMMMD%3E2.3.CO;2 — Am Original gelesen (Projektleiter, 22.12.2026): Abschnitt 2 S. 236: maximale Mischungshoehe als Schnitt einer Trockenadiabate von der Tageshoechsttemperatur am Boden mit dem zuletzt gemessenen Temperaturprofil (Monatsmittel der Aufstiege 0300 GMT); mechanische Turbulenz, Advektion und Absinken vernachlaessigt. Die Form z_i = (Theta_m - Theta_0)/gamma ist eine Anwendung auf ein lineares Profil und steht nicht im Artikel.
 
 <a id="hottel1976"></a>
 
 **`hottel1976`**
 
 Hottel, H. C. (1976). A simple model for estimating the transmittance of direct solar radiation through clear atmospheres. *Solar Energy, 18*(2), 129–134. https://doi.org/10.1016/0038-092X(76)90045-1
-
-<a id="W7140845150"></a>
-
-**`W7140845150`**
-
-Hudson, P., Dunlop, L., & Diepen, M. T. v. (2026). Extreme heat risk perceptions and readiness in schools. *International Journal of Disaster Risk Reduction*. https://doi.org/10.1016/j.ijdrr.2026.106109 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="hoeppe1992"></a>
 
@@ -934,12 +784,6 @@ Iio, A., & Ito, A. (2014). *A Global Database of Field-observed Leaf Area Index 
 
 Integrated Environmental Solutions (o. J.). *Table 6: Thermal conductivity, specific heat capacity and density* [IES VE 2026, Online-Hilfe]. https://help.iesve.com/ve2026/table_6_thermal_conductivity__specific_heat_capacity_and_density.htm — Gelesen: stone chippings (0,96 W/(m K), 1000 J/(kg K), 1800 kg/m3); Primaerquelle der Tabelle nicht angegeben
 
-<a id="W7222118769"></a>
-
-**`W7222118769`**
-
-Irajpour, A., Middel, A., Aydın, N., Baró, F., Manoli, G., Gallinelli, P., & Llaguno-Munitxa, M. (2026). Child heat exposure and cumulative heat stress in school microenvironments: a mobile sensing assessment during a temperate European heatwave. *Building and Environment*. https://doi.org/10.1016/j.buildenv.2026.115409 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="iso13790"></a>
 
 **`iso13790`**
@@ -951,6 +795,12 @@ ISO (2008). *ISO 13790:2008 Energy performance of buildings – Calculation of e
 **`iso52016`**
 
 ISO (2017). *ISO 52016-1:2017 Energy performance of buildings – Energy needs for heating and cooling, internal temperatures and sensible and latent heat loads – Part 1: Calculation procedures*. International Organization for Standardization.
+
+<a id="jarrah2022"></a>
+
+**`jarrah2022`**
+
+Jarrah, M., Mayel, S., Franko, U., & Kuka, K. (2022). Effects of Agricultural Management Practices on the Temporal Variability of Soil Temperature under Different Crop Rotations in Bad Lauchstaedt-Germany. *Agronomy, 12*(5), 1199. https://doi.org/10.3390/agronomy12051199 — Bibliografie am Artikel-PDF geprueft 22.12.2026; Abstract: Tagesgang bis 45 cm, Jahresgang bis 180 cm Tiefe; inhaltliche Pruefung nach der Klimatologie.
 
 <a id="jarvis1976"></a>
 
@@ -981,12 +831,6 @@ Johra, H. (2021). *Thermal properties of building materials – Review and datab
 **`jors_einreichung`**
 
 Journal of Open Research Software (o. J.). *Submission Guidelines* [Offizielle Zeitschriftenrichtlinien]. https://openresearchsoftware.metajnl.com/about/submissions — Geprüft: Software Metapapers beschreiben Forschungssoftware; öffentliches Archiv unter offener Lizenz, persistente Kennung und Peer Review. Davon getrennte Langform Issues in Research Software. Keine abgeschlossene Bildungswirkungsstudie als Voraussetzung der Softwarebeschreibung genannt
-
-<a id="jors_profil"></a>
-
-**`jors_profil`**
-
-Journal of Open Research Software (o. J.). *About: FAQ – Software Metapapers* [Offizielles Zeitschriftenprofil]. https://openresearchsoftware.metajnl.com/about — Geprüft: FAQ Do I have to pay to publish in this journal? bestätigt eine APC, möglichen Erlassantrag und gegebenenfalls Steuern. **ZU PRÜFEN**: aktuell geltender Betrag; keine Preisangabe aus Sekundärverzeichnissen übernommen
 
 <a id="jors_review"></a>
 
@@ -1034,19 +878,13 @@ Jürges, W. (1924). *Der Wärmeübergang an einer ebenen Wand* (Beihefte zum Ges
 
 **`kadasch2021`**
 
-Kadasch, E., Sühring, M., Gronemeier, T., & Raasch, S. (2021). Mesoscale nesting interface of the PALM model system 6.0. *Geoscientific Model Development, 14*(9), 5435–5465. https://doi.org/10.5194/gmd-14-5435-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Offline-Nesting (dynamischer Treiber) mit synthetischer Turbulenz; semi-idealisierter Benchmark eines konvektiven Tages, Antrieb aus COSMO. Quelle der Vorlaufformel d = 2 u_h z_i / w* im PALM-Guide. PDF erneut gelesen 21.12.2026: Einstroemung nach etwa zwei bis drei Wirbelumlaeufen stromab voll entwickelt (Abschnitt 4.3, d etwa 2,0 u_h z_i/w* um 10 und 13 UTC; TKE um 10 UTC erst 20-30 km stromab konstant, um 16 UTC kein Gleichgewicht); 3-D-Lauf ab 00 UTC nach 2 d Oberflaechen-Vorlauf, Profile ab 09 UTC ausgewertet; wie viele Anfangsstunden verworfen wurden, steht nicht ausdruecklich da.
+Kadasch, E., Sühring, M., Gronemeier, T., & Raasch, S. (2021). Mesoscale nesting interface of the PALM model system 6.0. *Geoscientific Model Development, 14*(9), 5435–5465. https://doi.org/10.5194/gmd-14-5435-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Offline-Nesting (dynamischer Treiber) mit synthetischer Turbulenz; semi-idealisierter Benchmark eines konvektiven Tages, Antrieb aus COSMO. Quelle der Vorlaufformel d = 2 u_h z_i / w* im PALM-Guide. PDF erneut gelesen 21.12.2026: Einstroemung nach etwa zwei Wirbelumlaeufen stromab voll entwickelt (Abschnitt 4.3, S. 5456, d etwa 2,0 u_h z_i/w* um 10 und 13 UTC; TKE um 10 UTC erst 20-30 km stromab konstant, um 16 UTC kein Gleichgewicht); 3-D-Lauf ab 00 UTC nach 2 d Oberflaechen-Vorlauf, Profile ab 09 UTC ausgewertet; wie viele Anfangsstunden verworfen wurden, steht nicht ausdruecklich da.
 
 <a id="kanda2007"></a>
 
 **`kanda2007`**
 
 Kanda, M., Kanega, M., Kawai, T., Moriwaki, R., & Sugawara, H. (2007). Roughness lengths for momentum and heat derived from outdoor urban scale models. *Journal of Applied Meteorology and Climatology, 46*(7), 1067–1079. https://doi.org/10.1175/JAM2500.1
-
-<a id="Kang2026Development"></a>
-
-**`Kang2026Development`**
-
-Kang, G., Lindberg, F., Bridoux, E., Wallenberg, N., & Kim, J.-J. (2026). *Development of SOLWEIG-LEB v1.0: An urban radiation model integrating LAD-based canopy shortwave attenuation and leaf energy balance* [EGUsphere, preprint]. https://doi.org/10.5194/egusphere-2026-6123 — Preprint; publication status checked 2026-11-13. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="karttunen2025slurb"></a>
 
@@ -1070,7 +908,7 @@ Kearney, M. R., & Porter, W. P. (2017). NicheMapR – an R package for biophysic
 
 **`keskinen2025`**
 
-Keskinen, J.-P., & Hellsten, A. (2025). Ensembles in Urban Large Eddy Simulations with Changing Wind Direction. *Boundary-Layer Meteorology, 191*, 26. https://doi.org/10.1007/s10546-025-00916-x — Artikelnummer 26; Open Access (CC BY 4.0); Preprint arXiv:2502.04836 (v2 vom 15.05.2025). Bibliografische Angaben am 21.12.2026 von Verlagsseite und arXiv-Abstract uebernommen, Volltext nicht gelesen; verwendetes LES-Modell nicht geprueft. Laut Abstract: Kompromiss aus Ensemblegroesse und Genauigkeit mit 30-min-Zeitmittel und 50 Mitgliedern fuer die Stroemung in der urbanen Rauigkeitsunterschicht; zeitlich gemittelte Ensemblestatistik erlaubt 10–50 Mitglieder. Literaturueberblick (arXiv-Fassung): Patnaik et al. 2007 mit 8 Mitgliedern, Harms et al. 2011 mit mindestens 200 Mitgliedern fuer Ausbreitung. Bezug: LES-Streuung (ensemble_member_nr), Pruefprotokoll A32.
+Keskinen, J.-P., & Hellsten, A. (2025). Ensembles in Urban Large Eddy Simulations with Changing Wind Direction. *Boundary-Layer Meteorology, 191*(7), 26. https://doi.org/10.1007/s10546-025-00916-x — Artikelnummer 26; Open Access (CC BY 4.0); Preprint arXiv:2502.04836 (v2 vom 15.05.2025). Bibliografische Angaben an der Verlagsseite geprueft (Heft 7, Juli 2025); Verlags-Volltext gelesen: LES mit PALM 6.0 (Abschnitt 2.1, S. 4). Laut Abstract: Kompromiss aus Ensemblegroesse und Genauigkeit mit 30-min-Zeitmittel und 50 Mitgliedern fuer die Stroemung in der urbanen Rauigkeitsunterschicht; zeitlich gemittelte Ensemblestatistik erlaubt 10–50 Mitglieder. Literaturueberblick (arXiv-Fassung): Patnaik et al. 2007 mit 8 Mitgliedern, Harms et al. 2011 mit mindestens 200 Mitgliedern fuer Ausbreitung. Bezug: LES-Streuung (ensemble_member_nr), Pruefprotokoll A32.
 
 <a id="khan2025wes"></a>
 
@@ -1168,12 +1006,6 @@ Kusaka, H., Ikeda, R., Sato, T., Iizuka, S., & Boku, T. (2024). Development of a
 
 Kuttler, W. (2019). Stadtklima: Einführung, Charakteristika, Nachweismöglichkeiten. In J. L. Lozán & S.-W. Breckle & H. Graßl & W. Kuttler & A. Matzarakis (Hrsg.), *Warnsignal Klima: Die Städte* (S. 21–27). Verlag Wissenschaftliche Auswertungen in Kooperation mit GEO Magazin. https://doi.org/10.25592/uhhfdm.9362 — Datensatz fdr.uni-hamburg.de gelesen 22.11.2026; CC BY 4.0. Kurze deutsche Einführung (Strahlung, Temperatur, Wasserhaushalt Stadt/Umland, Energiebilanz, Wärmeinsel, Nachweismethoden); Kandidat als Einstiegstext für Lehrkräfte
 
-<a id="W7221525412"></a>
-
-**`W7221525412`**
-
-Lagelouze, T., Rome, S., Hidalgo, J., Bigot, S., Bernard, J., & Creutin, J. D. (2026). Spatializing daytime street-level thermal exposure frequency profiles in urban areas during extreme heat events using the operative temperature index. *Urban Climate*. https://doi.org/10.1016/j.uclim.2026.103175 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="lalic2004"></a>
 
 **`lalic2004`**
@@ -1185,12 +1017,6 @@ Lalic, B., & Mihailovic, D. T. (2004). An empirical relation describing leaf-are
 **`nrw_streuobstkarte`**
 
 Landesamt für Natur, Umwelt und Klima Nordrhein-Westfalen (o. J.). *Streuobstwiesenbestände in Nordrhein-Westfalen*. https://streuobst.naturschutzinformationen.nrw.de/streuobst/de/karte — Öffentliche Karte der Streuobstflächen.
-
-<a id="le_sensitivity_2024"></a>
-
-**`le_sensitivity_2024`**
-
-Le, A.-V., Hip, O.-M., Yang, S.-Y., & Chan, Y.-C. (2024). Sensitivity analysis of building material, ground material, and tree parameters in microclimate simulations. *Urban Climate, 58*, Artikel 102184. https://doi.org/10.1016/j.uclim.2024.102184 — Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="li2013albedo"></a>
 
@@ -1228,12 +1054,6 @@ Lindberg, F., Holmer, B., & Thorsson, S. (2008). SOLWEIG 1.0 – Modelling spati
 
 Lindberg, F., Onomura, S., & Grimmond, C. S. B. (2016). Influence of ground surface characteristics on the mean radiant temperature in urban areas. *International Journal of Biometeorology, 60*(9), 1439–1452. https://doi.org/10.1007/s00484-016-1135-x — Autorenfassung im institutionellen Archiv der University of Reading geprueft.
 
-<a id="Lindberg2025Microscale"></a>
-
-**`Lindberg2025Microscale`**
-
-Lindberg, F., Wallenberg, N., Thorsson, S., Haeger-Eugensson, M., Lönn, J., Holmberg, B., Frid, M., & Fahlström, J. (2025). Micro-scale, city-wide analysis of outdoor thermal comfort during heatwaves in high latitude cities: influence of building geometry and vegetation. *International Journal of Biometeorology, 69*(12), 3421–3434. https://doi.org/10.1007/s00484-025-03030-2 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="lipson2022"></a>
 
 **`lipson2022`**
@@ -1245,12 +1065,6 @@ Lipson, M., Grimmond, S., Best, M., Chow, W. T. L., Christen, A., Chrysoulakis, 
 **`liu1960`**
 
 Liu, B. Y. H., & Jordan, R. C. (1960). The interrelationship and characteristic distribution of direct, diffuse and total solar radiation. *Solar Energy, 4*(3), 1–19. https://doi.org/10.1016/0038-092x(60)90062-1 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
-
-<a id="W4408187108"></a>
-
-**`W4408187108`**
-
-Liu, T., Wang, Y., Zhang, L., Xu, N., & Tang, F. (2025). Outdoor Thermal Comfort Research and Its Implications for Landscape Architecture: A Systematic Review. *Sustainability*. https://doi.org/10.3390/su17052330 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="loprieno2026egu"></a>
 
@@ -1300,29 +1114,11 @@ Maclean, I. M. D., & Klinges, D. H. (2021). Microclimc: A mechanistic model of a
 
 Maclean, I. M. D., Mosedale, J. R., & Bennie, J. J. (2019). Microclima: An R package for modelling meso- and microclimate. *Methods in Ecology and Evolution, 10*(2), 280–290. https://doi.org/10.1111/2041-210x.13093 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
 
-<a id="Maier2026Capturing"></a>
-
-**`Maier2026Capturing`**
-
-Maier, R., Jakub, F., Hoffmann, F., & Mayer, B. (2026). Capturing and explaining the effects of three-dimensional radiative transfer on cloud evolution with the dynamic TenStream solver. *Atmospheric Chemistry and Physics, 26*(17), 12771–12791. https://doi.org/10.5194/acp-26-12771-2026 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W4403037491"></a>
-
-**`W4403037491`**
-
-Maiullari, D., Nägeli, C., Rudenå, A., Isacson, Å., Dokter, G., Ellenbroek, I., Wallbaum, H., & Thuvander, L. (2024). Digital twin for supporting decision-making and stakeholder collaboration in urban decarbonization processes. A participatory development in Gothenburg. *Environment and Planning B Urban Analytics and City Science*. https://doi.org/10.1177/23998083241286030 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="maleki2014"></a>
-
-**`maleki2014`**
-
-Maleki, A., Kiesel, K., Vuckovic, M., & Mahdavi, A. (2014). Empirical and Computational Issues of Microclimate Simulation. In *ICT-EurAsia 2014* (S. 78–85). https://link.springer.com/content/pdf/10.1007/978-3-642-55032-4_8.pdf — Aussage zum 1D-Randmodell von ENVI-met bis 2500 m geprueft; Verlag und DOI am Original **ZU PRÜFEN**.
-
 <a id="markkanen2003"></a>
 
 **`markkanen2003`**
 
-Markkanen, T., Rannik, Ü., Marcolla, B., Cescatti, A., & Vesala, T. (2003). Footprints and fetches for fluxes over forest canopies with varying structure and density. *Boundary-Layer Meteorology, 106*(3), 437–459. https://doi.org/10.1023/A:1021261606719 — Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti **ZU PRÜFEN**
+Markkanen, T., Rannik, Ü., Marcolla, B., Cescatti, A., & Vesala, T. (2003). Footprints and fetches for fluxes over forest canopies with varying structure and density. *Boundary-Layer Meteorology, 106*(3), 437–459. https://doi.org/10.1023/A:1021261606719 — Am Original gelesen (Projektleiter, 22.12.2026): Gl. 1 S. 439 Beta-Verteilung des LAD mit Parametern alpha, beta; Abb. 1 S. 440 beta = 3. LAD-Profil 'Metal2003' in palm_csd.
 
 <a id="maronga2020"></a>
 
@@ -1334,13 +1130,13 @@ Maronga, B., Banzhaf, S., Burmeister, C., Esch, T., Forkel, R., Fröhlich, D., F
 
 **`maronga2021`**
 
-Maronga, B., & Li, D. (2021). An Investigation of the Grid Sensitivity in Large-Eddy Simulations of the Stable Boundary Layer. *Boundary-Layer Meteorology, 182*(2), 251–273. https://doi.org/10.1007/s10546-021-00656-8 — Bibliografische Angaben am 21.12.2026 aus Verlags-PDF-Kopf, BORA (Universitaet Bergen) und NSF-PAR uebernommen; Open Access (CC BY 4.0). Volltext nicht vollstaendig gelesen. PALM (Revision 4508), GABLS1 mit Gitterweiten 12,5 m bis 1 m; Ergebnis laut Text: D80-R nach dai2021 verbessert die Gitterabhaengigkeit weitgehend, beseitigt sie aber nicht.
+Maronga, B., & Li, D. (2022). An Investigation of the Grid Sensitivity in Large-Eddy Simulations of the Stable Boundary Layer. *Boundary-Layer Meteorology, 182*(2), 251–273. https://doi.org/10.1007/s10546-021-00656-8 — Heft 182(2) erschienen 2022 (Verlags-PDF-Kopf S. 251: Boundary-Layer Meteorology (2022) 182:251–273; online 26.08.2021); Schluessel unveraendert. Bibliografische Angaben am 21.12.2026 aus Verlags-PDF-Kopf, BORA (Universitaet Bergen) und NSF-PAR uebernommen; Open Access (CC BY 4.0). Verlags-PDF (Open Access) gelesen 22.12.2026, Prüfbericht docs/intern/literaturpruefung-2026-12-21.md Nr. 99. PALM (Revision 4508), GABLS1 mit Gitterweiten 12,5 m bis 1 m; Ergebnis laut Text: D80-R nach dai2021 verbessert die Gitterabhaengigkeit weitgehend, beseitigt sie aber nicht.
 
 <a id="fairmode_wg4"></a>
 
 **`fairmode_wg4`**
 
-Martín, F., Santiago, J. L., Sousa, J., et al. (o. J.). *Best practice guidelines for air quality modelling at microscale for regulatory purposes*. FAIRMODE Working Group 4. — Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (**ZU PRÜFEN**). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.
+Martín, F., Santiago, J. L., Sousa, J., & Rodrigues, V. (2026). *Best practice guidelines for air quality modelling at microscale for regulatory purposes*. FAIRMODE Working Group 4. https://knowledge-for-policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf — Am Original gelesen (Projektleiter, 22.12.2026): Version 1.1 vom 20.03.2026, im Auftrag von FAIRMODE WG4; S. 3: Oberrand mindestens 5 H_max ueber dem hoechsten Gebaeude nach Franke et al. 2007.
 
 <a id="masson2000"></a>
 
@@ -1378,12 +1174,6 @@ McAdams, W. H. (1954). *Heat Transmission* (3. Aufl.). McGraw-Hill.
 
 McGreevy, J. P., Warke, P. A., & Smith, B. J. (2000). Controls on stone temperatures and the benefits of interdisciplinary exchange. *Journal of the American Institute for Conservation, 39*(2), 259–274. https://doi.org/10.1179/019713600806082748 — Metadaten über Crossref am 15.12.2026 geprüft; Albedo Basalt 0,12 laut Projektleitung (Liebig-Freigabe A2), Tabellenstelle nicht eingesehen
 
-<a id="W7162002558"></a>
-
-**`W7162002558`**
-
-McKnight, U. S., Carnohan, S., Wendling, L., Lindqvist, A. N., Höss, S., Tuhkanen, H., Swartling, Å. G., Barquet, K., Tamm, K., Du, Y., Zedda, L., Ribeiro, I., Olsson, J., Berg, P., Tropp, H., Jones, M., Stadnyk, T., & Arheimer, B. (2026). Implementing systemic nature-based solutions as a cross-sector service for resilient landscapes. *Nature Water*. https://doi.org/10.1038/s44221-026-00650-9 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="meeus1998"></a>
 
 **`meeus1998`**
@@ -1401,12 +1191,6 @@ Meyer, D., Schoetter, R., Masson, V., & Grimmond, S. (2020). Enhanced software a
 **`mnu_autoren2024`**
 
 MNU (2024). *Hinweise für Autor/inn/en* [Stand 30. März 2024, PDF]. https://www.mnu.de/images/publikationen/zeitschrift/Autorenhinweise-Stand_3_2024.pdf — Originalhinweise geprüft: Abschnitte 1, 2.1, 2.2 und 2.7; Lehrkräftefortbildung, redaktionelle Prüfung, Erstveröffentlichung einschließlich Internet, höchstens sechs Druckseiten. Keine Annahmefrist oder Annahmegarantie daraus abgeleitet
-
-<a id="Mohamed2026Aswan"></a>
-
-**`Mohamed2026Aswan`**
-
-Mohamed, I. K., Anders, J., & Salim, M. H. (2026). Microscale Urban Climate of a Hot-Arid City: LCZ-Specific Air Temperature and Heat Stress Patterns from PALM Large-Eddy Simulations. *Urban Science, 10*(11), 630. https://doi.org/10.3390/urbansci10110630 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="mosereischl2025"></a>
 
@@ -1426,11 +1210,23 @@ Musy, M., Azam, M.-H., Guernouti, S., Morille, B., & Rodler, A. (2021). The SOLE
 
 Nationwide House Energy Rating Scheme (NatHERS) (2024). *AccuRate Materials* [PDF, Stand 01.08.2024]. https://nathers.gov.au/sites/default/files/2024-08/AccuRate_Materials%2020240801.pdf — Gelesen: Waermekapazitaet fibre-cement sheet (compressed) 1680 kJ/(m3 K)
 
+<a id="nazarian2025urbantales"></a>
+
+**`nazarian2025urbantales`**
+
+Nazarian, N., Lu, J., Lipson, M. J., Hart, M. A., Liu, S., Krayenhoff, E. S., Blunn, L., & Martilli, A. (2025). UrbanTALES: A Large-Eddy Simulation Dataset for Urban Canopy Layer Turbulence and Parameterization. *Bulletin of the American Meteorological Society, 106*(12), E2461–E2478. https://doi.org/10.1175/BAMS-D-25-0061.1 — Artikel-PDF und Crossref-Datensatz gelesen am 22.12.2026 (538 neutrale, druckgradientgetriebene PALM-r4554-Laeufe mit periodischen Seitenraendern, 1 m bzw. 0,5 m Gitterweite, Domainhoehe ca. 130 m = 5–8 Hmean). Abschnitt 2a (S. E2464–E2465) und Abschnitt 3 (S. E2470, Abb. 3): einheitlich 4 h Einschwingzeit (~140 Wirbelumlaeufe Hdomain/u_tau), geprueft ueber das Abflachen der volumengemittelten gesamten kinetischen Energie (realistische Stadtgeometrien konvergieren schneller als idealisierte Arrays; selbst dichteste Arrays lambda_p = 0,64 innerhalb von 4 h stationaer), danach 7 h (S. E2470, Abb. 3: 4–11 h; S. E2465 nennt 8 h) Zeitmittelung; keine Einstroemstrecke wegen Periodizitaet.
+
 <a id="wrf_ideal"></a>
 
 **`wrf_ideal`**
 
 NCAR MMM (o. J.). *WRF Users' Guide: Idealized Case Initialization*. https://www2.mmm.ucar.edu/wrf/site/_sources/users_guide/idealized.rst.txt — Idealisierte Faelle starten aus einer mitgelieferten Sondierung; Grundzustand aus der Sondierung ohne Feuchte. Gelesen 11.11.2026.
+
+<a id="nelson2017pof"></a>
+
+**`nelson2017pof`**
+
+Nelson, K. S., & Fringer, O. B. (2017). Reducing spin-up time for simulations of turbulent channel flow. *Physics of Fluids, 29*(10), Artikel 105101. https://doi.org/10.1063/1.4993489 — Artikel-PDF und Crossref-Datensatz gelesen am 22.12.2026 (DNS offener Gerinnestroemung, Re_tau = 500, horizontal periodisch). Abschnitt II.B (S. 105101-2–105101-3, Gl. 11–14) und Appendix (S. 105101-10–105101-11): Einschwingkriterium ueber TKE-Produktions-Dissipations-Bilanz 2|P - eps|/(|P| + |eps|) <= r_k mit r_k = 0,02, gemittelt ueber eine Wirbelumlaufdauer T_e = H/u_*. Abschnitt III–IV (S. 105101-4–105101-9): Konstanter Volumendurchfluss mit linearem Anfangsprofil und Stoerung alpha = 0,7 erreicht statistische Stationaritaet nach 10 T_e (TKE-Kriterium bei ca. 7–8 T_e, Turbulenzuebergang ab 1,2 T_e) statt ueber 65 T_e bei konstantem Druckgradienten mit Log-Profil.
 
 <a id="nice2017"></a>
 
@@ -1455,6 +1251,12 @@ NOAA Global Monitoring Laboratory (o. J.). *Solar Calculation Details*. https://
 **`noilhan1989`**
 
 Noilhan, J., & Planton, S. (1989). A simple parameterization of land surface processes for meteorological models. *Monthly Weather Review, 117*(3), 536–549. https://doi.org/10.1175/1520-0493(1989)117%3C0536:ASPOLS%3E2.0.CO;2
+
+<a id="klimprax2017"></a>
+
+**`klimprax2017`**
+
+Noppel, H. (2017). *Modellbasierte Analyse des Stadtklimas als Grundlage für die Klimaanpassung am Beispiel von Wiesbaden und Mainz. Abschlussbericht zum Arbeitspaket 3 des Projekts KLIMPRAX Wiesbaden/Mainz – Stadtklima in der kommunalen Praxis*. Deutscher Wetterdienst. https://www.hlnug.de/fileadmin/dokumente/klima/klimprax/KLIMPRAXStadtklima2019/KLIMPRAX-AP3_Abschlussbericht-Endversion_19072017-reduziert_.pdf — Deckblatt S. 1: Autorin Heike Noppel, Deutscher Wetterdienst, Klima- und Umweltberatung. MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und 30-jaehriger Tagesreihe (Kap. 3–6, S. 10–28).
 
 <a id="ncsucoffeetree"></a>
 
@@ -1486,18 +1288,6 @@ OpenStreetMap contributors (o. J.). *OpenStreetMap, Gebäude im Gebiet Liebigstr
 
 Owens, S. O., Majumdar, D., Wilson, C. E., Bartholomew, P., & van Reeuwijk, M. (2024). A conservative immersed boundary method for the multi-physics urban large-eddy simulation model uDALES v2.0. *Geoscientific Model Development, 17*, 6277–6300. https://doi.org/10.5194/gmd-17-6277-2024
 
-<a id="PALMDevelopers25_04Documentation"></a>
-
-**`PALMDevelopers25_04Documentation`**
-
-PALM Developers (o. J.). *PALM Model System 25.04: Namelists and model configuration*. https://docs.palm-model.org/25.04/Reference/LES_Model/Namelists/ — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="PALMDevelopers25_04PCMSource"></a>
-
-**`PALMDevelopers25_04PCMSource`**
-
-PALM Developers (o. J.). *PALM Model System v25.04: plant canopy model source code* [Versioned Fortran source code]. https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.04/packages/palm/model/src/plant_canopy_model_mod.f90 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="PALMDevelopers25_10Documentation"></a>
 
 **`PALMDevelopers25_10Documentation`**
@@ -1510,53 +1300,35 @@ PALM Developers (o. J.). *PALM Model System 25.10: Namelists and model configura
 
 PALM Developers (o. J.). *PALM Model System 25.10: Get Started*. https://docs.palm-model.com/25.10/Get_Started/
 
-<a id="PALMDevelopers25_10_1LSMSource"></a>
-
-**`PALMDevelopers25_10_1LSMSource`**
-
-PALM Developers (o. J.). *PALM Model System v25.10.1: land surface model source code* [Versioned Fortran source code]. https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.10.1/packages/palm/model/src/land_surface_model_mod.f90 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="PALMDevelopers25_10_1PCMSource"></a>
-
-**`PALMDevelopers25_10_1PCMSource`**
-
-PALM Developers (o. J.). *PALM Model System v25.10.1: plant canopy model source code* [Versioned Fortran source code]. https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.10.1/packages/palm/model/src/plant_canopy_model_mod.f90 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="PALMDevelopers25_10_1RTMSource"></a>
-
-**`PALMDevelopers25_10_1RTMSource`**
-
-PALM Developers (o. J.). *PALM Model System v25.10.1: radiation model source code* [Versioned Fortran source code]. https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.10.1/packages/palm/model/src/radiation_model_mod.f90 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="PALMDevelopersEvaluationVDI"></a>
 
 **`PALMDevelopersEvaluationVDI`**
 
 PALM Developers (o. J.). *Evaluation of PALM*. https://palm.muk.uni-hannover.de/trac/wiki/doc/tec/evaluation — Evaluierung der Revision 4113 nach VDI 3783 Blatt 9 mit Referenzfällen.
 
-<a id="palm_docs"></a>
-
-**`palm_docs`**
-
-PALM Developers (o. J.). *PALM Model System Documentation*. https://docs.palm-model.com/ — Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (**ZU PRÜFEN**).
-
 <a id="palm_slurb_docs"></a>
 
 **`palm_slurb_docs`**
 
-PALM Developers (o. J.). *SLUrb – Single-layer urban canopy model (PALM Reference)*. https://docs.palm-model.com/latest/Reference/LES_Model/Modules/Surface/SLUrb/ — Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (**ZU PRÜFEN**). Abgrenzung belegt durch karttunen2025slurb.
+PALM Developers (o. J.). *Single-layer urban surface model (PALM-SLUrb)*. https://docs.palm-model.com/latest/Reference/LES_Model/Modules/Surface/SLUrb/ — Seite geprueft 22.12.2026, offizieller Titel wie oben (leitet auf 25.10.1 weiter). Abgrenzung belegt durch karttunen2025slurb. Nur in legacy/ verlinkt.
 
 <a id="palm_trac_tec"></a>
 
 **`palm_trac_tec`**
 
-PALM Developers (o. J.). *PALM Trac: Technical documentation*. https://palm.muk.uni-hannover.de/trac/wiki/doc/tec — Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (**ZU PRÜFEN**).
+PALM Developers (o. J.). *PALM Trac: Technical documentation*. https://palm.muk.uni-hannover.de/trac/wiki/doc/tec — Seite doc/tec im PALM-Trac-Wiki geprueft 22.12.2026 (erreichbar). Nur in legacy/ verlinkt.
 
 <a id="palm_csd_25_10"></a>
 
 **`palm_csd_25_10`**
 
 PALM Developers (2025). *palm_csd – PALM create static driver, mitgeliefert mit PALM 25.10.1 (packages/static_driver/palm_csd)*. — Lokal gelesen in ~/dev/_palm_src, Commit d0c15822: palm_csd/vegetation.py (CanopyGenerator.generate_tree, add_tree_to_3d_fields, Tree.shape), data/tree_defaults.csv (Kopf: Kronendurchmesser, Hoehe, Stammdurchmesser aus Berliner Baumstatistik; LAI, Kronenverhaeltnis, Profilparameter als 'missing' markiert), docs/vegetation.md. GPLv3, nicht Teil des Repos.
+
+<a id="palm_docs"></a>
+
+**`palm_docs`**
+
+PALM Developers (2025). *PALM Model System Documentation*. https://docs.palm-model.com/ — Seite geprueft 22.12.2026: leitet auf das Release 25.10.1 weiter (docs.palm-model.com/25.10.1/). Nur in legacy/ verlinkt.
 
 <a id="palm_src_docs_25_10"></a>
 
@@ -1574,7 +1346,7 @@ PALM developers (2026). *LCZ-wizard: öffentliche Releases*. https://gitlab.palm
 
 **`pmc26_abstracts`**
 
-PALM Model Conference (o. J.). *PALM Model Conference 2026 – Book of abstracts*. https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf — Konferenz 23.–26.02.2026 in Offenbach. Abstract zur PCM/LSM-Kopplung aus der PALM-Planung uebernommen; Titel, Autoren und Inhalt **ZU PRÜFEN**.
+PALM Model Conference (2026). *PALM Model Conference 2026 – Book of abstracts*. https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf — Book of Abstracts, PALM Model Conference 23.–26.02.2026, PDF geprueft 22.12.2026; Abstract zur PCM/LSM-Kopplung: UC07 Brook-Lawson et al., S. 30–31. Nur in legacy/ verlinkt.
 
 <a id="palm25101_werkzeuge"></a>
 
@@ -1606,35 +1378,17 @@ PALM-tools contributors (2026). *PALM-meteo: öffentlicher Quellstand*. https://
 
 Palyvos, J. A. (2008). A survey of wind convection coefficient correlations for building envelope energy systems' modeling. *Applied Thermal Engineering, 28*(8–9), 801–808. https://doi.org/10.1016/j.applthermaleng.2007.12.005 — Uebersicht; Quelle fuer Juerges-, McAdams- und Watmuff-Korrelationen
 
-<a id="W4415065515"></a>
-
-**`W4415065515`**
-
-Patle, S., & Ghuge, V. V. (2025). Urban form and climate interplay: A meso to micro level assessment in a semi-arid climate city from a thermal comfort perspective. *Sustainable Cities and Society*. https://doi.org/10.1016/j.scs.2025.106888 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="perez1990"></a>
 
 **`perez1990`**
 
 Perez, R., Ineichen, P., Seals, R., Michalsky, J., & Stewart, R. (1990). Modeling daylight availability and irradiance components from direct and global irradiance. *Solar Energy, 44*(5), 271–289. https://doi.org/10.1016/0038-092X(90)90055-H
 
-<a id="W3043790178"></a>
-
-**`W3043790178`**
-
-Perrotti, D. (2020). Urban metabolism: old challenges, new frontiers, and the research agenda ahead. *Urban Ecology*. https://doi.org/10.1016/b978-0-12-820730-7.00002-1 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="phydidb_einreichung"></a>
 
 **`phydidb_einreichung`**
 
 PhyDid B (o. J.). *Beitragseinreichung* [Offizielle Zeitschriftenseite]. https://ojs.dpg-physik.de/index.php/phydid-b/about/submissions — Originalseite geprüft: Checkliste und Richtlinien für Autorinnen und Autoren, Online-Einreichung mit aktueller Vorlage und redaktioneller Prüfung. Kein eigener DOI pro Beitrag, keine aktuelle Frist und kein externes Doubleblind-Verfahren belegt
-
-<a id="W4391559504"></a>
-
-**`W4391559504`**
-
-Pluchinotta, I., Zhou, K., Moore, G., Salvia, G., Belesova, K., Mohajeri, N., Hale, J., Davies, M., & Zimmermann, N. (2024). Co-producing knowledge on the use of urban natural space: Participatory system dynamics modelling to understand a complex urban system. *Journal of Environmental Management*. https://doi.org/10.1016/j.jenvman.2024.120110 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="pocock2010"></a>
 
@@ -1688,25 +1442,13 @@ Resler, J., Bauerová, P., Belda, M., Bureš, M., Eben, K., Fuka, V., Geletič, 
 
 **`resler2021`**
 
-Resler, J., Eben, K., Geletič, J., Krč, P., Rosecký, M., Sühring, M., Belda, M., Fuka, V., Halenka, T., Huszár, P., Karlický, J., Benešová, N., Ďoubalová, J., Honzáková, K., Keder, J., Nápravníková, Š., & Vlček, O. (2021). Validation of the PALM model system 6.0 in a real urban environment: a case study in Dejvice, Prague, the Czech Republic. *Geoscientific Model Development, 14*(8), 4797–4842. https://doi.org/10.5194/gmd-14-4797-2021 — Autorenliste an der Artikelseite geprueft. Artikelseite gelesen 21.12.2026: Abschnitt 3.1 2 d Vorlauf ohne Atmosphaere (nur LSM, BSM, Strahlung/RTM); Abschnitt 5.1.7 idealisierter Strassenschlucht-Test mit Start 03:00 nach 24 h Vorlauf. Start- und Endzeiten der Hauptepisoden auf der Artikelseite nicht gefunden.
+Resler, J., Eben, K., Geletič, J., Krč, P., Rosecký, M., Sühring, M., Belda, M., Fuka, V., Halenka, T., Huszár, P., Karlický, J., Benešová, N., Ďoubalová, J., Honzáková, K., Keder, J., Nápravníková, Š., & Vlček, O. (2021). Validation of the PALM model system 6.0 in a real urban environment: a case study in Dejvice, Prague, the Czech Republic. *Geoscientific Model Development, 14*(8), 4797–4842. https://doi.org/10.5194/gmd-14-4797-2021 — Autorenliste an der Artikelseite geprueft. Artikel-PDF gelesen 21./22.12.2026: Abschnitt 3.1 2 d Vorlauf ohne Atmosphaere (nur LSM, BSM, Strahlung/RTM); Abschnitt 5.1.7 idealisierter Strassenschlucht-Test mit Start 03:00 nach 24 h Vorlauf. Start- und Endzeiten der Hauptepisoden auf der Artikelseite nicht gefunden.
 
 <a id="robinson2009"></a>
 
 **`robinson2009`**
 
 Robinson, D., Haldi, F., Kämpf, J., Leroux, P., Perez, D., Rasheed, A., & Wilke, U. (2009). From the neighbourhood to the city: resource flow modelling for urban sustainability. In *CISBAT 2009 Proceedings* (S. 445–450). EPFL.
-
-<a id="W4376609656"></a>
-
-**`W4376609656`**
-
-Roest, A. H., Weitkamp, G., Brink, M. A. v. d., & Boogaard, F. C. (2023). Mapping spatial opportunities for urban climate adaptation measures in public and private spaces using a GIS-based Decision Support Model. *Sustainable Cities and Society*. https://doi.org/10.1016/j.scs.2023.104651 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W7117461757"></a>
-
-**`W7117461757`**
-
-Ruíz-Mallén, I., Baró, F., Bentouhami, H., Blanc, N., Casas, L., Clauzel, C., Colacios, R., Gallez, E., Phillips, A., Presser, P., Reckien, D., & Sekulova, F. (2025). Greening schools for climate-resilient, inclusive and liveable cities. *Nature Climate Change*. https://doi.org/10.1038/s41558-025-02519-3 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="salim2018"></a>
 
@@ -1719,12 +1461,6 @@ Salim, M. H., Schlünzen, K. H., Grawe, D., Boettcher, M., Gierisch, A. M. U., &
 **`samsel2026`**
 
 Samsel, K. S., Boettcher, M., Grawe, D., Schlünzen, K. H., & Sieck, K. (2026). A method for assessing model extensions: application to modelling winter precipitation with a microscale obstacle-resolving meteorological model (MITRAS v3.3). *Geoscientific Model Development, 19*(11), 4885–4906. https://doi.org/10.5194/gmd-19-4885-2026 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
-
-<a id="sanagar_darbani_exploring_2025"></a>
-
-**`sanagar_darbani_exploring_2025`**
-
-Sanagar Darbani, E., Sharifi, E., & Soebarto, V. (2025). Exploring the impact of emissivity and orientation of fully glazed facades on urban microclimates. *Developments in the Built Environment, 24*, Artikel 100758. https://doi.org/10.1016/j.dibe.2025.100758 — Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="schneider2025partizipativ"></a>
 
@@ -1773,12 +1509,6 @@ Simon, H. (2022). *Geodata to ENVI-met*. https://plugins.qgis.org/plugins/geodat
 **`sinsel2026`**
 
 Sinsel, T., Schöneberger, P., Simon, H., & Bruse, M. (2026). Comparative validation of ENVI-met versions 5.6 and 5.9 against high-resolution in-situ air temperature measurements. *Atmospheric Environment: X, 31*, Artikel 100479. https://doi.org/10.1016/j.aeaoa.2026.100479
-
-<a id="W4412383645"></a>
-
-**`W4412383645`**
-
-Smolenaars, W. J., Vignola, R., Sommerauer, W. J.-W., Paparrizos, S., Garcia, M. d. P., & Bolt, B. v. d. (2025). Dialogue or Decision‐Making: Exploring the Role of Modelling in Adaptation Pathways Development and Its Links With Participation. *Sustainable Development*. https://doi.org/10.1002/sd.70081 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="bad_nauheim_streuobstwiesen"></a>
 
@@ -1840,30 +1570,6 @@ Stadt Wuppertal (o. J.). *Einzelbaum Kronenumringe aus Luftbildern (2025) Wupper
 
 Steuri, B., Cortekar, J., Teichmann, C., Schubert-Frisius, M., & Schmidt, L. (2025). *Advancing Societal Engagement in Urban Climate Adaptation: The Co-Development and Operationalization of PALM-4U* [Abstract ICUC12-691, 12th International Conference on Urban Climate, Rotterdam, 7–11 July 2025]. https://doi.org/10.5194/icuc12-691 — Gelesen 2026-11-11 (Abstract). GERICS: Strategien fuer den Uebergang von PALM-4U zu Software-as-a-Service nach der Foerderung; Ergebnis nicht beschrieben
 
-<a id="W7155438660"></a>
-
-**`W7155438660`**
-
-Stillwell, A. S., Banner, J. L., Tremaine, D. M., Bixler, R. P., Faust, K. M., Ganguly, A. R., Gray, S., Jordan, R., Meerow, S., Nielsen‐Gammon, J. W., Niyogi, D., Olabisi, L. S., Wilson, B., Zellner, M., Portney, K. E., DeCaro, D. A., Pierce, S. A., & Young, M. H. (2026). Envisioning sustainable urban areas through integrative physical systems and governance frameworks. *Environmental Research Infrastructure and Sustainability*. https://doi.org/10.1088/2634-4505/ae63f2 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="Strebel2026Stepwise"></a>
-
-**`Strebel2026Stepwise`**
-
-Strebel, D., Ding, X., Derome, D., Kubilay, A., & Carmeliet, J. (2026). *Stepwise comparison and cluster-based consensus analysis of urban microclimate models* [SSRN, preprint]. https://doi.org/10.2139/ssrn.6811178 — Preprint; publication status checked 2026-11-13. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="Strebel2025Comparison"></a>
-
-**`Strebel2025Comparison`**
-
-Strebel, D., Kubilay, A., Carmeliet, J., & Derome, D. (2025). Comparison of different urban climate modelling tools for predicting pedestrian thermal comfort. In *12th International Conference on Urban Climate*. https://doi.org/10.5194/icuc12-597 — Conference abstract; 7–11 July 2025. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="Stromberg2026ParisLES"></a>
-
-**`Stromberg2026ParisLES`**
-
-Strömberg, J., Karttunen, S., Kotthaus, S., Drouin, M.-A., Céspedes, J., Lauvaux, T., Che, K., Haeffelin, M., & Järvi, L. (2026). Urban Boundary Layer Growth and Turbulence in Paris Using Large-Eddy Simulations. *Boundary-Layer Meteorology, 192*(7), 43. https://doi.org/10.1007/s10546-026-00980-x — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="seai_deap"></a>
 
 **`seai_deap`**
@@ -1894,12 +1600,6 @@ systemd-Projekt (o. J.). *systemd-run: Run programs in transient scope units, se
 
 systemd-Projekt (o. J.). *systemd.service: Service unit configuration*. https://www.freedesktop.org/software/systemd/man/262/systemd.service.html — Primaerdokumentation geprueft: Restart=on-failure behandelt Prozessfehler; WatchdogSec erfordert regelmaessige sd_notify-Meldungen des Dienstes. Kein Publikationsdatum ausgewiesen
 
-<a id="W3022320731"></a>
-
-**`W3022320731`**
-
-Taleghani, M., Montazami, A., & Perrotti, D. (2020). Learning to Chill: The Role of Design Schools and Professional Training to Improve Urban Climate and Urban Metabolism. *Energies*. https://doi.org/10.3390/en13092243 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="tartarini2020"></a>
 
 **`tartarini2020`**
@@ -1924,12 +1624,6 @@ Thorsson, S., Lindberg, F., Eliasson, I., & Holmer, B. (2007). Different methods
 
 Tominaga, Y., Mochida, A., Yoshie, R., Kataoka, H., Nozu, T., Yoshikawa, M., & Shirasawa, T. (2008). AIJ guidelines for practical applications of CFD to pedestrian wind environment around buildings. *Journal of Wind Engineering and Industrial Aerodynamics, 96*(10-11), 1749–1761. https://doi.org/10.1016/j.jweia.2008.02.058 — Autoren, Band, Seiten und DOI ueber Peeref und Bibliothekskatalog geprueft; Volltext auszugsweise (Universitaet Lothringen). Blockierungsgrad unter 3 Prozent; bei Einbeziehung der Umgebung soll die Hoehe der Domain der Grenzschichthoehe entsprechen; Oberrand 5H oder mehr laut Sekundaerquellen.
 
-<a id="W7214444260"></a>
-
-**`W7214444260`**
-
-Torres, P. H. C., Amorim‐Maia, A. T., Rosseto, G. P., Börner, S., Cavaco, I. C., Araújo, G. P. d., Develey, L. D., Filho, M. T. d. A., Kefalás, L. C., Christofoletti, R. A., Gonçalves, L. R., Montero, M. P. V., Bellenzani, M. L. R., & Jacobi, P. R. (2026). Schools as youth-friendly climate shelters: co-designing socio-spatial infrastructures of care for urban heat adaptation. *International Journal of Urban Sustainable Development*. https://doi.org/10.1080/19463138.2026.2732531 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="usgs_landsat_bands"></a>
 
 **`usgs_landsat_bands`**
@@ -1946,19 +1640,13 @@ ubakus.de (o. J.). *U-Wert-Rechner, Baustoff ``Dichtbahn, Bitumen''* [Baustoffda
 
 **`ubiquity_ki_policy`**
 
-Ubiquity Press (o. J.). *Policy on the Use of GenAI Tools in the Publication Process* [Verlagsrichtlinie (Verlag des Journal of Open Research Software)]. https://ubiquitypress.com/site/AI-policy — Gelesen 14.11.2026, Seite zuletzt geprüft vom Verlag am 07.11.2024: Autoren dürfen GenAI bei der Manuskripterstellung nach den folgenden Auflagen nutzen; die Auflagen selbst wurden beim Abruf nicht vollständig wiedergegeben. **ZU PRÜFEN** vor Einreichung: Auflagen für Autoren, Ort und Form der Offenlegung, Geltung für Code
+Ubiquity Press (o. J.). *Policy on the Use of GenAI Tools in the Publication Process* [Verlagsrichtlinie (Verlag des Journal of Open Research Software)]. https://ubiquitypress.com/ai-policy — Seite gelesen 22.12.2026, Stand des Verlags 10.11.2025. Abschnitt „Guidelines for Authors“: GenAI-Nutzung über einfache Überarbeitung hinaus ausdrücklich angeben, möglichst im Methodenteil; Rechte an allem, was in öffentliche GenAI-Dienste hochgeladen wird; keine Erzeugung oder Veränderung originaler Forschungsdaten einschließlich Bilder und Messwerte mit GenAI; KI ist kein Autor. Code nicht gesondert geregelt.
 
 <a id="fsri_dachpappe"></a>
 
 **`fsri_dachpappe`**
 
 UL Fire Safety Research Institute (o. J.). *Roof Felt Underlayment* [Materials and Products Database]. https://materials.fsri.org/materialdetail/roof-felt-underlayment — Messwerte an 1 mm Dachpappe (mit Bitumen getraenkte Papier- oder Glasvliesbahn): 699 kg/m3; spezifische Waerme trocken 1496 J/(kg K) bei 20 C. Lizenz auf der Seite nicht angegeben; nur als Vergleich genutzt
-
-<a id="UMEPDevelopersSOLWEIGManual"></a>
-
-**`UMEPDevelopersSOLWEIGManual`**
-
-UMEP Developers (o. J.). *SOLWEIG Manual*. https://umep-docs.readthedocs.io/en/latest/OtherManuals/SOLWEIG.html — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="umep_spatialtc_manual"></a>
 
@@ -1988,7 +1676,7 @@ UMEP-dev (o. J.). *UMEP-processing* [QGIS-Processing-Plugin, Quellcode]. https:/
 
 **`umep_solweig_validation`**
 
-UMEP-dev (o. J.). *solweig* [GitHub-Repository mit Software und aufbereiteten Messdaten]. https://github.com/UMEP-dev/solweig/tree/c31c5758236078b6b5f7bc9a931e2fce264bfc88/tests/validation — Gepruefter Commit c31c5758236078b6b5f7bc9a931e2fce264bfc88. Mess-CSVs fuer Kronenhuset, Gustav Adolfs torg und GVC sowie Pruefcode direkt gelesen. Herkunft/Aufbereitung, gesonderte Datenlizenz und meteorologischer Zeitbezug **ZU PRÜFEN**. Siehe pruefnotiz-goeteborg.md
+UMEP-dev (o. J.). *solweig* [GitHub-Repository mit Software und aufbereiteten Messdaten]. https://github.com/UMEP-dev/solweig/tree/c31c5758236078b6b5f7bc9a931e2fce264bfc88/tests/validation — Gepruefter Commit c31c5758236078b6b5f7bc9a931e2fce264bfc88. Mess-CSVs fuer Kronenhuset, Gustav Adolfs torg und GVC sowie Pruefcode direkt gelesen. Datenherkunft, gesonderte Datenlizenz und Zeitbezug sind im Ordner tests/validation nicht dokumentiert. Siehe pruefnotiz-goeteborg.md
 
 <a id="urrutia2026streets"></a>
 
@@ -2001,12 +1689,6 @@ Urrutia-Azcona, K., Bonetti, V., Mizanur, M., Janssen, N., Buckley, N., de Wit, 
 **`vangenuchten1980`**
 
 van Genuchten, M. T. (1980). A closed-form equation for predicting the hydraulic conductivity of unsaturated soils. *Soil Science Society of America Journal, 44*(5), 892–898. https://doi.org/10.2136/sssaj1980.03615995004400050002x
-
-<a id="W7214109404"></a>
-
-**`W7214109404`**
-
-Vandelanotte, K., Moulin, B. D., Puynen, S., Vergauwen, T., Top, S. M., & Caluwaerts, S. (2026). Too hot to race? Demonstrating heat stress modelling as an adaptation tool for endurance events. *PLOS Climate*. https://doi.org/10.1371/journal.pclm.0001058 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="vdi3787b2_2008"></a>
 
@@ -2036,7 +1718,7 @@ Verwaltungsportal Hessen (o. J.). *Fachdienst 67 – Stadtgrün*. https://verwal
 
 **`vila2015class`**
 
-Vilà-Guerau de Arellano, J., van Heerwaarden, C. C., van Stratum, B. J. H., & van den Dries, K. (2015). *Atmospheric Boundary Layer: Integrating Air Chemistry and Land Interactions*. Cambridge University Press. https://classmodel.github.io/ — Autoren, Titel, Verlag und Jahr an den Kapitelseiten von Cambridge Core geprueft; Seitenzahl und DOI des Buches nicht geprueft (**ZU PRÜFEN**). Begleitet das Mischungsschichtmodell CLASS (Python-Version github.com/classmodel/modelpy; Web-Version classmodel/class-web, GPL-3.0).
+Vilà-Guerau de Arellano, J., van Heerwaarden, C. C., van Stratum, B. J. H., & van den Dries, K. (2015). *Atmospheric Boundary Layer: Integrating Air Chemistry and Land Interactions*. Cambridge University Press. https://doi.org/10.1017/CBO9781316117422 ISBN 978-1-107-09094-1. — Autoren, Titel, Verlag, Jahr, DOI und ISBN (Hardback; online 978-1-316-11742-2) an Cambridge Core und Crossref geprueft; 276 Seiten. Begleitet das Mischungsschichtmodell CLASS (Python-Version github.com/classmodel/modelpy; Web-Version classmodel/class-web, GPL-3.0).
 
 <a id="visconti2026udcw"></a>
 
@@ -2068,23 +1750,11 @@ Wallenberg, N., Holmer, B., Lindberg, F., & Rayner, D. (2023). An anisotropic pa
 
 Wallenberg, N., Lindberg, F., Holmer, B., & Thorsson, S. (2020). The influence of anisotropic diffuse shortwave radiation on mean radiant temperature in outdoor urban environments. *Urban Climate, 31*, Artikel 100589. https://doi.org/10.1016/j.uclim.2020.100589 — Verlagsoriginal geprueft; Methodenbezug anisotroper Himmel in SOLWEIG.
 
-<a id="Wallenberg2026WallTemperature"></a>
-
-**`Wallenberg2026WallTemperature`**
-
-Wallenberg, N., Holmer, B., Lindberg, F., Lönn, J., Maesel, E., & Rayner, D. (2026). A simple step heating approach for wall surface temperature estimation in the SOlar and LongWave Environmental Irradiance Geometry (SOLWEIG) model. *Geoscientific Model Development, 19*(3), 1321–1336. https://doi.org/10.5194/gmd-19-1321-2026 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="walther2018"></a>
 
 **`walther2018`**
 
 Walther, E., & Goestschel, Q. (2018). The P.E.T. comfort index: Questioning the model. *Building and Environment, 137*, 1–10. https://doi.org/10.1016/j.buildenv.2018.03.054
-
-<a id="W4411235844"></a>
-
-**`W4411235844`**
-
-Wang, C., Zhao, Y., Li, Q., Wang, Z. H., & Fan, J. (2025). Ultrafine‐Resolution Urban Climate Modeling: Resolving Processes Across Scales. *Journal of Advances in Modeling Earth Systems*. https://doi.org/10.1029/2025ms005053 — Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="wang2023cityffd"></a>
 
@@ -2097,12 +1767,6 @@ Wang, J., Wang, L., & You, R. (2023). Evaluating a combined WRF and CityFFD meth
 **`ward2016`**
 
 Ward, H. C., Kotthaus, S., Järvi, L., & Grimmond, C. S. B. (2016). Surface Urban Energy and Water Balance Scheme (SUEWS): Development and evaluation at two UK sites. *Urban Climate, 18*, 1–32. https://doi.org/10.1016/j.uclim.2016.05.001
-
-<a id="watmuff1977"></a>
-
-**`watmuff1977`**
-
-Watmuff, J. H., Charters, W. W. S., & Proctor, D. (1977). Solar and wind induced external coefficients for solar collectors. *Revue Internationale d'Héliotechnique, 2*, 56. — Nur sekundaer belegt (Palyvos 2008); Titel **ZU PRÜFEN**
 
 <a id="weber2019klimoprax"></a>
 
@@ -2134,6 +1798,18 @@ Winkler, M., & Stadler, S. (2026). *Integration of PALM as a Masterportal-Add-on
 
 Winkler, M., Stadler, S., Radon, J., & Henning, J. (2023). PALM-4U GUI: A cloud based user-friendly graphical user interface for the urban climate model PALM-4U. In *Proceedings of Building Simulation 2023: 18th Conference of IBPSA* (S. 1231–1238). https://doi.org/10.26868/25222708.2023.1670 — Original-PDF bs2023_1670.pdf erneut gelesen: Introduction, Functionalities, Results und Conclusion, insbesondere PDF-S. 1, 2–4, 6–8. Gedruckte Seitenzählung 1231–1238 berichtigt. Evaluation des Stands Dezember 2022 und sieben Partnerstudien; keine Prüfung heutigen Cloudbetriebs. Metadatenjahr 2023 beibehalten.
 
+<a id="woo2025atmosphere"></a>
+
+**`woo2025atmosphere`**
+
+Woo, J.-W., & Lee, S.-H. (2025). Application of a Combined Synthetic-Perturbation Method for Turbulent Inflow in Time-Varying Urban LES. *Atmosphere, 16*(12), 1380. https://doi.org/10.3390/atmos16121380 — Artikel-PDF und Crossref-Datensatz gelesen am 22.12.2026 (PALM, reales Stadtgebiet Seoul, 5 m horizontal, 4 m vertikal, ERA5-Seitenraender und gemessene Oberflaechentemperaturen). Abschnitt 2.3 (S. 5–8, Tab. 1): 24-h-Lauf von 15 LST (05.08.2019) bis 15 LST (06.08.2019) ohne separaten Oberflaechen-Spinup; Detailauswertung stabil um 06 LST (nach 15 h) und konvektiv um 14 LST (nach 23 h). Referenzlaeufe mit 1 km vorgelagertem Fetch (4 km Domain) gegen 2 km Domain ohne Fetch: in 50 m Hoehe und nachts dominiert gebaeudeinduzierte Turbulenz nach wenigen 100 m (< 500 m), oberhalb 300 m reicht 1 km Fetch tagsueber fuer reines STG nicht aus, CPM+STG stabilisiert TKE und Grenzschichthoehe ohne Zusatz-Fetch (Abschn. 3.1–3.3, S. 9–22).
+
+<a id="woo2026james"></a>
+
+**`woo2026james`**
+
+Woo, J.-W., & Lee, S.-H. (2026). Enhancing Turbulent Inflow Conditions for ABL LES Through Combined Synthetic and Perturbation Methods in PALM v6.0. *Journal of Advances in Modeling Earth Systems, 18*(7), e2025MS005491. https://doi.org/10.1029/2025MS005491 — Artikel-PDF und Crossref-Datensatz gelesen am 22.12.2026 (PALM v6.0, flaches Gelaende, Ug = 10 m/s, z0 = 0,1 m). Abschnitt 2.1 (S. 3–5, Tab. 1, Abb. 2): Precursor-Einschwingzeit nach vertikal integrierter Gesamt-TKE bis zi (Kim 2001) 5400 s instabil und 75600 s neutral/stabil; Hauptlauf 10800 s, Auswertung der letzten Stunde. Abschnitt 3.3 (S. 16–23, Abb. 12–17): Einstroemstrecke fuer TKE in 0,5 zi innerhalb +-10 Prozent des Gleichgewichtsmittels mit PALM-STG 12,32 km (instabil), 32,58 km (neutral), 5,79 km (stabil) und mit kombiniertem SPM (CPM+STG) 7,0 km, 25,02 km, 4,16 km.
+
 <a id="wmo_wmdr_sunshine"></a>
 
 **`wmo_wmdr_sunshine`**
@@ -2144,67 +1820,25 @@ World Meteorological Organization (2020). *WMDR Code List: Sunshine duration (Ob
 
 **`wmo_no8_2024`**
 
-World Meteorological Organization (2024). *Guide to Instruments and Methods of Observation (WMO-No. 8), 2024 edition. Volume I, Chapter 8: Measurement of sunshine duration*. https://community.wmo.int/node/37733 — Geprüft: Übersichtsseite der WMO nennt die Ausgabe 2024 und Kapitel 8 „Measurement of sunshine duration“. Wortlaut von Kapitel 8 nicht gelesen; die Schwelle 120 W/m² ist über wmo_wmdr_sunshine belegt. **ZU PRÜFEN**: ob Kapitel 8 eine Grenze von 3° Sonnenhöhe vorgibt
+World Meteorological Organization (2024). *Guide to Instruments and Methods of Observation (WMO-No. 8), 2024 edition. Volume I, Chapter 8: Measurement of sunshine duration*. https://library.wmo.int/idurl/4/68695 — Am Original gelesen (Projektleiter, 22.12.2026): Kap. 8.1.1 S. 336 „exceeds 120 W m–2“; Gl. 8.3 S. 340 (G − D)/cos ζ > 120 W m–2; Abschnitt 8.3(b) S. 344 Aufstellung mit freier Sicht, solange die Sonne mehr als 3° über dem Horizont steht; Annex 8.B S. 349 Rechengrenze h < 3° → SD = 0 („data filtering“). wmo_wmdr_sunshine sagt „equal to or more than“, WMO-No. 8 Kap. 8.1.1 und Gl. 8.3 sagen „exceeds“ bzw. „>“; KlimaCheck folgt WMO-No. 8.
 
 <a id="wouters2019class4gl"></a>
 
 **`wouters2019class4gl`**
 
-Wouters, H., Petrova, I. Y., van Heerwaarden, C. C., Vilà-Guerau de Arellano, J., Teuling, A. J., Meulenberg, V., Santanello, J. A., & Miralles, D. G. (2019). Atmospheric boundary layer dynamics from balloon soundings worldwide: CLASS4GL v1.0. *Geoscientific Model Development, 12*(5), 2139–2153. https://gmd.copernicus.org/articles/12/2139/2019/ — Autoren, Band und Startseite an der Artikelseite geprueft; Endseite und DOI nicht geprueft (**ZU PRÜFEN**). Globale Validierung von CLASS gegen Radiosonden: Bias 10,1 m/h fuer die Hoehe der Mischungsschicht.
-
-<a id="wwf2026mikroklima"></a>
-
-**`wwf2026mikroklima`**
-
-WWF Schweiz (o. J.). *Das Mikroklima auf dem Schulhof erkunden* [Lehrmittel, Zyklus 1 und 2, Januar 2026]. https://www.wwf.ch/sites/default/files/doc-2026-01/2026-01-Lehrmittel-Mikroklimaerkunden.pdf — Suchtreffer gelesen 22.11.2026; Primarstufe (Schweizer Lehrplan 21, Fach NMG). Lizenz **ZU PRÜFEN**
-
-<a id="xu_refined_2025"></a>
-
-**`xu_refined_2025`**
-
-Xu, H., Wang, C. C., Shen, X., Zlatanova, S., & Paolini, R. (2025). Refined definition of level-of-detail for tree models in support of microclimate simulation. *Sustainable Cities and Society, 126*, Artikel 106387. https://doi.org/10.1016/j.scs.2025.106387 — Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="xue2000arps"></a>
-
-**`xue2000arps`**
-
-Xue, M., Droegemeier, K. K., & Wong, V. (2000). The Advanced Regional Prediction System (ARPS) – A multi-scale nonhydrostatic atmospheric simulation and prediction model. Part I: Model dynamics and verification. *Meteorology and Atmospheric Physics*. — Autoren, Titel, Verlag Springer und Jahr ueber Bibliotheksdatensatz geprueft; Band, Seiten, DOI **ZU PRÜFEN**.
+Wouters, H., Petrova, I. Y., van Heerwaarden, C. C., Vilà-Guerau de Arellano, J., Teuling, A. J., Meulenberg, V., Santanello, J. A., & Miralles, D. G. (2019). Atmospheric boundary layer dynamics from balloon soundings worldwide: CLASS4GL v1.0. *Geoscientific Model Development, 12*(5), 2139–2153. https://doi.org/10.5194/gmd-12-2139-2019 — Autoren, Band, Heft, Seiten und DOI an Artikelseite und PDF geprueft. Globale Validierung von CLASS gegen Radiosonden: Bias 10,1 m/h fuer die Hoehe der Mischungsschicht.
 
 <a id="xue2003arps"></a>
 
 **`xue2003arps`**
 
-Xue, M., Wang, D., Gao, J., Brewster, K., & Droegemeier, K. K. (2003). The Advanced Regional Prediction System (ARPS), storm-scale numerical weather prediction and data assimilation. *Meteorology and Atmospheric Physics*. https://caps.ou.edu/ARPS/papers/ARPSPaperIII.pdf — Online veroeffentlicht 21.11.2002 laut PDF; Zeitschrift, Band, Seiten und DOI **ZU PRÜFEN**. Aussage: ARPS als vollstaendig neues Modell entwickelt.
+Xue, M., Wang, D., Gao, J., Brewster, K., & Droegemeier, K. K. (2003). The Advanced Regional Prediction System (ARPS), storm-scale numerical weather prediction and data assimilation. *Meteorology and Atmospheric Physics, 82*(1–4), 139–170. https://doi.org/10.1007/s00703-001-0595-6 — Online veroeffentlicht 21.11.2002 laut PDF; Band, Heft, Seiten und DOI ueber Crossref geprueft. S. 140: ARPS ab 1989 von CAPS als vollstaendig neues Modellsystem entwickelt; S. 167: Ziele und Strategien von WRF aehnlich, ARPS-3DVAR-Arbeiten fliessen in das 3DVAR-System von WRF ein.
 
 <a id="yaghoobian2012"></a>
 
 **`yaghoobian2012`**
 
 Yaghoobian, N., & Kleissl, J. (2012). An indoor–outdoor building energy simulator to study urban modification effects on building energy use – Model description and validation. *Energy and Buildings, 54*, 407–417. https://doi.org/10.1016/j.enbuild.2012.07.019
-
-<a id="Yan2026Sensitivity"></a>
-
-**`Yan2026Sensitivity`**
-
-Yan, C., Chen, X., & Miao, S.-G. (2026). Sensitivity of the micrometeorological environment in a patch of trees to background climatic conditions: A large-eddy simulation study. *Agricultural and Forest Meteorology, 389*, Artikel 111396. https://doi.org/10.1016/j.agrformet.2026.111396 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W4393186792"></a>
-
-**`W4393186792`**
-
-Zellner, M. (2024). Participatory modeling for collaborative landscape and environmental planning: From potential to realization. *Landscape and Urban Planning*. https://doi.org/10.1016/j.landurbplan.2024.105063 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W4407731966"></a>
-
-**`W4407731966`**
-
-Zellner, M., Massey, D., Laboy, M. M., O'Brien, D. T., Mueller, A. V., & Engelberg, D. L. (2025). Enhancing digital twin technology with community-led, science-driven participatory modeling: A case in green infrastructure planning. *Environment and Planning B Urban Analytics and City Science*. https://doi.org/10.1177/23998083251323671 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
-<a id="W4292806290"></a>
-
-**`W4292806290`**
-
-Zellner, M., Milz, D., Lyons, L., Hoch, C., & Radinsky, J. (2022). Finding the Balance Between Simplicity and Realism in Participatory Modeling for Environmental Planning. *Environmental Modelling & Software*. https://doi.org/10.1016/j.envsoft.2022.105481 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
 <a id="zenodo_quickstart"></a>
 
@@ -2224,12 +1858,6 @@ Zenodo (o. J.). *DOI versioning* [Offizielle Dokumentation]. https://zenodo.org/
 
 Zheng, X., Montazeri, H., & Blocken, B. (2021). Large-eddy simulation of pollutant dispersion in generic urban street canyons: Guidelines for domain size. *Journal of Wind Engineering and Industrial Aerodynamics, 211*, Artikel 104527. https://doi.org/10.1016/j.jweia.2021.104527 — Geprueft 2026-11-11 an Forschungsportal Heriot-Watt (Abstract), X-MOL (DOI, Datum) und Bibliothekskatalog (Band). LES einer 2,5D-Strassenschlucht, quer periodisch: Mindestbreite 2,5H; empfohlen Hoehe 7,5H, luv 5H, lee 10H (H = Dachhoehe).
 
-<a id="Zhong2026Evaluating"></a>
-
-**`Zhong2026Evaluating`**
-
-Zhong, X., Voogt, J., Bailey, B., Zhang, X., & Krayenhoff, E. S. (2026). Evaluating high-resolution mean radiant temperature within an urban street canopy: Resolving spatiotemporal variations with LiDAR/thermal infrared scanning and data-driven simulation. *Building and Environment, 287*, Artikel 113819. https://doi.org/10.1016/j.buildenv.2025.113819 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 <a id="zhou2026envimet_nutzung"></a>
 
 **`zhou2026envimet_nutzung`**
@@ -2248,111 +1876,12 @@ Zonato, A. (2026). *GLIDE-SOL-PRIVATE: solver-only GPU-accelerated SOLWEIG runti
 
 Zonato, A., Kamath, H. G., Sudharsan, N., Monaco, L., Kittner, J., Wolf, L., Demuzere, M., Middel, A., Bechtel, B., & Milelli, M. (2026). GLIDE-SOL: a GPU-accelerated global lightweight infrastructure for diagnostic environmental modeling with SOLWEIG. *Geoscientific Model Development, 19*(15), 7389–7413. https://doi.org/10.5194/gmd-19-7389-2026 — Originalvolltext im Repository gelesen: insbesondere PDF-S. 3–4, 10, 18–19 und 22, Abschnitte 1–2 und 4–5 sowie Codeverfügbarkeit. Beschriebener Gesamtworkflow und Auslieferungsumfang des neuesten Archivs getrennt geprüft. Keine unabhängige Verbreitung oder allgemeine Usability aus Autorenfall abgeleitet.
 
-<a id="Reznicek2025Analysis"></a>
-
-**`Reznicek2025Analysis`**
-
-Řezníček, H., Geletič, J., Belda, M., Beneš, L., Bureš, M., Eben, K., Fuka, V., Krč, P., Michálek, P., Patiño, W., Radović, J., Sühring, M., Vlček, O., & Resler, J. (2025). Analysis of the complex role of trees in street canyons using a large‐eddy simulation model. *Quarterly Journal of the Royal Meteorological Society, 151*(769), e4954. https://doi.org/10.1002/qj.4954 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
-
 ## Verbleibende Prüfvermerke
 
 Diese Liste wird aus den Einträgen erzeugt; sie behauptet keine Nichtverfügbarkeit
 von Code, Daten oder Verfahren.
 
-- [`umep_solweig_validation`](#umep_solweig_validation): Gepruefter Commit c31c5758236078b6b5f7bc9a931e2fce264bfc88. Mess-CSVs fuer Kronenhuset, Gustav Adolfs torg und GVC sowie Pruefcode direkt gelesen. Herkunft/Aufbereitung, gesonderte Datenlizenz und meteorologischer Zeitbezug ZU PRUEFEN. Siehe pruefnotiz-goeteborg.md
 - [`juerges1924`](#juerges1924): Titel sekundaer bestaetigt: engl. Titelangabe in NACA TM 614 (Elias 1931); Original nicht eingesehen
-- [`watmuff1977`](#watmuff1977): Nur sekundaer belegt (Palyvos 2008); Titel ZU PRUEFEN
-- [`dwd_solar_hourly`](#dwd_solar_hourly): DESCRIPTION-PDF gelesen 13.11.2026: ATMO_LBERG, FD_LBERG, FG_LBERG als Stundensummen in J/cm2, ab 1945; neben MESS_DATUM auch MESS_DATUM_WOZ (wahre Ortszeit), Zeitbezug der Summen ZU PRUEFEN; 56 Stations-ZIPs
-- [`era5_sl_timeseries`](#era5_sl_timeseries): Gelesen 13.11.2026: stuendlich, 1940 bis heute, 0,25 Grad, naechster Gitterpunkt; die Seite nennt keine Einzelvariablen, ob ssrd, fdir und strd enthalten sind ZU PRUEFEN; CC-BY
-- [`broede2012`](#broede2012): Das operationelle Verfahren wird laut Abstract durch eine Skala der Waermebelastung ergaenzt (Lund-Record, geprueft 2026-11-11). Schwellen 26/32/38/46 Grad C (maessig/stark/sehr stark/extrem) aus der UMEP-SOLWEIG-Doku mit Verweis auf diese Arbeit; Tabelle im Artikel selbst ZU PRUEFEN
-- [`bbsr2017try`](#bbsr2017try): Existenz und Jahr belegt (baulinks 29.6.2017); genauer Titel, Herausgeber und URL ZU PRUEFEN
-- [`gehrke2021`](#gehrke2021): Titel, Erstautorin und DOI ueber die GMD-Artikelseite geprueft; Seitenbereich und vollstaendige Autorenliste ZU PRUEFEN.
-- [`palm_docs`](#palm_docs): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN).
-- [`palm_trac_tec`](#palm_trac_tec): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN).
-- [`palm_slurb_docs`](#palm_slurb_docs): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN). Abgrenzung belegt durch karttunen2025slurb.
-- [`pmc26_abstracts`](#pmc26_abstracts): Konferenz 23.–26.02.2026 in Offenbach. Abstract zur PCM/LSM-Kopplung aus der PALM-Planung uebernommen; Titel, Autoren und Inhalt ZU PRUEFEN.
-- [`maleki2014`](#maleki2014): Aussage zum 1D-Randmodell von ENVI-met bis 2500 m geprueft; Verlag und DOI am Original ZU PRUEFEN.
-- [`xue2000arps`](#xue2000arps): Autoren, Titel, Verlag Springer und Jahr ueber Bibliotheksdatensatz geprueft; Band, Seiten, DOI ZU PRUEFEN.
-- [`xue2003arps`](#xue2003arps): Online veroeffentlicht 21.11.2002 laut PDF; Zeitschrift, Band, Seiten und DOI ZU PRUEFEN. Aussage: ARPS als vollstaendig neues Modell entwickelt.
-- [`carpenter_arps2wrf`](#carpenter_arps2wrf): ARPS2WRF: ADAS und weitere ARPS-Analysekomponenten zur WRF-Initialisierung. Tagung und Jahr ZU PRUEFEN.
-- [`klimprax2017`](#klimprax2017): MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und mindestens 30-jaehriger Tagesreihe. Kapitel 4–6 gelesen; Anhang B.3 nicht gelesen; Autorenschaft im Einzelnen ZU PRUEFEN.
-- [`gronemeier2017`](#gronemeier2017): Angaben aus der Literaturliste der PALM-Doku (Reference/Boundary_Conditions.md, Commit d0c15822); Artikelseite nicht aufgerufen (ZU PRUEFEN). Dort zitiert fuer x_recycle in der Groessenordnung 1000 m bei schwachem Wind und grosser Stadtdomain.
-- [`holzworth1964`](#holzworth1964): Band und Seiten aus Literaturlisten (Hsu 1979, Seidel et al. 2010) und Scilit; Artikelseite und DOI nicht geprueft (ZU PRUEFEN). Parcel-Methode: Mischungshoehe als Schnitt der Trockenadiabate durch die Bodentemperatur mit dem Morgenprofil.
-- [`vila2015class`](#vila2015class): Autoren, Titel, Verlag und Jahr an den Kapitelseiten von Cambridge Core geprueft; Seitenzahl und DOI des Buches nicht geprueft (ZU PRUEFEN). Begleitet das Mischungsschichtmodell CLASS (Python-Version github.com/classmodel/modelpy; Web-Version classmodel/class-web, GPL-3.0).
-- [`wouters2019class4gl`](#wouters2019class4gl): Autoren, Band und Startseite an der Artikelseite geprueft; Endseite und DOI nicht geprueft (ZU PRUEFEN). Globale Validierung von CLASS gegen Radiosonden: Bias 10,1 m/h fuer die Hoehe der Mischungsschicht.
-- [`franke2007cost`](#franke2007cost): Originaldokument nicht gelesen (ZU PRUEFEN: Verlag/Ort, ISBN, URL). Aussagen nur ueber Sekundaerquellen belegt: Oberrand mindestens 5 Hmax ueber dem hoechsten Gebaeude (FAIRMODE WG4, fairmode_wg4); Abstaende 5H luv, 15H lee, 5H seitlich und Blockierungsgrad unter 3 Prozent (Franke et al. 2007, zitiert in einer Studie zur Domaingroesse, PMC8066405). Zusammenfassung: Franke et al. 2011, Int. J. Environment and Pollution (Inderscience).
 - [`tominaga2008aij`](#tominaga2008aij): Autoren, Band, Seiten und DOI ueber Peeref und Bibliothekskatalog geprueft; Volltext auszugsweise (Universitaet Lothringen). Blockierungsgrad unter 3 Prozent; bei Einbeziehung der Umgebung soll die Hoehe der Domain der Grenzschichthoehe entsprechen; Oberrand 5H oder mehr laut Sekundaerquellen.
-- [`fairmode_wg4`](#fairmode_wg4): Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (ZU PRUEFEN). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.
-- [`heldens2020`](#heldens2020): Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel ZU PRUEFEN
-- [`markkanen2003`](#markkanen2003): Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti ZU PRUEFEN
-- [`ammoneit2024computermodeling`](#ammoneit2024computermodeling): Verlagsmetadaten und Autorenabstract geprüft; Online-Erstveröffentlichung 30.08.2023, Heftjahr 2024. ZU PRUEFEN: Volltext, detaillierter Kursablauf und Instrumente; Volltextabruf über das verwendete Webwerkzeug mit HTTP 403 gescheitert. Keine Stichproben- oder Testkennwerte aus Sekundärquellen übernommen
-- [`ammoneit2022dissertation`](#ammoneit2022dissertation): ZU PRUEFEN: Originalvolltext und Instrumente. Metadatennachweis im Fachportal Pädagogik, FId 3403581, geprüft; Primärziel open.uni-marburg.de/handle/10.17192/z2022.0106 lieferte einen Bot-Schutz. Nur als offene Vertiefungsquelle verzeichnet, keine Ergebnisbehauptungen daraus abgeleitet
-- [`ammoneit_krell2024digitalesmodellieren`](#ammoneit_krell2024digitalesmodellieren): Verlagsinhaltsverzeichnis (Beginn Druckseite 464) und Autorenabstract (PDF-Seite 6) geprüft. ZU PRUEFEN: Artikelvolltext, Endseite und etwaiger DOI. Nur als Nachweis thematisch passender Publikationspraxis verwendet, nicht als empirischer Wirksamkeitsbeleg
-- [`wmo_no8_2024`](#wmo_no8_2024): Geprüft: Übersichtsseite der WMO nennt die Ausgabe 2024 und Kapitel 8 „Measurement of sunshine duration“. Wortlaut von Kapitel 8 nicht gelesen; die Schwelle 120 W/m² ist über wmo_wmdr_sunshine belegt. ZU PRUEFEN: ob Kapitel 8 eine Grenze von 3° Sonnenhöhe vorgibt
-- [`jors_profil`](#jors_profil): Geprüft: FAQ Do I have to pay to publish in this journal? bestätigt eine APC, möglichen Erlassantrag und gegebenenfalls Steuern. ZU PRUEFEN: aktuell geltender Betrag; keine Preisangabe aus Sekundärverzeichnissen übernommen
-- [`elsevier_research_elements`](#elsevier_research_elements): Originalübersicht geprüft: SoftwareX für Forschungssoftware und Anwendung, Software Impacts für kurze Softwareanwendungsbeiträge, MethodsX für methodische Fortschritte; Peer Review. ZU PRUEFEN: Detailrichtlinien, Gebühren und konkrete Umfangsgrenzen. SoftwareX-Guide über ScienceDirect mit HTTP 403 nicht zugänglich
-- [`Yan2026Sensitivity`](#Yan2026Sensitivity): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Mohamed2026Aswan`](#Mohamed2026Aswan): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Stromberg2026ParisLES`](#Stromberg2026ParisLES): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Anders2025Simplifying`](#Anders2025Simplifying): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Reznicek2025Analysis`](#Reznicek2025Analysis): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Wallenberg2026WallTemperature`](#Wallenberg2026WallTemperature): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Kang2026Development`](#Kang2026Development): Preprint; publication status checked 2026-11-13. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Maier2026Capturing`](#Maier2026Capturing): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Gal2020Modeling`](#Gal2020Modeling): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Strebel2025Comparison`](#Strebel2025Comparison): Conference abstract; 7–11 July 2025. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Strebel2026Stepwise`](#Strebel2026Stepwise): Preprint; publication status checked 2026-11-13. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Briegel2024Highresolution`](#Briegel2024Highresolution): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Briegel2023Modelling`](#Briegel2023Modelling): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Zhong2026Evaluating`](#Zhong2026Evaluating): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Lindberg2025Microscale`](#Lindberg2025Microscale): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Blocken2018LES`](#Blocken2018LES): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`Buo2026Cool`](#Buo2026Cool): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`BrookLawson2026PCMLSMCoupling`](#BrookLawson2026PCMLSMCoupling): Conference abstract; 23–26 February 2026; PDF pages 30–31. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`PALMDevelopers25_04Documentation`](#PALMDevelopers25_04Documentation): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`PALMDevelopers25_04PCMSource`](#PALMDevelopers25_04PCMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`PALMDevelopers25_10_1PCMSource`](#PALMDevelopers25_10_1PCMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`PALMDevelopers25_10_1RTMSource`](#PALMDevelopers25_10_1RTMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`PALMDevelopers25_10_1LSMSource`](#PALMDevelopers25_10_1LSMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`UMEPDevelopersSOLWEIGManual`](#UMEPDevelopersSOLWEIGManual): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`ENVImetDevelopersUpdateHistory`](#ENVImetDevelopersUpdateHistory): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`le_sensitivity_2024`](#le_sensitivity_2024): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`noauthor_effects_nodate`](#noauthor_effects_nodate): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`xu_refined_2025`](#xu_refined_2025): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`sanagar_darbani_exploring_2025`](#sanagar_darbani_exploring_2025): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`noauthor_effects_nodate-3`](#noauthor_effects_nodate-3): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4292806290`](#W4292806290): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4376609656`](#W4376609656): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4391559504`](#W4391559504): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4393186792`](#W4393186792): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4403037491`](#W4403037491): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4405137605`](#W4405137605): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4407731966`](#W4407731966): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4412383645`](#W4412383645): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4415756035`](#W4415756035): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7117461757`](#W7117461757): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7117481380`](#W7117481380): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7138846404`](#W7138846404): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7138847967`](#W7138847967): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7140845150`](#W7140845150): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7155438660`](#W7155438660): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7162002558`](#W7162002558): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7214444260`](#W7214444260): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7222118769`](#W7222118769): Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W3022320731`](#W3022320731): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W3043790178`](#W3043790178): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4408187108`](#W4408187108): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4409316797`](#W4409316797): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4411235844`](#W4411235844): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W4415065515`](#W4415065515): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W6903105851`](#W6903105851): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7214109404`](#W7214109404): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`W7221525412`](#W7221525412): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`ubiquity_ki_policy`](#ubiquity_ki_policy): Gelesen 14.11.2026, Seite zuletzt geprüft vom Verlag am 07.11.2024: Autoren dürfen GenAI bei der Manuskripterstellung nach den folgenden Auflagen nutzen; die Auflagen selbst wurden beim Abruf nicht vollständig wiedergegeben. ZU PRUEFEN vor Einreichung: Auflagen für Autoren, Ort und Form der Offenlegung, Geltung für Code
-- [`eingrueber2026buildenv`](#eingrueber2026buildenv): Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); ScienceDirect-Seite (Suchtreffer): zwei 16-ha-Gebiete in Köln (Mülheim, Neustadt-Süd), sensorvalidiertes ENVI-met, drei Entsiegelungsszenarien je Gebiet. Vorname zu T. Peterschmitt ZU PRUEFEN
-- [`eingrueber2026envc`](#eingrueber2026envc): Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); Inhalt nicht selbst gelesen (ZU PRUEFEN). Vorname zu S. Kumar ZU PRUEFEN
-- [`eingrueber2026diss`](#eingrueber2026diss): Kumulative Dissertation (Kapitel 2.1–2.7 = Einzelartikel), PDF gelesen 22.11.2026. Titel nur bis „…heat mitigation potentials of“ sicher, Rest aus der Kurzfassung erschlossen: ZU PRUEFEN. Grenzen von ENVI-met S. 14–15: eingeschränkt bei sehr ruhigen Bedingungen, Windfeld kann bei sehr geringen Geschwindigkeiten unrealistisch werden; starke Abhängigkeit von der Windrichtung des Antriebs; kleine geschlossene Innenhöfe und treppenförmige Schrägwände führen zu Überschätzung der Lufttemperatur; Randeffekte. S. 2, 19–20: RANS; LES nach Autor genauer für instationäre Strömung, aber rechenintensiver (Aussage des Autors; Rechenaufwand PALM gegen ENVI-met nach Erfahrung des Projektleiters nicht bestätigt, siehe todo-analyse Ideenspeicher)
-- [`umweltimunterricht2023stadtnatur`](#umweltimunterricht2023stadtnatur): Suchtreffer (Druckfassung) gelesen 22.11.2026; Unterrichtsvorschläge für Sekundarstufe und Grundschule. Lizenz ZU PRUEFEN
-- [`wwf2026mikroklima`](#wwf2026mikroklima): Suchtreffer gelesen 22.11.2026; Primarstufe (Schweizer Lehrplan 21, Fach NMG). Lizenz ZU PRUEFEN
 - [`mcgreevy2000`](#mcgreevy2000): Metadaten über Crossref am 15.12.2026 geprüft; Albedo Basalt 0,12 laut Projektleitung (Liebig-Freigabe A2), Tabellenstelle nicht eingesehen
 - [`li2013albedo`](#li2013albedo): Metadaten über Crossref am 15.12.2026 geprüft; Albedo dunkler Beläge um 0,12 laut Projektleitung (Liebig-Freigabe A2), Tabellenstelle nicht eingesehen

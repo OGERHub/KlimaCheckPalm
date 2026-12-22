@@ -163,23 +163,31 @@ class Fallrezept(unittest.TestCase):
         self.assertEqual(json.loads(p.read_text())["version"], 1)
 
     def test_rezept_vor_vorlaufverfahren_bleibt_lesbar(self):
-        """Gespeicherte Rezepte ohne vorlauf_verfahren (vor S0) erhalten beim Lesen die Vorgabe; sonst bleibt der
-        Feldvergleich streng."""
+        """Gespeicherte Rezepte ohne vorlauf_verfahren (vor S0) erhalten beim Lesen die Vorgabe None (nach
+        Antriebsart, aufgelöst beim Fallbau); die Datei bleibt unverändert, sonst bleibt der Feldvergleich streng."""
         alt = self.entwurf();alt["rechnung"].pop("vorlauf_verfahren")
-        self.assertEqual(fr.pruefen(alt)["rechnung"]["vorlauf_verfahren"], "extreme")
+        self.assertIsNone(fr.pruefen(alt)["rechnung"]["vorlauf_verfahren"])
         x = copy.deepcopy(alt);x["rechnung"].pop("winddamp")
         with self.assertRaises(ValueError):
             fr.pruefen(x)
-        self.assertEqual(fr.argumente(fr.pruefen(alt)).vorlauf_verfahren, "extreme")
+        self.assertIsNone(fr.argumente(fr.pruefen(alt)).vorlauf_verfahren)
 
 
 class Vorlaufverfahren(unittest.TestCase):
-    """DECISIONS 21.12., S0-4: Rechenfeld vorlauf_verfahren, Vorgabe extreme; ältere Rezepte ohne Feld lesbar."""
+    """DECISIONS 21.12., S0-4: Rechenfeld vorlauf_verfahren, Vorgabe nach Antriebsart (None: Messreihe wettergang,
+    Idealtag extreme; Projektleiter 21.12.2026); ältere Rezepte ohne Feld lesbar."""
 
     def test_vorgabe_pruefung_und_alte_rezepte(self):
         from klimacheck_core.meldungen import Meldung
-        self.assertEqual(fr.VORGABEN["vorlauf_verfahren"], "extreme")
-        self.assertEqual(fr.rechnung({})["vorlauf_verfahren"], "extreme")
+        self.assertIsNone(fr.VORGABEN["vorlauf_verfahren"])
+        self.assertIsNone(fr.rechnung({})["vorlauf_verfahren"])
+        self.assertEqual(fr.VORLAUF_VORGABE, {"messreihe": "wettergang", "idealtag": "extreme"})
+        self.assertEqual(fr.vorlauf_verfahren(None, True), ("wettergang", "vorgabe_antriebsart"))
+        self.assertEqual(fr.vorlauf_verfahren(None, False), ("extreme", "vorgabe_antriebsart"))
+        for wert in fr.VORLAUF_VERFAHREN:                  # eigene Wahl gilt bei beiden Antriebsarten
+            for reihe in (True, False):
+                self.assertEqual(fr.vorlauf_verfahren(wert, reihe), (wert, "rezept"))
+        self.assertEqual(fr.rechnung({"vorlauf_verfahren": "extreme"})["vorlauf_verfahren"], "extreme")
         self.assertEqual(fr.rechnung({"vorlauf_verfahren": "wettergang"})["vorlauf_verfahren"], "wettergang")
         with self.assertRaises(Meldung) as e:
             fr.rechnung({"vorlauf_verfahren": "mittel"})

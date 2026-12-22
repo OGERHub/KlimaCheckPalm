@@ -611,9 +611,16 @@ def main(argv=None) -> dict:
         else:
             with Dataset(a.quelle) as src:
                 lat0 = float(getattr(src, "origin_lat", 50.94)); lon0 = float(getattr(src, "origin_lon", 6.96))
-        a.von, a.bis, b0, b1 = les_fenster(lat0, lon0, tag.date(), a.sonne_ab, a.utc_versatz)
-        fenster = {"sonne_ab_grad": a.sonne_ab, "exakt_ortszeit_h": [round(b0, 3), round(b1, 3)],
-                   "gerundet": [a.von, a.bis]}
+        # LES und RANS beginnen um 00:00 Ortszeit des Lauftags, Ende Sonnenuntergang (Projektleiter 22.12.2026,
+        # ersetzt den Beginn aus S0-9). Der Oberflächenmodus ist reiner Vorlauf von 24 h bis zum Fensterende; einen
+        # Fensterbeginn verwendet er nicht (Rechenbeginn unten, palm_parameter.ausgabe).
+        mitternacht = a.modus in ("les", "rans")
+        a.von, a.bis, b0, b1 = les_fenster(lat0, lon0, tag.date(), a.sonne_ab, a.utc_versatz, mitternacht)
+        if a.modus == "oberflaeche":
+            fenster = {"sonne_ab_grad": a.sonne_ab, "ende_exakt_ortszeit_h": round(b1, 3), "ende": a.bis}
+        else:
+            fenster = {"sonne_ab_grad": a.sonne_ab, "exakt_ortszeit_h": [round(b0, 3), round(b1, 3)],
+                       "gerundet": [a.von, a.bis], "beginn": "mitternacht"}
     origin = (tag + timedelta(hours=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")   # Datumsübertrag
     # Rechenbeginn (origin_date_time): Oberflächenmodus am Fensterende, sonst am Fensteranfang.
     beginn_utc = tag + timedelta(hours=(a.bis if a.modus == "oberflaeche" else a.von) - a.utc_versatz)
@@ -623,11 +630,12 @@ def main(argv=None) -> dict:
     spinup_h = a.palm.get("surface_spinup_h", 24)
     vorlauf_zeiten = vorlauf_stunden(beginn_utc, spinup_h)
     # Bodendruck des Falls (DECISIONS 21.12., S0-2): Idealtag 1000 hPa, Messreihe gemessenes Mittel über den
-    # Vorlauf und das Rechenfenster. Derselbe Wert geht in Θ, q (Oberfläche, RANS), p_surf bzw. surface_pressure.
+    # Vorlauf und das Rechenfenster (LES und RANS; RANS seit Projektleiter 22.12.2026, vorher nur der Vorlauf);
+    # der Oberflächenmodus hat kein Rechenfenster und mittelt nur die Vorlaufstunden. Derselbe Wert geht in Θ, q (Oberfläche, RANS), p_surf bzw. surface_pressure.
     from dataclasses import replace as _druck_setzen
     if reihe is not None:
         druck_zeiten = vorlauf_zeiten + [beginn_utc + timedelta(hours=h)
-                                         for h in range(1, (a.bis - a.von) + 1 if a.modus == "les" else 1)]
+                                         for h in range(1, (a.bis - a.von) + 1 if a.modus in ("les", "rans") else 1)]
         f = _druck_setzen(f, p_boden=float(np.mean([reihe.p[reihe.index(z)] for z in druck_zeiten])))
         druck = {"quelle": "messreihe_mittel", "stunden_utc": [druck_zeiten[0].isoformat(), druck_zeiten[-1].isoformat()]}
     else:

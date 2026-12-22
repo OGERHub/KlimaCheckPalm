@@ -1447,17 +1447,26 @@ class ProfilAPI(unittest.TestCase):
         # DECISIONS 21.12., Entscheidungen 1, 2 und 6; sonne_ab 1,5 nach S0-9 (ersetzt 30)
         from klimacheck_core.fallrezept import VORGABEN
         meta = self.api("GET", "/api/fall/formular", admin=True)[2]
-        for k, v in dict(von=9, winddamp=False, baeume_weglassen=True, sonne_ab=1.5, puffer=2.0).items():
+        # vorlauf_verfahren None = Vorgabe nach Antriebsart (Projektleiter 21.12.2026, S0-4)
+        for k, v in dict(von=9, winddamp=False, baeume_weglassen=True, sonne_ab=1.5, puffer=2.0,
+                         vorlauf_verfahren=None).items():
             with self.subTest(feld=k):
                 self.assertEqual((VORGABEN[k], profile.RECHNUNG[k], self.server.Fall.model_fields[k].default,
                                   meta["vorgaben"][k]), (v, v, v, v))
         # Formular (Wert beim Abwählen der Automatik), Hauptseite und Rechenprofile mit derselben Sonnenschwelle
         static = Path(__file__).resolve().parents[1] / "klimacheck_web" / "static"
         self.assertIn("key==='sonne_ab'?'1.5'", (static / "fallformular.js").read_text(encoding="utf-8"))
+        js = (static / "fallformular.js").read_text(encoding="utf-8")
+        from klimacheck_core.fallrezept import VORLAUF_VORGABE
+        self.assertEqual(VORLAUF_VORGABE, {"messreihe": "wettergang", "idealtag": "extreme"})
+        self.assertIn("ui.case_form.spinup_air.default_series','Vorgabe für Messreihen: Wettergang angleichen'", js)
+        self.assertIn("ui.case_form.spinup_air.default_ideal','Vorgabe für Idealtage: Extreme treffen'", js)
         self.assertIn('id="sonneab" type="number" value="1.5"', (static / "index.html").read_text(encoding="utf-8"))
         rp = json.loads((profile.REPO / "site/gemeinsam/rechenprofile.json").read_text(encoding="utf-8"))
         self.assertEqual({k: v["sonne_ab"] for k, v in rp.items() if isinstance(v, dict) and v.get("sonne_ab") is not None},
-                         dict.fromkeys(("oberflaeche_standard", "les_standard", "les_rauschen_e1", "les_rauschen_e2"), 1.5))
+                         dict.fromkeys(("oberflaeche_standard", "les_standard"), 1.5))
+        # Rauschprofile entfallen (Projektleiter 22.12.2026): Rauschen in die Ensemble-Rezeptserie (STATE.md)
+        self.assertFalse({"les_rauschen_e1", "les_rauschen_e2"} & set(rp))
         # Vorlaufdauer: eine Vorgabe 24 h für alle Rechenarten (S0-8), keine Sonderzahl für RANS im Formular
         from klimacheck_core.palm_parameter import FELDER
         self.assertEqual(FELDER["surface_spinup_h"]["standard"], 24)
