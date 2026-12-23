@@ -1361,7 +1361,8 @@ class Speicher:
             from klimacheck_core.antrieb import reihe_ausschnitt
             rechnung["wind_min"], herkunft = fallrezept.mindestwind(rechnung["wind_min"], rechnung["modus"])
             prot = json.loads(reihe.read_text(encoding="utf-8"))
-            aus = reihe_ausschnitt(prot, tag, rechnung["wind_min"], herkunft)
+            aus = reihe_ausschnitt(prot, tag, rechnung["wind_min"], herkunft,
+                                   (rechnung.get("palm") or {}).get("surface_spinup_h", 24), rechnung["utc_versatz"])
             aus["ausschnitt_quelle"] = str(reihe)
             aus = fallrezept.reihenkopie_richtung(aus, rechnung["modus"])   # Richtung je Stunde (W2, F-c), nur LES
         sz = self.szenario(sid, name)

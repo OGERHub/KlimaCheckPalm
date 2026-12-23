@@ -69,7 +69,9 @@ class TRY(unittest.TestCase):
             reihe_bauen.main(["try", str(f), "--von", "07-08", "--bis", "07-08", "--ziel", str(t / "tag")])
             e = json.loads((t / "tag" / "tag_protokoll.json").read_text())
             a = reihe_ausschnitt(g, "2015-07-08")
-            self.assertEqual(a["stunden"], e["stunden"])
+            self.assertEqual(a["stunden"][1:], e["stunden"])                 # eine Stunde mehr: Lauf ab 0 Uhr MESZ, Vorlauf 24 h
+            self.assertEqual(a["stunden"][0]["utc"], "2015-07-06T22:00:00")
+            self.assertEqual(reihe_ausschnitt(g, "2015-07-08", vorlaufdauer_h=72)["stunden"][0]["utc"], "2015-07-04T22:00:00")
             self.assertEqual((a["richtung"], a["tage"], a["gesamt"]), (e["richtung"], e["tage"], False))
             self.assertNotIn("wind_min", g)                                  # keine Anhebung in der Reihe (W1)
             self.assertNotIn("wind_angehoben", g)
@@ -82,8 +84,11 @@ class TRY(unittest.TestCase):
             rans = reihe_ausschnitt(g, "2015-07-08", 2.0, "vorgabe_rechenart")
             self.assertEqual(({h["wind"] for h in rans["stunden"]}, rans["wind_angehoben"], rans["wind_min_herkunft"]),
                              ({2.0}, len(rans["stunden"]), "vorgabe_rechenart"))
-            with self.assertRaises(ValueError):
-                reihe_ausschnitt(g, "2015-01-01")                        # Vortag fehlt
+            jan = reihe_ausschnitt(g, "2015-01-01")["stunden"]              # Dezember davorgehängt (synthetisches Jahr)
+            self.assertEqual((jan[0]["utc"], jan[-1]["utc"], len(jan)), ("2014-12-30T22:00:00", "2015-01-02T00:00:00", 51))
+            self.assertEqual(jan[0]["t_c"], g["stunden"][-26]["t_c"])
+            with self.assertRaises(ValueError):                             # nur TRY ist ein Kreisjahr
+                reihe_ausschnitt({**g, "quelle": {"art": "CSV"}}, "2015-01-01")
             with self.assertRaises(SystemExit):
                 reihe_bauen.main(["try", str(f), "--ganz", "--von", "07-08", "--ziel", str(t / "x")])
 

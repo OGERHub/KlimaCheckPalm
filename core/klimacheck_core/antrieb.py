@@ -247,12 +247,15 @@ def richtungsmittel(rs, ws) -> float | None:
     return round(math.degrees(math.atan2(x, y)) % 360.0, 1)
 
 
-def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_herkunft: str | None = None) -> dict:
+def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_herkunft: str | None = None,
+                     vorlaufdauer_h: float = 24, utc_versatz: int = 2) -> dict:
     """Protokoll einer Reihe für einen Fall einfrieren (docs/palm/antrieb-wege.md, Abschnitt 4.10).
 
-    Gesamtreihe (prot["gesamt"], z. B. ein ganzes TRY-Jahr): Ausschnitt Vortag 0 Uhr bis Folgetag 1 Uhr
-    Modellzeit (MEZ), wie reihe_bauen.py ihn für einen einzelnen Tag schneidet; die feste Richtung für PALM
-    wird für den Tag neu gemittelt (6–20 Uhr MESZ), außer sie war beim Bauen fest vorgegeben.
+    Gesamtreihe (prot["gesamt"], z. B. ein ganzes TRY-Jahr): Ausschnitt vom Vorlaufbeginn bis Folgetag
+    1 Uhr Modellzeit (MEZ). Vorlaufbeginn = 0 Uhr Ortszeit des Lauftags (LES-Beginn, utc_versatz) minus Vorlauf
+    (vorlaufdauer_h = Experteneinstellung surface_spinup_h, mindestens 24 h). Reicht der Vorlauf vor den
+    1. Januar eines TRY, wird der Dezember desselben Jahres davorgehängt (synthetisches Jahr, creu 24.12.2026).
+    Die feste Richtung für PALM wird für den Tag neu gemittelt (6–20 Uhr MESZ), außer sie war beim Bauen fest vorgegeben.
     wind_min (Mindestwind des Falls nach Rechenart, fallrezept.mindestwind; DECISIONS W1): Wind je Stunde
     neu = max(wind_gemessen, wind_min); wind_min_herkunft („rezept“ oder „vorgabe_rechenart“) steht im Ausschnitt.
     Ohne Gesamtreihe und ohne wind_min bleibt das Protokoll unverändert.
@@ -263,8 +266,13 @@ def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_he
     p = dict(prot)
     st = list(prot["stunden"])
     if prot.get("gesamt"):
-        a0 = _dt.combine(tag - timedelta(days=1), _dt.min.time())
+        # Modellzeit ist UTC+1, der Lauf beginnt um 0 Uhr Ortszeit (UTC+utc_versatz, im Sommer eine Stunde früher)
+        a0 = _dt.combine(tag, _dt.min.time()) - timedelta(hours=vorlauf_fenster_h(vorlaufdauer_h) + max(0, utc_versatz - 1))
         a1 = _dt.combine(tag + timedelta(days=1), _dt.min.time()) + timedelta(hours=1)
+        if (prot.get("quelle") or {}).get("art") == "TRY" and len(st) == 8760 and a0 < _dt.fromisoformat(st[0]["modellzeit"]):
+            jahr = timedelta(days=365)
+            st = [dict(h, **{k: (_dt.fromisoformat(h[k]) - jahr).isoformat() for k in ("utc", "modellzeit")})
+                  for h in st if _dt.fromisoformat(h["modellzeit"]) - jahr >= a0] + st
         st = [h for h in st if a0 <= _dt.fromisoformat(h["modellzeit"]) <= a1]
         if len(st) != int((a1 - a0).total_seconds() // 3600) + 1:
             raise Meldung("msg.forcing.series_day_not_covered", f"Reihe deckt {tag} mit Vortag und Folgetag nicht lückenlos ab", date=str(tag))

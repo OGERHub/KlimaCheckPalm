@@ -462,14 +462,18 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
 
 - `reihe_bauen.py try … --ganz` (auch `csv … --ganz`) baut die Gesamtreihe: alle Stunden, im Protokoll
   `"gesamt": true` und in `tage` alle Tage, für die Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) lückenlos vorliegen.
-  Beim TRY sind das der 03.01. bis 30.12. (die Datei beginnt am 01.01. um 1 Uhr MEZ).
+  Beim TRY sind das der 03.01. bis 30.12. (die Datei beginnt am 01.01. um 1 Uhr MEZ). Weil TRY ein synthetisches Jahr
+  ist, hängt der Ausschnitt beim Anlegen eines Falls den Dezember derselben Reihe davor, wenn der Vorlauf vor den
+  1. Januar reicht (creu 24.12.2026).
 - Ablage je TRY-Zelle: `gemeinsam/klima/try/<zelle>/reihen/try<jahr>_<variante>_<zelle>/`. Gebaut am
   15.11.2026: extremer Sommer 2015 und 2045 für die Zellen Steinmühle (`507694087595`) und Liebigstraße
   (`508068087732`), je 8760 Stunden, rund 2,9 MB; am 23.12.2026 ohne Anhebung neu erzeugt (nur gemessener Wind,
   alle anderen Stundenfelder gleich).
-- Beim Anlegen eines Falls schneidet `klimacheck_core.antrieb.reihe_ausschnitt` den Tag aus: Vortag 0 Uhr bis
-  Folgetag 1 Uhr, also derselbe Ausschnitt, den `reihe_bauen.py --von T --bis T` schreibt (Test:
-  `test_reihe_bauen.py`, Stunden gleich). Die feste Richtung für PALM wird für diesen Tag neu gemittelt
+- Beim Anlegen eines Falls schneidet `klimacheck_core.antrieb.reihe_ausschnitt` den Tag aus: vom Vorlaufbeginn bis
+  Folgetag 1 Uhr (MEZ); kopiert wird so viel, wie der Vorlauf verlangt, also 0 Uhr Ortszeit des Lauftags minus 24 h
+  oder minus der eingetragenen Vorlaufdauer `surface_spinup_h` bis 72 h (creu 24.12.2026; vorher ab Vortag 0 Uhr MEZ,
+  im Sommer fehlte dem Lauf ab 0 Uhr MESZ eine Stunde). Bei 24 h ist das eine Stunde mehr als der Ausschnitt von
+  `reihe_bauen.py --von T --bis T` (Test: `test_reihe_bauen.py`, Stunden ab der zweiten gleich). Die feste Richtung für PALM wird für diesen Tag neu gemittelt
   (6–20 Uhr MESZ), außer sie war mit `--richtung` vorgegeben. Eingefroren wird nur der Ausschnitt.
 - Mindestwind je Fall und Rechenart ([DECISIONS](../../DECISIONS.md) W1, umgesetzt und ergänzt 23.12.2026): Die
   Reihe speichert nur den gemessenen Wind (`wind` = `wind_gemessen`, kein `wind_min`). Einstellung `wind_min` des

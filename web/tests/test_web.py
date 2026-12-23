@@ -486,8 +486,9 @@ class Gesamtreihe(unittest.TestCase):
                                      wind_min=0.0, boden_quelle="hostrada")     # Bodenquelle Pflicht (22.12.2026)
         p = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
         self.assertEqual((p["gesamt"], p["tage"], len(p["stunden"]), p["richtung"], p["wind_angehoben"]),
-                         (False, ["2015-07-05"], 50, 90.0, 0))
-        self.assertEqual(p["stunden"][0]["modellzeit"], "2015-07-04T00:00:00")
+                         (False, ["2015-07-05"], 51, 90.0, 0))
+        # ab 0 Uhr Ortszeit (MESZ) minus 24 h Vorlauf = 23 Uhr Modellzeit (MEZ) am Vor-Vortag (creu 24.12.2026)
+        self.assertEqual(p["stunden"][0]["modellzeit"], "2015-07-03T23:00:00")
         with self.assertRaises(ValueError):                                    # Vortag fehlt
             self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-01", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)),
                                      boden_quelle="hostrada")
@@ -501,7 +502,7 @@ class Gesamtreihe(unittest.TestCase):
         # DECISIONS W1: Vorgabe LES 0, Oberfläche 0,5, RANS 2 m/s; im Rezept als Zahl, angewandt als max(gemessen, min)
         from klimacheck_core import fallrezept
         reihe = str(self.sp.messreihe_pfad(self.id))
-        for modus, erwartet, angehoben in (("les", 0.0, 0), ("oberflaeche", 0.5, 0), ("rans", 2.0, 50)):
+        for modus, erwartet, angehoben in (("les", 0.0, 0), ("oberflaeche", 0.5, 0), ("rans", 2.0, 51)):
             with self.subTest(modus=modus):
                 v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus=modus,
                                              boden_quelle="hostrada")
@@ -536,7 +537,7 @@ class Gesamtreihe(unittest.TestCase):
                 k = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
                 self.assertEqual({h["wind"] for h in k["stunden"]}, {erwartet})
                 self.assertTrue(all(h["wind_gemessen"] == 0.5 for h in k["stunden"]))
-                self.assertEqual(k["wind_angehoben"], 0 if modus == "les" else 50)
+                self.assertEqual(k["wind_angehoben"], 0 if modus == "les" else 51)
 
     def test_mindestwind_les_nur_wie_gemessen(self):
         # Ergänzung F2 zu W1 (23.12.2026): LES mit Mindestwind über 0 abgelehnt, ohne Jobordner; leer und 0 = gemessen
