@@ -159,7 +159,7 @@ wurde nur das Konzept übernommen und kein Code.
     vorgegebene T zurück (DECISIONS 21.12., S0-1 und S0-2). Fälle vor dem 21.12.2026 setzten Θ = T + 273,15
     (LES mit gemessenem `p_surf`: Luft bei 994 hPa um ≈ 0,5 K zu kalt; Oberfläche und RANS ohne
     `surface_pressure`, also 1013,25 hPa: ≈ 1,1 K zu warm); sie bleiben unverändert (S0-7).
-  - Bodenstartwerte sind Platzhalter, der Oberflächen-Vorlauf stellt sie ein.
+  - Die Bodentemperaturen berechnet boden.anfangszustand: Jahreswelle der gewählten Bodenquelle (HOSTRADA, TRY oder Messreihe über zwölf Monate), Handwert mit Begründung als Exponentialprofil, beim Idealtag das Potsdamer Monatsmittel als standortfremde Ersatzparametrisierung (DECISIONS 22.12., Datenbezug 7). Im Expertenmodus ersetzt soil_temperature_c die berechneten Werte. Die Bodenfeuchte startet mit der Vorgabe 0,25 m³/m³, sofern soil_moisture nicht anders gesetzt ist.
   - Das Standardprofil ergibt am Nachmittag unrealistisch hohe z_i (rund 4 km).
     Für eine Domain von etwa 130 m spielt das keine Rolle, denn z_i liegt ab
     etwa 6 Uhr über dem Oberrand.
