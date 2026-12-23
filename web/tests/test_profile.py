@@ -36,6 +36,12 @@ ADMIN_HASH = _za.passwort_hash("nur_test")
 STARTGEHEIMNISSE = {"KC_ADMIN_PASSWORT_HASH": ADMIN_HASH, "KC_SITZUNG_SCHLUESSEL": "t" * 40}
 
 
+def _formularrechnung(r):
+    """Rechnung einer Vorlage, wie das Formular sie sendet: ohne die serverseitige Wind-/Pufferregel (W2/W3) und
+    ohne die entfallene Pufferstufe (W3, Nachtrag B1, creu 23.12.2026)."""
+    return {k: v for k, v in r.items() if k not in ("stufe", "richtung_regel", "puffer_regel")}
+
+
 def speicher(r):
     k = Konfig(pakete=r / "pakete", szenarien=r / "szenarien", jobs=r / "jobs", palm_arbeit=r,
                pmeteo_venv=r / "kein_pmeteo", palmrun_optionen="-X 1", python=sys.executable,
@@ -1516,7 +1522,7 @@ class ProfilAPI(unittest.TestCase):
                 self.assertEqual(code, 200, d)
                 self.assertEqual(d["rezept"]["rechnung"]["wind_min"], zahl)
                 kopie = self.sp.k.jobs / d["fall"] / f"{d['fall']}_antrieb_reihe.json"
-                copie = dict(body, fall=d["fall"], sha256=d["sha256"], rechnung=d["rezept"]["rechnung"])
+                copie = dict(body, fall=d["fall"], sha256=d["sha256"], rechnung=_formularrechnung(d["rezept"]["rechnung"]))
                 code, _, neu = self.api("POST", "/api/fall/formular", copie)
                 self.assertEqual(code, 200, neu)
                 self.assertEqual(neu["rezept"]["rechnung"]["wind_min"], zahl)
@@ -1532,7 +1538,7 @@ class ProfilAPI(unittest.TestCase):
                                      modus="oberflaeche", wind_min=1.0, boden_quelle="hostrada")
         rz = self.sp.fall_rezept(v["fall"])
         code, _, r = self.api("POST", "/api/fall/formular", dict(standort="hof", szenario="ist", fall=v["fall"],
-                              sha256=rz["sha256"], rechnung=rz["rezept"]["rechnung"]))
+                              sha256=rz["sha256"], rechnung=_formularrechnung(rz["rezept"]["rechnung"])))
         self.assertEqual((code, r["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), r)
 
     def _profil_wind_min_fest(self, wert):
@@ -1558,7 +1564,7 @@ class ProfilAPI(unittest.TestCase):
     # der Kopie ergibt; die Reihenkopie wird für die Prüfung nicht gelesen. Messwind durchgehend 0,1 m/s.
     def _kopie(self, body, d, **rechnung):
         return self.api("POST", "/api/fall/formular", dict(body, fall=d["fall"], sha256=d["sha256"],
-                        rechnung={**d["rezept"]["rechnung"], **rechnung}))
+                        rechnung={**_formularrechnung(d["rezept"]["rechnung"]), **rechnung}))
 
     def _webprofil(self, fall):
         return json.loads((self.sp.k.jobs / fall / f"{fall}_webprofil.json").read_text())["einstellungen"]
@@ -1604,11 +1610,85 @@ class ProfilAPI(unittest.TestCase):
                                      modus="oberflaeche", wind_min=1.0, boden_quelle="hostrada")
         rz = self.sp.fall_rezept(v["fall"])
         code, _, r = self.api("POST", "/api/fall/formular", dict(standort="hof", szenario="ist", fall=v["fall"],
-                              sha256=rz["sha256"], rechnung=rz["rezept"]["rechnung"]))
+                              sha256=rz["sha256"], rechnung=_formularrechnung(rz["rezept"]["rechnung"])))
         self.assertEqual((code, r["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), r)
         body, d = self._vorlage(kennung, "oberflaeche")
         code, _, r = self._kopie(body, d, wind_min=0.7)
         self.assertEqual((code, r["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), r)
+
+    def test_windregel_b1_von_aussen_und_kopie_unter_festem_profil(self):
+        """Block B1 mit Nachtrag (DECISIONS W2/W3, creu 23.12.2026), Falltabelle Zeilen 13, 16, 24, 25 und 27:
+        Pufferstufe und richtung_regel/puffer_regel weder Vorgabe noch veränderbar; von außen auf allen Wegen
+        (Formular neu und Kopie, API vorbereiten, Hauptseite; mit und ohne Unterrichtsprofil) dieselbe Meldung mit
+        demselben Statuscode; neues Rezept ohne Faktor: Meldung. Kopien unter festem Unterrichtsprofil bestimmen die
+        Regel selbst, die Profilprüfung bleibt."""
+        gesperrt = {"stufe", "richtung_regel", "puffer_regel"}
+        for admin in (False, True):
+            meta = self.api("GET", "/api/fall/formular", admin=admin)[2]
+            self.assertFalse(gesperrt & set(meta["vorgaben"]), meta["vorgaben"])
+            self.assertFalse(gesperrt & set(meta["veraenderbar"]))
+        kennung = self._gesamtreihe(wind=0.1)
+        self._profil_wind_min_fest(None)
+        body, d = self._vorlage(kennung, "les")
+        self.assertEqual((d["rezept"]["rechnung"]["richtung_regel"], d["rezept"]["rechnung"]["puffer_regel"],
+                          d["rezept"]["rechnung"]["stufe"]), ("var", "stetig", None))
+        vorher = self._jobs()
+        for feld, wert, erwartet in (("richtung_regel", "var", "msg.case_recipe.wind_rule_not_settable"),
+                                     ("puffer_regel", "stetig", "msg.case_recipe.wind_rule_not_settable"),
+                                     ("richtung_regel", "fix", "msg.case_recipe.wind_rule_not_settable"),
+                                     ("stufe", 1, "msg.case_recipe.buffer_level_not_settable"),
+                                     ("stufe", 3, "msg.case_recipe.buffer_level_not_settable"),
+                                     ("stufe", None, "msg.case_recipe.buffer_level_not_settable"),
+                                     ("puffer", None, "msg.case_recipe.buffer_factor_required")):
+            with self.subTest(feld=feld, wert=wert):
+                for weg, (code, _, r) in (
+                        ("formular", self.api("POST", "/api/fall/formular", dict(body, rechnung={**body["rechnung"], feld: wert}))),
+                        ("kopie", self._kopie(body, d, **{feld: wert})),
+                        ("vorbereiten", self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist", feld: wert})),
+                        ("hauptseite", self.api("POST", "/api/fall", {"standort": "hof", "szenario": "ist", feld: wert})),
+                        ("vorbereiten_admin", self.api("POST", "/api/fall/vorbereiten",
+                                                       {"standort": "hof", "szenario": "ist", feld: wert}, admin=True)),
+                        ("hauptseite_admin", self.api("POST", "/api/fall", {"standort": "hof", "szenario": "ist", feld: wert},
+                                                      admin=True))):
+                    self.assertEqual((weg, code, r["message"]["code"]), (weg, 400, erwartet), r)
+        self.assertEqual(self._jobs(), vorher)
+        code, _, neu = self._kopie(body, d)                                   # LES → LES unter festem Profil
+        self.assertEqual(code, 200, neu)
+        self.assertEqual(neu["rezept"]["rechnung"]["richtung_regel"], "var")
+        code, _, r = self._kopie(body, d, modus="oberflaeche")                # Profilprüfung unverändert
+        self.assertEqual((code, r["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), r)
+        self._profil_wind_min_fest(0.5)                                       # fester Profilwert ≠ 0
+        body, d = self._vorlage(kennung, "oberflaeche", wind_min=0.5)
+        code, _, neu = self._kopie(body, d)
+        self.assertEqual(code, 200, neu)
+        self.assertEqual((neu["rezept"]["rechnung"]["richtung_regel"], neu["rezept"]["rechnung"]["puffer_regel"]),
+                         ("fix", "stufig"))
+
+    def test_40_gesperrte_felder_mit_falschem_datentyp(self):
+        """Falltabelle Zeile 40 (Vierter Nachtrag B1, Mangel M2, creu 23.12.2026): stufe, richtung_regel und
+        puffer_regel mit falschem Datentyp ergeben auf allen Wegen (API vorbereiten, Hauptseite, Formular, Batch; mit
+        und ohne Profil) 400 mit der Fachmeldung, keine Typmeldung der Anfrageprüfung; kein neuer Jobordner."""
+        kennung = self._gesamtreihe(wind=0.1)
+        self._profil_wind_min_fest(None)
+        body, d = self._vorlage(kennung, "les")
+        vorher = self._jobs()
+        for feld, wert, erwartet in (("stufe", "abc", "msg.case_recipe.buffer_level_not_settable"),
+                                     ("richtung_regel", 3, "msg.case_recipe.wind_rule_not_settable"),
+                                     ("puffer_regel", {}, "msg.case_recipe.wind_rule_not_settable")):
+            for admin in (False, True):
+                with self.subTest(feld=feld, admin=admin):
+                    fall = {"standort": "hof", "szenario": "ist", feld: wert}
+                    for weg, (code, _, r) in (
+                            ("vorbereiten", self.api("POST", "/api/fall/vorbereiten", fall, admin=admin)),
+                            ("hauptseite", self.api("POST", "/api/fall", fall, admin=admin)),
+                            ("formular", self.api("POST", "/api/fall/formular",
+                                                  dict(body, rechnung={**body["rechnung"], feld: wert}), admin=admin)),
+                            ("batch", self.api("POST", "/api/batch", {"name": f"b40_{feld}", "standort": "hof",
+                                               "eintraege": [{"szenario": "ist", "einstellungen": {feld: wert}}]},
+                                               admin=admin))):
+                        self.assertEqual((weg, code, (r.get("message") or {}).get("code")), (weg, 400, erwartet), r)
+        self.assertEqual(self._jobs(), vorher)
+        self.assertFalse((self.sp.k.batches / "b40_stufe").exists())
 
     def test_kopie_mit_beschaedigter_reihenkopie(self):
         """Korrektur 2 zu S1 (Punkt 1 e): Reihenkopie durch [] ersetzt oder gelöscht: Meldung der Eingabeprüfung,
@@ -1625,7 +1705,7 @@ class ProfilAPI(unittest.TestCase):
                     kopie.unlink()
                 vorher = self._jobs()
                 code, _, r = self.api("POST", "/api/fall/formular", dict(body, fall=d["fall"], sha256=d["sha256"],
-                                      rechnung=d["rezept"]["rechnung"]))
+                                      rechnung=_formularrechnung(d["rezept"]["rechnung"])))
                 self.assertEqual((code, r.get("message", {}).get("code")), (400, code_erwartet), r)
                 self.assertEqual(self._jobs(), vorher)
 
@@ -1661,7 +1741,7 @@ class ProfilAPI(unittest.TestCase):
         body = dict(standort="hof",szenario="ist",rechnung=meta["vorgaben"],antrieb="heisser_tag")
         code,_,d = self.api("POST","/api/fall/formular",body)
         self.assertEqual(code,200,d)
-        copie = dict(body,fall=d["fall"],sha256=d["sha256"],rechnung=d["rezept"]["rechnung"])
+        copie = dict(body,fall=d["fall"],sha256=d["sha256"],rechnung=_formularrechnung(d["rezept"]["rechnung"]))
         code,_,neu = self.api("POST","/api/fall/formular",copie)
         self.assertEqual(code,200,neu)
         self.assertNotEqual(neu["fall"],d["fall"])
@@ -1681,7 +1761,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(code,200,d)
         alt = self.sp.rezept_kopieren(d["fall"],d["sha256"],{**d["rezept"]["rechnung"],"wasser_temperatur":12.5})
         self.assertEqual(alt["rezept"]["rechnung"]["wasser_temperatur"],12.5)
-        rechnung = {k:v for k,v in alt["rezept"]["rechnung"].items() if k != "wasser_temperatur"}
+        rechnung = {k:v for k,v in _formularrechnung(alt["rezept"]["rechnung"]).items() if k != "wasser_temperatur"}
         code,_,neu = self.api("POST","/api/fall/formular",dict(body,fall=alt["fall"],sha256=alt["sha256"],rechnung=rechnung))
         self.assertEqual(code,200,neu)
         self.assertEqual(neu["rezept"]["rechnung"]["wasser_temperatur"],12.5)
@@ -1791,8 +1871,9 @@ class ProfilAPI(unittest.TestCase):
             kw = bauen.call_args.kwargs
             # Vorher (ohne Profil) Speichervorgaben 1, 8, True, False; jetzt wie bei Konten die Rechenwerte des Profils.
             soll = profile.rechenwerte(self.d["profile"]["offen"])
-            self.assertEqual({k: kw[k] for k in ("stufe", "von", "winddamp", "baeume_weglassen")},
-                             {k: soll[k] for k in ("stufe", "von", "winddamp", "baeume_weglassen")})
+            self.assertEqual({k: kw[k] for k in ("puffer", "von", "winddamp", "baeume_weglassen")},
+                             {k: soll[k] for k in ("puffer", "von", "winddamp", "baeume_weglassen")})
+            self.assertNotIn("stufe", kw)                  # Pufferstufe entfällt als Eingabe (W3, 23.12.2026)
         # Wie bei jedem Profil erhält der neue Fall seine Projektbindung.
         self.assertEqual(json.loads((self.sp.k.jobs / "neu" / "neu_webprofil.json").read_text())["standort_id"], "hof")
         self.assertEqual(vorher, {p.name: p.read_bytes() for p in job.iterdir()})
@@ -2824,6 +2905,23 @@ class Schema(unittest.TestCase):
         d = json.loads(profile.VORLAGE.read_text())
         d["profile"]["unterricht"]["rechnung"]["werte"]["puffer"] = float("nan")
         with self.assertRaises(ValueError):profile.pruefe(d)
+
+    def test_profildatei_ohne_pufferstufe_und_windregel(self):
+        """Nachtrag B1 (creu 23.12.2026), Zeilen 24 und 27: Profildateien mit stufe oder richtung_regel/puffer_regel
+        in werte oder veraenderbar mit derselben Meldung wie auf den anderen Wegen; die Vorlage hat keine Stufe."""
+        self.assertNotIn("stufe", profile.RECHNUNG)
+        for k, code in (("stufe", "msg.case_recipe.buffer_level_not_settable"),
+                        ("richtung_regel", "msg.case_recipe.wind_rule_not_settable")):
+            for ort in ("werte", "veraenderbar"):
+                d = json.loads(profile.VORLAGE.read_text())
+                r = d["profile"]["unterricht"]["rechnung"]
+                if ort == "werte":
+                    r["werte"][k] = 1 if k == "stufe" else "var"
+                else:
+                    r["veraenderbar"] = [*(r["veraenderbar"] or []), k]
+                with self.subTest(feld=k, ort=ort), self.assertRaises(Meldung) as e:
+                    profile.pruefe(d)
+                self.assertEqual(e.exception.code, code)
 
 
 if __name__ == "__main__":

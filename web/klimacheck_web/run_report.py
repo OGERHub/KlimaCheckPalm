@@ -58,6 +58,16 @@ def check_catalogs() -> None:
             raise ValueError(f"Report text placeholders differ: {key}")
 
 
+def wind_rule_text(rule, text) -> str:
+    """Wind- und Pufferregel ausgeschrieben (DECISIONS W2/W3, Schema 5)."""
+    direction = (text("report.wind_rule.direction.hourly") if rule.direction == "hourly" else
+                 text("report.wind_rule.direction.fixed", reason=text(f"report.wind_rule.reason.{rule.direction_reason}")))
+    buffer = text(f"report.wind_rule.buffer.{rule.buffer}")
+    if rule.buffer_note == "calm":
+        buffer += " " + text("report.wind_rule.buffer.calm")
+    return f"{direction}; {buffer}"
+
+
 def render(report: RunReport, language: str) -> str:
     if language not in LANGUAGES:
         raise ValueError(f"Unsupported report language: {language}")
@@ -92,6 +102,7 @@ def render(report: RunReport, language: str) -> str:
         term("report.issued", escape(report.created_at_utc.isoformat())),
         term("report.build_origin", escape(run.case.origin_utc.isoformat()) if run.case.origin_utc else text("report.not_available")),
         term("report.recipe", str(run.case_recipe.version) if run.case_recipe else text("report.reason.recipe_missing")),
+        *([term("report.wind_rule", wind_rule_text(run.case.wind_rule, text))] if run.case.wind_rule else []),
         "</dl>",
     ]
     if report.run_sheet is not None:

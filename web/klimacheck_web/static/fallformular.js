@@ -25,9 +25,10 @@ globalThis.KCFallformular=(()=>{
  const FELDER={
   tag:['Datum','date'],modus:['Rechenart','select',{oberflaeche:'Oberflächenrechnung – Luft vorgeben',les:'LES – Luftströmung berechnen'}],
   sonne_ab:['Sonnenfenster ab Höhe (°)','optional',0,90,'Festes Uhrzeitfenster'],von:['Beginn (Ortszeit, h)','integer',0,23],bis:['Ende (Ortszeit, h)','integer',1,24],
-  puffer:['Zusätzlicher Rand (× Gebäudehöhe)','optional',.25,10,'Pufferstufe verwenden'],kontext:['Umgebung um den Hof (m)','number',0,300],
+  // Pufferfaktor Pflicht, Vorgabe 2,0; die Pufferstufe entfällt als Eingabe (DECISIONS W3, creu 23.12.2026)
+  puffer:['Zusätzlicher Rand (× Gebäudehöhe)','number',.25,10],kontext:['Umgebung um den Hof (m)','number',0,300],
   transpiration:['Verdunstung der Bäume berücksichtigen','bool'],baeume_weglassen:['Bäume ohne vollständige Maße weglassen','bool'],
-  stufe:['Pufferstufe','select',{1:'1 – klein',2:'2 – mittel',3:'3 – groß'}],winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
+  winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   utc_versatz:['Ortszeit minus UTC (h)','integer',-12,14],hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
   minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind des Falls (m/s)','optional',0,10,'Vorgabe der Rechenart'],
   // Vorlauf-Luft (DECISIONS 21.12., S0-4): Serverprüfung fallrezept.rechnung, Werte wie fallrezept.VORLAUF_VERFAHREN;
@@ -52,7 +53,7 @@ globalThis.KCFallformular=(()=>{
   t_min:['field.forcing.t_min_c','°C'],h_t_min:['field.forcing.t_min_time_h','h'],t_max:['field.forcing.t_max_c','°C'],h_t_max:['field.forcing.t_max_time_h','h'],
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
- const ZUSATZHILFEN={stufe:['buffer_level',''],ensemble:['ensemble',''],utc_versatz:['utc_offset_h','h'],
+ const ZUSATZHILFEN={ensemble:['ensemble',''],utc_versatz:['utc_offset_h','h'],
   hmax:['h_max_m','m'],minuten:['les_duration_min','min'],vorlauf_verfahren:['spinup_air_method',''],
   boden_quelle:['soil_source',''],boden_tief_c:['soil_deep_temperature_c','°C'],boden_begruendung:['soil_reason','']};
  const BODEN_TEXTE={'':'ui.case_form.soil_source.default',hostrada:'ui.case_form.soil_source.hostrada',try:'ui.case_form.soil_source.try',
@@ -121,18 +122,17 @@ globalThis.KCFallformular=(()=>{
   const hilfe=feldRahmen(input,'ff-feld-'+key,titel),l=hilfe.rahmen;
   if(art==='select'){for(const [v,t] of Object.entries(lo)){
    const option=new Option(t,v);
-   if(key==='stufe')lokalisieren(option,'ui.case_form.buffer.'+v,t);
    if(key==='vorlauf_verfahren')lokalisieren(option,VORLAUF_TEXTE[v],v?t:VORLAUF_VORGABE.ideal[1]);
    if(key==='boden_quelle')lokalisieren(option,BODEN_TEXTE[v],t);
    input.append(option)
   }input.value=value==null?'':String(value)}
   else if(art==='bool'){input.type='checkbox';input.checked=!!value}
   else if(art==='text'){input.type='text';input.maxLength=500;input.value=value??''}
-  else{input.type=art==='date'?'date':'number';input.value=value??'';if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
+  else{input.type=art==='date'?'date':'number';input.value=value??'';if(key==='puffer')input.required=true;if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
   let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,' ',F('span','auto.'+key,automatik));l.append(a);auto.disabled=gesperrt;
    auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'1.5':lo??'0'}}
   input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(F('small','fixed_input',"Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt."));
-  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(key==='stufe'?Number(input.value):['vorlauf_verfahren','boden_quelle'].includes(key)&&input.value===''?null:input.value):key==='boden_tief_c'&&input.value===''?null:Number(input.value)};
+  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(['vorlauf_verfahren','boden_quelle'].includes(key)&&input.value===''?null:input.value):['boden_tief_c','puffer'].includes(key)&&input.value===''?null:Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
  const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();

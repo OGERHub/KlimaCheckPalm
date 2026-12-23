@@ -639,7 +639,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <canvas id="mpgrafik" width="900" height="230" aria-label="Tagesgang an den Messpunkten" data-i18n-aria-label="ui.results.canvas_daily_cycle"></canvas>
   <div id="mpzeithilfe" class="hint" hidden data-i18n="ui.results.timeline_hint">Klicke ins Diagramm oder ziehe die Zeitmarke, um die Kartenzeit zu wählen.</div>
   <div id="mptabelle" style="display:none;max-height:230px;overflow:auto"></div>
-  <div id="mphinweis" class="hint"></div>
+  <div id="mphinweis" class="hint" style="white-space:pre-line"></div>
    </div>
   </details>
  </section>
@@ -2238,7 +2238,7 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
 // ---------- Rechnen ----------
 function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?seitentext("ui.display.buffer_sides",": luv {upwind} m, lee {downwind} m, seitlich {sides} m",{upwind:(f*h).toFixed(0),downwind:(2*f*h).toFixed(0),sides:(f*h/2).toFixed(0)}):'')}
 $('puffer').oninput=pufferText;
-function fallEinstellungen(){return KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,stufe:1,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
+function fallEinstellungen(){return KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
  modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null,...bodenstartWerte()})}
 function laufKennzeichnung(){return {zweck:$('laufzweck').value.trim()||null,tags:$('lauftags').value.trim()?$('lauftags').value.split(',').map(t=>t.trim()).filter(Boolean):null}}
 function rezeptAuswahlAktualisieren(){if(!Z)return;const e=fallEinstellungen();
@@ -2247,8 +2247,7 @@ function rezeptAuswahlAktualisieren(){if(!Z)return;const e=fallEinstellungen();
  const windowText=e.sonne_ab!=null
   ?seitentext("ui.recipe.preview_sun_window","Sonne höher als {elevation}° (Stunden werden beim Bau bestimmt)",{elevation:e.sonne_ab})
   :seitentext("ui.recipe.preview_clock_window","{start}–{end} Uhr Ortszeit",{start:e.von,end:e.bis});
- const buffer=e.puffer==null?seitentext("ui.recipe.preview_default_buffer","Stufenvorgabe"):
-  seitentext("ui.recipe.preview_buffer","{factor} × Gebäudehöhe",{factor:e.puffer});
+ const buffer=seitentext("ui.recipe.preview_buffer","{factor} × Gebäudehöhe",{factor:e.puffer});
  const transpiration=e.transpiration?seitentext("ui.recipe.preview_enabled","an"):seitentext("ui.recipe.preview_disabled","aus");
  $('rezeptauswahl').textContent=seitentext("ui.recipe.preview","Aktuelle Auswahl (noch kein gespeichertes Rezept):\n{site} / {scenario} · {model}\nWetter: {weather} · Datum: {date}\nFenster: {window}\nUmgebung: {context} m · Puffer: {buffer} · Transpiration: {transpiration}",{site:e.standort,scenario:e.szenario,model,weather,date:e.tag,window:windowText,context:e.kontext,buffer,transpiration});
 }
@@ -3094,7 +3093,7 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  $('mphinweis').textContent=(globalThis.kcD??String)('lade Tagesgang …');
  const ohneV=v?await fehltImVergleich(v,g,metaCache[fall]||{groessen:{}}):'';
  try{reihe=await post(sprachPfad('/api/ergebnis/reihe'),{fall,groesse:g,orte:messpunkte,vergleich:(v&&!ohneV)?v:null});reiheSchluessel=schl;
-  $('mphinweis').textContent=[reihe.hinweis,ohneV&&ohneV+' · '+seitentext('ui.comparison.series_without_comparison','Tagesgang ohne Vergleich')].filter(Boolean).join(' · ')}
+  $('mphinweis').textContent=[[reihe.hinweis,ohneV&&ohneV+' · '+seitentext('ui.comparison.series_without_comparison','Tagesgang ohne Vergleich')].filter(Boolean).join(' · '),...(reihe.hinweise||[])].filter(Boolean).join('\n')}
  catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
  reiheZeichnen()}
 function reiheSerien(){if(!reihe||reihe.tiefe)return[];if(reihe.bilanz)return reihe.bilanz;const S=reihe.simulation,V=reihe.vergleich,aus=[];
@@ -3245,7 +3244,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
  {const mb=await meta(basis).catch(()=>null);if(mb&&!vergleichsgroesse(mb,g)){$('vggitter').innerHTML='';$('vghinweis').textContent=seitentext('ui.comparison.basis_missing',`Die Basis ${basis} hat diese Größe nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO). Momentanwerte wählen oder eine andere Basis.`,{case_id:basis});return}
   if(mb){const hinweis=ausgabeHinweis(basis,vergleichsgroesse(mb,g),mb,h);if(hinweis){$('vggitter').innerHTML=wartekarte(g,hinweis);$('vghinweis').textContent=hinweis;return}}}
  for(const v of wahl){try{const m=await meta(v);if(!m.groessen[g]){fehlt.push(v+': '+seitentext('ui.comparison.missing_quantity','Größe fehlt'));continue}const i=vgIndex(v,g,m,h);if(i<0){const hinweis=ausgabeHinweis(v,g,m,h);wartend.push({v,hinweis});fehlt.push(hinweis);continue}
-   const d=await api(`/api/ergebnis?fall=${v}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${basis}`);aus.push({v,d})}catch(e){fehlt.push(v+': '+e.message)}
+   const d=await api(`/api/ergebnis?fall=${v}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${basis}&sprache=${globalThis.KCSprache?.sprache()||'de'}`);aus.push({v,d})}catch(e){fehlt.push(v+': '+e.message)}
   if(nr!==vgAuftrag)return}
  const w=aus.flatMap(a=>a.d.differenz.flat()).filter(x=>x!==null),kat=$('eskala').value==='fest'?katalogEintrag(g):null;
  const hi=kat?kat.differenz:(perzentil(w.map(Math.abs),0.98)||1);$('vglo').textContent=(-hi).toFixed(1);$('vghi').textContent='+'+hi.toFixed(1);
@@ -3263,6 +3262,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
  const teile=[seitentext('ui.comparison.variant_caption',`${titel}: Variante − Basis (${b.szenario_name}) um ${zeit} Uhr, ${skala}. Blau niedriger, rot höher.`,{quantity:titel,baseline:b.szenario_name,time:zeit,scale:skala})];
  if(metaCache[basis]&&vergleichsgroesse(metaCache[basis],g)!==g)teile.push(seitentext('ui.comparison.baseline_instant','Basis: Momentanwert.'));
  if(fehlt.length)teile.push(seitentext('ui.comparison.omitted',`Nicht gezeigt: ${fehlt.join("; ")}`,{details:fehlt.join("; ")}));
+ for(const t of new Set(aus.flatMap(a=>a.d.hinweise||[])))teile.push(t);   // Wind-/Pufferregel verschieden (W2/W3)
  $('vghinweis').textContent=teile.join(' ')}
 $('vgzeigen').onclick=ergebnisseNeuLaden;$('vgbasis').onchange=()=>{const m=metaCache[$('efall').value];if(m)vgListen(m);if(vgAktiv)vgZeigen();if(REITER==='massnahmen')reiheLaden()};
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
@@ -3466,7 +3466,7 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
  const vor=fa?.szenario_name||A,nach=fb?.szenario_name||B,zeit=uhr(h);
  $('svhinweis').classList.toggle('warn',!!hw);$('svhinweis').textContent=(hw?seitentext('ui.comparison.warning',`Achtung: ${hw.trim()} Der Unterschied zeigt dann mehr als eine Maßnahme.`,{details:hw.trim()})+' ':'')+seitentext('ui.comparison.selection',`A ${vor}, B ${nach}, ${zeit} Uhr.`,{first:vor,second:nach,time:zeit});
  const tableHeader=`<tr><th>${besc(seitentext('ui.comparison.quantity',seitentext("ui.display.quantity","Größe")))}</th><th>${besc(seitentext('ui.comparison.unit','Einheit'))}</th><th>${besc(seitentext('ui.comparison.mean_a','Mittel A'))}</th><th>${besc(seitentext('ui.comparison.mean_b','Mittel B'))}</th><th>A − B</th><th>${besc(seitentext('ui.comparison.percentile','A − B (5.–95. Perzentil)'))}</th><th>${besc(seitentext('ui.comparison.heat_threshold','UTCI ≥ 32 °C (stark) A / B'))}</th></tr>`;
- const gs=svGroessen(m);$('svkarten').innerHTML='';const zeilen=[],fehlt=[];
+ const gs=svGroessen(m);$('svkarten').innerHTML='';const zeilen=[],fehlt=[],svRegel=new Set();
  $('svtabelle').innerHTML=`<tr><td class="hint">${besc((globalThis.kcD??String)('lade …'))}</td></tr>`;
  const mbv=await meta(B).catch(()=>null);
  for(const g of gs){if(nr!==svAuftrag)return;const gv=mbv?vergleichsgroesse(mbv,g):g;if(mbv&&!gv){fehlt.push(seitentext('ui.comparison.missing_b',`${m.groessen[g]}: nur in A`,{quantity:m.groessen[g]}));continue}
@@ -3474,8 +3474,9 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
   if(hinweis){const titel=m.groessen[g].replace(/ – .*/,''),ein=(katalogEintrag(g)||{}).einheit||'';
    $('svkarten').insertAdjacentHTML('beforeend',wartekarte(titel,hinweis));
    zeilen.push(`<tr><td>${besc(titel)}</td><td>${besc(ein)}</td><td colspan="5">${besc(hinweis)}</td></tr>`);fehlt.push(hinweis);continue}
-  let d;try{d=await api(`/api/ergebnis?fall=${A}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${B}`)}catch(e){if(nr!==svAuftrag)return;fehlt.push(m.groessen[g]+': '+e.message);continue}
+  let d;try{d=await api(`/api/ergebnis?fall=${A}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${B}&sprache=${globalThis.KCSprache?.sprache()||'de'}`)}catch(e){if(nr!==svAuftrag)return;fehlt.push(m.groessen[g]+': '+e.message);continue}
   if(nr!==svAuftrag)return;
+  for(const t of d.hinweise||[])svRegel.add(t);   // Wind-/Pufferregel verschieden (W2/W3)
   const FA=d.feld,FD=d.differenz,FB=FA.map((z,y)=>z.map((v,x)=>v===null||FD[y][x]===null?null:v-FD[y][x]));
   const wa=FA.flat().filter(v=>v!==null&&isFinite(v)),wb=FB.flat().filter(v=>v!==null&&isFinite(v)),wd=FD.flat().filter(v=>v!==null&&isFinite(v));
   const kat=$('eskala').value==='fest'?katalogEintrag(g):null,ein=(katalogEintrag(g)||{}).einheit||'';
@@ -3493,6 +3494,7 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
   $('svtabelle').innerHTML=tableHeader+zeilen.join('')}
  if(!zeilen.length)$('svtabelle').innerHTML='';
  else $('svtabelle').innerHTML=tableHeader+zeilen.join('');
+ if(svRegel.size){$('svhinweis').classList.add('warn');$('svhinweis').textContent+=' '+[...svRegel].join(' ')}
  if(fehlt.length){$('svhinweis').classList.add('warn');$('svhinweis').textContent+=' '+seitentext('ui.comparison.omitted',`Nicht gezeigt: ${fehlt.join("; ")}`,{details:fehlt.join("; ")})}}
 $('svb').onchange=()=>{svZeigen();reiheLaden();hashSchreiben()};$('svladen').onclick=ergebnisseNeuLaden;$('svgruppen').onchange=svZeigen;
 $('svbericht').onclick=async()=>{const A=$('efall').value,B=$('svb').value,b=$('svbericht');

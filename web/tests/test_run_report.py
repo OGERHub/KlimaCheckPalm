@@ -322,11 +322,42 @@ class SingleRunReport(unittest.TestCase):
         self.assertEqual(first.averaging_reason, "averaging_window_missing")
         self.assertEqual(first.statistics.mean, 12.0)
 
+    def test_schema_5_wind_rule_and_schema_4_remains_readable(self):
+        """Block B1 (DECISIONS W2/W3), Falltabelle Zeile 21: angewandte Wind- und Pufferregel ab Schema 5."""
+        self.prepare()
+        target = run_report.create_report(self.job, "demo", self.output)
+        data = json.loads((target / f"{target.name}.json").read_text())
+        self.assertEqual(data["schema_version"], 5)
+        self.assertEqual(data["run"]["case"]["wind_rule"], {"direction": "fixed", "direction_reason": "recipe_without_rule",
+                                                            "buffer": "stepped", "buffer_note": None})
+        report = report_data.RunReport.model_validate_json(json.dumps(data))
+        self.assertIn("feste Richtung (Rezept ohne Angabe); Puffer stufig nach einer Richtung (Regel bis 23.12.2026)",
+                      run_report.render(report, "de"))
+        fall = json.loads(self.build_record.read_text())
+        fall["windregel"] = {"richtung_regel": "var", "richtung_grund": None, "puffer_regel": "stufig",
+                             "puffer_zusatz": "windstill"}
+        self.build_record.write_text(json.dumps(fall))
+        neu = self.read_report(run_report.create_report(self.job, "demo", self.output, report_version=2))
+        self.assertEqual((neu.run.case.wind_rule.direction, neu.run.case.wind_rule.buffer_note), ("hourly", "calm"))
+        self.assertIn("Direction per hour; stepped buffer from one direction (rule until 23.12.2026) (calm)",
+                      run_report.render(neu, "en"))
+        ohne = json.loads(json.dumps(data))
+        del ohne["run"]["case"]["wind_rule"]
+        with self.assertRaises(ValidationError):                  # Schema 5 verlangt die Regel
+            report_data.RunReport.model_validate_json(json.dumps(ohne))
+        ohne["schema_version"] = 4                                # Schema 4 bleibt lesbar
+        alt = report_data.RunReport.model_validate_json(json.dumps(ohne))
+        self.assertNotIn("Wind- und Pufferregel", run_report.render(alt, "de"))
+        data["schema_version"] = 4
+        with self.assertRaises(ValidationError):                  # die Regel gehört erst zu Schema 5
+            report_data.RunReport.model_validate_json(json.dumps(data))
+
     def test_schema_1_reports_remain_readable(self):
         self.prepare()
         target = run_report.create_report(self.job, "demo", self.output)
         data = json.loads((target / f"{target.name}.json").read_text())
         self.assertIsNotNone(data.pop("run_sheet"))
+        self.assertIsNotNone(data["run"]["case"].pop("wind_rule"))
         data["schema_version"] = 1
         metrics = data["metrics"]
         del metrics["unavailable"]
@@ -383,7 +414,7 @@ class SingleRunReport(unittest.TestCase):
         target = run_report.create_report(self.job, "demo", self.output)
         report = self.read_report(target)
         sheet = report.run_sheet
-        self.assertEqual(report.schema_version, 4)
+        self.assertEqual(report.schema_version, 5)
         self.assertEqual(sheet.package.basis, "build_snapshot")
         self.assertEqual(sheet.weather.fields["min_temperature_c"], 18.5)
         self.assertEqual((sheet.materials[0].albedo, sheet.materials[0].layers[0].conductivity_w_m_k), (0.375, 1.25))
@@ -407,6 +438,7 @@ class SingleRunReport(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "run sheet"):
             report_data.RunReport.model_validate_json(json.dumps(data))
         data["schema_version"] = 3
+        data["run"]["case"].pop("wind_rule")                       # Wind- und Pufferregel erst ab Schema 5
         earlier = report_data.RunReport.model_validate_json(json.dumps(data))
         self.assertNotIn("run-sheet-materials", run_report.render(earlier, "en"))
 

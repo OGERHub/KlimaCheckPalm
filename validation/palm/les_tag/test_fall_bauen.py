@@ -225,11 +225,13 @@ class Burntestargumente(unittest.TestCase):
 
 
     def test_direktaufruf_ohne_rezept_behaelt_festes_fenster(self):
-        # DECISIONS 21.12., Entscheidung 1: Direktaufruf setzt von 8, sonne_ab und puffer leer; Schalter unverändert.
+        # DECISIONS 21.12., Entscheidung 1: Direktaufruf setzt von 8 und sonne_ab leer; Schalter unverändert.
         # DECISIONS 21.12., S0-9 ändert daran nichts: ohne --sonne-ab bleibt das feste Fenster 8–18 Uhr.
+        # DECISIONS W3 (creu 23.12.2026): Pufferstufe entfällt, Faktor Vorgabe 2,0 wie auf allen Wegen (vorher None).
         a, _, _ = fb._entwurf(["--quelle", "x", "--jobs", "y", "--fall", "kc_x"])
         self.assertEqual((a.von, a.bis, a.sonne_ab, a.puffer, a.ohne_winddamp, a.unvollstaendige_baeume_weglassen),
-                         (8, 18, None, None, False, False))
+                         (8, 18, None, 2.0, False, False))
+        self.assertFalse(hasattr(a, "stufe"))
 
 
 class Schnittausgabe(unittest.TestCase):
@@ -1127,6 +1129,156 @@ class QDruckBlockA(unittest.TestCase):
         for i, q in enumerate(p["q_gkg"]):
             np.testing.assert_allclose(q, qv[i, :len(q)] * 1000, atol=0.0051, err_msg=str(i))
         self.assertNotEqual(p["q_gkg"][0][0], self._q_stundendruck(p, nach_zeit, z["origin_utc"])[0])
+
+
+class WindregelB1(unittest.TestCase):
+    """Block B1 23.12.2026 mit Nachtrag (DECISIONS W2/W3): Direktaufruf mit denselben Regeln wie alle Wege
+    (fallrezept.wind_regeln), Pufferstufe nur noch in alten Rezepten (Falltabelle Zeilen 14, 15, 16, 22, 23, 28)."""
+
+    setUp = GemessenerAntrieb.setUp
+    tearDown = GemessenerAntrieb.tearDown
+
+    def _static_inhalt(self, pfad):
+        with Dataset(pfad) as nc:
+            return ({k: str(nc.getncattr(k)) for k in nc.ncattrs()},
+                    {n: np.ma.filled(v[:], -1).tobytes() for n, v in nc.variables.items()})
+
+    def _form(self):
+        with Dataset(self.static) as nc:
+            return (len(nc["y"]), len(nc["x"]))
+
+    def _reihe_mit_richtung(self):
+        d = json.loads(self.reihe.read_text())
+        d["stunden"] = [dict(h, richtung_gemessen=200.0 + 5 * i) for i, h in enumerate(d["stunden"])]
+        p = self.reihe.with_name("rr_protokoll.json")
+        p.write_text(json.dumps(d))
+        return p
+
+    def test_15_direktaufruf_dieselben_regeln_wie_alle_wege(self):
+        """Zeile 15: LES Idealtag (wie Zeile 6), LES Reihe ohne Richtung (Zeile 4), LES Reihe mit Richtung (Zeile 1),
+        Oberfläche und RANS (Zeile 8); Faktor Vorgabe 2,0, stufe None; --stufe ist ein argparse-Fehler."""
+        from klimacheck_core.domain import puffer_stetig, puffer_zellen, puffer_zellen_stetig
+        mit = self._reihe_mit_richtung()
+        faelle = (("ideal", [], ("fix", "idealtag", "stetig")),
+                  ("ohne", ["--antrieb-reihe", str(self.reihe), *HAND], ("fix", "reihe_ohne_richtung", "stetig")),
+                  ("mit", ["--antrieb-reihe", str(mit), *HAND], ("var", None, "stetig")),
+                  ("ofl", ["--modus", "oberflaeche"], ("fix", "rechenart", "stufig")),
+                  ("rans", ["--modus", "rans", "--antrieb-reihe", str(mit), *HAND], ("fix", "rechenart", "stufig")))
+        for name, extra, (richtung, grund, puffer) in faelle:
+            with self.subTest(fall=name):
+                fall = f"kc_direkt_{name}"
+                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                             "--von", "8", "--bis", "10", *extra])
+                rz = json.loads((self.jobs / fall / f"{fall}_rezept.json").read_text())["rechnung"]
+                self.assertEqual((rz["richtung_regel"], rz["puffer_regel"], rz["stufe"], rz["puffer"]),
+                                 (richtung, puffer, None, 2.0))
+                self.assertEqual((z["windregel"]["richtung_regel"], z["windregel"]["richtung_grund"],
+                                  z["windregel"]["puffer_regel"]), (richtung, grund, puffer))
+                hm = z["h_max_m"]
+                if puffer == "stufig":
+                    n, _ = puffer_zellen(self._form(), 1.0, z["antrieb"]["richtung"], 2 * hm, 4 * hm, hm,
+                                         fb.VIELFACHES, fb.FFT_RUNDUNG)
+                    self.assertEqual(z["puffer_m"], {"luv": 2 * hm, "lee": 4 * hm, "seite": hm})
+                else:
+                    self.assertIsNone(z["puffer_m"])
+                    seiten = z["windregel"]["puffer_seiten"]
+                    n = puffer_zellen_stetig(self._form(), 1.0, {k: v["breite_m"] for k, v in seiten.items()},
+                                             {k: v["A"] for k, v in seiten.items()}, fb.VIELFACHES, fb.FFT_RUNDUNG)
+                    if name == "ideal":
+                        self.assertEqual(puffer_stetig([(4.0, 180.0)], 2.0, hm)["breite_m"],
+                                         {k: v["breite_m"] for k, v in seiten.items()})
+                self.assertEqual(z["puffer"]["zellen"], n)
+                kopf = self.jobs / fall / f"{fall}_antrieb_reihe.json"
+                if name == "mit":
+                    self.assertEqual(json.loads(kopf.read_text())["richtung_fall_vermerk"]["regel"], "var")
+                    self.assertIn("Richtung je Stunde", (self.jobs / fall / f"{fall}.yaml").read_text().splitlines()[0])
+                if name == "rans":
+                    self.assertNotIn("richtung_fall_vermerk", json.loads(kopf.read_text()))
+        for wert in ("1", "2", "3"):
+            with self.subTest(stufe=wert), self.assertRaises(SystemExit):
+                fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", f"kc_stufe{wert}", "--stufe", wert])
+            self.assertFalse((self.jobs / f"kc_stufe{wert}").exists())
+
+    def _alt_bauen(self, fall, rechnung_aendern):
+        """Rezept im Stand vor B1 aus einem neuen Rezept des Direktaufrufs (Felder ändern, Prüfsumme neu)."""
+        import hashlib
+        v = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--tag", "2026-06-27", "--von", "8",
+                     "--bis", "10", "--modus", "les", "--fall", fall, "--nur-rezept"])
+        pfad = Path(v["fallrezept"]["datei"])
+        d = json.loads(pfad.read_text())
+        rechnung_aendern(d["rechnung"])
+        pfad.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+        z = fb.main(["--rezept", str(pfad), "--rezept-sha256", hashlib.sha256(pfad.read_bytes()).hexdigest()])
+        job = self.jobs / fall
+        return z, ((job / f"{fall}.yaml").read_text().replace(fall, "FALL"),
+                   (job / "INPUT" / f"{fall}_p3d").read_text().replace(fall, "FALL"),
+                   self._static_inhalt(job / "INPUT" / f"{fall}_static"))
+
+    def test_14_22_altes_rezept_ohne_felder_liest_fix_stufig(self):
+        """Zeilen 14, 22: LES-Rezept ohne richtung_regel/puffer_regel (vor B1) liest fix/stufig und baut wie dasselbe
+        Rezept mit den ausdrücklichen Werten fix/stufig; Grund rezept_ohne_angabe."""
+        def ohne(r):
+            r.update(stufe=1)
+            for k in ("richtung_regel", "puffer_regel"):
+                del r[k]
+
+        def mit(r):
+            r.update(stufe=1, richtung_regel="fix", puffer_regel="stufig")
+        (za, *alt), (zm, *ausdruecklich) = self._alt_bauen("kc_rz_ohne", ohne), self._alt_bauen("kc_rz_mit", mit)
+        self.assertEqual(alt, ausdruecklich)                              # YAML, p3d, Static gleich
+        for z in (za, zm):
+            self.assertEqual(z["windregel"], {"richtung_regel": "fix", "richtung_grund": "rezept_ohne_angabe",
+                                              "puffer_regel": "stufig", "puffer_zusatz": None})
+            hm = z["h_max_m"]
+            self.assertEqual(z["puffer_m"], {"luv": 2 * hm, "lee": 4 * hm, "seite": hm})
+
+    def test_23_altes_rezept_mit_stufe_ohne_faktor(self):
+        """Zeile 23: alte Rezepte mit stufe 1/2/3 und puffer None lesen und bauen mit den Stufenpuffern (F3); der
+        Bytevergleich zu 8b2d3c2 läuft außerhalb der Suite."""
+        from klimacheck_core.domain import puffer_zellen
+        for stufe in (1, 2, 3):
+            with self.subTest(stufe=stufe):
+                def alt(r, stufe=stufe):
+                    r.update(stufe=stufe, puffer=None)
+                    for k in ("richtung_regel", "puffer_regel"):
+                        del r[k]
+                z, _ = self._alt_bauen(f"kc_stufe_{stufe}", alt)
+                luv, lee, seite = (k * z["h_max_m"] for k in fb.STUFEN[stufe])
+                n, _ = puffer_zellen(self._form(), 1.0, z["antrieb"]["richtung"], luv, lee, seite,
+                                     fb.VIELFACHES, fb.FFT_RUNDUNG)
+                self.assertEqual((z["stufe"], z["puffer_faktor"], z["puffer"]["zellen"]), (stufe, None, n))
+                self.assertEqual(z["puffer_m"], {"luv": luv, "lee": lee, "seite": seite})
+
+    def test_28_referenzpuffer_mit_und_ohne_puffer_m(self):
+        """Zeile 28: Referenzskripte (palm_liebig_bauen, palm_liebig_neuaufbau) über fall_bauen.referenz_puffer: mit
+        puffer_m (stufig) und ohne (stetig, nur Zellen) gleiche Zellen und gleicher Kern in paket_static und
+        domain.mit_puffer."""
+        from klimacheck_core.domain import mit_puffer
+        s = ausschneiden(hof(), 0, 30, 0, 40)
+        mit_m = {"luv": 12.0, "lee": 24.0, "seite": 6.0}
+        ergebnis = {}
+        for name, puffer_m in (("mit", mit_m), ("ohne", None)):
+            ziel = str(Path(self.static).parent / f"ref_{name}_static")
+            zellen = ergebnis["mit"][1]["zellen"] if name == "ohne" else None
+            kw = fb.referenz_puffer(puffer_m, zellen)
+            _, _, _, kern, info, _, _ = fb.paket_static(s, ziel, 210.0, **kw, origin_time="2026-06-27 06:00:00 +00")
+            gepuffert, kern2, _ = mit_puffer(s, 210.0, **kw, boden_code=1, vielfaches=fb.VIELFACHES, fft=fb.FFT_RUNDUNG)
+            ergebnis[name] = (kern, info, kern2, gepuffert.boden_code)
+        (k1, i1, m1, b1), (k2, i2, m2, b2) = ergebnis["mit"], ergebnis["ohne"]
+        self.assertEqual(i1["zellen"], i2["zellen"])
+        np.testing.assert_array_equal(k1, k2)
+        np.testing.assert_array_equal(m1, m2)
+        np.testing.assert_array_equal(b1, b2)
+        for skript in ("palm_liebig_bauen.py", "palm_liebig_neuaufbau.py"):
+            text = (HIER.parents[2] / "scripts" / skript).read_text(encoding="utf-8")
+            self.assertIn("referenz_puffer(referenz[\"puffer_m\"]", text)
+            self.assertNotIn("**referenz[\"puffer_m\"]", text)
+
+    def test_16_keine_option_auf_der_kommandozeile(self):
+        for option in ("--richtung-regel", "--puffer-regel", "--windregel"):
+            with self.subTest(option=option), self.assertRaises(SystemExit):
+                fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_cli", option, "var"])
+        self.assertFalse((self.jobs / "kc_cli").exists())
 
 
 if __name__ == "__main__":

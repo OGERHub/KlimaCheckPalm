@@ -4,6 +4,7 @@ set -euo pipefail
 H="$(cd "$(dirname "$0")" && pwd)"
 source "$H/lib.sh"
 lade_umgebung
+repo_pruefen
 install_vorgaben
 case "${1:-}" in ""|--installation) ;; --rauchtest)
   [ "$KC_ROLLE" = gesamt ] || { echo "--rauchtest benötigt die Rolle gesamt." >&2; exit 2; };;

@@ -19,7 +19,7 @@ from netCDF4 import Dataset
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "core"), str(REPO / "validation/palm/les_tag")]
-from fall_bauen import FFT_RUNDUNG, VIELFACHES, paket_static  # noqa: E402
+from fall_bauen import FFT_RUNDUNG, VIELFACHES, paket_static, referenz_puffer  # noqa: E402
 from klimacheck_core.domain import h_max, mit_puffer, vertikales_gitter  # noqa: E402
 from klimacheck_core.fallrezept import sha256  # noqa: E402
 from klimacheck_core.modellexport import domain_laden, domain_schreiben  # noqa: E402
@@ -342,10 +342,12 @@ def bauen(quelle, pdf, referenzdatei, ziel):
             voraussetzung(geladen.pflanzen == szene.pflanzen and geladen.materialien == szene.materialien,
                            "Domain-Rücklesen verändert Pflanzen oder Materialwerte")
             static = ordner / f"{name}_static"
+            # stetiger Puffer (puffer_m null): Zellen des Referenzfalls (fall_bauen.referenz_puffer, DECISIONS W3)
+            puffer = referenz_puffer(referenz["puffer_m"], referenz["puffer"]["zellen"])
             _, _, _, kern, info, _, _ = paket_static(szene, str(static), richtung,
-                **referenz["puffer_m"], origin_time=referenz["origin_utc"], dz=dz)
+                **puffer, origin_time=referenz["origin_utc"], dz=dz)
             voraussetzung(info["zellen"] == referenz["puffer"]["zellen"], "Referenzpuffer abweichend")
-            gepuffert, _, _ = mit_puffer(szene, richtung, **referenz["puffer_m"], boden_code=rasen,
+            gepuffert, _, _ = mit_puffer(szene, richtung, **puffer, boden_code=rasen,
                                         vielfaches=VIELFACHES, fft=FFT_RUNDUNG)
             np.save(ordner / f"{name}_kern.npy", kern)
             pruefungen[name] = static_pruefen(static, szene, kern, gepuffert, referenz, info)

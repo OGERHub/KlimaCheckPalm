@@ -360,6 +360,22 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(requests[0].daten.ablauf,'wissenschaft');
   assert.equal(requests[0].daten.rechnung.modus,'rans');
   assert.equal(requests[0].daten.rechnung.ensemble,0);
+  /* Pufferstufe entfällt als Eingabe (DECISIONS W3, Nachtrag B1, creu 23.12.2026; Falltabelle Zeile 26): keine
+     Auswahl „Pufferstufe“, kein Kästchen „Pufferstufe verwenden“; der Faktor ist Pflicht (Vorgabe 2,0 vom Server),
+     leer = null (Meldung des Servers); ein Wechsel der Rechenart behält den Faktor. */
+  assert(!('stufe' in formular.felder));
+  assert.equal(JSON.stringify(formular.felder.puffer.slice(1)),'["number",0.25,10]');
+  assert(!dialog.querySelector('#ff-feld-stufe'));
+  const pf=dialog.querySelector('#ff-feld-puffer');
+  assert.equal(pf.type,'number');assert.equal(pf.required,true);assert.equal(pf.disabled,false);
+  assert(!pf.parentElement.querySelectorAll('input').some(x=>x.type==='checkbox'));
+  assert(!('stufe' in requests[0].daten.rechnung));
+  assert.equal(requests[0].daten.rechnung.puffer,null);                    // leer gelassen: null, Meldung des Servers
+  pf.value='3.5';
+  for(const m of ['oberflaeche','les','rans']){modus.value=m;modus.dispatchEvent({type:'change'});assert.equal(pf.value,'3.5',m)}
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  assert.equal(requests.pop().daten.rechnung.puffer,3.5);
+  console.log('Fallformular: keine Pufferstufe, Faktor Pflicht und bleibt beim Wechsel der Rechenart');
   /* Vorlauf-Luft (DECISIONS 21.12., S0-4; Projektleiter 21.12.2026): leere Auswahl = Vorgabe nach Antriebsart
      (null im Rezept), Text der Vorgabe wechselt mit dem Wetter (Messreihe wettergang, Idealtag extreme);
      Optionen über die Katalogschlüssel (der Prüfrahmen beschriftet gebundene Optionen nicht neu). */

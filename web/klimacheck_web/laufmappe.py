@@ -228,6 +228,31 @@ def _wetter_html(job: Path, fall: str, fj: dict, daten: Path | None) -> str:
     return "".join(t)
 
 
+def windregel_text(fj: dict, sprache: str = "de", *, html_text: bool = True) -> str:
+    """Wind- und Pufferregel des Laufs ausgeschrieben (DECISIONS W2/W3, creu 23.12.2026), in allen Rechenarten;
+    fall.json ohne Angabe: feste Richtung, Puffer stufig."""
+    from . import sprachmodul
+    from .report_data import wind_rule
+    from .run_report import wind_rule_text
+    zeichen = _e if html_text else str
+    return wind_rule_text(wind_rule(fj), lambda k, **p: zeichen(sprachmodul.text(k, p, sprache)))
+
+
+def _windregel_html(fj: dict) -> str:
+    from . import sprachmodul
+    w = fj.get("windregel") or {}
+    zeilen = [f"<p>{_e(sprachmodul.text('report.wind_rule', {}, 'de'))}: {windregel_text(fj)}.</p>"]
+    if w.get("puffer_seiten"):
+        zeilen.append(_tab(["Seite", "Breite (m)", "Zellen", "E", "A"],
+                           [[_e(s), _e(f"{v['breite_m']:.1f}"), _e(v["zellen"]), _e(f"{v['E']:.3f}"), _e(f"{v['A']:.3f}")]
+                            for s, v in w["puffer_seiten"].items()]))
+    vermerk = w.get("richtung_fall_vermerk")
+    if vermerk and vermerk.get("regel") == "var" and vermerk.get("interpoliert"):
+        zeilen.append(f"<p>Richtung in {_e(vermerk['interpoliert'])} Stunden interpoliert (UTC "
+                      f"{_e(', '.join(vermerk['uhrzeiten_utc']))}); längste Lücke {_e(vermerk['laengste_luecke_h'])} h.</p>")
+    return "".join(zeilen)
+
+
 def _schichten_kurz(lagen: list[dict]) -> str:
     bel = [x for x in lagen if x.get("art") == "pavement"]
     bod = [x for x in lagen if x.get("art") == "soil"]
@@ -335,7 +360,7 @@ def abschnitte(job: Path, fall: str, fj: dict, sz: dict | None) -> tuple[str, di
         '<h2 id="eingaben">Eingaben und Herkunft</h2><h3>Standortpaket</h3>' +
         (_paket_html(stand, paket) if fj.get("art") == "paket" else
          f"<p>Kein Standortpaket (Art {_e(fj.get('art'))}); Quelle <code>{_e(fj.get('quelle'))}</code>.</p>"),
-        "<h3>Wetter</h3>" + _wetter_html(job, fall, fj, daten),
+        "<h3>Wetter</h3>" + _wetter_html(job, fall, fj, daten) + _windregel_html(fj),
         '<h2 id="material">Materialgrundlagen</h2>' + _material_html(stand, fj, sz),
         '<h2 id="ausgaben">Ausgaben</h2>' + _ausgaben_html(job, fall, daten),
     ]

@@ -176,13 +176,15 @@ def windprofil_namelist(f: SimpleForcing) -> dict:
     return dict(z=z, u=list(-betrag * math.sin(rad)), v=list(-betrag * math.cos(rad)))
 
 
-def _profile(f: SimpleForcing, t, rh, p, wind, theta_0):
+def _profile(f: SimpleForcing, t, rh, p, wind, theta_0, richtung=None):
     """Profile pt, qv, u, v je Zeitpunkt aus T (°C), rH (%), p (Pa), Wind (m/s) und Θ0 (K).
 
     Θ der Mischungsschicht aus T mit dem Bodendruck des Falls f.p_boden (derselbe Wert wie p_surf an PALM-meteo
     bzw. surface_pressure, damit PALM mit T = Θ·Exner(p) wieder T erhält); q mit dem übergebenen Druck p je
     Zeitpunkt. Idealtag und Fallbau übergeben überall f.p_boden (DECISIONS 21.12., S0-2, ein Bodendruck je Fall);
     nur die Profilansicht älterer Fälle übergibt den Druck je Stunde (reihenprofile, q_druck="stunde").
+    richtung: Richtung je Zeitpunkt im Modellrahmen (Grad, meteorologisch; DECISIONS W2, richtung_regel „var“),
+    NaN bei Wind 0; ohne Angabe die feste Richtung f.richtung für alle Zeitpunkte.
     """
     z = np.asarray(f.hoehen, dtype=float)
     t, rh, p, wind, theta_0 = (np.asarray(x, dtype=float) for x in (t, rh, p, wind, theta_0))
@@ -191,8 +193,12 @@ def _profile(f: SimpleForcing, t, rh, p, wind, theta_0):
     pt = np.where(z[None, :] <= zi[:, None], theta_m[:, None], theta_0[:, None] + f.gamma * z[None, :])
     qv = np.repeat(np.asarray(mischungsverhaeltnis(t, rh, p))[:, None], z.size, axis=1)
     betrag = wind[:, None] * windform(z, f)[None, :]
-    rad = math.radians(f.richtung)
-    return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=-betrag * math.sin(rad), v=-betrag * math.cos(rad))
+    if richtung is None:
+        rad = math.radians(f.richtung)
+        return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=-betrag * math.sin(rad), v=-betrag * math.cos(rad))
+    rad = np.radians(np.nan_to_num(np.asarray(richtung, dtype=float), nan=0.0))[:, None]   # Wind 0: u = v = 0
+    # + 0.0: bei Wind 0 keine negative Null in der YAML („-0.000“)
+    return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=-betrag * np.sin(rad) + 0.0, v=-betrag * np.cos(rad) + 0.0)
 
 
 def stundenprofile(f: SimpleForcing):
@@ -221,6 +227,7 @@ class Reihe:
     quelle: str = ""
     wind_hoehe_m: float = 10.0         # Messhöhe des Winds (Protokoll messhoehen_m.wind), sonst 10 m
     wind_hoehe_annahme: bool = False   # True: Messhöhe fehlt im Protokoll, 10 m angenommen (Projektleiter 22.12.2026, A3)
+    richtung_fall: np.ndarray | None = None   # Richtung je Stunde der Reihenkopie (W2, richtung_fall), NaN bei Wind 0
 
     def index(self, t: datetime) -> int:
         i = round((t - self.zeiten[0]).total_seconds() / 3600.0)
@@ -299,6 +306,64 @@ def mindestwind_anwenden(prot: dict, wind_min: float, wind_min_herkunft: str | N
     return p
 
 
+def _bogen(a: float, b: float) -> float:
+    """Kürzerer Bogen von a nach b in Grad (−180 bis 180]; bei genau 180° im Uhrzeigersinn (+180)."""
+    d = (b - a) % 360.0
+    return d if d <= 180.0 else d - 360.0
+
+
+def richtung_fall_anwenden(prot: dict) -> tuple[dict, bool]:
+    """Richtung je Stunde für die Reihenkopie eines LES-Falls (DECISIONS W2, Festlegung F-c, creu 23.12.2026).
+
+    Jede Stunde bekommt richtung_fall (Grad, meteorologisch, geografisch): Wind 0 → None (keine Richtung nötig); Wind
+    über 0 mit richtung_gemessen → diese; Wind über 0 ohne Richtung → zeitlich linear zwischen der vorigen und der
+    nächsten Stunde mit Richtung und Wind über 0 über den kürzeren Bogen (bei genau 180° im Uhrzeigersinn), am Rand die
+    nächste vorhandene. Vermerk im Kopf (richtung_fall_vermerk): Zahl, Uhrzeiten (UTC) und längste Lücke der
+    interpolierten Stunden. Feste Richtung (kein richtung_fall, Vermerk mit Grund) bei vorgegebener Richtung
+    (richtung_herkunft „--richtung“) und bei Reihen ganz ohne Richtung (keine Stunde mit Richtung und Wind über 0).
+    Alle übrigen Felder bleiben; das Eingabeprotokoll bleibt unverändert. Zurück: (Kopie, Richtung je Stunde)."""
+    p = dict(prot)
+    st = [dict(h) for h in prot["stunden"]]
+    wind = [float(h.get("wind") or 0.0) for h in st]
+    gem = [h.get("richtung_gemessen") for h in st]
+    if prot.get("richtung_herkunft") == "--richtung":
+        p["richtung_fall_vermerk"] = {"regel": "fix", "grund": "richtung_vorgegeben", "richtung": prot.get("richtung")}
+        return p, False
+    gute = [i for i in range(len(st)) if wind[i] > 0 and gem[i] is not None]
+    if not gute:
+        p["richtung_fall_vermerk"] = {"regel": "fix", "grund": "reihe_ohne_richtung", "richtung": prot.get("richtung")}
+        return p, False
+    interpoliert = []
+    for i, h in enumerate(st):
+        if wind[i] <= 0:
+            h["richtung_fall"] = None
+        elif gem[i] is not None:
+            h["richtung_fall"] = round(float(gem[i]) % 360.0, 6)
+        else:
+            vor = max((j for j in gute if j < i), default=None)
+            nach = min((j for j in gute if j > i), default=None)
+            if vor is None or nach is None:
+                w = float(gem[nach if vor is None else vor])
+            else:
+                a = float(gem[vor])
+                w = a + _bogen(a, float(gem[nach])) * (i - vor) / (nach - vor)
+            h["richtung_fall"] = round(w % 360.0, 6)
+            interpoliert.append(i)
+    luecke = laengste = 0
+    for i in range(len(st)):
+        luecke = luecke + 1 if i in interpoliert else 0
+        laengste = max(laengste, luecke)
+    p["stunden"] = st
+    p["richtung_fall_vermerk"] = {"regel": "var", "interpoliert": len(interpoliert),
+                                  "uhrzeiten_utc": [st[i].get("utc") for i in interpoliert], "laengste_luecke_h": laengste}
+    return p, True
+
+
+def richtung_modellrahmen(richtung_fall: np.ndarray, drehung_grad: float) -> np.ndarray:
+    """Richtung je Stunde im Modellrahmen: (richtung_fall − drehung_grad) mod 360, NaN bleibt (DECISIONS W2)."""
+    return (np.asarray(richtung_fall, dtype=float) - float(drehung_grad)) % 360.0
+
+
 def reihe_laden(pfad) -> Reihe:
     """Protokoll von station_antrieb.py/antrieb_bauen.py (<name>_protokoll.json) als Reihe."""
     import json
@@ -318,7 +383,9 @@ def reihe_laden(pfad) -> Reihe:
                  sw=arr("sw_global") if mit_strahlung else None, sw_dif=arr("sw_dif") if mit_strahlung else None,
                  lw=arr("lw") if mit_strahlung else None,
                  wasser=arr("wasser_c") if all("wasser_c" in s for s in st) else None, quelle=str(pfad),
-                 wind_hoehe_m=float(h_wind) if h_wind else WIND_HOEHE_ANNAHME_M, wind_hoehe_annahme=not h_wind)
+                 wind_hoehe_m=float(h_wind) if h_wind else WIND_HOEHE_ANNAHME_M, wind_hoehe_annahme=not h_wind,
+                 richtung_fall=(np.array([np.nan if s.get("richtung_fall") is None else s["richtung_fall"] for s in st],
+                                         dtype=float) if any("richtung_fall" in s for s in st) else None))
 
 
 # Wassertemperatur ohne Messung, Meteo-Profil oder Standortwert (Festlegung Projektleiter 05.12.2026): Annahme
@@ -368,7 +435,7 @@ def reihe_als_simple(r: Reihe, tag, utc_versatz: int, basis: SimpleForcing | Non
                    wind_hoehe_m=r.wind_hoehe_m)
 
 
-def reihenprofile(r: Reihe, f: SimpleForcing, q_druck: str = "fall"):
+def reihenprofile(r: Reihe, f: SimpleForcing, q_druck: str = "fall", richtung=None):
     """Stündliche Profile aus der Messreihe (nicht periodisch).
 
     Wie stundenprofile, aber mit gemessenem T, rH und Wind je Stunde; Richtung aus f (bei
@@ -378,12 +445,14 @@ def reihenprofile(r: Reihe, f: SimpleForcing, q_druck: str = "fall"):
     q_druck: "fall" (Vorgabe, Fallbau seit Block A, 23.12.2026) rechnet q mit dem Bodendruck des Falls f.p_boden für
     jede Stunde (DECISIONS 21.12., S0-2, fall.json druck.q = "p_boden"); "stunde" mit dem gemessenen Druck je Stunde
     r.p, wie vorher gerechnet (Profilansicht älterer Fälle, speicher.fall_profile).
+    richtung: Richtung je Stunde im Modellrahmen (DECISIONS W2, Fälle mit richtung_regel „var“; richtung_modellrahmen);
+    ohne Angabe die feste Richtung aus f.
     """
     if q_druck not in ("fall", "stunde"):
         raise ValueError(f"q_druck {q_druck!r}: 'fall' oder 'stunde'")
     theta_0 = theta_aus_t(np.array([r.t[max(0, i - 23):i + 1].min() for i in range(len(r.t))]), f.p_boden)
     p = np.full(len(r.t), f.p_boden) if q_druck == "fall" else r.p
-    return _profile(f, r.t, r.rh, p, r.wind, theta_0)
+    return _profile(f, r.t, r.rh, p, r.wind, theta_0, richtung)
 
 
 def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_surf, boden_t_k, boden=None) -> str:
@@ -470,18 +539,19 @@ def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
 
 def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_utc: datetime, stunden: int,
                          gitter: dict | None = None, winddamp: bool = True, boden: dict | None = None, *,
-                         boden_t_k) -> str:
+                         boden_t_k, richtung=None) -> str:
     """Wie synthetic_yaml, aber mit den gemessenen Stundenprofilen der Reihe ab von_utc.
 
     p_surf ist der Bodendruck des Falls f.p_boden (gemessenes Mittel, vom Fallbau gesetzt); boden_t_k wie bei
-    synthetic_yaml.
+    synthetic_yaml. richtung: Richtung je Stunde im Modellrahmen (DECISIONS W2), sonst die feste Richtung f.richtung.
     """
-    p = reihenprofile(r, f)
+    p = reihenprofile(r, f, richtung=richtung)
     i0 = r.index(von_utc)
     r.index(von_utc + timedelta(hours=stunden))
     idx = list(range(i0, i0 + stunden + 1))
     zeiten = [r.zeiten[i].strftime("%Y-%m-%d %H:%M:%S") for i in idx]
-    kopf = f"# Erzeugt von klimacheck_core.antrieb aus der Messreihe {r.quelle}; Richtung {f.richtung:g} Grad"
+    kopf = (f"# Erzeugt von klimacheck_core.antrieb aus der Messreihe {r.quelle}; "
+            + ("Richtung je Stunde" if richtung is not None else f"Richtung {f.richtung:g} Grad"))
     return _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, None, winddamp, f.p_boden, boden_t_k, boden)
 
 

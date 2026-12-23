@@ -1,10 +1,11 @@
-# Einzelbericht 1.1 – Schemaversionen 1 bis 4
+# Einzelbericht 1.1 – Schemaversionen 1 bis 5
 
 Der Bericht erzeugt Kennzahlen für vorhandene KlimaCheck-Jobs. Er speichert einen
 validierten JSON-Bericht und rendert Deutsch und Englisch aus derselben Datei.
 Schemaversion 1 enthält die Oberflächentemperatur. Schemaversion 2 ergänzt die
 mittlere Strahlungstemperatur und die Lufttemperatur in 2 m Höhe. Schemaversion 3
 ergänzt Θ, Wind und UTCI. Schemaversion 4 ergänzt die zweisprachige Laufmappe.
+Schemaversion 5 ergänzt die angewandte Wind- und Pufferregel (`run.case.wind_rule`).
 Alle Fassungen lassen sich einlesen. [Roadmap für Schicht 3](../docs/i18n/roadmap-schicht-3.md)
 
 ## Datenvertrag
@@ -67,6 +68,23 @@ Alle Fassungen lassen sich einlesen. [Roadmap für Schicht 3](../docs/i18n/roadm
   außerhalb des Jobordners. Die Erzeugung ermittelt diese Hashes vor dem Lesen
   und prüft sie unmittelbar vor Ausgabe des Berichts erneut. Der Oberflächenmodus
   erhält den Aussagegrenzencode `surface_mode_relative_only`.
+
+## Wind- und Pufferregel
+
+`run.case.wind_rule` ist ab Schemaversion 5 Pflicht und fehlt in älteren Fassungen
+(DECISIONS W2/W3, creu 23.12.2026). Die Werte stammen aus `windregel` im Bauprotokoll
+(`fall.json`); Fälle ohne Angabe, auch ohne Rezept, gelten als feste Richtung mit
+stufigem Puffer.
+
+- `direction`: `hourly` (Richtung je Stunde, Rezeptfeld `richtung_regel` „var“) oder
+  `fixed` („fix“).
+- `direction_reason`: nur bei `fixed`, sonst `null`: `ideal_day`,
+  `series_without_direction`, `direction_given` (`--richtung`), `simulation_mode`
+  (Oberfläche, RANS), `recipe_without_rule` (LES-Rezept ohne die Felder, vor dem 23.12.2026).
+- `buffer`: `continuous` (Puffer stetig je Seite aus dem Wind, `puffer_regel` „stetig“)
+  oder `stepped` (Puffer stufig nach einer Richtung, „stufig“).
+- `buffer_note`: `calm`, wenn ein stetiger Puffer mangels Wind auf den stufigen
+  zurückfiel, sonst `null`.
 
 ## Laufmappe
 

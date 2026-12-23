@@ -144,6 +144,58 @@ def puffer_zellen(form: tuple[int, int], zelle: float, richtung: float, luv: flo
     return n, rolle
 
 
+SEITEN = ("west", "sued", "ost", "nord")
+
+
+def puffer_stetig(stunden, faktor: float, hm: float) -> dict | None:
+    """Pufferbreiten je Seite aus dem Wind (DECISIONS W3, Puffer „stetig“, creu 23.12.2026).
+
+    stunden: (Wind in Bezugshöhe, Richtung im Modellrahmen in Grad meteorologisch) je Stunde, die PALM als Randwert
+    erhält (Zeiten der synthetischen YAML, Anfang bis Ende); Richtung None/NaN bei Wind 0. Je Stunde
+    u = −|U|·sin θ, v = −|U|·cos θ; Zustrom West = max(u, 0), Ost = max(−u, 0), Süd = max(v, 0), Nord = max(−v, 0),
+    Abstrom die Gegenseite. B = größter Zustrom über Seiten und Stunden; E und A je Seite = Maximum ÷ B (auf 12
+    Stellen gerundet, damit Haupt- und Zwischenrichtungen ohne Rundungsreste genau 0 oder 1 ergeben); Breite =
+    h_max · max(F·E, 2·F·A, F/2). Ein fester Faktor auf |U| (Bezugshöhe statt Messhöhe) ändert E und A nicht.
+    Zurück None bei B = 0 (windstill: Rückfall auf den stufigen Puffer mit der festen Richtung des Falls)."""
+    zu = dict.fromkeys(SEITEN, 0.0)
+    ab = dict.fromkeys(SEITEN, 0.0)
+    for wind, richtung in stunden:
+        if not wind or richtung is None or not np.isfinite(richtung) or wind <= 0:
+            continue
+        th = np.radians(float(richtung))
+        u, v = -float(wind) * float(np.sin(th)), -float(wind) * float(np.cos(th))
+        for seite, w in (("west", max(u, 0.0)), ("ost", max(-u, 0.0)), ("sued", max(v, 0.0)), ("nord", max(-v, 0.0))):
+            zu[seite] = max(zu[seite], w)
+        for seite, w in (("ost", max(u, 0.0)), ("west", max(-u, 0.0)), ("nord", max(v, 0.0)), ("sued", max(-v, 0.0))):
+            ab[seite] = max(ab[seite], w)
+    b = max(zu.values())
+    if b <= 0.0:
+        return None
+    e = {k: round(zu[k] / b, 12) for k in SEITEN}
+    a = {k: round(ab[k] / b, 12) for k in SEITEN}
+    breite = {k: hm * max(faktor * e[k], 2 * faktor * a[k], faktor / 2) for k in SEITEN}
+    return {"breite_m": breite, "E": e, "A": a, "B": b}
+
+
+def puffer_zellen_stetig(form: tuple[int, int], zelle: float, breite: dict, abstrom: dict, vielfaches: int = 1,
+                         fft: bool = False) -> dict:
+    """Zellen je Seite für den stetigen Puffer (puffer_stetig): Rundung wie puffer_zellen; der Rest einer Achse geht
+    auf die Seite mit dem größeren A, bei Gleichstand je zur Hälfte (DECISIONS W3)."""
+    n = {k: int(round(breite[k] / zelle)) for k in SEITEN}
+    for a, b, n0 in (("west", "ost", form[1]), ("sued", "nord", form[0])):
+        gesamt = n0 + n[a] + n[b]
+        punkte = gesamt
+        while punkte % vielfaches or (fft and not fft_guenstig(punkte - 1)):
+            punkte += 1
+        rest = punkte - gesamt
+        if abstrom[a] != abstrom[b]:
+            n[a if abstrom[a] > abstrom[b] else b] += rest
+        else:
+            n[a] += rest // 2
+            n[b] += rest - rest // 2
+    return n
+
+
 def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
     """Zeilen z0:z1, Spalten s0:s1 (halboffen, Zeile 0 = Norden) eines Standorts.
 
@@ -187,7 +239,8 @@ def horizontal_verfeinern(s: Standort, faktor: int) -> Standort:
 
 
 def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: float,
-               boden_code: int, vielfaches: int = 1, fft: bool = False) -> tuple[Standort, np.ndarray, dict]:
+               boden_code: int, vielfaches: int = 1, fft: bool = False,
+               zellen: dict | None = None) -> tuple[Standort, np.ndarray, dict]:
     """Standort mit homogenen Puffern (in m) und Kernmaske für Auswertung und GUI.
 
     Reihe 0 des Rasters ist Norden (wie im Standortpaket). Baumkoordinaten sind
@@ -196,8 +249,13 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
     richtung: Windrichtung im Modellrahmen (bei gedrehtem Gitter: geografisch − drehung_grad).
     vielfaches: Punktzahl je Richtung aufrunden (siehe puffer_zellen); fft: zusätzlich so, dass
     PALM keine ungünstigen Primfaktoren meldet (PAC0203, siehe puffer_zellen).
+    zellen: schon bestimmte Zellen je Seite (stetiger Puffer, puffer_zellen_stetig; DECISIONS W3); dann gelten
+    richtung/luv/lee/seite nicht, rollen ist None.
     """
-    n, rolle = puffer_zellen(s.form, s.zelle, richtung, luv, lee, seite, vielfaches, fft)
+    if zellen is None:
+        n, rolle = puffer_zellen(s.form, s.zelle, richtung, luv, lee, seite, vielfaches, fft)
+    else:
+        n, rolle = dict(zellen), None
     pad = ((n["nord"], n["sued"]), (n["west"], n["ost"]))
     geb = np.pad(s.gebaeude_hoehe, pad, constant_values=0.0)
     bod = np.pad(s.boden_code, pad, constant_values=boden_code)

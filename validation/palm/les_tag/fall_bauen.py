@@ -65,7 +65,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
 from klimacheck_core.antrieb import (ANTRIEB_FELDER, P0, SimpleForcing, reihe_als_simple, reihe_laden, wasser_annahme, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe, theta_aus_t, vorlauf_luft,
                                      vorlauf_stunden, linearer_tagesgang, windprofil_namelist, wind_in_10m,
-                                     antrieb_angabe, rechenbeginn)
+                                     antrieb_angabe, rechenbeginn, richtung_modellrahmen)
+from klimacheck_core.domain import SEITEN, puffer_stetig  # noqa: E402
 from klimacheck_core.palm_treiber import gruendach_meldung, rauigkeit_meldung  # noqa: E402
 from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
@@ -95,7 +96,8 @@ def _rollen(rollen: dict) -> str:
                      for s, r in rollen.items())
 
 
-# Pufferstufen in Vielfachen von h_max: (luv, lee, seite), Abschnitt 8.6 der Notiz
+# Pufferstufen in Vielfachen von h_max: (luv, lee, seite), Abschnitt 8.6 der Notiz. Nur noch für alte Rezepte mit
+# stufe 1–3 und puffer None (Lesepfad, DECISIONS W3, creu 23.12.2026); neue Rezepte haben immer den Faktor.
 STUFEN = {1: (1.0, 1.0, 0.5), 2: (2.0, 3.0, 1.0), 3: (5.0, 10.0, 2.5)}
 RASEN = dict(vegetation_type=3, soil_type=2)          # wie Legacy-Zuordnung (short grass)
 EPSG = 25832                                          # ETRS89 / UTM 32N (Köln), nur Verortung
@@ -133,12 +135,20 @@ def crs_variable(nc: Dataset, epsg: int = EPSG) -> None:
     c.inverse_flattening = UTM32_INVERSE_ABPLATTUNG[epsg]
 
 
-def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: float, seite: float):
-    """Statischen Treiber mit homogenen Puffern umgeben (Zellen = Meter / dx)."""
+def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: float, seite: float,
+                  stetig: dict | None = None):
+    """Statischen Treiber mit homogenen Puffern umgeben (Zellen = Meter / dx).
+
+    stetig: Breiten je Seite aus dem Wind (domain.puffer_stetig, DECISIONS W3); sonst Luv/Lee/Seite nach richtung."""
     src = Dataset(quelle)
     dx = float(src["x"][1] - src["x"][0])
     ny0, nx0 = len(src["y"]), len(src["x"])
-    n, rolle = puffer_zellen((ny0, nx0), dx, richtung, luv, lee, seite, VIELFACHES, FFT_RUNDUNG)
+    if stetig is None:
+        n, rolle = puffer_zellen((ny0, nx0), dx, richtung, luv, lee, seite, VIELFACHES, FFT_RUNDUNG)
+    else:
+        from klimacheck_core.domain import puffer_zellen_stetig
+        n = puffer_zellen_stetig((ny0, nx0), dx, stetig["breite_m"], stetig["A"], VIELFACHES, FFT_RUNDUNG)
+        rolle = None
     # netCDF: y aufsteigend = Süd -> Nord, x aufsteigend = West -> Ost
     py, px = (n["sued"], n["nord"]), (n["west"], n["ost"])
     ny, nx = ny0 + sum(py), nx0 + sum(px)
@@ -191,6 +201,27 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
     return nx, ny, dx, kern, {"rollen": rolle, "zellen": n}, float(lat_neu), float(lon_neu)
 
 
+def windregel_angabe(a, reihenkopf: dict | None) -> dict:
+    """Angewandte Wind- und Pufferregel für fall.json, Laufmappe und Bericht (DECISIONS W2/W3, creu 23.12.2026).
+
+    richtung_grund bei fester Richtung: idealtag, reihe_ohne_richtung, richtung_vorgegeben (--richtung), rechenart
+    (Oberfläche, RANS), rezept_ohne_angabe (LES-Rezept mit fix/stufig: Rezepte vor W2/W3, ohne die Felder)."""
+    grund = None
+    if a.richtung_regel == "fix":
+        if a.modus != "les":
+            grund = "rechenart"
+        elif a.puffer_regel == "stetig":
+            grund = ("idealtag" if reihenkopf is None else "richtung_vorgegeben"
+                     if reihenkopf.get("richtung_herkunft") == "--richtung" else "reihe_ohne_richtung")
+        else:
+            grund = "rezept_ohne_angabe"
+    aus = {"richtung_regel": a.richtung_regel, "richtung_grund": grund, "puffer_regel": a.puffer_regel,
+           "puffer_zusatz": None}
+    if reihenkopf is not None and reihenkopf.get("richtung_fall_vermerk") is not None:
+        aus["richtung_fall_vermerk"] = reihenkopf["richtung_fall_vermerk"]
+    return aus
+
+
 def hmax_static(pfad: str) -> float:
     d = Dataset(pfad)
     h = float(np.ma.max(d["buildings_2d"][:])) if "buildings_2d" in d.variables else 0.0
@@ -221,15 +252,33 @@ def paket_laden(ordner: str, kontext_m: float = 0.0):
     return s, kopf, ring
 
 
+def referenz_puffer(puffer_m: dict | None, zellen: dict) -> dict:
+    """Puffer eines gebauten Referenzfalls für paket_static und domain.mit_puffer (scripts/palm_liebig_bauen.py,
+    scripts/palm_liebig_neuaufbau.py): mit puffer_m (stufiger Puffer) Luv/Lee/Seite in m wie bisher; ohne
+    (stetiger Puffer, fall.json puffer_m null, DECISIONS W3) die Zellen je Seite des Referenzfalls (Parameter zellen)."""
+    if puffer_m is not None:
+        return dict(puffer_m)
+    return {"luv": 0.0, "lee": 0.0, "seite": 0.0, "zellen": dict(zellen)}
+
+
 def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: float,
                  origin_time: str, dz: float = 1.0, ring: dict | None = None, wasser_t: float | None = None,
-                 wasser_quelle: str | None = None):
-    """Standort puffern und als Static Driver schreiben (core.palm_treiber)."""
+                 wasser_quelle: str | None = None, stetig: dict | None = None, zellen: dict | None = None):
+    """Standort puffern und als Static Driver schreiben (core.palm_treiber).
+
+    stetig: Breiten je Seite aus dem Wind (domain.puffer_stetig, DECISIONS W3); zellen: schon bestimmte Zellen je
+    Seite (Referenzfall mit stetigem Puffer, referenz_puffer); sonst Luv/Lee/Seite nach richtung."""
     from klimacheck_core.palm_treiber import pids_felder, schreibe_static
     from klimacheck_core.standort import lade_katalog
     katalog = lade_katalog()
     rasen = next(int(c) for c, m in katalog["materialien"].items() if m["name"] == "rasen")
-    sp, kern, info = mit_puffer(s, richtung, luv, lee, seite, rasen, vielfaches=VIELFACHES, fft=FFT_RUNDUNG)
+    if stetig is not None and zellen is not None:
+        raise ValueError("stetig oder zellen, nicht beides")
+    if stetig is not None:
+        from klimacheck_core.domain import puffer_zellen_stetig
+        zellen = puffer_zellen_stetig(s.form, s.zelle, stetig["breite_m"], stetig["A"], VIELFACHES, FFT_RUNDUNG)
+    sp, kern, info = mit_puffer(s, richtung, luv, lee, seite, rasen, vielfaches=VIELFACHES, fft=FFT_RUNDUNG,
+                                zellen=zellen)
     if ring and any(ring.values()):                   # Umgebungsring gehört nicht zur Auswertung
         z, w = info["zellen"]["nord"], info["zellen"]["west"]
         ny0, nx0 = s.form
@@ -613,7 +662,6 @@ def _entwurf(argv):
     q.add_argument("--paket", help=T("cli.case_build.help.package"))
     ap.add_argument("--jobs", required=True)
     ap.add_argument("--fall", required=True, help=T("cli.case_build.help.case"))
-    ap.add_argument("--stufe", type=int, default=1, choices=sorted(STUFEN))
     ap.add_argument("--puffer", type=float, help=T("cli.case_build.help.buffer"))
     ap.add_argument("--kontext", type=float, default=0.0,
                     help=T("cli.case_build.help.context"))
@@ -658,9 +706,10 @@ def _entwurf(argv):
     ap.epilog = T("cli.case_build.help.epilog")
     from klimacheck_core.fallrezept import VORGABEN
     ap.set_defaults(**{k: v for k, v in VORGABEN.items() if k in {x.dest for x in ap._actions}})
-    # Direktaufruf ohne Rezept: festes Zeitfenster und Stufenpuffer wie bisher, damit Rauchtest, Burntest und
-    # Validierungsskripte unverändert reproduzierbar bleiben (DECISIONS 21.12., Entscheidung 1).
-    ap.set_defaults(von=8, sonne_ab=None, puffer=None)
+    # Direktaufruf ohne Rezept: festes Zeitfenster wie bisher (DECISIONS 21.12., Entscheidung 1). Puffer nur über
+    # den Faktor, Vorgabe 2,0 wie auf allen Wegen; --stufe entfällt (argparse-Fehler), Wind- und Pufferregel
+    # bestimmt fallrezept.vorbereiten wie für die Oberfläche (DECISIONS W2/W3, creu 23.12.2026).
+    ap.set_defaults(von=8, sonne_ab=None)
     a = ap.parse_args(argv)
     if a.szenario and not a.paket:
         ap.error(T("cli.case_build.help.err_scenario"))
@@ -749,12 +798,13 @@ def main(argv=None) -> dict:
     if a.paket:
         from klimacheck_core.standort import lage_aus_paket
         fall_zelle = lage_aus_paket(a.paket)["zelle_3034"]
-    zuordnung = mindestwind = None
+    zuordnung = mindestwind = reihenkopf = None
     if a.antrieb_reihe:                                   # gemessener Antrieb: Kennwerte des Ortstags
         zuordnung = reihe_zuordnung(a.antrieb_reihe, fall_zelle, mit_paket=bool(a.paket))   # Festlegung 6, K1, K2
         reihe = reihe_laden(a.antrieb_reihe)               # nur die Reihenkopie des Rezepts, nichts anheben (F1)
         kopf = json.loads(Path(a.antrieb_reihe).read_text(encoding="utf-8"))
         mindestwind = {k: kopf.get(k) for k in ("wind_min", "wind_min_herkunft", "wind_angehoben")}
+        reihenkopf = kopf
         f = reihe_als_simple(reihe, tag.date(), a.utc_versatz)
     if a.palm:
         from dataclasses import replace
@@ -852,6 +902,31 @@ def main(argv=None) -> dict:
     if a.puffer is not None and not 0.25 <= a.puffer <= 10:
         raise SystemExit(T("cli.case_build.help.err_buffer"))
     luv, lee, seite = (k * hm for k in faktoren)
+    # Wind- und Pufferregel (DECISIONS W2/W3, creu 23.12.2026): richtung_regel „var“ = Richtung je Stunde aus der
+    # Reihenkopie (richtung_fall, im Modellrahmen je Stunde − drehung_grad), puffer_regel „stetig“ = Breiten je Seite
+    # aus Wind und Richtung der Stunden, die PALM als Randwert erhält; windstill: Rückfall auf „stufig“.
+    drehung = szene.drehung_grad if a.paket else 0.0
+    von_utc = tag + timedelta(hours=a.von - a.utc_versatz)
+    richtung_stunden = None
+    if a.richtung_regel == "var":
+        if reihe is None or reihe.richtung_fall is None:
+            raise Meldung("msg.case_recipe.wind_rule_series_without_hourly_direction",
+                          "Richtung je Stunde ohne richtung_fall in der Reihenkopie",
+                          field="simulation.direction_rule", value="var")
+        richtung_stunden = richtung_modellrahmen(reihe.richtung_fall, drehung)
+    windregel = windregel_angabe(a, reihenkopf)
+    stetig = None
+    if a.puffer_regel == "stetig":
+        if reihe is not None:
+            i0 = reihe.index(von_utc)
+            reihe.index(von_utc + timedelta(hours=a.bis - a.von))
+            stunden = [(float(reihe.wind[i]), float(richtung_stunden[i]) if richtung_stunden is not None else f.richtung)
+                       for i in range(i0, i0 + (a.bis - a.von) + 1)]
+        else:
+            stunden = [(f.wind_10m, f.richtung)]
+        stetig = puffer_stetig(stunden, a.puffer, hm)
+        if stetig is None:
+            windregel.update(puffer_regel="stufig", puffer_zusatz="windstill")
     job = Path(a.jobs).expanduser() / a.fall
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
     domain_export = None
@@ -876,9 +951,15 @@ def main(argv=None) -> dict:
             quelle = f"annahme_{jahreszeit}"
         nx, ny, dx, kern, info, lat, lon = paket_static(szene, ziel, f.richtung, luv, lee, seite,
                                                         origin + " +00", dz=gitter["dz"], ring=ring,
-                                                        wasser_t=wasser, wasser_quelle=quelle if wasser is not None else None)
+                                                        wasser_t=wasser, wasser_quelle=quelle if wasser is not None else None,
+                                                        stetig=stetig)
     else:
-        nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
+        nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite, stetig=stetig)
+    if stetig is not None:
+        windregel["puffer_seiten"] = {k: {"breite_m": round(stetig["breite_m"][k], 6), "zellen": info["zellen"][k],
+                                          "E": stetig["E"][k], "A": stetig["A"][k]} for k in SEITEN}
+        windregel["puffer_B"] = round(stetig["B"], 6)
+        windregel["puffer_formel"] = "h_max · max(F·E, 2·F·A, F/2); Rest einer Achse zur Seite mit größerem A"
     np.save(job / f"{a.fall}_kern.npy", kern)
     if a.paket:                                # Paketstand (Text) für Bericht und Herkunft; Raster bleiben im Paket
         import shutil
@@ -950,10 +1031,9 @@ def main(argv=None) -> dict:
         p3d = palm_parameter.namelist(p3d, a.palm, a.modus, dauer_s)
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
     elif reihe is not None:
-        von_utc = tag + timedelta(hours=a.von - a.utc_versatz)
         yaml = synthetic_yaml_reihe(reihe, f, a.fall, str(Path(a.jobs).expanduser()), von_utc, a.bis - a.von,
                                     gitter=gitter, winddamp=not a.ohne_winddamp, boden=a.palm,
-                                    boden_t_k=boden["schichten_k"])
+                                    boden_t_k=boden["schichten_k"], richtung=richtung_stunden)
         yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
     else:
@@ -1027,7 +1107,8 @@ def main(argv=None) -> dict:
         "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer,
         "kontext_m": a.kontext, "kontext_zellen": ring if a.paket else None,
         "pcm_aktiv": pcm, "transpiration": pcm and not a.ohne_transpiration,
-        "puffer_m": {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
+        "puffer_m": None if stetig is not None else {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
+        "windregel": windregel,
         "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,
         "gitter": {k: float(v) for k, v in gitter.items() if k != "zu"},
         "les_ortszeit": [a.von, a.bis], "les_fenster_sonne": fenster,
@@ -1090,8 +1171,12 @@ def main(argv=None) -> dict:
     print(T("cli.case_build.case_in", case_id=a.fall, path=str(job)))
     for anpassung in anpassungen:
         print(T("cli.case_build.model_adjustment", text=_meldungstext(anpassung)))
-    print(T("cli.case_build.buffer", h_max=f"{hm:.1f}", windward=f"{luv:.0f}", leeward=f"{lee:.0f}", side=f"{seite:.0f}",
-            roles=_rollen(info["rollen"])))
+    if stetig is not None:
+        print(T("cli.case_build.buffer_continuous", h_max=f"{hm:.1f}",
+                **{s: f"{stetig['breite_m'][s]:.0f}" for s in SEITEN}))
+    else:
+        print(T("cli.case_build.buffer", h_max=f"{hm:.1f}", windward=f"{luv:.0f}", leeward=f"{lee:.0f}", side=f"{seite:.0f}",
+                roles=_rollen(info["rollen"])))
     gittertext = T("cli.case_build.grid", nx=nx, ny=ny, nz=gitter["nz"], fine_to=gitter["fein_bis"],
                    top=f"{gitter['oberrand']:.1f}")
     if gitter.get("relief"):

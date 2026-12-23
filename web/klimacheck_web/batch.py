@@ -298,6 +298,8 @@ class Batches:
         erlaubt = set(self.sp.EINSTELLUNGEN)
         for e in eintraege:                              # erst alles prüfen, dann Ordner anlegen
             pruefen(e.get("zweck"), e.get("tags"))
+            from klimacheck_core.fallrezept import von_aussen_ablehnen
+            von_aussen_ablehnen(e.get("einstellungen", {}))      # Pufferstufe, Wind-/Pufferregel (23.12.2026)
             fremd = set(e.get("einstellungen", {})) - erlaubt
             if fremd:
                 raise Meldung("msg.batch.settings_unknown", f"unbekannte Einstellungen {sorted(fremd)}",

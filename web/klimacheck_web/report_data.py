@@ -18,10 +18,17 @@ from klimacheck_core import fallrezept
 
 
 CASE_ID = r"^[A-Za-z0-9_]{1,80}$"
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 DERIVED = ("theta", "wind", "utci")
 EXTRA = {2: {"bio_mrt", "ta2m"}, 3: {"bio_mrt", "ta2m", *DERIVED}}
 EXTRA[4] = EXTRA[3]
+EXTRA[5] = EXTRA[4]
+# Wind- und Pufferregel (DECISIONS W2/W3, creu 23.12.2026; Schema 5): Codes aus fall.json windregel
+DIRECTION_RULES = {"var": "hourly", "fix": "fixed"}
+DIRECTION_REASONS = {"idealtag": "ideal_day", "reihe_ohne_richtung": "series_without_direction",
+                     "richtung_vorgegeben": "direction_given", "rechenart": "simulation_mode",
+                     "rezept_ohne_angabe": "recipe_without_rule"}
+BUFFER_RULES = {"stetig": "continuous", "stufig": "stepped"}
 TIME_FIELDS = ("time_s", "axis_origin_utc", "timestamp_utc", "local_time_h")
 TIME_UNITS = re.compile(r"^seconds?(?:\s+since\b|$)", re.IGNORECASE)
 EXPLICIT_OFFSET = re.compile(
@@ -60,6 +67,22 @@ class Source(Record):
         return value
 
 
+class WindRule(Record):
+    direction: Literal["hourly", "fixed"]
+    direction_reason: Literal["ideal_day", "series_without_direction", "direction_given", "simulation_mode",
+                              "recipe_without_rule"] | None
+    buffer: Literal["continuous", "stepped"]
+    buffer_note: Literal["calm"] | None
+
+    @model_validator(mode="after")
+    def check_reason(self):
+        if (self.direction == "fixed") != (self.direction_reason is not None):
+            raise ValueError("A fixed direction needs a reason, an hourly direction none")
+        if self.buffer_note is not None and self.buffer != "stepped":
+            raise ValueError("Only the stepped fallback buffer carries a note")
+        return self
+
+
 class Case(Record):
     source: Source
     mode: Literal["les", "surface", "rans"]
@@ -68,6 +91,7 @@ class Case(Record):
     forcing_name: str | None
     origin_utc: AwareDatetime | None
     time_zero_local_h: FiniteFloat | None
+    wind_rule: WindRule | None = None
 
 
 class Recipe(Record):
@@ -332,7 +356,7 @@ class RunSheet(Record):
 
 
 class RunReport(Record):
-    schema_version: Literal[1, 2, 3, 4]
+    schema_version: Literal[1, 2, 3, 4, 5]
     report_version: int = Field(ge=1)
     created_at_utc: AwareDatetime
     run: Run
@@ -346,6 +370,8 @@ class RunReport(Record):
     def check_quantities(self):
         if (self.schema_version >= 4) != (self.run_sheet is not None):
             raise ValueError("The run sheet belongs to schema version 4")
+        if (self.schema_version >= 5) != (self.run.case.wind_rule is not None):
+            raise ValueError("The wind and buffer rule belongs to schema version 5")
         present = {key for key in EXTRA[SCHEMA_VERSION] if getattr(self.metrics.quantities, key) is not None}
         missing = set(self.metrics.unavailable)
         expected = EXTRA.get(self.schema_version, set())
@@ -393,6 +419,15 @@ class JobSources:
         return self.references[key][2]
 
 
+def wind_rule(build: dict) -> WindRule:
+    """Angewandte Wind- und Pufferregel aus fall.json (fallrezept.windregel_aus_fall; ohne Angabe fix/stufig)."""
+    w = fallrezept.windregel_aus_fall(build)
+    return WindRule(direction=DIRECTION_RULES[w["richtung_regel"]],
+                    direction_reason=DIRECTION_REASONS.get(w["richtung_grund"]) if w["richtung_regel"] == "fix" else None,
+                    buffer=BUFFER_RULES[w["puffer_regel"]],
+                    buffer_note="calm" if w.get("puffer_zusatz") == "windstill" else None)
+
+
 def read_run(sources: JobSources, case_id: str) -> Run:
     path = sources.job / f"{case_id}_fall.json"
     source = sources.identify(path)
@@ -421,6 +456,7 @@ def read_run(sources: JobSources, case_id: str) -> Run:
         forcing_name=forcing,
         origin_utc=origin,
         time_zero_local_h=local_zero,
+        wind_rule=wind_rule(old),
     )
     recipe_path = sources.job / f"{case_id}_rezept.json"
     if not recipe_path.exists():

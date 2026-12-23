@@ -177,6 +177,17 @@
             }
           ],
           "title": "Time Zero Local H"
+        },
+        "wind_rule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindRule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1420,6 +1431,65 @@
       ],
       "title": "WeatherSheet",
       "type": "object"
+    },
+    "WindRule": {
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "enum": [
+            "hourly",
+            "fixed"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "direction_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "ideal_day",
+                "series_without_direction",
+                "direction_given",
+                "simulation_mode",
+                "recipe_without_rule"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Direction Reason"
+        },
+        "buffer": {
+          "enum": [
+            "continuous",
+            "stepped"
+          ],
+          "title": "Buffer",
+          "type": "string"
+        },
+        "buffer_note": {
+          "anyOf": [
+            {
+              "const": "calm",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Buffer Note"
+        }
+      },
+      "required": [
+        "direction",
+        "direction_reason",
+        "buffer",
+        "buffer_note"
+      ],
+      "title": "WindRule",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1429,7 +1499,8 @@
         1,
         2,
         3,
-        4
+        4,
+        5
       ],
       "title": "Schema Version",
       "type": "integer"

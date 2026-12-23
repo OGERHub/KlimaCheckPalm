@@ -145,15 +145,17 @@ def hecken(daten: Path, paket) -> dict:
 
 def static_bauen(szene, ordner: Path, referenz: dict, katalog) -> dict:
     """Domain und Static Driver auf dem Referenzgitter des Projekts (wie palm_liebig_bauen.py)."""
-    from fall_bauen import paket_static
+    from fall_bauen import paket_static, referenz_puffer
     from klimacheck_core.modellexport import domain_schreiben
     from netCDF4 import Dataset
     ordner.mkdir(parents=True, exist_ok=True)
     domain = ordner / "ist_domain.nc"
     domain_schreiben(domain, szene, katalog, metadaten={"projekt": IST, "szenario": "ist", "titel": TITEL})
     static = ordner / "ist_static"
+    # stetiger Puffer (puffer_m null): Zellen des Referenzfalls (fall_bauen.referenz_puffer, DECISIONS W3)
+    puffer = referenz_puffer(referenz["puffer_m"], referenz["puffer_zellen"])
     _, _, _, kern, info, _, _ = paket_static(szene, str(static), referenz["richtung_modell_grad"],
-                                             **referenz["puffer_m"], origin_time=referenz["origin_utc"],
+                                             **puffer, origin_time=referenz["origin_utc"],
                                              dz=referenz["gitter"]["dz"])
     voraussetzung(info["zellen"] == referenz["puffer_zellen"], "Referenzpuffer abweichend")
     np.save(ordner / "ist_kern.npy", kern)

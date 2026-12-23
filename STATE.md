@@ -49,6 +49,7 @@ Zwischen B und C liegen die TRY-Läufe 2015 und 2045 auf 8011. Jeder Auftrag sch
 | S0-3 | umgesetzt | a764676; 2-m-Diagnosen: ergebnisse._utci_les und _vorschau_feld, Block A | A |
 | S0-5, Datenbezug (7) | umgesetzt | 87e2c95, boden.py | – |
 | S0-6 | umgesetzt | 87e2c95, antrieb.windprofil_namelist (geprüft 23.12.2026: eingeführt in 87e2c95; edf9b98 hat S0-6 nur festgelegt) | – |
+| S0-7 | umgesetzt im Code; Stand unter KC_DATEN nicht geprüft | a764676: ergebnisse.bodendruck (ohne druck: Θ − 0,0098·z), report_data.collect (built_before_pressure_theta_correction), fallrezept.NACHGETRAGEN (vorlauf_verfahren), docs/palm/antrieb-wege.md 2.5 | – |
 | S0-10 | offen | kein Code | E |
 | Datenbezug (1) bis (6), (8) | umgesetzt laut Commit | 87e2c95 | – |
 | les_rauschen_e1/e2 entfallen | umgesetzt | edf9b98 | – |
@@ -57,8 +58,8 @@ Zwischen B und C liegen die TRY-Läufe 2015 und 2045 auf 8011. Jeder Auftrag sch
 | W4 Gesamtreihen und Auszüge | umgesetzt | 179c677, DECISIONS W4 | – |
 | W4 Periodenmerker | offen | kein Code; Vormerkung S4 | C |
 | W6 | umgesetzt | 179c677, 761194c | – |
-| W2 mit Ergänzung 23.12. | Umsetzung Block B1 | antrieb.reihe_ausschnitt, feste Richtung je Fall | B |
-| W3 mit Ergänzung 23.12. | Regel festgelegt 23.12. (DECISIONS W3), Umsetzung Block B1, Anzeige Block B2 | domain.puffer_zellen, eine Einströmrichtung | B |
+| W2 mit Ergänzung 23.12. | umgesetzt | Block B1: fallrezept richtung_regel, fallrezept.wind_regeln (alle Wege einschließlich Direktaufruf), fallrezept.von_aussen_ablehnen, antrieb.richtung_fall_anwenden, antrieb.richtung_modellrahmen, antrieb.synthetic_yaml_reihe, fall_bauen.windregel_angabe, report_data.wind_rule, ergebnisse.pruefe_vergleichsgitter | B |
+| W3 mit Ergänzung 23.12. | umgesetzt; Pufferstufe als Eingabe entfernt, einzige Stellschraube der Faktor (Vorgabe 2,0), alte Rezepte mit Stufe baubar; Anzeige vor dem Bau offen (Block B2) | Block B1: fallrezept puffer_regel, fallrezept.VORGABEN stufe None, domain.puffer_stetig, domain.puffer_zellen_stetig, domain.mit_puffer (zellen), fall_bauen.paket_static (stetig, zellen) und puffer_static, fall_bauen.referenz_puffer, profile.altschnappschuss, fall_ableiten.ableiten über fallrezept.vorbereiten (--puffer) | B |
 | W5 | offen | kein Code | C |
 | Simulationssteuerung (3), (7), (8) | offen | server.py /api/batch, index.html batchbox, projekt.py faelle, warteschlange.py ordner | D |
 | Simulationssteuerung (5) | offen | Formular noch schwebend | D |
@@ -793,7 +794,7 @@ Ausgabetest Steinmühle mit Bäumen (07.12.2026, `gfortran_parallel`): standard 
 
 0.2 auf `gfortran_parallel` (DECISIONS 07.12.): Vorgabe zentral in `laufzeit.PALM_KONFIG` (`speicher.py`,
 `install/konfiguration.py`, `web/README.md`, `restart_test.sh`, `kerne_test.sh`, `burntest.py`); eigene Umgebung
-für 0.2 neben 0.1 mit `install/umgebung_ableiten.sh` (eigene Warteschlange, eigener Jobordner mit abgeleiteter
+für die Entwicklung neben dem Betrieb mit `install/umgebung_ableiten.sh` (eigene Warteschlange, eigener Jobordner mit abgeleiteter
 `.palm.config`, `KC_REPO` auf das 0.2-Repository und `KC_ABARBEITER=0` im Parallelbetrieb). Installer: `02b_palm_parallel.sh`
 in `installieren.sh`, MPI-NetCDF-Pakete in `01_systempakete.sh`, `pruefen.sh` und `rauchtest.sh` mit der
 Konfiguration aus `laufzeit.py` (`PALM_KONFIG` in `install/lib.sh`). Fehlende PALM-meteo-Patches meldet der

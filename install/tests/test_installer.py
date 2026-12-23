@@ -44,6 +44,16 @@ class Installer(unittest.TestCase):
         self.bin.mkdir()
         self.repo = self.ort / "repo"
         self.venv = self.repo / ".venv"
+        # Die Skripte laufen aus dem Schein-Repository selbst (Kopie von install/, übrige Ordner verlinkt), denn
+        # install/lib.sh repo_pruefen bricht ab, wenn KC_REPO nicht das Repository des Skripts ist (Nachtrag B1, creu
+        # 23.12.2026). Ersatzprogramme (.venv, scripts/venv_anlegen.sh, Patches) liegen als eigene Dateien darin.
+        shutil.copytree(REPO / "install", self.repo / "install", ignore=shutil.ignore_patterns("tests", "__pycache__"))
+        for n in ("core", "web", "site", "validation", "spec", "docs"):
+            (self.repo / n).symlink_to(REPO / n, target_is_directory=True)
+        (self.repo / "scripts").mkdir()
+        for q in (REPO / "scripts").iterdir():
+            if q.name not in ("venv_anlegen.sh", "__pycache__"):
+                (self.repo / "scripts" / q.name).symlink_to(q)
         self.spur = self.ort / "spur"
         self.umgebung = self.ort / "Web mit Leerzeichen" / "umgebung.sh"
         self.csd = self.ort / "csd"
@@ -78,7 +88,7 @@ class Installer(unittest.TestCase):
 
     def aufruf(self, skript, *args, eingabe=None, env=None, erwartet=0):
         ergebnis = subprocess.run(
-            ["bash", str(REPO / "install" / skript), *args],
+            ["bash", str(self.repo / "install" / skript), *args],
             cwd=self.ort, env=self.env if env is None else env, input=eingabe,
             text=True, capture_output=True, timeout=20,
         )
@@ -94,7 +104,7 @@ class Installer(unittest.TestCase):
         self.assertNotIn("systemctl:", self.spur.read_text())
 
         pruefung = ["bash", "-c", 'source "$1"; lade_umgebung; install_vorgaben; python3 "$2" dienst-pruefen',
-                    "_", str(REPO/"install/lib.sh"), str(REPO/"install/konfiguration.py")]
+                    "_", str(self.repo/"install/lib.sh"), str(self.repo/"install/konfiguration.py")]
         self.assertEqual(subprocess.run(pruefung, env=self.env, capture_output=True).returncode, 0)
         andere_umgebung = self.ort/"andere.sh"
         shutil.copyfile(self.umgebung, andere_umgebung)
@@ -277,6 +287,83 @@ chmod +x "$v/bin/python"''')
         ausgabe = self.aufruf("03_palm_meteo.sh", env=env, erwartet=1)
         self.assertIn("PALM-meteo-Importtest fehlgeschlagen", ausgabe)
 
+    def stand(self):
+        return sorted((str(q.relative_to(self.ort)), q.is_dir() or q.stat().st_mtime_ns, q.is_dir() or q.stat().st_size)
+                      for q in self.ort.rglob("*") if not q.is_symlink())
+
+    def test_32_fremdes_repository_bricht_ab_ohne_schreiben(self):
+        """Falltabelle Zeile 32 (Nachtrag B1, creu 23.12.2026): install/lib.sh repo_pruefen. Dasselbe Repository läuft
+        (KC_REPO gesetzt, über einen Link oder leer); ein fremdes KC_REPO bricht in rauchtest.sh, pruefen.sh,
+        03_palm_meteo.sh, 04_klimacheck.sh und daten_umziehen.sh mit der Meldung ab, ohne Jobordner und ohne Schreiben."""
+        lib = str(self.repo / "install/lib.sh")
+        link = self.ort / "repo_link"
+        link.symlink_to(self.repo, target_is_directory=True)
+        for repo in (str(self.repo), str(link), None):
+            env = {k: v for k, v in self.env.items() if k != "KC_REPO"} | ({"KC_REPO": repo} if repo else {})
+            r = subprocess.run(["bash", "-c", 'source "$1"; repo_pruefen', "_", lib], env=env, capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stderr), (0, ""), repo)
+        fremd = self.ort / "fremd"
+        self.programm(fremd / "scripts/venv_anlegen.sh", 'echo fremd >> "$SPUR"')
+        self.programm(fremd / ".venv/bin/python", 'echo fremd >> "$SPUR"')
+        alt = self.ort / "alte_daten"
+        alt.mkdir()
+        jobs = self.ort / "jobs"
+        env = self.env | {"KC_REPO": str(fremd), "KC_JOBS": str(jobs), "KC_ROLLE": "gesamt"}
+        for skript, args in (("rauchtest.sh", ()), ("pruefen.sh", ()), ("03_palm_meteo.sh", ()), ("04_klimacheck.sh", ()),
+                             ("daten_umziehen.sh", (str(self.ort / "neue_daten"), str(alt)))):
+            with self.subTest(skript=skript):
+                vorher = self.stand()
+                ausgabe = self.aufruf(skript, *args, env=env, erwartet=2)
+                self.assertIn(f"KC_REPO zeigt auf ein anderes Repository: {fremd.resolve()}", ausgabe)
+                self.assertIn(f"dieses Skript liegt in {self.repo.resolve()}", ausgabe)
+                self.assertIn(f"Umgebungsdatei (KC_UMGEBUNG): {self.umgebung}", ausgabe)
+                self.assertIn("Für die Instanz auf 8011 KC_UMGEBUNG=~/.config/klimacheck/umgebung-0.2.sh setzen.", ausgabe)
+                self.assertEqual(self.stand(), vorher)
+                self.assertFalse(jobs.exists())
+                self.assertFalse(self.spur.exists())
+                self.assertTrue(alt.is_dir())
+
+    def fremdes_repo(self):
+        fremd = self.ort / "fremd"
+        self.programm(fremd / "scripts/venv_anlegen.sh", 'echo fremd >> "$SPUR"')
+        self.programm(fremd / ".venv/bin/python", 'echo fremd >> "$SPUR"')
+        self.write(fremd / "core/klimacheck_core/laufzeit.py",          # gültiges Python, damit ein Aufruf sichtbar wird
+                   'import os\nopen(os.environ["SPUR"], "a").write("fremd\\n")\nprint(64)\n')
+        return fremd
+
+    def test_35_installieren_und_knoten_starten_mit_fremdem_repository(self):
+        """Falltabelle Zeile 35 (Dritter Nachtrag B1, creu 23.12.2026): installieren.sh und knoten_starten.sh brechen mit
+        fremdem KC_REPO nach lade_umgebung mit der Meldung ab, vor jedem Schreiben und jedem Teilschritt."""
+        fremd = self.fremdes_repo()
+        jobs = self.ort / "jobs"
+        env = self.env | {"KC_REPO": str(fremd), "KC_JOBS": str(jobs)}
+        for skript, args in (("installieren.sh", ("--rolle", "rechner")), ("knoten_starten.sh", ("rechner",)),
+                             ("knoten_starten.sh", ("web",))):
+            with self.subTest(skript=skript, args=args):
+                self.write(self.umgebung, f"export KC_ROLLE={args[-1]}\n")
+                vorher = self.stand()
+                ausgabe = self.aufruf(skript, *args, env=env, erwartet=2)
+                self.assertIn(f"KC_REPO zeigt auf ein anderes Repository: {fremd.resolve()}", ausgabe)
+                self.assertIn(f"dieses Skript liegt in {self.repo.resolve()}", ausgabe)
+                self.assertIn(f"Umgebungsdatei (KC_UMGEBUNG): {self.umgebung}", ausgabe)
+                self.assertNotIn("KlimaCheck-Installation:", ausgabe)
+                self.assertEqual(self.stand(), vorher)
+                self.assertFalse(jobs.exists())
+                self.assertFalse(self.spur.exists())
+
+    def test_36_kerne_aus_eigenem_repository(self):
+        """Falltabelle Zeile 36: install_vorgaben bestimmt KC_KERNE mit laufzeit.py aus dem Repository von lib.sh,
+        auch bei fremdem KC_REPO (dessen laufzeit.py läuft nicht)."""
+        fremd = self.fremdes_repo()
+        erwartet = subprocess.run([sys.executable, str(REPO / "core/klimacheck_core/laufzeit.py"), "kerne"],
+                                  capture_output=True, text=True, check=True).stdout.strip()
+        for repo in (str(fremd), str(self.repo)):
+            env = {k: v for k, v in self.env.items() if k != "KC_KERNE"} | {"KC_REPO": repo}
+            r = subprocess.run(["bash", "-c", 'source "$1"; install_vorgaben; printf %s "$KC_KERNE"', "_",
+                                str(self.repo / "install/lib.sh")], env=env, capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stdout), (0, erwartet), r.stderr)
+            self.assertFalse(self.spur.exists())
+
     def test_abbruch_und_unsichere_pfade_ohne_installation(self):
         self.aufruf("installieren.sh", "--interaktiv", "--rolle", "web", eingabe="\n" * 9)
         self.assertFalse(self.umgebung.exists())
@@ -417,6 +504,24 @@ chmod +x "$v/bin/python"''')
         self.programm(meteo / ".venv/bin/python", 'exit 1')
         ausgabe = self.aufruf("installieren.sh", "--rolle", "gesamt", eingabe="", env=env, erwartet=1)
         self.assertNotIn("Installation geprüft", ausgabe)
+
+
+class Betriebsangaben(unittest.TestCase):
+    def test_33_keine_benennung_0_1_ausserhalb_datierter_historie(self):
+        """Zweiter Nachtrag B1, Punkt 5 (creu 23.12.2026): Werkzeuglisten, Installation und STATE nennen den Betrieb
+        nicht 0.1; die datierten Übergaben tragen oben den Vermerk zur Historie."""
+        import re
+        alt = re.compile(r"neben (dem Betrieb )?0\.1|next to the production 0\.1|damit 0\.1 |0\.1-Läufen|Betrieb 0\.1")
+        dateien = [*sorted((REPO / "install").glob("*.sh")), *sorted((REPO / "install").glob("*.py")),
+                   *sorted((REPO / "scripts").glob("*")), REPO / "install/README.md", REPO / "docs/werkzeuge.md",
+                   REPO / "web/klimacheck_web/i18n/werkzeuge/en.json", REPO / "STATE.md", REPO / "README.md"]
+        treffer = [f"{q.relative_to(REPO)}:{n}" for q in dateien if q.is_file()
+                   for n, z in enumerate(q.read_text(encoding="utf-8", errors="replace").splitlines(), 1) if alt.search(z)]
+        self.assertEqual(treffer, [])
+        for name, stand in (("docs/uebergabe-laufverwaltung.md", "01.12.2026"), ("docs/uebergabe-palm-konfiguration.md", "07.12.2026")):
+            zeilen = (REPO / name).read_text(encoding="utf-8").splitlines()
+            self.assertEqual(zeilen[2], f"> Historisch, Stand {stand}; den aktuellen Betriebsstand führt AGENTS.local.md "
+                                        "(rechnerlokal).", name)
 
 
 if __name__ == "__main__":

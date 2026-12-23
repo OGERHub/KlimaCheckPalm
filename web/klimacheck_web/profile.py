@@ -42,7 +42,8 @@ PROJEKTE = ContextVar("kc_tokenprojekte", default=None)  # Zusätzliche Projektg
 SZENARIEN = ContextVar("kc_tokenszenarien", default=None)  # Sichtbarkeit und Bearbeitung getrennt.
 AKTEUR = ContextVar("kc_akteur", default=None)  # Keine personenbezogenen Angaben in Modelleingaben.
 ORDNUNG = ContextVar("kc_ordnung", default=None)  # Private Ersteller-/Archivmetadaten je Anfrage.
-RECHNUNG = {"stufe": 1, "von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": False,
+# ohne stufe: Pufferstufe entfällt als Eingabe, einzige Stellschraube ist puffer (DECISIONS W3, creu 23.12.2026)
+RECHNUNG = {"von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": False,
             "baeume_weglassen": True, "sonne_ab": 1.5, "modus": "les", "antrieb": "heisser_tag",
             "puffer": 2.0, "transpiration": True, "kontext": 0.0, "antrieb_reihe": None,
             "ensemble": 0, "wind_min": None, "vorlauf_verfahren": None,
@@ -282,6 +283,10 @@ def pruefe(d):
             raise Meldung("msg.teaching_profile.right_account_only",
                           f"{name}: Expertenmodus nur als Abweichung am Zugang, nicht im Profil", profile_id=name)
         _objekt(r, ("profil", "werte", "veraenderbar"), name + ".rechnung")
+        from klimacheck_core.fallrezept import von_aussen_ablehnen
+        # Pufferstufe, Wind-/Pufferregel auch in Profildateien und im Rollen-Editor: dieselbe Meldung (23.12.2026)
+        von_aussen_ablehnen(r["werte"] if isinstance(r["werte"], dict) else {})
+        von_aussen_ablehnen(r["veraenderbar"] if isinstance(r["veraenderbar"], list) else [])
         if not isinstance(r["profil"], str) or not isinstance(r["werte"], dict) or set(r["werte"]) - set(RECHNUNG):
             raise Strukturfehler("Rechnung: unbekannte Vorgabe")
         _liste(r["veraenderbar"], "rechnung.veraenderbar", RECHNUNG)
@@ -294,7 +299,7 @@ def pruefe(d):
                 raise Strukturfehler(f"Rechnung: {k} ist nicht endlich")
             if type(vorgabe) is bool and type(v) is not bool:
                 raise Strukturfehler(f"Rechnung: {k} braucht true/false")
-        for k in ("stufe", "von", "bis", "ensemble"):
+        for k in ("von", "bis", "ensemble"):
             if type(werte[k]) is not int:
                 raise Strukturfehler(f"Rechnung: {k} braucht eine ganze Zahl")
         for k in ("puffer", "sonne_ab", "kontext", "wind_min", "boden_tief_c"):
@@ -574,6 +579,8 @@ def massnahmen_pruefen(p, massnahmen, *, materialauswahl=None):
 
 
 def einstellungen(p, geliefert, *, rans_erlaubt=False):
+    from klimacheck_core.fallrezept import von_aussen_ablehnen
+    von_aussen_ablehnen(geliefert)        # Pufferstufe, Wind-/Pufferregel: dieselbe Meldung wie ohne Profil
     if geliefert.get("modus") == "rans" and not rans_erlaubt:
         raise Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
     if p is None:
@@ -619,6 +626,16 @@ def fall_pruefen(sp, p, fall):
         raise Verbotenmeldung("msg.teaching_profile.run_project_not_selected", "Simulation gehört nicht zu einem freigegebenen Projekt")
 
 
+def altschnappschuss(e: dict) -> dict:
+    """Einstellungen eines vorbereiteten Falls (*_webprofil.json) für die Startprüfung (DECISIONS W3, Nachtrag B1,
+    creu 23.12.2026). Schnappschüsse vor dem 23.12.2026 tragen die entfallene Pufferstufe; gebaut wird aus dem
+    vorhandenen Rezept (Stufe, wenn puffer None). stufe ist dort kein Eingabewert, und puffer None gehört zur Stufe,
+    nicht zu einem Faktor: beide zählen nicht gegen die festen Werte des Profils. Wind-/Pufferregel ebenso."""
+    from klimacheck_core.fallrezept import GESPERRT
+    alt = "stufe" in e
+    return {k: v for k, v in e.items() if k not in GESPERRT and not (alt and k == "puffer" and v is None)}
+
+
 def start_pruefen(sp, p, fall, *, rans_erlaubt=False):
     fall_pruefen(sp, p, fall)
     if p is None:                                       # Admin
@@ -630,7 +647,7 @@ def start_pruefen(sp, p, fall, *, rans_erlaubt=False):
     m = json.loads(meta.read_text(encoding="utf-8"))
     if m.get("wetter_bearbeitet") and not hat(p,"wetter_bearbeiten"):
         raise rechtmeldung("wetter_bearbeiten", "Eigene Wetterwerte sind nicht freigegeben")
-    einstellungen(p, m["einstellungen"], rans_erlaubt=rans_erlaubt)
+    einstellungen(p, altschnappschuss(m["einstellungen"]), rans_erlaubt=rans_erlaubt)
     sz = job / f"{fall}_szenario.json"
     if sz.exists():
         massnahmen_pruefen(p, json.loads(sz.read_text(encoding="utf-8"))["massnahmen"])

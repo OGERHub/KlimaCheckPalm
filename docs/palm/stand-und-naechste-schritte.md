@@ -143,7 +143,7 @@ statischer Treiber (Legacy-Szene)          SimpleForcing (Tmin/Tmax, rH, Wind)
 cd ~/dev/_palm_meteo && . .venv/bin/activate
 python3 ~/dev/klimacheck/validation/palm/les_tag/fall_bauen.py \
   --quelle ~/dev/_palm_runs/JOBS/kc_les_0721/INPUT/kc_les_0721_static \
-  --jobs ~/dev/_palm_runs/JOBS --fall kc_tag_p1 --stufe 1
+  --jobs ~/dev/_palm_runs/JOBS --fall kc_tag_p1 --puffer 2
 pmeteo -c ~/dev/_palm_runs/JOBS/kc_tag_p1/kc_tag_p1.yaml
 cd ~/dev/_palm_runs
 palmrun -c gfortran_default -r kc_tag_p1 -a "d3#" -X 8 -v -z < /dev/null > kc_tag_p1.log 2>&1
@@ -154,12 +154,13 @@ Aus einem Standortpaket (Strang 2, siehe Abschnitt 7):
 ```bash
 python3 ~/dev/klimacheck/validation/palm/les_tag/fall_bauen.py \
   --paket <paketordner> [--szenario plan.json] --hmax <h_max aller Szenarien> \
-  --jobs ~/dev/_palm_runs/JOBS --fall kc_hel_ist_1 --stufe 1
+  --jobs ~/dev/_palm_runs/JOBS --fall kc_hel_ist_1 --puffer 2
 ```
 
 Optionen von `fall_bauen.py`:
 
-- `--stufe 1|2|3`: Puffer 1/1/0,5, 2/3/1 oder 5/10/2,5 · h_max;
+- `--puffer F`: Pufferfaktor, Vorgabe 2,0; LES je Seite aus dem Wind, Oberfläche und RANS luv F, lee 2F, seitlich F/2 · h_max
+  (DECISIONS W3, creu 23.12.2026; die Pufferstufe `--stufe` entfällt, die Läufe in S4 rechneten noch mit ihr);
 - `--tag`, `--von`, `--bis`: LES-Fenster in Ortszeit, Vorgabe 8–18 Uhr;
 - `--utc-versatz`: Vorgabe 2 (MESZ);
 - `--sonne-ab 30`: LES-Fenster = Sonnenhöhe über 30° (Projektentscheidung 11.11.2026), mit der

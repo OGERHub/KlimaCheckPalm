@@ -12,7 +12,7 @@ szenario_name,scenario_name,ist,baseline,Entscheid 22.11. 13:12: baseline (statt
 baeume_weggelassen,incomplete_trees_removed,,,nur bei --unvollstaendige-baeume-weglassen (fall_bauen.py:579)
 h_max_m,h_max_m,,,
 h_max_szene_m,h_max_scene_m,,,
-stufe,buffer_level,,,STUFEN in fall_bauen.py:63
+stufe,buffer_level,,,STUFEN in fall_bauen.py:101; nur alte Rezepte (Lesepfad); keine Eingabe mehr, Pufferfaktor Vorgabe 2.0 (DECISIONS W3 creu 23.12.2026)
 puffer_faktor,buffer_factor,,,
 kontext_m,context_m,,,
 kontext_zellen.nord,context_cells.north,,,

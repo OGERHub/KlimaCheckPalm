@@ -8,6 +8,7 @@ case "$rolle" in web|rechner) shift;; *) echo "Aufruf: $0 web|rechner [--einmal]
 [ -f "$KC_UMGEBUNG" ] || { echo "Umgebungsdatei fehlt: $KC_UMGEBUNG" >&2; exit 2; }
 export KC_ROLLE="$rolle"
 lade_umgebung
+repo_pruefen          # vor install_vorgaben und dem Start (KC_VENV, Nachtrag B1, creu 23.12.2026)
 install_vorgaben
 python3 "$H/konfiguration.py" daten
 if [ "$rolle" = web ]; then

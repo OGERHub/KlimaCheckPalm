@@ -3,6 +3,7 @@
 # KlimaCheck-Korrekturen anwenden (install/patches, GPL-3.0-or-later).
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
+repo_pruefen
 install_vorgaben
 QUELLE="$KC_PALM_SRC/packages/dynamic_driver/palm_meteo"
 PATCHDIR="$KC_REPO/install/patches"

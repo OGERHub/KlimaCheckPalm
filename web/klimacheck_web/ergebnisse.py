@@ -687,8 +687,24 @@ def kartentransformation(raumbezug: dict, zeilen: int) -> tuple[float, ...]:
             -s, -c, raumbezug["y0"] + zeilen * c)
 
 
-def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, form_b: tuple | None) -> None:
-    """Gespeicherten Raumbezug und, sobald Felder vorliegen, deren Rasterform prüfen."""
+def windregel(job: Path, fall: str) -> dict:
+    """Angewandte Wind- und Pufferregel eines Laufs aus fall.json (DECISIONS W2/W3); ohne fall.json oder ohne Angabe
+    (Altfälle, auch ohne Rezept) feste Richtung, Puffer stufig."""
+    import json
+    from klimacheck_core.fallrezept import windregel_aus_fall
+    try:
+        fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        fj = {}
+    return windregel_aus_fall(fj if isinstance(fj, dict) else {})
+
+
+def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, form_b: tuple | None, *,
+                            regel_a: dict | None = None, regel_b: dict | None = None) -> list[dict]:
+    """Gespeicherten Raumbezug und, sobald Felder vorliegen, deren Rasterform prüfen (Fehler: Meldung).
+
+    Zurück die Hinweise ohne Sperre: verschiedene Wind- oder Pufferregel (richtung_regel, puffer_regel wie
+    angewandt, windregel; DECISIONS W2/W3, creu 23.12.2026). Gleiche Regeln oder ohne Angabe: keine Hinweise."""
     from klimacheck_core.meldungen import Meldung
 
     if "epsg" not in raum_a or "epsg" not in raum_b:
@@ -704,6 +720,20 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
             rtol=0, atol=1e-7):
         raise Meldung("msg.results.comparison_grid_mismatch",
                       "Die Raster liegen auf unterschiedlichen Gittern. Ein zellweiser Vergleich ist nicht möglich.")
+    hinweise = []
+    if regel_a is not None and regel_b is not None and any(
+            regel_a.get(k) != regel_b.get(k) for k in ("richtung_regel", "puffer_regel")):
+        hinweise.append({"code": "wind_rule_differs", "a": dict(regel_a), "b": dict(regel_b)})
+    return hinweise
+
+
+def hinweistext(h: dict, sprache: str = "de", praefix: str = "ui.comparison") -> str:
+    """Hinweis aus pruefe_vergleichsgitter ausgeschrieben (Karte, Tagesgang, Vergleichsbericht)."""
+    from . import sprachmodul
+    from .laufmappe import windregel_text
+    return sprachmodul.text(f"{praefix}.{h['code']}",
+                            {"a": windregel_text({"windregel": h["a"]}, sprache, html_text=False),
+                             "b": windregel_text({"windregel": h["b"]}, sprache, html_text=False)}, sprache)
 
 
 def mrt_spalten(a: np.ndarray) -> np.ndarray:

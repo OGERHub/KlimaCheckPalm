@@ -24,6 +24,7 @@ done
 export KC_DATEN="$ziel" KC_INSTALL_LOG="${TMPDIR:-/tmp}/klimacheck_umzug_$(date -u +%Y%m%dT%H%M%SZ).log"
 unset KC_PAKETE KC_SZENARIEN KC_BATCHES KC_PROTOKOLL
 source "$(dirname "$0")/lib.sh"
+repo_pruefen
 install_vorgaben
 log "Umzug Datenordner: $alt -> $ziel"
 mkdir -p "$(dirname "$ziel")"

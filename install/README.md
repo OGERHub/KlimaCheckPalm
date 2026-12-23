@@ -219,7 +219,7 @@ Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 | `pruefen.sh` | Werkzeuge und Datenpfade der eingerichteten Rolle prüfen; nach jedem Update des Repositorys ausführen, weil neue PALM-meteo-Patches erst `03_palm_meteo.sh` anwendet (fehlende meldet auch der Webserver beim Start und in der Admin-Pipeline). Bei `gesamt` ohne `--installation` zusätzlich Datenmanifest und Tests. `--installation` prüft Komponenten und Grundordner auch bei einer leeren Datenablage. `--rauchtest` rechnet ein Beispiel und erzeugt den Bericht. | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |
 | `daten_umziehen.sh` | Datenordner an einen neuen Ort verschieben (z. B. `<KC_DATEN>`), Umgebungsdatei neu schreiben; bricht ab, wenn ein Batch läuft | `bash install/daten_umziehen.sh <ziel>` |
 | `daten_packen.sh` | auf dem alten Rechner: Datenordner packen (Projekte, Gemeinsames, Altablage, git-Verlauf) | `klimacheck_daten_<datum>.tar.gz` |
-| `umgebung_ableiten.sh` | Zweite Instanz auf demselben Rechner (0.2 neben 0.1): eigene Umgebungsdatei mit eigener Warteschlange und eigenem Abarbeiter (`KC_BATCHES` unter `$KC_DATEN/<instanz>/`) und der PALM-Konfiguration dieses Repositorys in `KC_PALMRUN_OPTIONEN`; Projekte, Szenarien und Zugang bleiben gemeinsam; Jobs und Batches sind getrennt und `KC_ABARBEITER=0`. Ohne eigene Datei teilen sich beide Instanzen Warteschlange und Abarbeiter, dann startet der zuerst gestartete Server auch die Fälle der anderen. | `~/.config/klimacheck/umgebung-0.2.sh`; Start mit `KC_UMGEBUNG=… KC_PORT=18008 bash web/starten.sh` |
+| `umgebung_ableiten.sh` | Zweite Instanz auf demselben Rechner (Entwicklung neben dem Betrieb): eigene Umgebungsdatei mit eigener Warteschlange und eigenem Abarbeiter (`KC_BATCHES` unter `$KC_DATEN/<instanz>/`) und der PALM-Konfiguration dieses Repositorys in `KC_PALMRUN_OPTIONEN`; Projekte, Szenarien und Zugang bleiben gemeinsam; Jobs und Batches sind getrennt und `KC_ABARBEITER=0`. Ohne eigene Datei teilen sich beide Instanzen Warteschlange und Abarbeiter, dann startet der zuerst gestartete Server auch die Fälle der anderen. | `~/.config/klimacheck/umgebung-0.2.sh`; Start mit `KC_UMGEBUNG=… KC_PORT=18008 bash web/starten.sh` |
 
 Die vollständige Einrichtung endet mit `pruefen.sh --installation`. Der Gesamttest
 mit Datenmanifest bleibt separat `bash install/pruefen.sh`; ein leerer neuer
@@ -234,6 +234,11 @@ Vorgaben über Umgebungsvariablen vor dem Aufruf änderbar (`install/lib.sh`):
 PALM-Prozesse). `04_klimacheck.sh` schreibt sie nach `~/.config/klimacheck/umgebung.sh`
 (`KC_UMGEBUNG`); `web/starten.sh` liest diese Datei, damit gelten sie auch für Batchläufe.
 Für Burntest und Hand-Starts vorher `source ~/.config/klimacheck/umgebung.sh`.
+
+`KC_REPO` muss das Repository sein, in dem das Skript liegt: `installieren.sh`, `knoten_starten.sh`, `rauchtest.sh`,
+`pruefen.sh`, `03_palm_meteo.sh`, `04_klimacheck.sh` und `daten_umziehen.sh` brechen sonst vor jedem Schreiben ab und nennen beide Pfade und die
+Umgebungsdatei (`repo_pruefen` in `install/lib.sh`, creu 23.12.2026). Für eine zweite Instanz die eigene
+Umgebungsdatei wählen (`KC_UMGEBUNG=…`, `umgebung_ableiten.sh`).
 
 `KC_KERNE` ist standardmäßig die auf eine Zweierpotenz abgerundete Anzahl
 physischer Leistungskerne. Die Gebietszerlegung muss zur Gittergröße passen.

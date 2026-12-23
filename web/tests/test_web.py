@@ -583,12 +583,12 @@ class Gesamtreihe(unittest.TestCase):
         # ältere Vorlage ohne wind_gemessen: wind_min über 0 im Kopf entscheidet
         alt = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus="rans",
                                        boden_quelle="hostrada")
-        self.assertTrue(self.sp._wind_angehoben(alt["job"] / f"{alt['fall']}_antrieb_reihe.json"))
+        self.assertTrue(fallrezept.wind_angehoben(alt["job"] / f"{alt['fall']}_antrieb_reihe.json"))
         tmp = Path(self.tmp.name) / "ohne_gemessen.json"
         tmp.write_text(json.dumps({"wind_min": 1.0, "stunden": [{"wind": 1.0}]}))
-        self.assertTrue(self.sp._wind_angehoben(tmp))
+        self.assertTrue(fallrezept.wind_angehoben(tmp))
         tmp.write_text(json.dumps({"wind_min": 0.0, "stunden": [{"wind": 1.0}]}))
-        self.assertFalse(self.sp._wind_angehoben(tmp))
+        self.assertFalse(fallrezept.wind_angehoben(tmp))
 
     def test_entfallene_reihe_meldet_schnitt_0_2(self):
         # DECISIONS W6: Verweis auf einen entfallenen TRY-Auszug wird nicht umgestellt, sondern gemeldet

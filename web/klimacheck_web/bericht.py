@@ -132,11 +132,14 @@ def kennzahlen(job: Path, fall: str) -> dict:
     return aus
 
 
-def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict) -> dict:
-    """Ist (A) − Soll (B) je gemeinsamer Größe und Ausgabeindex."""
+def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict, regel_a: dict | None = None,
+                 regel_b: dict | None = None) -> dict:
+    """Ist (A) − Soll (B) je gemeinsamer Größe und Ausgabeindex. Verschiedene Wind- oder Pufferregel der Läufe
+    (DECISIONS W2/W3): Eintrag „hinweise“ ohne Sperre, bei gleichen Regeln keiner."""
     from .ergebnisse import pruefe_vergleichsgitter
 
     aus = {}
+    hinweise = []
     for g in ka.get("groessen", {}):
         if g not in kb.get("groessen", {}):
             continue
@@ -146,7 +149,9 @@ def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict) -> dict:
         for i, (a, b) in enumerate(zip(za, zb)):
             if "mittel" not in a or "mittel" not in b:
                 continue
-            pruefe_vergleichsgitter(raum_a, fa[i].shape, raum_b, fb[i].shape)
+            for h in pruefe_vergleichsgitter(raum_a, fa[i].shape, raum_b, fb[i].shape, regel_a=regel_a, regel_b=regel_b):
+                if h not in hinweise:
+                    hinweise.append(h)
             r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"],
                  "ortszeit_h": a.get("ortszeit_h"), "scenario_local_time_h": b.get("ortszeit_h"),
                  "d_mittel": a["mittel"] - b["mittel"],
@@ -158,6 +163,8 @@ def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict) -> dict:
             r["anteil_waermer_1K"] = float((v <= -1).mean()) if v.size else None
             reihe.append(r)
         aus[g] = reihe
+    if hinweise:
+        aus["hinweise"] = hinweise
     return aus
 
 
@@ -534,10 +541,14 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
     from . import ergebnisse, sprachmodul
 
     raum_a, raum_b = ergebnisse.raumbezug(job_a, fall_a), ergebnisse.raumbezug(job_b, fall_b)
-    ergebnisse.pruefe_vergleichsgitter(raum_a, None, raum_b, None)
+    regel_a, regel_b = ergebnisse.windregel(job_a, fall_a), ergebnisse.windregel(job_b, fall_b)
+    hinweise = ergebnisse.pruefe_vergleichsgitter(raum_a, None, raum_b, None, regel_a=regel_a, regel_b=regel_b)
     La, Lb, meta = lauf(job_a, fall_a), lauf(job_b, fall_b), _meta()
     ka, kb = kennzahlen(job_a, fall_a), kennzahlen(job_b, fall_b)
-    d = unterschiede(ka, kb, raum_a=raum_a, raum_b=raum_b) if "fehler" not in ka and "fehler" not in kb else {}
+    d = (unterschiede(ka, kb, raum_a=raum_a, raum_b=raum_b, regel_a=regel_a, regel_b=regel_b)
+         if "fehler" not in ka and "fehler" not in kb else {})
+    if hinweise:                                   # Wind- oder Pufferregel verschieden (DECISIONS W2/W3)
+        d["hinweise"] = d.get("hinweise") or hinweise
     fa, fb = La["fall_json"], Lb["fall_json"]
     gleich = ["standort_id", "antrieb_name", "modus", "dx_m", "zellen", "gitter", "origin_utc", "les_ortszeit"]
     ist_ofl = (fa.get("modus") == "oberflaeche") or (fb.get("modus") == "oberflaeche")
@@ -550,7 +561,9 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
                  f"<p>{_e(t('base_label'))}: <code>{_e(fall_a)}</code> · {_e(t('scenario_label'))}: <code>{_e(fall_b)}</code></p>"
                  f"<p>{_e(t('intro'))}</p>"
                  + _tabelle([t("col.field"), t("col.base"), t("col.scenario"), t("col.equal")], zeilen)]
-        for g, reihe in d.items():
+        teile += [f'<p class="warn">{_e(ergebnisse.hinweistext(h, sprache, "comparison_report"))}</p>'
+                  for h in d.get("hinweise", [])]
+        for g, reihe in ((g, r) for g, r in d.items() if g != "hinweise"):
             z = [[r["index"], r["ortszeit_h"], r["scenario_local_time_h"], r["d_mittel"], r["d_p95"], r["d_max"],
                   r["zelle"].get("min") if isinstance(r["zelle"], dict) else r["zelle"],
                   r["zelle"].get("max") if isinstance(r["zelle"], dict) else None,
@@ -561,7 +574,7 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
                 [t("col.index"), t("col.base_time_h"), t("col.scenario_time_h"), t("col.d_mean"), t("col.d_p95"),
                  t("col.d_max"), t("col.cell_d_min"), t("col.cell_d_max"), t("col.pct_cooler_1k"), t("col.pct_warmer_1k")],
                 z, set(range(1, 10))))
-        if not d:
+        if not any(g != "hinweise" for g in d):
             grund = ka.get("fehler") or kb.get("fehler") or t("no_common_quantities")
             teile.append(f'<p class="warn">{_e(t("no_differences", reason=grund))}</p>')
         teile += [f"<h2>{_e(t('run_base_heading', case_id=fall_a))}</h2>" + _lauf_html_sprache(La, sprache)

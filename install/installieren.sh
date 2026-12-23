@@ -45,6 +45,7 @@ frage() {
 
 if [ -n "$rolle" ]; then export KC_ROLLE=$rolle; fi
 lade_umgebung
+repo_pruefen          # vor jedem Schreiben und jedem Teilschritt (Nachtrag B1, creu 23.12.2026)
 if [ "$dialog" -eq 1 ] && [ -z "$rolle" ]; then
   frage rolle "Rolle (web, rechner oder gesamt)" "${KC_ROLLE:-web}"
   if [ -f "$KC_UMGEBUNG" ] && [ "$rolle" != "${KC_ROLLE:-gesamt}" ]; then

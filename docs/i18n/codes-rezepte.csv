@@ -28,7 +28,7 @@ fall,eingaben.quelle,inputs.source,,,
 fall,eingaben.szenario,inputs.scenario,,,
 fall,eingaben.antrieb_reihe,inputs.forcing_series,,,
 fall,rechnung,simulation,,,Entscheid 22.11.
-fall,rechnung.stufe,simulation.buffer_level,,,
+fall,rechnung.stufe,simulation.buffer_level,,,nur alte Rezepte (Lesepfad); keine Eingabe mehr, Pufferfaktor Vorgabe 2.0 (DECISIONS W3 creu 23.12.2026)
 fall,rechnung.puffer,simulation.buffer_factor,,,
 fall,rechnung.kontext,simulation.context_m,,,
 fall,rechnung.hmax,simulation.h_max_m,,,

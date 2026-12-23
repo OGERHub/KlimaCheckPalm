@@ -15,13 +15,27 @@ from . import palm_parameter
 
 # Vorgaben für Weboberfläche und Server (DECISIONS 21.12., Entscheidung 1; sonne_ab 1,5 nach S0-9, ersetzt 30).
 # wasser_temperatur bleibt im Schema, neue Fälle setzen ihn nie (Entscheidung 6).
-VORGABEN = dict(stufe=1, puffer=2.0, kontext=0.0, hmax=None, tag="2026-07-20", von=9, bis=18,
+# stufe: Pufferstufe entfällt als Eingabe (DECISIONS W3, creu 23.12.2026); einzige Stellschraube ist der Faktor
+# puffer, Vorgabe 2,0. stufe 1–3 mit puffer None gibt es nur noch in alten Rezepten (Lesepfad, F3).
+VORGABEN = dict(stufe=None, puffer=2.0, kontext=0.0, hmax=None, tag="2026-07-20", von=9, bis=18,
                 utc_versatz=2, sonne_ab=1.5, winddamp=False, modus="les", wasser_temperatur=None,
                 ensemble=0, minuten=None, transpiration=True, baeume_weglassen=True, wind_min=None,
-                vorlauf_verfahren=None, boden_quelle=None, boden_tief_c=None, boden_begruendung=None)
+                vorlauf_verfahren=None, boden_quelle=None, boden_tief_c=None, boden_begruendung=None,
+                richtung_regel="fix", puffer_regel="stufig")
 # Rechenfelder, die nach dem ersten Rezeptvertrag hinzukamen: gespeicherte Rezepte ohne sie bleiben lesbar und
-# erhalten beim Lesen die Vorgabe (vorlauf_verfahren: DECISIONS 21.12., S0-4; boden_*: Bodenquelle, 22.12.2026).
-NACHGETRAGEN = {"vorlauf_verfahren", "boden_quelle", "boden_tief_c", "boden_begruendung"}
+# erhalten beim Lesen die Vorgabe (vorlauf_verfahren: DECISIONS 21.12., S0-4; boden_*: Bodenquelle, 22.12.2026;
+# richtung_regel/puffer_regel: DECISIONS W2/W3, Block B1 23.12.2026, ohne Angabe genau die Regel, nach der sie
+# gebaut wurden: feste Richtung, Puffer stufig).
+NACHGETRAGEN = {"vorlauf_verfahren", "boden_quelle", "boden_tief_c", "boden_begruendung", "richtung_regel",
+                "puffer_regel"}
+# Wind- und Pufferregel (DECISIONS W2/W3, creu 23.12.2026). Nur intern gesetzt: fallrezept.vorbereiten bestimmt sie
+# auf allen Wegen (Oberfläche, Kopie, Batch, Direktaufruf) mit wind_regeln aus Rechenart und Reihenkopie; von außen
+# nicht setzbar (von_aussen_ablehnen).
+# var = Richtung je Stunde (Reihenkopie richtung_fall), fix = eine feste Richtung; stetig = Puffer je Seite aus dem
+# Wind (domain.puffer_stetig), stufig = Puffer nach einer Richtung (domain._seiten, Luv/Lee/Seite oder alte Stufe).
+RICHTUNG_REGELN = ("var", "fix")
+PUFFER_REGELN = ("stetig", "stufig")
+REGELFELDER = ("richtung_regel", "puffer_regel")
 # Bodenquelle (DECISIONS S0-5, Projektleiter 22.12.2026): Jahresreihe aus HOSTRADA, TRY oder der Messung, sonst
 # Handwert der tiefsten Temperatur mit Begründung. Bei Messreihen Pflicht (Vorauswahl nach Präferenz nur im
 # Formular, kein Standardwert im Fallbau); beim Idealtag gilt das Potsdam-Monatsmittel automatisch (boden_quelle muss dann None sein, Prüfung im Fallbau).
@@ -62,6 +76,26 @@ def mindestwind_les_pruefen(wert, modus: str) -> None:
     laden, pruefen oder mindestwind."""
     if modus == "les" and wert is not None and float(wert) > 0:
         raise Meldung("msg.case_recipe.wind_min_not_for_les", "LES rechnet mit dem gemessenen Wind; Mindestwind nur bei Oberflächenrechnung und RANS")
+def wind_angehoben(reihe) -> bool:
+    """Wind der eingefrorenen Reihe in mindestens einer Stunde angehoben (wind > wind_gemessen); fehlt
+    wind_gemessen, entscheidet wind_min über 0 im Kopf (DECISIONS W1, F2). Vorher speicher._wind_angehoben."""
+    prot = json.loads(Path(reihe).read_text(encoding="utf-8"))
+    st = prot.get("stunden") or []
+    if st and all(h.get("wind_gemessen") is not None for h in st):
+        return any(h["wind"] > h["wind_gemessen"] for h in st)
+    return (prot.get("wind_min") or 0) > 0
+
+
+def kopie_les_pruefen(reihe, modus: str) -> None:
+    """Jede Kopie eines Rezepts mit Ziel LES (speicher.rezept_kopieren, scripts/fall_ableiten.py; Vierter Nachtrag B1,
+    Antwort creu 24.12.2026), vor dem neuen Jobordner: Reihenkopie der Vorlage mit angehobenem Wind (wind_angehoben)
+    → msg.case_recipe.copy_les_with_raised_wind (DECISIONS W1, F2), auch aus älteren Vorlagen. Die Kopie behält
+    wind_min der Vorlage; mindestwind_les_pruefen gilt nur beim Anlegen neuer Fälle."""
+    if modus == "les" and reihe and wind_angehoben(reihe):
+        raise Meldung("msg.case_recipe.copy_les_with_raised_wind",
+                      "Vorlage mit angehobenem Wind: für LES einen neuen Fall aus der Reihe anlegen")
+
+
 RANS_MINUTEN = 15
 RECHNUNGSFELDER = {
     "stufe": "buffer_level", "puffer": "buffer_factor", "kontext": "context_m", "hmax": "h_max_m",
@@ -71,6 +105,7 @@ RECHNUNGSFELDER = {
     "baeume_weglassen": "skip_incomplete_trees", "wind_min": "wind_min_ms",
     "vorlauf_verfahren": "spinup_air_method",
     "boden_quelle": "soil_source", "boden_tief_c": "soil_deep_temperature_c", "boden_begruendung": "soil_reason",
+    "richtung_regel": "direction_rule", "puffer_regel": "buffer_rule",
 }
 EINGABEN = {"paket", "quelle", "szenario", "antrieb", "antrieb_reihe"}
 AUSFUEHRUNG = {"palm_arbeit", "palmrun", "palmrun_optionen", "pmeteo_venv"}
@@ -87,6 +122,73 @@ PAKET_DATEIEN = ("paket.json", "gebaeude_hoehe_m.tif", "boden_code.tif", "herkun
                  "veg_lai.tif", "materialien.json", "pflanzen.json", "baeume.gpkg")
 FELDER = {"version", "fall", "jobs", "projekt", "eingaben", "rechnung", "ausgabe", "ausfuehrung",
           "laufkennzeichnung", "notizen", "pruefsummen"}
+
+
+_REGELMELDUNGEN = {
+    "unknown": "msg.case_recipe.wind_rule_unknown",
+    "var_requires_continuous_buffer": "msg.case_recipe.wind_rule_var_requires_continuous_buffer",
+    "les_only": "msg.case_recipe.wind_rule_les_only",
+    "buffer_factor_required": "msg.case_recipe.wind_rule_buffer_factor_required",
+    "series_required": "msg.case_recipe.wind_rule_series_required",
+    "series_without_hourly_direction": "msg.case_recipe.wind_rule_series_without_hourly_direction",
+}
+
+
+def _regel_meldung(regel: str, wert, grund: str) -> Meldung:
+    return Meldung(_REGELMELDUNGEN[grund], f"Unzulässige Wind- oder Pufferregel {regel}={wert!r}: {grund}",
+                   field=f"simulation.{RECHNUNGSFELDER[regel]}", value=str(wert))
+
+
+def _regeln_pruefen(r) -> None:
+    """Werte und Kombinationen von richtung_regel/puffer_regel ohne Eingaben (DECISIONS W2/W3, creu 23.12.2026):
+    var/stufig ausgeschlossen; var und stetig nur bei LES; stetig nur mit Faktorpuffer (rechnung.puffer)."""
+    if r["richtung_regel"] not in RICHTUNG_REGELN:
+        raise _regel_meldung("richtung_regel", r["richtung_regel"], "unknown")
+    if r["puffer_regel"] not in PUFFER_REGELN:
+        raise _regel_meldung("puffer_regel", r["puffer_regel"], "unknown")
+    if r["richtung_regel"] == "var" and r["puffer_regel"] == "stufig":
+        raise _regel_meldung("richtung_regel", "var", "var_requires_continuous_buffer")
+    if r["modus"] != "les" and (r["richtung_regel"] == "var" or r["puffer_regel"] == "stetig"):
+        regel = "richtung_regel" if r["richtung_regel"] == "var" else "puffer_regel"
+        raise _regel_meldung(regel, r[regel], "les_only")
+    if r["puffer_regel"] == "stetig" and r["puffer"] is None:
+        raise _regel_meldung("puffer_regel", "stetig", "buffer_factor_required")
+
+
+def richtung_je_stunde(prot: dict) -> bool:
+    """Reihenkopie mit Richtung je Stunde (antrieb.richtung_fall_anwenden): mindestens eine Stunde mit richtung_fall
+    und keine vorgegebene Richtung (richtung_herkunft „--richtung“)."""
+    return (prot.get("richtung_herkunft") != "--richtung"
+            and any(h.get("richtung_fall") is not None for h in prot.get("stunden") or []))
+
+
+def windregel_aus_fall(fj: dict) -> dict:
+    """Angewandte Wind- und Pufferregel aus fall.json (DECISIONS W2/W3, creu 23.12.2026). Fälle ohne Angabe, auch
+    Altfälle ohne Rezept: feste Richtung, Puffer stufig; Grund „rechenart“ bei Oberfläche/RANS, sonst
+    „rezept_ohne_angabe“."""
+    w = fj.get("windregel") if isinstance(fj.get("windregel"), dict) else None
+    if w is None:
+        return {"richtung_regel": "fix",
+                "richtung_grund": "rechenart" if fj.get("modus") in ("oberflaeche", "rans") else "rezept_ohne_angabe",
+                "puffer_regel": "stufig", "puffer_zusatz": None}
+    return {k: w.get(k) for k in ("richtung_regel", "richtung_grund", "puffer_regel", "puffer_zusatz")}
+
+
+def regeln_eingaben_pruefen(d, reihe: dict | None = None) -> None:
+    """richtung_regel „var“ nur mit einer Messreihe, deren Kopie eine Richtung je Stunde trägt (DECISIONS W2,
+    creu 23.12.2026). reihe: Inhalt der Reihenkopie, sonst wird die eingefrorene Kopie gelesen."""
+    if d["rechnung"]["richtung_regel"] != "var":
+        return
+    pfad = d["eingaben"]["antrieb_reihe"]
+    if not pfad:
+        raise _regel_meldung("richtung_regel", "var", "series_required")
+    if reihe is None:
+        try:
+            reihe = json.loads(Path(pfad).read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return                                   # fehlende Kopie meldet eingaben_pruefen (input_file_missing)
+    if not richtung_je_stunde(reihe):
+        raise _regel_meldung("richtung_regel", "var", "series_without_hourly_direction")
 
 
 def _felder(d, soll, name):
@@ -113,9 +215,9 @@ def rechnung(werte):
             if type(v) is not bool:
                 raise Meldung("msg.common.boolean_required", f"{k}: wahr oder falsch erforderlich", field=feld)
         elif k in ("stufe", "von", "bis", "utc_versatz", "ensemble"):
-            if type(v) is not int:
+            if type(v) is not int and not (k == "stufe" and v is None):
                 raise Meldung("msg.common.integer_required", f"{k}: ganze Zahl erforderlich", field=feld)
-        elif k not in ("tag", "modus", "vorlauf_verfahren", "boden_quelle", "boden_begruendung") and v is not None:
+        elif k not in ("tag", "modus", "vorlauf_verfahren", "boden_quelle", "boden_begruendung", *REGELFELDER) and v is not None:
             if type(v) not in (int, float) or not math.isfinite(v):
                 raise Meldung("msg.common.finite_number_required", f"{k}: endliche Zahl erforderlich", field=feld)
     try:
@@ -127,6 +229,7 @@ def rechnung(werte):
     if r["vorlauf_verfahren"] is not None and r["vorlauf_verfahren"] not in VORLAUF_VERFAHREN:
         raise Meldung("msg.case_recipe.spinup_air_method_invalid", "Vorlaufverfahren unbekannt",
                       method=str(r["vorlauf_verfahren"]), allowed=", ".join(VORLAUF_VERFAHREN))
+    _regeln_pruefen(r)
     if r["boden_quelle"] is not None and r["boden_quelle"] not in BODEN_QUELLEN:
         raise Meldung("msg.case_recipe.soil_source_invalid", "Bodenquelle unbekannt",
                       source=str(r["boden_quelle"]), allowed=", ".join(BODEN_QUELLEN))
@@ -140,8 +243,11 @@ def rechnung(werte):
     elif r["boden_tief_c"] is not None or r["boden_begruendung"] is not None:
         raise Meldung("msg.case_recipe.soil_hand_value_without_source",
                       "Tiefste Bodentemperatur und Begründung nur mit Bodenquelle „handwert“")
-    if r["modus"] not in ("les", "oberflaeche", "rans") or r["stufe"] not in (1, 2, 3):
+    if r["modus"] not in ("les", "oberflaeche", "rans") or r["stufe"] not in (None, 1, 2, 3):
         raise Meldung("msg.case_recipe.mode_or_buffer_level_invalid", "Modus oder Pufferstufe ungültig")
+    if r["puffer"] is None and r["stufe"] is None:   # puffer None nur in alten Rezepten mit Stufe (W3, 23.12.2026)
+        raise Meldung("msg.case_recipe.buffer_factor_required", "Pufferfaktor fehlt (Vorgabe 2,0)",
+                      field="simulation.buffer_factor")
     if not 0 <= r["von"] < r["bis"] <= 24 or not -12 <= r["utc_versatz"] <= 14:
         raise Meldung("msg.case_recipe.time_window_or_utc_offset_invalid", "Zeitfenster oder UTC-Versatz ungültig")
     for k, unten, oben in (("puffer", .25, 10), ("kontext", 0, 300), ("hmax", 0, math.inf),
@@ -378,13 +484,65 @@ def cli_werte(a):
     return rechnung(werte)
 
 
+# Von außen nicht setzbar (creu 23.12.2026): Pufferstufe (entfällt als Eingabe, W3) und Wind-/Pufferregel (W2/W3).
+# Eine Meldung je Ablehnung auf allen Wegen: Formular, Hauptseite, API, Batch, projekt.py, Unterrichtsprofil.
+GESPERRT = {"stufe": "msg.case_recipe.buffer_level_not_settable",
+            "richtung_regel": "msg.case_recipe.wind_rule_not_settable",
+            "puffer_regel": "msg.case_recipe.wind_rule_not_settable"}
+
+
+def _gesperrt(k) -> Meldung:
+    text = ("Die Pufferstufe gibt es nicht mehr; den Rand stellt der Pufferfaktor ein" if k == "stufe"
+            else f"{k} wird beim Anlegen des Falls bestimmt")
+    return Meldung(GESPERRT[k], text, field=f"simulation.{RECHNUNGSFELDER[k]}")
+
+
+def von_aussen_ablehnen(felder) -> None:
+    """Jeder von außen gelieferte gesperrte Schlüssel wird abgelehnt (felder: Schlüssel oder dict)."""
+    for k in GESPERRT:
+        if k in felder:
+            raise _gesperrt(k)
+
+
+def regeln_von_aussen_ablehnen(werte: dict) -> None:
+    """Vollständige Rechnung eines neuen Rezepts (vorbereiten): gesperrte Werte, die von der Vorgabe abweichen."""
+    for k in GESPERRT:
+        if k in werte and werte[k] != VORGABEN[k]:
+            raise _gesperrt(k)
+
+
+def wind_regeln(modus: str, reihe: dict | None) -> dict:
+    """Wind- und Pufferregel eines neuen Rezepts, einzige Zuordnung für alle Wege einschließlich Direktaufruf
+    (DECISIONS W2/W3, creu 23.12.2026): LES puffer_regel „stetig“, richtung_regel „var“ bei einer Reihenkopie mit
+    Richtung je Stunde (richtung_je_stunde), sonst „fix“ (Idealtag, Reihe ohne Richtung, --richtung); Oberfläche und
+    RANS fix/stufig mit Faktor (Luv F, Lee 2F, Seite F/2). reihe: Inhalt der Reihenkopie (reihenkopie_richtung)."""
+    if modus != "les":
+        return {"richtung_regel": "fix", "puffer_regel": "stufig"}
+    return {"richtung_regel": "var" if reihe is not None and richtung_je_stunde(reihe) else "fix",
+            "puffer_regel": "stetig"}
+
+
+def reihenkopie_richtung(prot: dict, modus: str) -> dict:
+    """Richtung je Stunde in der Reihenkopie eines LES-Falls (DECISIONS W2, F-c; antrieb.richtung_fall_anwenden),
+    einmal: eine Kopie mit Vermerk (richtung_fall_vermerk) bleibt unverändert, Oberfläche und RANS ebenso."""
+    if modus != "les" or "richtung_fall_vermerk" in prot:
+        return prot
+    from .antrieb import richtung_fall_anwenden
+    return richtung_fall_anwenden(prot)[0]
+
+
 def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None, projekt=None, ausfuehrung=None,
                 antrieb_reihe_inhalt=None):
     """Entwurf vervollständigen und Eingabe-JSONs vor dem Modellbau einfrieren.
 
     antrieb_reihe_inhalt: schon aufbereitetes Reihenprotokoll (Direktaufruf von fall_bauen.py mit angewandtem
-    Mindestwind, DECISIONS W1/F1); eingefroren wird dann dieser Inhalt statt der Bytes der Quelldatei."""
-    r = rechnung(werte)
+    Mindestwind, DECISIONS W1/F1); eingefroren wird dann dieser Inhalt statt der Bytes der Quelldatei. Bei LES
+    erhält die Reihenkopie einmal die Richtung je Stunde (reihenkopie_richtung, W2), etwa in Kopien alter Rezepte.
+    Pufferstufe, richtung_regel und puffer_regel: in werte nur die Vorgaben; die Regeln bestimmt wind_regeln aus
+    Rechenart und Reihenkopie (DECISIONS W2/W3, creu 23.12.2026), der Faktor ist Pflicht."""
+    regeln_von_aussen_ablehnen(werte)
+    r = rechnung({**werte, "stufe": None, "richtung_regel": VORGABEN["richtung_regel"],
+                  "puffer_regel": VORGABEN["puffer_regel"]})
     e = {k: _pfad(str(eingaben[k]), Path.cwd()) if eingaben.get(k) is not None else None for k in EINGABEN}
     if bool(e["paket"]) == bool(e["quelle"]) or (e["antrieb"] and e["antrieb_reihe"]):
         raise Meldung("msg.case_recipe.base_and_forcing_required", "Eindeutige Basis und Wetterantrieb erforderlich")
@@ -400,6 +558,7 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
     kennzeichnung = kennzeichnung or kennzeichnen(domain, szenario=projekt["szenario"], ensemble=r["ensemble"],
                                                  typen=[m["typ"] for m in sz.get("massnahmen", [])])
     kopien = {}
+    reihe_inhalt = None
     job = Path(jobs).expanduser().resolve() / fall
     for k in ("szenario", "antrieb", "antrieb_reihe"):
         if e[k]:
@@ -410,18 +569,29 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
                 normal = _wetter(inhalt)
                 if normal != inhalt:
                     roh = _json_bytes(normal)
-            if k == "antrieb_reihe" and antrieb_reihe_inhalt is not None:
-                roh = _json_bytes(antrieb_reihe_inhalt)
+            if k == "antrieb_reihe":
+                if antrieb_reihe_inhalt is not None:
+                    inhalt = antrieb_reihe_inhalt
+                    roh = _json_bytes(inhalt)
+                # eine schon eingefrorene Kopie im Jobordner (Eingabe = Ziel) bleibt bytegenau (speicher.fall_vorbereiten
+                # ergänzt die Richtung vor dem Schreiben)
+                mit_richtung = inhalt if Path(e[k]) == ziel else reihenkopie_richtung(inhalt, r["modus"])
+                if mit_richtung is not inhalt:
+                    inhalt, roh = mit_richtung, _json_bytes(mit_richtung)
+                reihe_inhalt = inhalt
             kopien[ziel] = roh
             e[k] = str(ziel)
     if not e["antrieb"] and not e["antrieb_reihe"]:
         ziel = job / f"{fall}_antrieb.json"
         kopien[ziel] = _json_bytes(_wetter({}))
         e["antrieb"] = str(ziel)
+    r.update(wind_regeln(r["modus"], reihe_inhalt))
+    _regeln_pruefen(r)
     d = dict(version=2 if "palm" in r else 1, fall=fall, jobs=str(Path(jobs).expanduser().resolve()), projekt=projekt,
              eingaben=e, rechnung=r, ausgabe={"profil": "standard-v1"}, ausfuehrung=ausfuehrung,
              laufkennzeichnung=kennzeichnung, notizen=notizen, pruefsummen={})
     d = pruefen(d)
+    regeln_eingaben_pruefen(d, reihe_inhalt)
     # Vor Schreibzugriffen auch die Basis auf Lesbarkeit prüfen.
     if not Path(e["paket"] if e["paket"] else e["quelle"]).exists():
         raise Meldung("msg.case_recipe.base_missing", "Basis des Fallrezepts fehlt")
@@ -485,6 +655,7 @@ def laden(pfad, *, erwartet=None, quellen_pruefen=True):
         raise _unlesbares_rezept(p, e) from e
     if quellen_pruefen:
         eingaben_pruefen(d)
+    regeln_eingaben_pruefen(d)
     return d
 
 

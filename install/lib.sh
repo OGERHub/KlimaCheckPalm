@@ -39,6 +39,20 @@ lade_umgebung() {
   for var in "${!vorgaben[@]}"; do export "$var=${vorgaben[$var]}"; done
 }
 
+# Schutz gegen ein fremdes Repository (Nachtrag B1, creu 23.12.2026): Jedes Skript unter install/, das $KC_REPO oder
+# $KC_VENV nutzt, ruft dies vor install_vorgaben und vor jedem Schreiben auf oder nutzt nur das eigene Repository. Bricht ab, wenn KC_REPO (aus der Umgebungsdatei oder
+# dem Aufruf) aufgelöst nicht das Repository ist, in dem das Skript liegt; ohne KC_REPO gilt dieses Repository.
+repo_pruefen() {
+  local eigen repo
+  eigen="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+  repo="$(cd "${KC_REPO:-$eigen}" 2>/dev/null && pwd -P)" || repo="${KC_REPO:-$eigen}"
+  [ "$repo" = "$eigen" ] && return 0
+  echo "KC_REPO zeigt auf ein anderes Repository: $repo; dieses Skript liegt in $eigen." >&2
+  echo "Umgebungsdatei (KC_UMGEBUNG): $KC_UMGEBUNG. Abbruch, nichts geschrieben." >&2
+  echo "Für die Instanz auf 8011 KC_UMGEBUNG=~/.config/klimacheck/umgebung-0.2.sh setzen." >&2
+  return 2
+}
+
 install_vorgaben() {
   KC_REPO="${KC_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
   PALM_VERSION="25.10.1"
@@ -73,8 +87,9 @@ install_vorgaben() {
   KC_HOST="${KC_HOST:-127.0.0.1}"
   KC_PORT="${KC_PORT:-8008}"
   KC_ABARBEITER="${KC_ABARBEITER:-1}"
-  # Kerne: physische Leistungskerne (Hybrid: nur P-Kerne), Zweierpotenz, ohne Erkennung 8 (core/klimacheck_core/laufzeit.py)
-  KC_KERNE="${KC_KERNE:-$(python3 "$KC_REPO/core/klimacheck_core/laufzeit.py" kerne 2>/dev/null || echo 8)}"
+  # Kerne: physische Leistungskerne (Hybrid: nur P-Kerne), Zweierpotenz, ohne Erkennung 8 (core/klimacheck_core/laufzeit.py).
+  # Aus dem Repository dieser Skripte, nicht aus KC_REPO (Nachtrag B1, creu 23.12.2026), wie PALM_KONFIG.
+  KC_KERNE="${KC_KERNE:-$(python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/core/klimacheck_core/laufzeit.py" kerne 2>/dev/null || echo 8)}"
   local log_ordner="$KC_DATEN/protokoll"
   if [ "$KC_ROLLE" != gesamt ]; then log_ordner="$(dirname "$KC_UMGEBUNG")/protokoll"; fi
   KC_INSTALL_LOG="${KC_INSTALL_LOG:-$log_ordner/install_$(date -u +%Y%m%dT%H%M%SZ).log}"

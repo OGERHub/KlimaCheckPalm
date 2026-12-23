@@ -218,7 +218,8 @@ class Speicher:
     def fall_profile(self, fall: str, sprache: str = "de") -> dict:
         """Stündliche Randprofile des Falls (wie an PALM-meteo übergeben) bis zum Modelloberrand."""
         from . import sprachmodul
-        from klimacheck_core.antrieb import antrieb_aus_fall, reihe_laden, reihenprofile, stundenprofile
+        from klimacheck_core.antrieb import (antrieb_aus_fall, reihe_laden, reihenprofile, richtung_modellrahmen,
+                                             stundenprofile)
         job = self.k.jobs / self._fall(fall)
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         a = f.get("antrieb") or json.loads((job / f"{fall}_antrieb.json").read_text(encoding="utf-8"))["werte"]
@@ -232,7 +233,11 @@ class Speicher:
             # q wie gerechnet (DECISIONS 21.12., S0-2, Block A): mit p_boden nur bei fall.json druck.q == "p_boden",
             # ältere Fälle mit dem Druck je Stunde
             q_druck = "fall" if (f.get("druck") or {}).get("q") == "p_boden" else "stunde"
-            p = reihenprofile(reihe, antrieb, q_druck=q_druck)
+            # u, v wie gerechnet (DECISIONS W2): Richtung je Stunde im Modellrahmen bei richtung_regel „var“
+            richtung = None
+            if (f.get("windregel") or {}).get("richtung_regel") == "var" and reihe.richtung_fall is not None:
+                richtung = richtung_modellrahmen(reihe.richtung_fall, f.get("drehung_grad") or 0.0)
+            p = reihenprofile(reihe, antrieb, q_druck=q_druck, richtung=richtung)
             i = reihe.index(datetime.fromisoformat(f["origin_utc"]))
             zeilen = range(i, i + len(stunden))
         else:
@@ -247,6 +252,10 @@ class Speicher:
                 "q_gkg": [[round(float(v) * 1000, 2) for v in p["qv"][i][sel]] for i in zeilen],
                 "wind": [[round(float(np.hypot(u, v)), 2) for u, v in zip(p["u"][i][sel], p["v"][i][sel])]
                          for i in zeilen],
+                # u, v im Modellrahmen wie an PALM-meteo übergeben (DECISIONS W2, F-f)
+                "u_ms": [[round(float(v), 2) for v in p["u"][i][sel]] for i in zeilen],
+                "v_ms": [[round(float(v), 2) for v in p["v"][i][sel]] for i in zeilen],
+                "richtung_regel": (f.get("windregel") or {}).get("richtung_regel", "fix"),
                 "t2m_c": [round(float(p["t"][i]), 2) for i in zeilen],
                 "rh": [round(float(p["rh"][i]), 1) for i in zeilen],
                 "zi_m": [round(float(p["zi"][i])) for i in zeilen],
@@ -1287,12 +1296,12 @@ class Speicher:
             raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)", case_id=fall, max_length=80)
         return fall
 
-    EINSTELLUNGEN = ("stufe", "von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
+    EINSTELLUNGEN = ("von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
                      "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min", "vorlauf_verfahren",
                      "boden_quelle", "boden_tief_c", "boden_begruendung")
 
     def fall_vorbereiten(self, sid: str, name: str,
-                         stufe: int = FALLVORGABEN["stufe"], von: int = FALLVORGABEN["von"],
+                         von: int = FALLVORGABEN["von"],
                          bis: int = FALLVORGABEN["bis"], tag: str = FALLVORGABEN["tag"],
                          winddamp: bool = FALLVORGABEN["winddamp"],
                          baeume_weglassen: bool = FALLVORGABEN["baeume_weglassen"],
@@ -1320,7 +1329,8 @@ class Speicher:
         if tags is None:
             tags = kennung.get("tags")
         zweck, tags = pruefen(zweck, tags)
-        rechnung = fallrezept.rechnung(dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
+        fallrezept.von_aussen_ablehnen(rechenwerte or {})   # Pufferstufe, Wind-/Pufferregel (DECISIONS W2/W3)
+        rechnung = fallrezept.rechnung(dict(von=von, bis=bis, tag=tag, winddamp=winddamp,
             baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus, puffer=puffer,
             transpiration=transpiration, kontext=kontext, ensemble=ensemble, wind_min=wind_min,
             vorlauf_verfahren=vorlauf_verfahren, boden_quelle=boden_quelle, boden_tief_c=boden_tief_c,
@@ -1353,6 +1363,7 @@ class Speicher:
             prot = json.loads(reihe.read_text(encoding="utf-8"))
             aus = reihe_ausschnitt(prot, tag, rechnung["wind_min"], herkunft)
             aus["ausschnitt_quelle"] = str(reihe)
+            aus = fallrezept.reihenkopie_richtung(aus, rechnung["modus"])   # Richtung je Stunde (W2, F-c), nur LES
         sz = self.szenario(sid, name)
         if sz["name"] == "ist" and not sz["massnahmen"]:
             sz = None
@@ -1411,16 +1422,6 @@ class Speicher:
         stundenprofile(f)
         return w
 
-    @staticmethod
-    def _wind_angehoben(reihe) -> bool:
-        """Wind der eingefrorenen Reihe in mindestens einer Stunde angehoben (wind > wind_gemessen); fehlt
-        wind_gemessen, entscheidet wind_min über 0 im Kopf (DECISIONS W1, F2)."""
-        prot = json.loads(Path(reihe).read_text(encoding="utf-8"))
-        st = prot.get("stunden") or []
-        if st and all(h.get("wind_gemessen") is not None for h in st):
-            return any(h["wind"] > h["wind_gemessen"] for h in st)
-        return (prot.get("wind_min") or 0) > 0
-
     def rezept_kopieren(self, fall, sha256, rechnung, *, zweck=None, tags=None, wetter_werte=None, ablauf=None):
         """Gefrorene Eingaben als Vorlage verwenden, ohne den heutigen Projektstand zu laden."""
         from klimacheck_core import fallrezept
@@ -1431,13 +1432,15 @@ class Speicher:
             rechnung = {**rechnung, "wasser_temperatur": alt["rechnung"]["wasser_temperatur"]}
         if "wind_min" not in rechnung:            # Mindestwind ist mit der eingefrorenen Reihe festgelegt (DECISIONS W1)
             rechnung = {**rechnung, "wind_min": alt["rechnung"]["wind_min"]}
+        # Pufferstufe und Wind-/Pufferregel bestimmt die Kopie als neues Rezept (DECISIONS W2/W3, creu 23.12.2026):
+        # mitgegebene Werte (etwa die Rechnung der Vorlage) gelten nicht; von außen lehnt sie schon
+        # server.formular_speichern ab. Eine Vorlage mit Pufferstufe braucht in der Kopie den Faktor.
+        rechnung = {k: v for k, v in rechnung.items() if k not in fallrezept.GESPERRT}
         r = fallrezept.rechnung(rechnung)
         if alt["eingaben"]["antrieb_reihe"] and any(r[k] != alt["rechnung"][k] for k in ("tag", "wind_min")):
             raise Meldung("msg.forcing.frozen_series_date_wind_fixed", "Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen")
-        if r["modus"] == "les" and alt["eingaben"]["antrieb_reihe"] and self._wind_angehoben(alt["eingaben"]["antrieb_reihe"]):
-            # LES rechnet mit dem gemessenen Wind (DECISIONS W1, F2), auch aus älteren Vorlagen; vor dem neuen Jobordner
-            raise Meldung("msg.case_recipe.copy_les_with_raised_wind",
-                          "Vorlage mit angehobenem Wind: für LES einen neuen Fall aus der Reihe anlegen")
+        # LES rechnet mit dem gemessenen Wind (DECISIONS W1, F2), auch aus älteren Vorlagen; vor dem neuen Jobordner
+        fallrezept.kopie_les_pruefen(alt["eingaben"]["antrieb_reihe"], r["modus"])
         if wetter_werte is not None:
             wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
             if not alt["eingaben"]["antrieb"]:
@@ -1449,6 +1452,9 @@ class Speicher:
         notizen["vorlage_fall"] = fall
         if ablauf is not None:
             notizen["arbeitsablauf"] = ablauf
+        # Wind- und Pufferregel der Kopie bestimmt fallrezept.vorbereiten (wind_regeln) nach der Rechenart der Kopie;
+        # eine LES-Kopie ohne richtung_fall erhält dort die Richtung je Stunde in der neuen Reihenkopie (F-c), die
+        # Prüfsummen bilden sich aus den neuen Dateien. Vorlage und ihre Kopie bleiben unverändert.
         with self._sperre:
             neu = self._freier_fall(sid, name, r["modus"])
             (self.k.jobs / neu).mkdir(parents=True)

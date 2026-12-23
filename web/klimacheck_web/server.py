@@ -12,7 +12,7 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import date
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 import os
 import sys
 import threading
@@ -2323,7 +2323,6 @@ class Fall(BaseModel):
     tags: list[str] | None = None
     standort: str
     szenario: str
-    stufe: int = 1
     von: int = 9                           # Vorgaben wie fallrezept.VORGABEN (DECISIONS 21.12., Entscheidung 1)
     bis: int = 18
     tag: str = "2026-07-20"
@@ -2346,6 +2345,18 @@ class Fall(BaseModel):
     boden_tief_c: float | None = None
     boden_begruendung: str | None = None
     wasser_temperatur: float | None = None # nur zum Ablehnen: neue Fälle setzen ihn nie (DECISIONS 21.12., Entscheidung 6)
+    # nur zum Ablehnen (fallrezept.von_aussen_ablehnen, creu 23.12.2026): Pufferstufe entfällt als Eingabe (W3),
+    # Wind- und Pufferregel bestimmt fallrezept.vorbereiten (W2/W3). Any, damit jeder Wert, auch ein falscher
+    # Datentyp, _regeln_ablehnen erreicht und dieselbe Fachmeldung ergibt (Vierter Nachtrag B1, creu 23.12.2026)
+    stufe: Any = None
+    richtung_regel: Any = None
+    puffer_regel: Any = None
+
+
+def _regeln_ablehnen(felder) -> None:
+    """Pufferstufe, richtung_regel und puffer_regel sind von außen nicht setzbar (creu 23.12.2026)."""
+    from klimacheck_core.fallrezept import von_aussen_ablehnen
+    von_aussen_ablehnen(felder)
 
 
 def _reihe_kennung(e: dict) -> dict:
@@ -2364,6 +2375,7 @@ def _wassertemperatur_ablehnen(wert):
 
 def _einstellungen(q: BaseModel) -> dict:
     _wassertemperatur_ablehnen(getattr(q, "wasser_temperatur", None))
+    _regeln_ablehnen(q.model_fields_set)
     p = profile.AKTUELL.get()
     if getattr(q, "modus", None) == "rans":
         raise Meldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
@@ -2429,8 +2441,12 @@ def fallformular(request: Request):
     p = profile.AKTUELL.get()
     werte = profile.rechenwerte(p) if p is not None else profile.RECHNUNG
     frei = None if p is None else p["rechnung"]["veraenderbar"]
-    return dict(vorgaben={**VORGABEN, **{k:v for k,v in werte.items() if k in VORGABEN}},
-                veraenderbar=list(VORGABEN) if frei is None else frei,
+    from klimacheck_core.fallrezept import GESPERRT
+    # Pufferstufe (entfällt), richtung_regel/puffer_regel (bestimmt der Server, DECISIONS W2/W3): weder Vorgabe
+    # noch veränderbar
+    return dict(vorgaben={k: v for k, v in {**VORGABEN, **{k:v for k,v in werte.items() if k in VORGABEN}}.items()
+                          if k not in GESPERRT},
+                veraenderbar=[k for k in VORGABEN if k not in GESPERRT] if frei is None else frei,
                 wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
                 palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(request),
                 standardfaelle=standardfaelle.formular(),
@@ -2495,7 +2511,7 @@ class RezeptFormular(BaseModel):
 def formular_speichern(q: RezeptFormular, request: Request):
     def speichern():
         import json
-        from klimacheck_core.fallrezept import rechnung, VORGABEN
+        from klimacheck_core.fallrezept import rechnung, GESPERRT, VORGABEN
         p = profile.AKTUELL.get()
         ablauf = q.ablauf or "unterricht"
         if ablauf not in ("wissenschaft","unterricht","entdecken"):
@@ -2505,6 +2521,7 @@ def formular_speichern(q: RezeptFormular, request: Request):
             ablauf = fest
         if not profile.hat(p,"rechnen"):
             raise profile.rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
+        _regeln_ablehnen(q.rechnung)                 # Pufferstufe, Wind-/Pufferregel (creu 23.12.2026)
         r = rechnung(q.rechnung)
         if r["modus"] == "rans" and ablauf != "wissenschaft":
             raise profile.Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
@@ -2533,7 +2550,9 @@ def formular_speichern(q: RezeptFormular, request: Request):
             meta = sp.k.jobs / q.fall / f"{q.fall}_webprofil.json"
             if meta.exists():
                 alt_meta = json.loads(meta.read_text())
-            e = {**alt_meta.get("einstellungen",{}),**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN}}
+            # gespeicherte Einstellungen älterer Fälle können die entfallene Pufferstufe tragen (W3, 23.12.2026)
+            e = {**{k:v for k,v in alt_meta.get("einstellungen",{}).items() if k not in GESPERRT},
+                 **{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN}}
             # Mindestwind (DECISIONS W1): das Rezept hält den aufgelösten Wert als Zahl. Ist wind_min im aktiven
             # Profil fest und die Zahl der Kopie unverändert, prüft das Profil seinen festen Wert w, wenn er für die
             # Rechenart der Kopie genau diese Zahl ergibt (fallrezept.mindestwind(w, modus)); sonst die Zahl selbst.
@@ -2558,8 +2577,8 @@ def formular_speichern(q: RezeptFormular, request: Request):
                 profile.szenario_pruefen(sp,p,q.standort,q.szenario)
         geprueft = profile.einstellungen(p,e,rans_erlaubt=ablauf == "wissenschaft" and experte)
         if p is not None and p["rechnung"]["veraenderbar"] is not None:
-            for k,v in r.items():
-                if k not in sp.EINSTELLUNGEN and v != basis.get(k):
+            for k,v in r.items():                      # Pufferstufe, Wind-/Pufferregel bestimmt die Kopie (W2/W3)
+                if k not in sp.EINSTELLUNGEN and k not in GESPERRT and v != basis.get(k):
                     raise profile.Verbotenmeldung("msg.teaching_profile.setting_fixed",
                                                   "Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: "+k,
                                                   field=profile.rechenfeld(k))
@@ -2569,7 +2588,8 @@ def formular_speichern(q: RezeptFormular, request: Request):
             d = sp.rezept_kopieren(q.fall,q.sha256,r,zweck=q.zweck,tags=q.tags,wetter_werte=q.wetter,ablauf=ablauf)
         else:
             normal = _reihe_kennung(geprueft)
-            extras = {k:v for k,v in r.items() if k not in sp.EINSTELLUNGEN and not (k=="hmax" and v is None)}
+            extras = {k:v for k,v in r.items() if k not in sp.EINSTELLUNGEN and k not in GESPERRT
+                      and not (k=="hmax" and v is None)}
             v = sp.fall_vorbereiten(q.standort,q.szenario,**normal,rechenwerte=extras,
                                    wetter_werte=q.wetter,zweck=q.zweck,tags=q.tags,notizen={"arbeitsablauf":ablauf})
             d = sp.fall_rezept(v["fall"])
@@ -3018,7 +3038,7 @@ def _entsprechung(fall: str, groesse: str) -> str | None:
 
 
 @app.get("/api/ergebnis")
-def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = None):
+def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = None, sprache: Oberflaechensprache = "de"):
     def lesen():
         f, t = ergebnisse.feld(sp.k.jobs / sp._fall(fall), fall, groesse, zeit)
         aus = {"fall": fall, "groesse": groesse, "zeit_s": t, "feld": _json(f),
@@ -3042,9 +3062,12 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
             g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, gv, iv)
             raum_a = aus["raumbezug"]
             raum_b = ergebnisse.raumbezug(sp.k.jobs / vergleich, vergleich)
-            ergebnisse.pruefe_vergleichsgitter(raum_a, f.shape, raum_b, g.shape)
+            # Hinweis ohne Sperre bei verschiedener Wind- oder Pufferregel (DECISIONS W2/W3)
+            hinweise = ergebnisse.pruefe_vergleichsgitter(
+                raum_a, f.shape, raum_b, g.shape, regel_a=ergebnisse.windregel(sp.k.jobs / sp._fall(fall), fall),
+                regel_b=ergebnisse.windregel(sp.k.jobs / sp._fall(vergleich), vergleich))
             aus.update(vergleich=vergleich, vergleich_groesse=gv, vergleich_zeit_s=float(zv[iv]), differenz=_json(f - g),
-                       vergleich_raumbezug=raum_b)
+                       vergleich_raumbezug=raum_b, hinweise=[ergebnisse.hinweistext(h, sprache) for h in hinweise])
         return aus
     return _fehler(lesen)
 
@@ -3160,7 +3183,11 @@ def ergebnis_reihe(r: Reihe, sprache: Oberflaechensprache = "de"):
             aus["hinweis"] = sprachmodul.text("msg.results.comparison_lacks_quantity", {"case_id": r.vergleich}, sprache)
         elif r.vergleich:
             a, b = (ergebnisse.raumbezug(sp.k.jobs / sp._fall(f), f, mit_form=True) for f in (r.fall, r.vergleich))
-            ergebnisse.pruefe_vergleichsgitter(a, a.get('form'), b, b.get('form'))
+            hinweise = ergebnisse.pruefe_vergleichsgitter(
+                a, a.get('form'), b, b.get('form'), regel_a=ergebnisse.windregel(sp.k.jobs / sp._fall(r.fall), r.fall),
+                regel_b=ergebnisse.windregel(sp.k.jobs / sp._fall(r.vergleich), r.vergleich))
+            # weitere Hinweise je als eigene Zeile (hinweise); hinweis bleibt wie bisher
+            aus["hinweise"] = [ergebnisse.hinweistext(h, sprache) for h in hinweise]
             v = _reihe(r.vergleich, gv, r.orte)
             if gv != r.groesse:
                 aus["hinweis"] = sprachmodul.text("msg.results.comparison_instantaneous", {"case_id": r.vergleich}, sprache)

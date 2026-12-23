@@ -1,12 +1,12 @@
 #!/bin/bash
-# Zweite KlimaCheck-Instanz auf demselben Rechner, z. B. 0.2 neben dem Betrieb 0.1 (Entscheidung J1, 07.12.2026):
+# Zweite KlimaCheck-Instanz auf demselben Rechner, z. B. Entwicklung neben dem Betrieb (Entscheidung J1, 07.12.2026):
 # Umgebungsdatei aus der bestehenden ableiten, mit eigenem Jobordner, eigener Warteschlange, abgeleiteter
 # PALM-Konfiguration, abgeschaltetem Hintergrund-Abarbeiter und korrektem KC_REPO.
 # Standortpakete, Projekte ($KC_DATEN/projekte), Szenarien und Zugangsdaten bleiben gemeinsam; angepasst werden:
 #   KC_REPO              dieses Repository
-#   KC_JOBS              $KC_DATEN/<instanz>/jobs (damit 0.1 weder neue Rezeptschlüssel noch zugeschnittene Ausgaben sieht)
+#   KC_JOBS              $KC_DATEN/<instanz>/jobs (damit der Betrieb weder neue Rezeptschlüssel noch zugeschnittene Ausgaben sieht)
 #   KC_BATCHES           $KC_DATEN/<instanz>/batches (eigene Warteschlange daneben)
-#   KC_ABARBEITER        0 (verhindert gleichzeitige PALM-Läufe auf E-Kernen und Konflikte mit pausierten 0.1-Läufen)
+#   KC_ABARBEITER        0 (verhindert gleichzeitige PALM-Läufe auf E-Kernen und Konflikte mit pausierten Läufen des Betriebs)
 #   KC_PALMRUN_OPTIONEN  -c <abgeleitete PALM-Konfiguration> (mit %base_data/%output_data_path auf KC_JOBS, falls
 #                        $KC_PALM_ARBEIT/.palm.config.<PALM_KONFIG> vorliegt; sonst <PALM_KONFIG> aus laufzeit.py)
 # Werte der Quelldatei werden nicht ausgegeben (sie enthält Zugangsschlüssel). Entfallene Variablen (KC_PUBLIC_MODE,

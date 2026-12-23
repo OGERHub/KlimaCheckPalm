@@ -4,6 +4,7 @@ set -euo pipefail
 H="$(cd "$(dirname "$0")" && pwd)"
 source "$H/lib.sh"
 lade_umgebung
+repo_pruefen
 install_vorgaben
 if [ "$KC_ROLLE" != gesamt ]; then
   python3 "$H/konfiguration.py" vorpruefen

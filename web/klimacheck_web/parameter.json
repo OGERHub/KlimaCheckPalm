@@ -109,7 +109,7 @@
   "puffer": {
    "text_key": "field.simulation.buffer_factor",
    "kurz": "Homogener Rasen um das Gebiet, als Vielfaches der höchsten Oberkante (Vorgabe 2).",
-   "text": "Anströmseitig Faktor · h_max, abströmseitig das Doppelte und seitlich die Hälfte. Der Fallbau kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern. Ein größerer Puffer erhöht die Zahl der Rechenzellen. Verwende für einen Maßnahmenvergleich denselben Faktor und dieselbe Windrichtung.",
+   "text": "LES: Puffer je Seite aus dem Wind der Rechenstunden, h_max · max(F · Einstrom, 2 · F · Abstrom, F/2), bezogen auf den stärksten Einstrom. Oberfläche und RANS: anströmseitig F · h_max, abströmseitig das Doppelte, seitlich die Hälfte. Der Fallbau kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern. Ein größerer Puffer erhöht die Zahl der Rechenzellen. Verwende für einen Maßnahmenvergleich denselben Faktor und dieselbe Windrichtung.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Puffer"
   },
