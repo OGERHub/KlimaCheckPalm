@@ -42,7 +42,7 @@ class TRY(unittest.TestCase):
             self.assertEqual(s["2015-07-08T12:00:00"]["t_c"], 12.5)        # Mittel der Zeilen 12 und 13
             self.assertEqual(s["2015-07-08T12:00:00"]["utc"], "2015-07-08T11:00:00")
             self.assertEqual(s["2015-07-08T12:00:00"]["sw_global"], 150.0)
-            self.assertEqual(s["2015-07-08T12:00:00"]["wind"], 2.0)          # 1 m/s auf 2 angehoben
+            self.assertEqual(s["2015-07-08T12:00:00"]["wind"], 1.0)          # wie gemessen (DECISIONS W1)
             self.assertEqual(s["2015-07-08T12:00:00"]["wind_gemessen"], 1.0)
             self.assertEqual(p["tage"], ["2015-07-08", "2015-07-09"])
             self.assertEqual(p["richtung"], 131.2)     # MEZ 5–12 Uhr aus 90°, 13–19 Uhr aus 180°: atan2(8, -7)
@@ -71,9 +71,17 @@ class TRY(unittest.TestCase):
             a = reihe_ausschnitt(g, "2015-07-08")
             self.assertEqual(a["stunden"], e["stunden"])
             self.assertEqual((a["richtung"], a["tage"], a["gesamt"]), (e["richtung"], e["tage"], False))
+            self.assertNotIn("wind_min", g)                                  # keine Anhebung in der Reihe (W1)
+            self.assertNotIn("wind_angehoben", g)
+            self.assertTrue(all(h["wind"] == h["wind_gemessen"] for h in g["stunden"]))
             still = reihe_ausschnitt(g, "2015-07-08", wind_min=0.0)
             self.assertEqual({h["wind"] for h in still["stunden"]}, {1.0})
             self.assertEqual(still["wind_angehoben"], 0)
+            ofl = reihe_ausschnitt(g, "2015-07-08", 0.5, "vorgabe_rechenart")
+            self.assertEqual({h["wind"] for h in ofl["stunden"]}, {1.0})
+            rans = reihe_ausschnitt(g, "2015-07-08", 2.0, "vorgabe_rechenart")
+            self.assertEqual(({h["wind"] for h in rans["stunden"]}, rans["wind_angehoben"], rans["wind_min_herkunft"]),
+                             ({2.0}, len(rans["stunden"]), "vorgabe_rechenart"))
             with self.assertRaises(ValueError):
                 reihe_ausschnitt(g, "2015-01-01")                        # Vortag fehlt
             with self.assertRaises(SystemExit):

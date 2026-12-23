@@ -94,8 +94,8 @@
   },
   "windmin": {
    "text_key": "field.simulation.wind_min_ms",
-   "kurz": "Mindestwind dieses Falls in m/s bei einer Zeitreihe. Die Reihe selbst bleibt unverändert.",
-   "text": "Stunden mit schwächerem Reihenwind werden für diesen Fall angehoben. Die Vorgabe ist 2 m/s. Mit 0 bleibt der Reihenwind erhalten. Prüfe bei LES auch bei schwachem Wind die Antriebs- und Randbedingungen. Die separate Windbegrenzung der UTCI-Auswertung gilt weiter.",
+   "kurz": "Mindestwind dieses Falls in m/s bei einer Messreihe, nur bei Oberflächenrechnung und RANS. LES rechnet immer mit dem gemessenen Wind.",
+   "text": "Stunden mit schwächerem gemessenem Wind werden für diesen Fall angehoben: Wind = größerer Wert aus gemessenem Wind und Mindestwind. Ohne Angabe gilt die Vorgabe der Rechenart: Oberflächenrechnung 0,5 m/s, RANS 2 m/s. LES rechnet immer mit dem gemessenen Wind; dort gibt es keinen Mindestwind. Die Reihe selbst bleibt unverändert. Die separate Windbegrenzung der UTCI-Auswertung gilt weiter.",
    "quelle": "palm/antrieb-wege.md#49-schwachwind-und-windstille",
    "titel": "Mindestwind"
   },

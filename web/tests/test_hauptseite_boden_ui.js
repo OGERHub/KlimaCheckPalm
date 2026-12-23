@@ -83,6 +83,35 @@ test('Idealtag: keine Wahl, boden_* null in Rezept und Batch',async()=>{
  assert.equal(u.eintraege[0].einstellungen.boden_quelle,null);
 });
 
+test('Mindestwind (DECISIONS W1): leer = Vorgabe der Rechenart (null), sonst die Zahl; Idealtag ohne',async()=>{
+ const u=umgebung({reihe:{id:'r'}});
+ u.ctx.bodenZeigen();await warten();
+ await u.el('rezeptneu').onclick();
+ assert.equal(u.gesendet.pop()[1].wind_min,null);
+ u.el('modus').value='oberflaeche';u.el('windmin').value='0.5';
+ await u.el('rezeptneu').onclick();
+ assert.equal(u.gesendet.pop()[1].wind_min,0.5);
+ u.el('modus').value='les';                                              // Ergänzung F2: LES liefert null
+ await u.el('rezeptneu').onclick();
+ assert.equal(u.gesendet.pop()[1].wind_min,null);
+ const i=umgebung({reihe:null});i.el('windmin').value='1';
+ await i.el('rezeptneu').onclick();
+ assert.equal(i.gesendet.pop()[1].wind_min,null);
+ const text=stueck('function windminText(){',"}\n$('windmin')");
+ const ctx={$:u.el,MINDESTWIND:{les:0,oberflaeche:0.5,rans:2},reiheWahl:()=>({id:'r'}),seitentext:(k,d,w)=>d.replace('{speed}',w.speed)};
+ vm.createContext(ctx);vm.runInContext([stueck('function windminWert(){',"}\n"),text,'this.windminText=windminText;'].join('\n'),ctx);
+ u.el('windminzeile').style={display:'none'};
+ u.el('windmin').value='';u.el('modus').value='oberflaeche';ctx.windminText();
+ assert.equal(u.el('windmintext').textContent,'Vorgabe der Rechenart: 0.5 m/s');
+ assert.equal(u.el('windmin').placeholder,0.5);
+ assert.equal(u.el('windminzeile').style.display,'flex');
+ u.el('windmin').value='3';u.el('modus').value='rans';ctx.windminText();
+ assert.equal(u.el('windmintext').textContent,'eigener Wert; Vorgabe der Rechenart 2 m/s');
+ u.el('modus').value='les';ctx.windminText();                            // Ergänzung F2: Zeile bei LES verborgen
+ assert.equal(u.el('windminzeile').style.display,'none');
+ assert.match(html,/\$\('modus'\)\.addEventListener\('change',windminText\)/);  // sofort beim Wechsel der Rechenart
+});
+
 test('Bedienelemente in index.html vorhanden',()=>{
  for(const id of ['bodenzeile','bodenwahl','bodenquelle','bodenhand','bodentief','bodengrund','bodenideal'])
   assert.ok(html.includes(`id="${id}"`),id);

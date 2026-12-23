@@ -2337,7 +2337,7 @@ class Fall(BaseModel):
     kontext: float = 0.0
     antrieb_reihe: str | None = None
     ensemble: int = 0
-    wind_min: float | None = None          # nur mit Messreihe: Mindestwind des Falls, sonst der der Reihe
+    wind_min: float | None = None          # nur mit Messreihe: Mindestwind des Falls, sonst Vorgabe der Rechenart (W1)
     vorlauf_verfahren: str | None = None   # Vorlauf-Luft (S0-4): None = Vorgabe nach Antriebsart; Prüfung fallrezept.rechnung
     # Bodenquelle (S0-5, Projektleiter 22.12.2026): hostrada, try, messung oder handwert (dann Wert und Begründung
     # Pflicht); None = keine Bodenquelle: Pflicht außer beim Idealtag (Potsdam), der Fallbau bricht sonst mit
@@ -2422,7 +2422,7 @@ def rezept_liste(standort: str):
 
 @app.get("/api/fall/formular")
 def fallformular(request: Request):
-    from klimacheck_core.fallrezept import VORGABEN
+    from klimacheck_core.fallrezept import MINDESTWIND_VORGABE, VORGABEN
     from klimacheck_core import standardfaelle
     from klimacheck_core.palm_parameter import BODENTIEFEN_M, FELDER
     from klimacheck_core import boden
@@ -2436,7 +2436,9 @@ def fallformular(request: Request):
                 standardfaelle=standardfaelle.formular(),
                 # Vorschläge für den Pflicht-Handwert der Bodenquelle „handwert“ je Monat (S0-5, 22.12.2026)
                 boden_vorschlaege={str(m): boden.vorschlaege(m) for m in range(1, 13)},
-                boden_praeferenz=list(boden.PRAEFERENZ))
+                boden_praeferenz=list(boden.PRAEFERENZ),
+                # Mindestwind je Rechenart bei Messreihen (DECISIONS W1), Text der Vorgabe im Formular
+                mindestwind_vorgabe=MINDESTWIND_VORGABE)
 
 
 def palm_bearbeiten(request: Request) -> bool:

@@ -138,6 +138,19 @@ class Projekt(MitDatenordner):
         with self.assertRaises(SystemExit):
             projekt.lies("p1")
 
+    def test_entfallene_reihe_meldet_beim_laden(self):
+        # DECISIONS W6: Verweis auf einen mit dem Schnitt 0.2 entfallenen TRY-Auszug: Meldung, keine Umstellung
+        kl = {"name": "alt", "art": "messung", "reihe": "../liebig/klima/try2015_hitze/try2015_hitze_protokoll.json",
+              "tag": "2015-07-10"}
+        self.rezept(klima=[kl, {"name": "m", "art": "messung", "reihe": "klima/m/m_protokoll.json", "tag": "2015-07-09"}])
+        fehler = StringIO()
+        with redirect_stdout(StringIO()), redirect_stderr(fehler):
+            r = projekt.lies("p1")
+        self.assertEqual(fehler.getvalue().count("Reihe mit dem Schnitt 0.2 entfallen, Gesamtreihe mit Periode verwenden"), 1)
+        self.assertIn("../liebig/klima/try2015_hitze/try2015_hitze_protokoll.json", fehler.getvalue())
+        self.assertEqual(r["klima"][0], kl)                          # nicht umgestellt
+        self.assertEqual(json.loads((self.p / "projekt.json").read_text(encoding="utf-8"))["klima"][0], kl)
+
 
 if __name__ == "__main__":
     unittest.main()

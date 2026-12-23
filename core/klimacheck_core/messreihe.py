@@ -20,6 +20,27 @@ from .standort import zelle_aus_lage
 
 GROESSEN = ("wind", "t", "rh", "wasser")
 
+# Schnitt 0.2 (DECISIONS W4 und W6, umgesetzt 23.12.2026): entfallene TRY-Projektauszüge, archiviert unter
+# <KC_DATEN>/archiv/reihen-0.1/. Rezepte und Projekte, die darauf zeigen, werden nicht umgestellt; sie melden es.
+ENTFALLEN_0_2 = frozenset(f"projekte/{p}/klima/{n}/{n}_protokoll.json" for p in ("liebig", "steinmuehle")
+                          for n in ("try2015_hitze", "try2015_spitze", "try2045_hitze"))
+ENTFALLEN_TEXT = "Reihe mit dem Schnitt 0.2 entfallen, Gesamtreihe mit Periode verwenden"
+
+
+def entfallen(pfad) -> str | None:
+    """Kennung projekte/<p>/klima/<n>/<n>_protokoll.json, wenn pfad auf eine mit dem Schnitt 0.2 entfallene Reihe
+    zeigt (auch über ../<projekt>/… eines Projekts an fremdem Standort), sonst None."""
+    teile = Path(pfad).expanduser().resolve().parts
+    kennung = "/".join(("projekte",) + teile[-4:]) if len(teile) >= 4 else ""
+    return kennung if kennung in ENTFALLEN_0_2 else None
+
+
+def entfallen_meldung(pfad) -> None:
+    """Meldung (DE/EN über den Code msg.forcing.series_removed_0_2), wenn pfad auf eine entfallene Reihe zeigt."""
+    kennung = entfallen(pfad)
+    if kennung:
+        raise Meldung("msg.forcing.series_removed_0_2", ENTFALLEN_TEXT, series=kennung, nur_protokoll={"path": str(pfad)})
+
 
 def messhoehe_pruefen(k, v) -> float:
     """Messhöhe einer Größe (m über Grund): endliche Zahl über 0 bis 200 m, sonst Meldung."""

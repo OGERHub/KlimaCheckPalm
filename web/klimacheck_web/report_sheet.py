@@ -57,6 +57,7 @@ TEXT_KEYS = (
         "roughness_m", "window_fraction", "leaf_area_index", "layers", "palm_default", "assumption",
         "thickness_m", "conductivity", "heat_capacity", "saturation", "field_capacity", "station",
         "origin_document", "origin_document_missing", "origin_basis.web_profile", "origin_basis.series_name",
+        "origin_basis.archived_0_2",
         "weather_kind.measured_series", "weather_kind.ideal_profile", "weather_kind.unknown",
         "notes.warnings", "notes.corrections", "notes.findings", "material.package_surface",
         "material.package_building", "material.catalogue", "catalogue_reference", "material_missing",

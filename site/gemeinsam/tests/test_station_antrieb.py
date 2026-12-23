@@ -66,10 +66,15 @@ class TestStationAntrieb(unittest.TestCase):
         self.assertEqual(s["stationszeit"], "2026-06-27T11:00:00")
         self.assertAlmostEqual(s["t_c"], (30 + 31) / 2)
 
-    def test_wind_angehoben(self):
+    def test_wind_wie_gemessen(self):
+        # DECISIONS W1: die Reihe hebt nichts an; Mindestwind je Fall und Rechenart
         p = json.loads((self.aus / "n_protokoll.json").read_text(encoding="utf-8"))
-        self.assertTrue(all(x["wind"] == 2.0 and x["wind_gemessen"] == 0.0 for x in p["stunden"]))
-        self.assertEqual(p["wind_angehoben"], 48)
+        self.assertTrue(all(x["wind"] == 0.0 and x["wind_gemessen"] == 0.0 for x in p["stunden"]))
+        self.assertNotIn("wind_min", p)
+        self.assertNotIn("wind_angehoben", p)
+        with self.assertRaises(SystemExit):                        # Option entfernt
+            sa.main([str(self.aus), "--tage", "2026-06-27", "--ziel", str(self.aus), "--name", "x",
+                                  "--wind-min", "2"])
 
     def test_klimacheck_felder(self):
         sys.path.insert(0, str(WURZEL / "validation" / "palm" / "les_tag"))

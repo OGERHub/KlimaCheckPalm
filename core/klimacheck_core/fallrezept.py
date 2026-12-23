@@ -39,6 +39,29 @@ def vorlauf_verfahren(wert, messreihe: bool):
     if wert is not None:
         return wert, "rezept"
     return VORLAUF_VORGABE["messreihe" if messreihe else "idealtag"], "vorgabe_antriebsart"
+
+
+# Mindestwind je Fall und Rechenart (DECISIONS W1, umgesetzt 23.12.2026): Reihen speichern nur den gemessenen Wind;
+# der Fall setzt je Stunde wind = max(wind_gemessen, wind_min) beim Einfrieren der Reihe (speicher.fall_vorbereiten,
+# antrieb.reihe_ausschnitt). rechnung.wind_min None = Vorgabe der Rechenart; nur mit Messreihe, der Idealtag bleibt
+# unverändert. 0,5 m/s = UTCI-Untergrenze (komfort.py, biometeorology_mod.f90); RANS 2 m/s wie bisher.
+MINDESTWIND_VORGABE = {"les": 0.0, "oberflaeche": 0.5, "rans": 2.0}
+
+
+def mindestwind(wert, modus: str):
+    """(Mindestwind m/s, Herkunft): der Rezeptwert, sonst die Vorgabe der Rechenart."""
+    if wert is not None:
+        return float(wert), "rezept"
+    return MINDESTWIND_VORGABE[modus], "vorgabe_rechenart"
+
+
+def mindestwind_les_pruefen(wert, modus: str) -> None:
+    """Neue LES-Fälle rechnen immer mit dem gemessenen Wind (DECISIONS W1, Ergänzung F2 vom 23.12.2026): leer und 0
+    zulässig, ein Mindestwind über 0 nicht. Nur beim Anlegen eines Falls (speicher.fall_vorbereiten, Direktaufruf
+    fall_bauen.py ohne --rezept); vorhandene Rezepte bleiben ladbar und baubar (F3), daher nicht in rechnung,
+    laden, pruefen oder mindestwind."""
+    if modus == "les" and wert is not None and float(wert) > 0:
+        raise Meldung("msg.case_recipe.wind_min_not_for_les", "LES rechnet mit dem gemessenen Wind; Mindestwind nur bei Oberflächenrechnung und RANS")
 RANS_MINUTEN = 15
 RECHNUNGSFELDER = {
     "stufe": "buffer_level", "puffer": "buffer_factor", "kontext": "context_m", "hmax": "h_max_m",
@@ -355,8 +378,12 @@ def cli_werte(a):
     return rechnung(werte)
 
 
-def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None, projekt=None, ausfuehrung=None):
-    """Entwurf vervollständigen und Eingabe-JSONs vor dem Modellbau einfrieren."""
+def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None, projekt=None, ausfuehrung=None,
+                antrieb_reihe_inhalt=None):
+    """Entwurf vervollständigen und Eingabe-JSONs vor dem Modellbau einfrieren.
+
+    antrieb_reihe_inhalt: schon aufbereitetes Reihenprotokoll (Direktaufruf von fall_bauen.py mit angewandtem
+    Mindestwind, DECISIONS W1/F1); eingefroren wird dann dieser Inhalt statt der Bytes der Quelldatei."""
     r = rechnung(werte)
     e = {k: _pfad(str(eingaben[k]), Path.cwd()) if eingaben.get(k) is not None else None for k in EINGABEN}
     if bool(e["paket"]) == bool(e["quelle"]) or (e["antrieb"] and e["antrieb_reihe"]):
@@ -383,6 +410,8 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
                 normal = _wetter(inhalt)
                 if normal != inhalt:
                     roh = _json_bytes(normal)
+            if k == "antrieb_reihe" and antrieb_reihe_inhalt is not None:
+                roh = _json_bytes(antrieb_reihe_inhalt)
             kopien[ziel] = roh
             e[k] = str(ziel)
     if not e["antrieb"] and not e["antrieb_reihe"]:

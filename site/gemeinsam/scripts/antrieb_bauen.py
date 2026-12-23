@@ -83,7 +83,10 @@ def eingaben(r: dict) -> list[Path]:
 
 def argumente(r: dict, ziel: Path) -> list[str]:
     a = [str(pfad(r["station"], ordner(r))), "--tage", *r["tage"], "--ziel", str(ziel), "--name", r["name"]]
-    for k, opt in (("wind_min", "--wind-min"), ("richtung", "--richtung"), ("station_utc", "--station-utc")):
+    if "wind_min" in r:
+        raise SystemExit(f"{r.get('_rezept') or r['name']}: Rezeptfeld wind_min entfällt (DECISIONS W1): die Reihe "
+                         "speichert nur den gemessenen Wind, den Mindestwind setzt jeder Fall nach Rechenart")
+    for k, opt in (("richtung", "--richtung"), ("station_utc", "--station-utc")):
         if k in r:
             a += [opt, str(r[k])]
     for k in ("strahlung", "druck"):
@@ -128,7 +131,7 @@ def herkunft_md(r: dict, prot: dict, summen: dict[str, str]) -> str:
          "## Station", "",
          f"- Stationsexport `{r['station']}` (Stundenmittel Avg/Min/Max), Stationszeit UTC+{prot['zeit_station_utc']:g}.",
          f"- Tage {', '.join(r['tage'])}; {prot['zeitbezug']}.",
-         f"- Wind in {prot['wind_angehoben']} von {len(prot['stunden'])} Stunden auf {prot['wind_min']} m/s angehoben; "
+         "- Wind wie gemessen (Mindestwind je Fall und Rechenart, DECISIONS W1); "
          f"Richtung fest {prot['richtung']:g}° (Station misst keine)."]
     if r.get("station_hinweis"):
         z.append(f"- {r['station_hinweis']}")

@@ -293,7 +293,7 @@ class WeatherSheet(Record):
     fields: dict[WeatherField, JsonValue]
     station: str | None = None
     origin_text: str | None = None
-    origin_basis: Literal["web_profile", "series_name"] | None = None
+    origin_basis: Literal["web_profile", "series_name", "archived_0_2"] | None = None
 
 
 class MaterialLayer(Record):

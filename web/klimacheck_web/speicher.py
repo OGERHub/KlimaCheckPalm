@@ -1327,20 +1327,26 @@ class Speicher:
             raise Meldung("msg.forcing.profile_or_series", "Meteo-Profil oder Messreihe, nicht beides")
         if wind_min is not None and not antrieb_reihe:
             raise Meldung("msg.forcing.wind_min_requires_series", "Mindestwind nur mit Messreihe")
+        fallrezept.mindestwind_les_pruefen(rechnung["wind_min"], rechnung["modus"])   # LES wie gemessen (W1, F2)
         reihe = Path(antrieb_reihe).expanduser() if antrieb_reihe else None
         if reihe is not None and not reihe.is_file():
             relativ = reihe.resolve()
             basis = self.daten.resolve()
             kennung = relativ.relative_to(basis).as_posix() if relativ.is_relative_to(basis) else ""
+            from klimacheck_core.messreihe import entfallen_meldung
+            entfallen_meldung(reihe)                     # Schnitt 0.2 (DECISIONS W6): Meldung statt „nicht vorhanden“
             raise Meldung("msg.forcing.series_not_found", "Messreihe nicht vorhanden (Protokoll aus antrieb_bauen.py)",
                           series=kennung, nur_protokoll={"path": str(reihe)})
-        aus = None                                              # Gesamtreihe: Ausschnitt des Tags (Kalender)
+        aus = None
         if reihe is not None:
+            # Mindestwind je Fall und Rechenart (DECISIONS W1): ohne Angabe die Vorgabe der Rechenart, im Rezept
+            # als Zahl festgehalten; angewandt beim Einfrieren als max(wind_gemessen, wind_min) (Gesamtreihe dazu:
+            # Ausschnitt des Tags, Kalender)
+            from klimacheck_core.antrieb import reihe_ausschnitt
+            rechnung["wind_min"], herkunft = fallrezept.mindestwind(rechnung["wind_min"], rechnung["modus"])
             prot = json.loads(reihe.read_text(encoding="utf-8"))
-            if prot.get("gesamt") or wind_min is not None:
-                from klimacheck_core.antrieb import reihe_ausschnitt
-                aus = reihe_ausschnitt(prot, tag, None if wind_min is None else float(wind_min))
-                aus["ausschnitt_quelle"] = str(reihe)
+            aus = reihe_ausschnitt(prot, tag, rechnung["wind_min"], herkunft)
+            aus["ausschnitt_quelle"] = str(reihe)
         sz = self.szenario(sid, name)
         if sz["name"] == "ist" and not sz["massnahmen"]:
             sz = None
@@ -1363,10 +1369,7 @@ class Speicher:
             eingaben["szenario"] = str(sz_datei)
         if reihe is not None:
             kopie = job / f"{fall}_antrieb_reihe.json"
-            if aus is not None:
-                kopie.write_text(json.dumps(aus, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            else:
-                kopie.write_bytes(reihe.read_bytes())
+            kopie.write_text(json.dumps(aus, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             eingaben["antrieb_reihe"] = str(kopie)
         else:
             kopie = job / f"{fall}_antrieb.json"
@@ -1402,6 +1405,16 @@ class Speicher:
         stundenprofile(f)
         return w
 
+    @staticmethod
+    def _wind_angehoben(reihe) -> bool:
+        """Wind der eingefrorenen Reihe in mindestens einer Stunde angehoben (wind > wind_gemessen); fehlt
+        wind_gemessen, entscheidet wind_min über 0 im Kopf (DECISIONS W1, F2)."""
+        prot = json.loads(Path(reihe).read_text(encoding="utf-8"))
+        st = prot.get("stunden") or []
+        if st and all(h.get("wind_gemessen") is not None for h in st):
+            return any(h["wind"] > h["wind_gemessen"] for h in st)
+        return (prot.get("wind_min") or 0) > 0
+
     def rezept_kopieren(self, fall, sha256, rechnung, *, zweck=None, tags=None, wetter_werte=None, ablauf=None):
         """Gefrorene Eingaben als Vorlage verwenden, ohne den heutigen Projektstand zu laden."""
         from klimacheck_core import fallrezept
@@ -1410,9 +1423,15 @@ class Speicher:
         alt = fallrezept.laden(self.k.jobs / fall / f"{fall}_rezept.json", erwartet=sha256)
         if "wasser_temperatur" not in rechnung:   # Kopie erbt die Wassertemperatur der Vorlage (DECISIONS 21.12., Entscheidung 6)
             rechnung = {**rechnung, "wasser_temperatur": alt["rechnung"]["wasser_temperatur"]}
+        if "wind_min" not in rechnung:            # Mindestwind ist mit der eingefrorenen Reihe festgelegt (DECISIONS W1)
+            rechnung = {**rechnung, "wind_min": alt["rechnung"]["wind_min"]}
         r = fallrezept.rechnung(rechnung)
         if alt["eingaben"]["antrieb_reihe"] and any(r[k] != alt["rechnung"][k] for k in ("tag", "wind_min")):
             raise Meldung("msg.forcing.frozen_series_date_wind_fixed", "Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen")
+        if r["modus"] == "les" and alt["eingaben"]["antrieb_reihe"] and self._wind_angehoben(alt["eingaben"]["antrieb_reihe"]):
+            # LES rechnet mit dem gemessenen Wind (DECISIONS W1, F2), auch aus älteren Vorlagen; vor dem neuen Jobordner
+            raise Meldung("msg.case_recipe.copy_les_with_raised_wind",
+                          "Vorlage mit angehobenem Wind: für LES einen neuen Fall aus der Reihe anlegen")
         if wetter_werte is not None:
             wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
             if not alt["eingaben"]["antrieb"]:

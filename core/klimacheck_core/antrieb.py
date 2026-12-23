@@ -238,13 +238,14 @@ def richtungsmittel(rs, ws) -> float | None:
     return round(math.degrees(math.atan2(x, y)) % 360.0, 1)
 
 
-def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None) -> dict:
+def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_herkunft: str | None = None) -> dict:
     """Protokoll einer Reihe für einen Fall einfrieren (docs/palm/antrieb-wege.md, Abschnitt 4.10).
 
     Gesamtreihe (prot["gesamt"], z. B. ein ganzes TRY-Jahr): Ausschnitt Vortag 0 Uhr bis Folgetag 1 Uhr
     Modellzeit (MEZ), wie reihe_bauen.py ihn für einen einzelnen Tag schneidet; die feste Richtung für PALM
     wird für den Tag neu gemittelt (6–20 Uhr MESZ), außer sie war beim Bauen fest vorgegeben.
-    wind_min (Einstellung des Falls): Wind je Stunde neu = max(wind_gemessen, wind_min).
+    wind_min (Mindestwind des Falls nach Rechenart, fallrezept.mindestwind; DECISIONS W1): Wind je Stunde
+    neu = max(wind_gemessen, wind_min); wind_min_herkunft („rezept“ oder „vorgabe_rechenart“) steht im Ausschnitt.
     Ohne Gesamtreihe und ohne wind_min bleibt das Protokoll unverändert.
     """
     from datetime import date, datetime as _dt
@@ -266,16 +267,33 @@ def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None) -> dict:
             if r is not None:
                 p.update(richtung=r, richtung_herkunft="Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, "
                                                        "Falltag 6–20 Uhr MESZ")
-    if wind_min is not None:
-        if not 0 <= wind_min <= 10:
-            raise Meldung("msg.common.out_of_range", "Mindestwind: 0 bis 10 m/s", field="simulation.wind_min_ms", min=0, max=10)
-        if any(h.get("wind_gemessen") is None for h in st):
-            raise Meldung("msg.forcing.wind_min_requires_measured_wind", "Mindestwind neu setzen geht nur mit wind_gemessen in jeder Stunde")
-        st = [dict(h, wind=max(h["wind_gemessen"], wind_min)) for h in st]
-        p["wind_min"] = wind_min
     p["stunden"] = st
+    if wind_min is not None:
+        return mindestwind_anwenden(p, wind_min, wind_min_herkunft)
     if "wind_gemessen" in (st[0] if st else {}):
         p["wind_angehoben"] = sum(h["wind"] > h["wind_gemessen"] for h in st)
+    return p
+
+
+def mindestwind_anwenden(prot: dict, wind_min: float, wind_min_herkunft: str | None = None) -> dict:
+    """Mindestwind des Falls auf ein Reihenprotokoll anwenden (DECISIONS W1, Ergänzung F1 vom 23.12.2026).
+
+    Gemeinsam für den Webweg (reihe_ausschnitt beim Einfrieren) und den Direktaufruf von fall_bauen.py: Wind je
+    Stunde = max(wind_gemessen, wind_min), immer aus wind_gemessen gerechnet, auch wenn der Kopf schon wind_min
+    trägt. Kopf danach: wind_min, wind_min_herkunft (falls angegeben) und wind_angehoben (Stunden). Ohne
+    wind_gemessen in einer Stunde: Meldung msg.forcing.wind_min_requires_measured_wind. Das Eingabeprotokoll
+    bleibt unverändert; zurück kommt eine Kopie."""
+    if not 0 <= wind_min <= 10:
+        raise Meldung("msg.common.out_of_range", "Mindestwind: 0 bis 10 m/s", field="simulation.wind_min_ms", min=0, max=10)
+    st = prot["stunden"]
+    if any(h.get("wind_gemessen") is None for h in st):
+        raise Meldung("msg.forcing.wind_min_requires_measured_wind", "Mindestwind neu setzen geht nur mit wind_gemessen in jeder Stunde")
+    p = dict(prot)
+    p["stunden"] = [dict(h, wind=max(h["wind_gemessen"], wind_min)) for h in st]
+    p["wind_min"] = wind_min
+    if wind_min_herkunft is not None:
+        p["wind_min_herkunft"] = wind_min_herkunft
+    p["wind_angehoben"] = sum(h["wind"] > h["wind_gemessen"] for h in p["stunden"])
     return p
 
 

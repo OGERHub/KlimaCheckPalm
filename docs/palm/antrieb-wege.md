@@ -246,7 +246,14 @@ angebunden; höchstens einmalig für den Server, wenn ein bestimmter realer Tag 
 
 Die Tagesmaxima stammen aus den TRY-Zeilen; die Reihen enthalten Werte zur vollen Stunde (Mittel zweier Zeilen)
 und liegen deshalb etwas darunter. An der Liebigstraße ist der Wind schwächer: In `try2015_hitze` liegt er dort in
-82 von 98 Stunden unter dem Mindestwind von 2 m/s.
+82 von 98 Stunden unter 2 m/s.
+
+**Schnitt 0.2 (23.12.2026, [DECISIONS](../../DECISIONS.md) W4 und W6):** Die drei Auszüge je Projekt entfallen. Sie
+liegen unverändert unter `<KC_DATEN>/archiv/reihen-0.1/projekte/<projekt>/klima/<name>/` (HERKUNFT.md mit Grund
+und SHA-256 je Datei). Ein Fall nimmt den Tag aus der TRY-Gesamtreihe der Zelle (Abschnitt 4.10). Rezepte und
+Projekte, die noch auf einen Auszug zeigen, werden nicht umgestellt; Laden und Fallanlage melden „Reihe mit dem
+Schnitt 0.2 entfallen, Gesamtreihe mit Periode verwenden“ (`klimacheck_core.messreihe.ENTFALLEN_0_2`). Es bleiben
+die Steinmühle-Messreihen, `liebig/try2015_hitze_still` und `mof_sapflow/mofwiese_20180623`.
 
 ### 4.3 Eigene Messung
 
@@ -337,6 +344,11 @@ YAML und Namelist seit S0-5 gemeinsam verwenden (0,005 … 2,0 m).
 
 ### 4.9 Schwachwind und Windstille
 
+**Stand 23.12.2026 ([DECISIONS](../../DECISIONS.md) W1):** Reihen heben den Wind nicht mehr an
+(`wind` = `wind_gemessen`, Option `--wind-min` entfallen). Der Mindestwind gilt je Fall und Rechenart, nur bei
+Oberflächenmodus (Vorgabe 0,5 m/s) und RANS (2 m/s); neue LES-Fälle rechnen immer mit dem gemessenen Wind
+(Ergänzung F2, Abschnitt 4.10). Der Text dieses Abschnitts beschreibt den Stand davor und die Schwachwindprobe.
+
 **Worum es geht.** An heißen Tagen ist es in Höfen oft fast windstill. Gerade dann ist die
 Belastung am größten, und gerade dann zählen Schatten und Verdunstung am meisten. Bisher hebt
 KlimaCheck schwachen Wind an: `antrieb_bauen.py` und `reihe_bauen.py` setzen jede Stunde auf
@@ -363,18 +375,22 @@ nicht betroffen: Er rechnet keinen Wind, sondern nimmt den 10-m-Wind des Profils
 
 - Idealtag mit Wind 0: Beim Speichern eines Profils ist „Wind 10 m“ = 0 erlaubt (vorher nur über 0);
   Beispielprofil `gemeinsam/klima/meteo/heiss37_still.json` (wie `heiss37_r180`, Wind 0).
-- Reihe wie gemessen: `reihe_bauen.py … --wind-min 0` hebt nichts an; das Protokoll zählt
-  `wind_angehoben` = 0. Beispiel `projekte/liebig/klima/try2015_hitze_still` (TRY 2015 extremer
-  Sommer, 08.–10.07., gemessener Wind 0,3–2,4 m/s).
-- Die Oberfläche zeigt bei jeder Messreihe, in wie vielen Stunden der Wind angehoben wurde und welche
-  feste Richtung PALM bekommt.
+- Reihe wie gemessen: seit 23.12.2026 jede neue Reihe. Beispiel aus der Zeit davor
+  `projekte/liebig/klima/try2015_hitze_still` (gebaut mit `--wind-min 0`, `wind_angehoben` = 0; TRY 2015
+  extremer Sommer, 08.–10.07., gemessener Wind 0,3–2,4 m/s).
+- Die Oberfläche zeigt bei jeder Messreihe die feste Richtung für PALM und, nur bei einer Ausnahmereihe mit
+  eingebautem Mindestwind, in wie vielen Stunden der Wind angehoben wurde.
 - Projekte können eine fertige Reihe direkt nennen: im Projektrezept
   `{"name": "try2015_hitze_still", "art": "messung", "reihe": "klima/try2015_hitze_still/try2015_hitze_still_protokoll.json"}`
   statt eines Antriebsrezepts.
 - Rechenprofil `les_mittag`: LES 12–15 Uhr Ortszeit, sonst wie `les_standard`. Kurz genug für eine
   Probe, und es liegt in der Zeit stärkster Einstrahlung.
 
-**Die Probe.** Liebigstraße, Ist-Zustand, je ein Paar mit und ohne Mindestwind:
+**Die Probe.** Liebigstraße, Ist-Zustand, je ein Paar mit und ohne Mindestwind. Historisch (vor 0.2): Die
+Klimabedingung `try2015_hitze` ist mit dem Schnitt 0.2 entfallen ([DECISIONS](../../DECISIONS.md) W4/W6; Reihe
+unter `archiv/reihen-0.1/projekte/liebig/klima/try2015_hitze`, der Aufruf meldet „Reihe mit dem Schnitt 0.2
+entfallen“). Heute entspricht dem Paar ein Fall aus der TRY-Gesamtreihe mit Datum (08.–10.07.) und je einem
+Mindestwind (Abschnitt 4.10).
 
 ```bash
 site/projekt.sh liebig faelle --szenario ist --klima heiss37_r180 --rechnung les_mittag
@@ -448,22 +464,42 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
   Beim TRY sind das der 03.01. bis 30.12. (die Datei beginnt am 01.01. um 1 Uhr MEZ).
 - Ablage je TRY-Zelle: `gemeinsam/klima/try/<zelle>/reihen/try<jahr>_<variante>_<zelle>/`. Gebaut am
   15.11.2026: extremer Sommer 2015 und 2045 für die Zellen Steinmühle (`507694087595`) und Liebigstraße
-  (`508068087732`), je 8760 Stunden, rund 2,9 MB.
+  (`508068087732`), je 8760 Stunden, rund 2,9 MB; am 23.12.2026 ohne Anhebung neu erzeugt (nur gemessener Wind,
+  alle anderen Stundenfelder gleich).
 - Beim Anlegen eines Falls schneidet `klimacheck_core.antrieb.reihe_ausschnitt` den Tag aus: Vortag 0 Uhr bis
   Folgetag 1 Uhr, also derselbe Ausschnitt, den `reihe_bauen.py --von T --bis T` schreibt (Test:
   `test_reihe_bauen.py`, Stunden gleich). Die feste Richtung für PALM wird für diesen Tag neu gemittelt
   (6–20 Uhr MESZ), außer sie war mit `--richtung` vorgegeben. Eingefroren wird nur der Ausschnitt.
-- Mindestwind je Fall: Einstellung `wind_min` (Oberfläche „Mindestwind m/s“ unter der Messreihe; im
-  Projektrezept `"wind_min": 0` bei einer Klimabedingung `messung`). Die Reihe bleibt unverändert; der Fall
-  rechnet `wind = max(wind_gemessen, wind_min)`. Damit braucht der Schwachwindvergleich (Abschnitt 4.9)
-  keine eigene `_still`-Reihe mehr.
+- Mindestwind je Fall und Rechenart ([DECISIONS](../../DECISIONS.md) W1, umgesetzt und ergänzt 23.12.2026): Die
+  Reihe speichert nur den gemessenen Wind (`wind` = `wind_gemessen`, kein `wind_min`). Einstellung `wind_min` des
+  Falls nur bei Oberflächenmodus und RANS (Oberfläche „Mindestwind m/s“ unter der Messreihe, Simulationsassistent
+  unter den Grundeinstellungen; im Projektrezept `"wind_min"` bei einer Klimabedingung `messung`). Leer gilt die
+  Vorgabe der Rechenart: Oberflächenmodus 0,5 m/s, RANS 2 m/s (`klimacheck_core.fallrezept.MINDESTWIND_VORGABE`).
+  Neue LES-Fälle rechnen immer mit dem gemessenen Wind: leer und 0 zulässig, über 0 Meldung
+  `msg.case_recipe.wind_min_not_for_les` (`fallrezept.mindestwind_les_pruefen`, Ergänzung F2); eine Rezeptkopie
+  auf LES aus einer Vorlage mit angehobenem Wind wird abgelehnt (`msg.case_recipe.copy_les_with_raised_wind`).
+  Angewandt wird genau einmal beim Anlegen des Rezepts (F1): `klimacheck_core.antrieb.mindestwind_anwenden` rechnet
+  `wind = max(wind_gemessen, wind_min)` immer aus `wind_gemessen`, auch bei `wind_min` im Kopf, und schreibt
+  `wind_min`, `wind_min_herkunft` („rezept“ oder „vorgabe_rechenart“) und `wind_angehoben` in die Reihenkopie im
+  Jobordner; das Fallrezept hält die Zahl fest. Der Fallbau liest nur diese Kopie und hebt nichts an. Vorhandene
+  Rezepte und Kopien bleiben unverändert, lesbar und baubar (F3). Der Idealtag bleibt unverändert. Der
+  Schwachwindvergleich (Abschnitt 4.9) braucht keine eigene `_still`-Reihe.
+- Direktaufruf `validation/palm/les_tag/fall_bauen.py --antrieb-reihe <protokoll>` (Nachträge zu S1, 23.12.2026)
+  wie die Oberfläche: Ohne `--rezept` bestimmt der Fallbau Wert und Herkunft mit `fallrezept.mindestwind`
+  (`--wind-min` 0 bis 10 m/s, nur Oberflächenmodus und RANS; sonst die Vorgabe der Rechenart), schreibt die Zahl in
+  das Rezept und wendet `mindestwind_anwenden` auf die ganze Reihe an (kein Tagesausschnitt, Richtung und übrige
+  Felder bleiben), bevor `fallrezept.vorbereiten` die Kopie `<fall>_antrieb_reihe.json` einfriert. Die
+  Quelldatei bleibt unverändert. Fehlt `wind_gemessen` in einer Stunde, bricht der Aufruf vor dem Jobordner ab
+  (`msg.forcing.wind_min_requires_measured_wind`). Mit `--rezept` wird die vorhandene Kopie unverändert gelesen.
+  `<fall>_fall.json` nennt unter `antrieb_reihe` `wind_min`, `wind_min_herkunft` und `wind_angehoben` aus dem
+  Kopf der Kopie. Tests: `test_fall_bauen.py`, `test_mindestwind_*`.
 - Oberfläche: „Kalender“ neben „Tagesgang“ zeigt die Monate der Reihe; Farbe = Herkunft (TRY olivgelb,
   Station oder eigene Messung grün, grau = für einen Fall nicht nutzbar), fett rot = Tmax ≥ 30 °C; Klick
   wählt den Tag. Daten: `GET /api/messreihe/kalender`.
 
 **Beispiel Liebigstraße, 10.07.2015:** Der Ausschnitt aus der Gesamtreihe stimmt in allen 50 Stunden mit
 `try2015_hitze` überein. Die Richtung für PALM ist 31,8° (nur dieser Tag) statt 66,9° (Mittel über
-08.–10.07.); mit Mindestwind 2 m/s werden 43 der 50 Stunden angehoben.
+08.–10.07.); mit Mindestwind 2 m/s (RANS-Vorgabe) werden 43 der 50 Stunden angehoben.
 
 **Noch nicht:**
 - ein Fall über mehrere Tage (heute ein Tag: Vorlauf und LES-Fenster an diesem Tag);
@@ -534,7 +570,7 @@ $PY site/gemeinsam/scripts/try_holen.py --lage <breite> <länge> --trocken   # L
 $PY site/gemeinsam/scripts/try_holen.py --lage <breite> <länge>             # lädt und legt ab
 D=$KC_DATEN/gemeinsam/klima/try/507694087595
 $PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat --von 08-09 --bis 08-11 \
-    --ziel $KC_DATEN/projekte/steinmuehle/klima/try2045_hitze --trocken
+    --ziel $KC_DATEN/projekte/<p>/klima/<name> --trocken
 $PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat --ganz \
     --ziel $D/reihen/try2045_somm_507694087595                                 # Gesamtreihe für den Kalender
 $PY site/gemeinsam/scripts/reihe_bauen.py csv $KC_DATEN/projekte/<p>/eingaben/ecowitt_2026-07/reihe.csv \

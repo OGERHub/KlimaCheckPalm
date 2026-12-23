@@ -46,8 +46,16 @@ Fenster erst aus Datum und Lage berechnet (Vorgabe 1,5°; DECISIONS 21.12., S0-9
 00:00 Ortszeit des Lauftags bis Sonnenuntergang, Ende aufgerundet, ebenso RANS (Beginn: Projektleiter 22.12.2026);
 der Oberflächenmodus ist reiner Vorlauf von 24 h bis Sonnenuntergang, ohne Fensterbeginn. `wasser_temperatur=null` übernimmt
 die vorhandene Wetter-/Messreihenregel; erforderliche fehlende Werte bleiben
-ein Fehler. `wind_min` dokumentiert eine bereits vorab angewandte
-Messreihenaufbereitung, keine zweite Windanhebung im Fallbauer.
+ein Fehler. `wind_min` ist der Mindestwind des Falls in m/s (0 bis 10, DECISIONS W1), nur mit
+Messreihe und nur bei Oberflächenmodus und RANS; `null` gilt die Vorgabe der Rechenart: Oberflächenmodus
+0,5 m/s, RANS 2 m/s (`fallrezept.MINDESTWIND_VORGABE`). Neue LES-Fälle rechnen immer mit dem gemessenen Wind:
+`null` und 0 zulässig (gespeichert wird 0), über 0 lehnen die Fallanlage und der Direktaufruf ab
+(`fallrezept.mindestwind_les_pruefen`, Ergänzung F2 vom 23.12.2026). Angewandt wird je Stunde
+`max(wind_gemessen, wind_min)` genau einmal beim Anlegen des Rezepts, in der Oberfläche wie im Direktaufruf von
+`fall_bauen.py` (`antrieb.mindestwind_anwenden`, F1): Die Reihenkopie im Jobordner trägt danach `wind`,
+`wind_min`, `wind_min_herkunft` und `wind_angehoben`, das Rezept die Zahl; der Fallbauer liest nur diese Kopie.
+Vorhandene Rezepte, auch LES mit `wind_min` über 0, bleiben lesbar und baubar (F3). Der Idealtag bleibt
+unverändert (`wind_min` dort ein Fehler).
 
 `vorlauf_verfahren` wählt, wie die Vorlauf-Luft von PALM (`spinup_pt_mean`,
 `spinup_pt_amplitude`) an die Stunden Rechenbeginn − max(24 h, Vorlaufdauer)

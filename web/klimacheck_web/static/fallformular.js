@@ -29,7 +29,7 @@ globalThis.KCFallformular=(()=>{
   transpiration:['Verdunstung der Bäume berücksichtigen','bool'],baeume_weglassen:['Bäume ohne vollständige Maße weglassen','bool'],
   stufe:['Pufferstufe','select',{1:'1 – klein',2:'2 – mittel',3:'3 – groß'}],winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   utc_versatz:['Ortszeit minus UTC (h)','integer',-12,14],hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
-  minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet'],
+  minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind des Falls (m/s)','optional',0,10,'Vorgabe der Rechenart'],
   // Vorlauf-Luft (DECISIONS 21.12., S0-4): Serverprüfung fallrezept.rechnung, Werte wie fallrezept.VORLAUF_VERFAHREN;
   // leer = null = Vorgabe nach Antriebsart (fallrezept.VORLAUF_VORGABE), Text wechselt mit dem gewählten Wetter
   vorlauf_verfahren:['Vorlauf-Luft','select',{'':'Vorgabe nach Antriebsart',extreme:'Extreme treffen',wettergang:'Wettergang angleichen'}],
@@ -486,13 +486,24 @@ globalThis.KCFallformular=(()=>{
    fallHinweis.textContent=fallwahl.value?T('ui.case_form.standard_case.'+fallwahl.value+'.text'):'';
   }
   fallwahl.addEventListener('change',()=>{const f=meta.standardfaelle?.[fallwahl.value];if(f?.modus&&controls.modus.lesen()!==f.modus)controls.modus.setzen(f.modus);rechenartZeigen()});
-  const primary=['tag','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
+  // Mindestwind (DECISIONS W1): bei Messreihen sichtbare Frage unter den Grundeinstellungen; leer = Vorgabe der Rechenart
+  const primary=['tag','sonne_ab','von','bis','wind_min'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
   // Vorlauf-Luft: Text der Vorgabe nach dem gewählten Wetter (eingefroren: nach der Vorlage)
   function vorlaufVorgabeZeigen(){const o=controls.vorlauf_verfahren?.input.options[0];if(!o)return;
    const reihe=d?!!d.rezept.eingaben.antrieb_reihe:String(weather.value).startsWith('reihe:');lokalisieren(o,...VORLAUF_VORGABE[reihe?'reihe':'ideal'])}
   vorlaufVorgabeZeigen();
+  // Mindestwind nur mit Messreihe und nur bei Oberflächenrechnung und RANS (DECISIONS W1, F2: LES wie gemessen);
+  // Vorgabe je Rechenart aus /api/fall/formular (fallrezept.MINDESTWIND_VORGABE). Neuer Fall: ausgeblendet = null;
+  // Rezept aus einer Vorlage: Wert bleibt, es entscheidet der Server
+  const windVorgabe=el('small',undefined,'hint');windVorgabe.id='ff-windmin-vorgabe';controls.wind_min?.hilfe.rahmen.append(windVorgabe);
+  function windminZeigen(){if(!controls.wind_min)return;
+   const reihe=d?!!d.rezept.eingaben.antrieb_reihe:String(weather.value).startsWith('reihe:'),v=meta.mindestwind_vorgabe?.[controls.modus.lesen()];
+   const sicht=reihe&&controls.modus.lesen()!=='les';
+   controls.wind_min.hilfe.rahmen.hidden=!sicht;if(!sicht&&!d)controls.wind_min.setzen(null);
+   windVorgabe.textContent=sicht&&v!=null?U('ui.display.wind_matches','Vorgabe der Rechenart: {speed} m/s',{speed:v}):''}
+  windminZeigen();
   // Bodenstart: beim Idealtag automatisch (Potsdam), sonst Quelle; Handwert mit Pflicht-Begründung und Vorschlägen
   // (Potsdam-Monatsmittel 2 m des Monats des Vorlaufbeginns wie im Fallbau, vorlaufBeginn; heissler2021 Tab. B-9; glocke2025 Tab. 3)
   const bodenVorschlag=el('p',undefined,'hint');bodenVorschlag.id='ff-boden-vorschlag';controls.boden_tief_c?.hilfe.rahmen.append(bodenVorschlag);
@@ -513,7 +524,7 @@ globalThis.KCFallformular=(()=>{
     {month:v.monat,potsdam:v.potsdam.wert_c,potsdam_source:v.potsdam.quelle,glocke:Object.entries(v.glocke2025.werte_c).map(([o,w])=>o+' '+w.sommer+'/'+w.winter+' °C').join('; ')+' '+U('ui.case_form.soil_source.summer_winter','(Sommer/Winter)')}):'';
   }
   let palmRef=null;
-  weather.addEventListener('change',()=>{vorlaufVorgabeZeigen();bodenZeigen()});controls.boden_quelle?.input.addEventListener('change',bodenZeigen);
+  weather.addEventListener('change',()=>{vorlaufVorgabeZeigen();windminZeigen();bodenZeigen()});controls.boden_quelle?.input.addEventListener('change',bodenZeigen);
   for(const k of ['tag','modus','von','bis','sonne_ab','utc_versatz'])for(const ev of ['change','input'])controls[k]?.input.addEventListener(ev,bodenZeigen);
   bodenZeigen();
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});palmRef=palm;panels.rechnung.addEventListener('change',bodenZeigen);
@@ -525,14 +536,14 @@ globalThis.KCFallformular=(()=>{
    for(const key of ['ensemble','winddamp'])controls[key].hilfe.rahmen.hidden=rans;
    auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft'||!ctx.erweitert?.();
    palm.aktualisieren(expertenansicht()?modus:null,modell);
-   standardfallZeigen();
+   standardfallZeigen();windminZeigen();
   }
   controls.modus.input.addEventListener('change',rechenartZeigen);
   beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    sprachwechsel(dialog,()=>{
     beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
-    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();vorlaufVorgabeZeigen();bodenZeigen();
+    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();
     if(!panels.pruefen.hidden)pruefen();
    })}
   panels.rechnung.append(F('p','sun_note',"Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt."));

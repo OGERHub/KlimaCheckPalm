@@ -463,10 +463,10 @@ class Gesamtreihe(unittest.TestCase):
         import datetime as dt
         t0 = dt.datetime(2015, 7, 1, 1)
         st = [{"modellzeit": (t0 + dt.timedelta(hours=h)).isoformat(), "utc": (t0 + dt.timedelta(hours=h - 1)).isoformat(),
-               "t_c": 20.0 + (h % 24) / 2, "rh": 60.0, "wind_gemessen": 0.5, "wind": 2.0, "richtung_gemessen": 90.0,
+               "t_c": 20.0 + (h % 24) / 2, "rh": 60.0, "wind_gemessen": 0.5, "wind": 0.5, "richtung_gemessen": 90.0,
                "p_hpa": 1000.0} for h in range(10 * 24)]
-        (k / "ganz_protokoll.json").write_text(json.dumps({
-            "quelle": {"art": "TRY"}, "station": "TRY x", "gesamt": True, "wind_min": 2.0, "richtung": 180.0,
+        (k / "ganz_protokoll.json").write_text(json.dumps({         # Reihe nur mit gemessenem Wind (DECISIONS W1)
+            "quelle": {"art": "TRY"}, "station": "TRY x", "gesamt": True, "richtung": 180.0,
             "richtung_herkunft": "Vektormittel", "tage": [f"2015-07-{d:02d}" for d in range(3, 10)], "stunden": st}))
         self.id = "gemeinsam/klima/try/z/reihen/ganz/ganz_protokoll.json"
 
@@ -496,6 +496,95 @@ class Gesamtreihe(unittest.TestCase):
         with self.assertRaises(ValueError) as e:                               # Messreihe ohne Bodenquelle
             self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)))
         self.assertEqual(e.exception.code, "msg.case_build.soil_source_required")
+
+    def test_mindestwind_je_rechenart(self):
+        # DECISIONS W1: Vorgabe LES 0, Oberfläche 0,5, RANS 2 m/s; im Rezept als Zahl, angewandt als max(gemessen, min)
+        from klimacheck_core import fallrezept
+        reihe = str(self.sp.messreihe_pfad(self.id))
+        for modus, erwartet, angehoben in (("les", 0.0, 0), ("oberflaeche", 0.5, 0), ("rans", 2.0, 50)):
+            with self.subTest(modus=modus):
+                v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus=modus,
+                                             boden_quelle="hostrada")
+                p = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
+                r = fallrezept.laden(Path(v["fallrezept"]["datei"]))["rechnung"]
+                self.assertEqual((r["wind_min"], p["wind_min"], p["wind_min_herkunft"], p["wind_angehoben"]),
+                                 (erwartet, erwartet, "vorgabe_rechenart", angehoben))
+                self.assertEqual({h["wind"] for h in p["stunden"]}, {max(0.5, erwartet)})
+                self.assertTrue(all(h["wind_gemessen"] == 0.5 for h in p["stunden"]))
+        v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus="oberflaeche", wind_min=1.0,
+                                     boden_quelle="hostrada")
+        p = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
+        self.assertEqual((p["wind_min"], p["wind_min_herkunft"], {h["wind"] for h in p["stunden"]}), (1.0, "rezept", {1.0}))
+        ideal = self.sp.fall_vorbereiten("hof", "ist")                         # Idealtag unverändert: kein Mindestwind
+        self.assertIsNone(fallrezept.laden(Path(ideal["fallrezept"]["datei"]))["rechnung"]["wind_min"])
+
+    def _jobordner(self):
+        return sorted(p.name for p in self.sp.k.jobs.iterdir()) if self.sp.k.jobs.is_dir() else []
+
+    def test_mindestwind_les_nur_wie_gemessen(self):
+        # Ergänzung F2 zu W1 (23.12.2026): LES mit Mindestwind über 0 abgelehnt, ohne Jobordner; leer und 0 = gemessen
+        reihe = str(self.sp.messreihe_pfad(self.id))
+        vorher = self._jobordner()
+        with self.assertRaises(ValueError) as e:
+            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus="les", wind_min=1.0,
+                                     boden_quelle="hostrada")
+        self.assertEqual(e.exception.code, "msg.case_recipe.wind_min_not_for_les")
+        self.assertEqual(self._jobordner(), vorher)
+        from klimacheck_web import sprachmodul
+        for sprache in ("de", "en"):
+            self.assertNotEqual(sprachmodul.text(e.exception.code, {}, sprache), e.exception.code)
+        for wert in (None, 0.0):
+            with self.subTest(wind_min=wert):
+                v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus="les",
+                                             wind_min=wert, boden_quelle="hostrada")
+                p = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
+                self.assertTrue(all(h["wind"] == h["wind_gemessen"] for h in p["stunden"]))
+                self.assertEqual(p["wind_angehoben"], 0)
+
+    def test_rezeptkopie_auf_les_mit_angehobenem_wind_abgelehnt(self):
+        from klimacheck_core import fallrezept
+        reihe = str(self.sp.messreihe_pfad(self.id))
+        for modus in ("oberflaeche", "rans"):
+            with self.subTest(modus=modus):
+                # Oberfläche mit 1,0 m/s, RANS mit der Vorgabe 2 m/s: gemessene 0,5 m/s in allen Stunden angehoben
+                v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus=modus,
+                                             wind_min=1.0 if modus == "oberflaeche" else None, boden_quelle="hostrada")
+                rz = fallrezept.laden(Path(v["fallrezept"]["datei"]))
+                kopie = v["job"] / f"{v['fall']}_antrieb_reihe.json"
+                vorlage = (kopie.read_bytes(), Path(v["fallrezept"]["datei"]).read_bytes())
+                vorher = self._jobordner()
+                with self.assertRaises(ValueError) as e:
+                    self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], {**rz["rechnung"], "modus": "les"})
+                self.assertEqual(e.exception.code, "msg.case_recipe.copy_les_with_raised_wind")
+                self.assertEqual(self._jobordner(), vorher)                     # kein neuer Jobordner
+                self.assertEqual((kopie.read_bytes(), Path(v["fallrezept"]["datei"]).read_bytes()), vorlage)
+        les = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus="les",
+                                       boden_quelle="hostrada")
+        rz = fallrezept.laden(Path(les["fallrezept"]["datei"]))
+        neu = self.sp.rezept_kopieren(les["fall"], les["fallrezept"]["sha256"], dict(rz["rechnung"]))
+        self.assertEqual(neu["rezept"]["rechnung"]["modus"], "les")
+        # ältere Vorlage ohne wind_gemessen: wind_min über 0 im Kopf entscheidet
+        alt = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus="rans",
+                                       boden_quelle="hostrada")
+        self.assertTrue(self.sp._wind_angehoben(alt["job"] / f"{alt['fall']}_antrieb_reihe.json"))
+        tmp = Path(self.tmp.name) / "ohne_gemessen.json"
+        tmp.write_text(json.dumps({"wind_min": 1.0, "stunden": [{"wind": 1.0}]}))
+        self.assertTrue(self.sp._wind_angehoben(tmp))
+        tmp.write_text(json.dumps({"wind_min": 0.0, "stunden": [{"wind": 1.0}]}))
+        self.assertFalse(self.sp._wind_angehoben(tmp))
+
+    def test_entfallene_reihe_meldet_schnitt_0_2(self):
+        # DECISIONS W6: Verweis auf einen entfallenen TRY-Auszug wird nicht umgestellt, sondern gemeldet
+        alt = Path(self.tmp.name) / "projekte" / "liebig" / "klima" / "try2015_hitze" / "try2015_hitze_protokoll.json"
+        with self.assertRaises(ValueError) as e:
+            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-10", antrieb_reihe=str(alt), boden_quelle="hostrada")
+        self.assertEqual((e.exception.code, e.exception.params["series"]),
+                         ("msg.forcing.series_removed_0_2", "projekte/liebig/klima/try2015_hitze/try2015_hitze_protokoll.json"))
+        from klimacheck_web import sprachmodul
+        self.assertEqual(sprachmodul.text("msg.forcing.series_removed_0_2", e.exception.params, "de").split(". Kennung")[0],
+                         "Reihe mit dem Schnitt 0.2 entfallen, Gesamtreihe mit Periode verwenden")
+        self.assertTrue(sprachmodul.text("msg.forcing.series_removed_0_2", e.exception.params, "en").startswith(
+            "Series discontinued with the 0.2 cut"))
 
 
 class AntriebUndLauf(unittest.TestCase):

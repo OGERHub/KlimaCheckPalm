@@ -460,7 +460,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
      <button type="submit" data-i18n="ui.common.save">Speichern</button></div>
    </form>
   </dialog>
-  <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s). 0 = wie gemessen (Schwachwind; LES dabei noch in Prüfung). Gilt nur für diesen Fall; die Reihe bleibt unverändert." data-i18n-title="ui.page.t_wind_je_stunde_mindestens_so"><span data-i18n="ui.simulation.minimum_wind">Mindestwind m/s</span>
+  <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s), nur bei Oberflächenrechnung und RANS. Leer = Vorgabe der Rechenart (Oberflächenrechnung 0,5, RANS 2 m/s). LES rechnet immer mit dem gemessenen Wind. Gilt nur für diesen Fall; die Reihe bleibt unverändert." data-i18n-title="ui.page.t_wind_je_stunde_mindestens_so"><span data-i18n="ui.simulation.minimum_wind">Mindestwind m/s</span>
    <input id="windmin" type="number" min="0" max="10" step="0.5" style="width:4em"></label><span class="hint" id="windmintext"></span></div>
   <!-- Bodenstart wie im Simulationsassistenten (Projektleiter 22.12.2026, B5): bei Messreihen Quelle mit Vorauswahl
        nach Präferenz, Handwert mit Begründung; beim Idealtag keine Wahl (Potsdam automatisch) -->
@@ -2037,12 +2037,12 @@ function antriebFelder(){
    seitentext("ui.display.measurement_series","Messreihe {name}: {count} Stunden, {start} bis {end} (Modellzeit). Station {station}, Strahlung {radiation}.",{name:r.name,count:r.stunden,start:r.von.replace('T',' ').slice(0,16),end:r.bis.replace('T',' ').slice(0,16),station:r.station||'?',radiation:r.strahlung}),
    r.dwd_station?seitentext("ui.display.dwd_station","DWD-Station {station}.",{station:r.dwd_station}):'',
    r.gesamt?seitentext("ui.display.calendar_day","Tag im Kalender wählen. Der Fall bestimmt Ausschnitt, Mindestwind und Windrichtung für PALM."):'',
-   !r.gesamt&&r.wind_min!=null?(seitentext("ui.display.wind_raised","Mindestwind {speed} m/s. Angepasst in {count} von {total} Stunden.",{speed:r.wind_min,count:r.wind_angehoben||0,total:r.stunden})):'',
+   r.wind_angehoben>0?(seitentext("ui.display.wind_raised","Mindestwind {speed} m/s. Angepasst in {count} von {total} Stunden.",{speed:r.wind_min,count:r.wind_angehoben||0,total:r.stunden})):'',
    !r.gesamt&&r.richtung!=null?seitentext("ui.display.palm_direction","Windrichtung für PALM fest auf {angle}°.",{angle:r.richtung}):'',
    seitentext("ui.display.series_source","Herkunft: {source}. Der Tag muss in der Reihe liegen.",{source:r.herkunft||seitentext("ui.display.source_missing","HERKUNFT.md fehlt")})
   ].filter(Boolean).join(' ');
   $('tag').min=r.tage[0];$('tag').max=r.tage[r.tage.length-1];if(!r.tage.includes($('tag').value))$('tag').value=r.tage[r.tage.length-1];
-  $('kalenderzeigen').style.display='';$('windminzeile').style.display=r.wind_min!=null?'flex':'none';$('windmin').value=r.wind_min??'';windminText();
+  $('kalenderzeigen').style.display='';windminText();
   if($('kalenderbox').style.display!=='none')kalenderLaden();
   if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();return}
  $('kalenderzeigen').style.display='none';$('kalenderbox').style.display='none';$('windminzeile').style.display='none';
@@ -2073,24 +2073,28 @@ $('reihezuordnen').onclick=()=>{const r=reiheWahl();if(!r)return;const f=$('reih
   catch(err){$('reihezuordnungfehler').textContent=err.message}finally{knopf.disabled=false}};
  $('reihezuordnung').showModal()};
 $('reihezuordnungabbrechen').onclick=()=>$('reihezuordnung').close();
-// Mindestwind des Falls: nur gesendet, wenn er vom Wert der Reihe abweicht (die Reihe selbst bleibt unverändert)
+// Mindestwind des Falls (DECISIONS W1): leer = null = Vorgabe der Rechenart (fallrezept.MINDESTWIND_VORGABE, aus
+// /api/fall/formular), sonst die Zahl; die Reihe speichert nur den gemessenen Wind
 // Bodenstart auf der Hauptseite (Projektleiter 22.12.2026, B5): dieselben Regeln wie im Simulationsassistenten.
 // Messreihe: Quelle mit Vorauswahl nach Präferenz (/api/fall/formular boden_praeferenz), Handwert mit tiefster
 // Temperatur und Begründung; Idealtag: keine Wahl, boden_* bleiben null (Potsdam automatisch).
-let BODEN_PRAEFERENZ=null,bodenPraeferenzLaden=null,bodenGewaehlt=false;
+let BODEN_PRAEFERENZ=null,bodenPraeferenzLaden=null,bodenGewaehlt=false,MINDESTWIND=null;
 function bodenZeigen(){const r=!!reiheWahl(),hand=r&&$('bodenquelle').value==='handwert';
  $('bodenwahl').hidden=!r;$('bodenquelle').disabled=!r;$('bodenhand').hidden=!hand;$('bodenideal').hidden=r;
  if(r&&BODEN_PRAEFERENZ===null&&!bodenPraeferenzLaden)bodenPraeferenzLaden=api('/api/fall/formular')
-  .then(m=>{BODEN_PRAEFERENZ=m.boden_praeferenz||[];bodenZeigen()}).catch(()=>{bodenPraeferenzLaden=null});
+  .then(m=>{BODEN_PRAEFERENZ=m.boden_praeferenz||[];MINDESTWIND=m.mindestwind_vorgabe||null;bodenZeigen();windminText()}).catch(()=>{bodenPraeferenzLaden=null});
  if(r&&!bodenGewaehlt&&BODEN_PRAEFERENZ?.length)$('bodenquelle').value=BODEN_PRAEFERENZ[0]}
 function bodenstartWerte(){if(!reiheWahl())return {boden_quelle:null,boden_tief_c:null,boden_begruendung:null};
  const q=$('bodenquelle').value,hand=q==='handwert',t=$('bodentief').value;
  return {boden_quelle:q,boden_tief_c:hand&&t!==''?+t:null,boden_begruendung:hand?($('bodengrund').value.trim()||null):null}}
 $('bodenquelle').onchange=()=>{bodenGewaehlt=true;bodenZeigen()};
 // Ende Bodenstart der Hauptseite
-function windminWert(){const r=reiheWahl(),v=$('windmin').value;return r&&r.wind_min!=null&&v!==''&&+v!==r.wind_min?+v:null}
-function windminText(){const r=reiheWahl();$('windmintext').textContent=r&&r.wind_min!=null?(windminWert()!==null?seitentext("ui.display.wind_differs","abweichend von der Reihe ({speed} m/s)",{speed:r.wind_min}):seitentext("ui.display.wind_matches","wie die Reihe")):''}
-$('windmin').oninput=windminText;
+function windminWert(){const v=$('windmin').value;return reiheWahl()&&$('modus').value!=='les'&&v!==''?+v:null}
+// Zeile nur bei Messreihe und Oberflächenrechnung oder RANS (DECISIONS W1, F2: LES rechnet mit dem gemessenen Wind)
+function windminText(){const v=MINDESTWIND?.[$('modus').value];$('windmin').placeholder=v??'';
+ $('windminzeile').style.display=reiheWahl()&&$('modus').value!=='les'?'flex':'none';
+ $('windmintext').textContent=reiheWahl()&&v!=null?(windminWert()!==null?seitentext("ui.display.wind_differs","eigener Wert; Vorgabe der Rechenart {speed} m/s",{speed:v}):seitentext("ui.display.wind_matches","Vorgabe der Rechenart: {speed} m/s",{speed:v})):''}
+$('windmin').oninput=windminText;$('modus').addEventListener('change',windminText);
 // Kalender (wie ENVI-met): Tage nach Herkunft gefärbt, grau = für einen Fall nicht nutzbar (Vortag oder Folgetag fehlt)
 const KFARBE={TRY:'#c9c43a',Station:'#57b85a',Messung:'#57b85a',CSV:'#57b85a',ERA5:'#a9a6e8'};
 let KAL=null;

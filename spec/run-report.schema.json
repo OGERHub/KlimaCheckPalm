@@ -1400,7 +1400,8 @@
             {
               "enum": [
                 "web_profile",
-                "series_name"
+                "series_name",
+                "archived_0_2"
               ],
               "type": "string"
             },

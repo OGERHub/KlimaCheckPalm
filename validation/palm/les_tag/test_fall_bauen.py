@@ -359,7 +359,7 @@ class GemessenerAntrieb(unittest.TestCase):
             t = datetime(2026, 6, 25, 23) + timedelta(hours=i)
             sw = 600.0 if 5 <= t.hour <= 17 else 0.0
             st.append({"utc": t.isoformat(), "t_c": 22.0 + 10 * (5 <= t.hour <= 17), "rh": 60.0, "wind": 2.0,
-                       "p_hpa": 993.0, "sw_global": sw, "sw_dif": sw / 4, "lw": 400.0})
+                       "wind_gemessen": 2.0, "p_hpa": 993.0, "sw_global": sw, "sw_dif": sw / 4, "lw": 400.0})
         self.reihe = d / "r_protokoll.json"
         # eigene Messreihe mit Zuordnung (Festlegung 6, 22.12.2026); ohne Paket hat der Fall keine Zelle, daher
         # nennen die Bauaufrufe die Bodenquelle ausdrücklich (HAND); ohne boden_quelle bricht der Fallbau ab
@@ -534,7 +534,7 @@ class GemessenerAntrieb(unittest.TestCase):
             warm = 5 <= z.hour <= 17
             basis = (30.0, 10.0) if z.date().isoformat() == "2026-06-27" else (20.0, 6.0)
             st.append({"utc": z.isoformat(), "t_c": basis[0] + basis[1] * warm, "rh": 60.0, "wind": 2.0,
-                       "p_hpa": 990.0 + (i % 3), "sw_global": 0.0, "sw_dif": 0.0, "lw": 400.0})
+                       "wind_gemessen": 2.0, "p_hpa": 990.0 + (i % 3), "sw_global": 0.0, "sw_dif": 0.0, "lw": 400.0})
         # eigene Messreihe mit Zuordnung (Festlegung 6, 22.12.2026); ohne Paket hat der Fall keine Zelle, daher
         # nennen die Bauaufrufe die Bodenquelle ausdrücklich (HAND); ohne boden_quelle bricht der Fallbau ab
         # (Pflichtfeld, msg.case_build.soil_source_required, keine Vorauswahl im Fallbau)
@@ -851,6 +851,135 @@ class GemessenerAntrieb(unittest.TestCase):
                      "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
                      "--boden-quelle", "handwert", "--boden-tief-c", "10"])
         self.assertFalse((self.jobs / "kc_hand").exists())
+
+    def _wind(self, werte, **kopf):
+        """Testreihe mit wind_gemessen = wind je Stunde (werte zyklisch) und optionalem Kopf."""
+        roh = json.loads(self.reihe.read_text())
+        for i, h in enumerate(roh["stunden"]):
+            h["wind_gemessen"] = h["wind"] = werte[i % len(werte)]
+        roh.update(kopf)
+        self.reihe.write_text(json.dumps(roh))
+        return self.reihe.read_bytes()
+
+    def _direkt(self, fall, modus, *extra, bis="10"):
+        return fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                        "--von", "8", "--bis", bis, "--modus", modus, *extra, "--antrieb-reihe", str(self.reihe), *HAND])
+
+    def test_mindestwind_direktaufruf_je_rechenart(self):
+        """Nachtrag 2 zu S1 (W1, F1): einmal beim Anlegen des Rezepts, Kopie trägt Wind und Kopf, Quelle bytegleich."""
+        quelle = self._wind([0.3, 3.0])
+        for modus, w, angehoben in (("les", 0.0, 0), ("oberflaeche", 0.5, 24), ("rans", 2.0, 24)):
+            with self.subTest(modus=modus):
+                fall = f"kc_wm_{modus}"
+                self._direkt(fall, modus)
+                job = self.jobs / fall
+                k = json.loads((job / f"{fall}_antrieb_reihe.json").read_text())
+                self.assertEqual((k["wind_min"], k["wind_min_herkunft"], k["wind_angehoben"]), (w, "vorgabe_rechenart", angehoben))
+                self.assertEqual(len(k["stunden"]), 48)                       # kein Tagesausschnitt
+                self.assertTrue(all(h["wind"] == max(h["wind_gemessen"], w) for h in k["stunden"]))
+                self.assertEqual(json.loads((job / f"{fall}_rezept.json").read_text())["rechnung"]["wind_min"], w)
+                r = json.loads((job / f"{fall}_fall.json").read_text())["antrieb_reihe"]
+                self.assertEqual((r["wind_min"], r["wind_min_herkunft"], r["wind_angehoben"]), (w, "vorgabe_rechenart", angehoben))
+                self.assertNotIn("wind_min_angewandt", r)
+                self.assertEqual(self.reihe.read_bytes(), quelle)                # Quelldatei unverändert
+
+    def test_mindestwind_direktaufruf_mit_option_und_les(self):
+        self._wind([0.3])
+        self._direkt("kc_wm_opt", "rans", "--wind-min", "1.0")
+        job = self.jobs / "kc_wm_opt"
+        k = json.loads((job / "kc_wm_opt_antrieb_reihe.json").read_text())
+        self.assertEqual((k["wind_min"], k["wind_min_herkunft"], k["wind_angehoben"]), (1.0, "rezept", 48))
+        self.assertEqual(json.loads((job / "kc_wm_opt_rezept.json").read_text())["rechnung"]["wind_min"], 1.0)
+        for falsch in ("-0.1", "10.5"):                                          # Spanne 0 bis 10 m/s
+            with self.subTest(falsch=falsch), self.assertRaises(SystemExit):
+                self._direkt("kc_wm_x", "oberflaeche", "--wind-min", falsch)
+        from klimacheck_core.meldungen import Meldung
+        with self.assertRaises(Meldung) as m:                                    # LES nur wie gemessen (F2)
+            self._direkt("kc_wm_les1", "les", "--wind-min", "1.0")
+        self.assertEqual(m.exception.code, "msg.case_recipe.wind_min_not_for_les")
+        self.assertFalse((self.jobs / "kc_wm_les1").exists())
+        self._direkt("kc_wm_les0", "les", "--wind-min", "0")
+        k = json.loads((self.jobs / "kc_wm_les0" / "kc_wm_les0_antrieb_reihe.json").read_text())
+        self.assertTrue(all(h["wind"] == h["wind_gemessen"] for h in k["stunden"]))
+        self.assertEqual((k["wind_min"], k["wind_min_herkunft"], k["wind_angehoben"]), (0.0, "rezept", 0))
+
+    def test_mindestwind_reihe_mit_wind_min_null_im_kopf(self):
+        """Reihe mit "wind_min": 0.0 im Kopf (wie try2015_hitze_still): Oberfläche 0,5, RANS 2 m/s, aus wind_gemessen."""
+        self._wind([0.3], wind_min=0.0, wind_angehoben=0)
+        for modus, w in (("oberflaeche", 0.5), ("rans", 2.0)):
+            with self.subTest(modus=modus):
+                self._direkt(f"kc_wm0_{modus}", modus)
+                k = json.loads((self.jobs / f"kc_wm0_{modus}" / f"kc_wm0_{modus}_antrieb_reihe.json").read_text())
+                self.assertEqual((k["wind_min"], k["wind_angehoben"]), (w, 48))
+                self.assertEqual({h["wind"] for h in k["stunden"]}, {w})
+
+    def test_mindestwind_direktaufruf_wie_reihe_ausschnitt(self):
+        """Direktaufruf und Webweg (antrieb.reihe_ausschnitt) liefern denselben Wind je Stunde."""
+        from klimacheck_core import fallrezept
+        from klimacheck_core.antrieb import reihe_ausschnitt
+        self._wind([0.0, 0.4, 1.2, 3.0])
+        prot = json.loads(self.reihe.read_text())
+        for modus in ("les", "oberflaeche", "rans"):
+            with self.subTest(modus=modus):
+                self._direkt(f"kc_gl_{modus}", modus)
+                k = json.loads((self.jobs / f"kc_gl_{modus}" / f"kc_gl_{modus}_antrieb_reihe.json").read_text())
+                w, herkunft = fallrezept.mindestwind(None, modus)
+                web = reihe_ausschnitt(prot, "2026-06-27", w, herkunft)
+                self.assertEqual([h["wind"] for h in k["stunden"]], [h["wind"] for h in web["stunden"]])
+                self.assertEqual((k["wind_min"], k["wind_angehoben"]), (web["wind_min"], web["wind_angehoben"]))
+
+    def test_mindestwind_ohne_wind_gemessen_abbruch(self):
+        from klimacheck_core.meldungen import Meldung
+        for wert in ("fehlt", None):
+            with self.subTest(wind_gemessen=wert):
+                roh = json.loads(self.reihe.read_text())
+                for h in roh["stunden"]:
+                    h["wind_gemessen"] = h["wind"]
+                if wert == "fehlt":
+                    roh["stunden"][5].pop("wind_gemessen")
+                else:
+                    roh["stunden"][5]["wind_gemessen"] = None
+                self.reihe.write_text(json.dumps(roh))
+                with self.assertRaises(Meldung) as m:
+                    self._direkt("kc_wm_ohne", "rans")
+                self.assertEqual(m.exception.code, "msg.forcing.wind_min_requires_measured_wind")
+                self.assertFalse((self.jobs / "kc_wm_ohne").exists())
+
+    def test_mindestwind_bau_mit_rezept_liest_kopie_unveraendert(self):
+        """Mit --rezept nichts anheben (F1); vorhandenes LES-Rezept mit wind_min über 0 bleibt ladbar und baubar (F3)."""
+        from klimacheck_core import fallrezept
+        self._wind([0.3])
+        self._direkt("kc_rz", "oberflaeche", "--nur-rezept")
+        job = self.jobs / "kc_rz"
+        kopie = job / "kc_rz_antrieb_reihe.json"
+        vorher = kopie.read_bytes()
+        fb.main(["--rezept", str(job / "kc_rz_rezept.json")])
+        self.assertEqual(kopie.read_bytes(), vorher)
+        self.assertEqual(json.loads((job / "kc_rz_fall.json").read_text())["antrieb_reihe"]["wind_min"], 0.5)
+        # Altbestand: LES-Rezept mit wind_min 1.0 und eingefrorener Kopie (vor der Ergänzung F2 angelegt)
+        alt = self.jobs / "kc_alt"
+        alt.mkdir()
+        roh = json.loads(self.reihe.read_text())
+        roh["stunden"] = [dict(h, wind=1.0) for h in roh["stunden"]]
+        roh.update(wind_min=1.0, wind_min_herkunft="rezept", wind_angehoben=48)
+        (alt / "kc_alt_antrieb_reihe.json").write_text(json.dumps(roh))
+        werte = fallrezept.rechnung(dict(fallrezept.VORGABEN, modus="les", tag="2026-06-27", von=8, bis=10,
+                                         wind_min=1.0, boden_quelle="handwert", boden_tief_c=10.0,
+                                         boden_begruendung="Test", sonne_ab=None))
+        d = fallrezept.vorbereiten(fall="kc_alt", jobs=self.jobs, eingaben=dict(quelle=self.static,
+                                   antrieb_reihe=str(alt / "kc_alt_antrieb_reihe.json")), werte=werte)
+        p = fallrezept.speichern(d)
+        self.assertEqual(fallrezept.laden(p)["rechnung"]["wind_min"], 1.0)
+        fb.main(["--rezept", str(p)])
+        self.assertEqual(json.loads((alt / "kc_alt_fall.json").read_text())["antrieb_reihe"]["wind_min"], 1.0)
+
+    def test_mindestwind_im_berichtsblatt(self):
+        from klimacheck_web import report_data, report_sheet
+        self._wind([0.3])
+        self._direkt("kc_bb", "rans")
+        quellen = report_data.JobSources(self.jobs / "kc_bb")
+        blatt = report_sheet.collect_sheet(quellen, report_data.read_run(quellen, "kc_bb"))
+        self.assertEqual(blatt.weather.fields["minimum_wind_m_s"], 2.0)
 
     def test_nicht_beides(self):
         with self.assertRaises(SystemExit):

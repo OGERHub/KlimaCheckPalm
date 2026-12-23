@@ -195,6 +195,82 @@ class Vorlaufverfahren(unittest.TestCase):
         self.assertEqual(fr.RECHNUNGSFELDER["vorlauf_verfahren"], "spinup_air_method")
 
 
+class Mindestwind(unittest.TestCase):
+    """DECISIONS W1 (umgesetzt 23.12.2026): Mindestwind je Fall und Rechenart, Vorgabe LES 0, Oberfläche 0,5,
+    RANS 2 m/s; nur mit Messreihe, angewandt als max(wind_gemessen, wind_min)."""
+
+    def test_vorgabe_je_rechenart_und_rezeptwert(self):
+        from klimacheck_core.antrieb import reihe_ausschnitt
+        from klimacheck_core.meldungen import Meldung
+        self.assertEqual(fr.MINDESTWIND_VORGABE, {"les": 0.0, "oberflaeche": 0.5, "rans": 2.0})
+        self.assertIsNone(fr.rechnung({})["wind_min"])
+        for modus, w in fr.MINDESTWIND_VORGABE.items():
+            self.assertEqual(fr.mindestwind(None, modus), (w, "vorgabe_rechenart"))
+            self.assertEqual(fr.mindestwind(1, modus), (1.0, "rezept"))
+        with self.assertRaises(Meldung):
+            fr.rechnung({"wind_min": 11})
+        st = [{"modellzeit": f"2026-06-27T{h:02d}:00:00", "wind_gemessen": g, "wind": g} for h, g in enumerate((0.0, 0.4, 1.0, 3.0))]
+        for modus, erwartet in (("les", [0.0, 0.4, 1.0, 3.0]), ("oberflaeche", [0.5, 0.5, 1.0, 3.0]), ("rans", [2.0, 2.0, 2.0, 3.0])):
+            with self.subTest(modus=modus):
+                a = reihe_ausschnitt({"stunden": st, "richtung": 180.0}, "2026-06-27", *fr.mindestwind(None, modus))
+                self.assertEqual([h["wind"] for h in a["stunden"]], erwartet)
+                self.assertEqual([h["wind_gemessen"] for h in a["stunden"]], [0.0, 0.4, 1.0, 3.0])
+                self.assertEqual((a["wind_min"], a["wind_min_herkunft"]), (fr.MINDESTWIND_VORGABE[modus], "vorgabe_rechenart"))
+
+
+class MindestwindErgaenzung(unittest.TestCase):
+    """Ergänzung F1/F2 zu W1 (23.12.2026): gemeinsame Anhebung, LES nur wie gemessen."""
+
+    def test_les_pruefung_nur_beim_anlegen(self):
+        from klimacheck_core.meldungen import Meldung
+        for modus, wert in (("les", None), ("les", 0), ("oberflaeche", 1.0), ("rans", 3.0), ("rans", None)):
+            fr.mindestwind_les_pruefen(wert, modus)
+        with self.assertRaises(Meldung) as m:
+            fr.mindestwind_les_pruefen(1.0, "les")
+        self.assertEqual(m.exception.code, "msg.case_recipe.wind_min_not_for_les")
+        self.assertEqual(fr.rechnung({"modus": "les", "wind_min": 1.0})["wind_min"], 1.0)   # Altbestand ladbar (F3)
+        self.assertEqual(fr.mindestwind(1.0, "les"), (1.0, "rezept"))
+
+    def test_mindestwind_anwenden(self):
+        from klimacheck_core.antrieb import mindestwind_anwenden
+        from klimacheck_core.meldungen import Meldung
+        prot = {"wind_min": 0.0, "richtung": 90.0, "stunden": [{"wind_gemessen": g, "wind": 9.0} for g in (0.2, 1.0, 3.0)]}
+        a = mindestwind_anwenden(prot, 2.0, "rezept")
+        self.assertEqual([h["wind"] for h in a["stunden"]], [2.0, 2.0, 3.0])       # aus wind_gemessen, nicht aus wind
+        self.assertEqual((a["wind_min"], a["wind_min_herkunft"], a["wind_angehoben"], a["richtung"]), (2.0, "rezept", 2, 90.0))
+        self.assertEqual(prot["stunden"][0]["wind"], 9.0)                            # Eingabe unverändert
+        for st in ([{"wind": 1.0}], [{"wind": 1.0, "wind_gemessen": None}]):
+            with self.assertRaises(Meldung) as m:
+                mindestwind_anwenden({"stunden": st}, 0.5)
+            self.assertEqual(m.exception.code, "msg.forcing.wind_min_requires_measured_wind")
+        with self.assertRaises(Meldung):
+            mindestwind_anwenden(prot, 11.0)
+
+
+class Schnitt02(unittest.TestCase):
+    """DECISIONS W4/W6: entfallene TRY-Projektauszüge werden erkannt und gemeldet, nicht umgestellt."""
+
+    def test_entfallen(self):
+        from klimacheck_core import messreihe
+        from klimacheck_core.meldungen import Meldung
+        self.assertEqual(len(messreihe.ENTFALLEN_0_2), 6)
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "projekte"
+            for p, n in (("liebig", "try2015_hitze"), ("steinmuehle", "try2045_hitze"), ("liebig", "try2015_spitze")):
+                self.assertEqual(messreihe.entfallen(d / p / "klima" / n / f"{n}_protokoll.json"),
+                                 f"projekte/{p}/klima/{n}/{n}_protokoll.json")
+                self.assertEqual(messreihe.entfallen(d / "gruppe" / ".." / p / "klima" / n / f"{n}_protokoll.json"),
+                                 f"projekte/{p}/klima/{n}/{n}_protokoll.json")
+            for n in ("try2015_hitze_still", "mofwiese_20180623"):
+                self.assertIsNone(messreihe.entfallen(d / "liebig" / "klima" / n / f"{n}_protokoll.json"))
+            self.assertIsNone(messreihe.entfallen(d / "andere" / "klima" / "try2015_hitze" / "try2015_hitze_protokoll.json"))
+            messreihe.entfallen_meldung(d / "liebig" / "klima" / "x" / "x_protokoll.json")      # keine Meldung
+            with self.assertRaises(Meldung) as e:
+                messreihe.entfallen_meldung(d / "steinmuehle" / "klima" / "try2015_spitze" / "try2015_spitze_protokoll.json")
+            self.assertEqual((e.exception.code, str(e.exception)),
+                             ("msg.forcing.series_removed_0_2", "Reihe mit dem Schnitt 0.2 entfallen, Gesamtreihe mit Periode verwenden"))
+
+
 class Bodenquelle(unittest.TestCase):
     """DECISIONS S0-5 (Projektleiter 22.12.2026, Festlegung 7): boden_quelle, Pflicht-Handwert mit Begründung."""
 

@@ -175,20 +175,29 @@ def _paket_html(stand: dict, paket: Path | None) -> str:
     return "".join(t)
 
 
+# Mit dem Schnitt 0.2 archivierte Quellreihen (DECISIONS W4/W6): <KC_DATEN>/archiv/reihen-0.1/<alter Ort>
+ARCHIV_0_2 = "archiv/reihen-0.1"
+
+
 def reihenquelle(daten: Path | None, kennung: str | None, name: str) -> tuple[Path | None, str | None]:
+    """Quellreihe eines Falls: Kennung aus dem Webprofil, sonst eindeutiger Name; erst im Datenordner, dann im
+    Archiv des Schnitts 0.2 (Art „archived_0_2“). .sicherung bleibt ausgeschlossen."""
     if daten is None:
         return None, None
     if kennung:
-        p = daten / kennung
-        if p.is_file() and p.resolve().is_relative_to(daten.resolve()):
-            return p, "web_profile"
+        for p, art in ((daten / kennung, "web_profile"), (daten / ARCHIV_0_2 / kennung, "archived_0_2")):
+            if p.is_file() and ".sicherung" not in p.parts and p.resolve().is_relative_to(daten.resolve()):
+                return p, art
     stamm = re.sub(r"^reihe_", "", name)
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", stamm):
         return None, None
-    treffer = [p for muster in ("projekte/*/klima/**", "gemeinsam/klima/**")
-               for p in daten.glob(f"{muster}/{stamm}_protokoll.json")
-               if p.is_file() and ".sicherung" not in p.parts and p.resolve().is_relative_to(daten.resolve())]
-    return (treffer[0], "series_name") if len(treffer) == 1 else (None, None)
+    for muster, art in ((("projekte/*/klima/**", "gemeinsam/klima/**"), "series_name"),
+                        ((f"{ARCHIV_0_2}/projekte/*/klima/**",), "archived_0_2")):
+        treffer = [p for m in muster for p in daten.glob(f"{m}/{stamm}_protokoll.json")
+                   if p.is_file() and ".sicherung" not in p.parts and p.resolve().is_relative_to(daten.resolve())]
+        if treffer:
+            return (treffer[0], art) if len(treffer) == 1 else (None, None)
+    return None, None
 
 
 def _wetter_html(job: Path, fall: str, fj: dict, daten: Path | None) -> str:
@@ -202,6 +211,9 @@ def _wetter_html(job: Path, fall: str, fj: dict, daten: Path | None) -> str:
         if quelle is not None:
             h = quelle.parent / "HERKUNFT.md"
             beleg = "Kennung aus dem Webprofil des Laufs" if art == "web_profile" else "nach dem Namen der Messreihe gefunden"
+            if art == "archived_0_2":
+                from . import sprachmodul
+                beleg = sprachmodul.text("report.sheet.origin_basis.archived_0_2", {}, "de").rstrip(".")
             t.append(f"<p>Messreihe <code>{_e(quelle.relative_to(daten))}</code> ({_e(beleg)}).</p>")
             if h.exists():
                 t.append("<details open><summary>Herkunft der Messreihe (HERKUNFT.md)</summary><pre style=\"white-space:pre-wrap\">"

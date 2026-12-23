@@ -22,7 +22,10 @@ projekt.json verweist nur (Pfade relativ zu seinem Ordner):
               | {"name", "art": "messung", "reihe": "klima/<name>/<name>_protokoll.json", "tag"}]
              reihe: fertig gebaute Messreihe (reihe_bauen.py, z. B. aus TRY), Pfad relativ zum Projekt;
              auch eine Gesamtreihe (--ganz), aus der der Fall den Tag schneidet
-             wind_min (optional, nur messung): Mindestwind des Falls, z. B. 0 für Schwachwind
+             wind_min (optional, nur messung): Mindestwind des Falls; ohne Angabe die Vorgabe der Rechenart
+             (LES 0, Oberfläche 0,5 m/s, RANS 2 m/s; fallrezept.MINDESTWIND_VORGABE, DECISIONS W1)
+             Verweist reihe auf einen mit dem Schnitt 0.2 entfallenen TRY-Auszug (DECISIONS W6), meldet das
+             Laden es; der Eintrag wird nicht umgestellt.
   rechnung   Namen von Rechenprofilen
   batch      Name des erzeugten Batchs
 Der Läufer rechnet nichts selbst; jeder Schritt ruft die vorhandenen Werkzeuge und druckt den Aufruf.
@@ -112,6 +115,10 @@ def lies(angabe: str, voll: bool = True) -> dict:
         f.append(T("cli.project.check.unknown_profiles", profiles=", ".join(sorted(unbekannt))))
     if f:
         raise SystemExit(T("cli.project.recipe_invalid", file=datei, detail="; ".join(f)))
+    from klimacheck_core.messreihe import entfallen   # Schnitt 0.2 (DECISIONS W6): melden, nicht umstellen
+    for k in r["klima"]:
+        if k.get("art") == "messung" and k.get("reihe") and entfallen(p(r, k["reihe"])):
+            print(T("cli.project.series_removed_0_2", name=k.get("name"), series=k["reihe"]), file=sys.stderr)
     return r
 
 
@@ -235,6 +242,7 @@ def messreihe(r: dict, kl: dict) -> Path:
 
 def klima_status(r: dict, sp) -> None:
     import antrieb_bauen as ab
+    from klimacheck_core.messreihe import entfallen
     print(T("cli.project.weather_heading"))
     for kl in r["klima"]:
         if kl["art"] == "ideal":
@@ -244,13 +252,13 @@ def klima_status(r: dict, sp) -> None:
             continue
         prot = messreihe(r, kl)
         if not prot.exists():
-            zeile("missing", T("cli.project.series_missing", name=kl["name"], file=prot))
+            zeile("missing", T("cli.project.series_removed_0_2", name=kl["name"], series=kl["reihe"])
+                  if kl.get("reihe") and entfallen(prot) else T("cli.project.series_missing", name=kl["name"], file=prot))
             continue
         if kl.get("reihe"):
             pr = json.loads(prot.read_text(encoding="utf-8"))
             zeile("ok", T("cli.project.series", name=kl["name"], series=prot.name,
-                          kind=(pr.get("quelle") or {}).get("art", "?"), date=kl.get("tag"),
-                          raised=pr.get("wind_angehoben", "?"), hours=len(pr["stunden"]), wind_min=pr.get("wind_min", "?")))
+                          kind=(pr.get("quelle") or {}).get("art", "?"), date=kl.get("tag")))
             continue
         ar = antriebsrezept(r, kl)
         try:
@@ -292,7 +300,7 @@ def einstellungen(r: dict, kl: dict, rechnung: str) -> dict:
         e["tag"] = kl["tag"]
     if kl["art"] == "messung":
         e["antrieb_reihe"] = str(messreihe(r, kl))
-        if kl.get("wind_min") is not None:                 # Mindestwind des Falls statt dem der Reihe
+        if kl.get("wind_min") is not None:                 # sonst Vorgabe der Rechenart (speicher.fall_vorbereiten)
             e["wind_min"] = float(kl["wind_min"])
     else:
         e["antrieb"] = kl.get("profil", "heisser_tag")

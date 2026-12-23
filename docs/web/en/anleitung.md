@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: f67621526b77404230ba1a235f90db121fd6056365d10dd679a1063f97cc20ce -->
+<!-- source-sha256: 48a654717fecbef71903369c1fafc7d51a826bd12b333b332ba84f98c32c4cb1 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -535,10 +535,14 @@ The case takes the selected day and its previous and following days. For PALM, a
 averaged over the selected day. See [Forcing, section 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender).
 **Minimum wind m/s** applies to the case only and preserves the series.
 
-**Light wind.** Below a measurement series, the interface shows how many hours had their wind speed raised
-to the minimum and which fixed direction goes to PALM. The default minimum of 2 m/s raises speeds above the
-measurements, often for most hours of a hot calm day. Use `reihe_bauen.py … --wind-min 0` for a series
-without this adjustment, or set **Wind at 10 m** to 0 for an ideal day. Surface mode uses the prescribed air and wind.
+**Light wind.** Measurement series store only the measured wind. LES always uses the measured wind; there is no
+minimum wind field for LES. For surface computation and RANS each case sets the minimum wind: if empty, the default
+of the computation mode applies, surface computation 0.5 m/s, RANS 2 m/s; the hint next to the field shows the
+value. Hours with lower wind are raised once for this case when it is prepared, so a higher minimum makes the day
+windier than measured. A template with raised wind cannot be copied as LES; prepare a new case from the series
+instead. The line below a measurement series shows the fixed direction for PALM. For an ideal day without wind,
+set **Wind at 10 m** to 0. The TRY extracts `try2015_hitze`, `try2015_spitze` and `try2045_hitze` were
+discontinued with the 0.2 cut; choose the day in the calendar of the full TRY series. Surface mode uses the prescribed air and wind.
 For LES, check the forcing and boundary conditions under weak wind as well.
 See [Forcing, section 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windstille).
 

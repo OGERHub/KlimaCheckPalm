@@ -551,10 +551,14 @@ Monate: Farbe nach Herkunft (TRY olivgelb, Messung grün), grau = für einen Fal
 Richtung für PALM über diesen Tag ([Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
 **Mindestwind m/s** gilt nur für den Fall. Die Quelldatei der Reihe bleibt erhalten.
 
-**Schwacher Wind.** Die Zeile unter einer Messreihe sagt, in wie vielen Stunden der Wind auf den Mindestwind
-angehoben wurde und welche feste Richtung PALM bekommt. Der Mindestwind (Vorgabe 2 m/s) macht den Tag windiger als
-gemessen, an heißen, stillen Tagen oft in den meisten Stunden. Reihen ohne Anhebung entstehen mit
-`reihe_bauen.py … --wind-min 0`, Idealtage mit „Wind 10 m“ = 0. Der Oberflächenmodus verwendet die vorgegebene Luft und den Wind. Für die
+**Schwacher Wind.** Messreihen speichern nur den gemessenen Wind. LES rechnet immer mit dem gemessenen Wind; dort
+gibt es kein Feld für den Mindestwind. Bei Oberflächenrechnung und RANS setzt jeder Fall den Mindestwind: Leer gilt
+die Vorgabe der Rechenart, Oberflächenrechnung 0,5 m/s, RANS 2 m/s; der Hinweis neben dem Feld nennt den Wert.
+Stunden mit schwächerem Wind werden für diesen Fall einmal beim Anlegen angehoben, ein höherer Mindestwind macht den
+Tag windiger als gemessen. Eine Vorlage mit angehobenem Wind lässt sich nicht als LES kopieren; lege dafür einen
+neuen Fall aus der Reihe an. Die Zeile unter einer Messreihe nennt die feste Richtung für PALM. Idealtage ohne Wind entstehen mit
+„Wind 10 m“ = 0. Die TRY-Auszüge `try2015_hitze`, `try2015_spitze` und `try2045_hitze` sind mit dem Schnitt 0.2
+entfallen; den Tag wählst du im Kalender der TRY-Gesamtreihe. Der Oberflächenmodus verwendet die vorgegebene Luft und den Wind. Für die
 LES sind auch bei Schwachwind die Antriebs- und Randbedingungen zu prüfen
 ([Antrieb, Abschnitt 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windstille)).
 

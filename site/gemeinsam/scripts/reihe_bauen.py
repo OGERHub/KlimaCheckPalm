@@ -11,13 +11,13 @@ man vorher selbst ab (Ablage: docs/palm/antrieb-wege.md, Abschnitt 6).
         oder mit --ganz das ganze Jahr als Gesamtreihe (Tag, Mindestwind und Richtung wählt dann der Fall;
         in der Oberfläche über den Kalender).
         $PY site/gemeinsam/scripts/reihe_bauen.py try <TRY….dat> --von 07-24 --bis 07-26 \\
-            --ziel <KC_DATEN>/projekte/<projekt>/klima/<name> [--jahr 2045] [--wind-min 2] [--richtung 180]
+            --ziel <KC_DATEN>/projekte/<projekt>/klima/<name> [--jahr 2045] [--richtung 180]
         $PY site/gemeinsam/scripts/reihe_bauen.py try <KC_DATEN>/gemeinsam/klima/try/<kachel>/TRY2015_<kachel>_Somm.dat \\
             --ganz --ziel <KC_DATEN>/gemeinsam/klima/try/<kachel>/reihen/try2015_somm_<kachel>
   csv   Eigene Stundenreihe (Ecowitt, Weather Underground, Logger …), von Hand in die Spalten unten gebracht.
         Neben der CSV muss eine HERKUNFT.md liegen (Anbieter/Gerät, Ort, Messhöhe, Zeitraum, Abruf, Lizenz,
         Bearbeitung); sie wird ins Ergebnis übernommen.
-        $PY site/gemeinsam/scripts/reihe_bauen.py csv <reihe.csv> --ziel <…>/klima/<name> [--wind-min 2] [--ganz] \\
+        $PY site/gemeinsam/scripts/reihe_bauen.py csv <reihe.csv> --ziel <…>/klima/<name> [--ganz] \\
             [--standort <projekt> --lage-wgs84 <breite> <länge> | --lage <rw> <hw> --epsg <code>] [--messhoehe wind=8 …]
         --ganz: Gesamtreihe wie bei try (Tag, Richtung und Mindestwind je Fall).
         Standort und Stationslage sind Pflicht, bevor die Reihe in einem Fall verwendet wird (Projektleiter
@@ -44,7 +44,8 @@ CSV-Spalten (Komma, Punkt als Dezimalzeichen, eine Zeile je volle Stunde, lücke
   wasser_c   Wassertemperatur, °C                                                    optional
 
 Annahmen (stehen im Protokoll und in HERKUNFT.md):
-- Wind mindestens --wind-min (Vorgabe 2 m/s wie antrieb_bauen.py); gezählt wird, wie oft angehoben wurde.
+- Wind wie gemessen (wind = wind_gemessen, DECISIONS W1): Die Reihe hebt nichts an; den Mindestwind setzt jeder Fall
+  nach Rechenart (klimacheck_core.fallrezept.MINDESTWIND_VORGABE, angewandt in antrieb.reihe_ausschnitt).
 - Die Richtung ist im Protokoll je Stunde erhalten (richtung_gemessen). PALM rechnet heute mit einer festen
   Richtung: --richtung oder, ohne Angabe, das mit der Windgeschwindigkeit gewichtete Richtungsmittel der
   gewählten Tage (6–20 Uhr Ortszeit).
@@ -181,8 +182,7 @@ def tage_mit_fenster(stunden: list[dict]) -> list[dt.date]:
                                    for h in range(49 + 1))]
 
 
-def protokoll(stunden: list[dict], wind_min: float, richtung: float | None, tage: list[dt.date],
-              quelle: dict) -> dict:
+def protokoll(stunden: list[dict], richtung: float | None, tage: list[dt.date], quelle: dict) -> dict:
     zeiten = [s["mez"] for s in stunden]
     if any(b - a != dt.timedelta(hours=1) for a, b in zip(zeiten, zeiten[1:])):
         raise SystemExit("Stunden nicht lückenlos")
@@ -194,13 +194,10 @@ def protokoll(stunden: list[dict], wind_min: float, richtung: float | None, tage
                                                                [s["wind_gemessen"] for s in tag_h])
     if r is None:
         raise SystemExit("Keine Windrichtung in den Daten: --richtung angeben")
-    angehoben = 0
     aus = []
     for s in stunden:
-        w = max(s["wind_gemessen"], wind_min)
-        angehoben += w > s["wind_gemessen"]
         e = {"modellzeit": s["mez"].isoformat(), "utc": (s["mez"] - MEZ).isoformat(), "t_c": s["t_c"], "rh": s["rh"],
-             "wind_gemessen": s["wind_gemessen"], "wind": w, "richtung_gemessen": s.get("richtung_gemessen"),
+             "wind_gemessen": s["wind_gemessen"], "wind": s["wind_gemessen"], "richtung_gemessen": s.get("richtung_gemessen"),
              "p_hpa": s["p_hpa"] if s.get("p_hpa") is not None else 1000.0}
         for k in ("q_gkg", "sw_global", "sw_dif", "sw_dir", "lw", "wasser_c", "bedeckung_achtel", "il"):
             if k in s:
@@ -208,12 +205,12 @@ def protokoll(stunden: list[dict], wind_min: float, richtung: float | None, tage
         aus.append(e)
     return {"quelle": quelle, "station": f"{quelle['art']} {quelle['datei']}", "tage": [t.isoformat() for t in tage], "zeit_modell_utc": 1.0,
             "gesamt": False,
-            "wind_min": wind_min, "richtung": r,
+            "richtung": r,
             "richtung_herkunft": "--richtung" if richtung is not None else
             "Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, gewählte Tage 6–20 Uhr MESZ",
             "druck_hpa": None if all(s.get("p_hpa") is not None for s in stunden) else 1000.0,
             "strahlung": "aus der Quelle" if mit_strahlung else "keine (PALM rechnet clear-sky)",
-            "wind_angehoben": angehoben, "stunden": aus}
+            "stunden": aus}
 
 
 def schreiben(ziel: Path, name: str, prot: dict, herkunft: str, trocken: bool, ersetzen: bool = False) -> None:
@@ -221,7 +218,7 @@ def schreiben(ziel: Path, name: str, prot: dict, herkunft: str, trocken: bool, e
     t = [s["t_c"] for s in st]
     print(f"{name}: {len(st)} Stunden {st[0]['modellzeit']} bis {st[-1]['modellzeit']} (MEZ), Tage {(prot['tage'][0] + ' bis ' + prot['tage'][-1] + ' (Gesamtreihe)') if prot.get('gesamt') else ', '.join(prot['tage'])}; "
           f"T {min(t)}–{max(t)} °C; Richtung {prot['richtung']}° ({prot['richtung_herkunft']}); "
-          f"Wind in {prot['wind_angehoben']} von {len(st)} Stunden auf {prot['wind_min']} m/s angehoben; "
+          f"Wind wie gemessen (Mindestwind je Fall); "
           f"Strahlung {prot['strahlung']}")
     if trocken:
         print("trocken: nichts geschrieben")
@@ -238,8 +235,8 @@ def schreiben(ziel: Path, name: str, prot: dict, herkunft: str, trocken: bool, e
 
 
 def annahmen(prot: dict) -> str:
-    return (f"- Wind in {prot['wind_angehoben']} von {len(prot['stunden'])} Stunden auf mindestens {prot['wind_min']} m/s "
-            f"angehoben (wind_gemessen bleibt im Protokoll).\n"
+    return (f"- Wind wie gemessen (wind = wind_gemessen); den Mindestwind setzt jeder Fall nach Rechenart "
+            f"(DECISIONS W1).\n"
             f"- Windrichtung je Stunde im Protokoll (richtung_gemessen); PALM rechnet heute mit fester Richtung "
             f"{prot['richtung']}° ({prot['richtung_herkunft']}).\n"
             f"- Strahlung: {prot['strahlung']}.\n"
@@ -295,7 +292,7 @@ def hostrada_bauen(a, name: str, jetzt: str) -> tuple[dict, str]:
     from netCDF4 import Dataset
     with Dataset(dateien[0]) as d0:
         dank = str(getattr(d0, "acknowledgment", ""))
-    prot = protokoll(stunden, a.wind_min, a.richtung, tage,
+    prot = protokoll(stunden, a.richtung, tage,
                      {"art": "HOSTRADA", "datei": f"{hostrada.VERSION} Zelle {zelle['rechtswert']}/{zelle['hochwert']}",
                       "version": "v1.0", "dateien": angaben, "zitierweise": hostrada.ZITIERWEISE,
                       "lizenz": hostrada.LIZENZ, "methodenquelle": hostrada.METHODENQUELLE, "acknowledgment": dank})
@@ -364,7 +361,6 @@ def main(argv=None) -> int:
     for p in (t, c, h):
         p.add_argument("--ziel", required=True, type=Path, help="neuer Ordner, z. B. <KC_DATEN>/projekte/<p>/klima/<name>")
         p.add_argument("--name", help="Name der Reihe (Vorgabe: Name des Zielordners)")
-        p.add_argument("--wind-min", type=float, default=2.0)
         p.add_argument("--richtung", type=float, help="feste Richtung für PALM, Grad; sonst Mittel der Daten")
         p.add_argument("--ganz", action="store_true",
                        help="Gesamtreihe: alle Tage; Tag, Richtung und Mindestwind wählt der Fall (Kalender)")
@@ -410,7 +406,7 @@ def main(argv=None) -> int:
             if len(stunden) != int((a1 - a0).total_seconds() // 3600) + 1:
                 raise SystemExit("Zeitraum reicht über den Jahresanfang oder das Jahresende des TRY hinaus")
             tage = [von + dt.timedelta(days=k) for k in range((bis - von).days + 1)]
-        prot = protokoll(stunden, a.wind_min, a.richtung, tage,
+        prot = protokoll(stunden, a.richtung, tage,
                          {"art": "TRY", "datei": a.datei.name, "sha256": sha256(a.datei), "kopf": kopf, "jahr": jahr})
         prot["kontrolle_rh_aus_x_max_abweichung"] = round(max(abs(magnus_rh(s["t_c"], s["q_gkg"], s["p_hpa"]) - s["rh"])
                                                               for s in prot["stunden"]), 1)
@@ -443,7 +439,7 @@ def main(argv=None) -> int:
         stunden = csv_stunden(a.datei)
         tage = (tage_mit_fenster(stunden) if a.ganz else
                 sorted({s["mez"].date() for s in stunden})[1:-1] or sorted({s["mez"].date() for s in stunden}))
-        prot = protokoll(stunden, a.wind_min, a.richtung, tage,
+        prot = protokoll(stunden, a.richtung, tage,
                          {"art": "CSV", "datei": a.datei.name, "sha256": sha256(a.datei),
                           "herkunft_roh": roh.read_text(encoding="utf-8")})
         zu = messreihe.aus_argumenten(a)

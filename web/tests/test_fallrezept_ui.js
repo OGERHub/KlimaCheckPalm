@@ -286,7 +286,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
    api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null},
-    boden_praeferenz:['hostrada','try','messung'],boden_vorschlaege:{'7':{monat:7,potsdam:{wert_c:15.93,quelle:'heissler2021, Tab. B-9, S. 193'},
+    mindestwind_vorgabe:{les:0,oberflaeche:0.5,rans:2},boden_praeferenz:['hostrada','try','messung'],boden_vorschlaege:{'7':{monat:7,potsdam:{wert_c:15.93,quelle:'heissler2021, Tab. B-9, S. 193'},
      glocke2025:{werte_c:{bare_soil:{sommer:21.665,winter:12.501}},tiefe_m:2}}}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
   const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
@@ -401,6 +401,36 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   wetter.value='heute';wetter.dispatchEvent({type:'change'});
   assert.equal(bq.disabled,true);
   assert.deepEqual([bq.value,tief.value,grund.value],['','','']);
+  /* Mindestwind (DECISIONS W1): nur bei Messreihen als Frage sichtbar; leer = Vorgabe der Rechenart (null im
+     Rezept), der Hinweis nennt den Wert der gewählten Rechenart (LES 0, Oberfläche 0,5, RANS 2 m/s). */
+  const wm=dialog.querySelector('#ff-feld-wind_min'),wmText=dialog.querySelector('#ff-windmin-vorgabe');
+  assert.equal(wm.parentElement.hidden,true);
+  assert.equal(wmText.textContent,'');
+  wetter.value='reihe:r1';wetter.dispatchEvent({type:'change'});
+  assert.equal(wm.parentElement.hidden,false);
+  assert.equal(wm.disabled,true);                                          // Vorgabe angekreuzt
+  assert.equal(wmText.textContent,kataloge.en['ui.display.wind_matches'].replace('{speed}','2'));
+  const modusfeld=dialog.querySelector('#ff-feld-modus');
+  /* Ergänzung F2 (23.12.2026): bei LES ausgeblendet, gesendeter Wert null (LES rechnet mit dem gemessenen Wind). */
+  modusfeld.value='les';modusfeld.dispatchEvent({type:'change'});
+  assert.equal(wm.parentElement.hidden,true);
+  assert.equal(wmText.textContent,'');
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  assert.equal(requests.pop().daten.rechnung.wind_min,null);
+  modusfeld.value='oberflaeche';modusfeld.dispatchEvent({type:'change'});
+  assert.equal(wm.parentElement.hidden,false);
+  assert.equal(wmText.textContent,kataloge.en['ui.display.wind_matches'].replace('{speed}','0.5'));
+  const wmAuto=wm.parentElement.children.find(k=>k.children?.some(x=>x.type==='checkbox')).children.find(x=>x.type==='checkbox');
+  wmAuto.checked=false;wmAuto.onchange();wm.value='2';
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  assert.equal(requests.pop().daten.rechnung.wind_min,2);                // Oberfläche: eigener Wert
+  modusfeld.value='les';modusfeld.dispatchEvent({type:'change'});
+  assert.equal(wm.parentElement.hidden,true);
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  assert.equal(requests.pop().daten.rechnung.wind_min,null);             // nach Wechsel auf LES geleert
+  modusfeld.value='rans';modusfeld.dispatchEvent({type:'change'});
+  wetter.value='heute';wetter.dispatchEvent({type:'change'});
+  assert.equal(wm.parentElement.hidden,true);
   /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
   erweitert=false;
   const schule=await formular.oeffnen({...optionen,ablauf:'unterricht'});

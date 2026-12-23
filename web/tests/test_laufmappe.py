@@ -64,6 +64,31 @@ class Laufmappe(unittest.TestCase):
             (j / "a_paketstand").mkdir(); (j / "a_paketstand" / "materialien.json").write_text("{}")
             self.assertEqual(lm.paketstand(j, "a", {})["ordner"], j / "a_paketstand")
 
+    def test_reihenquelle_im_archiv_des_schnitts_0_2(self):
+        """Nachauftrag S1: Quellreihen unter archiv/reihen-0.1 (DECISIONS W4) werden gefunden, .sicherung nicht."""
+        from klimacheck_web import sprachmodul
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "daten"
+            kennung = "projekte/s/klima/x_hitze/x_hitze_protokoll.json"
+            q = d / lm.ARCHIV_0_2 / kennung
+            q.parent.mkdir(parents=True); q.write_text("{}"); (q.parent / "HERKUNFT.md").write_text("Herkunft X")
+            s = d / "projekte" / "s" / "klima" / ".sicherung" / "x_hitze" / "x_hitze_protokoll.json"
+            s.parent.mkdir(parents=True); s.write_text("{}")                      # Sicherung zählt nicht
+            self.assertEqual(lm.reihenquelle(d, kennung, "reihe_x_hitze"), (q, "archived_0_2"))
+            self.assertEqual(lm.reihenquelle(d, None, "reihe_x_hitze"), (q, "archived_0_2"))
+            aktiv = d / kennung                                                   # aktive Reihe hat Vorrang
+            aktiv.parent.mkdir(parents=True); aktiv.write_text("{}")
+            self.assertEqual(lm.reihenquelle(d, kennung, "reihe_x_hitze"), (aktiv, "web_profile"))
+            self.assertEqual(lm.reihenquelle(d, None, "reihe_x_hitze"), (aktiv, "series_name"))
+            aktiv.unlink()
+            j = Path(t) / "job"; j.mkdir()
+            (j / "a_webprofil.json").write_text(json.dumps({"einstellungen": {"antrieb_reihe": kennung}}))
+            h = lm._wetter_html(j, "a", {"antrieb_name": "reihe_x_hitze", "antrieb_reihe": {"datei": "a_antrieb_reihe.json"}}, d)
+            self.assertIn("archiviert mit dem Schnitt 0.2 (DECISIONS W4)", h)
+            self.assertIn("Herkunft X", h)
+        self.assertIn("archived with the 0.2 cut (DECISIONS W4)",
+                      sprachmodul.text("report.sheet.origin_basis.archived_0_2", {}, "en"))
+
     def test_bericht_mit_mappe_und_zweite_fassung(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t); p = paket(t / "daten" / "projekte" / "s" / "paket", 0.25)

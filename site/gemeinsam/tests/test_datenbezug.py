@@ -260,16 +260,18 @@ class Antriebsrezept(unittest.TestCase):
 
     def test_argumente_mit_zuordnung_ohne_inx(self):
         import antrieb_bauen
-        r = {"name": "n", "station": "/st", "tage": ["2026-06-26", "2026-06-27"], "ziel": "/z", "wind_min": 2.0,
+        r = {"name": "n", "station": "/st", "tage": ["2026-06-26", "2026-06-27"], "ziel": "/z",
              "station_utc": 2, "standort": "steinmuehle",
              "station_lage": {"rechtswert": 482950.78, "hochwert": 5624263.05, "epsg": 25832},
              "messhoehen_m": {"wind": 8, "t": 2, "rh": 2}}
         a = antrieb_bauen.argumente(r, Path("/neu"))
         self.assertEqual(a, ["/st", "--tage", "2026-06-26", "2026-06-27", "--ziel", "/neu", "--name", "n",
-                             "--wind-min", "2.0", "--station-utc", "2", "--standort", "steinmuehle",
+                             "--station-utc", "2", "--standort", "steinmuehle",
                              "--lage", "482950.78", "5624263.05", "--epsg", "25832",
                              "--messhoehe", "wind=8", "--messhoehe", "t=2", "--messhoehe", "rh=2"])
-        self.assertTrue(not any(x in a for x in ("--inx", "--vorlage", "--start")))
+        self.assertTrue(not any(x in a for x in ("--inx", "--vorlage", "--start", "--wind-min")))
+        with self.assertRaises(SystemExit):                        # Rezeptfeld wind_min entfällt (DECISIONS W1)
+            antrieb_bauen.argumente({**r, "wind_min": 2.0}, Path("/neu"))
         wgs = antrieb_bauen.argumente({**r, "station_lage": {"breite": 50.7576, "laenge": 8.7586}}, Path("/neu"))
         self.assertIn("--lage-wgs84", wgs)
         self.assertEqual(wgs[wgs.index("--lage-wgs84") + 1:wgs.index("--lage-wgs84") + 3], ["50.7576", "8.7586"])

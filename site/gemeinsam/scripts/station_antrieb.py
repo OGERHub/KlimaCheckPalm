@@ -2,7 +2,7 @@
 """Stationsreihe (Stundenexport Avg/Min/Max) als Antrieb für KlimaCheck und PALM.
 
     $PY site/gemeinsam/scripts/station_antrieb.py <stationsordner> --name <name> --tage 2026-06-26 2026-06-27
-        --ziel <ordner> [--wind-min 2.0] [--richtung 180] [--station-utc 2]
+        --ziel <ordner> [--richtung 180] [--station-utc 2]
         [--strahlung <DWD-10min-SOLAR.zip>] [--druck <DWD-10min-TU.zip>]
 
 Für den Alltag: antrieb_bauen.py mit einem Rezept (<KC_DATEN>/projekte/<projekt>/klima/*.json) ruft dies auf.
@@ -19,9 +19,8 @@ Annahmen (stehen auch im Protokoll):
   Mittel der beiden angrenzenden Stundenmittel.
 - Stationszeit ist UTC+--station-utc (MESZ = 2); Modellzeit MEZ (UTC+1, fest); KlimaCheck rechnet in MESZ
   (fall_bauen --utc-versatz 2).
-- Wind: Stundenmittel, angehoben auf mindestens --wind-min (Vorgabe 2,0 m/s; Zahl der angehobenen Stunden im
-  Protokoll, wind_angehoben); Richtung fest,
-  die Station misst keine. Messhöhe des Winds für PALM aus --messhoehe wind=… (Protokoll messhoehen_m; Bezugshöhe
+- Wind: Stundenmittel wie gemessen (wind = wind_gemessen, DECISIONS W1); den Mindestwind setzt jeder Fall nach
+  Rechenart (klimacheck_core.fallrezept.MINDESTWIND_VORGABE). Richtung fest, die Station misst keine. Messhöhe des Winds für PALM aus --messhoehe wind=… (Protokoll messhoehen_m; Bezugshöhe
   des Log-Windprofils, Projektleiter 22.12.2026), sonst 10 m.
 - Standort und Stationslage (--standort, --lage-wgs84 oder --lage mit --epsg): Pflicht, bevor die Reihe in einem
   Fall verwendet wird (klimacheck_core.messreihe); die Zelle für PALM kommt daraus.
@@ -51,6 +50,9 @@ import dwd_cdc  # noqa: E402
 DATEIEN = {"t": "temp", "rh": "hum", "wind": "wind"}
 # Modellzeit fest MEZ = UTC+1 wie reihe_bauen.py (Projektleiter 22.12.2026, ersetzt die Zeitzone aus der INX)
 MODELLZEIT_UTC_H = 1.0
+# Wind des Idealtags in <name>_antrieb.json (SimpleForcing, fall_bauen --antrieb): bisher der Wert von --wind-min
+# (Vorgabe 2,0 m/s); der Idealtag bleibt unverändert (Auftrag S1 23.12.2026, DECISIONS W1).
+IDEAL_WIND_10M = 2.0
 ZEITBEZUG = ("Modellzeit fest MEZ (UTC+1) wie reihe_bauen.py, Projektleiter 22.12.2026 (ersetzt die Zeitzone aus "
              "der INX); Stationszeit UTC+{station:g}; utc = Modellzeit − 1 h")
 
@@ -86,7 +88,6 @@ def main(argv=None) -> int:
     a.add_argument("--tage", nargs="+", required=True, help="ISO-Daten, z. B. 2026-06-26 2026-06-27")
     a.add_argument("--ziel", type=Path, required=True)
     a.add_argument("--name", required=True, help="Name der Reihe (Dateien <name>_protokoll.json, <name>_antrieb.json)")
-    a.add_argument("--wind-min", type=float, default=2.0)
     a.add_argument("--richtung", type=float, default=180.0)
     a.add_argument("--station-utc", type=float, default=2.0)
     a.add_argument("--strahlung", type=Path, help="DWD-CDC-ZIP 10_minutes/solar (DS_10, GS_10, LS_10)")
@@ -126,7 +127,7 @@ def main(argv=None) -> int:
             q = float(mischungsverhaeltnis(t_c, rh, p_h))
             s = {"modellzeit": t_mod.isoformat(), "stationszeit": t_st.isoformat(), "utc": t_utc.isoformat(),
                  "t_c": round(t_c, 3), "rh": round(rh, 2), "wind_gemessen": round(w_mess, 3),
-                 "wind": round(max(w_mess, o.wind_min), 3), "q_gkg": round(1000 * q / (1 + q), 4),
+                 "wind": round(w_mess, 3), "q_gkg": round(1000 * q / (1 + q), 4),
                  "p_hpa": round(p_h / 100, 2)}
             if "wasser" in r:
                 s["wasser_c"] = round(zur_vollen_stunde(r["wasser"], t_st), 3)
@@ -149,21 +150,21 @@ def main(argv=None) -> int:
     r_lo, r_hi = min(lok, key=lambda s: s["rh"]), max(lok, key=lambda s: s["rh"])
     antrieb = {"t_min": t_lo["t_c"], "h_t_min": hh(t_lo), "t_max": t_hi["t_c"], "h_t_max": hh(t_hi),
                "rh_min": r_lo["rh"], "h_rh_min": hh(r_lo), "rh_max": r_hi["rh"], "h_rh_max": hh(r_hi),
-               "wind_10m": o.wind_min, "richtung": o.richtung}
+               "wind_10m": IDEAL_WIND_10M, "richtung": o.richtung}
     (o.ziel / f"{name}_antrieb.json").write_text(json.dumps({"werte": antrieb, "tag": tage[-1].isoformat(),
                                                              "zeit": f"UTC+{o.station_utc:g}"}, indent=1),
                                                 encoding="utf-8")
     (o.ziel / f"{name}_protokoll.json").write_text(json.dumps({
         "station": str(o.station), "tage": o.tage,
         "zeit_station_utc": o.station_utc, "zeit_modell_utc": tz_modell,
-        "zeitbezug": ZEITBEZUG.format(station=o.station_utc), "wind_min": o.wind_min,
+        "zeitbezug": ZEITBEZUG.format(station=o.station_utc),
         "richtung": o.richtung, "druck_hpa": None if "druck" in dwd else p_pa / 100,
         "wasser": wasser_datei.name if wasser_datei else None,
         "dwd": {k: v[1] for k, v in dwd.items()}, "stunden": stunden,
-        "wind_angehoben": sum(1 for s in stunden if s["wind_gemessen"] < o.wind_min), **(zuordnung or {})},
+        **(zuordnung or {})},
         indent=1), encoding="utf-8")
     print(f"{name}: {len(stunden)} Stunden, Modellzeit MEZ UTC+{tz_modell:g} (fest), Station UTC+{o.station_utc:g}; "
-          f"Wind in {sum(1 for s in stunden if s['wind_gemessen'] < o.wind_min)} Stunden auf {o.wind_min} m/s angehoben")
+          "Wind wie gemessen (Mindestwind je Fall)")
     print("KlimaCheck:", antrieb)
     return 0
 

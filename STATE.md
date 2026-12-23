@@ -30,7 +30,7 @@ Simulationssteuerung (W7). Bestandsaufnahme 21.12. (nur gelesen); Größen sind 
 | Stufe | Inhalt | Stellen | Größe (Schätzung) |
 | --- | --- | --- | --- |
 | S0 | Initialisierung: Teil 1 mit Nachbesserungen 1–3c erledigt; Teil 2 Boden (S0-5) und Wind im Oberflächenmodus (S0-6) offen; Teil 3 Einschwingzeit (S0-10) offen | DECISIONS S0-1 bis S0-10 | – |
-| S1 | Mindestwind aus der Reihe lösen: Reihen nur mit gemessenem Wind, Mindestwind je Fall und Rechenart (LES 0, Oberfläche 0,5, RANS 2); vier TRY-Gesamtreihen neu erzeugen (Datenauftrag); Meldung für entfallene Reihen (W6) | `reihe_bauen.py:248`, `station_antrieb.py:105`, `antrieb.py:148–182`, `speicher.py:1292–1306`, `fallrezept.py:140–141`, `fallformular.js:14`, `index.html:437–438`, `:2008`, `:2020–2021`, `:2167`, `ergebnisse.py:184–203`, `komfort.py:41` | mittel |
+| S1 | **Erledigt 23.12.2026 (creu):** Mindestwind aus der Reihe lösen: Reihen nur mit gemessenem Wind, Mindestwind je Fall und Rechenart (LES 0, Oberfläche 0,5, RANS 2); vier TRY-Gesamtreihen neu erzeugt (Datenauftrag 23.12.2026), Auszüge nach `archiv/reihen-0.1`; Meldung für entfallene Reihen (W6). Ergänzt 23.12.2026 (creu, Nachträge 1 und 2): Direktaufruf `fall_bauen.py --antrieb-reihe` wie die Oberfläche, Mindestwind einmal beim Anlegen des Rezepts in der Reihenkopie (`--wind-min`), Laufmappe findet archivierte Quellreihen; LES rechnet immer mit dem gemessenen Wind (Mindestwind nur Oberfläche 0,5 und RANS 2 m/s; Rezeptkopie auf LES mit angehobenem Wind abgelehnt; DECISIONS W1, F1–F3). Stellen vom 21.12. (heute verschoben): | `reihe_bauen.py:248`, `station_antrieb.py:105`, `antrieb.py:148–182`, `speicher.py:1292–1306`, `fallrezept.py:140–141`, `fallformular.js:14`, `index.html:437–438`, `:2008`, `:2020–2021`, `:2167`, `ergebnisse.py:184–203`, `komfort.py:41` | mittel |
 | S2 | Stündliche Richtung nach dem Vorlauf; feste Richtung mit Vermerk für Reihen ohne Messung | `antrieb.py:89–102` (`_profile`), `:170–174`, `:254–262` (`reihenprofile`), `fall_bauen.py:633–636` (gedrehtes Gitter) | mittel bis groß |
 | S3 | Puffer aus den Einströmrichtungen des Fensters; Gittergröße und Aufwand je Faktor vor dem Bau anzeigen | `domain.py:100–106`, `:120–144`, `:189` (`mit_puffer`), `fall_bauen.py:660`, `:690`; heute keine Gitterabschätzung vor dem Bau (`ressourcen.py:86` braucht das gebaute Gitter) | mittel |
 | S4 | Web-Import CSV und TRY mit Herkunftsformular; Periodenmerker in der Gesamtreihe und Wahl im Kalender | `reihe_bauen.py:87–135`, `:238–243`, `try_holen.py:182`, `server.py:2595–2607` (nur lesende Reihen-Endpunkte), Upload-Muster `server.py:1790–1803` | groß |
@@ -40,7 +40,7 @@ Wochenplan (Vorschlag 21.12., Freigabe offen; S2 und S3 in Woche 3 (Projektleite
 
 | Woche | Inhalt | Vor dem Schuleinsatz |
 | --- | --- | --- |
-| 1 | S1 und Neuaufbau der vier TRY-Gesamtreihen (nur auf ausdrücklichen Datenauftrag), Meldung W6 | zwingend |
+| 1 | S1 und Neuaufbau der vier TRY-Gesamtreihen (nur auf ausdrücklichen Datenauftrag), Meldung W6 – erledigt 23.12.2026 | zwingend |
 | 2 | S4 (Import CSV/TRY, Periodenmerker) | zwingend (W5) |
 | 3 | S2 und S3 gemeinsam (wechselnde Richtung braucht Puffer auf allen Einströmseiten) | zwingend, wenn Schulfälle Reihen mit gemessener Richtung nutzen; mit Idealtag nicht |
 | 4 | Woche 1b gekürzt: Batch entfernen und Formular in „Simulation planen“ einhängen | zwingend nach (5); Batch-Entfernen verschiebbar |

@@ -19,7 +19,14 @@ vollständige Befehl steht im batch.log. Zwei Quellen für die Szene:
 Antrieb: Meteo-Profil (--antrieb, sonst heißer Tag) oder gemessene Reihe (--antrieb-reihe, dazu
 <fall>_strahlung.json für strahlung_einfuegen.py). Wasser braucht eine Temperatur (--wasser-temperatur,
 Messreihe, Meteo-Profil wasser_t, Standortwert wasser_t im Paket, sonst Annahme nach Jahreszeit:
-klimacheck_core.antrieb.wasser_annahme).
+klimacheck_core.antrieb.wasser_annahme). Mindestwind bei --antrieb-reihe (DECISIONS W1 mit Ergänzung
+F1–F3 vom 23.12.2026), wie in der Oberfläche genau einmal beim Anlegen des Rezepts: Wind = max(wind_gemessen,
+wind_min) für alle Stunden der Reihe, immer aus wind_gemessen; wind_min aus --wind-min (0 bis 10 m/s, nur
+Oberflächenrechnung und RANS) oder der Vorgabe der Rechenart (Oberfläche 0,5, RANS 2 m/s). LES rechnet immer mit
+dem gemessenen Wind (leer oder 0; über 0 Meldung msg.case_recipe.wind_min_not_for_les). Die angehobene Reihe ist
+die Kopie <fall>_antrieb_reihe.json (Kopf: wind_min, wind_min_herkunft, wind_angehoben), die Zahl steht im
+Rezept; die Quelldatei bleibt unverändert. Mit --rezept liest der Fallbau nur diese Kopie und hebt nichts an.
+fall.json antrieb_reihe nennt wind_min, wind_min_herkunft und wind_angehoben aus dem Kopf der Kopie.
 
 In beiden Fällen: homogene Puffer (kurzer Rasen) nach Windrichtung, Punktzahl je
 Richtung auf ein Vielfaches von 8, und in einen neuen PALM-Job-Ordner:
@@ -633,6 +640,7 @@ def _entwurf(argv):
                     help=T("cli.case_build.help.water"))
     ap.add_argument("--antrieb-reihe", metavar="PROTOKOLL",
                     help=T("cli.case_build.help.forcing_series"))
+    ap.add_argument("--wind-min", type=float, metavar="M_S", help=T("cli.case_build.help.wind_min"))
     ap.add_argument("--szenario", help=T("cli.case_build.help.scenario"))
     ap.add_argument("--zweck", help=T("cli.case_build.help.purpose"))
     ap.add_argument("--lauf-tag", action="append", help=T("cli.case_build.help.tag"))
@@ -680,6 +688,21 @@ def _entwurf(argv):
     return a, notizen, kennzeichnung
 
 
+def reihenkopie_mit_mindestwind(pfad, werte: dict) -> dict:
+    """Mindestwind im Direktaufruf ohne --rezept (DECISIONS W1, Ergänzung F1/F2 vom 23.12.2026), wie die Oberfläche.
+
+    Einmal beim Anlegen des Rezepts: LES nur leer oder 0 (fallrezept.mindestwind_les_pruefen), Wert und Herkunft
+    aus fallrezept.mindestwind (--wind-min oder Vorgabe der Rechenart), als Zahl in werte["wind_min"]; die ganze
+    Reihe (kein Tagesausschnitt) mit antrieb.mindestwind_anwenden, immer aus wind_gemessen, auch bei wind_min im
+    Kopf. Zurück kommt der Inhalt der Reihenkopie für fallrezept.vorbereiten; die Quelldatei bleibt unverändert."""
+    from klimacheck_core import fallrezept
+    from klimacheck_core.antrieb import mindestwind_anwenden
+    fallrezept.mindestwind_les_pruefen(werte["wind_min"], werte["modus"])
+    _roh, prot = fallrezept.eingabe_json_lesen(fallrezept._pfad(str(pfad), Path.cwd()), "antrieb_reihe")
+    werte["wind_min"], herkunft = fallrezept.mindestwind(werte["wind_min"], werte["modus"])
+    return mindestwind_anwenden(prot, werte["wind_min"], herkunft)
+
+
 def main(argv=None) -> dict:
     from klimacheck_core import fallrezept, palm_ausgabe, palm_parameter, standardfaelle
     raw = list(sys.argv[1:] if argv is None else argv)
@@ -703,9 +726,10 @@ def main(argv=None) -> dict:
             kennzeichnung = erstellen(domain, zweck=a.zweck, tags=a.lauf_tag,
                 szenario=notizen.get("szenario_name", sz.get("name", "ist")), ensemble=a.ensemble,
                 typen=[m["typ"] for m in sz.get("massnahmen", [])])
+        reihe_inhalt = reihenkopie_mit_mindestwind(a.antrieb_reihe, werte) if a.antrieb_reihe else None
         rezept = fallrezept.vorbereiten(fall=a.fall, jobs=a.jobs,
             eingaben={k: getattr(a, k) for k in fallrezept.EINGABEN}, werte=werte,
-            notizen=notizen, kennzeichnung=kennzeichnung)
+            notizen=notizen, kennzeichnung=kennzeichnung, antrieb_reihe_inhalt=reihe_inhalt)
         nur_rezept = a.nur_rezept
     if not nur_rezept and (Path(rezept["jobs"]) / rezept["fall"] / f"{rezept['fall']}_fall.json").exists():
         raise ValueError("Fall bereits gebaut; neue Fallkennung verwenden")
@@ -725,10 +749,12 @@ def main(argv=None) -> dict:
     if a.paket:
         from klimacheck_core.standort import lage_aus_paket
         fall_zelle = lage_aus_paket(a.paket)["zelle_3034"]
-    zuordnung = None
+    zuordnung = mindestwind = None
     if a.antrieb_reihe:                                   # gemessener Antrieb: Kennwerte des Ortstags
         zuordnung = reihe_zuordnung(a.antrieb_reihe, fall_zelle, mit_paket=bool(a.paket))   # Festlegung 6, K1, K2
-        reihe = reihe_laden(a.antrieb_reihe)
+        reihe = reihe_laden(a.antrieb_reihe)               # nur die Reihenkopie des Rezepts, nichts anheben (F1)
+        kopf = json.loads(Path(a.antrieb_reihe).read_text(encoding="utf-8"))
+        mindestwind = {k: kopf.get(k) for k in ("wind_min", "wind_min_herkunft", "wind_angehoben")}
         f = reihe_als_simple(reihe, tag.date(), a.utc_versatz)
     if a.palm:
         from dataclasses import replace
@@ -1024,7 +1050,7 @@ def main(argv=None) -> dict:
         "antrieb_zuordnung": zuordnung, "zelle_3034": fall_zelle,
         "antrieb_reihe": None if reihe is None else {
             "datei": a.antrieb_reihe, "standortfremd": zuordnung["standortfremd"] if zuordnung else None, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
-            "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(),
+            "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(), **mindestwind,
             "strahlung": ("extern ab Startzeitpunkt, Vorlauf clear-sky" if strahlung else
                           "nicht verwendet (PALM clear-sky)" if reihe.sw is not None
                           else "keine in der Reihe, clear-sky")},
