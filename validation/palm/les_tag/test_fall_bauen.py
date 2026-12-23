@@ -987,5 +987,147 @@ class GemessenerAntrieb(unittest.TestCase):
                      "--antrieb-reihe", str(self.reihe), *HAND])
 
 
+class QDruckBlockA(unittest.TestCase):
+    """Block A 23.12.2026 (DECISIONS 21.12., S0-2 nachgezogen): q aus der Messreihe bei LES mit dem Bodendruck des
+    Falls, fall.json druck.q = "p_boden"; Profilansicht nach druck.q (Falltabelle Zeilen 1 bis 6)."""
+
+    setUp = GemessenerAntrieb.setUp
+    tearDown = GemessenerAntrieb.tearDown
+
+    def _reihe_mit_wechselndem_druck(self):
+        from datetime import datetime, timedelta
+        st = []
+        for i in range(48):
+            z = datetime(2026, 6, 25, 23) + timedelta(hours=i)
+            warm = 5 <= z.hour <= 17
+            st.append({"utc": z.isoformat(), "t_c": 22.0 + 10 * warm, "rh": 70.0 - 25 * warm, "wind": 2.0,
+                       "wind_gemessen": 2.0, "p_hpa": 985.0 + 3.0 * (i % 5),     # 985 bis 997 hPa
+                       "sw_global": 0.0, "sw_dif": 0.0, "lw": 400.0})
+        self.reihe.write_text(json.dumps({"richtung": 180.0, "stunden": st, "standort": "hof",
+                                          "station_lage": {"breite": 50.95, "laenge": 6.91},
+                                          "zelle_3034": {"rechtswert": 3790500, "hochwert": 2691500},
+                                          "messhoehen_m": {"wind": 10.0, "t": 2.0}}))
+        return {datetime.fromisoformat(s["utc"]): s for s in st}
+
+    def _bauen(self, fall, modus="les", rezeptweg=False, reihe=True):
+        args = ["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                "--von", "8", "--bis", "12", "--modus", modus]
+        if reihe:
+            args += ["--antrieb-reihe", str(self.reihe), *HAND]
+        if not rezeptweg:
+            return fb.main(args)
+        v = fb.main(args + ["--nur-rezept"])          # Webweg: Rezept anlegen, dann aus dem Rezept bauen
+        return fb.main(["--rezept", v["fallrezept"]["datei"], "--rezept-sha256", v["fallrezept"]["sha256"]])
+
+    def _yaml_qv(self, fall):
+        import yaml
+        from datetime import datetime
+        y = yaml.safe_load((self.jobs / fall / f"{fall}.yaml").read_text(encoding="utf-8"))
+        q = y["synthetic"]["prof_vars"]["qv"]
+        zeiten = [z if isinstance(z, datetime) else datetime.fromisoformat(str(z)) for z in q["times"]]
+        return zeiten, np.array(q["profiles"], dtype=float), y["synthetic"]["p_surf"]
+
+    def _profilansicht(self, fall):
+        sys.path.insert(0, str(HIER.parents[2] / "web"))
+        from klimacheck_web.speicher import Konfig, Speicher
+        r = Path(self.tmp.name)
+        sp = Speicher(Konfig(pakete=r, szenarien=r, jobs=self.jobs, palm_arbeit=r, daten=r,
+                             protokoll=r / "web.jsonl", batches=r / "batches"), lader=lambda _o=None: None)
+        return sp.fall_profile(fall)
+
+    def test_q1_les_messreihe_mit_falldruck_direkt_und_webweg(self):
+        """Zeile 1: YAML-qv = mischungsverhaeltnis(t, rh, p_boden), rh_aus_q(qv, t, p_boden) = rh, druck.q."""
+        from klimacheck_core.antrieb import mischungsverhaeltnis
+        from klimacheck_core.komfort import rh_aus_q
+        nach_zeit = self._reihe_mit_wechselndem_druck()
+        for weg, rezeptweg in (("direkt", False), ("webweg", True)):
+            with self.subTest(weg=weg):
+                fall = f"kc_q_{weg}"
+                z = self._bauen(fall, rezeptweg=rezeptweg)
+                p = z["druck"]["p_boden_pa"]
+                self.assertEqual(z["druck"]["q"], "p_boden")
+                self.assertEqual(json.loads((self.jobs / fall / f"{fall}_fall.json").read_text())["druck"]["q"],
+                                 "p_boden")
+                zeiten, qv, p_surf = self._yaml_qv(fall)
+                self.assertAlmostEqual(p_surf, p, delta=0.05)
+                t = np.array([nach_zeit[x]["t_c"] for x in zeiten])
+                rh = np.array([nach_zeit[x]["rh"] for x in zeiten])
+                p_stunde = np.array([nach_zeit[x]["p_hpa"] * 100 for x in zeiten])
+                self.assertGreater(np.ptp(p_stunde), 500.0)          # der Druck wechselt im Rechenfenster
+                for j in range(qv.shape[1]):                          # q konstant über die Höhe
+                    np.testing.assert_allclose(qv[:, j], mischungsverhaeltnis(t, rh, p), atol=6e-7)
+                np.testing.assert_allclose(rh_aus_q(qv[:, 0], t, p), rh, atol=0.01)
+                # mit dem Stundendruck wäre q messbar anders (prüft, dass der Test unterscheidet)
+                self.assertGreater(np.abs(mischungsverhaeltnis(t, rh, p_stunde) - qv[:, 0]).max(), 2e-5)
+
+    def test_q2_les_idealtag_unveraendert(self):
+        """Zeile 2: Idealtag-LES, q mit 1000 hPa wie vorher (Bytegleichheit zum alten Stand: Bericht Block A)."""
+        from klimacheck_core.antrieb import P0, linearer_tagesgang, mischungsverhaeltnis
+        z = self._bauen("kc_q_ideal", reihe=False)
+        self.assertEqual((z["druck"]["quelle"], z["druck"]["p_boden_pa"], z["druck"]["q"]),
+                         ("idealtag_1000hpa", 100000.0, "p_boden"))
+        zeiten, qv, _ = self._yaml_qv("kc_q_ideal")
+        a = z["antrieb"]
+        t = linearer_tagesgang(a["t_min"], a["h_t_min"], a["t_max"], a["h_t_max"])
+        rh = linearer_tagesgang(a["rh_min"], a["h_rh_min"], a["rh_max"], a["h_rh_max"])
+        von, bis = z["les_ortszeit"]                       # Profile je Ortsstunde (antrieb.synthetic_yaml)
+        h = [x % 24 for x in range(von, bis + 1)]
+        self.assertEqual(len(h), len(zeiten))
+        np.testing.assert_allclose(qv[:, 0], mischungsverhaeltnis(t[h], rh[h], P0), atol=6e-7)
+
+    def test_q3_oberflaeche_und_rans_q_surface_mit_falldruck(self):
+        """Zeile 3: q_surface = Tagesmittel mischungsverhaeltnis(t, rh, p_boden) wie vorher; druck.q."""
+        from klimacheck_core.antrieb import linearer_tagesgang, mischungsverhaeltnis
+        from klimacheck_core.palm_parameter import _namelistwerte
+        self._reihe_mit_wechselndem_druck()
+        for modus in ("oberflaeche", "rans"):
+            with self.subTest(modus=modus):
+                fall = f"kc_q_{modus}"
+                z = self._bauen(fall, modus=modus)
+                self.assertEqual(z["druck"]["q"], "p_boden")
+                a = z["antrieb"]
+                t = linearer_tagesgang(a["t_min"], a["h_t_min"], a["t_max"], a["h_t_max"])
+                rh = linearer_tagesgang(a["rh_min"], a["h_rh_min"], a["rh_max"], a["h_rh_max"])
+                nml = _namelistwerte((self.jobs / fall / "INPUT" / f"{fall}_p3d").read_text())
+                soll = float(np.mean(mischungsverhaeltnis(t, rh, a["p_boden"])))
+                self.assertEqual(nml["q_surface"], f"{soll:.5f}")
+
+    def _q_stundendruck(self, p, nach_zeit, origin):
+        from datetime import datetime, timedelta
+        from klimacheck_core.antrieb import mischungsverhaeltnis
+        o = datetime.fromisoformat(origin)
+        st = [nach_zeit[o + timedelta(hours=k)] for k in range(len(p["stunden"]))]
+        return [round(float(mischungsverhaeltnis(s["t_c"], s["rh"], s["p_hpa"] * 100)) * 1000, 2) for s in st]
+
+    def test_q4_q5_profilansicht_aeltere_faelle_mit_stundendruck(self):
+        """Zeilen 4 und 5: fall.json ohne druck (vor S0) und mit druck ohne q (S0 bis vor Block A) zeigen q mit dem
+        Druck je Stunde, wie gerechnet."""
+        nach_zeit = self._reihe_mit_wechselndem_druck()
+        for zeile, aendern in ((4, lambda f: f.pop("druck")), (5, lambda f: f["druck"].pop("q", None))):
+            with self.subTest(zeile=zeile):
+                fall = f"kc_q_alt{zeile}"
+                self._bauen(fall)
+                pfad = self.jobs / fall / f"{fall}_fall.json"
+                f = json.loads(pfad.read_text())
+                aendern(f)
+                pfad.write_text(json.dumps(f))
+                p = self._profilansicht(fall)
+                soll = self._q_stundendruck(p, nach_zeit, f["origin_utc"])
+                for i, q in enumerate(p["q_gkg"]):
+                    self.assertEqual(q, [soll[i]] * len(q), msg=i)
+
+    def test_q6_profilansicht_neuer_fall_wie_yaml(self):
+        """Zeile 6: neuer LES-Fall aus der Messreihe, q der Profilansicht gleich dem YAML."""
+        nach_zeit = self._reihe_mit_wechselndem_druck()
+        fall = "kc_q_neu"
+        z = self._bauen(fall)
+        p = self._profilansicht(fall)
+        zeiten, qv, _ = self._yaml_qv(fall)
+        self.assertEqual(len(p["q_gkg"]), len(zeiten))
+        for i, q in enumerate(p["q_gkg"]):
+            np.testing.assert_allclose(q, qv[i, :len(q)] * 1000, atol=0.0051, err_msg=str(i))
+        self.assertNotEqual(p["q_gkg"][0][0], self._q_stundendruck(p, nach_zeit, z["origin_utc"])[0])
+
+
 if __name__ == "__main__":
     unittest.main()

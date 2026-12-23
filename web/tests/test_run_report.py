@@ -441,6 +441,39 @@ class SingleRunReport(unittest.TestCase):
             self.assertIn('id="quantity-wind"', document)
             self.assertIn(sprachmodul.laden(language)["report.method.xy_level"], document)
 
+    def test_les_diagnostics_utci_lists_case_pressure(self):
+        """Block A 23.12.2026 (DECISIONS 21.12., S0-3): the diagnostic UTCI uses the case pressure for the relative
+        humidity (komfort.druck_aus_t), so druck.p_boden_pa is an input like in the other three branches; cases
+        without druck have no such input."""
+        self.prepare()
+        full = np.full((2, 2, 2, 2), 1.0)
+        self.add_air(self.nc_path, ("theta_xy", "q_xy", "u_xy", "v_xy"), (full * 305.15, full * 0.011, full * 2.0, full * 0.0))
+        for name, value in (("bio_mrt*_xy", 55.0), ("ta_2m*_xy", 31.0), ("qv_2m*_xy", 0.011), ("wspeed_10m*_xy", 2.0)):
+            self.add_xy_diagnostic(name, np.full((2, 2, 2), value), unit="degree_C" if name != "qv_2m*_xy" else "kg/kg")
+        for case, pressure in (("with_pressure", 99400.0), ("without_pressure", None)):
+            with self.subTest(case=case):
+                record = json.loads(self.build_record.read_text())
+                record.pop("druck", None)
+                if pressure is not None:
+                    record["druck"] = {"quelle": "messreihe_mittel", "p_boden_pa": pressure}
+                self.build_record.write_text(json.dumps(record))
+                target = run_report.create_report(self.job, "demo", self.root / f"reports_{case}")
+                utci = self.read_report(target).metrics.quantities.utci
+                self.assertEqual(utci.method, "les_diagnostics")
+                variables = [item.variable for item in utci.inputs]
+                self.assertEqual(variables[:4], ["ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy", "bio_mrt*_xy"])
+                if pressure is None:
+                    self.assertNotIn("druck.p_boden_pa", variables)
+                    self.assertEqual(len(variables), 4)
+                else:
+                    self.assertEqual(variables[4:], ["druck.p_boden_pa"])
+                    self.assertEqual(utci.inputs[4].source.path, "demo_fall.json")
+                for language in run_report.LANGUAGES:
+                    document = (target / f"{target.name}.{language}.html").read_text()
+                    section = document.split('id="quantity-utci">', 1)[1].split("</section>", 1)[0]
+                    self.assertIn(sprachmodul.laden(language)["report.method.les_diagnostics"], section)
+                    self.assertEqual("<code>druck.p_boden_pa</code>" in section, pressure is not None)
+
     def test_surface_wind_comes_from_build_record(self):
         self.prepare(mode="oberflaeche")
         record = json.loads(self.build_record.read_text())

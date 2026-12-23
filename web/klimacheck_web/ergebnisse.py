@@ -226,6 +226,9 @@ UTCI_EINGAENGE = {"theta_xy", "q_xy", "u_xy", "v_xy", "bio_mrt*_xy"}
 # 4702), qv_2m* in kg/kg, wspeed_10m* horizontal in 10 m über der Oberfläche (calc_wind_10m, Z. 4201).
 # Ersatz für die festen xy-Ebenen, die über höherem Gelände im Boden liegen.
 UTCI_DIAGNOSEN = {"ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy", "bio_mrt*_xy"}
+# Höhe von ta_2m und qv_2m über dem Gelände (PALM diagnostic_output_quantities_mod.f90:182, ta_2m „2-m air
+# temperature“); für den Druck der relativen Feuchte (komfort.druck_aus_t, DECISIONS 21.12., S0-3, Block A)
+DIAGNOSE_HOEHE_M = 2.0
 
 
 def _name(groesse: str, art: str) -> str | None:
@@ -330,7 +333,8 @@ def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tu
         k = _komfort()                                     # geländefolgend: ta 2 m, Wind 10 m (wie _utci_les)
         ta = kernfeld(f[("ta_2m*_xy", None)])
         return k.utci(ta, kernfeld(f[("bio_mrt*_xy", None)]), kernfeld(f[("wspeed_10m*_xy", None)]),
-                      k.rh_aus_q(kernfeld(f[("qv_2m*_xy", None)]), ta)), t
+                      k.rh_aus_q(kernfeld(f[("qv_2m*_xy", None)]), ta,
+                                 k.druck_aus_t(ta, DIAGNOSE_HOEHE_M, bodendruck(job, fall)))), t
     if groesse in ("wind", "utci", "utci_av"):
         u, vv = f[("u_xy", s15)], f[("v_xy", s15)]
         uc, vc = 0.5 * (u + np.roll(u, -1, axis=1)), 0.5 * (vv + np.roll(vv, -1, axis=0))
@@ -633,7 +637,8 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
         a = a[: kn.shape[0], : kn.shape[1]]
         aus[n] = a[kn].reshape(ny, nx)[::-1]
     if m is None and diagnosen:                            # 2. geländefolgende Diagnosen 2 m / 10 m
-        return k.utci(aus["ta2"], aus["mrt"], aus["ws10"], k.rh_aus_q(aus["q2"], aus["ta2"])), t
+        p2 = k.druck_aus_t(aus["ta2"], DIAGNOSE_HOEHE_M, bodendruck(job, fall))   # S0-3, Block A
+        return k.utci(aus["ta2"], aus["mrt"], aus["ws10"], k.rh_aus_q(aus["q2"], aus["ta2"], p2)), t
     ta, pz = k.lufttemperatur(aus["th"], hoehe, bodendruck(job, fall))   # 3. feste xy-Ebene (über höherem Gelände leer)
     return k.utci(ta, aus["mrt"], k.wind_auf_10m(aus["ws"], hoehe), k.rh_aus_q(aus["q"], ta, pz)), t
 

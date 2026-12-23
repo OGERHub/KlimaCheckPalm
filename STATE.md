@@ -29,12 +29,42 @@ Simulationssteuerung (W7). Bestandsaufnahme 21.12. (nur gelesen); Größen sind 
 
 | Stufe | Inhalt | Stellen | Größe (Schätzung) |
 | --- | --- | --- | --- |
-| S0 | Initialisierung: Teil 1 mit Nachbesserungen 1–3c erledigt; Teil 2 Boden (S0-5) und Wind im Oberflächenmodus (S0-6) offen; Teil 3 Einschwingzeit (S0-10) offen | DECISIONS S0-1 bis S0-10 | – |
+| S0 | Initialisierung: S0-1 bis S0-9 umgesetzt (Teil 1 mit Nachbesserungen 1–3c, Teil 2 Boden S0-5 und Wind im Oberflächenmodus S0-6, S0-2 und S0-3 nachgezogen in Block A 23.12.2026); offen nur S0-10 (Einschwingzeit, Teil 3) | DECISIONS S0-1 bis S0-10 | – |
 | S1 | **Erledigt 23.12.2026 (creu):** Mindestwind aus der Reihe lösen: Reihen nur mit gemessenem Wind, Mindestwind je Fall und Rechenart (LES 0, Oberfläche 0,5, RANS 2); vier TRY-Gesamtreihen neu erzeugt (Datenauftrag 23.12.2026), Auszüge nach `archiv/reihen-0.1`; Meldung für entfallene Reihen (W6). Ergänzt 23.12.2026 (creu, Nachträge 1 und 2): Direktaufruf `fall_bauen.py --antrieb-reihe` wie die Oberfläche, Mindestwind einmal beim Anlegen des Rezepts in der Reihenkopie (`--wind-min`), Laufmappe findet archivierte Quellreihen; LES rechnet immer mit dem gemessenen Wind (Mindestwind nur Oberfläche 0,5 und RANS 2 m/s; Rezeptkopie auf LES mit angehobenem Wind abgelehnt; DECISIONS W1, F1–F3). Stellen vom 21.12. (heute verschoben): | `reihe_bauen.py:248`, `station_antrieb.py:105`, `antrieb.py:148–182`, `speicher.py:1292–1306`, `fallrezept.py:140–141`, `fallformular.js:14`, `index.html:437–438`, `:2008`, `:2020–2021`, `:2167`, `ergebnisse.py:184–203`, `komfort.py:41` | mittel |
 | S2 | Stündliche Richtung nach dem Vorlauf; feste Richtung mit Vermerk für Reihen ohne Messung | `antrieb.py:89–102` (`_profile`), `:170–174`, `:254–262` (`reihenprofile`), `fall_bauen.py:633–636` (gedrehtes Gitter) | mittel bis groß |
 | S3 | Puffer aus den Einströmrichtungen des Fensters; Gittergröße und Aufwand je Faktor vor dem Bau anzeigen | `domain.py:100–106`, `:120–144`, `:189` (`mit_puffer`), `fall_bauen.py:660`, `:690`; heute keine Gitterabschätzung vor dem Bau (`ressourcen.py:86` braucht das gebaute Gitter) | mittel |
 | S4 | Web-Import CSV und TRY mit Herkunftsformular; Periodenmerker in der Gesamtreihe und Wahl im Kalender. Vorgemerkt 23.12.2026 (creu): Periodenmerker in der Gesamtreihe ändern deren SHA-256 und sperren damit Rezepte mit dieser Bodenquelle (`fallrezept._bodenquellen`, `msg.case_recipe.inputs_changed`); vor S4 klären, ob die Merker in eine eigene Datei gehören (W4 bleibt) | `reihe_bauen.py:87–135`, `:238–243`, `try_holen.py:182`, `server.py:2595–2607` (nur lesende Reihen-Endpunkte), Upload-Muster `server.py:1790–1803` | groß |
 | S5 | Wind im Oberflächenmodus einstellbar; UTCI-Varianten nachträglich | `fall_bauen.py:737`, `ergebnisse.py:189–203`, `:526`, `komfort.py:41–66` | klein bis mittel |
+
+### Stand der Entscheidungen vom 21. bis 23.12.2026 (geprüft 23.12.2026, creu)
+
+Reihenfolge der Blöcke A bis F festgelegt von creu am 23.12.2026; sie ersetzt die Reihenfolge im Wochenplan unten.
+Zwischen B und C liegen die TRY-Läufe 2015 und 2045 auf 8011. Jeder Auftrag schreibt diese Tabelle fort.
+
+| Entscheidung | Status | Beleg | Block |
+| --- | --- | --- | --- |
+| Simulationssteuerung (1), (2), (6) | umgesetzt | 655450e | – |
+| S0-1, S0-4, S0-8, S0-9, RANS-Beginn 00:00 | umgesetzt | a764676, edf9b98, 69926ad | – |
+| S0-2 | umgesetzt | a764676; q bei LES mit Messreihe: antrieb.reihenprofile, Block A | A |
+| S0-3 | umgesetzt | a764676; 2-m-Diagnosen: ergebnisse._utci_les und _vorschau_feld, Block A | A |
+| S0-5, Datenbezug (7) | umgesetzt | 87e2c95, boden.py | – |
+| S0-6 | umgesetzt | 87e2c95, antrieb.windprofil_namelist (geprüft 23.12.2026: eingeführt in 87e2c95; edf9b98 hat S0-6 nur festgelegt) | – |
+| S0-10 | offen | kein Code | E |
+| Datenbezug (1) bis (6), (8) | umgesetzt laut Commit | 87e2c95 | – |
+| les_rauschen_e1/e2 entfallen | umgesetzt | edf9b98 | – |
+| ENVI-met-Ausbau | umgesetzt | 7dd22db | – |
+| W1 mit F1 bis F3 | umgesetzt | 179c677, 761194c | – |
+| W4 Gesamtreihen und Auszüge | umgesetzt | 179c677, DECISIONS W4 | – |
+| W4 Periodenmerker | offen | kein Code; Vormerkung S4 | C |
+| W6 | umgesetzt | 179c677, 761194c | – |
+| W2 mit Ergänzung 23.12. | Umsetzung Block B1 | antrieb.reihe_ausschnitt, feste Richtung je Fall | B |
+| W3 mit Ergänzung 23.12. | Regel festgelegt 23.12. (DECISIONS W3), Umsetzung Block B1, Anzeige Block B2 | domain.puffer_zellen, eine Einströmrichtung | B |
+| W5 | offen | kein Code | C |
+| Simulationssteuerung (3), (7), (8) | offen | server.py /api/batch, index.html batchbox, projekt.py faelle, warteschlange.py ordner | D |
+| Simulationssteuerung (5) | offen | Formular noch schwebend | D |
+| Simulationssteuerung (9) | nicht geprüft | – | D |
+| Simulationssteuerung (4), (10) Ensemble | offen | kein Code | D, falls Puffer bleibt; sonst nach dem Schuleinsatz |
+| Dokumentations-Update vollständig, Abnahme 8011, Wartungsfenster 8008 | offen | – | F |
 
 Wochenplan (Vorschlag 21.12., Freigabe offen; S2 und S3 in Woche 3 (Projektleiter 21.12.2026)), fünf Wochenbudgets bis zur Abnahme:
 

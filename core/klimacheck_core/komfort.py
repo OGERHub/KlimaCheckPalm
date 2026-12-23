@@ -22,7 +22,7 @@ import numpy as np
 
 from .meldungen import Laufzeitfehler
 
-from .antrieb import P0, RD_D_RV, T0, druck_hoehe, exner, magnus  # noqa: F401
+from .antrieb import G, P0, RD_D_RV, T0, druck_hoehe, exner, magnus  # noqa: F401
 
 QUELLE = ("UTCI-Polynom nach Bröde et al. (2012) über pythermalcomfort.models.utci "
           "(Tartarini und Schiavon 2020), limit_inputs=True")
@@ -41,6 +41,20 @@ def lufttemperatur(theta_k, z, p_boden=None):
         return theta_k - T0 - 0.0098 * np.asarray(z, dtype=float), P0
     pz = druck_hoehe(p_boden, theta_k * exner(p_boden), z)
     return theta_k * exner(pz) - T0, pz
+
+
+def druck_aus_t(ta_c, z, p_boden=None):
+    """Hydrostatischer Druck (Pa) in der Höhe z (m) aus der Lufttemperatur ta (°C) in z (DECISIONS 21.12., S0-3,
+    nachgezogen in Block A, 23.12.2026), für die 2-m-Diagnosen von PALM.
+
+    Dieselbe Formel wie lufttemperatur(): Bezugstemperatur am Boden T_boden = ta + 273,15 + g/c_p·z (wegen
+    Θ·Exner(p(z)) = T_boden − g/c_p·z), p = antrieb.druck_hoehe(p_boden, T_boden, z). Ohne Bodendruck (Fälle vor S0)
+    100000 Pa wie bisher.
+    """
+    if p_boden is None:
+        return P0
+    t_boden = np.asarray(ta_c, dtype=float) + T0 + G / 1005.0 * np.asarray(z, dtype=float)
+    return druck_hoehe(p_boden, t_boden, z)
 
 
 def rh_aus_q(q, t_c, p=100000.0):

@@ -692,7 +692,7 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
                         height_m=mask_height, inputs=[*inputs, mrt, *pressure])
         if ergebnisse.UTCI_DIAGNOSEN <= names:
             return dict(axis=axis, kind=art, method="les_diagnostics", height_reference="diagnostics_2m_10m",
-                        height_m=None, inputs=[field(axis, name) for name in ("ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy")] + [mrt])
+                        height_m=None, inputs=[field(axis, name) for name in ("ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy")] + [mrt, *pressure])
         level, height = _level(axis, 1.5)
         inputs = [field(axis, name, level) for name in ("theta_xy", "q_xy", "u_xy", "v_xy")]
         if {"w_xy", "zw_xy"} <= names:

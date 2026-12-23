@@ -787,7 +787,8 @@ def main(argv=None) -> dict:
     vorlauf_zeiten = vorlauf_stunden(beginn_utc, spinup_h)
     # Bodendruck des Falls (DECISIONS 21.12., S0-2): Idealtag 1000 hPa, Messreihe gemessenes Mittel über den
     # Vorlauf und das Rechenfenster (LES und RANS; RANS seit Projektleiter 22.12.2026, vorher nur der Vorlauf);
-    # der Oberflächenmodus hat kein Rechenfenster und mittelt nur die Vorlaufstunden. Derselbe Wert geht in Θ, q (Oberfläche, RANS), p_surf bzw. surface_pressure.
+    # der Oberflächenmodus hat kein Rechenfenster und mittelt nur die Vorlaufstunden. Derselbe Wert geht in Θ, q (alle
+    # Rechenarten), p_surf bzw. surface_pressure.
     from dataclasses import replace as _druck_setzen
     if reihe is not None:
         druck_zeiten = vorlauf_zeiten + [beginn_utc + timedelta(hours=h)
@@ -797,8 +798,10 @@ def main(argv=None) -> dict:
     else:
         f = _druck_setzen(f, p_boden=P0)
         druck = {"quelle": "idealtag_1000hpa", "stunden_utc": None}
+    # q mit p_boden in allen Rechenarten, bei LES mit Messreihe seit Block A, 23.12.2026 (antrieb.reihenprofile,
+    # q_druck="fall"); ältere fall.json ohne druck.q rechneten q bei LES mit Messreihe mit dem Druck je Stunde
     druck.update(p_boden_pa=round(f.p_boden, 2), theta="Θ = T·(1000 hPa/p)^(R/c_p), R/c_p = 287/1005 (PALM)",
-                 uebergabe="palm_meteo p_surf" if a.modus == "les" else "namelist surface_pressure")
+                 q="p_boden", uebergabe="palm_meteo p_surf" if a.modus == "les" else "namelist surface_pressure")
     if a.paket:
         szene, kopf, ring = paket_laden(a.paket, a.kontext)
         basis = szene                          # anwenden() gibt einen neuen Standort zurück

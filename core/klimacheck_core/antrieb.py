@@ -180,7 +180,9 @@ def _profile(f: SimpleForcing, t, rh, p, wind, theta_0):
     """Profile pt, qv, u, v je Zeitpunkt aus T (°C), rH (%), p (Pa), Wind (m/s) und Θ0 (K).
 
     Θ der Mischungsschicht aus T mit dem Bodendruck des Falls f.p_boden (derselbe Wert wie p_surf an PALM-meteo
-    bzw. surface_pressure, damit PALM mit T = Θ·Exner(p) wieder T erhält); q mit dem Druck je Stunde p.
+    bzw. surface_pressure, damit PALM mit T = Θ·Exner(p) wieder T erhält); q mit dem übergebenen Druck p je
+    Zeitpunkt. Idealtag und Fallbau übergeben überall f.p_boden (DECISIONS 21.12., S0-2, ein Bodendruck je Fall);
+    nur die Profilansicht älterer Fälle übergibt den Druck je Stunde (reihenprofile, q_druck="stunde").
     """
     z = np.asarray(f.hoehen, dtype=float)
     t, rh, p, wind, theta_0 = (np.asarray(x, dtype=float) for x in (t, rh, p, wind, theta_0))
@@ -366,16 +368,22 @@ def reihe_als_simple(r: Reihe, tag, utc_versatz: int, basis: SimpleForcing | Non
                    wind_hoehe_m=r.wind_hoehe_m)
 
 
-def reihenprofile(r: Reihe, f: SimpleForcing):
+def reihenprofile(r: Reihe, f: SimpleForcing, q_druck: str = "fall"):
     """Stündliche Profile aus der Messreihe (nicht periodisch).
 
-    Wie stundenprofile, aber mit gemessenem T, rH, p und Wind je Stunde; Richtung aus f (bei
+    Wie stundenprofile, aber mit gemessenem T, rH und Wind je Stunde; Richtung aus f (bei
     gedrehtem Gitter dort schon in den Modellrahmen umgerechnet). Θ0 (Morgenprofil) ist Θ des
     Minimums von T über die 24 h bis zur jeweiligen Stunde (am Reihenanfang über die vorhandenen), mit dem
     Bodendruck des Falls f.p_boden.
+    q_druck: "fall" (Vorgabe, Fallbau seit Block A, 23.12.2026) rechnet q mit dem Bodendruck des Falls f.p_boden für
+    jede Stunde (DECISIONS 21.12., S0-2, fall.json druck.q = "p_boden"); "stunde" mit dem gemessenen Druck je Stunde
+    r.p, wie vorher gerechnet (Profilansicht älterer Fälle, speicher.fall_profile).
     """
+    if q_druck not in ("fall", "stunde"):
+        raise ValueError(f"q_druck {q_druck!r}: 'fall' oder 'stunde'")
     theta_0 = theta_aus_t(np.array([r.t[max(0, i - 23):i + 1].min() for i in range(len(r.t))]), f.p_boden)
-    return _profile(f, r.t, r.rh, r.p, r.wind, theta_0)
+    p = np.full(len(r.t), f.p_boden) if q_druck == "fall" else r.p
+    return _profile(f, r.t, r.rh, p, r.wind, theta_0)
 
 
 def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_surf, boden_t_k, boden=None) -> str:

@@ -57,3 +57,24 @@ class LufttemperaturAusTheta(unittest.TestCase):
             self.assertEqual(pz, 100000.0)
             neu, _ = lufttemperatur(th, z, 100000.0)
             np.testing.assert_allclose(neu, th - 273.15 - 0.0098 * z, atol=5e-5 * z)
+
+
+class DruckAusT(unittest.TestCase):
+    """Block A 23.12.2026 (DECISIONS 21.12., S0-3 nachgezogen): Druck der 2-m-Diagnosen aus ta in der Höhe z."""
+
+    def test_wie_lufttemperatur(self):
+        """Für dasselbe Θ, z und p_boden derselbe Druck wie lufttemperatur()."""
+        from klimacheck_core.komfort import druck_aus_t, lufttemperatur
+        th = np.array([295.0, 303.15, 312.5])
+        for z in (0.0, 1.5, 2.0, 10.0):
+            for p_boden in (99400.0, 100000.0, 101325.0):
+                with self.subTest(z=z, p_boden=p_boden):
+                    ta, pz = lufttemperatur(th, z, p_boden)
+                    np.testing.assert_allclose(druck_aus_t(ta, z, p_boden), pz, rtol=1e-12)
+
+    def test_ohne_bodendruck_1000_hpa(self):
+        from klimacheck_core.komfort import druck_aus_t, rh_aus_q
+        self.assertEqual(druck_aus_t(np.array([31.0, 20.0]), 2.0), 100000.0)
+        self.assertEqual(druck_aus_t(31.0, 2.0, None), 100000.0)
+        q, ta = np.array(0.011), np.array(31.0)
+        self.assertEqual(float(rh_aus_q(q, ta, druck_aus_t(ta, 2.0))), float(rh_aus_q(q, ta)))

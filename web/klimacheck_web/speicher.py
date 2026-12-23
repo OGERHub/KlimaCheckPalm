@@ -229,7 +229,10 @@ class Speicher:
         reihenpfad = job / f"{fall}_antrieb_reihe.json"
         if modus == "les" and f.get("antrieb_reihe") and reihenpfad.is_file():
             reihe = reihe_laden(reihenpfad)
-            p = reihenprofile(reihe, antrieb)
+            # q wie gerechnet (DECISIONS 21.12., S0-2, Block A): mit p_boden nur bei fall.json druck.q == "p_boden",
+            # ältere Fälle mit dem Druck je Stunde
+            q_druck = "fall" if (f.get("druck") or {}).get("q") == "p_boden" else "stunde"
+            p = reihenprofile(reihe, antrieb, q_druck=q_druck)
             i = reihe.index(datetime.fromisoformat(f["origin_utc"]))
             zeilen = range(i, i + len(stunden))
         else:

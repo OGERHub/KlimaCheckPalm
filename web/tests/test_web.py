@@ -1025,6 +1025,146 @@ class Ergebnis(unittest.TestCase):
         self.assertTrue(np.isfinite(f).all())
         np.testing.assert_allclose(f, float(soll), atol=1e-3)
 
+    # Block A 23.12.2026 (DECISIONS 21.12., S0-3 nachgezogen): relative Feuchte der 2-m-Diagnosen mit dem Druck in
+    # 2 m aus dem Bodendruck des Falls (komfort.druck_aus_t); Falltabelle Zeilen 7 bis 10
+    F4 = staticmethod(lambda x: float(np.float32(x)))          # Werte wie aus der NetCDF-Datei (f4)
+
+    def _les_ausgabe(self, job, diagnosen=True, maske=False, druck=None):
+        from netCDF4 import Dataset
+        (job / "OUTPUT").mkdir()
+        ny = nx = 4
+        np.save(job / "f_kern.npy", np.ones((ny, nx), bool))
+        fj = {"modus": "les"} | ({"druck": {"p_boden_pa": druck}} if druck else {})
+        (job / "f_fall.json").write_text(json.dumps(fj))
+        with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+            for d, n in (("time", 1), ("zu_xy", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+                nc.createDimension(d, n)
+            nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+            nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+            for n, w in (("theta_xy", 305.15), ("q_xy", 0.011), ("u_xy", 2.0), ("v_xy", 0.0)):
+                nc.createVariable(n, "f4", ("time", "zu_xy", "y", "x"))[:] = w
+            nc.createVariable("bio_mrt*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 55.0
+            if diagnosen:
+                for n, w in (("ta_2m*_xy", 31.0), ("qv_2m*_xy", 0.011), ("wspeed_10m*_xy", 2.0)):
+                    nc.createVariable(n, "f4", ("time", "zu1_xy", "y", "x"))[:] = w
+        if maske:
+            with Dataset(job / "OUTPUT" / "f_masked_M01.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("ku_above_surf", 2), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+                for n, w in (("theta", 304.15), ("q", 0.010), ("u", 1.5), ("v", 0.0), ("w", 0.0)):
+                    nc.createVariable(n, "f4", ("time", "ku_above_surf", "y", "x"))[:] = w
+
+    @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
+    def test_utci_diagnosen_rh_mit_druck_in_2m(self):
+        """Zeile 7: Fall mit druck.p_boden_pa 99400, rh mit druck_aus_t(ta_2m, 2 m, p_boden), weicht vom alten
+        Wert (1000 hPa) ab."""
+        from klimacheck_web import ergebnisse
+        from klimacheck_core import komfort as k
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            self._les_ausgabe(job, druck=99400.0)
+            u = ergebnisse.feld(job, "f", "utci", 0)[0]
+        ta, q = np.array(self.F4(31.0)), np.array(self.F4(0.011))
+        cp_r = 1005.0 / 287.0                               # unabhängig: PALM barometric_formula mit T_boden aus ta
+        t_boden = ta + 273.15 + 9.81 / 1005.0 * 2.0
+        p2 = 99400.0 * ((t_boden - 9.81 / 1005.0 * 2.0) / t_boden) ** cp_r
+        self.assertAlmostEqual(float(k.druck_aus_t(ta, 2.0, 99400.0)), float(p2), places=6)
+        neu = k.utci(ta, np.array(self.F4(55.0)), np.array(self.F4(2.0)), k.rh_aus_q(q, ta, p2))
+        alt = k.utci(ta, np.array(self.F4(55.0)), np.array(self.F4(2.0)), k.rh_aus_q(q, ta))
+        np.testing.assert_allclose(u, float(neu), atol=1e-9)
+        self.assertGreater(abs(float(neu) - float(alt)), 1e-3)
+
+    @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
+    def test_utci_diagnosen_ohne_druck_wie_bisher(self):
+        """Zeile 8: Fall ohne druck (vor S0), Ergebnis gleich dem alten Stand rh_aus_q(q, ta) mit 1000 hPa."""
+        from klimacheck_web import ergebnisse
+        from klimacheck_core import komfort as k
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            self._les_ausgabe(job)
+            u = ergebnisse.feld(job, "f", "utci", 0)[0]
+        ta, q = np.full((4, 4), self.F4(31.0)), np.full((4, 4), self.F4(0.011))
+        alt = k.utci(ta, np.full((4, 4), self.F4(55.0)), np.full((4, 4), self.F4(2.0)), k.rh_aus_q(q, ta))
+        np.testing.assert_array_equal(u, alt)
+
+    def _vorschau(self, job, druck):
+        (job).mkdir(exist_ok=True)
+        np.save(job / "f_kern.npy", np.ones((4, 4), bool))
+        (job / "f_fall.json").write_text(json.dumps({"modus": "les"} | ({"druck": {"p_boden_pa": druck}} if druck else {})))
+        werte = {"ta_2m*_xy": 31.0, "qv_2m*_xy": 0.011, "wspeed_10m*_xy": 2.0, "bio_mrt*_xy": 55.0}
+        felder = {(n, None): np.full((4, 4), self.F4(w)) for n, w in werte.items()}
+        return {"zeiten": {0: [1800.0], 1: [1800.0]}, "schnitte": [], "felder": lambda a, z: felder}
+
+    @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
+    def test_vorschau_diagnosen_mit_und_ohne_druck(self):
+        """Zeile 9: Vorschau aus den Diagnosen wie Zeilen 7 und 8."""
+        from klimacheck_web import ergebnisse
+        from klimacheck_core import komfort as k
+        ta, q = np.full((4, 4), self.F4(31.0)), np.full((4, 4), self.F4(0.011))
+        mrt, ws = np.full((4, 4), self.F4(55.0)), np.full((4, 4), self.F4(2.0))
+        with tempfile.TemporaryDirectory() as tmp:
+            for druck in (None, 99400.0):
+                with self.subTest(druck=druck):
+                    job = Path(tmp) / f"j{druck}"
+                    u, t = ergebnisse._vorschau_feld(job, "f", self._vorschau(job, druck), "utci", 0)
+                    self.assertEqual(t, 1800.0)
+                    if druck is None:
+                        np.testing.assert_array_equal(u, k.utci(ta, mrt, ws, k.rh_aus_q(q, ta)))
+                    else:
+                        p2 = k.druck_aus_t(ta, 2.0, druck)
+                        np.testing.assert_allclose(u, k.utci(ta, mrt, ws, k.rh_aus_q(q, ta, p2)), atol=1e-9)
+                        self.assertGreater(np.abs(u - k.utci(ta, mrt, ws, k.rh_aus_q(q, ta))).min(), 1e-3)
+
+    @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
+    def test_utci_uebrige_zweige_unveraendert(self):
+        """Zeile 10: Maske, feste Ebene und Oberfläche rechnen weiter mit lufttemperatur() und dem Druck p(z)."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        from klimacheck_core import komfort as k
+        for druck in (None, 99400.0):
+            with self.subTest(zweig="feste Ebene", druck=druck), tempfile.TemporaryDirectory() as tmp:
+                job = Path(tmp)
+                self._les_ausgabe(job, diagnosen=False, druck=druck)
+                u = ergebnisse.feld(job, "f", "utci", 0)[0]
+                ta, pz = k.lufttemperatur(np.full((4, 4), self.F4(305.15)), 1.5, druck)
+                soll = k.utci(ta, np.full((4, 4), self.F4(55.0)), k.wind_auf_10m(np.full((4, 4), 2.0), 1.5),
+                              k.rh_aus_q(np.full((4, 4), self.F4(0.011)), ta, pz))
+                np.testing.assert_allclose(u, soll, atol=1e-9)
+            with self.subTest(zweig="Maske", druck=druck), tempfile.TemporaryDirectory() as tmp:
+                job = Path(tmp)
+                self._les_ausgabe(job, diagnosen=True, maske=True, druck=druck)   # Maske hat Vorrang
+                u = ergebnisse.feld(job, "f", "utci", 0)[0]
+                ta, pz = k.lufttemperatur(np.full((4, 4), self.F4(304.15)), 1.5, druck)
+                soll = k.utci(ta, np.full((4, 4), self.F4(55.0)), k.wind_auf_10m(np.full((4, 4), 1.5), 1.5),
+                              k.rh_aus_q(np.full((4, 4), self.F4(0.010)), ta, pz))
+                np.testing.assert_allclose(u, soll, atol=1e-9)
+            with self.subTest(zweig="Oberfläche", druck=druck), tempfile.TemporaryDirectory() as tmp:
+                job = Path(tmp); (job / "OUTPUT").mkdir()
+                np.save(job / "f_kern.npy", np.ones((4, 4), bool))
+                fj = {"modus": "oberflaeche", "antrieb": {"wind_10m": 2.0}} | (
+                    {"druck": {"p_boden_pa": druck}} if druck else {})
+                (job / "f_fall.json").write_text(json.dumps(fj))
+                with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                    for d, n in (("time", 1), ("zu_xy", 2), ("y", 4), ("x", 4)):
+                        nc.createDimension(d, n)
+                    nc.createVariable("time", "f8", ("time",))[:] = [-3600.0]
+                    nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                    nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 303.15
+                    nc.createVariable("q_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 0.012
+                    nc.createVariable("u_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 2.0
+                with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                    for d, n in (("time", 1), ("zu_3d", 3), ("y", 4), ("x", 4)):
+                        nc.createDimension(d, n)
+                    nc.createVariable("time", "f8", ("time",))[:] = [-3600.0]
+                    m = np.zeros((1, 3, 4, 4)); m[0, 1] = 323.15
+                    nc.createVariable("rtm_mrt", "f4", ("time", "zu_3d", "y", "x"))[:] = m
+                u = ergebnisse.feld(job, "f", "utci", 0)[0]
+                mrt = ergebnisse.feld(job, "f", "bio_mrt", 0)[0]
+                ta, pz = k.lufttemperatur(np.full((4, 4), self.F4(303.15)), 0.5, druck)
+                soll = k.utci(ta, mrt, 2.0, k.rh_aus_q(np.full((4, 4), self.F4(0.012)), ta, pz))
+                np.testing.assert_allclose(u, soll, atol=1e-9)
+
 
 if __name__ == "__main__":
     unittest.main()

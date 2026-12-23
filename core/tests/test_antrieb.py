@@ -347,6 +347,18 @@ class DruckUndTheta(unittest.TestCase):
         np.testing.assert_allclose(t_aus_theta(p["pt"][:, 0], f.p_boden), r.t, atol=1e-9)
         yaml = synthetic_yaml_reihe(r, f, "x", "/tmp/x", datetime(2026, 7, 20, 8), 2, boden_t_k=BODEN_K)
         self.assertIn("p_surf: 99300.0", yaml)
+        # Block A 23.12.2026 (S0-2 nachgezogen): q mit dem Bodendruck des Falls für jede Stunde (Vorgabe "fall"),
+        # mit q_druck="stunde" wie vorher mit dem Druck je Stunde (Profilansicht älterer Fälle)
+        from klimacheck_core.antrieb import mischungsverhaeltnis
+        np.testing.assert_allclose(p["qv"][:, 0], mischungsverhaeltnis(r.t, r.rh, f.p_boden), rtol=1e-12)
+        np.testing.assert_allclose(p["qv"][:, -1], p["qv"][:, 0], rtol=0)
+        alt = reihenprofile(r, f, q_druck="stunde")
+        np.testing.assert_allclose(alt["qv"][:, 0], mischungsverhaeltnis(r.t, r.rh, r.p), rtol=1e-12)
+        for k in ("pt", "u", "v", "zi"):
+            np.testing.assert_array_equal(alt[k], p[k], err_msg=k)
+        self.assertGreater(np.abs(alt["qv"] - p["qv"]).max(), 1e-6)
+        with self.assertRaises(ValueError):
+            reihenprofile(r, f, q_druck="mittel")
 
 
 class VorlaufLuft(unittest.TestCase):
