@@ -268,6 +268,12 @@ Dane, G. Z., Özçam, Z., Altındaş, G., & Velibeyoğlu, K. (2026). A Participa
 
 Datenschutzkonferenz (2016). *Orientierungshilfe der Datenschutzaufsichtsbehoerden fuer Online-Lernplattformen im Schulunterricht*. https://datenschutz.hessen.de/sites/datenschutz.hessen.de/files/2022-08/oh_lernplattformen.pdf — Titelseite und Einleitung gelesen: Stand April 2016, vor Anwendbarkeit der DSGVO. Historischer Fund, kein alleiniger Beleg aktueller Rechtsgrundlagen
 
+<a id="fvwdvs_leitfaden2016"></a>
+
+**`fvwdvs_leitfaden2016`**
+
+DBZ Redaktion, & Fachverband Wärmedämm-Verbundsysteme e.V. (2016). *Leitfaden WDVS* [DBZ Redaktion in Zusammenarbeit mit dem Fachverband Wärmedämm-Verbundsysteme e.V.]. https://www.dbz.de/media/downloads/leitfaden-wdvs-2016.pdf — Am Original geprüft (Claude, 23.12.2026). S. 29: „Das Putzsystem muss in einer Dicke von mindestens 4mm aufgetragen werden“ (Innenecken im Bereich der Brandriegel).
+
 <a id="defraeye2011"></a>
 
 **`defraeye2011`**
@@ -369,6 +375,12 @@ Eddy3D (2026). *Eddy3D: Download und Versionshinweise*. https://dev.eddy3d.com/d
 **`eichhorn2010`**
 
 Eichhorn, J., & Kniffka, A. (2010). The numerical flow model MISKAM: State of development and evaluation of the basic version. *Meteorologische Zeitschrift, 19*(1), 81–90. https://doi.org/10.1127/0941-2948/2010/0425 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
+
+<a id="eickehennig_aussenwaende"></a>
+
+**`eickehennig_aussenwaende`**
+
+Eicke-Hennig, W. (o. J.). *U-Werte und Einsparmöglichkeiten typischer Außenwände* [Hessische Energiespar-Aktion / Energieinstitut Hessen, Frankfurt]. https://www.nei-dt.de/Downloads/Aussenwaende%20Infosystem-Eicke-Hennig-2016.pdf — Am Original geprüft (Claude, 23.12.2026). Ohne Seitenzählung und ohne Jahresangabe im Dokument (2016 nur im Dateinamen); Abschnitt „Stahlbeton-Außenwänden (18 cm) mit Innendämmung“: U IST 1,45, gedämmt 12 cm 0,27 W/(m²K).
 
 <a id="eingrueber2026diss"></a>
 
@@ -651,6 +663,12 @@ Geoscientific Model Development (o. J.). *Manuscript types* [Offizielle Zeitschr
 **`gdcp_programm2026`**
 
 Gesellschaft für Didaktik der Chemie und Physik (2026). *Programmheft der GDCP-Jahrestagung 2026 in Heidelberg* [Programmheft, Abschnitt Publikation im GDCP-Tagungsband, Druckseite 13 (PDF-Seite 13)]. https://gdcp-ev.de/wp-content/uploads/securepdfs/2026/09/Programmheft_Heidelberg_20260729.pdf — Originalregelung geprüft: aktive Tagungsteilnahme, Online-Publikation über peDOCS, nicht referiert, drei Textseiten plus Literaturseite für Vortrag/Poster, fünf plus Literaturseite für Workshop. Einreichfrist 31.10.2026 bereits verstrichen. Keine aktuelle Einreichmöglichkeit oder unveränderte Regeln für 2027 behauptet
+
+<a id="gima_haftmoertel_klar_leicht"></a>
+
+**`gima_haftmoertel_klar_leicht`**
+
+GIMA GmbH & Co. KG (2024). *Technisches Merkblatt GIMA Haftmörtel klar leicht* [Technisches Merkblatt, Stand 11/2024, Herrieden-Neunstetten]. https://gima-profi.de/media/pdf/b7/4c/86/2024-11-TM-GIMA-Haftm-rtel-klar-leicht.pdf — Am Original geprüft (Claude, 23.12.2026). S. 3 WDVS-Armierungslage (dünnschichtig) 3–7 mm; S. 3 Oberflächenbeschichtung: Oberputz 2 mm (Abschnitt auf S. 4 fortgesetzt). Herstellermerkblatt für ein bestimmtes Produkt.
 
 <a id="glocke2025"></a>
 
@@ -1384,6 +1402,12 @@ Palyvos, J. A. (2008). A survey of wind convection coefficient correlations for 
 
 Perez, R., Ineichen, P., Seals, R., Michalsky, J., & Stewart, R. (1990). Modeling daylight availability and irradiance components from direct and global irradiance. *Solar Energy, 44*(5), 271–289. https://doi.org/10.1016/0038-092X(90)90055-H
 
+<a id="pfafferott2021"></a>
+
+**`pfafferott2021`**
+
+Pfafferott, J., Rißmann, S., Sühring, M., Kanani-Sühring, F., & Maronga, B. (2021). Building indoor model in PALM-4U: indoor climate, energy demand, and the interaction between buildings and the urban microclimate. *Geoscientific Model Development, 14*, 3511–3519. https://doi.org/10.5194/gmd-14-3511-2021 — Am Original geprüft (Claude, 23.12.2026). S. 3515, Abschn. 2, heavyweight construction: „mortar plaster – thermal insulation composite system – concrete – plaster (heavyweight construction) from outside to inside“.
+
 <a id="phydidb_einreichung"></a>
 
 **`phydidb_einreichung`**
@@ -1563,6 +1587,12 @@ Stadt Wuppertal (o. J.). *Einzelbaum Kronenumringe aus Luftbildern (2025) Remsch
 **`wuppertal_kronenumringe_2025`**
 
 Stadt Wuppertal (o. J.). *Einzelbaum Kronenumringe aus Luftbildern (2025) Wuppertal*. https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-wuppertal — GovData-Metadaten zum GeoPackage mit abgeleiteten Kronenpolygonen.
+
+<a id="steico_wdvs_mineralisch"></a>
+
+**`steico_wdvs_mineralisch`**
+
+STEICO SE (2026). *Verarbeitung WDVS auf mineralischem Untergrund* [Verarbeitungsanleitung, Version 2, Stand 2026-07-23, Feldkirchen]. https://www.steico.com/fileadmin/user_upload/importer/downloads/verarbeitungsanleitungen_steico_wdvs/STEICO_handling-instruction_ewi-masonry_DEU_de_i.pdf — Am Original geprüft (Claude, 23.12.2026). S. 5: Armierungsputz 7 mm anzustreben; S. 22: Armierungslage mind. 5, max. 7 mm; S. 24: Oberputz ca. 1 mm. Herstelleranleitung für ein bestimmtes System.
 
 <a id="steuri2025icuc"></a>
 

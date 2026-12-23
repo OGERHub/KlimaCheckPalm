@@ -54,13 +54,13 @@ class Daten(MitDatenordner):
 
 class Manifest(MitDatenordner):
     def test_schreiben_pruefen(self):
-        gross = self.p / "eingaben" / "m.inx"
-        gross.write_bytes(b"inx")
+        gross = self.p / "eingaben" / "m.tif"
+        gross.write_bytes(b"tif")
         (self.p / "basis" / "standort.json").write_text("{}", encoding="utf-8")
         self.assertEqual(self.still(dm.pruefen, self.p), 1)              # nicht gelistet
         self.still(dm.schreiben, self.p)
         zeilen = (self.p / dm.NAME).read_text(encoding="utf-8").splitlines()
-        self.assertEqual([z.split("  ")[1] for z in zeilen], ["eingaben/m.inx"])   # nur große Dateien
+        self.assertEqual([z.split("  ")[1] for z in zeilen], ["eingaben/m.tif"])   # nur große Dateien
         self.assertEqual(self.still(dm.pruefen, self.p), 0)
         gross.write_bytes(b"anders")
         self.assertEqual(self.still(dm.pruefen, self.p), 1)              # geändert
@@ -75,6 +75,7 @@ class Manifest(MitDatenordner):
         self.assertEqual(self.still(dm.gitignore), 0)
         text = (self.d / ".gitignore").read_text(encoding="utf-8")
         self.assertIn("*.inx\n", text)
+        self.assertIn("\narchiv/\n", text)                                  # Archiv nicht in git (H5, 23.12.2026)
         self.assertIn(".sicherung/\n", text)
         self.assertEqual(self.still(dm.gitignore), 0)                    # gleich: nichts zu tun
         (self.d / ".gitignore").write_text("eigen\n", encoding="utf-8")

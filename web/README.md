@@ -17,7 +17,7 @@ sind in der [Übersicht zur Webhilfe](../docs/web/README.md) beschrieben.
 
 ```
 Projekt (KC_DATEN/projekte/<p>): basis/ → paket/      Altablage: KC_PAKETE/<id>
-   (offene Daten: standortpaket_exportieren.py, ENVI-met: envimet_standort.py; site/projekt.sh <p> basis)
+   (offene Daten: standortpaket_exportieren.py; site/projekt.sh <p> basis)
                                          │  Standortpaket (spec/standortpaket.md)
 web (Szenario = Maßnahmenliste, core/klimacheck_core/szenario.py; Meteo-Profil oder Messreihe)
                                          ▼

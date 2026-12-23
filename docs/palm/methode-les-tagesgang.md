@@ -179,8 +179,8 @@ wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
 
 Für reale Tage, etwa die Steinmühle am 26./27.06.2026, ersetzt eine Messreihe den linearen
 Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll stammt aus
-`antrieb_bauen.py` (Stationsdaten und DWD-Strahlung und -Druck,
-[ENVI-met-Adapter](../envimet-adapter.md#antrieb-aus-stationsdaten-und-dwd)).
+`antrieb_bauen.py` (Stationsdaten und DWD-Strahlung und -Druck; Modellzeit fest MEZ, UTC+1,
+[Antriebswege 4.3](antrieb-wege.md#43-eigene-messung)).
 
 - **Profile:** wie in 4.3, aber mit gemessenem T, rH, Druck und Wind je Stunde und nicht
   periodisch. Θ0 ist das Minimum von T über die 24 h bis zur jeweiligen Stunde. Die Richtung

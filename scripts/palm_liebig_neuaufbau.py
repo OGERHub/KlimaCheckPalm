@@ -2,7 +2,8 @@
 """Neuaufbau PALM Liebig (Entscheidungen des Projektleiters vom 13.12.2026).
 
 Neues IST = heutiges Paket von palm_liebig_ist + Maßnahmen aus ist_sym_v1 (ohne ist_sym_v2), Bestandsbäume aus der
-Korrekturtabelle (CSV), Hecken als hecke_neu nach Pocock et al. (2010) mit hecken_lad neu gerechnet, Beet (Material
+Korrekturtabelle (CSV), Hecken als hecke_neu nach Pocock et al. (2010) aus Maske und Höhe des Pakets
+(klimacheck_core.hecken, Koeffizienten aus materialdatenbank.json; Projektleiter 22.12.2026), Beet (Material
 beet) in den Stammzellen von fid 71 und 75. Varianten liebig_2027 (Maße r_1) und liebig_2047 (Maße r_2): 150 Beläge
 aus r_1, die Beete, 18 neue Bäume mit Standorten und Kennungen aus r_1. Alte Varianten und die Projekte
 palm_liebig_r_1/_r_2 werden nach Sicherung entfernt, ihre Einträge in den Zugangsdateien gestrichen.
@@ -69,8 +70,8 @@ ERWARTET = {"sym_belag": 198, "sym_abriss": 4, "r_belag": 150, "r_baeume": 18, "
 CODE_DATEIEN = ("scripts/palm_liebig_neuaufbau.py", "core/klimacheck_core/szenario.py",
                 "core/klimacheck_core/standort.py", "core/klimacheck_core/palm_baum.py",
                 "core/klimacheck_core/palm_treiber.py", "core/klimacheck_core/materialkatalog_v0_1.json",
-                "site/gemeinsam/scripts/envimet_parameter.py", "site/gemeinsam/scripts/envimet_standort.py",
-                "validation/palm/les_tag/fall_bauen.py")
+                "core/klimacheck_core/hecken.py", "core/klimacheck_core/materialbestand.py",
+                "core/klimacheck_core/materialdatenbank.json", "validation/palm/les_tag/fall_bauen.py")
 SKIZZE = "nachweis/veraenderungsskizze"
 
 
@@ -126,34 +127,20 @@ def generator_quellen() -> dict:
 
 
 def hecken(daten: Path, paket) -> dict:
-    """LAD der Hecken mit hecken_lad aus INX und gemeinsamer Liste; hecke_neu nur in einer lokalen Kopie der Sätze."""
-    import envimet_inx
-    import envimet_parameter as ep
-    import envimet_standort as es
-    liebig = daten / "projekte/liebig/paket"
-    rezept = lies(liebig / "rezept.json")
-    inx = (liebig / rezept["inx"]).resolve()
-    listen = [(liebig / x).resolve() for x in rezept["listen"]]
-    m = envimet_inx.lies(inx)
-    erg = ep.uebersetze(ep.platzhalter_aufloesen(m.kennungen(), rezept["standardprofil"]), ep.lies_listen(listen),
-                        m.wandverwendung())
-    voraussetzung(not erg.luecken, f"Übersetzung unvollständig: {erg.luecken[:3]}")
-    alt_saetze = erg.saetze
-    neu_saetze = copy.deepcopy(alt_saetze)            # nur lokal; die gemeinsame Liste bleibt unverändert
-    klassen = {}
-    for k, s in neu_saetze.items():
-        if k.startswith("PLANT/") and s.get("darstellung") == "lad_saeule":
-            klassen[s["kennung"]] = (alt_saetze[k]["kc_klasse"], s["hoehe"])
-            s["kc_klasse"] = "hecke_neu"
-    lad_a, h_a, ber_a = ep.hecken_lad(m, alt_saetze)
-    lad_n, h_n, ber_n = ep.hecken_lad(m, neu_saetze)
-    ids = es._karte(m.raster["ID_plants1D"].astype(object))
-    lai = lambda lad, h: lad * h
-    return {"lad_alt": es._karte(lad_a), "lad_neu": es._karte(lad_n), "hoehe": es._karte(h_n), "ids": ids,
-            "klassen": klassen, "bericht_alt": ber_a, "bericht_neu": ber_n,
-            "lai_alt": lai(es._karte(lad_a), es._karte(h_a)), "lai_neu": lai(es._karte(lad_n), es._karte(h_n)),
-            "quellen": {str(inx): sha(inx), **{str(p): sha(p) for p in listen}},
-            "inx": inx, "listen": listen}
+    """LAD der Hecken aus dem Paket (Projektleiter 22.12.2026): Maske veg_typ == 2, Höhe veg_hoehe_m,
+    LAI nach Pocock et al. (2010) Tab. 3, Klasse hecke_neu, Koeffizienten und Messbereich aus materialdatenbank.json
+    (regeln/pocock_lai) über klimacheck_core.hecken; LAI alt = veg_lad des Eingangspakets × Höhe."""
+    from klimacheck_core import hecken as kern, materialbestand
+    ordner = daten / "projekte" / IST / "paket"
+    m = paket.veg_typ == 2 if paket.veg_typ is not None else np.zeros(paket.form, bool)
+    h = np.where(m, paket.veg_hoehe, 0.0) if paket.veg_hoehe is not None else np.zeros(paket.form)
+    lad_n, ber_n = kern.hecken_lad(m, h, paket.zelle, "hecke_neu")
+    lad_a = np.where(m, paket.veg_lad, 0.0) if paket.veg_lad is not None else np.zeros(paket.form)
+    quellen = {str(ordner / n): sha(ordner / n) for n in ("veg_typ.tif", "veg_hoehe_m.tif", "veg_lad.tif")
+               if (ordner / n).is_file()}
+    quellen[str(materialbestand.OFFEN)] = sha(materialbestand.OFFEN)
+    return {"maske": m, "lad_alt": lad_a, "lad_neu": lad_n, "hoehe": h, "bericht_neu": ber_n,
+            "lai_alt": lad_a * h, "lai_neu": lad_n * h, "quellen": quellen}
 
 
 def static_bauen(szene, ordner: Path, referenz: dict, katalog) -> dict:
@@ -483,10 +470,7 @@ def planen(daten: Path, csv_pfad: Path, zugangsdateien: list[Path], arbeit: Path
     hk = hecken(daten, s0)
     h = s0.veg_typ == 2 if s0.veg_typ is not None else np.zeros(s0.form, bool)
     voraussetzung(int(h.sum()) == erwartet["hecken"], f"{int(h.sum())} Heckenzellen statt {erwartet['hecken']}")
-    voraussetzung(np.array_equal(hk["hoehe"] > 0, h) and np.allclose(hk["hoehe"][h], s0.veg_hoehe[h]),
-                  "Heckenmaske/-höhe der INX passt nicht zum Paket")
-    voraussetzung(np.allclose(hk["lad_alt"][h], s0.veg_lad[h], atol=1e-5),
-                  "hecken_lad mit der gemeinsamen Liste ergibt nicht das heutige veg_lad")
+    voraussetzung(np.array_equal(hk["maske"], h), "Heckenmaske passt nicht zu veg_typ des Pakets")
 
     # --- neues IST
     beet, beet_orte = beet_massnahmen(s0)
@@ -511,7 +495,8 @@ def planen(daten: Path, csv_pfad: Path, zugangsdateien: list[Path], arbeit: Path
                {"inhalt": "Neues IST: Beläge und Abrisse", "quelle": "Szenario ist_sym_v1",
                 "sha256": sha(ist / "varianten/ist_sym_v1.json")},
                {"inhalt": "Bestandsbäume", "quelle": CSV_NAME, "sha256": sha(csv_pfad)},
-               {"inhalt": "Hecken hecke_neu", "quelle": "Pocock et al. (2010) Tab. 3, hecken_lad"}]
+               {"inhalt": "Hecken hecke_neu", "quelle": "Pocock et al. (2010) Tab. 3, klimacheck_core.hecken "
+                "(Koeffizienten materialdatenbank.json regeln/pocock_lai)"}]
     schreibe_paket(s1, aus / "paket", {**extra, "erstellt": erstellt, "werkzeug": "scripts/palm_liebig_neuaufbau.py"},
                    quellen)
     basis = lade_paket(aus / "paket")
@@ -550,10 +535,6 @@ def planen(daten: Path, csv_pfad: Path, zugangsdateien: list[Path], arbeit: Path
         z.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, z)
     shutil.copy2(csv_pfad, aus / "eingaben" / CSV_NAME)
-    for p in (hk["inx"], *hk["listen"]):
-        z = aus / "eingaben/hecken" / Path(p).name
-        z.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(p, z)
     static = static_bauen(basis, aus / "nachweis", referenz, katalog)
     eingaben = {"paket": {p.name: sha(p) for p in dateien(ist / "paket")},
                 "ist_sym_v1": sha(ist / "varianten/ist_sym_v1.json"), "r_1": sha(ist / "varianten/r_1.json"),
@@ -570,7 +551,7 @@ def planen(daten: Path, csv_pfad: Path, zugangsdateien: list[Path], arbeit: Path
     herkunft_schreiben(aus, baum_nachweis, hk, hecken_tab, vberichte, zuordnung, kopf, beet_orte, static)
     (aus / "projekt.json").write_bytes(json_bytes({"titel": TITEL, "varianten": list(VARIANTEN)}))
     (aus / "nachweis/bauprotokoll.json").write_bytes(json_bytes({**kopf, "static": static, "gitter": referenz["gitter"],
-                                                                 "hecken": {"alt": hk["bericht_alt"], "neu": hk["bericht_neu"]},
+                                                                 "hecken": {"neu": hk["bericht_neu"]},
                                                                  "varianten": vberichte, "zuordnung_r2_r1": zuordnung}))
     (aus / "nachweis/aenderungen.json").write_bytes(json_bytes({"bestandsbaeume": baum_nachweis, "beet": {
         str(k): v for k, v in beet_orte.items()}, "hecken": hecken_tab, "varianten": vberichte}))
@@ -607,15 +588,13 @@ def heckentabelle(hk, s0, h, lw_ist, sym) -> dict:
     zeilen = []
     for hoehe in sorted({float(x) for x in s0.veg_hoehe[h]}):
         sel = h & (s0.veg_hoehe == hoehe)
-        ids = sorted({str(x) for x in hk["ids"][sel]})
-        aus_a = sum(b["ausserhalb_messbereich"] for b in hk["bericht_alt"] if b["kennung"] in ids)
-        aus_n = sum(b["ausserhalb_messbereich"] for b in hk["bericht_neu"] if b["kennung"] in ids)
+        aus_n = sum(b["ausserhalb_messbereich"] for b in hk["bericht_neu"] if b["hoehe_m"] == hoehe)
         geaendert = int((sel & ~np.isclose(hk["lad_alt"], hk["lad_neu"])).sum())
         f = lambda a: [round(float(np.min(a[sel])), 3), round(float(np.median(a[sel])), 3), round(float(np.max(a[sel])), 3)]
-        zeilen.append({"hoehe_m": hoehe, "zellen": int(sel.sum()), "kennungen": {i: hk["klassen"][i][0] for i in ids},
+        zeilen.append({"hoehe_m": hoehe, "zellen": int(sel.sum()),
                        "zellen_geaendert": geaendert, "lad_alt": f(hk["lad_alt"]), "lad_neu": f(hk["lad_neu"]),
                        "lai_alt": f(hk["lai_alt"]), "lai_neu": f(hk["lai_neu"]),
-                       "ausserhalb_messbereich_alt": aus_a, "ausserhalb_messbereich_neu": aus_n,
+                       "ausserhalb_messbereich_neu": aus_n,
                        "auf_lehm": int((sel & lehm).sum())})
     return {"je_hoehe": zeilen, "lehm_zellen": int(lehm.sum()), "lehm_mit_hecke": int((lehm & h).sum())}
 
@@ -675,7 +654,7 @@ def skizze_schreiben(ordner: Path, s0, s1, szenen, sym, beet, lw_ist, rb1, baeum
     (ordner / "a_boden.svg").write_bytes(ka.svg())
 
     # (b) Hecken
-    kb = Karte(ny, nx, "(b) Hecken: hecke_alt/hecke_neu → hecke_neu (Pocock et al. 2010, Tab. 3)",
+    kb = Karte(ny, nx, "(b) Hecken: LAD des Pakets → hecke_neu (Pocock et al. 2010, Tab. 3)",
                "Farbe: Höhe und ob sich LAD/LAI ändert; Punkt: Lehmboden aus ist_sym_v1 darunter")
     kb.zellen(geb1, "#9e9e9e")
     gruen = {1.0: ("#c7e9c0", "#31a354"), 2.0: ("#a1d99b", "#006d2c"), 4.0: ("#74c476", "#00441b")}
@@ -687,12 +666,10 @@ def skizze_schreiben(ordner: Path, s0, s1, szenen, sym, beet, lw_ist, rb1, baeum
         kb.zellen(ch, dunkel)
         kb.eintrag(dunkel, f"{z['hoehe_m']:g} m geändert: {z['zellen_geaendert']} Zellen, LAI Median "
                            f"{z['lai_alt'][1]:.2f} → {z['lai_neu'][1]:.2f}")
-        kb.eintrag(hell, f"{z['hoehe_m']:g} m schon hecke_neu: {z['zellen'] - z['zellen_geaendert']} Zellen")
-        for k, klasse in z["kennungen"].items():
-            m = sel & (hk["ids"] == k)
-            zeilen.append(("Hecke", f"{k} ({z['hoehe_m']:g} m), {bereich(m)}",
-                           f"{klasse}, LAD {np.median(hk['lad_alt'][m]):.3f}", f"hecke_neu, LAD {np.median(hk['lad_neu'][m]):.3f}",
-                           "Pocock et al. (2010) Tab. 3; envimet_parameter.hecken_lad"))
+        kb.eintrag(hell, f"{z['hoehe_m']:g} m unverändert: {z['zellen'] - z['zellen_geaendert']} Zellen")
+        zeilen.append(("Hecke", f"Höhe {z['hoehe_m']:g} m, {bereich(sel)}",
+                       f"Paket, LAD {np.median(hk['lad_alt'][sel]):.3f}", f"hecke_neu, LAD {np.median(hk['lad_neu'][sel]):.3f}",
+                       "Pocock et al. (2010) Tab. 3; klimacheck_core.hecken"))
     lehm = np.zeros(s0.form, bool)
     for i, m in enumerate(sym):
         if m["typ"] == "belag" and m["material"] == LEHM:
@@ -814,11 +791,10 @@ def skizze_schreiben(ordner: Path, s0, s1, szenen, sym, beet, lw_ist, rb1, baeum
     md += ["", "## Karten", "", "![a](a_boden.svg)", "![b](b_hecken.svg)", "![c](c_baeume.svg)",
            "![d](d_liebig_2027.svg)", "![e](e_liebig_2047.svg)", "",
            "## Hecken je Höhe", "", "| Höhe | Zellen | davon geändert | LAD alt (min/med/max) | LAD neu | LAI alt | LAI neu | "
-           "außerhalb Messbereich alt → neu | auf Lehm |", "|---|---|---|---|---|---|---|---|---|"]
+           "außerhalb Messbereich (neu) | auf Lehm |", "|---|---|---|---|---|---|---|---|---|"]
     for z in hecken_tab["je_hoehe"]:
         md.append(f"| {z['hoehe_m']:g} m | {z['zellen']} | {z['zellen_geaendert']} | {z['lad_alt']} | {z['lad_neu']} | "
-                  f"{z['lai_alt']} | {z['lai_neu']} | {z['ausserhalb_messbereich_alt']} → {z['ausserhalb_messbereich_neu']} "
-                  f"| {z['auf_lehm']} |")
+                  f"{z['lai_alt']} | {z['lai_neu']} | {z['ausserhalb_messbereich_neu']} | {z['auf_lehm']} |")
     md += ["", f"Lehmboden-Zellen aus ist_sym_v1: {hecken_tab['lehm_zellen']}, davon mit Hecke: "
                f"{hecken_tab['lehm_mit_hecke']}.", "", "## Alle Änderungen", "",
            "| Nr | Art | Ort | alt | neu | Quelle |", "|---|---|---|---|---|---|"]
@@ -849,10 +825,11 @@ def herkunft_schreiben(aus: Path, baum_nachweis, hk, hecken_tab, vberichte, zuor
          "- Baumbibliothek von KlimaCheck (belegte Kronenform und LAI haben Vorrang).",
          "- Pocock, Evans und Memmott (2010), Tab. 3 (`pocock2010`): LAI der Hecken, Klasse hecke_neu.", "",
          "## Hecken", "",
-         f"Alle Hecken dieses Projekts haben die Klasse hecke_neu: {POCOCK_BEGRUENDUNG}. Das LAD ist mit "
-         "`envimet_parameter.hecken_lad` aus dem ENVI-met-Modell (`eingaben/hecken/`) und einer nur für diesen Lauf "
-         "geänderten Kopie der Pflanzensätze gerechnet; die gemeinsame Zuordnungsliste und andere Projekte bleiben "
-         "unverändert (dort hecke_alt für die dichten Hecken 0200H*/0100H*).", "",
+         f"Alle Hecken dieses Projekts haben die Klasse hecke_neu: {POCOCK_BEGRUENDUNG}. Maske und Höhe kommen aus "
+         "dem Paket (`veg_typ` = 2, `veg_hoehe_m.tif`), die Breite je Zelle aus den zusammenhängenden Heckenzellen "
+         "gleicher Höhe; LAI nach Pocock et al. (2010) Tab. 3 mit den Koeffizienten aus `materialdatenbank.json` "
+         "(`regeln/pocock_lai`), LAD = max(LAI, 0)/h (`klimacheck_core.hecken`). LAI alt = `veg_lad` des "
+         "Eingangspakets × Höhe.", "",
          "| Höhe | Zellen | geändert | LAI alt (Median) | LAI neu (Median) | außerhalb Messbereich (neu) |",
          "|---|---|---|---|---|---|"]
     for z in hecken_tab["je_hoehe"]:

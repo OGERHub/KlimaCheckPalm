@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: dbc621ba8f05206fcdb767152e2e1036bfbe7318eb2892348cfd0e1c684983a6 -->
+<!-- source-sha256: f67621526b77404230ba1a235f90db121fd6056365d10dd679a1063f97cc20ce -->
 
 English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -511,7 +511,10 @@ The server checks the entries and writes them to the protocol and the series’ 
 then use the series. If the station lies in a different 1 km cell than the model area, the case marks the
 own measured series as “standortfremd” (from another site). TRY and HOSTRADA series only apply to the 1 km
 cell of the site: from the site’s own cell they are not marked, and the case build rejects a series from another
-cell with a message. You can only assign series from projects you may edit; shared series are assigned by the
+cell with a message. The case build also stops when a TRY or HOSTRADA series names no 1 km cell or the cell of
+the model area cannot be determined from the site package, and when the stored station location of an own
+measured series does not lie in its stored cell; assign site and station location again in that case. You can
+only assign series from projects you may edit; shared series are assigned by the
 administration. If the wind measurement height is missing, the case uses 10 m and records this assumption. For
 HOSTRADA the radiation is
 derived ([forcing paths, 8](../../palm/antrieb-wege.md#8-hostrada-aus-dem-lokalen-spiegel)).

@@ -27,7 +27,7 @@ die Läufe und bereitet die Ergebnisse auf. Einen eigenen Strömungs- oder Strah
 | Ordner | Inhalt |
 | --- | --- |
 | `core/` | Strang A: Adapter Standortpaket → PALM (Treiber, Gitter, Antrieb, Szenarien, UTCI) ([core/README.md](core/README.md)) |
-| `site/` | Strang B: Basismodelle aus offenen Daten (Landesadapter, QGIS) oder ENVI-met, Projektläufer ([site/README.md](site/README.md)) |
+| `site/` | Strang B: Basismodelle aus offenen Daten (Landesadapter, QGIS), Projektläufer ([site/README.md](site/README.md)) |
 | `spec/` | Standortpaket – die einzige Schnittstelle zwischen Strang A und B |
 | `web/` | Weboberfläche: Standort, Szenarien, Antrieb, Fälle und Batches, Ergebnisse ([web/README.md](web/README.md)) |
 | `validation/` | Fallbau für PALM (`palm/les_tag`), Burntest, Messreihen, Prüfstand |

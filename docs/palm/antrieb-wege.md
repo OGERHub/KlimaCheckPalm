@@ -7,8 +7,7 @@ jeder Adapter. Gelesen wurden der PALM-Quelltext 25.10.1 (`netcdf_data_input_mod
 (`packages/dynamic_driver/palm_meteo`, README und `palmmeteo_stdplugins/`) und der KlimaCheck-Code
 (`core/klimacheck_core/antrieb.py`, `validation/palm/les_tag/fall_bauen.py`, `strahlung_einfuegen.py`,
 `site/gemeinsam/scripts/antrieb_bauen.py`, `station_antrieb.py`, `dwd_holen.py`). Vertiefung: [Methode
-LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](methodennotiz-antrieb-try.md);
-[ENVI-met-Adapter](../envimet-adapter.md#antrieb-aus-stationsdaten-und-dwd).
+LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](methodennotiz-antrieb-try.md).
 
 ## 1. Kurzfassung
 
@@ -17,7 +16,7 @@ LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](metho
 | 1 Idealtag (Simple Forcing) | Tmin, Tmax, rH min/max mit Uhrzeiten, Wind 10 m, Richtung, z0 | konstruierte, horizontal homogene Profile; Strahlung clear-sky | umgesetzt, in der Oberfläche |
 | 2 Testreferenzjahr (TRY) | TRY-Datei der Rasterzelle (2015 oder 2045), gewählte Periode | wie 3, aber synthetische Stundenreihe; mit Windrichtung, Bedeckung und Strahlung | umgesetzt 15.11.2026: `reihe_bauen.py try` |
 | 3 Eigene Messung | Stations-CSV (T, rH, Wind) mit Metadaten; DWD-Strahlung und -Druck; oder eine von Hand zusammengestellte Stunden-CSV (Ecowitt, Weather Underground, Logger) | konstruierte Profile aus gemessenen Stundenwerten; gemessene Strahlung (`external`) | umgesetzt: `antrieb_bauen.py` (Station + DWD), `reihe_bauen.py csv` (eigene CSV mit HERKUNFT.md) |
-| 4 Adapter zu anderen Modellen | ENVI-met FOX/SIMX (als Quelle) | wie 3 | nur Gegenrichtung umgesetzt (KlimaCheck schreibt FOX/SIMX für ENVI-met) |
+| 4 Adapter zu anderen Modellen | Antriebsdateien anderer Modelle (als Quelle) | wie 3 | nicht umgesetzt; ENVI-met-Ausbau 22.12.2026: KlimaCheck liest und schreibt keine ENVI-met-Dateien mehr |
 | 5 DWD-Stationsnetz (ergänzt) | nächste DWD-Station: T, rH, Wind mit Richtung, Strahlung, Druck | wie 3, mit gemessener Windrichtung | teilweise: `dwd_holen.py` holt nur Strahlung und Lufttemperatur/Druck |
 | 6 Wettermodell (ergänzt) | Ausgaben von ICON, WRF oder ALADIN | echte 3D-Anfangs- und Randwerte, Windfeld, Schichtung, ggf. Strahlung | nicht umgesetzt; PALM-meteo kann es nativ |
 | 7 Klimaänderung als Delta (ergänzt) | Messung oder Idealtag plus Änderungssignal (z. B. +ΔT) | wie 1 oder 3 | nicht umgesetzt |
@@ -258,7 +257,10 @@ und liegen deshalb etwas darunter. An der Liebigstraße ist der Wind schwächer:
 - Strahlung und Druck vom DWD, weil die Schulstation sie nicht misst.
 - Optional die Wassertemperatur.
 
-**Adapter:** `antrieb_bauen.py` (Rezept) → `station_antrieb.py` → Reihe, dazu FOX/SIMX für ENVI-met.
+**Adapter:** `antrieb_bauen.py` (Rezept) → `station_antrieb.py` → Reihe (`<name>_protokoll.json`,
+`<name>_antrieb.json`). Die Modellzeit ist fest MEZ (UTC+1) wie in `reihe_bauen.py`; das Protokoll hält
+`zeit_modell_utc` 1.0 und den Zeitbezug im Klartext (`zeitbezug`) fest (Projektleiter 22.12.2026, ersetzt die
+Zeitzone aus der INX).
 
 **Grenzen der Steinmühle-Reihe:**
 - Wind in allen 48 Stunden auf 2 m/s angehoben.
@@ -268,12 +270,9 @@ und liegen deshalb etwas darunter. An der Liebigstraße ist der Wind schwächer:
 
 ### 4.4 Adapter zu anderen Modellen
 
-Zwei Richtungen:
-- **KlimaCheck → ENVI-met (umgesetzt):** Aus derselben Reihe entstehen FOX (Full Forcing) und SIMX.
-  Beide Modelle bekommen so nachweislich denselben Antrieb; das ist die Grundlage für einen fairen
-  Vergleich.
-- **ENVI-met → KlimaCheck (fehlt):** FOX → Reihe. Damit ließe sich jeder vorhandene ENVI-met-Antrieb
-  übernehmen, auch der TRY-Antrieb der Liebigstraße. Das Futter ist die FOX-Datei und ihre Herkunft.
+Keiner. Mit dem ENVI-met-Ausbau (Entscheidung 22.12.2026) schreibt `station_antrieb.py` keine FOX- und
+SIMX-Dateien mehr, und es gibt keinen Weg FOX → Reihe. Die früher geschriebenen Dateien liegen unter
+`<KC_DATEN>/archiv/envimet/`. Ein Adapter für Antriebsdateien anderer Modelle bliebe ein eigener Auftrag.
 
 ### 4.5 Windrichtung, wenn sie fehlt
 
@@ -482,10 +481,11 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
    Oberfläche sollte es zeigen; das ist der Vorschlag vom 15.11.2026.
 3. **Reihenfolge der Adapter (Vorschlag):**
    1. Boden aus Messung (kleiner Aufwand, direkter Nutzen für Kimos Wäldchen und für Entsiegelung).
-   2. FOX → Reihe (öffnet TRY 2015 und jeden ENVI-met-Antrieb).
-   3. DWD-Wind mit Richtung.
-   4. TRY-Datei direkt.
-   5. Wettermodell über PALM-meteo, als eigenes Vorhaben.
+   2. DWD-Wind mit Richtung.
+   3. TRY-Datei direkt.
+   4. Wettermodell über PALM-meteo, als eigenes Vorhaben.
+
+   (Der frühere Punkt „FOX → Reihe“ entfällt mit dem ENVI-met-Ausbau vom 22.12.2026.)
 4. **Grenze für alle Punktquellen:** Die vertikale Struktur ist konstruiert. Aussagen über Schichtung
    und Windfeld über dem Hof kommen nicht aus den Daten, sondern aus den Annahmen in Abschnitt 3.
 
@@ -647,7 +647,9 @@ Zeitraum wie beim TRY: Vortag 0 Uhr bis Folgetag 1 Uhr MEZ, `rsds` eine Stunde d
 Bevor eine eigene Messreihe in einem Fall verwendet wird, braucht sie einen Standort, die Lage der Station
 (Breite/Länge WGS84 oder Rechts-/Hochwert mit EPSG) und daraus die Zelle nach 8.1; sonst bricht der Fallbau ab.
 Zuordnen beim Import (Antriebsrezept: `standort`, `station_lage`, `messhoehen_m`; `station_antrieb.py` und
-`reihe_bauen.py csv` mit `--standort`, `--lage-wgs84` oder `--lage … --epsg`, `--messhoehe wind=8`) oder
+`reihe_bauen.py csv` mit `--standort`, `--lage-wgs84` oder `--lage … --epsg`, `--messhoehe wind=8`; `dwd_holen.py
+--rezept` sucht die nächste DWD-Station zur `station_lage` und bricht ohne sie mit
+`msg.forcing.dwd_recipe_location_required` ab, Projektleiter 22.12.2026) oder
 nachträglich (`reihe_bauen.py zuordnen <protokoll> … --angaben "<woher>"`; in der Oberfläche der Dialog
 „Standort und Stationslage zuordnen“ unter Simulation → Wetter, Recht `wetter_bearbeiten`, `POST
 /api/messreihe/zuordnen`; Verwaltung `/api/admin/messreihe/zuordnen`; Prüfung im Server mit
@@ -658,7 +660,18 @@ Reihe (Projektleiter 22.12.2026). Eine eigene Messreihe heißt
 „standortfremd“, wenn ihre Zelle nicht die des Falls ist; `fall.json` kennzeichnet sie (`antrieb_zuordnung`,
 `antrieb_reihe.standortfremd`). TRY- und HOSTRADA-Reihen gelten nur aus der eigenen Zelle des Falls: weicht ihre
 Zelle ab, bricht der Fallbau mit `msg.forcing.series_cell_mismatch` ab; aus der eigenen Zelle werden sie nicht
-gekennzeichnet (Projektleiter 22.12.2026). Steinmühle-Station: Ost 482950,78 / Nord 5624263,05 m (EPSG:25832), Zelle
+gekennzeichnet (Projektleiter 22.12.2026).
+
+Abbrüche beim Zuordnen und im Fallbau (Nachauftrag K1/K2, Projektleiter 22.12.2026):
+- **Zelle unbekannt (K1).** Nennt eine TRY- oder HOSTRADA-Reihe keine 1-km-Zelle (TRY: Rechts- und Hochwert im
+  Dateikopf, HOSTRADA: `zelle_3034`), bricht der Fallbau mit Standortpaket ab (`msg.forcing.series_cell_unknown`);
+  ebenso, wenn die Zelle des Falls aus dem Paket nicht bestimmbar ist (`msg.forcing.case_cell_unknown`). Ohne
+  Zelle ist nicht prüfbar, ob die Reihe zum Fall gehört.
+- **Stationslage passt nicht zur Zelle (K2).** Liegt die gespeicherte `station_lage` einer eigenen Messreihe nicht
+  in ihrer gespeicherten `zelle_3034`, bricht der Fallbau mit `msg.forcing.series_location_cell_mismatch` ab;
+  Standort und Stationslage sind dann neu zuzuordnen.
+
+Steinmühle-Station: Ost 482950,78 / Nord 5624263,05 m (EPSG:25832), Zelle
 3915500/2668500, Wind 8 m, Temperatur und Feuchte 2 m. MOF-Messung: Mitte des Südostquadranten des MOF-Gebiets,
 477825/5632116 m (EPSG:25832), Zelle 3910500/2676500.
 

@@ -1,19 +1,17 @@
-"""Materialextraktion: Quellwerte, Schichtidentitaeten und aktuelle Adaptertreue.
+"""Materialdatenbank: Quellwerte, Schichtidentitaeten und Wächter (ohne das Archivwerkzeug materialdatenbank_extrahieren).
 
 Golden-Zahlen aus den angegebenen PALM-/Projektquellen, keine Modellvalidierung.
 Diese Tests greifen nicht selbst auf Installationen oder Projektdaten zu.
 """
 import json
-import copy
+import re
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO/"scripts"))
 sys.path.insert(0, str(REPO/"core"))
-import materialdatenbank_extrahieren as extraction
 from klimacheck_core import materialbestand as mb
 
 OFFEN = json.loads((REPO/"core/klimacheck_core/materialdatenbank.json").read_text())
@@ -65,100 +63,6 @@ class Materialdatenbank(unittest.TestCase):
         self.assertEqual(self.value("solweig:port:Concrete_wall","waermeleitfaehigkeit"),1.7)
         self.assertIsNone(self.value("solweig:processing:Dark_asphalt","spezifische_waermekapazitaet"))
 
-    def test_schichtreferenzen_und_herkunft(self):
-        self.assertFalse(extraction.check_database(type("DB",(),{"records":self.entries})()))
-        for rec in self.entries.values():
-            self.assertIn(rec["kategorie"],json.loads((REPO/"spec/materialdatenbank.schema.json").read_text())["properties"]["eintraege"]["additionalProperties"]["properties"]["kategorie"]["enum"])
-            for prop in list(rec["eigenschaften"].values())+list(rec["quellparameter"].values()):
-                for ev in prop["belege"]:
-                    self.assertIn(ev["quelle"],self.db["quellen"])
-                    self.assertGreater(ev["zeile"],0)
-
-    def test_hydraulik_umrechnung_und_unbekannte_einheit(self):
-        converted, reason=extraction.env_normalisiert("hydro_lf",250,"10⁻⁶ m/s")
-        self.assertIsNone(reason)
-        self.assertAlmostEqual(converted[0],0.00025)
-        converted, reason=extraction.env_normalisiert("hydro_lf",0.00025,"m/s")
-        self.assertIsNone(reason)
-        self.assertAlmostEqual(converted[0],0.00025)
-        self.assertIsNone(extraction.env_normalisiert("hydro_lf",250,None)[0])
-        db=extraction.Database()
-        rec=db.record("test","boden","Test",zuordnungen={"envimet_klasse":"SOIL"})
-        extraction.env_put(db,rec,"hydro_lf",250,{"quelle":"fixture","zeile":1},"Original",unit="unbekannt")
-        self.assertNotIn("hydraulische_leitfaehigkeit",rec["eigenschaften"])
-        self.assertEqual(rec["quellparameter"]["hydro_lf"]["wert"],250)
-
-    def test_vorwerte_werden_korrigiert_rohwerte_bleiben(self):
-        db=extraction.Database()
-        rec=db.record("test","boden","Test",zuordnungen={"envimet_klasse":"SOIL"})
-        ev={"quelle":"fixture","zeile":1}
-        db.put(rec,"hydro_lf",250,ev,"10⁻⁶ m/s",raw=True)
-        db.put(rec,"hydraulische_leitfaehigkeit",250,ev,"m/s")
-        db.put(rec,"hydraulische_leitfaehigkeit",0.00025,{"quelle":"fixture","zeile":2},"m/s")
-        original=copy.deepcopy(rec["quellparameter"])
-        changes=extraction.prepare_database(db)
-        self.assertEqual(len(changes),1)
-        prop=rec["eigenschaften"]["hydraulische_leitfaehigkeit"]
-        self.assertAlmostEqual(prop["vorherige_angaben"][0]["wert"],0.00025)
-        self.assertEqual(rec["quellparameter"]["hydro_lf"]["wert"],original["hydro_lf"]["wert"])
-        self.assertFalse(extraction.prepare_database(db))  # wiederholbar ohne doppelte Skalierung
-        self.assertFalse(extraction.check_database(db))
-        prop["vorherige_angaben"][0]["wert"]=250
-        self.assertTrue(any("Skalierung" in x for x in extraction.check_database(db)))
-
-    def test_schichtdicke_hat_eigenen_beleg(self):
-        db=extraction.Database()
-        rec=db.record("wall","aufbau","Wand",zuordnungen={"envimet_klasse":"WALL"})
-        db.put(rec,"Materials","A,B",{"quelle":"fixture","zeile":10},"Material-IDs",raw=True)
-        db.put(rec,"ThicknessLayers","0.1,0.2",{"quelle":"fixture","zeile":11},"m pro Schicht",raw=True)
-        extraction.build_env_stacks(db)
-        first,second=rec["schichten"]
-        self.assertEqual(first["belege_material"][0]["zeile"],10)
-        self.assertEqual(first["belege_dicke"][0]["zeile"],11)
-        self.assertAlmostEqual(second["oben_m"],0.1)
-        self.assertIn("Summe",second["ableitung_oben"])
-
-    def test_variante_nur_mit_geklaerter_einheit(self):
-        db=extraction.Database()
-        rec=db.record("envimet:PLANT3D:X:variante:2","pflanze_3d","Variante",zuordnungen={"envimet_klasse":"PLANT3D"})
-        for i,(key,value,unit) in enumerate([("Height",3.02,"m"),("Albedo",0.18,"–"),("RAD-Profile","0.1,0.1","relativ oder m²/m³*"),("LAD-Profile","3D sparse LAD: siehe LAD_3D","m²/m³")],1):
-            db.put(rec,key,value,{"quelle":"fixture","zeile":i},unit,raw=True)
-        extraction.prepare_database(db)
-        self.assertAlmostEqual(rec["eigenschaften"]["hoehe"]["wert"],3.02)
-        self.assertAlmostEqual(rec["eigenschaften"]["albedo"]["wert"],0.18)
-        self.assertNotIn("rad",rec["eigenschaften"])
-        self.assertNotIn("lad",rec["eigenschaften"])
-        self.assertIn("RAD-Profile",rec["normalisierung_offen"])
-        self.assertIn("LAD-Profile",rec["normalisierung_offen"])
-
-    def test_kennung_mit_fuehrenden_nullen_bleibt_text(self):
-        db=extraction.Database();rec=db.record("test","material","Test")
-        db.put(rec,"SimplePlantID","000000",{"quelle":"fixture","zeile":1},"Kennung",raw=True)
-        self.assertEqual(rec["quellparameter"]["SimplePlantID"]["wert"],"000000")
-
-    def test_fortran_spaltenreihenfolge_und_kommentar(self):
-        text="REAL(wp) :: x = RESHAPE( (/ 1.0_wp, 2.0_wp, & ! 99.0_wp Kommentar\n3.0_wp, 4.0_wp /), (/ 2, 2 /) )"
-        rows,line=extraction.tabelle(text,"x")
-        self.assertEqual(rows,[[1.,2.],[3.,4.]])
-        self.assertEqual(line,1)
-
-    def test_json_zeile_bei_wiederholtem_schluessel(self):
-        lines=extraction.json_lines('{\n"a": {"wert":1},\n"b": {"wert":2}\n}')
-        self.assertEqual(lines["/a/wert"],2)
-        self.assertEqual(lines["/b/wert"],3)
-
-    def test_quellenbelege_ohne_rechnerpfade(self):
-        for quelle in OFFEN["quellen"].values():
-            self.assertNotIn("lesepfad", quelle)
-        with tempfile.TemporaryDirectory() as tmp:
-            wurzel = Path(tmp)
-            quelle = wurzel / "quelle.txt"
-            quelle.write_text("Referenz")
-            db = extraction.Database()
-            ident = db.source(quelle, family="palm", root=wurzel)
-            self.assertEqual(db.sources[ident]["pfad"], "quelle.txt")
-            self.assertNotIn("lesepfad", db.sources[ident])
-
     def test_keine_envimet_eintraege_quellen_oder_werte(self):
         text=(REPO/"core/klimacheck_core/materialdatenbank.json").read_text()
         self.assertEqual(OFFEN.get("teil"),"offen")
@@ -169,37 +73,101 @@ class Materialdatenbank(unittest.TestCase):
         self.assertFalse([k for k in OFFEN["quellen"] if mb.ENVI_QUELLEN.search(k)])
         self.assertNotIn("envimet:",(REPO/"docs/materialdatenbank.md").read_text())
 
-    def test_projektmaterialien_nur_mit_freiem_beleg(self):
-        bib=extraction._bibschluessel();flach=0
-        for ident,rec in OFFEN["eintraege"].items():
-            if ident.split(":")[0] not in set(extraction.PROJEKT_KATEGORIE.values()):continue
-            flach+=1
-            self.assertIn("envimet_id",rec["zuordnungen"])
-            for prop in rec["eigenschaften"].values():
-                self.assertTrue(prop["belege"]);self.assertTrue(all(extraction._frei(ev,bib) for ev in prop["belege"]))
-            for lg in rec.get("schichten",[]):
-                self.assertTrue(all(extraction._frei(ev,bib) for ev in lg["belege"]))
-        self.assertGreater(flach,0)
-
     def test_belege_haben_quellen(self):
         for rec in OFFEN["eintraege"].values():
             for ev in mb._alle_belege(rec):
                 if ev.get("quelle"):self.assertIn(ev["quelle"],OFFEN["quellen"])
 
-    def test_ohne_envimet(self):
-        ev={"quelle":"repository:x.py","zeile":1};edb={"quelle":"repository:legacy/a.edb","zeile":2}
-        daten={"schema_version":"0.2","quellen":{"repository:x.py":{},"repository:legacy/a.edb":{}},
-               "eintraege":{"palm:a":{"id":"palm:a","eigenschaften":{"albedo":{"wert":.3,"belege":[ev]}}},
-                            "envimet:MATERIAL:X":{"id":"envimet:MATERIAL:X","eigenschaften":{"albedo":{"wert":.4,"belege":[edb]}}},
-                            "legacy:r":{"id":"legacy:r","eigenschaften":{},"referenzen":{"a":"envimet:MATERIAL:X"}}},
-               "regeln":{"envimet_probe":{"belege":[edb]},"palm_gitter":{"belege":[ev]}},"abdeckung":[],"befunde":[],
-               "aufbereitung":{"einheitenkorrekturen":[{"id":"envimet:MATERIAL:X"}]}}
-        offen=mb.ohne_envimet(daten)
-        self.assertEqual(set(offen["eintraege"]),{"palm:a"})
-        self.assertEqual(set(offen["quellen"]),{"repository:x.py"})
-        self.assertEqual(set(offen["regeln"]),{"palm_gitter"})
-        self.assertEqual(offen["aufbereitung"]["einheitenkorrekturen"],[])
-        self.assertLess(mb.vorrang("palm:a"),mb.vorrang("material:a"));self.assertEqual(mb.vorrang("envimet:X"),len(mb.VORRANG)-1)
+    def test_vorrang_ohne_envimet(self):
+        self.assertNotIn("envimet",mb.VORRANG)
+        self.assertLess(mb.vorrang("palm:a"),mb.vorrang("material:a"))
+        self.assertEqual(mb.vorrang("envimet:X"),len(mb.VORRANG))
+        for name in ("ist_envimet","ohne_envimet","LOKALE_REGELN"):
+            self.assertFalse(hasattr(mb,name),name)
+
+    def test_waechter_kein_envimet_in_der_datenbank(self):
+        # Nachauftrag J2 (23.12.2026): weder Kennungen noch Namen noch Verweise auf ENVI-met-Skripte.
+        text=(REPO/"core/klimacheck_core/materialdatenbank.json").read_text(encoding="utf-8")
+        self.assertNotIn("envimet",text.lower())
+        self.assertNotIn("envi-met",text.lower())
+
+    def test_belege_ohne_projektlisten(self):
+        # Belege nennen die Originalquelle direkt (Literaturschlüssel in literatur.bib), nicht mehr die Projektlisten.
+        text=(REPO/"core/klimacheck_core/materialdatenbank.json").read_text(encoding="utf-8")
+        self.assertNotIn("projektlisten",text)
+        self.assertNotIn("material_quellen.csv",text)
+        self.assertNotIn("pflanzen_zuordnung.csv",text)
+
+    def test_literaturbelege_zeigen_auf_kopfzeile_ihres_schluessels(self):
+        # Nachauftrag K3: jede Belegzeile in literatur.bib ist die Kopfzeile genau des genannten Schlüssels.
+        import hashlib
+        pfad=REPO/"docs/literatur/literatur.bib";bib=pfad.read_text(encoding="utf-8").splitlines()
+        def belege(o):
+            if isinstance(o,dict):
+                if o.get("quelle")=="repository:docs/literatur/literatur.bib":yield o
+                for v in o.values():yield from belege(v)
+            elif isinstance(o,list):
+                for v in o:yield from belege(v)
+        alle=list(belege({k:OFFEN[k] for k in ("eintraege","regeln","befunde")}))
+        self.assertGreater(len(alle),300)
+        for b in alle:
+            self.assertLessEqual(b["zeile"],len(bib))
+            m=re.match(r"^@\w+\{([^,]+),$",bib[b["zeile"]-1])
+            self.assertTrue(m,(b["zeile"],b["literatur"][:60]))
+            self.assertEqual(m.group(1),b["schluessel"])
+            self.assertIn(b["schluessel"],b["literatur"])
+        self.assertEqual(OFFEN["quellen"]["repository:docs/literatur/literatur.bib"]["sha256"],
+                         hashlib.sha256(pfad.read_bytes()).hexdigest())
+
+    def test_alle_eintraege_bestehen_die_editorpruefung(self):
+        from klimacheck_core import materialprofile
+        fehler={}
+        for k,rec in OFFEN["eintraege"].items():
+            # wie der Editor (materialeditor.systembestand): Typ aus materialprofile.editor_typ
+            r=dict(rec,editor_typ=materialprofile.editor_typ(rec))
+            try:materialprofile.pruefe_eintrag(r)
+            except ValueError as e:fehler[k]=str(e)
+        self.assertEqual(fehler,{})
+
+    def test_palm_vorgabe_null_nur_unveraendert_zugelassen(self):
+        # palm:gruensubstrat:7 vg_alpha = 0 aus urban_surface_mod.f90 (PALM-Vorgabe) besteht; derselbe Wert in einem
+        # Nutzereintrag oder als bearbeiteter Eintrag wird abgewiesen (Nachauftrag K1).
+        from klimacheck_core import materialprofile
+        import copy
+        rec=self.entries["palm:gruensubstrat:7"];self.assertEqual(rec["eigenschaften"]["vg_alpha"]["wert"],0.0)
+        materialprofile.pruefe_eintrag(dict(rec,editor_typ=materialprofile.editor_typ(rec)))
+        nutzer=copy.deepcopy(dict(rec,id="nutzer:substrat",editor_typ=materialprofile.editor_typ(rec)))
+        with self.assertRaisesRegex(ValueError,"positive:alpha_vangenuchten"):materialprofile.pruefe_eintrag(nutzer)
+        bearbeitet=copy.deepcopy(dict(rec,editor_typ=materialprofile.editor_typ(rec)))
+        bearbeitet["eigenschaften"]["vg_alpha"]["status"]="eigene_Angabe"
+        with self.assertRaisesRegex(ValueError,"positive:alpha_vangenuchten"):materialprofile.pruefe_eintrag(bearbeitet)
+        ohne_palm=copy.deepcopy(dict(rec,editor_typ=materialprofile.editor_typ(rec)))
+        ohne_palm["eigenschaften"]["vg_alpha"]["belege"]=[{"quelle":"repository:x.py","zeile":1}]
+        with self.assertRaisesRegex(ValueError,"positive:alpha_vangenuchten"):materialprofile.pruefe_eintrag(ohne_palm)
+
+    def test_aussenwand_wdvs_belege_je_schicht(self):
+        s=self.entries["aufbau:schule_buero_aussenwand_wdvs"]["schichten"]
+        self.assertEqual([x["dicke_m"] for x in s],[.01,.12,.18])
+        dicke=[{b["schluessel"] for b in x["belege_dicke"]} for x in s]
+        self.assertEqual(dicke,[{"gima_haftmoertel_klar_leicht"},{"eickehennig_aussenwaende","gmodg_anlage2"},
+                                {"eickehennig_aussenwaende"}])
+        for x in s:
+            self.assertIn("[pfafferott2021]",x["belege_material"][0]["literatur"])
+        self.assertEqual(s[0]["belege_dicke"][0]["datenstatus"],"projektannahme")
+        putz=s[0]["belege_dicke"][0]["literatur"]
+        self.assertTrue(putz.startswith("Projektannahme: gerundeter Modellwert 0,01 m"))
+        for teil in ("zusammen 5–9 mm","zusammen 6–8 mm","Brandschutzkontext","1 mm über den belegten Ausführungen"):
+            self.assertIn(teil,putz)
+        lam=[self.value(x["material_ref"],"waermeleitfaehigkeit") for x in s]
+        u=1/(.13+.04+sum(x["dicke_m"]/l for x,l in zip(s,lam)))
+        self.assertAlmostEqual(u,.275,places=3);self.assertLessEqual(u,.28)
+
+    def test_pocock_regel_belegt_mit_hecken_und_pocock2010(self):
+        b=self.db["regeln"]["pocock_lai"]["belege"]
+        self.assertEqual(b[0]["quelle"],"repository:core/klimacheck_core/hecken.py")
+        zeile=(REPO/"core/klimacheck_core/hecken.py").read_text().splitlines()[b[0]["zeile"]-1]
+        self.assertTrue(zeile.startswith("def pocock_lai("))
+        self.assertIn("[pocock2010]",b[1]["literatur"])
 
     def test_lesen_und_fehlende_werte(self):
         self.assertEqual(mb.wert("palm:albedo_pars:11","albedo"),0.43)
@@ -221,6 +189,5 @@ class Materialdatenbank(unittest.TestCase):
         erlaubt=("legacy/",)                              # eingefroren; Bereinigung der Historie später
         self.assertFalse([d for d in dateien if d.endswith(".edb") and not d.startswith(erlaubt)])
         self.assertFalse([d for d in dateien if "/belege/envimet_" in d])
-
 
 if __name__=="__main__":unittest.main()

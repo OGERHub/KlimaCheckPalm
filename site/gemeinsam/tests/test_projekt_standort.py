@@ -33,11 +33,34 @@ class StandortSchritte(unittest.TestCase):
         self.assertEqual(Path(cmd[2]), (self.p / "eingaben").resolve())
         self.assertEqual(cmd[3:], ["laden", "--mitte", "1", "2", "--kein-qgis"])
 
-    def test_envimet_hat_keinen_ladeschritt(self):
-        (self.p / "basis" / "standort.json").write_text(json.dumps({"name": "od", "inx": "m.inx", "listen": []}))
+    def test_andere_quelle_bricht_ab(self):
+        """Projektleiter 22.12.2026: nur Quelle download; ein Rezept mit anderer Quelle bricht vor dem Aufruf ab."""
+        (self.p / "basis" / "standort.json").write_text(json.dumps({"name": "od", "quelle": "anders",
+                                                                     "standortordner": "../eingaben"}))
         with mock.patch("subprocess.call") as call:
-            self.assertEqual(projekt.main([str(self.p / "projekt.json"), "hof"]), 2)
+            with self.assertRaises(SystemExit):
+                projekt.main([str(self.p / "projekt.json"), "hof"])
         call.assert_not_called()
+
+    def test_status_mit_envimet_rezept_bricht_nicht_ab(self):
+        """H1 (Projektleiter 23.12.2026): Rezept mit inx/listen ohne standortordner: Status meldet das gebaute
+        Paket und dass der Neubau aus ENVI-met entfällt, statt abzubrechen."""
+        import io
+        import os
+        from contextlib import redirect_stdout
+        (self.p / "basis" / "standort.json").write_text(json.dumps({"name": "od", "inx": "../eingaben/m.inx",
+                                                                     "listen": ["l.csv"]}))
+        (self.p / "paket").mkdir(); (self.p / "paket" / "paket.json").write_text("{}")
+        aus = io.StringIO()
+        sp = mock.Mock(paket_ordner=lambda name: self.p / "paket")
+        r = {"name": "od", "_standort": "od", "basis": str(self.p / "basis" / "standort.json"), "varianten": [],
+             "_ordner": str(self.p)}
+        with mock.patch.dict(os.environ, {"KC_DATEN": str(self.d)}), redirect_stdout(aus), \
+                mock.patch("subprocess.call") as call:
+            projekt.basis_status(r, sp)                                  # kein SystemExit
+        call.assert_not_called()
+        self.assertIn("Neubau aus ENVI-met entfällt", aus.getvalue())
+        self.assertIn(str(self.p / "paket"), aus.getvalue())
 
     def test_fremde_angaben_sonst_fehler(self):
         with self.assertRaises(SystemExit):

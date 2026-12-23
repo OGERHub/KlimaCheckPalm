@@ -528,7 +528,10 @@ Messhöhen je Größe in Metern über Grund und die Herkunft dieser Angaben ein.
 schreibt sie in das Protokoll und die `HERKUNFT.md` der Reihe; danach ist die Reihe im Fall wählbar. Liegt die
 Station in einer anderen 1-km-Zelle als das Modellgebiet, kennzeichnet der Fall die eigene Messreihe als
 „standortfremd“. Reihen aus TRY und HOSTRADA gelten nur für die 1-km-Zelle des Standorts: Aus der eigenen Zelle
-werden sie nicht gekennzeichnet, eine Reihe aus einer anderen Zelle lehnt der Fallbau mit einer Meldung ab. Zuordnen
+werden sie nicht gekennzeichnet, eine Reihe aus einer anderen Zelle lehnt der Fallbau mit einer Meldung ab. Ebenso
+bricht der Fallbau ab, wenn eine TRY- oder HOSTRADA-Reihe keine 1-km-Zelle nennt oder die Zelle des Modellgebiets
+aus dem Standortpaket nicht bestimmbar ist, und wenn die gespeicherte Stationslage einer eigenen Messreihe nicht in
+ihrer gespeicherten Zelle liegt; dann Standort und Stationslage neu zuordnen. Zuordnen
 kannst du nur Reihen aus Projekten, die du bearbeiten darfst; gemeinsame Reihen ordnet die Verwaltung zu. Fehlt die
 Messhöhe des Winds, rechnet der Fall mit 10 m und vermerkt diese Annahme. Bei HOSTRADA ist die
 Strahlung abgeleitet ([Antriebswege, 8](../../palm/antrieb-wege.md#8-hostrada-aus-dem-lokalen-spiegel)).

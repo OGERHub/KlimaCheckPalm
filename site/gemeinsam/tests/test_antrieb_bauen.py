@@ -1,4 +1,4 @@
-"""antrieb_bauen.py: Rezept -> Antrieb mit DWD-Strahlung, Herkunft und sicherem Tausch."""
+"""antrieb_bauen.py: Rezept -> Messreihe mit DWD-Strahlung, Herkunft und sicherem Tausch (ohne INX/SIMX)."""
 import json
 import shutil
 import sys
@@ -11,7 +11,7 @@ HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER.parent / "scripts"))
 sys.path.insert(0, str(HIER))
 import antrieb_bauen as ab  # noqa: E402
-from test_station_antrieb import INX, KOPF, SIMX  # noqa: E402
+from test_station_antrieb import KOPF  # noqa: E402
 
 
 def tu_zip(pfad: Path) -> Path:
@@ -41,8 +41,6 @@ class TestAntriebBauen(unittest.TestCase):
             zeilen["wind"].append(f"{s};3,0;{s};0;{s};0")
         for k, z in zeilen.items():
             (st / f"{k}.csv").write_text(KOPF + "\n".join(z) + "\n", encoding="utf-8")
-        (self.d / "m.inx").write_text(INX, encoding="utf-8")
-        (self.d / "v.simx").write_text(SIMX, encoding="utf-8")
         # Strahlung: 25.06. 23:00 bis 27.06. reicht nicht -> eigene ZIP über drei Tage
         import datetime as dt2
         sz = self.d / "solar.zip"
@@ -58,8 +56,9 @@ class TestAntriebBauen(unittest.TestCase):
         self.rezept = self.d / "r.json"
         self.ziel = self.d / "aus"
         self.rezept.write_text(json.dumps({
-            "name": "n", "station": str(st), "inx": str(self.d / "m.inx"), "vorlage": str(self.d / "v.simx"),
-            "tage": ["2026-06-26", "2026-06-27"], "ziel": str(self.ziel),
+            "name": "n", "station": str(st), "tage": ["2026-06-26", "2026-06-27"], "ziel": str(self.ziel),
+            "standort": "steinmuehle", "station_lage": {"rechtswert": 482950.78, "hochwert": 5624263.05, "epsg": 25832},
+            "messhoehen_m": {"wind": 8, "t": 2, "rh": 2},
             "dwd": {"station_id": "01639", "breite": 50.6017, "laenge": 8.6439, "abruf": "2026-11-12",
                     "strahlung": str(sz), "druck": str(self.d / "tu.zip")}}), encoding="utf-8")
 
@@ -79,21 +78,38 @@ class TestAntriebBauen(unittest.TestCase):
 
     def test_bauen_strahlung_herkunft_und_sicherung(self):
         self.assertEqual(ab.main([str(self.rezept)]), 0)
-        fox = json.loads((self.ziel / "n.FOX").read_text(encoding="utf-8"))
-        mittag = next(x for x in fox["timestepList"] if x["date"] == "2026-06-26" and x["time"] == "12:00:00")
+        prot = json.loads((self.ziel / "n_protokoll.json").read_text(encoding="utf-8"))
+        mittag = next(x for x in prot["stunden"] if x["modellzeit"] == "2026-06-26T12:00:00")
         # 6 J/cm² je 10 min = 100 W/m² global, 2 J/cm² diffus = 33,3 W/m², 24 J/cm² lang = 400 W/m²
-        self.assertAlmostEqual(mittag["swDir"] + mittag["swDif"], 100.0, places=0)
-        self.assertAlmostEqual(mittag["swDif"], 33.3, places=1)
-        self.assertAlmostEqual(mittag["lwRad"], 400.0, places=1)
-        self.assertEqual(mittag["pProfile"][0]["value"], 990.0)
-        self.assertIn("<forceRadClouds> 1 </forceRadClouds>", (self.ziel / "n_full.simx").read_text(encoding="utf-8-sig"))
+        self.assertAlmostEqual(mittag["sw_global"], 100.0, places=0)
+        self.assertAlmostEqual(mittag["sw_dif"], 33.3, places=1)
+        self.assertAlmostEqual(mittag["lw"], 400.0, places=1)
+        self.assertEqual(mittag["p_hpa"], 990.0)
+        self.assertEqual(sorted(p.name for p in self.ziel.iterdir()),
+                         ["HERKUNFT.md", "eingaben.sha256", "n_antrieb.json", "n_protokoll.json", "rezept.json"])
         h = (self.ziel / "HERKUNFT.md").read_text(encoding="utf-8")
         self.assertIn("Deutscher Wetterdienst", h)
         self.assertIn("sha256", h)
+        self.assertIn("Modellzeit fest MEZ (UTC+1)", h)                    # Zeitbezug statt INX
+        self.assertIn("Abstand zur Stationslage", h)
+        self.assertNotIn("INX-Lage", h)
+        self.assertEqual((prot["standort"], prot["messhoehen_m"]["wind"]), ("steinmuehle", 8.0))
         self.assertTrue((self.ziel / "eingaben.sha256").exists())
         self.assertEqual(ab.main([str(self.rezept)]), 0)
         self.assertEqual(len(list((self.d / ".sicherung").iterdir())), 1)
 
+
+    def test_rezept_ohne_inx_und_vorlage_alte_felder_kein_pflicht(self):
+        """PFLICHT ohne inx und vorlage; ohne station_lage kein Abstand, die Zeile „Nicht zugeordnet“ steht."""
+        self.assertEqual(ab.PFLICHT, ("name", "station", "tage", "ziel"))
+        r = json.loads(self.rezept.read_text())
+        for k in ("standort", "station_lage", "messhoehen_m"):
+            r.pop(k)
+        self.rezept.write_text(json.dumps(r))
+        self.assertEqual(ab.main([str(self.rezept)]), 0)
+        h = (self.ziel / "HERKUNFT.md").read_text(encoding="utf-8")
+        self.assertNotIn("Abstand", h)
+        self.assertIn("Nicht zugeordnet", h)
 
 if __name__ == "__main__":
     unittest.main()

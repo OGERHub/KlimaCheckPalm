@@ -3,21 +3,19 @@
 
     $PY site/gemeinsam/scripts/standort_bauen.py <KC_DATEN>/projekte/<projekt>/basis/standort.json [--trocken]
 
-Zwei Quellen ("quelle" im Rezept; ohne Angabe "envimet", wenn "inx" darin steht, sonst "download"):
-- download (Normalfall): offene Daten des Landes über den Standortordner ("standortordner", im Projekt
+Quelle download ("quelle" im Rezept, Vorgabe; eine andere Quelle bricht ab, Projektleiter 22.12.2026):
+offene Daten des Landes über den Standortordner ("standortordner", im Projekt
   eingaben/). Er enthält die Standortkonfiguration standort.json (Land, Mitte, Fenster, Hof,
   GeoPackage; geschrieben von site/standort.sh laden), das Hof-GeoJSON, das QGIS-Projekt, data/ und
   inputs/. Gebaut wird mit standortpaket_exportieren.py; "export" hält dessen Optionen
   (kern_ebene, Vorgabe campus_edit; rand, Vorgabe 100; kern; referenzbaeume).
-- envimet (Sonderweg): alles, was envimet_standort.py braucht: INX, Listen, Lage, Standardprofil.
 Relative Pfade gelten ab dem Ordner der Rezeptdatei, "~" ist das Home.
 
 Namensregel (gleich wie site/<ordner>/standort.json): "name" ist die technische Kennung; Paketordner
 ist im Projekt <projekt>/paket, sonst $KC_PAKETE/<name> (Vorgabe <KC_DATEN>/pakete); "titel" der Anzeigename im
-Paket. "land" verweist auf das Quellenrezept site/gemeinsam/laender/<land>.json; "herkunft_hinweis"
-benennt, woher das Modell stammt und was dabei fehlt, und landet mit INX und Listen in den Paketquellen.
+Paket. "land" verweist auf das Quellenrezept site/gemeinsam/laender/<land>.json.
 
-Ablauf, damit nichts verloren geht (download: der Export schreibt selbst in <ziel>.neu, prüft mit
+Ablauf, damit nichts verloren geht (der Export schreibt selbst in <ziel>.neu, prüft mit
 core.standort.pruefe und berechnet vorher die Materialkarte im GeoPackage neu; die Prüfsummen werden
 danach gebildet):
 1. Fehlt eine Eingabe, bricht der Lauf ab; das Ziel bleibt unberührt.
@@ -42,7 +40,7 @@ WURZEL = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(WURZEL / "core"))
 from klimacheck_core import ablage  # noqa: E402
-from texte import M, T  # noqa: E402
+from texte import T  # noqa: E402
 
 
 def pfad(p: str, basis: Path | None = None) -> Path:
@@ -78,15 +76,15 @@ def ziel_von(r: dict) -> Path:
     return z
 
 
-PFLICHT = {"envimet": ("name", "inx", "listen"), "download": ("name", "standortordner")}
+PFLICHT = {"download": ("name", "standortordner")}
 EXPORT = Path(__file__).resolve().parent / "standortpaket_exportieren.py"
 
 
 def lies_rezept(datei: Path) -> dict:
     r = json.loads(datei.read_text(encoding="utf-8"))
-    r.setdefault("quelle", "envimet" if "inx" in r else "download")
+    r.setdefault("quelle", "download")
     if r["quelle"] not in PFLICHT:
-        raise SystemExit(f"{datei.name}: quelle {r['quelle']!r} unbekannt (download, envimet)")
+        raise SystemExit(f"{datei.name}: quelle {r['quelle']!r} unbekannt (nur download)")
     fehlen = [k for k in PFLICHT[r["quelle"]] if k not in r]
     if fehlen:
         raise SystemExit(f"{datei.name}: Felder fehlen: {fehlen}")
@@ -118,39 +116,20 @@ def exportbefehl(r: dict, ziel: Path) -> tuple[list[str], dict]:
     return cmd, {**os.environ, "KC_SITE_ROOT": str(ort)}
 
 
-def paketquellen(r: dict, summen: dict[str, str]) -> list[dict]:
-    """Quellen für paket.json: Modell (INX mit Prüfsumme und Herkunftshinweis), Parameterlisten, Lage."""
-    from daten import schluessel
-    inx = pfad(r["inx"], ordner(r))
-    q = [{"inhalt": "Gebäude, Boden, Pflanzen (Modell)",
-          "quelle": f"ENVI-met-Modell {inx.name}", "sha256": summen.get(schluessel(inx)),
-          **({"hinweis": r["herkunft_hinweis"]} if r.get("herkunft_hinweis") else {})},
-         {"inhalt": "Materialien und Pflanzenparameter",
-          "quelle": ", ".join(pfad(x, ordner(r)).name for x in r["listen"])}]
-    if r.get("lage"):
-        q.append({"inhalt": "Lage und Drehung", "quelle": f"{pfad(r['lage'], ordner(r)).name} (envimet_lage.py)"})
-    return q
-
-
 def eingaben(r: dict) -> list[Path]:
-    if r["quelle"] == "download":
-        ort = standortordner(r)
-        k = standortkonfig(r) if (ort / "standort.json").exists() else {}
-        dateien = [ort / "standort.json"] + [ort / k[f] for f in ("gpkg", "hof") if k.get(f)]
-        if k.get('dgm1'):
-            from dgm1 import RASTER
-            data = (ort / k['gpkg']).parent
-            dateien.extend([data / 'autoimport_status.json', data / RASTER])
-            if k.get('dom1') and (data / 'autoimport_status.json').is_file():
-                from dgm1 import DOM_RASTER
-                abrufe = json.loads((data / 'autoimport_status.json').read_text(encoding='utf-8'))
-                if abrufe.get('datasources', {}).get('dom1', {}).get('status') == 'OK':
-                    dateien.append(data / DOM_RASTER)
-        return dateien
-    e = [pfad(r["inx"], ordner(r))] + [pfad(x, ordner(r)) for x in r["listen"]]
-    if r.get("lage"):
-        e.append(pfad(r["lage"], ordner(r)))
-    return e
+    ort = standortordner(r)
+    k = standortkonfig(r) if (ort / "standort.json").exists() else {}
+    dateien = [ort / "standort.json"] + [ort / k[f] for f in ("gpkg", "hof") if k.get(f)]
+    if k.get('dgm1'):
+        from dgm1 import RASTER
+        data = (ort / k['gpkg']).parent
+        dateien.extend([data / 'autoimport_status.json', data / RASTER])
+        if k.get('dom1') and (data / 'autoimport_status.json').is_file():
+            from dgm1 import DOM_RASTER
+            abrufe = json.loads((data / 'autoimport_status.json').read_text(encoding='utf-8'))
+            if abrufe.get('datasources', {}).get('dom1', {}).get('status') == 'OK':
+                dateien.append(data / DOM_RASTER)
+    return dateien
 
 
 sha256 = ablage.sha256
@@ -200,7 +179,7 @@ def tausche(neu: Path, ziel: Path, stempel: str) -> Path | None:
     return sicherung
 
 
-def main(argv=None, schreiben=None, ausfuehren=None) -> int:
+def main(argv=None, ausfuehren=None) -> int:
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("rezept", type=Path)
     a.add_argument("--trocken", action="store_true", help="nur bauen, prüfen und Änderungen zeigen")
@@ -212,60 +191,7 @@ def main(argv=None, schreiben=None, ausfuehren=None) -> int:
     if fehlt:
         print(T("cli.site.inputs_missing"), *fehlt, sep="\n  ")
         return 2
-    if r["quelle"] == "download":
-        return download_bauen(r, o, ziel, dateien, ausfuehren)
-    summen = pruefsummen(dateien)
-    alt = alte_summen(ziel)
-    for n, h in summen.items():
-        if alt and alt.get(n) != h:
-            print(T("cli.site.changed_since_package" if n in alt else "cli.site.new_since_package", name=n))
-    import envimet_parameter as ep
-    import envimet_standort as es
-    from klimacheck_core.standort import lade_katalog, standortbefunde
-    lage = json.loads(pfad(r["lage"], ordner(r)).read_text(encoding="utf-8")) if r.get("lage") else None
-    s, b = es.baue(pfad(r["inx"], ordner(r)), [pfad(x, ordner(r)) for x in r["listen"]], lage,
-                   r.get("standardprofil", ep.STANDARDPROFIL))
-    s.name = r.get("titel", r["name"])
-    befunde = standortbefunde(s, lade_katalog())
-    b["befunde"] = [str(x) for x in befunde]                  # Paketbericht wie bisher deutsch (pruefe)
-    print(T("cli.site.envimet_summary", name=r['name'], nx=b['gitter'][0], ny=b['gitter'][1],
-            soil_sets=len(b['bodensaetze']), building_sets=len(b['gebaeudesaetze']), cells=str(b['zellen']),
-            trees=b['baeume'], warnings=len(b['warnungen'])))
-    altb = ziel / "bericht.json"
-    if altb.exists():
-        z = json.loads(altb.read_text(encoding="utf-8")).get("zellen")
-        if z and z != b["zellen"]:
-            print(T("cli.site.cells_before", cells=str(z)))
-    for f in befunde:
-        print(T("cli.site.finding", text=M(f)))
-    if befunde:
-        print(T("cli.site.aborted_findings"))
-        return 1
-    if o.trocken:
-        print(T("cli.site.dry_run"))
-        return 0
-    stempel = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    neu = ziel.parent / f"{ziel.name}.neu-{stempel}"
-    if schreiben is None:
-        from klimacheck_core.standort import schreibe_paket as schreiben
-    schreiben(s, neu, {"quelle": f"ENVI-met {pfad(r['inx'], ordner(r)).name}", "werkzeug": "standort_bauen.py",
-                       "land": r.get("land"),
-                       **({"wasser_t": r["wasser_t"], "wasser_t_quelle": r.get("wasser_t_quelle")}
-                          if r.get("wasser_t") is not None else {})}, quellen=paketquellen(r, summen))
-    (neu / "rezept.json").write_text(json.dumps(dict(oeffentlich(r), rezept=__import__("daten").schluessel(o.rezept), commit=commit(),
-                                                     gebaut=stempel), ensure_ascii=False, indent=1) + "\n",
-                                     encoding="utf-8")
-    (neu / "eingaben.sha256").write_text("".join(f"{h}  {n}\n" for n, h in summen.items()), encoding="utf-8")
-    (neu / "bericht.json").write_text(json.dumps(b, ensure_ascii=False, indent=1, default=float) + "\n",
-                                      encoding="utf-8")
-    if r.get("bericht"):
-        pfad(r["bericht"], ordner(r)).write_text(json.dumps(b, ensure_ascii=False, indent=1, default=float) + "\n",
-                                      encoding="utf-8")
-    sich = tausche(neu, ziel, stempel)
-    print(T("cli.site.written", path=str(ziel)))
-    if sich:
-        print(T("cli.site.old_package_saved", path=str(sich)))
-    return 0
+    return download_bauen(r, o, ziel, dateien, ausfuehren)
 
 
 def abschliessen(r: dict, rezept: Path, neu: Path, summen: dict, b: dict, stempel: str) -> None:
@@ -279,7 +205,7 @@ def abschliessen(r: dict, rezept: Path, neu: Path, summen: dict, b: dict, stempe
 
 
 def download_bauen(r: dict, o, ziel: Path, dateien: list[Path], ausfuehren=None) -> int:
-    """Quelle download: standortpaket_exportieren.py nach <ziel>.neu-<stempel>, dann wie envimet tauschen."""
+    """Quelle download: standortpaket_exportieren.py nach <ziel>.neu-<stempel>, dann sicher tauschen."""
     import shutil
     stempel = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     neu = ziel.parent / f"{ziel.name}.neu-{stempel}"

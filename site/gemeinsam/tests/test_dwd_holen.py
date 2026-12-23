@@ -18,7 +18,8 @@ sys.path.insert(0, str(HIER.parent / "scripts"))
 sys.path.insert(0, str(HIER))
 import antrieb_bauen as ab  # noqa: E402
 import dwd_holen as dh  # noqa: E402
-from test_station_antrieb import INX, KOPF, SIMX  # noqa: E402
+from test_station_antrieb import KOPF  # noqa: E402
+from klimacheck_core.meldungen import Meldung  # noqa: E402
 
 B = dh.BASIS
 LISTE = ("Stations_id von_datum bis_datum Stationshoehe geoBreite geoLaenge Stationsname Bundesland Abgabe\n"
@@ -113,21 +114,39 @@ class TestDwdHolen(unittest.TestCase):
             z["wind"].append(f"{s};3,0;{s};0;{s};0")
         for k, v in z.items():
             (st / f"{k}.csv").write_text(KOPF + "\n".join(v) + "\n", encoding="utf-8")
-        (self.d / "m.inx").write_text(INX, encoding="utf-8")
-        (self.d / "v.simx").write_text(SIMX, encoding="utf-8")
         rez = self.d / "r.json"
-        rez.write_text(json.dumps({"name": "n", "station": str(st), "inx": str(self.d / "m.inx"),
-                                   "vorlage": str(self.d / "v.simx"), "tage": ["2026-06-26", "2026-06-27"],
+        rez.write_text(json.dumps({"name": "n", "station": str(st), "tage": ["2026-06-26", "2026-06-27"],
+                                   "station_lage": {"breite": 50.77, "laenge": 8.76}, "standort": "x",
                                    "ziel": str(self.d / "aus"), "dwd": {"ordner": str(self.d / "dwd")}}))
         self.assertEqual(ab.main([str(rez), "--holen"], holer=self.holer), 0)
-        fox = json.loads((self.d / "aus" / "n.FOX").read_text(encoding="utf-8"))
-        m = next(x for x in fox["timestepList"] if x["date"] == "2026-06-26" and x["time"] == "12:00:00")
-        self.assertAlmostEqual(m["swDir"] + m["swDif"], 100.0, places=0)
-        self.assertEqual(m["pProfile"][0]["value"], 990.0)
+        prot = json.loads((self.d / "aus" / "n_protokoll.json").read_text(encoding="utf-8"))
+        m = next(x for x in prot["stunden"] if x["modellzeit"] == "2026-06-26T12:00:00")
+        self.assertAlmostEqual(m["sw_global"], 100.0, places=0)
+        self.assertEqual(m["p_hpa"], 990.0)
         self.assertIn("01639", (self.d / "aus" / "HERKUNFT.md").read_text(encoding="utf-8"))
         # ohne --holen: liest die vorhandene herkunft.json
         self.assertEqual(ab.main([str(rez)]), 0)
 
+
+    def test_rezept_lage_aus_station_lage(self):
+        """Projektleiter 22.12.2026: --rezept nimmt die Lage aus station_lage (WGS84 oder Rechts-/Hochwert mit EPSG),
+        ohne station_lage Abbruch mit Meldung."""
+        from klimacheck_core.standort import nach_wgs84
+        rez = self.d / "r.json"
+        basis = {"name": "n", "station": "st", "tage": ["2026-06-26", "2026-06-27"], "ziel": "aus",
+                 "dwd": {"ordner": str(self.d / "dwd")}}
+        rez.write_text(json.dumps({**basis, "station_lage": {"breite": 50.77, "laenge": 8.76}}))
+        lage, von, bis, ziel, _, _ = dh.aus_rezept(rez)
+        self.assertEqual((lage, von, bis, ziel), ((50.77, 8.76), dt.date(2026, 6, 25), dt.date(2026, 6, 27),
+                                                  self.d / "dwd"))
+        utm = {"rechtswert": 482950.78, "hochwert": 5624263.05, "epsg": 25832}
+        rez.write_text(json.dumps({**basis, "station_lage": utm}))
+        self.assertEqual(dh.aus_rezept(rez)[0], nach_wgs84(482950.78, 5624263.05, 25832))
+        rez.write_text(json.dumps({**basis, "inx": "alt.inx"}))                 # INX wird nicht mehr gelesen
+        with self.assertRaises(Meldung) as m:
+            dh.main(["--rezept", str(rez)], holer=self.holer)
+        self.assertEqual(m.exception.code, "msg.forcing.dwd_recipe_location_required")
+        self.assertEqual(self.abgerufen, [])
 
 if __name__ == "__main__":
     unittest.main()

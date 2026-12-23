@@ -29,11 +29,11 @@ Der Läufer rechnet nichts selbst; jeder Schritt ruft die vorhandenen Werkzeuge 
 
 Schritte (Vorgabe status):
   status      was vorliegt und ob es zu den Eingaben passt (Prüfsummen), Fälle und Vergleiche
-  laden       nur Quelle download: Landesadapter über site/standort.sh <standortordner> laden (Daten nach
+  laden       Landesadapter über site/standort.sh <standortordner> laden (Daten nach
               eingaben/, QGIS öffnen); weitere Angaben gehen durch, z. B. --mitte X Y --fenster M
-  hof         nur Quelle download: Hof-GeoJSON in campus_edit schreiben (site/standort.sh … hof)
-  modellkarte nur Quelle download: Materialkarte im GeoPackage neu berechnen
-  basis       standort_bauen.py mit dem Standortrezept (Quelle download oder envimet)
+  hof         Hof-GeoJSON in campus_edit schreiben (site/standort.sh … hof)
+  modellkarte Materialkarte im GeoPackage neu berechnen
+  basis       standort_bauen.py mit dem Standortrezept (Quelle download, offene Daten)
   klima       antrieb_bauen.py je Antriebsrezept; Meteo-Profile werden nur geprüft
   faelle      Batch anlegen (klimacheck_web.batch); startet nichts
   vergleich   Vergleichspaare Variante gegen Basis und wo sie zu sehen sind
@@ -147,6 +147,16 @@ def basis_status(r: dict, sp) -> None:
         print(T("cli.project.base_legacy", site=r["_standort"], package=paket))
         sr = None
     else:
+        roh = json.loads(Path(p(r, r["basis"])).read_text(encoding="utf-8"))
+        if "standortordner" not in roh and ("inx" in roh or "listen" in roh or roh.get("quelle") == "envimet"):
+            # Rezept mit ENVI-met-Quelle (vor dem Ausbau, DECISIONS 22.12.2026): Paket bleibt, Neubau entfällt
+            paket = sp.paket_ordner(r["name"])
+            gebaut = (paket / "paket.json").exists()
+            zeile("ok" if gebaut else "missing",
+                  T("cli.project.base_envimet_retired" if gebaut else "cli.project.base_envimet_retired_missing",
+                    site=r["_standort"], package=paket))
+            varianten_status(r, sp)
+            return
         sr = standortrezept(r)
     if sr is None:
         varianten_status(r, sp)
@@ -188,10 +198,7 @@ def standort_schritt(r: dict, schritt: str, rest: list[str]) -> int:
     import standort_bauen as sb
     if (f := fremder_standort(r, schritt)) is not None:
         return f
-    sr = standortrezept(r)
-    if sr["quelle"] != "download":
-        print(T("cli.project.open_data_only", step=schritt, source=sr["quelle"]))
-        return 2
+    sr = standortrezept(r)                       # nur Quelle download (standort_bauen.lies_rezept)
     cmd = ["bash", str(CODE / "site" / "standort.sh"), str(sb.standortordner(sr)), schritt, *rest]
     print("$", " ".join(cmd))
     return subprocess.call(cmd)

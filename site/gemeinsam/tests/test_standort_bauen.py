@@ -1,7 +1,7 @@
-"""Rezeptläufer standort_bauen.py: Abbruch ohne Schaden, sicherer Tausch, Prüfsummen.
+"""Rezeptläufer standort_bauen.py: Abbruch ohne Schaden, sicherer Tausch, Prüfsummen; nur Quelle download.
 
-Fremder Bezug: die Prüfsummen werden gegen GNU coreutils `sha256sum` geprüft; Bauen und Schreiben
-sind hier ersetzt, damit der Test ohne rasterio und ohne echte INX läuft."""
+Fremder Bezug: die Prüfsummen werden gegen GNU coreutils `sha256sum` geprüft; der Export ist hier ersetzt, damit
+der Test ohne rasterio läuft."""
 import json
 import shutil
 import subprocess
@@ -17,24 +17,12 @@ sys.path.insert(0, str(HIER.parents[2] / "core"))
 import standort_bauen as sb  # noqa: E402
 
 
-class Fake:
-    name = "x"
-
-
-def fake_schreiben(s, ordner, kopf, quellen=None):
-    o = Path(ordner); o.mkdir(parents=True)
-    (o / "paket.json").write_text(json.dumps({"name": s.name, "quellen": quellen}), encoding="utf-8")
-
-
-BERICHT = {"gitter": [2, 2], "bodensaetze": {}, "gebaeudesaetze": {}, "zellen": {"gebaeude": 1},
-           "baeume": 0, "warnungen": []}
-
-
 class TestStandortBauen(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp())
-        self.inx = self.d / "m.inx"; self.inx.write_text("inx", encoding="utf-8")
-        self.liste = self.d / "l.csv"; self.liste.write_text("liste", encoding="utf-8")
+        self.ort = self.d / "ort"; (self.ort / "data").mkdir(parents=True)
+        (self.ort / "standort.json").write_text(json.dumps({"name": "p", "gpkg": "data/k.gpkg"}), encoding="utf-8")
+        (self.ort / "data" / "k.gpkg").write_bytes(b"gpkg")
         self.ziel = self.d / "pakete" / "p"
         self.ziel.mkdir(parents=True); (self.ziel / "paket.json").write_text('{"name": "alt"}', encoding="utf-8")
         self.rezept = self.d / "r.json"
@@ -43,19 +31,34 @@ class TestStandortBauen(unittest.TestCase):
         shutil.rmtree(self.d)
 
     def schreibe_rezept(self, **extra):
-        r = {"name": "p", "titel": "Neu", "inx": str(self.inx), "listen": [str(self.liste)], "ziel": str(self.ziel),
-             "herkunft_hinweis": "Vorläufer-Skript"}
+        r = {"name": "p", "titel": "Neu", "standortordner": str(self.ort), "ziel": str(self.ziel)}
         r.update(extra)
         self.rezept.write_text(json.dumps(r), encoding="utf-8")
 
     def lauf(self, *args):
-        with mock.patch("envimet_standort.baue", return_value=(Fake(), dict(BERICHT))), \
-             mock.patch("klimacheck_core.standort.standortbefunde", return_value=[]), \
-             mock.patch("klimacheck_core.standort.lade_katalog", return_value={}):
-            return sb.main([str(self.rezept), *args], schreiben=fake_schreiben)
+        def export(cmd, env):
+            z = Path(cmd[cmd.index("--ziel") + 1]); z.mkdir(parents=True)
+            (z / "paket.json").write_text('{"name": "Neu"}', encoding="utf-8")
+            (z / "export_bericht.json").write_text(json.dumps({"zellen": [2, 2], "gebaeude": 1, "baeume": 0,
+                                                               "herkunft_anteile": {}, "verwendbar": True}))
+            return subprocess.CompletedProcess(cmd, 0)
+        return sb.main([str(self.rezept), *args], ausfuehren=export)
+
+    def test_nur_quelle_download(self):
+        """Projektleiter 22.12.2026: andere Quellen als download brechen ab; das Ziel bleibt unberührt."""
+        self.assertEqual(sb.PFLICHT, {"download": ("name", "standortordner")})
+        for extra in ({"quelle": "envimet"}, {"quelle": "anders"}):
+            self.schreibe_rezept(**extra)
+            with self.assertRaises(SystemExit):
+                self.lauf()
+        self.rezept.write_text(json.dumps({"name": "p", "ziel": str(self.ziel)}), encoding="utf-8")
+        with self.assertRaises(SystemExit):                                   # Pflichtfeld standortordner
+            self.lauf()
+        self.assertEqual(json.loads((self.ziel / "paket.json").read_text())["name"], "alt")
 
     def test_fehlende_eingabe_laesst_ziel_unberuehrt(self):
-        self.schreibe_rezept(listen=[str(self.liste), str(self.d / "fehlt.csv")])
+        (self.ort / "data" / "k.gpkg").unlink()
+        self.schreibe_rezept()
         self.assertEqual(self.lauf(), 2)
         self.assertEqual(json.loads((self.ziel / "paket.json").read_text())["name"], "alt")
         self.assertFalse((self.ziel.parent / ".sicherung").exists())
@@ -80,8 +83,9 @@ class TestStandortBauen(unittest.TestCase):
     def test_pruefsummen_wie_sha256sum(self):
         if not shutil.which("sha256sum"):
             self.skipTest("sha256sum fehlt")
-        ext = subprocess.run(["sha256sum", str(self.inx)], capture_output=True, text=True).stdout.split()[0]
-        self.assertEqual(sb.sha256(self.inx), ext)
+        datei = self.ort / "data" / "k.gpkg"
+        ext = subprocess.run(["sha256sum", str(datei)], capture_output=True, text=True).stdout.split()[0]
+        self.assertEqual(sb.sha256(datei), ext)
 
     def test_misslungener_tausch_legt_altes_zurueck(self):
         neu = self.d / "pakete" / "p.neu-x"; neu.mkdir()

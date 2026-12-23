@@ -5,7 +5,7 @@
   "required": ["schema_version", "erstellt_utc", "repo_commit", "quellen", "eintraege", "regeln", "abdeckung", "befunde", "aufbereitung"],
   "properties": {
     "schema_version": {"const": "0.2"},
-    "teil": {"enum": ["offen", "lokal_envimet", "offen+lokal_envimet"], "description": "offen: versionierter Teil ohne ENVI-met-Datenbankwerte; lokal_envimet: nur unter KC_DATEN"},
+    "teil": {"const": "offen", "description": "offen: versionierter Bestand ohne ENVI-met-Werte, -Kennungen und -Verweise (Entscheidungen 07.12. und 23.12.2026)"},
     "erstellt_utc": {"type": "string"},
     "repo_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
     "quellen": {
@@ -75,7 +75,8 @@
         "quelle": {"type": "string"},
         "zeile": {"type": "integer", "minimum": 1},
         "json_pointer": {"type": "string"},
-        "blatt": {"type": "string"}
+        "blatt": {"type": "string"},
+        "schluessel": {"type": "string", "description": "Quellschlüssel des Belegs; bei Belegen auf docs/literatur/literatur.bib der Literaturschlüssel, zeile ist dann dessen Kopfzeile."}
       }
     },
     "eigenschaft": {

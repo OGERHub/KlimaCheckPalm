@@ -28,7 +28,8 @@ GRENZE = 5 * 1024 * 1024
 NAME = "MANIFEST.sha256"
 GITIGNORE = "# Große Dateien: nicht in git, Prüfsummen in MANIFEST.sha256 (daten_manifest.py)\n" + "".join(
     f"*{e}\n*{e.upper()}\n" for e in GROSS) + ("batches/*/starten.out\nprotokoll/\n.sicherung/\n**/.sicherung/\n"
-    "# Betriebsdateien der Rechenläufe\nbatches/.rechner.lock\nbatches/.ressourcen/\nbatches/kette*.out\nbatches/*/batch.pid\nwarteschlange/\n")
+    "# Betriebsdateien der Rechenläufe\nbatches/.rechner.lock\nbatches/.ressourcen/\nbatches/kette*.out\nbatches/*/batch.pid\nwarteschlange/\n"
+    "# Archiv (ENVI-met-Ausbau 22.12.2026, archiv/envimet/HERKUNFT.md)\narchiv/\n")
 
 
 def bereiche(angaben: list[str]) -> list[Path]:

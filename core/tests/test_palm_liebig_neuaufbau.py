@@ -34,17 +34,16 @@ def baum(kennung, x, y, h):
 
 
 def kuenstliche_hecken(daten, s0):
-    """Ersatz für hecken_lad: neue Dichte = halbe alte, ein Satz je Höhe."""
+    """Ersatz für hecken() im Planlauf: Maske und Höhe aus dem Paket wie dort, neue Dichte = halbe alte."""
     h = s0.veg_typ == 2
-    ids = np.where(h, np.where(s0.veg_hoehe == 2, "X2", "X1"), "").astype(object)
+    hoehe = np.where(h, s0.veg_hoehe, 0.0)
     neu = np.where(h, s0.veg_lad / 2, 0.0)
-    quelle = Path(daten) / "hecken.inx"
-    ber = lambda f: [{"kennung": k, "ausserhalb_messbereich": f} for k in ("X1", "X2")]
-    return {"lad_alt": np.where(h, s0.veg_lad, 0.0), "lad_neu": neu, "hoehe": np.where(h, s0.veg_hoehe, 0.0),
-            "ids": ids, "klassen": {"X1": ("hecke_alt", 1.0), "X2": ("hecke_alt", 2.0)},
-            "bericht_alt": ber(0), "bericht_neu": ber(1), "lai_alt": np.where(h, s0.veg_lad * s0.veg_hoehe, 0.0),
-            "lai_neu": neu * np.where(h, s0.veg_hoehe, 0.0), "quellen": {str(quelle): n.sha(quelle)},
-            "inx": quelle, "listen": []}
+    ber = [{"hoehe_m": float(x), "zellen": int((h & (hoehe == x)).sum()), "ausserhalb_messbereich": 1}
+           for x in sorted(set(hoehe[h].tolist()))]
+    raster = Path(daten) / "projekte" / n.IST / "paket" / "veg_typ.tif"
+    return {"maske": h, "lad_alt": np.where(h, s0.veg_lad, 0.0), "lad_neu": neu, "hoehe": hoehe,
+            "bericht_neu": ber, "lai_alt": np.where(h, s0.veg_lad, 0.0) * hoehe, "lai_neu": neu * hoehe,
+            "quellen": {str(raster): n.sha(raster)}}
 
 
 def kuenstlicher_static(szene, ordner, referenz, katalog):
@@ -54,6 +53,72 @@ def kuenstlicher_static(szene, ordner, referenz, katalog):
     np.save(ordner / "ist_kern.npy", np.ones(szene.form, bool))
     return {"domain_sha256": n.sha(ordner / "ist_domain.nc"), "static_sha256": n.sha(ordner / "ist_static"),
             "baeume": len(szene.pflanzen), "zellen": referenz["puffer_zellen"]}
+
+
+class Hecken(unittest.TestCase):
+    """klimacheck_core.hecken (Projektleiter 22.12.2026): Pocock-LAI aus der Materialdatenbank, Breite aus dem Paket."""
+
+    def test_pocock_lai_bereichsrand(self):
+        from klimacheck_core import hecken, materialbestand
+        k = materialbestand.regel("pocock_lai")["klassen"]["hecke_neu"]
+        self.assertEqual(hecken.pocock_klassen()["hecke_neu"], k)                  # Zahlen nur aus der Datenbank
+        a, b, (unten, oben) = k["a"], k["b"], k["bereich"]
+        lai, drin = hecken.pocock_lai("hecke_neu", 1.0, 2.0)                       # s = 2 m: im Bereich
+        self.assertEqual(drin, True)
+        self.assertAlmostEqual(lai, a + b * 2.0)
+        lai, drin = hecken.pocock_lai("hecke_neu", 4.0, 2.0)                       # s = 5 m > oben: Rand
+        self.assertEqual((drin, lai), (False, a + b * oben))
+        lai, drin = hecken.pocock_lai("hecke_neu", 0.5, 0.5)                       # s = 0,75 m < unten: Rand
+        self.assertEqual((drin, lai), (False, a + b * unten))
+        lai, drin = hecken.pocock_lai("hecke_neu", oben - 1.0, 2.0)                # genau am Rand: noch im Bereich
+        self.assertEqual((drin, lai), (True, a + b * oben))
+        with self.assertRaises(ValueError):
+            hecken.pocock_lai("hecke_neu", 1.0)
+
+    def test_heckenbreite_zwei_anstossende_hecken_verschiedener_hoehe(self):
+        from klimacheck_core import hecken
+        # Zeile 1: Hecke 1 m in Spalten 0–3, direkt daneben Hecke 2 m in Spalten 4–5; jeweils eine Zelle breit
+        m = np.zeros((3, 6), bool)
+        m[1, :] = True
+        h = np.where(m, 1.0, 0.0)
+        h[1, 4:] = 2.0
+        b = hecken.heckenbreite(m, h, 1.0)
+        self.assertEqual(b[1].tolist(), [1.0] * 6)                                  # kürzerer Lauf: quer, 1 Zelle
+        m2 = np.zeros((4, 6), bool)
+        m2[0:2, 0:6] = True                                                         # zwei Zeilen hoch
+        h2 = np.where(m2, 1.0, 0.0)
+        h2[0:2, 4:6] = 2.0                                                          # rechts 2 × 2 Zellen 2 m hoch
+        b2 = hecken.heckenbreite(m2, h2, 0.5)
+        self.assertEqual(b2[0, :4].tolist(), [1.0] * 4)                             # min(4, 2) Zellen · 0,5 m
+        self.assertEqual(b2[0, 4:].tolist(), [1.0, 1.0])                            # eigener Lauf: min(2, 2) · 0,5
+        self.assertEqual(float(b2[2:].sum()), 0.0)
+        gleich = hecken.heckenbreite(m2, np.where(m2, 1.0, 0.0), 0.5)               # gleiche Höhe: ein Lauf
+        self.assertEqual(gleich[0, 4], 1.0)                                         # min(6, 2) · 0,5
+        lad, ber = hecken.hecken_lad(m2, h2, 0.5)
+        self.assertEqual([(x["hoehe_m"], x["zellen"]) for x in ber], [(1.0, 8), (2.0, 4)])
+        lai1 = hecken.pocock_lai("hecke_neu", 1.0, 1.0)[0]
+        self.assertTrue(np.allclose(lad[0:2, 0:4], max(lai1, 0) / 1.0))
+        self.assertTrue(np.allclose(lad[0:2, 4:6], max(hecken.pocock_lai("hecke_neu", 2.0, 1.0)[0], 0) / 2.0))
+
+    def test_hecken_des_skripts_aus_dem_paket(self):
+        """hecken() liest Maske, Höhe und LAD des Pakets und die Materialdatenbank; keine weiteren Quellen."""
+        from klimacheck_core import hecken, materialbestand
+        with tempfile.TemporaryDirectory() as t:
+            daten = Path(t)
+            vt = np.zeros((NY, NX), np.uint8); vt[2, 1:6] = 2; vt[8:10, 3] = 2
+            vh = np.where(vt == 2, 1.0, 0.0); vh[8:10, 3] = 2.0
+            s = Standort("x", 50., 7., 25832, 1000., 2000., 1., np.zeros((NY, NX)), np.ones((NY, NX), int),
+                         np.ones((NY, NX), int), veg_typ=vt, veg_hoehe=vh, veg_lad=np.where(vt == 2, 3.0, 0.0))
+            schreibe_paket(s, daten / "projekte" / n.IST / "paket")
+            s0 = lade_paket(daten / "projekte" / n.IST / "paket")
+            hk = n.hecken(daten, s0)
+            lad, ber = hecken.hecken_lad(vt == 2, vh, 1.0)
+            self.assertTrue(np.allclose(hk["lad_neu"], lad))
+            self.assertTrue(np.allclose(hk["lai_alt"][vt == 2], 3.0 * vh[vt == 2]))
+            self.assertEqual(hk["bericht_neu"], ber)
+            self.assertEqual(sorted(Path(q).name for q in hk["quellen"]),
+                             sorted(["materialdatenbank.json", "veg_hoehe_m.tif", "veg_lad.tif", "veg_typ.tif"]))
+            self.assertEqual(hk["quellen"][str(materialbestand.OFFEN)], n.sha(materialbestand.OFFEN))
 
 
 class Neuaufbau(unittest.TestCase):
@@ -133,7 +198,6 @@ class Neuaufbau(unittest.TestCase):
                       "puffer_zellen": {"nord": 1}, "puffer_m": {}, "richtung_modell_grad": 0, "origin_utc": "x",
                       "zellen": [NX, NY, 20]})
         (ist / "eingaben/quelle.pdf").write_bytes(b"pdf")
-        (self.daten / "hecken.inx").write_bytes(b"inx")
         (ist / "HERKUNFT.md").write_text("R_1/R_2 falscher Satz\n")
         for v in n.ALTE_VARIANTEN:
             self.schreibe(ist / f"varianten/{v}.json", {"name": v, "massnahmen": []})

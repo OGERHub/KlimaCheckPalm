@@ -41,7 +41,7 @@ getrennt. Vertrag: [Modellexport](spec/modellexport.md).
 | Strang | Ordner | Aufgabe | darf importieren |
 | --- | --- | --- | --- |
 | A Kern | `core/klimacheck_core` | Standortpaket lesen, statischer Treiber, Vegetation, Szenarien, Antrieb, Gitter, UTCI, Ablagepfade | nur sich selbst |
-| B Standort | `site/` | Landesadapter (offene Daten HE, NRW), ENVI-met-Import, Standort- und Antriebsrezepte, Projektläufer, Datenmanifest | `core`; das Sprachmodul aus `web` für Ausgaben; der Projektläufer zusätzlich `web` (Batch, Export) |
+| B Standort | `site/` | Landesadapter (offene Daten HE, NRW), Standort- und Antriebsrezepte, Projektläufer, Datenmanifest | `core`; das Sprachmodul aus `web` für Ausgaben; der Projektläufer zusätzlich `web` (Batch, Export) |
 | C Oberfläche | `web/klimacheck_web` | Weboberfläche, Batchläufer, Ergebnisse, Berichte, Ablegen, Herunterladen | `core`; dazu `fall_bauen.py` aus dem Fallbau (Import in `speicher.py`) und die Landesadapter aus `site/` als eigene Prozesse (OpenData-Import, `opendata.py`) |
 | Fallbau | `validation/palm/les_tag` | `fall_bauen.py`: PALM-Treiber, Namelist, PALM-meteo-Konfiguration | `core`; das Sprachmodul aus `web` für das Baulog |
 
@@ -74,7 +74,8 @@ bleiben der begründeten, quellenbelegten und versionierten Adminpflege vorbehal
 `core/klimacheck_core/materialdatenbank.json` führt vorhandene Stoffe, Aufbauten,
 Boden/Wasser und 1D-/3D-Pflanzen in einem Datenmodell mit Herkunft je Eigenschaft
 zusammen. Projektkorrekturen, Modellzuordnungen und ursprüngliche Angaben bleiben
-nachvollziehbar. Wiederholbarer Extraktor: `scripts/materialdatenbank_extrahieren.py`;
+nachvollziehbar. Die JSON-Datei ist die gepflegte Quelle ([DECISIONS](DECISIONS.md) 07.12., 11.12.2026);
+`scripts/materialdatenbank_extrahieren.py` ist ein Archivwerkzeug;
 Vertrag: `spec/materialdatenbank.schema.json`; Umfang, Belege und Inkonsistenzen:
 [Materialdatenbank](docs/materialdatenbank.md).
 
@@ -85,8 +86,8 @@ Parametrisierungen; PALM ist das Referenzsystem und hat Vorrang. Werte anderer M
 Seit 07.12.2026 ist die Datenbank die einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9). Sie
 enthält PALM-Tabellen mit Zeilenbeleg, SOLWEIG, Katalog, Legacy, Projektannahmen (`annahme:`), Baumwerte mit
 Literaturbeleg und die belegten Projektmaterialien als flache Einträge (`material:`, `aufbau:`, `boden:`,
-`pflanze_1d:`, ENVI-met-Kennung nur als Zuordnung); ENVI-met-Datenbankwerte enthält sie nicht (der frühere lokale
-ENVI-met-Teil ist entfernt). Lader, Werte und Vorrang: `core/klimacheck_core/materialbestand.py`. Fallbau
+`pflanze_1d:`); sie enthält keine ENVI-met-Kennungen, -Werte oder -Verweise; der Stand vor der Bereinigung liegt
+als Archivkopie unter `<KC_DATEN>/archiv/envimet/` ([DECISIONS](DECISIONS.md) 23.12.). Lader, Werte und Vorrang: `core/klimacheck_core/materialbestand.py`. Fallbau
 (`palm_treiber.py`: Albedotypen, Vegetationsrauigkeit, Fensteranteil, Belagaufbau), Baumgenerator (`palm_baum.py`),
 Weboberfläche, Laufmappe und Hilfe lesen von dort; der Belagkatalog verweist mit `db:<Kennung>#<Eigenschaft>` auf
 Einträge. Ein Test meldet Materialwerte, die im Code stehen statt in der Datenbank.
@@ -129,8 +130,8 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   Basismodell mit Eingaben, Plänen und **kuratierter Meteorologie**; Projekt = Arbeit an einem Standort mit eigenen
   Varianten, Klimafassungen, Fällen, Ergebnissen. Erbprojekte verweisen mit `"standort"` in `projekt.json`.
   Meteorologie wird vom Standort gespiegelt (Verweis), geändert nur im Projekt, zurück nur durch Kuratieren.
-- **Zwei Wege zum Basismodell:** offene Daten (Hauptweg, Landesadapter, QGIS-Nachkartierung) und ENVI-met-INX
-  (Sonderweg). Kein Rückweg von Ergebnissen nach QGIS.
+- **Ein Weg zum Basismodell:** offene Daten (Landesadapter, QGIS-Nachkartierung); der frühere ENVI-met-Weg ist
+  ausgebaut (DECISIONS 22.12.2026), gebaute Pakete bleiben. Kein Rückweg von Ergebnissen nach QGIS.
 - **Fallnamen** tragen das Projekt: `kc_<projekt>_<szenario>[_ofl]_<n>`, höchstens 80 Zeichen (PALM).
 
 ## Betrieb

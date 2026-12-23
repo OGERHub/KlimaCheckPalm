@@ -61,7 +61,7 @@ def bodentiefen():
     return [(s['oben_m'], s['dicke_m']) for s in mb.eintraege()['palm:belagaufbau:1']['schichten']]
 
 
-def wert(r, paketname, pflicht=False):
+def wert(r, paketname, pflicht=False, vorgabe=False):
     e = r.get('eigenschaften', {}).get(FELDER[paketname][0], {})
     v = e.get('wert')
     if v is None:
@@ -77,6 +77,8 @@ def wert(r, paketname, pflicht=False):
     erwartet = FELDER[paketname][1]
     if e.get('einheit') not in aliases.get(erwartet, {erwartet}):
         raise ValueError('unit:'+FELDER[paketname][0])
+    if vorgabe:
+        return v
     if paketname in ('albedo', 'emissivity', 'fenster', 'transmissivitaet',
                      'saturation_moisture', 'residual_moisture', 'field_capacity', 'wilting_point') and not 0 <= v <= 1:
         raise ValueError('range:'+paketname)
@@ -87,6 +89,17 @@ def wert(r, paketname, pflicht=False):
     if paketname == 'n_vangenuchten' and v <= 1:
         raise ValueError('range:'+paketname)
     return v
+
+
+def palm_vorgabe(r, feld):
+    """Unveränderte PALM-Vorgabe: gleich der Eigenschaft des Datenbankeintrags derselben Kennung, Status
+    modellvorgabe und nur Belege auf den PALM-Quelltext (z. B. palm:gruensubstrat:7 vg_alpha = 0)."""
+    e = (r.get('eigenschaften') or {}).get(feld)
+    ref = mb.eintraege().get(r.get('id')) if isinstance(r.get('id'), str) else None
+    belege = (e or {}).get('belege') if isinstance(e, dict) else None
+    return (ref is not None and isinstance(e, dict) and ref.get('eigenschaften', {}).get(feld) == e
+            and e.get('status') == 'modellvorgabe' and isinstance(belege, list) and bool(belege)
+            and all(isinstance(b, dict) and str(b.get('quelle', '')).startswith('palm:') for b in belege))
 
 
 def pruefe_eintrag(r):
@@ -110,8 +123,9 @@ def pruefe_eintrag(r):
                 or any(not isinstance(b, dict) or not isinstance(b.get('quelle'), str)
                        or not b['quelle'].strip() for b in e['belege'])):
             raise ValueError('source:'+k)
+    # Bereichsprüfung streng für Nutzer- und neue Einträge; unveränderte PALM-Vorgaben nur auf Zahl und Einheit.
     for k in FELDER:
-        wert(r, k)
+        wert(r, k, vorgabe=palm_vorgabe(r, FELDER[k][0]))
     for s in r.get('schichten', []):
         if not isinstance(s, dict) or s.get('art') not in (None, 'soil', 'pavement'):
             raise ValueError('property:schicht')

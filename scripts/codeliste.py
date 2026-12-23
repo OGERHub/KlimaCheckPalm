@@ -5,7 +5,11 @@ Sammelt Schlüssel aus JSON-Dateien eines Datenordners und Schlüssel-Literale a
 (`x["…"]`, `.get("…")`, `"…":` in Dict-Literalen) und schreibt eine CSV zur Durchsicht.
 Ändert nichts. Die Spalte `sprache` ist eine grobe Schätzung, keine Entscheidung.
 
-    python3 scripts/codeliste.py --daten "$KC_DATEN" --csv docs/i18n/codeliste.csv
+Bestandsaufnahme Stand 22.11.2026 (ADR 0005); kein Teil der laufenden Doku-Skripte. Eine vorhandene CSV wird nur mit
+ausdrücklichem --ersetzen überschrieben, sonst bricht der Lauf ab (Projektleiter 23.12.2026).
+
+    python3 scripts/codeliste.py --daten "$KC_DATEN" --csv <neue Datei>.csv
+    python3 scripts/codeliste.py --daten "$KC_DATEN" --csv docs/i18n/codeliste.csv --ersetzen
 """
 from __future__ import annotations
 
@@ -79,11 +83,15 @@ def sprache(k: str) -> str:
     return "unklar"
 
 
-def main() -> None:
+def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--daten", type=Path, default=Path(os.environ.get("KC_DATEN", "")) if os.environ.get("KC_DATEN") else None)
     ap.add_argument("--csv", type=Path, default=ROOT / "docs/i18n/codeliste.csv")
-    a = ap.parse_args()
+    ap.add_argument("--ersetzen", action="store_true", help="vorhandene CSV überschreiben")
+    a = ap.parse_args(argv)
+    if a.csv.exists() and not a.ersetzen:
+        print(f"{a.csv} gibt es schon (Bestandsaufnahme Stand 22.11.2026); überschreiben nur mit --ersetzen")
+        return 2
     daten = aus_daten(a.daten) if a.daten else {}
     code = aus_code()
     alle = sorted(set(daten) | set(code))
@@ -100,7 +108,8 @@ def main() -> None:
             w.writerow([k, s, arten, orte, k if s == "en" else "", "", ""])
     print(f"{len(alle)} Codes ({len(daten)} aus Daten, {len(code)} aus Code) -> {a.csv}")
     print("geschätzte Sprache:", dict(zaehler))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

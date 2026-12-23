@@ -231,8 +231,7 @@ def _schichten_kurz(lagen: list[dict]) -> str:
 
 def _material_html(stand: dict, fj: dict, sz: dict | None) -> str:
     t = ["<p>Werte, die PALM für die Flächen und Gebäude bekommt. „PALM-Vorgabe“ heißt: im Treiber nicht gesetzt, "
-         "PALM nimmt den Wert seines Flächen- bzw. Gebäudetyps. Herkunft je Satz aus dem Paket; die Einordnung jedes "
-         "einzelnen Werts (PALM, Literatur, Festlegung, Modellaufbau) liefert <code>scripts/paket_herkunft_pruefen.py</code>.</p>"]
+         "PALM nimmt den Wert seines Flächen- bzw. Gebäudetyps. Herkunft je Satz aus dem Paket.</p>"]
     m = _js(stand["ordner"] / "materialien.json") if stand.get("ordner") else None
     if m:
         z = [[_e(c), _e(s.get("name")), _e(s.get("art")), _e(s.get("herkunft")), _z(s.get("albedo")),

@@ -44,10 +44,10 @@ git-Repository.
 <KC_DATEN>/
   projekte/<projekt>/            ein Projekt = ein Basismodell (model_base, Szenario "ist")
     projekt.json                 Projektrezept: Basis, Varianten, Klima, Rechnungen (projekt.py)
-    basis/standort.json          Standortrezept (standort_bauen.py), Quelle download (Normalfall) oder envimet
+    basis/standort.json          Standortrezept (standort_bauen.py), Quelle download (offene Daten)
     basis/bericht.json           Bericht des letzten Paketbaus
     eingaben/                    Rohdaten mit HERKUNFT.md; bei Quelle download zugleich Standortordner
-                                 (standort.json, Hof, QGIS-Projekt, data/, inputs/); sonst INX, Lage, Stationsdaten
+                                 (standort.json, Hof, QGIS-Projekt, data/, inputs/); dazu Stationsdaten
     paket/                       gebautes Basismodell (Standortpaket)
     varianten/<name>.json        angepasste Modelle (model_adapted): Szenarien mit Maßnahmen
     klima/<rezept>.json          Antriebsrezepte (antrieb_bauen.py), gebaut nach klima/<rezept>/
@@ -55,13 +55,13 @@ git-Repository.
     export/                      Ergebnisse für QGIS
     MANIFEST.sha256              Prüfsummen der großen Dateien
   gemeinsam/                     von mehreren Projekten genutzt
-    listen/                      ENVI-met-Parameterlisten (Materialien, Pflanzen)
-    vorlagen/                    SIMX-Vorlagen
     klima/meteo/<name>.json      Meteo-Profile (ideale Antriebe, Weboberfläche)
-    klima/try/                   TRY-Antriebe (FOX); klima/try/<zelle>/ DWD-TRY-Dateien einer Zelle mit HERKUNFT.md
+    klima/try/<zelle>/           DWD-TRY-Dateien einer Zelle mit HERKUNFT.md
     dwd/<station>/               DWD-Rohdaten (dwd_holen.py)
     MANIFEST.sha256
   batches/                       Batches (vorerst gemeinsam für alle Projekte)
+  archiv/envimet/                ENVI-met-Dateien, am 23.12.2026 verschoben (ENVI-met-Ausbau 22.12.2026); alter Ort
+                                 und sha256 in archiv/envimet/HERKUNFT.md; nicht in git, von keinem Werkzeug gelesen
   protokoll/                     Protokoll der Weboberfläche
 ```
 
@@ -143,16 +143,20 @@ site/projekt.sh steinmuehle faelle --klima messung_20260627    # nur der gemesse
 
 ## Zwei Wege zum Basismodell
 
-Das Standortrezept `basis/standort.json` nennt die Quelle (Entscheidung 14.11.2026: offene Daten
-sind der Hauptweg, ENVI-met der Sonderweg für wenige Fälle):
+Das Standortrezept `basis/standort.json` nennt die Quelle. Einzige Quelle ist seit dem ENVI-met-Ausbau
+(Entscheidung 22.12.2026, löst 14.11.2026 ab) `download`, die offenen Daten des Landes; ein Rezept mit
+anderer Quelle bricht in `standort_bauen.py` ab. Die Überschrift bleibt wegen älterer Verweise.
 
-| | `download` (Hauptweg) | `envimet` (Sonderweg) |
-|---|---|---|
-| Eingaben | Standortordner `eingaben/`: `standort.json` (Land, Mitte, Fenster, Hof, GeoPackage), Hof-GeoJSON, QGIS-Projekt, `data/`, `inputs/` | INX, Parameterlisten, optional Lage |
-| Daten holen | `site/projekt.sh <p> laden` (Landesadapter), in QGIS nachkartieren, `site/projekt.sh <p> hof` | Modell aus ENVI-met |
-| Bauen | `site/projekt.sh <p> basis` → `standortpaket_exportieren.py` (Optionen unter `export`) | `site/projekt.sh <p> basis` → `envimet_standort.py` |
-| Ergebnis | `paket/` mit `rezept.json`, `eingaben.sha256`, `bericht.json`; altes Paket nach `.sicherung/` | ebenso |
-| Projekte | `opendata_steinmuehle` | `liebig`, `steinmuehle` |
+| | `download` |
+|---|---|
+| Eingaben | Standortordner `eingaben/`: `standort.json` (Land, Mitte, Fenster, Hof, GeoPackage), Hof-GeoJSON, QGIS-Projekt, `data/`, `inputs/` |
+| Daten holen | `site/projekt.sh <p> laden` (Landesadapter), in QGIS nachkartieren, `site/projekt.sh <p> hof` |
+| Bauen | `site/projekt.sh <p> basis` → `standortpaket_exportieren.py` (Optionen unter `export`) |
+| Ergebnis | `paket/` mit `rezept.json`, `eingaben.sha256`, `bericht.json`; altes Paket nach `.sicherung/` |
+| Projekte | `opendata_steinmuehle` |
+
+Die Pakete von `liebig` und `steinmuehle` bleiben, wie sie gebaut sind; ihre Standortrezepte nennen noch die
+alte Quelle und lassen sich nicht neu bauen (`site/projekt.sh <p> basis` bricht ab).
 
 Offen beim Download-Weg: kein Geländemodell im Paket (die Länder bieten DGM1, siehe Quellenrezepte).
 PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `oro_min`).
@@ -181,7 +185,7 @@ PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `o
 
 - In git: alle Textdateien (JSON, Markdown, CSV, Prüfsummen).
 - Nicht in git: große und binäre Dateien (`.gitignore` im Datenordner: Raster, Archive,
-  ENVI-met-Modelle und -Antriebe, GeoPackages, Tabellenkalkulation, PDF). Für sie hält
+  GeoPackages, Tabellenkalkulation, PDF) und `archiv/`. Für sie hält
   `MANIFEST.sha256` je Projekt und in `gemeinsam/` Pfad und Prüfsumme fest:
 
   ```bash
@@ -208,5 +212,7 @@ PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `o
   und QGIS-Nachkartierung gibt es für sie nicht (bewusste Lücke, Entscheidung 13.11.2026).
 - Arbeitsstände der ENVI-met-Korrektur vom 11./12.11.2026 (früher unversioniert in `docs/data`, verschoben
   15.11.2026, Entscheidung Projektleiter): Datenbanken, Korrekturskripte, Korrekturpaket, Übergabe und
-  Wirksamkeits-CSVs in `gemeinsam/envimet/`; Original-INX und Zwischenstände in `projekte/<p>/eingaben/historie/`;
-  Volltexte und Tabellen Dritter in `gemeinsam/quellen/` (nur lokal, nur Prüfsumme). Je Ordner `HERKUNFT.md`.
+  Wirksamkeits-CSVs lagen in `gemeinsam/envimet/`, Original-INX und Zwischenstände in `projekte/<p>/eingaben/historie/`;
+  seit 23.12.2026 liegen sie mit allen übrigen ENVI-met-Dateien unter `archiv/envimet/<alter Ort>` (ENVI-met-Ausbau,
+  Entscheidung 22.12.2026). Volltexte und Tabellen Dritter in `gemeinsam/quellen/` (nur lokal, nur Prüfsumme). Je
+  Ordner `HERKUNFT.md`.

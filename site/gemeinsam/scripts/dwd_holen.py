@@ -6,8 +6,9 @@ Datensatzbeschreibung laden, Herkunft mit Prüfsummen schreiben.
     $PY site/gemeinsam/scripts/dwd_holen.py --lage 50.77 8.76 --von 2026-06-26 --bis 2026-06-27 \\
         --ziel $KC_DATEN/gemeinsam/dwd [--produkte solar air_temperature] [--station 01639]
 
-Mit --rezept kommen Lage (aus der INX), Zeitraum (tage) und Zielordner (dwd.ordner relativ zum
-Rezept, sonst <KC_DATEN>/gemeinsam/dwd) aus dem Antriebsrezept. Ergebnis in <ziel>/<Stations-ID>/: die ZIPs unverändert,
+Mit --rezept kommen Lage (station_lage des Rezepts: breite/laenge in WGS84 oder rechtswert/hochwert mit epsg,
+umgerechnet über klimacheck_core.standort; fehlt sie, Abbruch msg.forcing.dwd_recipe_location_required), Zeitraum
+(tage) und Zielordner (dwd.ordner relativ zum Rezept, sonst <KC_DATEN>/gemeinsam/dwd) aus dem Antriebsrezept. Ergebnis in <ziel>/<Stations-ID>/: die ZIPs unverändert,
 die Stationslisten, die Beschreibungs-PDFs, herkunft.json (liest antrieb_bauen.py) und HERKUNFT.md.
 
 Ablauf wie meteoGermany/src/helper/direktdownload.R: Verzeichnis listen, recent/ und historical/,
@@ -164,15 +165,22 @@ def holen(lage, von: dt.date, bis: dt.date, ziel: Path, produkte=PRODUKTE, stati
 
 def aus_rezept(rezept: Path) -> tuple:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from antrieb_bauen import inx_lage, lies_rezept
+    from antrieb_bauen import lies_rezept, station_wgs84
     from daten import gemeinsam
     from standort_bauen import ordner, pfad
+    from klimacheck_core.meldungen import Meldung
     r = lies_rezept(rezept)
+    # Lage der Station aus der Zuordnung des Rezepts (Projektleiter 22.12.2026, statt aus der INX)
+    lage = station_wgs84(r)
+    if lage is None:
+        raise Meldung("msg.forcing.dwd_recipe_location_required",
+                      f"{rezept.name}: station_lage fehlt (breite/laenge oder rechtswert/hochwert/epsg); "
+                      "die nächste DWD-Station wird zur Stationslage gesucht", recipe=rezept.name)
     tage = [dt.date.fromisoformat(t) for t in r["tage"]]
     d = r.get("dwd", {})
     # Zeitraum in UTC um einen Tag nach vorn erweitert: Modelltag 00:00 (UTC+1) braucht Werte vom Vortag
     zielordner = pfad(d["ordner"], ordner(r)) if d.get("ordner") else gemeinsam() / "dwd"
-    return (inx_lage(pfad(r["inx"], ordner(r))), tage[0] - dt.timedelta(days=1), tage[-1],
+    return (lage, tage[0] - dt.timedelta(days=1), tage[-1],
             zielordner, tuple(d.get("produkte", PRODUKTE)), d.get("station_id"))
 
 

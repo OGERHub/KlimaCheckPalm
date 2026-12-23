@@ -206,9 +206,9 @@ wurden für diesen ersten Vergleich nicht gelesen. Eine Zahl wie „0 K Untersch
 oder eine prozentuale Ergebnisabweichung wäre deshalb nicht belegt.
 
 Die bereits dokumentierten Modellreduktionen bleiben relevant: Legacy-Namen werden
-als PALM-Klassen übernommen; 1D-Pflanzen und Begrünungen werden nach eigenen
-Adapterregeln reduziert; die wirksame Zelloptik kann von der isolierten Profiloptik
-abweichen. Siehe [Nutzungsabgleich R01–R03](materialdatenbank.md#konsistenz-der-aktuellen-nutzung).
+als PALM-Klassen übernommen ([R01 im Nutzungsabgleich](materialdatenbank.md#r01-dokumentierte_modellreduktion));
+1D-Pflanzen und Begrünungen werden nach eigenen Adapterregeln reduziert, und die wirksame Zelloptik kann von der
+isolierten Profiloptik abweichen ([R02, R03 im archivierten Import](envimet-adapter.md#archivierter-import-reduktionen-und-schichtübersetzung-aus-der-materialdatenbank)).
 Diese Unterschiede sind Bestandsverhalten, keine nachgewiesenen neuen Laufänderungen
 durch den v2-Commit.
 

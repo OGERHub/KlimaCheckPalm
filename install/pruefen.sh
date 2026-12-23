@@ -84,6 +84,8 @@ else
 
   echo "Tests"
   cd "$KC_REPO"
+  # Tests der Archivwerkzeuge (core/tests_archiv, site/gemeinsam/tests_archiv) gehören nicht zum regulären Lauf
+  # (Nachauftrag H2 zum ENVI-met-Ausbau, 23.12.2026).
   for s in core/tests web/tests site/gemeinsam/tests install/tests; do
     pruef "Tests in $s" "$PY" -m unittest discover -s "$s"
   done

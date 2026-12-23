@@ -1,6 +1,6 @@
 # Gemeinsame Materialdatenbank
 
-Einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9): PALM-Tabellen mit Zeilenbeleg, belegte Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`), Baumwerte mit Literaturbeleg (`pflanze:palm:*`), Projektannahmen (`annahme:*`), SOLWEIG, Katalog und Legacy. Der Code liest die Werte über `klimacheck_core.materialbestand`; der Belagkatalog verweist auf Einträge. ENVI-met-Datenbankwerte gehören nicht dazu (der frühere lokale ENVI-met-Teil ist seit 07.12.2026 entfernt). Aktualisieren nur bewusst mit `scripts/materialdatenbank_extrahieren.py` (aufbereiten; `--palm` vergleicht mit einem PALM-Quellbaum).
+Einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9): PALM-Tabellen mit Zeilenbeleg, belegte Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`), Baumwerte mit Literaturbeleg (`pflanze:palm:*`), Projektannahmen (`annahme:*`), SOLWEIG, Katalog und Legacy. Der Code liest die Werte über `klimacheck_core.materialbestand`; der Belagkatalog verweist auf Einträge. ENVI-met-Datenbankwerte, ENVI-met-Kennungen und Verweise auf ENVI-met-Skripte gehören nicht dazu (Entscheidungen 07.12.2026 und 23.12.2026; ein Wächtertest prüft das). Den Stand vor der Bereinigung vom 23.12.2026 (SHA-256 `bb16976c…`, auf den die eingefrorenen Paketstände von `palm_liebig_ist` verweisen) bewahrt die Archivkopie `<KC_DATEN>/archiv/envimet/materialdatenbank_bb16976cb48d.json` auf. Die JSON-Datei ist die gepflegte Quelle (Entscheidungen 07.12. und 11.12.2026); `scripts/materialdatenbank_extrahieren.py` ist ein Archivwerkzeug.
 
 Extraktion: 2026-11-17T21:42:07.393372+00:00; Ausgangscommit `5064e5278840ac182ae3109a39686f7039d8ec3a`.
 
@@ -16,11 +16,11 @@ Die vollstaendige maschinenlesbare Fassung steht in [materialdatenbank.json](../
 | KlimaCheck-Katalog und Vegetationsregeln | 18 | Alle Katalogoberflaechen mit vollstaendiger PALM-Aufloesung und ausdruecklichen Projektueberschreibungen; vorhandene Reduktionsregeln |
 | Eingefrorene Legacy-Verwendung | 23 | Urspruengliche MATERIAL/SPECIAL-Tupel und reduzierte Stoffparameter; kein Eingriff in Legacy |
 | SOLWEIG | 35 | UMEP- und UMEP-processing-Referenzparameter sowie experimenteller Port; Materialwerte, homogene Waende, empirische Temperaturkoeffizienten und Baumvorgaben; keine lokale Installation an den geprueften Standardpfaden, feste GitHub-Commits gelesen |
-| Belegte Projektmaterialien | 68 | Flache Einträge aus den ENVI-met-Projektmodellen, nur Eigenschaften mit Literatur- oder PALM-Beleg; ENVI-met-Kennung als Zuordnung |
+| Belegte Projektmaterialien | 68 | Flache Einträge aus den Projektmodellen, nur Eigenschaften mit Literatur- oder PALM-Beleg; die Belege stehen in den Einträgen selbst (Originalquelle mit Literaturschlüssel) |
 
 ## Gemeinsame Eintraege
 
-Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist. Quellparameter bleiben daneben mit Originaleinheit erhalten. `vorherige_angaben` dokumentiert abweichende Ausgangswerte; Auswahl der aktuellen Projektlisten erfolgt durch den vorhandenen ENVI-met-Leser. `schichten` beschreibt den Ausgangsaufbau; `adapter_aufgeloest` dessen vorhandene PALM-Reduktion. JSON-null bedeutet fehlend/unaufgeloest, nicht den Zahlenwert 0. Nicht positive thermische Platzhalter bleiben im Originalparameter erhalten, werden aber nicht als verwendbarer Stoffwert ausgegeben.
+Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist. Quellparameter bleiben daneben mit Originaleinheit erhalten. `vorherige_angaben` dokumentiert abweichende Ausgangswerte; `schichten` beschreibt den Ausgangsaufbau; `adapter_aufgeloest` dessen vorhandene PALM-Reduktion. JSON-null bedeutet fehlend/unaufgeloest, nicht den Zahlenwert 0. Nicht positive thermische Platzhalter bleiben im Originalparameter erhalten, werden aber nicht als verwendbarer Stoffwert ausgegeben.
 
 | Kategorie | Zahl |
 | --- | ---: |
@@ -80,21 +80,7 @@ Beleg: [validation/palm/legacy_standort.py:33](../validation/palm/legacy_standor
 
 Konsequenz: Die gleiche Hofgeometrie ist bisher kein Beleg fuer materialgleiche Legacy-/PALM-Rechnungen. Die Datenbank behaelt die Ausgangswerte und diese Zuordnung getrennt nachvollziehbar.
 
-### R02: dokumentierte_Modellreduktion
-
-Saeulenpflanzen nutzen im aktuellen PALM-Import abhaengig von KC_Klasse Pocock-LAI, konstante Hecken-LAD oder palm_csd-Profil. GREENING ersetzt ENVI-met-Substrat/Pflanze durch PALM-Gruendachvorgaben.
-
-Beleg: [site/gemeinsam/scripts/envimet_parameter.py:566](../site/gemeinsam/scripts/envimet_parameter.py); [site/gemeinsam/scripts/envimet_parameter.py:633](../site/gemeinsam/scripts/envimet_parameter.py).
-
-Konsequenz: Urspruengliche Blatt-/Wurzelprofile und Begruenungsstoffe sind fuer die gemeinsame Referenz erhalten; Modellgleichwertigkeit folgt aus dem bestehenden Import nicht.
-
-### R03: dokumentierte_Modellreduktion
-
-Bei flaechenhafter Pflanze bzw. Gehölz ersetzt der Standortadapter die Profil-Albedo durch die Vegetationsklasse; Albedo 0 wird bewusst als keine Vorgabe behandelt.
-
-Beleg: [site/gemeinsam/scripts/envimet_standort.py:90](../site/gemeinsam/scripts/envimet_standort.py); [site/gemeinsam/scripts/envimet_standort.py:109](../site/gemeinsam/scripts/envimet_standort.py).
-
-Konsequenz: Profilwerte allein beschreiben nicht die wirksame Zelloptik. Der spaetere Szenenresolver muss Profil/Pflanze gemeinsam auswerten und Nullwert-Semantik explizit erhalten.
+Die früheren Befunde R02 und R03 und die Regel `uebersetzung_schichten` beschrieben den archivierten ENVI-met-Import; ihr Wortlaut steht seit 23.12.2026 im [Adapter](envimet-adapter.md#archivierter-import-reduktionen-und-schichtübersetzung-aus-der-materialdatenbank).
 
 Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimmen mit den gelesenen PALM-Tabellen ueberein. Das ist ein Konsistenznachweis, keine Modellvalidierung.
 
@@ -102,24 +88,29 @@ Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimm
 
 - Keine Rechnung einer realen Domain und kein Vergleich mit Messungen ausgefuehrt. Bestehende Ergebnisdateien oder laufende Pipelines wurden nicht gelesen oder veraendert.
 - Der Szenenresolver ist der naechste Schritt: konkrete Kombinationen aus Oberflaeche, Untergrund, Pflanze, Gebaeudeflaeche und Laufbedingungen sind noch nicht in einen vollstaendigen Fallzustand eingefroren.
-- Beim ENVI-met-3D-Katalog sind skalare Geometrie-/Blatteigenschaften und Metadaten erhalten; die urspruenglichen Voxelmatrizen wurden nicht als neue Pflanzendarstellung uebernommen. PALM-Pflanzen bleiben parametrische Vorlagen mit sechs Formkennungen und versioniertem Generatorbezug.
-- Unabhaengige Literaturpruefung aller urspruenglichen Datenbankangaben ist nicht Bestandteil dieser Extraktion. Die Literaturstatus der Projektlisten bleiben erhalten; nicht belegte Annahmen werden nicht aufgewertet.
+- Beim früheren 3D-Pflanzenkatalog sind skalare Geometrie-/Blatteigenschaften und Metadaten erhalten; die urspruenglichen Voxelmatrizen wurden nicht als neue Pflanzendarstellung uebernommen. PALM-Pflanzen bleiben parametrische Vorlagen mit sechs Formkennungen und versioniertem Generatorbezug.
+- Unabhaengige Literaturpruefung aller urspruenglichen Datenbankangaben ist nicht Bestandteil dieser Extraktion. Die Datenstatus der früheren Projektlisten bleiben je Beleg erhalten (`datenstatus`); nicht belegte Annahmen werden nicht aufgewertet.
 - Keine automatische Gleichsetzung von Stoffen allein wegen gleicher Namen und keine Behauptung identischer Modellphysik. Effektive PALM-Schichtwerte und reduzierte Legacy-Speichertiefen bleiben entsprechend benannt.
 - Wasser: PALM-Oberflaechenvorgaben und thermische Stoffkonstanten sind vorhanden, aber daraus wurde weder eine Wassertiefe noch ein unbelegtes 1D-Wassertemperaturprofil konstruiert.
 
 ## Aktualisieren
 
-Die Datenbank ist die Quelle; sie wird nicht mehr aus allen Quellen neu erzeugt. Die Ersterstellung (17.11.2026) steht im git-Verlauf.
+Die Datenbank ist die gepflegte Quelle; sie wird nicht mehr aus allen Quellen neu erzeugt (Entscheidungen 07.12. und 11.12.2026). Die Ersterstellung (17.11.2026) steht im git-Verlauf. Änderungen gehen bewusst in `materialdatenbank.json`; `core/tests/test_materialdatenbank.py` prüft danach alle Einträge mit der Editorprüfung (`materialprofile.pruefe_eintrag`), die Belege und den Wächter gegen ENVI-met-Rückstände. Unveränderte PALM-Vorgaben bestehen die Editorprüfung auch außerhalb der Bereichsgrenzen (z. B. `palm:gruensubstrat:7` vg_alpha = 0), Nutzereinträge nicht. Literaturbelege nennen ihren Schlüssel (`schluessel`); `zeile` ist dessen Kopfzeile in `docs/literatur/literatur.bib` und wird bei Änderungen der Bibliothek nachgeführt, ebenso die Prüfsumme in `quellen`.
 
-```bash
-python3 scripts/materialdatenbank_extrahieren.py                              # Bestand aufbereiten und prüfen
-python3 scripts/materialdatenbank_extrahieren.py --palm ~/dev/_palm_src/<PALM>  # PALM-Tabellen vergleichen
-python3 scripts/materialdatenbank_extrahieren.py --palm ~/dev/_palm_src/<PALM> --uebernehmen
-```
+`scripts/materialdatenbank_extrahieren.py` ist ein Archivwerkzeug (geht mit dem ENVI-met-Ausbau ins Archiv-Repo). Es ruft das am 23.12.2026 entfernte `materialbestand.ohne_envimet` auf und läuft im Code-Repo nicht mehr; der frühere PALM-Tabellenvergleich (`--palm`) ist damit vorerst nicht verfügbar.
+
+### Außenwand WDVS (`aufbau:schule_buero_aussenwand_wdvs`)
+
+Schichten und Werte unverändert (Putz 0,01 m, Dämmung 0,12 m, Beton 0,18 m); Belege je Schicht seit 23.12.2026:
+
+- Schichtfolge Außenputz – WDVS – Beton: [pfafferott2021](literatur/literatur.md#pfafferott2021), Abschn. 2, S. 3515 (heavyweight construction; die innere Putzschicht ist im Aufbau nicht enthalten).
+- Beton 0,18 m und WDVS 0,12 m: [eickehennig_aussenwaende](literatur/literatur.md#eickehennig_aussenwaende), Abschnitt „Stahlbeton-Außenwänden (18 cm) mit Innendämmung“ (U IST 1,45, gedämmt 12 cm 0,27 W/(m²K)).
+- Dämmdicke 0,12 m: [gmodg_anlage2](literatur/literatur.md#gmodg_anlage2) Nr. 1.1, U ≤ 0,28 W/(m²K); nachgerechnet mit den Stoffwerten des Aufbaus und Rsi 0,13, Rse 0,04 (m²K)/W: U ≈ 0,275 W/(m²K).
+- Putz 0,01 m (`datenstatus` `projektannahme`): Projektannahme: gerundeter Modellwert 0,01 m für ein zweilagiges WDVS-Putzsystem (Armierungs- und Oberputz). Belegte Ausführungen: Armierungslage 3–7 mm und Oberputz 2 mm, zusammen 5–9 mm ([gima_haftmoertel_klar_leicht](literatur/literatur.md#gima_haftmoertel_klar_leicht), S. 3); Armierungslage 5–7 mm und Oberputz ca. 1 mm, zusammen 6–8 mm ([steico_wdvs_mineralisch](literatur/literatur.md#steico_wdvs_mineralisch), S. 5, 22, 24); Putzsystem mindestens 4 mm ([fvwdvs_leitfaden2016](literatur/literatur.md#fvwdvs_leitfaden2016), S. 29, Brandschutzkontext). Der Modellwert liegt 1 mm über den belegten Ausführungen; thermisch vernachlässigbar (R_Putz ≈ 0,018 (m²K)/W, < 0,5 % von R ≈ 3,63 (m²K)/W).
 
 ## Auswahl und Nachweis
 
-Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise aus Projektlisten sind uebernommen und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus der ENVI-met-Datenbank sind nicht enthalten. Keine fremden Programmdateien wurden ins Repository kopiert.
+Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise der früheren Projektlisten sind als direkte Belege auf die Originalquelle uebernommen (Literaturschlüssel in `docs/literatur/literatur.bib`, 23.12.2026) und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus einer fremden Modelldatenbank sind nicht enthalten. Keine fremden Programmdateien wurden ins Repository kopiert.
 
 ## Verzeichnis aller Definitionen
 
@@ -780,13 +771,9 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `palm:packages/palm/model/src/plant_canopy_model_mod.f90` | 25.10.1 | `58111ccc3c26aa6a7e739294285aaecf391ce649dfd2524f22fe376acdb00d54` |
 | `palm:packages/static_driver/palm_csd/palm_csd/data/tree_defaults.csv` | 25.10.1 | `3a980089ae3d8a74f89b8ca723e9a34eb5b08d68115d3d81969c126e3f754635` |
 | `palm:packages/static_driver/palm_csd/palm_csd/data/value_defaults.csv` | 25.10.1 | `5ff1e5556fb70a32b7858a278530093678131821469f67c606d758ce23b7b968` |
-| `projektlisten:pflanzen_zuordnung.csv` | Repository-/Dateistand | `68985e0e9f6fd4ad7d8ce75250f9f4d18dc5ef167743376e559545bc909d95aa` |
-| `projektlisten:material_quellen.csv` | Repository-/Dateistand | `2f4cb8fb3c7cc09f7f2bf72331d8f807a1801f4ae389afa3902cc3dba3941038` |
 | `repository:core/klimacheck_core/materialkatalog_v0_1.json` | Repository-/Dateistand | `d980a0b6b6ebcf397abf9c79810dd8a058ebc5a0f68629645bcf9493139f048b` |
-| `repository:site/gemeinsam/scripts/envimet_parameter.py` | Repository-/Dateistand | `b89387424b1696a95122cc670987d0349255b65facfa14d0e7fcd8cdaec443cc` |
 | `repository:core/klimacheck_core/palm_treiber.py` | Repository-/Dateistand | `54ce3d7455c032b713b70fb0075116f16d5f8bc5ca677c7ae23eca7d00ad81cc` |
 | `repository:core/klimacheck_core/palm_baum.py` | Repository-/Dateistand | `a74cb974e9ef10d2130828b9dae50f2cc840bf112e61efe19a8d637cc5390453` |
-| `repository:site/gemeinsam/scripts/envimet_standort.py` | Repository-/Dateistand | `1ec48eb6cfa00a4fe3abadd977ba77b9f377193d727b33eceb9e10c1ca06c624` |
 | `repository:validation/palm/les_tag/fall_bauen.py` | Repository-/Dateistand | `69363db618ad44fccfc860246ab37f52e45fab742c764b8b7207ffb337a15989` |
 | `repository:site/gemeinsam/scripts/modellkarte_aktualisieren.py` | Repository-/Dateistand | `f19761fbdfeb470193985c81bfae8ee3b1a6b2cf25fa24b53ead6306a0c43591` |
 | `repository:validation/palm/legacy_standort.py` | Repository-/Dateistand | `16ebce0d03c16eed4f3242f4fc08d4fd1df2518d89623dd3d1d7a7baaf412ca7` |
@@ -796,7 +783,8 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `solweig_UMEP:SOLWEIG/landcoverclasses_2016a.txt` | 0a4b7f97391ac1b9188ee49aa76f078bb3d389de | `98ca44fe1f4dc9bea17898a880db496ddbc62ed340f5ea9b83768f0ed6187117` |
 | `solweig_UMEP-processing:processor/parametersforsolweig.json` | a7798db1698c29fa5ba667e082e7ad564c20e8e8 | `d6c623b56d19b5f83b051c7c70a4a0dc7fd826f8bd806b0553e1536e8618cb98` |
 | `solweig_solweig:pysrc/solweig/data/default_materials.json` | c76dacf48dcdac9decda1353348a68df4789482b | `d6b8ecf2ac576b10acac79f4070e2c55a5726655e65268039973cf903e02b23e` |
-| `repository:docs/literatur/literatur.bib` | Repository-/Dateistand | `6a53f10090aa017b5663c9a2f9122cb7ccccd38b1ff8c2afb1b54db6e49a7827` |
+| `repository:docs/literatur/literatur.bib` | Repository-/Dateistand | `906dacc42608f03da3e451abd56c4dca082dc0ede62b3375e95561e89ad8de41` |
+| `repository:core/klimacheck_core/hecken.py` | Repository-/Dateistand | `56db53cc2fbd5877b4c21033ba511a8591a978656839047aa8f70f8f6838d280` |
 | `repository:validation/palm/schulhof_synthetisch.py` | Repository-/Dateistand | `4321c51fbf343bef9a30529d8d9b31ac98e8905158129e00d275c6afb143dc4f` |
 
 Wissenschaftliche und Software-Referenzen: [PALM-Quellstand](literatur/literatur.md#palm_source25101), [UMEP-processing](literatur/literatur.md#umep_processing_source), [UMEP-Referenzklassen](literatur/literatur.md#umep_materialquelle2026), [experimenteller SOLWEIG-Port](literatur/literatur.md#solweig_port_materialquelle2026). Die Dateiquellen und Uebertragungen stehen eigenschaftsbezogen in der JSON-Datei.

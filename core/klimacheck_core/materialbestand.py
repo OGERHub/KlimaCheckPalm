@@ -3,12 +3,11 @@
 ``materialdatenbank.json`` neben diesem Modul enthält mit Beleg die PALM-Tabellen (``palm:*``, aus dem PALM-Quelltext
 mit Zeilenangabe), die belegten Projektmaterialien als flache Einträge (``material:``, ``aufbau:``, ``boden:``,
 ``pflanze_1d:``), Baumwerte (``pflanze:*``), SOLWEIG-, Katalog- und Legacy-Einträge. Der Code liest Materialwerte
-von hier (``wert``, ``palm_tabelle``) und verdrahtet keine; ``scripts/materialdatenbank_extrahieren.py`` ist das
-Werkzeug für bewusste Aktualisierungen.
+von hier (``wert``, ``palm_tabelle``) und verdrahtet keine. Die JSON-Datei ist die gepflegte Quelle (Entscheidungen
+07.12. und 11.12.2026); ``scripts/materialdatenbank_extrahieren.py`` ist ein Archivwerkzeug.
 
-ENVI-met-Datenbankwerte gehören nicht dazu (Entscheidung 07.12.2026: der frühere lokale ENVI-met-Teil ist entfernt);
-ENVI-met-Kennungen stehen nur als Zuordnung (``zuordnungen.envimet_klasse``/``envimet_id``). ``ohne_envimet`` hält
-beim Aufbereiten Rohwerte und Ableitungen aus einer ENVI-met-Datenbank heraus.
+ENVI-met-Datenbankwerte und ENVI-met-Kennungen gehören nicht dazu (Entscheidungen 07.12.2026 und 23.12.2026; der
+Stand vor der Bereinigung liegt als Archivkopie unter ``<KC_DATEN>/archiv/envimet/``).
 
 Vorrang bei der Parametrisierung: PALM vor Literatur-Projektwerten vor anderen Modellfamilien (``VORRANG``).
 """
@@ -23,9 +22,8 @@ from pathlib import Path
 from .meldungen import Meldung
 
 OFFEN = Path(__file__).with_name("materialdatenbank.json")
-VORRANG = ("palm", "material", "aufbau", "boden", "pflanze_1d", "klimacheck", "pflanze", "solweig", "legacy", "envimet")
-LOKALE_REGELN = ("envimet_",)
-# Quellen mit ENVI-met-Datenbankinhalt (die Projektlisten selbst sind Projektdateien und bleiben neutral)
+VORRANG = ("palm", "material", "aufbau", "boden", "pflanze_1d", "klimacheck", "pflanze", "solweig", "legacy")
+# Quellen mit ENVI-met-Datenbankinhalt; Wächter in den Tests, gelesen vom Archivwerkzeug materialdatenbank_extrahieren
 ENVI_QUELLEN = re.compile(r"\.edb$|envi_materials\.py$|plant_library/catalog\.json$|material_library/catalog\.json$")
 
 
@@ -40,46 +38,6 @@ def _alle_belege(obj):
     elif isinstance(obj, list):
         for v in obj:
             yield from _alle_belege(v)
-
-
-def ist_envimet(ident: str, rec: dict) -> bool:
-    """ENVI-met-Rohdaten oder daraus abgeleitet; gehört nicht in die Materialdatenbank."""
-    if ident.startswith("envimet:"):
-        return True
-    for ev in _alle_belege(rec):
-        if str(ev.get("originalquelle", "")).startswith("ENVI-met") or ENVI_QUELLEN.search(str(ev.get("quelle", ""))):
-            return True
-    for lg in rec.get("schichten", []) or []:
-        if str(lg.get("material_ref") or "").startswith("envimet:"):
-            return True
-    return any(str(v).startswith("envimet:") for v in (rec.get("referenzen") or {}).values())
-
-
-def _quellen_in(obj) -> set[str]:
-    return {str(ev["quelle"]) for ev in _alle_belege(obj) if ev.get("quelle")}
-
-
-def ohne_envimet(daten: dict) -> dict:
-    """Bestand ohne ENVI-met-Rohwerte und daraus Abgeleitetes; prüft, dass jeder Beleg eine Quelle hat."""
-    offen = {k: copy.deepcopy(v) for k, v in daten.items() if k not in ("eintraege", "quellen", "regeln", "abdeckung", "aufbereitung")}
-    e_off = {k: v for k, v in daten["eintraege"].items() if not ist_envimet(k, v)}
-    r_off = {k: v for k, v in daten["regeln"].items() if not k.startswith(LOKALE_REGELN)}
-    q_off = _quellen_in(e_off) | _quellen_in(r_off) | _quellen_in(daten.get("befunde", []))
-    offen.update(teil="offen", eintraege=dict(sorted(e_off.items())), regeln=r_off,
-                 quellen={k: v for k, v in daten["quellen"].items() if k in q_off})
-    offen["abdeckung"] = [c for c in daten["abdeckung"] if not c["komponente"].startswith("ENVI-met")]
-    auf = copy.deepcopy(daten.get("aufbereitung", {}))
-    korr = auf.pop("einheitenkorrekturen", [])
-    offen["aufbereitung"] = dict(auf, einheitenkorrekturen=[c for c in korr if c["id"] in e_off])
-    fehlend = sorted(q_off - set(offen["quellen"]))
-    if fehlend:
-        raise ValueError(f"Open subset: evidence without a source {fehlend[:5]}")
-    if any(ENVI_QUELLEN.search(k) for k in offen["quellen"]):
-        raise ValueError("Open subset uses values from an ENVI-met database")
-    rest = sorted(set(re.findall(r'"(envimet:[A-Z0-9]+:[^"]+)"', json.dumps(offen, ensure_ascii=False))))
-    if rest:
-        raise ValueError(f"Open subset references ENVI-met records: {rest[:5]}")
-    return offen
 
 
 def _kanonisch(obj) -> bytes:

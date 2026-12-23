@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Antrieb aus einem Rezept bauen: Stationsdaten + DWD-Strahlung/Druck -> FOX, SIMX, KlimaCheck-JSON.
+"""Antrieb aus einem Rezept bauen: Stationsdaten + DWD-Strahlung/Druck -> Messreihe und KlimaCheck-JSON.
 
     $PY site/gemeinsam/scripts/antrieb_bauen.py <KC_DATEN>/projekte/<projekt>/klima/<rezept>.json [--trocken]
 
 Das Rezept (JSON, im Repository) hält alles fest, was station_antrieb.py braucht, dazu die Angaben
 zur DWD-Station. Relative Pfade gelten ab Repository-Wurzel, "~" ist das Home.
 
-Ein Rezept je Station und Zeitraum. Die Messreihe (<name>_protokoll.json, Antrieb für PALM) entsteht
-einmal aus dem Hauptmodell (inx, vorlage); weitere ENVI-met-Modelle mit derselben Station stehen unter
-"modelle" ([{"id", "inx", "vorlage"}]) und bekommen ihre FOX/SIMX in <ziel>/<id>/.
+Ein Rezept je Station und Zeitraum; daraus entsteht die Messreihe (<name>_protokoll.json, Antrieb für PALM).
+Pflichtfelder: name, station, tage, ziel. Die Modellzeit ist fest MEZ (UTC+1, station_antrieb.MODELLZEIT_UTC_H;
+Projektleiter 22.12.2026). Zuordnung über standort, station_lage und messhoehen_m (Festlegung 6, 22.12.2026).
 
 Ablauf wie standort_bauen.py:
 1. Fehlt eine Eingabe, bricht der Lauf ab; das Ziel bleibt unberührt.
@@ -26,7 +26,6 @@ import datetime as dt
 import json
 import math
 import os
-import re
 import sys
 import tempfile
 from pathlib import Path
@@ -37,7 +36,7 @@ sys.path.insert(0, str(HIER.parents[2] / "core"))
 import station_antrieb  # noqa: E402
 from standort_bauen import WURZEL, commit, oeffentlich, ordner, pfad, pruefsummen, tausche  # noqa: E402
 
-PFLICHT = ("name", "station", "inx", "vorlage", "tage", "ziel")
+PFLICHT = ("name", "station", "tage", "ziel")
 
 
 def lies_rezept(datei: Path) -> dict:
@@ -76,9 +75,6 @@ def dwd_aus_ordner(r: dict) -> None:
 def eingaben(r: dict) -> list[Path]:
     st = pfad(r["station"], ordner(r))
     e = sorted(st.glob("*.csv")) if st.is_dir() else [st]
-    e += [pfad(r["inx"], ordner(r)), pfad(r["vorlage"], ordner(r))]
-    for m in r.get("modelle", []):
-        e += [pfad(m["inx"], ordner(r)), pfad(m["vorlage"], ordner(r))]
     for k in ("strahlung", "druck", "herkunft"):
         if r.get("dwd", {}).get(k):
             e.append(pfad(r["dwd"][k], ordner(r)))
@@ -86,10 +82,8 @@ def eingaben(r: dict) -> list[Path]:
 
 
 def argumente(r: dict, ziel: Path) -> list[str]:
-    a = [str(pfad(r["station"], ordner(r))), "--inx", str(pfad(r["inx"], ordner(r))), "--vorlage", str(pfad(r["vorlage"], ordner(r))),
-         "--tage", *r["tage"], "--ziel", str(ziel), "--name", r["name"]]
-    for k, opt in (("wind_min", "--wind-min"), ("richtung", "--richtung"), ("station_utc", "--station-utc"),
-                   ("start", "--start")):
+    a = [str(pfad(r["station"], ordner(r))), "--tage", *r["tage"], "--ziel", str(ziel), "--name", r["name"]]
+    for k, opt in (("wind_min", "--wind-min"), ("richtung", "--richtung"), ("station_utc", "--station-utc")):
         if k in r:
             a += [opt, str(r[k])]
     for k in ("strahlung", "druck"):
@@ -115,15 +109,16 @@ def abstand_km(b1: float, l1: float, b2: float, l2: float) -> float:
     return 6371.0 * math.acos(max(-1.0, min(1.0, c)))
 
 
-def inx_lage(inx: Path) -> tuple[float, float]:
-    t = inx.read_text(encoding="utf-8-sig")
-    return (float(re.search(r"<location_Latitude>\s*([-\d.]+)", t).group(1)),
-            float(re.search(r"<location_Longitude>\s*([-\d.]+)", t).group(1)))
-
-
-def inx_drehung(inx: Path) -> float:
-    m = re.search(r"<modelRotation>\s*([-\d.]+)", inx.read_text(encoding="utf-8-sig"))
-    return float(m.group(1)) if m else 0.0
+def station_wgs84(r: dict) -> tuple[float, float] | None:
+    """Breite und Länge der Station aus station_lage des Rezepts (WGS84 oder Rechts-/Hochwert mit EPSG, über
+    klimacheck_core.standort); None, wenn station_lage fehlt."""
+    lage = r.get("station_lage")
+    if not lage:
+        return None
+    if {"breite", "laenge"} <= set(lage):
+        return float(lage["breite"]), float(lage["laenge"])
+    from klimacheck_core.standort import nach_wgs84
+    return nach_wgs84(float(lage["rechtswert"]), float(lage["hochwert"]), int(lage["epsg"]))
 
 
 def herkunft_md(r: dict, prot: dict, summen: dict[str, str]) -> str:
@@ -132,36 +127,28 @@ def herkunft_md(r: dict, prot: dict, summen: dict[str, str]) -> str:
          f"Gebaut mit `antrieb_bauen.py` aus dem Rezept `{r.get('_rezept', '')}`, Commit {commit()}.", "",
          "## Station", "",
          f"- Stationsexport `{r['station']}` (Stundenmittel Avg/Min/Max), Stationszeit UTC+{prot['zeit_station_utc']:g}.",
-         f"- Tage {', '.join(r['tage'])}; Modellzeit UTC+{prot['zeit_modell_utc']:g} aus der INX `{prot['inx']}`.",
+         f"- Tage {', '.join(r['tage'])}; {prot['zeitbezug']}.",
          f"- Wind in {prot['wind_angehoben']} von {len(prot['stunden'])} Stunden auf {prot['wind_min']} m/s angehoben; "
          f"Richtung fest {prot['richtung']:g}° (Station misst keine)."]
     if r.get("station_hinweis"):
         z.append(f"- {r['station_hinweis']}")
-    z += ["", "## Modelle (ENVI-met-Dateien)", "",
-          f"- Hauptmodell `{pfad(r['inx'], ordner(r)).name}`: Dateien im Ergebnisordner; daraus die Messreihe für PALM."]
-    z += [f"- `{m['id']}`: `{pfad(m['inx'], ordner(r)).name}`, Dateien in `{m['id']}/`"
-          + (f"; {m['hinweis']}" if m.get("hinweis") else "") for m in r.get("modelle", [])]
-    for inx in [r["inx"]] + [m["inx"] for m in r.get("modelle", [])]:
-        dreh = inx_drehung(pfad(inx, ordner(r)))
-        if abs(dreh) > 1e-6:
-            z.append(f"- ACHTUNG `{pfad(inx, ordner(r)).name}` um {dreh:g}° gedreht (modelRotation). Die SIMX trägt die "
-                     "geografische Richtung; ob ENVI-met windDir bei gedrehtem Modell geografisch oder im "
-                     "Modellrahmen liest, ist ungeprüft. PALM (fall_bauen.py) rechnet die Richtung selbst um.")
     if d:
-        b, l = inx_lage(pfad(r["inx"], ordner(r)))
-        km = abstand_km(b, l, d["breite"], d["laenge"]) if "breite" in d else None
+        lage = station_wgs84(r)                       # Stationslage der Zuordnung, falls vorhanden
+        km = abstand_km(lage[0], lage[1], d["breite"], d["laenge"]) if lage and "breite" in d else None
         z += ["", "## DWD-Station", "",
               f"- Anbieter: Deutscher Wetterdienst, CDC (opendata.dwd.de). Lizenz: {d.get('lizenz', 'CC BY 4.0')}.",
               f"- Station {d.get('station_id')} {d.get('stationsname', '')}, {d.get('hoehe_m', '?')} m, "
-              f"{d.get('breite')}° N, {d.get('laenge')}° O" + (f"; Abstand zur INX-Lage ({b}, {l}) {km:.1f} km." if km else "."),
+              f"{d.get('breite')}° N, {d.get('laenge')}° O"
+              + (f"; Abstand zur Stationslage ({lage[0]:.5f}, {lage[1]:.5f}) {km:.1f} km." if km is not None
+                 else "."),             # ohne station_lage: Zeile „Nicht zugeordnet“ unter Standort und Stationslage
               f"- Abruf: {d.get('abruf', '?')}; Rohdaten und Spaltenbedeutung: `{d.get('herkunft', '')}`."]
         for k, h in prot.get("dwd", {}).items():
             z.append(f"- {k}: `{h['zip']}` (sha256 `{h['sha256']}`), Produktdatei `{h['produktdatei']}`, "
                      f"genutzt {h['von']} bis {h['bis']} UTC, {h['zeilen']} Zeilen, QN {h['qn']}.")
         z += ["", "Verarbeitung (Einzelheiten in `dwd_cdc.py` und `station_antrieb.py`):",
               "- Summen DS_10, GS_10, LS_10 (J/cm², vorangegangene 10 min) → W/m²-Mittel über [h-30 min, h+30 min).",
-              "- swDif = DS, swDir = GS − DS (horizontal), lwRad = LS; forceRadClouds 1; Wolken -999.",
-              "- PP_10 (hPa, Stationshöhe) zur vollen Stunde als Druck; nur für die Feuchteumrechnung und pProfile."]
+              "- sw_global = GS, sw_dif = DS, sw_dir = GS − DS (horizontal), lw = LS.",
+              "- PP_10 (hPa, Stationshöhe) zur vollen Stunde als Druck (p_hpa, Feuchteumrechnung)."]
     if prot.get("zelle_3034"):
         from klimacheck_core.messreihe import herkunft_text
         z += herkunft_text({k: prot[k] for k in ("standort", "station_lage", "zelle_3034", "messhoehen_m")},
@@ -202,9 +189,6 @@ def main(argv=None, holer=None) -> int:
     else:
         neu = ziel.parent / f"{ziel.name}.neu-{stempel}"
     station_antrieb.main(argumente(r, neu))
-    for m in r.get("modelle", []):                    # weitere ENVI-met-Modelle derselben Station
-        station_antrieb.main(argumente(dict(r, inx=m["inx"], vorlage=m["vorlage"], name=f"{r['name']}_{m['id']}"),
-                                       neu / m["id"]))
     prot = json.loads((neu / f"{r['name']}_protokoll.json").read_text(encoding="utf-8"))
     rez = oeffentlich(r)
     (neu / "rezept.json").write_text(json.dumps(dict(rez, rezept=__import__("daten").schluessel(o.rezept), commit=commit(), gebaut=stempel),
