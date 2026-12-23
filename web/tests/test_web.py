@@ -521,6 +521,23 @@ class Gesamtreihe(unittest.TestCase):
     def _jobordner(self):
         return sorted(p.name for p in self.sp.k.jobs.iterdir()) if self.sp.k.jobs.is_dir() else []
 
+    def test_gesamtreihe_mit_altem_kopf(self):
+        # Korrekturauftrag S1 (Lücke aus der Gegenprüfung): alter Kopf wind_min 2.0, wind 2.0, wind_gemessen 0.5;
+        # gerechnet wird aus wind_gemessen: LES 0,5 wie gemessen, Oberfläche mit 1,0 ergibt 1,0, RANS 2,0
+        pfad = self.sp.messreihe_pfad(self.id)
+        prot = json.loads(pfad.read_text())
+        prot.update(wind_min=2.0, wind_angehoben=len(prot["stunden"]))
+        prot["stunden"] = [dict(h, wind=2.0, wind_gemessen=0.5) for h in prot["stunden"]]
+        pfad.write_text(json.dumps(prot))
+        for modus, wert, erwartet in (("les", None, 0.5), ("oberflaeche", 1.0, 1.0), ("rans", None, 2.0)):
+            with self.subTest(modus=modus):
+                v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=str(pfad), modus=modus,
+                                             wind_min=wert, boden_quelle="hostrada")
+                k = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
+                self.assertEqual({h["wind"] for h in k["stunden"]}, {erwartet})
+                self.assertTrue(all(h["wind_gemessen"] == 0.5 for h in k["stunden"]))
+                self.assertEqual(k["wind_angehoben"], 0 if modus == "les" else 50)
+
     def test_mindestwind_les_nur_wie_gemessen(self):
         # Ergänzung F2 zu W1 (23.12.2026): LES mit Mindestwind über 0 abgelehnt, ohne Jobordner; leer und 0 = gemessen
         reihe = str(self.sp.messreihe_pfad(self.id))

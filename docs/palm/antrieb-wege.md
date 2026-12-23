@@ -177,7 +177,7 @@ Alle Wege außer dem Wettermodell laufen über ein Zwischenformat, das `antrieb_
 | Zeit | UTC, stündlich, lückenlos | ja | Ortszeit über die Zeitzone der Quelle |
 | T | °C in 2 m | ja | |
 | rH | % | ja | daraus q mit der Magnus-Formel wie PALM |
-| Wind | m/s in der Messhöhe | ja | Bezugshöhe des Log-Windprofils `messhoehen_m.wind` (HOSTRADA 10 m, Steinmühle 8 m); fehlt sie, gilt 10 m als vermerkte Annahme (`fall.json` `antrieb.wind_hoehe_herkunft`, HERKUNFT.md); Mindestwind schon angewandt (heute 2 m/s) |
+| Wind | m/s in der Messhöhe | ja | Bezugshöhe des Log-Windprofils `messhoehen_m.wind` (HOSTRADA 10 m, Steinmühle 8 m); fehlt sie, gilt 10 m als vermerkte Annahme (`fall.json` `antrieb.wind_hoehe_herkunft`, HERKUNFT.md); in der Reihe wie gemessen (`wind` = `wind_gemessen`), den Mindestwind setzt jeder Fall nach Rechenart beim Anlegen in der Reihenkopie ([DECISIONS](../../DECISIONS.md) W1) |
 | Druck | Pa | ja | Mittel über Vorlauf und Fenster ist der Bodendruck des Falls (Θ, q, `p_surf`/`surface_pressure`; DECISIONS 21.12., S0-2) |
 | Richtung | Grad, meteorologisch | ja | heute **fest** für die ganze Reihe |
 | Global, diffus, langwellig | W/m², horizontal | nein | fehlt sie: clear-sky |
@@ -270,7 +270,8 @@ die Steinmühle-Messreihen, `liebig/try2015_hitze_still` und `mof_sapflow/mofwie
 Zeitzone aus der INX).
 
 **Grenzen der Steinmühle-Reihe:**
-- Wind in allen 48 Stunden auf 2 m/s angehoben.
+- Wind seit 23.12.2026 ohne Anhebung, wie gemessen ([DECISIONS](../../DECISIONS.md) W1); der gemessene Wind liegt in
+  allen 48 Stunden unter 2 m/s.
 - Richtung fest 180°, weil die Station keine misst.
 - Strahlung aus 20,4 km Entfernung (DWD 01639).
 - Die gemessene Bodenfeuchte des Wäldchens geht nicht ein (2.4).
@@ -512,8 +513,9 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
 1. **Ein Zwischenformat für alle Punktquellen.** Die Reihe ist der Vertrag zwischen Adaptern und PALM.
    Zu erweitern sind die Richtung je Stunde, Bodenfeuchte und Bodentemperatur nach Tiefe sowie die
    Messhöhen. Ein neuer Weg ist dann nur noch ein Adapter Quelle → Reihe.
-2. **Jede Reihe trägt ihre Herkunft und ihre Annahmen** (Mindestwind, feste Richtung, Strahlungsquelle
-   und Abstand, fehlende Metadaten). Das steht heute in `HERKUNFT.md` und im Protokoll. Die
+2. **Jede Reihe trägt ihre Herkunft und ihre Annahmen** (feste Richtung, Strahlungsquelle und Abstand,
+   fehlende Metadaten; den Mindestwind trägt seit 23.12.2026 nicht mehr die Reihe, sondern die Reihenkopie des
+   Falls, [DECISIONS](../../DECISIONS.md) W1). Das steht heute in `HERKUNFT.md` und im Protokoll. Die
    Oberfläche sollte es zeigen; das ist der Vorschlag vom 15.11.2026.
 3. **Reihenfolge der Adapter (Vorschlag):**
    1. Boden aus Messung (kleiner Aufwand, direkter Nutzen für Kimos Wäldchen und für Entsiegelung).

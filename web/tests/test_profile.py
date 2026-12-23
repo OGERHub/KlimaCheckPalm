@@ -1482,6 +1482,178 @@ class ProfilAPI(unittest.TestCase):
             profile.assistent_pruefen({"titel": "T", "einleitung": "", "schritte": schritte,
                                        "beschriftungen": {"wasser_temperatur_x": "Unbekannt"}})
 
+    def _gesamtreihe(self, kopf=None, wind=0.3):
+        """TRY-Gesamtreihe unter gemeinsam/klima (nur gemessener Wind, sofern kopf nichts anderes setzt)."""
+        import datetime as dt
+        k = self.r / "gemeinsam" / "klima" / "try" / "z" / "reihen" / "ganz"
+        k.mkdir(parents=True, exist_ok=True)
+        t0 = dt.datetime(2015, 7, 1, 1)
+        st = [{"modellzeit": (t0 + dt.timedelta(hours=h)).isoformat(), "utc": (t0 + dt.timedelta(hours=h - 1)).isoformat(),
+               "t_c": 20.0, "rh": 60.0, "wind_gemessen": wind, "wind": wind, "richtung_gemessen": 90.0, "p_hpa": 1000.0}
+              for h in range(10 * 24)]
+        (k / "ganz_protokoll.json").write_text(json.dumps({"quelle": {"art": "TRY"}, "station": "TRY x", "gesamt": True,
+            "richtung": 180.0, "tage": [f"2015-07-{d:02d}" for d in range(3, 10)], "stunden": st, **(kopf or {})}))
+        (k / "HERKUNFT.md").write_text("TRY x")
+        return "gemeinsam/klima/try/z/reihen/ganz/ganz_protokoll.json"
+
+    def test_kopie_mit_vorgabe_mindestwind_bei_festem_profilwert(self):
+        """Korrekturauftrag S1 (Punkt 2): wind_min im Profil fest auf null; das Rezept hält die aufgelöste Vorgabe als
+        Zahl. Unveränderte Kopie: 200, Zahl der Vorlage, Reihenkopie bytegleich; geänderter Mindestwind und Vorlage
+        mit eigenem Wert („rezept“) weiter abgelehnt."""
+        from klimacheck_web.speicher import Speicher
+        kennung = self._gesamtreihe()
+        p = self.d["profile"]["offen"]
+        p["rechnung"]["veraenderbar"] = [k for k in Speicher.EINSTELLUNGEN if k != "wind_min"]
+        profile.Profile(self.pfad).speichern(self.d)
+        meta = self.api("GET", "/api/fall/formular")[2]
+        self.assertNotIn("wind_min", meta["veraenderbar"])
+        for modus, zahl in (("les", 0.0), ("oberflaeche", 0.5)):
+            with self.subTest(modus=modus):
+                body = dict(standort="hof", szenario="ist", antrieb=None, antrieb_reihe=kennung,
+                            rechnung={**meta["vorgaben"], "modus": modus, "tag": "2015-07-05", "wind_min": None,
+                                      "boden_quelle": "hostrada"})
+                code, _, d = self.api("POST", "/api/fall/formular", body)
+                self.assertEqual(code, 200, d)
+                self.assertEqual(d["rezept"]["rechnung"]["wind_min"], zahl)
+                kopie = self.sp.k.jobs / d["fall"] / f"{d['fall']}_antrieb_reihe.json"
+                copie = dict(body, fall=d["fall"], sha256=d["sha256"], rechnung=d["rezept"]["rechnung"])
+                code, _, neu = self.api("POST", "/api/fall/formular", copie)
+                self.assertEqual(code, 200, neu)
+                self.assertEqual(neu["rezept"]["rechnung"]["wind_min"], zahl)
+                neu_kopie = self.sp.k.jobs / neu["fall"] / f"{neu['fall']}_antrieb_reihe.json"
+                self.assertEqual(neu_kopie.read_bytes(), kopie.read_bytes())
+                webprofil = json.loads((self.sp.k.jobs / neu["fall"] / f"{neu['fall']}_webprofil.json").read_text())
+                self.assertIsNone(webprofil["einstellungen"]["wind_min"])
+                code, _, r = self.api("POST", "/api/fall/formular",
+                                      dict(copie, rechnung={**copie["rechnung"], "wind_min": zahl + 1.0}))
+                self.assertEqual(code, 403, r)                                  # geänderter Mindestwind
+        # Vorlage mit eigenem Mindestwind (Herkunft „rezept“), angelegt ohne Profil
+        v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=str(self.r / kennung),
+                                     modus="oberflaeche", wind_min=1.0, boden_quelle="hostrada")
+        rz = self.sp.fall_rezept(v["fall"])
+        code, _, r = self.api("POST", "/api/fall/formular", dict(standort="hof", szenario="ist", fall=v["fall"],
+                              sha256=rz["sha256"], rechnung=rz["rezept"]["rechnung"]))
+        self.assertEqual((code, r["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), r)
+
+    def _profil_wind_min_fest(self, wert):
+        from klimacheck_web.speicher import Speicher
+        p = self.d["profile"]["offen"]
+        p["rechnung"]["veraenderbar"] = [k for k in Speicher.EINSTELLUNGEN if k != "wind_min"]
+        p["rechnung"]["werte"] = {**p["rechnung"]["werte"], "wind_min": wert}
+        profile.Profile(self.pfad).speichern(self.d)
+
+    def _vorlage(self, kennung, modus, wind_min=None):
+        meta = self.api("GET", "/api/fall/formular")[2]
+        body = dict(standort="hof", szenario="ist", antrieb=None, antrieb_reihe=kennung,
+                    rechnung={**meta["vorgaben"], "modus": modus, "tag": "2015-07-05", "wind_min": wind_min,
+                              "boden_quelle": "hostrada"})
+        code, _, d = self.api("POST", "/api/fall/formular", body)
+        self.assertEqual(code, 200, d)
+        return body, d
+
+    def _jobs(self):
+        return sorted(x.name for x in self.sp.k.jobs.iterdir())
+
+    # Korrektur 2 zu S1 (Punkt 1): fester Profilwert w zählt nur, wenn mindestwind(w, Rechenart der Kopie) die Zahl
+    # der Kopie ergibt; die Reihenkopie wird für die Prüfung nicht gelesen. Messwind durchgehend 0,1 m/s.
+    def _kopie(self, body, d, **rechnung):
+        return self.api("POST", "/api/fall/formular", dict(body, fall=d["fall"], sha256=d["sha256"],
+                        rechnung={**d["rezept"]["rechnung"], **rechnung}))
+
+    def _webprofil(self, fall):
+        return json.loads((self.sp.k.jobs / fall / f"{fall}_webprofil.json").read_text())["einstellungen"]
+
+    def test_kopie_mindestwind_a_unveraendert_fest_null(self):
+        kennung = self._gesamtreihe(wind=0.1)
+        self._profil_wind_min_fest(None)
+        for modus, zahl in (("les", 0.0), ("oberflaeche", 0.5)):
+            with self.subTest(modus=modus):
+                body, d = self._vorlage(kennung, modus)
+                self.assertEqual(d["rezept"]["rechnung"]["wind_min"], zahl)
+                code, _, neu = self._kopie(body, d)
+                self.assertEqual(code, 200, neu)
+                self.assertEqual(neu["rezept"]["rechnung"]["wind_min"], zahl)
+                alt_k = self.sp.k.jobs / d["fall"] / f"{d['fall']}_antrieb_reihe.json"
+                neu_k = self.sp.k.jobs / neu["fall"] / f"{neu['fall']}_antrieb_reihe.json"
+                self.assertEqual(neu_k.read_bytes(), alt_k.read_bytes())
+                self.assertIsNone(self._webprofil(neu["fall"])["wind_min"])
+
+    def test_kopie_mindestwind_b_les_auf_oberflaeche_fest_null(self):
+        kennung = self._gesamtreihe(wind=0.1)
+        self._profil_wind_min_fest(None)
+        body, d = self._vorlage(kennung, "les")
+        vorher = self._jobs()
+        code, _, r = self._kopie(body, d, modus="oberflaeche")
+        self.assertEqual((code, r["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), r)
+        self.assertEqual(self._jobs(), vorher)
+
+    def test_kopie_mindestwind_c_vorlage_les_danach_fest_0(self):
+        kennung = self._gesamtreihe(wind=0.1)
+        self._profil_wind_min_fest(None)
+        body, d = self._vorlage(kennung, "les")
+        self.assertEqual(d["rezept"]["rechnung"]["wind_min"], 0.0)
+        self._profil_wind_min_fest(0)
+        code, _, neu = self._kopie(body, d)
+        self.assertEqual(code, 200, neu)
+        self.assertEqual(self._webprofil(neu["fall"])["wind_min"], 0)
+
+    def test_kopie_mindestwind_d_eigener_oder_geaenderter_wert_fest_null(self):
+        kennung = self._gesamtreihe(wind=0.1)
+        self._profil_wind_min_fest(None)
+        v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=str(self.r / kennung),
+                                     modus="oberflaeche", wind_min=1.0, boden_quelle="hostrada")
+        rz = self.sp.fall_rezept(v["fall"])
+        code, _, r = self.api("POST", "/api/fall/formular", dict(standort="hof", szenario="ist", fall=v["fall"],
+                              sha256=rz["sha256"], rechnung=rz["rezept"]["rechnung"]))
+        self.assertEqual((code, r["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), r)
+        body, d = self._vorlage(kennung, "oberflaeche")
+        code, _, r = self._kopie(body, d, wind_min=0.7)
+        self.assertEqual((code, r["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), r)
+
+    def test_kopie_mit_beschaedigter_reihenkopie(self):
+        """Korrektur 2 zu S1 (Punkt 1 e): Reihenkopie durch [] ersetzt oder gelöscht: Meldung der Eingabeprüfung,
+        kein interner Fehler, kein neuer Jobordner."""
+        kennung = self._gesamtreihe(wind=0.1)
+        self._profil_wind_min_fest(None)
+        for art, code_erwartet in (("leer", "msg.case_recipe.inputs_changed"), ("fehlt", "msg.case_recipe.input_file_missing")):
+            with self.subTest(art=art):
+                body, d = self._vorlage(kennung, "oberflaeche")
+                kopie = self.sp.k.jobs / d["fall"] / f"{d['fall']}_antrieb_reihe.json"
+                if art == "leer":
+                    kopie.write_text("[]")
+                else:
+                    kopie.unlink()
+                vorher = self._jobs()
+                code, _, r = self.api("POST", "/api/fall/formular", dict(body, fall=d["fall"], sha256=d["sha256"],
+                                      rechnung=d["rezept"]["rechnung"]))
+                self.assertEqual((code, r.get("message", {}).get("code")), (400, code_erwartet), r)
+                self.assertEqual(self._jobs(), vorher)
+
+    def test_entfallene_reihe_auf_den_webwegen(self):
+        """Korrekturauftrag S1 (Punkt 4, DECISIONS W6): eine mit dem Schnitt 0.2 entfallene Kennung meldet auf
+        /api/fall/vorbereiten, /api/fall/formular und /api/batch series_removed_0_2; unbekannte Kennungen und
+        solche mit „..“ weiter series_not_found."""
+        alt = "projekte/liebig/klima/try2015_hitze/try2015_hitze_protokoll.json"
+        meta = self.api("GET", "/api/fall/formular")[2]
+        anfragen = lambda k: (                                                     # noqa: E731
+            ("/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist", "antrieb_reihe": k, "tag": "2015-07-10",
+                                       "boden_quelle": "hostrada"}),
+            ("/api/fall/formular", dict(standort="hof", szenario="ist", antrieb=None, antrieb_reihe=k,
+                                        rechnung={**meta["vorgaben"], "tag": "2015-07-10", "boden_quelle": "hostrada"})),
+            ("/api/batch", {"name": "w6", "standort": "hof", "eintraege": [
+                {"szenario": "ist", "einstellungen": {"antrieb_reihe": k, "tag": "2015-07-10", "boden_quelle": "hostrada"}}]}))
+        for kennung, code in ((alt, "msg.forcing.series_removed_0_2"),
+                              ("projekte/hof/klima/gibtsnicht/gibtsnicht_protokoll.json", "msg.forcing.series_not_found"),
+                              ("projekte/hof/klima/../../liebig/klima/try2015_hitze/try2015_hitze_protokoll.json",
+                               "msg.forcing.series_not_found")):
+            for url, body in anfragen(kennung):
+                with self.subTest(kennung=kennung, url=url):
+                    status, _, r = self.api("POST", url, body)
+                    self.assertEqual((status, r["message"]["code"]), (400, code), r)
+                    if code == "msg.forcing.series_removed_0_2":
+                        self.assertEqual(r["message"]["params"]["series"], alt)
+        self.assertEqual(list(self.sp.k.jobs.glob("*")) if self.sp.k.jobs.exists() else [], [])
+
     def test_fallformular_speichert_und_prueft_feste_werte(self):
         p = self.schule()
         meta = self.api("GET","/api/fall/formular")[2]

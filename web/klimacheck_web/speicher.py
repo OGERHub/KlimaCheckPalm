@@ -1101,6 +1101,9 @@ class Speicher:
         # ohne messreihen() zu lesen (Gesamtreihen sind einige MB groß): dieselben Regeln wie dort
         teile = Path(kennung).parts
         d = (self.daten / kennung).resolve()
+        from klimacheck_core.messreihe import ENTFALLEN_0_2, ENTFALLEN_TEXT
+        if kennung in ENTFALLEN_0_2 and not d.is_file():  # Schnitt 0.2 (DECISIONS W6): nur die wörtliche Kennung
+            raise Meldung("msg.forcing.series_removed_0_2", ENTFALLEN_TEXT, series=kennung, nur_protokoll={"path": str(d)})
         if (".." in teile or Path(kennung).is_absolute() or any(t.startswith(".") for t in teile)
                 or not kennung.endswith("_protokoll.json") or teile[:1] not in (("projekte",), ("gemeinsam",))
                 or (teile[0] == "projekte" and (len(teile) < 4 or teile[2] != "klima"))

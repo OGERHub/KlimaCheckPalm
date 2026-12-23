@@ -501,7 +501,9 @@ globalThis.KCFallformular=(()=>{
   function windminZeigen(){if(!controls.wind_min)return;
    const reihe=d?!!d.rezept.eingaben.antrieb_reihe:String(weather.value).startsWith('reihe:'),v=meta.mindestwind_vorgabe?.[controls.modus.lesen()];
    const sicht=reihe&&controls.modus.lesen()!=='les';
-   controls.wind_min.hilfe.rahmen.hidden=!sicht;if(!sicht&&!d)controls.wind_min.setzen(null);
+   controls.wind_min.hilfe.rahmen.hidden=!sicht;
+   // geleert nur, wenn wind_min veränderbar ist; ein vom Unterrichtsprofil gesperrter Wert geht unverändert mit
+   if(!sicht&&!d&&meta.veraenderbar.includes('wind_min'))controls.wind_min.setzen(null);
    windVorgabe.textContent=sicht&&v!=null?U('ui.display.wind_matches','Vorgabe der Rechenart: {speed} m/s',{speed:v}):''}
   windminZeigen();
   // Bodenstart: beim Idealtag automatisch (Potsdam), sonst Quelle; Handwert mit Pflicht-Begründung und Vorschlägen

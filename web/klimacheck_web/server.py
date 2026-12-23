@@ -2534,6 +2534,17 @@ def formular_speichern(q: RezeptFormular, request: Request):
             if meta.exists():
                 alt_meta = json.loads(meta.read_text())
             e = {**alt_meta.get("einstellungen",{}),**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN}}
+            # Mindestwind (DECISIONS W1): das Rezept hält den aufgelösten Wert als Zahl. Ist wind_min im aktiven
+            # Profil fest und die Zahl der Kopie unverändert, prüft das Profil seinen festen Wert w, wenn er für die
+            # Rechenart der Kopie genau diese Zahl ergibt (fallrezept.mindestwind(w, modus)); sonst die Zahl selbst.
+            # An rezept_kopieren geht weiter die Zahl; die Reihenkopie wird hier nicht gelesen.
+            frei = p["rechnung"]["veraenderbar"] if p is not None else None
+            if (alt["eingaben"]["antrieb_reihe"] and p is not None and frei is not None and "wind_min" not in frei
+                    and r["wind_min"] is not None and r["wind_min"] == basis.get("wind_min")):
+                from klimacheck_core.fallrezept import mindestwind
+                w = profile.rechenwerte(p)["wind_min"]
+                if r["wind_min"] == mindestwind(w, r["modus"])[0]:
+                    e["wind_min"] = w
             if "antrieb" not in e:
                 e.update(antrieb=alt["notizen"].get("antrieb_name"),antrieb_reihe=None)
             if p is not None and alt["eingaben"]["szenario"]:

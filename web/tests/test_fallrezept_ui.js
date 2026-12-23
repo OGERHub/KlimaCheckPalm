@@ -431,6 +431,22 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   modusfeld.value='rans';modusfeld.dispatchEvent({type:'change'});
   wetter.value='heute';wetter.dispatchEvent({type:'change'});
   assert.equal(wm.parentElement.hidden,true);
+  /* Korrekturauftrag S1 (Punkt 3): ein vom Unterrichtsprofil gesperrter wind_min wird bei LES nicht geleert,
+     sondern unverändert gesendet (wie profile.js); bei veränderbarem Feld weiter null. */
+  for(const [frei,erwartet] of [[false,0],[true,null]]){
+   const gesperrt=await formular.oeffnen({...optionen,werte:{...optionen.werte,wind_min:0},
+    api:async()=>({...(await optionen.api()),veraenderbar:Object.keys(formular.felder).filter(k=>frei||k!=='wind_min')})});
+   const w=gesperrt.querySelector('#ff-wetter');
+   w.value='reihe:r1';w.dispatchEvent({type:'change'});
+   const m=gesperrt.querySelector('#ff-feld-modus');m.value='les';m.dispatchEvent({type:'change'});
+   assert.equal(gesperrt.querySelector('#ff-feld-wind_min').parentElement.hidden,true);
+   gesperrt.querySelector('#ff-tab-pruefen').click();
+   const anzahl=requests.length;
+   await gesperrt.querySelector('form').onsubmit({preventDefault(){}});
+   assert.equal(requests.length,anzahl+1);
+   assert.equal(requests.pop().daten.rechnung.wind_min,erwartet,`frei=${frei}`);
+   gesperrt.remove();
+  }
   /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
   erweitert=false;
   const schule=await formular.oeffnen({...optionen,ablauf:'unterricht'});
