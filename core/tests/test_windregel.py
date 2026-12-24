@@ -15,8 +15,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from klimacheck_core import fallrezept  # noqa: E402
 from klimacheck_core.antrieb import richtung_fall_anwenden, richtung_modellrahmen  # noqa: E402
-from klimacheck_core.domain import (SEITEN, _seiten, puffer_stetig, puffer_zellen,  # noqa: E402
-                                    puffer_zellen_stetig)
+from klimacheck_core.domain import (FFT_ZUSCHLAG_MAX, SEITEN, _seiten, fft_guenstig, fft_punkte,  # noqa: E402
+                                    puffer_stetig, puffer_zellen, puffer_zellen_stetig)
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 
 
@@ -95,6 +95,11 @@ class PufferJeSeite(unittest.TestCase):
         self.assertEqual([round(b[s], 2) for s in ("west", "sued", "ost", "nord")], [1.15, 2.0, 2.31, 4.0])
 
     def test_haupt_und_zwischenrichtungen_wie_stufig(self):
+        """An Haupt- und Zwischenrichtungen gleich der Stufenregel, solange die FFT-Länge der Achse günstig ist oder
+        keine günstige mit höchstens 6 % mehr Punkten erreichbar ist (mit FFT_RUNDUNG immer). Sonst, seit der
+        günstigen FFT-Länge beim stetigen Puffer (creu 24.12.2026), nur die Breiten vor der Rundung gleich: die Achse
+        hat fft_punkte Punkte, der Zuschlag liegt auf der Seite mit dem größeren A, bei Gleichstand je zur Hälfte.
+        Gitter 30 × 40, vielfaches 1: West–Ost 58 → 61 bzw. 94 → 97, Süd–Nord 84 → 85 bzw. 48 → 49."""
         form, zelle, hm, f = (30, 40), 1.0, 9.0, 2.0
         for richtung in (0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0):
             for vielfaches, fft in ((1, False), (8, True)):
@@ -102,7 +107,48 @@ class PufferJeSeite(unittest.TestCase):
                     alt, _ = puffer_zellen(form, zelle, richtung, f * hm, 2 * f * hm, f / 2 * hm, vielfaches, fft)
                     st = puffer_stetig([(1.5, richtung)], f, hm)
                     neu = puffer_zellen_stetig(form, zelle, st["breite_m"], st["A"], vielfaches, fft)
-                    self.assertEqual(neu, alt)
+                    erwartet = dict(alt)
+                    for s0, s1, n0 in (("west", "ost", form[1]), ("sued", "nord", form[0])):
+                        punkte = n0 + alt[s0] + alt[s1]
+                        zuschlag = fft_punkte(punkte, vielfaches) - punkte
+                        if st["A"][s0] != st["A"][s1]:
+                            erwartet[s0 if st["A"][s0] > st["A"][s1] else s1] += zuschlag
+                        else:
+                            erwartet[s0] += zuschlag // 2
+                            erwartet[s1] += zuschlag - zuschlag // 2
+                    self.assertEqual(neu, erwartet)
+                    if fft:
+                        self.assertEqual(neu, alt)
+
+    def test_guenstige_fft_laenge_beispiele(self):
+        """Günstige FFT-Länge beim stetigen Puffer (creu 24.12.2026): erst auf VIELFACHES 8, dann die nächste günstige
+        Punktzahl, wenn sie höchstens 6 % größer ist (FFT_ZUSCHLAG_MAX), sonst unverändert."""
+        self.assertEqual(FFT_ZUSCHLAG_MAX, 0.06)
+        for alt, neu in ((472, 496), (480, 496), (488, 496), (224, 232), (328, 344), (216, 216), (240, 240),
+                         (280, 280), (296, 296), (312, 312), (352, 352), (512, 512)):
+            with self.subTest(punkte=alt):
+                self.assertEqual(fft_punkte(alt, 8), neu)
+                self.assertTrue(fft_guenstig(neu - 1) or neu == alt)
+        # Grenzfall: knapp unter 6 % genommen (536 → 568, +5,97 %), knapp über 6 % nicht (3864 → 4096 wäre +6,004 %)
+        self.assertEqual(fft_punkte(536, 8), 568)
+        self.assertEqual(fft_punkte(3864, 8), 3864)
+        self.assertEqual(fft_punkte(3864, 8, zuschlag_max=0.061), 4096)
+        self.assertEqual(fft_punkte(536, 8, zuschlag_max=0.059), 536)
+
+    def test_guenstige_fft_laenge_rest_auf_der_abstromseite(self):
+        """Liebig-Fall: Süd–Nord 480 Punkte (FFT 479, Primzahl) → 496; die 16 Zellen Zuschlag gehen auf die Seite mit dem
+        größeren A, bei Gleichstand 8/8; West–Ost 216 (FFT 215 = 5·43) bleibt, weil 232 mehr als 6 % kostet."""
+        breite = {"west": 20.0, "ost": 20.0, "sued": 40.0, "nord": 40.0}
+        for a, sued, nord in (({"west": 0.5, "ost": 0.5, "sued": 0.9, "nord": 0.1}, 56, 40),
+                              ({"west": 0.5, "ost": 0.5, "sued": 0.1, "nord": 0.9}, 40, 56),
+                              ({"west": 0.5, "ost": 0.5, "sued": 0.5, "nord": 0.5}, 48, 48)):
+            with self.subTest(a=a):
+                n = puffer_zellen_stetig((400, 176), 1.0, breite, a, vielfaches=8)
+                self.assertEqual((n["sued"], n["nord"], n["west"], n["ost"]), (sued, nord, 20, 20))
+                self.assertEqual(400 + n["sued"] + n["nord"], 496)
+        # stufiger Puffer unverändert: dieselbe Achse bleibt bei 480
+        n, _ = puffer_zellen((400, 176), 1.0, 180.0, 40.0, 40.0, 20.0, 8, False)
+        self.assertEqual(400 + n["sued"] + n["nord"], 480)
 
     def test_mehrere_stunden_und_windstill(self):
         st = puffer_stetig([(1.0, 180.0), (2.0, 270.0), (0.0, None), (0.0, 90.0)], 2.0, 10.0)

@@ -177,16 +177,38 @@ def puffer_stetig(stunden, faktor: float, hm: float) -> dict | None:
     return {"breite_m": breite, "E": e, "A": a, "B": b}
 
 
+# Günstige FFT-Länge beim stetigen Puffer (creu 24.12.2026, PAC0203): höchstens so viel Zuschlag an Punkten je Achse.
+# Liebig, kc_liebig_ist_v0_2_0_3: fft_y mit 479 (Primzahl) rund 20,5 % der Rechenzeit; pauschales Aufrunden
+# (FFT_RUNDUNG) wäre zu teuer (296 → 344, +16 %).
+FFT_ZUSCHLAG_MAX = 0.06
+
+
+def fft_punkte(punkte: int, vielfaches: int = 1, zuschlag_max: float = FFT_ZUSCHLAG_MAX) -> int:
+    """Punktzahl einer Achse mit günstiger FFT-Länge (Punkte − 1, fft_guenstig): die nächste Punktzahl, die ein
+    Vielfaches von `vielfaches` und günstig ist, wenn sie höchstens `zuschlag_max` größer ist; sonst unverändert."""
+    if fft_guenstig(punkte - 1):
+        return punkte
+    schritt = max(1, vielfaches)
+    q = punkte + schritt
+    while q - punkte <= round(zuschlag_max * punkte, 9):
+        if fft_guenstig(q - 1):
+            return q
+        q += schritt
+    return punkte
+
+
 def puffer_zellen_stetig(form: tuple[int, int], zelle: float, breite: dict, abstrom: dict, vielfaches: int = 1,
                          fft: bool = False) -> dict:
-    """Zellen je Seite für den stetigen Puffer (puffer_stetig): Rundung wie puffer_zellen; der Rest einer Achse geht
-    auf die Seite mit dem größeren A, bei Gleichstand je zur Hälfte (DECISIONS W3)."""
+    """Zellen je Seite für den stetigen Puffer (puffer_stetig): Rundung wie puffer_zellen, danach je Achse die nächste
+    günstige FFT-Länge, wenn sie höchstens FFT_ZUSCHLAG_MAX (6 %) mehr Punkte kostet (fft_punkte, creu 24.12.2026);
+    der Rest einer Achse geht auf die Seite mit dem größeren A, bei Gleichstand je zur Hälfte (DECISIONS W3)."""
     n = {k: int(round(breite[k] / zelle)) for k in SEITEN}
     for a, b, n0 in (("west", "ost", form[1]), ("sued", "nord", form[0])):
         gesamt = n0 + n[a] + n[b]
         punkte = gesamt
         while punkte % vielfaches or (fft and not fft_guenstig(punkte - 1)):
             punkte += 1
+        punkte = fft_punkte(punkte, vielfaches)
         rest = punkte - gesamt
         if abstrom[a] != abstrom[b]:
             n[a if abstrom[a] > abstrom[b] else b] += rest
