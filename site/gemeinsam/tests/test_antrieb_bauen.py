@@ -57,6 +57,7 @@ class TestAntriebBauen(unittest.TestCase):
         self.ziel = self.d / "aus"
         self.rezept.write_text(json.dumps({
             "name": "n", "station": str(st), "tage": ["2026-06-26", "2026-06-27"], "ziel": str(self.ziel),
+            "station_utc": 2, "richtung": 180,
             "standort": "steinmuehle", "station_lage": {"rechtswert": 482950.78, "hochwert": 5624263.05, "epsg": 25832},
             "messhoehen_m": {"wind": 8, "t": 2, "rh": 2},
             "dwd": {"station_id": "01639", "breite": 50.6017, "laenge": 8.6439, "abruf": "2026-11-12",
@@ -100,6 +101,24 @@ class TestAntriebBauen(unittest.TestCase):
         self.assertEqual(ab.main([str(self.rezept)]), 0)
         self.assertEqual(len(list((self.d / ".sicherung").iterdir())), 1)
 
+
+    def test_rezept_ohne_station_utc_oder_richtung_bricht_ab(self):
+        """creu 24.12.2026: station_utc und richtung ohne Vorgabe; fehlt eine, Abbruch mit Meldung, Ziel unberührt.
+        Mit beiden Angaben steht die Herkunft „--richtung“ im Protokoll."""
+        self.assertEqual(ab.main([str(self.rezept)]), 0)
+        prot = json.loads((self.ziel / "n_protokoll.json").read_text(encoding="utf-8"))
+        self.assertEqual((prot["zeit_station_utc"], prot["richtung"], prot["richtung_herkunft"]), (2.0, 180.0, "--richtung"))
+        vorher = sorted(p.name for p in self.ziel.iterdir())
+        for feld, option in (("station_utc", "--station-utc"), ("richtung", "--richtung")):
+            r = json.loads(self.rezept.read_text())
+            r.pop(feld)
+            self.rezept.write_text(json.dumps(r))
+            with self.assertRaises(SystemExit) as e:
+                ab.main([str(self.rezept)])
+            self.assertIn(option, str(e.exception.code))
+            self.assertEqual(sorted(p.name for p in self.ziel.iterdir()), vorher)
+            r[feld] = 2 if feld == "station_utc" else 180
+            self.rezept.write_text(json.dumps(r))
 
     def test_rezept_ohne_inx_und_vorlage_alte_felder_kein_pflicht(self):
         """PFLICHT ohne inx und vorlage; ohne station_lage kein Abstand, die Zeile „Nicht zugeordnet“ steht."""

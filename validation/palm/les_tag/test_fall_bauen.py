@@ -1312,8 +1312,9 @@ class OrtszeitFall(unittest.TestCase):
 
     def test_sommer_winter_und_idealtag_im_winter(self):
         from klimacheck_core.meldungen import Meldung  # noqa: F401
-        for fall, tag, versatz, kuerzel, origin, tmax in (("kc_sommer", "2026-07-20", 2, "MESZ", "2026-07-20 06:00:00", 14),
-                                                          ("kc_winter", "2026-01-15", 1, "MEZ", "2026-01-15 07:00:00", 15)):
+        # fall.json sprachunabhängig: Kürzel der Zeitzonendatenbank (creu 24.12.2026, C2)
+        for fall, tag, versatz, kuerzel, origin, tmax in (("kc_sommer", "2026-07-20", 2, "CEST", "2026-07-20 06:00:00", 14),
+                                                          ("kc_winter", "2026-01-15", 1, "CET", "2026-01-15 07:00:00", 15)):
             with self.subTest(tag=tag):
                 z = self.bauen(fall, tag)
                 rz = json.loads((self.jobs / fall / f"{fall}_rezept.json").read_text())["rechnung"]
@@ -1321,6 +1322,7 @@ class OrtszeitFall(unittest.TestCase):
                 o = z["ortszeit"]
                 self.assertEqual((o["zeitzone"], o["utc_versatz"], o["kuerzel"], o["umstellungstag"]),
                                  ("Europe/Berlin", versatz, kuerzel, False))
+                self.assertEqual(o["anzeige"], f"{kuerzel}, UTC+{versatz}")
                 self.assertNotIn("abweichung", o)
                 self.assertEqual(z["origin_utc"], origin)
                 # Idealtag: Tmax um 16 Uhr Ortszeit = 14 UTC im Sommer, 15 UTC im Winter

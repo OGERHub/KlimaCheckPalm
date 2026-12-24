@@ -640,8 +640,8 @@ generates the model files. **Start with this recipe** builds them and adds the c
   24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 CEST).
   Otherwise the **from** and **to** fields apply.
 - **Local time.** KlimaCheck determines it from the time zone of the site and the selected day; there is no
-  input field. The form and the main page show the value, for example “MEZ, UTC+1” (CET) in winter and “MESZ,
-  UTC+2” (CEST) in summer. On the days of the clock change the offset at 12:00 applies; the case details note
+  input field. The form and the main page show the value, for example “CET, UTC+1” in winter and “CEST, UTC+2”
+  in summer. On the days of the clock change the offset at 12:00 applies; the case details note
   this. For the test reference year 2045 today's rules for the clock change apply (assumption). Saved recipes keep
   their value.
 - **Buffer.** Set the surrounding grass buffer in steps of 0.5 from 1 to 6,

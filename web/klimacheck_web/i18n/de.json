@@ -3801,6 +3801,8 @@
  "cli.site.error": "FEHLER: {error}",
  "cli.site.inputs_missing": "Abbruch, Eingaben fehlen (Ziel unberührt):",
  "cli.site.changed_since_package": "  geändert seit letztem Paket: {name}",
+ "cli.site.station_utc_required": "--station-utc fehlt: Stationszeit als Stunden gegen UTC angeben (z. B. 2 für MESZ, 1 für MEZ). Es gibt keine Vorgabe.",
+ "cli.site.station_direction_required": "--richtung fehlt: Die Station misst keine Windrichtung, die Reihe hat aber Wind über 0. Feste Richtung in Grad angeben (Grundsatz W2); nur bei durchgehender Windstille entfällt sie.",
  "cli.site.new_since_package": "  neu gegenüber letztem Paket: {name}",
  "cli.site.dry_run": "trocken: nichts geschrieben.",
  "cli.site.written": "geschrieben: {path}",

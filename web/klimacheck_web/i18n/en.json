@@ -3801,6 +3801,8 @@
  "cli.site.error": "ERROR: {error}",
  "cli.site.inputs_missing": "Aborted, inputs missing (target unchanged):",
  "cli.site.changed_since_package": "  changed since the last package: {name}",
+ "cli.site.station_utc_required": "--station-utc is missing: give the station time as hours from UTC (for example 2 for CEST, 1 for CET). There is no default.",
+ "cli.site.station_direction_required": "--richtung is missing: the station measures no wind direction, but the series has wind above 0. Give a fixed direction in degrees (principle W2); it may be omitted only if the series is calm throughout.",
  "cli.site.new_since_package": "  new compared with the last package: {name}",
  "cli.site.dry_run": "dry run: nothing written.",
  "cli.site.written": "written: {path}",

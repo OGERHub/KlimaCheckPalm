@@ -65,6 +65,10 @@ und verweisen, sie wiederholen nicht.
   python3 scripts/pruefe_dokumentation.py
   python3 web/hilfe_bauen.py
   ```
+  Die gebauten Hilfeseiten `web/klimacheck_web/static/hilfe.html`, `hilfe.en.html`, `hilfe_admin.html` und
+  `hilfe_admin.en.html` gehören in jeden Commit, der ihre Quellen ändert (Entscheidung creu 24.12.2026, DECISIONS).
+  `scripts/pruefe_dokumentation.py` ruft `scripts/pruefe_aktualitaet.py` auf: Neue oder erledigte Befunde gegenüber
+  `scripts/altlasten.json` sind rot. Erledigte Einträge aus der Liste streichen; `--schreiben` nur mit Freigabe von creu.
 - **Tests:** Jeder neue oder geänderte Baustein bekommt einen Test, möglichst gegen etwas, das nicht aus dem eigenen
   Code stammt (analytische Lösung, Identität, Messung, PALM-Quelltext). Tests betreffen die jeweilige Komponente;
   nur echte technische Abhängigkeiten blockieren Arbeiten. Vollständig: `bash install/pruefen.sh`.

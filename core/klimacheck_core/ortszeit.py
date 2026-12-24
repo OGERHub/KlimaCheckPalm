@@ -57,8 +57,9 @@ def _stunden(td: timedelta) -> float:
 def angabe(zone: str, tag) -> dict:
     """Versatz um 12 Uhr Ortszeit des Lauftags und Vermerk für Fall und Anzeige.
 
-    Zurück: {zeitzone, utc_versatz (ganze Stunden), kuerzel (etwa MEZ, MESZ, CET), umstellungstag (bool),
-    versatz_tagesbeginn, versatz_tagesende, regel}."""
+    Zurück: {zeitzone, utc_versatz (ganze Stunden), kuerzel (Kürzel der Zeitzonendatenbank, sprachunabhängig, etwa CET
+    oder CEST), umstellungstag (bool), versatz_tagesbeginn, versatz_tagesende, regel}. Die Anzeige in der Sprache der
+    Oberfläche bildet text() (creu 24.12.2026, C2)."""
     if isinstance(tag, str):
         tag = date.fromisoformat(tag)
     if isinstance(tag, datetime):
@@ -71,18 +72,28 @@ def angabe(zone: str, tag) -> dict:
                       time_zone=zone, offset=v)
     beginn = _stunden(datetime.combine(tag, time(0, 0), tzinfo=z).utcoffset())
     ende = _stunden(datetime.combine(tag + timedelta(days=1), time(0, 0), tzinfo=z).utcoffset())
-    kuerzel = mittag.tzname() or ""
-    if zone == "Europe/Berlin":                      # deutsche Kurzform für Anzeige und Fall
-        kuerzel = {"CET": "MEZ", "CEST": "MESZ"}.get(kuerzel, kuerzel)
+    kuerzel = mittag.tzname() or ""                  # sprachunabhängig wie in der Zeitzonendatenbank (fall.json)
     return {"zeitzone": zone, "utc_versatz": int(v), "kuerzel": kuerzel, "umstellungstag": beginn != ende,
             "versatz_tagesbeginn": beginn, "versatz_tagesende": ende,
             "regel": "Versatz um 12 Uhr Ortszeit des Lauftags (zoneinfo); künftige Jahre mit heutigen Umstellungsregeln"}
 
 
-def text(a: dict) -> str:
-    """Anzeige wie „MEZ, UTC+1“."""
+# Kürzel je Sprache (creu 24.12.2026, C2): Deutsch MEZ und MESZ, sonst die Kürzel der Zeitzonendatenbank (CET, CEST)
+KUERZEL_SPRACHE = {"de": {"CET": "MEZ", "CEST": "MESZ"}}
+
+
+def kuerzel_anzeige(kuerzel: str | None, sprache: str | None = "de") -> str | None:
+    """Kürzel der Zeitzonendatenbank in der Sprache der Anzeige (de: MEZ, MESZ; en: CET, CEST; None: unverändert,
+    sprachunabhängig für fall.json)."""
+    return KUERZEL_SPRACHE.get(sprache, {}).get(kuerzel, kuerzel) if kuerzel else kuerzel
+
+
+def text(a: dict, sprache: str | None = "de") -> str:
+    """Anzeige wie „MEZ, UTC+1“ (de) oder „CET, UTC+1“ (en); ohne Kürzel nur der Versatz."""
     v = a["utc_versatz"]
-    return f"{a['kuerzel']}, UTC{'+' if v >= 0 else '−'}{abs(v)}"
+    versatz = f"UTC{'+' if v >= 0 else '−'}{abs(v)}"
+    k = kuerzel_anzeige(a.get("kuerzel"), sprache)
+    return f"{k}, {versatz}" if k else versatz
 
 
 def versatz_fuer_fall(paket, tag, angegeben=None) -> dict:

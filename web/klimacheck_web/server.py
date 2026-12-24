@@ -2788,7 +2788,8 @@ def ortszeit_anzeigen(standort: str, tag: str):
     def lesen():
         from klimacheck_core import ortszeit
         a = ortszeit.versatz_fuer_fall(sp.paket_ordner(standort), tag)
-        return {**a, "anzeige": ortszeit.text(a)}
+        sprache = sprachmodul.startsprache()                   # Sprache der Anfrage: MEZ/MESZ oder CET/CEST (C2)
+        return {**a, "kuerzel": ortszeit.kuerzel_anzeige(a["kuerzel"], sprache), "anzeige": ortszeit.text(a, sprache)}
     return _fehler(lesen)
 
 

@@ -1,0 +1,2380 @@
+{
+ "hinweis": "Altlastenliste von scripts/pruefe_aktualitaet.py (Stufe 1, creu 24.12.2026). Nur kürzen: erledigte Einträge streichen. Neu schreiben (--schreiben) nur mit Freigabe von creu.",
+ "befunde": [
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: baeumeZeigen: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: baeumeZeigen: input Vorlage (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: baeumeZeigen: input Vorlage (3)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: baeumeZeigen: input Vorlage (4)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: baeumeZeigen: input Vorlage (5)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: baeumeZeigen: select Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: baeumeZeigen: select Vorlage (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: checks: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: checks: input Vorlage (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: hinten: input var c",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: input#baumalle",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: input#baumkatalogalle",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: input#expertenmodus",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: input#neu_kennung",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: input#news_link",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: input#pv_neu_kennung",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: input#rechnungalle",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: input#wechsel",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: rechnungZeigen: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: rechnungZeigen: input Vorlage (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: rechnungZeigen: select Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#ablauf",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#darstellung",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#kartentitel",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#lernpfad-vorschauprofil",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#pipeline_vergleich_a",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#pipeline_vergleich_b",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#pv_neu_leitung",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#pv_neu_quelle",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#rechenprofil",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#rollenvorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: select#startwetter",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: textarea#json",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/admin.html: textarea#news_text",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: input#obs-erfasst",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: input#obs-lizenz",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: input#obs-methode",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: input#obs-quelle",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: input#obs-synthetisch",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: input#obs-tag",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: input#obs-toleranz",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: select#obs-fall",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: select#obs-groesse",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: select#obs-projekt",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/beobachtungen.html: select#obs-reihe",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: editor: input #assistent-eigen",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: feld: input var auto",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: modellstandZeigen: select #ff-wetter",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: onchange: input #assistent-lernmodus",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: onchange: input var input",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: onchange: input var input (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: onchange: textarea #assistent-einleitung",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: onchange: textarea var abschluss",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: oninput: input #ff-erledigt",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: rechenartZeigen: input #ff-tags",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: rechenartZeigen: input #ff-zweck",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: weg: select #ff-szenario",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: zeichnen: input var an",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: zeichnen: input var t",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: zeichnen: select #ff-vergleich-",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: zeichnen: select var g",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: zeichnen: textarea #ff-lernnotiz",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: zeichnen: textarea var text",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: antriebFelder: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: batchSzenarien: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: gleich: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#bodengrund",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#bodentief",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#gh",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#gruenanteil",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#lauftags",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#laufzweck",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#palmexperte",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#quellstamm",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#sztags",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#sztyp",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#vektorlizenz",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#vektorquelle",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input#vektorstand",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[checkbox name=tryreihe]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=abruf]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=anbieter]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=angaben]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=bemerkung]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=bis]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=breite]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=breite] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=epsg]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=epsg] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=form]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=h_rh]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=h_rh] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=h_t]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=h_t] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=h_wasser]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=h_wasser] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=h_wind]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=h_wind] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=hochwert]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=hochwert] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=hoehe]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=kronendurchmesser]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=laenge]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=laenge] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=lai]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=lizenz]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=name]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=name] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=ort]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=rechtswert]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=rechtswert] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=richtung]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=stammdurchmesser]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=standort]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=station]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=tryabruf]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[name=von]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: input[radio name=art]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: notizZeigen: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: notizZeigen: input Vorlage (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: notizZeigen: textarea Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=breite]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=breite_m]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=laenge]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=laenge_m]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=name]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=titel]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: ot: select Vorlage [name=land]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#antrieb",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#baumvorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#bd",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#bodenprofil",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#bodenquelle",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#efall",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#form",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#gdach",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#grossgroesse",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#gwand",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#profilstunde",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#quellebene",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#quellmodus",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#quellobjekt",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#rezeptwahl",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#rohauswahl",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#schnittachse",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#schnittgroesse",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#schnittposition",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#standort",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#svb",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#szenario",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#szkopie",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#szversion",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select#vgbasis",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select[name=gattung]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select[name=lageart]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: select[name=lageart] (2)",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: svListen: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: text: input var titel",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: text: select var wahl",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/index.html: textarea[name=bearbeitung]",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/lernpfade.js: editContent: textarea var markdownInput",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/lernpfade.js: field: textarea var control",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/lernpfade.js: onchange: input var n",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/lernpfade.js: select: select var n",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: eigenschaftsfelder: input var q",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: eigenschaftsfelder: input var u",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: eigenschaftsfelder: input var v",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: gebaeudeForm: input var i",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: onchange: input var d",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: onchange: input var f",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: onchange: input var i",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: onchange: input var name",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: onchange: input var quelle",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: onchange: select var liste",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: onchange: textarea var begruendung",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/materialeditor.js: selekt: select var s",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: input#kurs-kartieren",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: input#kurs-planen",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: select#kurs-ablauf",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: select#kurs-auswahl",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: select#kurs-basis",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: select#kurs-leitung",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: select#kurs-massnahme",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: select#kurs-pfad",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: select#kurs-projekt",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.html: select#kurs-zugang",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/unterricht.js: aktionenZeigen: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: feld: input Vorlage",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: feld: input var aktiv",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: feld: input var alias",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: feld: input var experte",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: feld: input var gast",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: konto: input var titel",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: neuZeigen: input var gast",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: neuZeigen: input var login",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: onchange: input var c",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: onchange: select var start",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A1",
+   "fundstelle": "web/klimacheck_web/static/zugaenge.js: wahl: select var s",
+   "text": "Eingabe ohne i-Knopf"
+  },
+  {
+   "pruefung": "A2",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.case_form.help.utc_offset_h",
+   "text": "Erklärung ohne Feld"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.compare",
+   "text": "„Compare existing results“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.compare",
+   "text": "„Vorhandene Ergebnisse vergleichen“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.measure",
+   "text": "„Messung und Modell öffnen“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.measure",
+   "text": "„Open observations and model results“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.tree",
+   "text": "„Baum als Maßnahme setzen“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.tree",
+   "text": "„Place a tree as an intervention“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.unseal",
+   "text": "„Fläche entsiegeln“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.unseal",
+   "text": "„Unseal an area“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.view",
+   "text": "„Ort auf der Karte ansehen“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.view",
+   "text": "„View the place on the map“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#abmelden",
+   "text": "„Abmelden / Zugang wechseln“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#abmelden",
+   "text": "„Log out / switch access“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#antriebspeichern",
+   "text": "„Als Profil speichern“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#antriebspeichern",
+   "text": "„Save as profile“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#bdstart",
+   "text": "„Queue older batch“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#bdstart",
+   "text": "„Älteren Batch einreihen“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#bdweg",
+   "text": "„Delete“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#logeditor",
+   "text": "Knopf ohne Katalogschlüssel (en)"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#logeditor",
+   "text": "„Im Editor öffnen“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#modellflusskartieren",
+   "text": "„Bestand kartieren“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#modellflusskartieren",
+   "text": "„Map existing conditions“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#modellflusspruefen",
+   "text": "„Review existing conditions“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#neuigkeiten_oeffnen",
+   "text": "„Neuigkeiten“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#neuigkeiten_oeffnen",
+   "text": "„News“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#projektneu",
+   "text": "„+ Project“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#projektneu",
+   "text": "„+ Projekt“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#quellzuweisen",
+   "text": "„Assign to selected feature“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#quellzuweisen",
+   "text": "„Ausgewähltem Objekt zuweisen“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#simulation-planen",
+   "text": "„Planen“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#szbeschreiben",
+   "text": "„Beschreibung speichern“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#szbeschreiben",
+   "text": "„Save description“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#szversionenladen",
+   "text": "„Eigene Versionen laden“ fehlt in docs/web/de/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#szversionenladen",
+   "text": "„Load own versions“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button#zoomganz",
+   "text": "„Fit entire area“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button[ui.page.t_abriss]",
+   "text": "„Demolition“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button[ui.page.t_dach_begrunen]",
+   "text": "„Green the roof“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A3",
+   "fundstelle": "web/klimacheck_web/static/index.html: button[ui.page.t_fassade_begrunen]",
+   "text": "„Green the facade“ fehlt in docs/web/en/anleitung.md"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/materialdatenbank.md: site/gemeinsam/scripts/modellkarte_aktualisieren.py:27",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/materialdatenbank.md: site/gemeinsam/scripts/modellkarte_aktualisieren.py:78",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/materialdatenbank.md: validation/palm/legacy_standort.py:33",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: core/klimacheck_core/dom_baum.py Z. 19–22",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: core/klimacheck_core/domain.py Z. 1–18, 65",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: core/klimacheck_core/hecken.py Z. 27–40",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: core/klimacheck_core/komfort.py Z. 52",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: core/klimacheck_core/palm_baum.py Z. 1–13",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: core/klimacheck_core/palm_parameter.py Z. 45",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: core/klimacheck_core/palm_treiber.py Z. 112–117, 151–155, 302, 314",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: core/klimacheck_core/vegetation.py Z. 1–24, 31–33",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: domain.py Z. 120, 189",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: ergebnisse.py Z. 337, 640",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: ergebnisse.py Z. 354, 541, 642",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: ergebnisse.py Z. 457–468",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: ergebnisse.py Z. 544",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: ergebnisse.py Z. 654–672",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: ergebnisse.py Z. 661–662, 699–770",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 24",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 256, 340",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 263, 352",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 323, 396",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 324, 397",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 332–336, 719–733",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 351, 411–420",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 614–623",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 630–631, 744–755",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 630–635",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 632–644",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: fallrezept.py Z. 25–37",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: komfort.py Z. 31–43",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: komfort.py Z. 60–67",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: komfort.py Z. 70–79",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: kronenvolumen.py Z. 50",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: modellkarte_aktualisieren.py Z. 3–6, 93",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: palm_parameter.py Z. 29",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: palm_treiber.py Z. 157–202",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: palm_treiber.py Z. 375",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: palm_treiber.py Z. 441–452",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: palm_treiber.py Z. 55–110",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: palm_treiber.py Z. 625",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: reihe_bauen.py Z. 34–38",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: site/gemeinsam/scripts/gpkg_anlegen.py Z. 1–14",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: site/gemeinsam/scripts/mof_laubstreu.py Z. 1–6",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: site/gemeinsam/scripts/station_antrieb.py Z. 14–31",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: station_antrieb.py Z. 32–34",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: validation/palm/les_tag/fall_bauen.py Z. 680",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: vegetation.py Z. 14–16",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: vegetation.py Z. 23",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/palm/eigene-physik.md: web/klimacheck_web/ergebnisse.py Z. 153–172",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/web/de/anleitung.md: docs/handbuch/de/entsiegelung.md",
+   "text": "Verweis auf Datei außerhalb von git"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/web/de/anleitung.md: docs/handbuch/de/modellgrenzen.md",
+   "text": "Verweis auf Datei außerhalb von git"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/web/en/anleitung.md: docs/handbuch/de/entsiegelung.md",
+   "text": "Verweis auf Datei außerhalb von git"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/web/en/anleitung.md: docs/handbuch/de/modellgrenzen.md",
+   "text": "Verweis auf Datei außerhalb von git"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/werkzeuge.md: docs/intern/palm-literatur-2016-2026.md",
+   "text": "Verweis auf Datei außerhalb von git"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "docs/werkzeuge.md: web/hilfe_bauen.py:390–468",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "web/README.md: web/hilfe_bauen.py:433–439",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A5",
+   "fundstelle": "web/README.md: web/hilfe_bauen.py:452–459",
+   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "ARCHITECTURE.md: Vorrang. Werte anderer Modellfamilien (ENVI-met, SOLWEIG, MITRAS als Beispiel) sind eig",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "SCIENCE.md: nach prognostisch; Standardprofil statt ENVI-met-Schichten | Vergleichbarkeit vor Stando",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "SCIENCE.md: | | Basismodelle Liebig und Steinmühle (ENVI-met) ohne Nachkartierung | bewusste Herkunf",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/antrieb.py: Ortszeit; utc_versatz (z. B. 2 für MESZ) verschiebt die Zeitstempel nach UTC, w",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/antrieb.py: rcing-Dialog im QGIS-Plugin geodata2ENVI-met (update_temp_and_hum_simpleforcing); ei",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/fallrezept.py: W2), etwa in Kopien alter Rezepte. Pufferstufe, richtung_regel und puffer_regel: in we",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/materialbestand.py: trahieren.py`` ist ein Archivwerkzeug. ENVI-met-Datenbankwerte und ENVI-met-Kennungen g",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/materialbestand.py: vwerkzeug. ENVI-met-Datenbankwerte und ENVI-met-Kennungen gehören nicht dazu (Entscheid",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/reihen_import.py: # MESZ 6–20",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/reihen_import.py: # MESZ der nutzbaren Tage; dort leer: alle Stu",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/reihen_import.py: or (Vorlauf, Bodenstart) und bis 24 Uhr MESZ des letzten Tags",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "core/klimacheck_core/standort.py: t-eigene Materialsätze (z. B. aus einem ENVI-met-Modell), siehe spec/standortpaket.md:",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/ablage.md: 93b`). - **Liebigstraße und Steinmühle (ENVI-met)** sind die ersten Projekte. Ihre Basis",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/opendata-abruf.md: ](../site/gemeinsam/laender/he.json) · [ENVI-met-Adapter](envimet-adapter.md) · [OpenDat",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/opendata-abruf.md: ie Steinmühle zuerst auf dem getrennten ENVI-met-Weg geprüft. Der Browser-Patch `f6aa8f4",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: ., S0-9). Liebig 10.07.2015: 0–22 Uhr MESZ, 22 h; RANS ebenso. Der Oberflächenmodu",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: 24 h Vorlauf im Sommer (Lauf ab 0 Uhr MESZ, unten); so nennt der Kalender nur Tage",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: PALM wird nicht an das Bodenprofil von ENVI-met angeglichen. Jedes Modell behält sein S",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: berfläche zeigt bei jeder Messreihe die feste Richtung für PALM und, nur bei einer Ausnahmereihe mit",
+   "text": "feste Richtung bei LES"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: ene Profil abgestimmt, deshalb sind die ENVI-met-Schichten für PALM keine Wahrheit. ###",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: es Modell behält sein Standardprofil. ENVI-met nutzt den Boden als Randbedingung, PALM",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: iter, 15.11.2026, nach dem Kalender von ENVI-met):** Statt für jede Frage ein Fenster al",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: m 2 m/s; darunter wird es instabil ([ENVI-met nennt unter 0,8 m/s eine Prüfgrenze](..",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: tag` hat 2 m/s. Die Vorgabe ist aus dem ENVI-met-Weg übernommen; eine Begründung für gen",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/antrieb-wege.md: y`, Stunden ab der zweiten gleich). Die feste Richtung für PALM wird für diesen Tag neu gemittelt (6–",
+   "text": "feste Richtung bei LES"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: N, EPSG:25832; ältere nicht eingepasste ENVI-met-Pakete EPSG:32632, neue werden als 2583",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: dem Oberrand. - **Zeit:** Die Ortszeit (MESZ) wird in UTC umgerechnet, da PALMs `o",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: eine Werte wurden am Dialog von geodata2ENVI-met 5.2 auf 0,01 genau nachgeprüft. Dabei w",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: indestens 2 H_max und mindestens 30 m | ENVI-met mit 1D-Randmodell | | LES-Richtlinie ([",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: ist das Gegenstück zum Teleskopieren in ENVI-met. Das Konzept wurde übernommen, nich",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: kierung < 3 % | Fußgängerwind, RANS | | ENVI-met ([KB05](../literatur/literatur.md#envim",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: n heißer Tag. Die Werte stammen aus dem ENVI-met-Dialog des Projektleiters (Projektentsc",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: ng −0,17 K, größte −4,4 K um 20 Uhr MESZ. - Vorgabe des Verfahrens nach Antrie",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: ung entspricht es dem Rand-Reset von ENVI-met, das die Energie über ein 1D-Randmodell",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/methode-les-tagesgang.md: übernommen, nicht die Vorgabewerte. - ENVI-met teilt die unterste Zelle auf. In PALM g",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/palm/schattenkontext.md: attenreichweite.py`): | Tag | Fenster (MESZ) | Ost | Süd | West | Nord | bei H = 20",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/web/de/anleitung.md: e Zeile unter einer Messreihe nennt die feste Richtung für PALM. Idealtage ohne Wind entstehen mit „Win",
+   "text": "feste Richtung bei LES"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/web/de/anleitung.md: hr (Sonnenuntergang bei 1,5° um 21:10 MESZ). Sonst gelten „von–bis“. - **Ortszeit:",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/web/de/anleitung.md: mit Vortag und Folgetag und mittelt die feste Richtung für PALM über 6 bis 20 Uhr Ortszeit dieses Tags",
+   "text": "feste Richtung bei LES"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/web/de/anleitung.md: sätze hat (z. B. Steinmühle, Liebig aus ENVI-met), Wand- und Dachmaterial. Alle Zellen",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/web/de/netzbetrieb.md: t. - Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PAL",
+   "text": "„nacheinander“ zur Warteschlange"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/web/en/anleitung.md: , for example Steinmühle or Liebig from ENVI-met. Cells whose centres lie inside the s",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/web/en/anleitung.md: ay and its previous and following days. For PALM, a fixed wind direction is averaged over 6:00 to",
+   "text": "feste Richtung bei LES"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/web/en/anleitung.md: ne below a measurement series shows the fixed direction for PALM. For an ideal day without wind, set **W",
+   "text": "feste Richtung bei LES"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: --bis 2026-06-28 [--csv auszug.csv]` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: -Testreferenzjahr (TRY) als CSV für den ENVI-met-Import (Detailed Weather → Select CSV,",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: DB> [--inx-epsg 32632] [--anwenden]` | [ENVI-met-Adapter](envimet-adapter.md#mof-sapflow",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: U-Wert, Speicher, Tagesgang je Bauteil: ENVI-met alt, korrigiert, PALM | `$PY site/gemei",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: am/scripts/envimet_import.py` | eigenes ENVI-met-Modell (INX) über die Parameterliste na",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: echen roof_sources --json lage.json` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: emeinsam/scripts/envimet_standort.py` | ENVI-met-Modell als Standortpaket bauen, prüfen",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: et, drei PALM-Static-Driver und je drei ENVI-met-INX und Projekt-EDB für 5.9 und 6.0 übe",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: n> --lage lage.json --ziel <ordner>` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "docs/werkzeuge.md: tere Listen] --bericht bericht.json` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "scripts/fall_ableiten.py: nten Werte (``--modus``, ``--puffer``). Pufferstufe und Wind-/Pufferregel bestimmt ``fallre",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: # ENVI-met verwendet auch Tags wie <3Dplants>. Das",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: # Rasterdatei beginnt im Norden; ENVI-met-INX-Matrix wird ebenfalls Nord nach Süd",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: flow-Laubstreu-Profil in Standortpaket, ENVI-met-INX und EDB übernehmen. Erhält Wiese (",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: und Farn-/Krautschicht (101). Das neue ENVI-met- Profil verweist auf dieselben Lehm-Soi",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: verwendet auch Tags wie <3Dplants>. Das ENVI-met-Dokument unverändert lassen",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "site/gemeinsam/scripts/reihe_bauen.py: eben; der Wert im Protokoll (6–20 Uhr MESZ, unverändert) ist nur eine Übersicht. G",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "site/gemeinsam/scripts/reihe_bauen.py: ungsmittel der gewählten Tage (6–20 Uhr MESZ; dort leer: alle Stunden mit Wind und",
+   "text": "fest MESZ oder UTC+2"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "spec/standortpaket.md: (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null; `emissivity`",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "spec/standortpaket.md: `rho_c`), `albedo`, `emissivity`, `z0` (ENVI-met-Adapter: PALMs 0,001 m), `fenster` (Ant",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "spec/standortpaket.md: t-eigene Materialsätze, z. B. aus einem ENVI-met-Modell: `{\"boden\": {code: satz}, \"gebae",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "validation/palm/les_tag/fall_bauen.py: # 32632 = WGS 84 (Georeferenz der ENVI-met-INX, z. B. Steinmühle ohne Lageeinpassu",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "validation/palm/les_tag/fall_bauen.py: # gedrehtes Gitter (z. B. ENVI-met): Wind im Modellrahmen",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/batch.py: # Pufferstufe, Wind-/Pufferregel (23.12.2026)",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: cli.project.batch_queued",
+   "text": "„nacheinander“ zur Warteschlange"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: msg.case_recipe.mode_or_buffer_level_invalid",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.field_title.simulation.buffer_level",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/i18n/en.json: cli.derive.buffer_default",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/i18n/en.json: cli.derive.buffer_default_note",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/i18n/en.json: msg.case_recipe.mode_or_buffer_level_invalid",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/i18n/en.json: ui.field_title.simulation.buffer_level",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/server.py: # Pufferstufe, Wind-/Pufferregel (creu 23.12.2026)",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/server.py: Pufferstufe, richtung_regel und puffer_regel sind v",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/speicher.py: # Pufferstufe, Wind-/Pufferregel (DECISIONS W2/W3)",
+   "text": "Pufferstufe"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/static/index.html: // Kalender (wie ENVI-met): Tage nach Herkunft gefärbt, grau = fü",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A6",
+   "fundstelle": "web/klimacheck_web/static/index.html: // Paket-eigene Materialien (z. B. aus ENVI-met): Farbe nach Flächenart, Helligkeit lei",
+   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: msg.access.access_owns_projects",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: msg.access.id_list_required",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: msg.batch.already_running",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: msg.batch.already_started",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: msg.batch.status_active",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: msg.results.no_air_volume_fields",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: resource.site_plans",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.comparison.wind_rule_differs",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.display.all_projects",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.alle_projekte",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.anbieten",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.anmeldung_lauft",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.assistent",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.ausgabezeitpunkte_nicht_aktualisiert",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.belag",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.beschriftung",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.die_szenarioauswahl_benotigt_den_aktualisierten",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.dieser_fall_gehort_zu",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.eigenen_lernpfad_verwenden",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.einleitung_aufgabe",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.erklarung_arbeitsauftrag",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.export",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.fallrezepte_nicht_geladen",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.fenstertitel",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.fragestellung_zweck",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.im_editor_geoffnet",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.kennung_und_profil_wahlen_dann",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.kopieren_nicht_moglich_ablesung",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.kopiert",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.laufstatus_nicht_aktualisiert",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.introduction",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.modell.abschluss",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.modell.text",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.modell.titel",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.pruefen.abschluss",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.pruefen.text",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.pruefen.titel",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.rechnung.abschluss",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.rechnung.text",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.rechnung.titel",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.title",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.ueberblick.abschluss",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.ueberblick.text",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.ueberblick.titel",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.wetter.abschluss",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.wetter.text",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.learning_hotspot.wetter.titel",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.lernpfad_weiter_wenn_abschlusskriterium",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.link_zur_ansicht_zwischenablage_nicht",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.modellexport",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.neues_token_gespeichert_bisherige_nutzersitzungen",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.nutzer_entfernt_laufende_simulationen_bleiben",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.nutzer_geladen_zuordnungen_mit_nutzer",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.nutzer_gespeichert_die_api_verwendet",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.person_oder_gruppe",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.plan",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.projekt_domain",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.schwebender_lernpfad_mit_auftragen_und",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.startprojekt",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.startszenario",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.stichworter_komma",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.szenario",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.szenariofreigaben",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.token_erzeugt_der_neue_zugang",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.token_kopiert_nur_an_die",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.uberblick_und_prufen_bilden_den",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.verlinkter_ergebnisstand_nicht_erreichbar",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.vorhandene_grafik",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.wetter_auswahlen",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.js.zugewiesenes_profil",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.login.alias",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.login.token",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.map.plan",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.falleinstellen_title",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.t_belag_flache",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.t_belag_in_einer_flache_rechteck",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.t_belag_kreis",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.t_impressum_und_datenschutz",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.t_keiner",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.t_klick_belag_im_kreis",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.t_simulation_vorbereiten_starten_und_verfolgen",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.page.t_zugewiesenes_profil",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.panels.controls",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.plan.projects_only",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.results.extra_maps",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.results.test_learning_path",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.aerial.done",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.aerial.task",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.aerial.title",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.check.done",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.check.task",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.check.title",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.extent.done",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.extent.task",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.extent.title",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.intro",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.trace.done",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.trace.task",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.school_mapping.trace.title",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.sharing.completed",
+   "text": "Katalogtext ohne Verwendung"
+  },
+  {
+   "pruefung": "A7",
+   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.site.preview_read_only",
+   "text": "Katalogtext ohne Verwendung"
+  }
+ ]
+}

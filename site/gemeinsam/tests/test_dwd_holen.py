@@ -117,7 +117,8 @@ class TestDwdHolen(unittest.TestCase):
         rez = self.d / "r.json"
         rez.write_text(json.dumps({"name": "n", "station": str(st), "tage": ["2026-06-26", "2026-06-27"],
                                    "station_lage": {"breite": 50.77, "laenge": 8.76}, "standort": "x",
-                                   "ziel": str(self.d / "aus"), "dwd": {"ordner": str(self.d / "dwd")}}))
+                                   "ziel": str(self.d / "aus"), "dwd": {"ordner": str(self.d / "dwd")},
+                                   "station_utc": 2, "richtung": 180}))
         self.assertEqual(ab.main([str(rez), "--holen"], holer=self.holer), 0)
         prot = json.loads((self.d / "aus" / "n_protokoll.json").read_text(encoding="utf-8"))
         m = next(x for x in prot["stunden"] if x["modellzeit"] == "2026-06-26T12:00:00")

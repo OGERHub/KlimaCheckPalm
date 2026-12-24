@@ -501,7 +501,9 @@ def ortszeit_angabe(paket, tag, utc_versatz: int) -> dict:
     except Meldung:
         return {"zeitzone": None, "utc_versatz": utc_versatz, "herkunft": "Rezept (Paket ohne Zeitzone)"}
     o = ortszeit.angabe(zone, tag)
-    aus = {"zeitzone": zone, "utc_versatz": utc_versatz, "kuerzel": o["kuerzel"], "anzeige": ortszeit.text(o),
+    # sprachunabhängig (creu 24.12.2026, C2): Kürzel der Zeitzonendatenbank (CET, CEST), Anzeige ohne Landessprache;
+    # die Oberfläche bildet MEZ/MESZ oder CET/CEST mit ortszeit.text(…, sprache)
+    aus = {"zeitzone": zone, "utc_versatz": utc_versatz, "kuerzel": o["kuerzel"], "anzeige": ortszeit.text(o, None),
            "regel": o["regel"], "umstellungstag": o["umstellungstag"]}
     if o["umstellungstag"]:
         aus["vermerk"] = (f"Umstellungstag: Versatz um 0 Uhr UTC{o['versatz_tagesbeginn']:+g}, um 24 Uhr "

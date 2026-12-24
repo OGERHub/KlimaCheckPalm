@@ -139,6 +139,7 @@
   "purposes.scripts/literatur.py": "Generate literatur.md from literatur.bib.",
   "purposes.scripts/palm_literatur_katalog.py": "Research PALM publications from 2016 to 2026 through public metadata sources and reproduce the verified working catalogue with documented retrieval gaps. Writes only the two catalogue files in docs/intern/; does not import entries into literatur.bib.",
   "purposes.scripts/pruefe_dokumentation.py": "Check identifiers, bibliography and links.",
+  "purposes.scripts/pruefe_aktualitaet.py": "Check that help and documentation are up to date (A1 info buttons, A2 field texts, A3 buttons in the guide, A4 built help pages, A5 references in current documents, A6 outdated statements, A7 unused catalogue texts); known findings in scripts/altlasten.json, new and resolved findings fail; also runs from pruefe_dokumentation.py and the web suite; --schreiben only with approval by creu.",
   "purposes.web/hilfe_bauen.py": "Generate the web help page from the guides.",
   "purposes.web/klimacheck_web/sprachmodul.py": "Read strings by key from i18n/<sprache>.json, with German fallback and a defined placeholder syntax (module).",
   "purposes.web/klimacheck_web/wertelisten.py": "Resolve display titles for stable codes in material lists, tools, profile permissions and analyses (module).",

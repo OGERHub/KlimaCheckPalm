@@ -7,7 +7,8 @@ Das Rezept (JSON, im Repository) hält alles fest, was station_antrieb.py brauch
 zur DWD-Station. Relative Pfade gelten ab Repository-Wurzel, "~" ist das Home.
 
 Ein Rezept je Station und Zeitraum; daraus entsteht die Messreihe (<name>_protokoll.json, Antrieb für PALM).
-Pflichtfelder: name, station, tage, ziel. Die Modellzeit ist fest MEZ (UTC+1, station_antrieb.MODELLZEIT_UTC_H;
+Pflichtfelder: name, station, tage, ziel, station_utc und richtung (creu 24.12.2026, ohne Vorgabe; richtung entfällt nur
+bei durchgehender Windstille, Grundsatz W2; fehlt eine Angabe, bricht station_antrieb.py mit Meldung ab). Die Modellzeit ist fest MEZ (UTC+1, station_antrieb.MODELLZEIT_UTC_H;
 Projektleiter 22.12.2026). Zuordnung über standort, station_lage und messhoehen_m (Festlegung 6, 22.12.2026).
 
 Ablauf wie standort_bauen.py:
@@ -86,8 +87,8 @@ def argumente(r: dict, ziel: Path) -> list[str]:
     if "wind_min" in r:
         raise SystemExit(f"{r.get('_rezept') or r['name']}: Rezeptfeld wind_min entfällt (DECISIONS W1): die Reihe "
                          "speichert nur den gemessenen Wind, den Mindestwind setzt jeder Fall nach Rechenart")
-    for k, opt in (("richtung", "--richtung"), ("station_utc", "--station-utc")):
-        if k in r:
+    for k, opt in (("richtung", "--richtung"), ("station_utc", "--station-utc")):   # ohne Vorgabe (creu 24.12.2026)
+        if r.get(k) is not None:
             a += [opt, str(r[k])]
     for k in ("strahlung", "druck"):
         if r.get("dwd", {}).get(k):
@@ -132,7 +133,8 @@ def herkunft_md(r: dict, prot: dict, summen: dict[str, str]) -> str:
          f"- Stationsexport `{r['station']}` (Stundenmittel Avg/Min/Max), Stationszeit UTC+{prot['zeit_station_utc']:g}.",
          f"- Tage {', '.join(r['tage'])}; {prot['zeitbezug']}.",
          "- Wind wie gemessen (Mindestwind je Fall und Rechenart, DECISIONS W1); "
-         f"Richtung fest {prot['richtung']:g}° (Station misst keine)."]
+         + (f"Richtung fest {prot['richtung']:g}° (Station misst keine)." if prot.get("richtung") is not None else
+            "durchgehend windstill, keine Richtung (Station misst keine; W2).")]
     if r.get("station_hinweis"):
         z.append(f"- {r['station_hinweis']}")
     if d:

@@ -310,12 +310,17 @@ die Steinmühle-Messreihen, `liebig/try2015_hitze_still` und `mof_sapflow/mofwie
 **Adapter:** `antrieb_bauen.py` (Rezept) → `station_antrieb.py` → Reihe (`<name>_protokoll.json`,
 `<name>_antrieb.json`). Die Modellzeit ist fest MEZ (UTC+1) wie in `reihe_bauen.py`; das Protokoll hält
 `zeit_modell_utc` 1.0 und den Zeitbezug im Klartext (`zeitbezug`) fest (Projektleiter 22.12.2026, ersetzt die
-Zeitzone aus der INX).
+Zeitzone aus der INX). Das Rezept nennt die Stationszeit (`station_utc`) und die feste Richtung (`richtung`); beide haben
+keine Vorgabe (creu 24.12.2026). Fehlt `station_utc`, bricht `station_antrieb.py` mit Meldung ab. Die Station misst keine
+Richtung, deshalb ist `richtung` nach Grundsatz W2 Pflicht, außer die Reihe ist durchgehend windstill; dann steht die
+Richtung null mit der Herkunft „Windstille“ im Protokoll. Eine angegebene Richtung steht wie bei CSV mit der Herkunft
+„--richtung“ (`richtung_herkunft`) im Protokoll und gilt im Fall als vorgegeben (`antrieb.richtung_art`). Reihen, die
+vorher gebaut wurden, haben keine `richtung_herkunft`; ihre feste Zahl gilt weiter als vorgegeben.
 
 **Grenzen der Steinmühle-Reihe:**
 - Wind seit 23.12.2026 ohne Anhebung, wie gemessen ([DECISIONS](../../DECISIONS.md) W1); der gemessene Wind liegt in
   allen 48 Stunden unter 2 m/s.
-- Richtung fest 180°, weil die Station keine misst.
+- Richtung fest 180° (Rezeptfeld `richtung`), weil die Station keine misst.
 - Strahlung aus 20,4 km Entfernung (DWD 01639).
 - Die gemessene Bodenfeuchte des Wäldchens geht nicht ein (2.4).
 

@@ -32,7 +32,9 @@ class TestStationAntrieb(unittest.TestCase):
         for k, z in zeilen.items():
             (st / f"{k} juni 26.csv").write_text(KOPF + "\n".join(reversed(z)) + "\n", encoding="utf-8")
         self.st = st
-        sa.main([str(st), "--tage", "2026-06-26", "2026-06-27", "--ziel", str(self.d / "aus"), "--name", "n"])
+        # durchgehend windstill: --richtung nicht verlangt; --station-utc Pflicht (creu 24.12.2026)
+        sa.main([str(st), "--tage", "2026-06-26", "2026-06-27", "--ziel", str(self.d / "aus"), "--name", "n",
+                 "--station-utc", "2"])
         self.aus = self.d / "aus"
 
     def tearDown(self):
@@ -44,9 +46,10 @@ class TestStationAntrieb(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.aus.iterdir()), ["n_antrieb.json", "n_protokoll.json"])
         for alt in (["--inx", "m.inx"], ["--vorlage", "v.simx"], ["--start", "05:00:00"]):
             with self.assertRaises(SystemExit):
-                sa.main([str(self.st), "--tage", "2026-06-27", "--ziel", str(self.d / "x"), "--name", "n", *alt])
+                sa.main([str(self.st), "--tage", "2026-06-27", "--ziel", str(self.d / "x"), "--name", "n",
+                         "--station-utc", "2", *alt])
         with self.assertRaises(SystemExit):                              # --name Pflicht
-            sa.main([str(self.st), "--tage", "2026-06-27", "--ziel", str(self.d / "x")])
+            sa.main([str(self.st), "--tage", "2026-06-27", "--ziel", str(self.d / "x"), "--station-utc", "2"])
         self.assertFalse((self.d / "x").exists())
 
     def test_zeitbezug_mez_im_protokoll(self):
@@ -74,7 +77,56 @@ class TestStationAntrieb(unittest.TestCase):
         self.assertNotIn("wind_angehoben", p)
         with self.assertRaises(SystemExit):                        # Option entfernt
             sa.main([str(self.aus), "--tage", "2026-06-27", "--ziel", str(self.aus), "--name", "x",
-                                  "--wind-min", "2"])
+                     "--station-utc", "2", "--wind-min", "2"])
+
+    def lauf(self, *argv, sprache="de"):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"KC_SPRACHE": sprache}):
+            return sa.main([str(self.st), "--tage", "2026-06-27", "--ziel", str(self.d / "x"), "--name", "n", *argv])
+
+    def wind(self):
+        """Stationswind überall 3 m/s statt 0 (Spalte Avg)."""
+        for datei in self.st.glob("wind*.csv"):
+            datei.write_text(datei.read_text(encoding="utf-8").replace(";0,0;", ";3,0;"), encoding="utf-8")
+
+    def test_station_utc_pflicht_ohne_vorgabe(self):
+        """creu 24.12.2026: keine Vorgabe 2; fehlt --station-utc, Abbruch mit Meldung de und en, kein Ziel."""
+        for sprache, wort in (("de", "Es gibt keine Vorgabe"), ("en", "There is no default")):
+            with self.assertRaises(SystemExit) as e:
+                self.lauf("--richtung", "180", sprache=sprache)
+            self.assertIn("--station-utc", str(e.exception.code))
+            self.assertIn(wort, str(e.exception.code))
+        self.assertFalse((self.d / "x").exists())
+
+    def test_richtung_pflicht_bei_wind_herkunft_wie_csv(self):
+        """W2: Die Station misst keine Richtung; Wind über 0 ohne --richtung bricht ab (de, en), mit --richtung steht
+        die Herkunft „--richtung“ wie bei CSV im Protokoll, die Richtungsart ist „vorgegeben“."""
+        from klimacheck_core import antrieb
+        self.wind()
+        for sprache, wort in (("de", "misst keine Windrichtung"), ("en", "measures no wind direction")):
+            with self.assertRaises(SystemExit) as e:
+                self.lauf("--station-utc", "2", sprache=sprache)
+            self.assertIn("--richtung", str(e.exception.code))
+            self.assertIn(wort, str(e.exception.code))
+        self.assertFalse((self.d / "x").exists())
+        self.assertEqual(self.lauf("--station-utc", "2", "--richtung", "200"), 0)
+        p = json.loads((self.d / "x" / "n_protokoll.json").read_text(encoding="utf-8"))
+        self.assertEqual((p["richtung"], p["richtung_herkunft"]), (200.0, "--richtung"))
+        self.assertEqual(p["richtung_herkunft"], antrieb.RICHTUNG_VORGEGEBEN[0])
+        self.assertEqual(antrieb.richtung_art(p), "vorgegeben")
+        w = json.loads((self.d / "x" / "n_antrieb.json").read_text(encoding="utf-8"))["werte"]
+        self.assertEqual(w["richtung"], 200.0)
+
+    def test_windstille_ohne_richtung(self):
+        """Durchgehend windstill: keine Richtung verlangt, Richtung null mit Herkunft „Windstille“; eine angegebene
+        Richtung wird angenommen (wie bei CSV, reihen_import.richtung_pruefen)."""
+        from klimacheck_core import antrieb
+        p = json.loads((self.aus / "n_protokoll.json").read_text(encoding="utf-8"))
+        self.assertEqual((p["richtung"], p["richtung_herkunft"]), (None, antrieb.RICHTUNG_WINDSTILLE))
+        self.assertEqual(antrieb.richtung_art(p), "keine")
+        self.assertEqual(self.lauf("--station-utc", "2", "--richtung", "90"), 0)
+        p = json.loads((self.d / "x" / "n_protokoll.json").read_text(encoding="utf-8"))
+        self.assertEqual((p["richtung"], p["richtung_herkunft"]), (90.0, "--richtung"))
 
     def test_klimacheck_felder(self):
         sys.path.insert(0, str(WURZEL / "validation" / "palm" / "les_tag"))

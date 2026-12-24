@@ -2,7 +2,7 @@
 """Stationsreihe (Stundenexport Avg/Min/Max) als Antrieb für KlimaCheck und PALM.
 
     $PY site/gemeinsam/scripts/station_antrieb.py <stationsordner> --name <name> --tage 2026-06-26 2026-06-27
-        --ziel <ordner> [--richtung 180] [--station-utc 2]
+        --ziel <ordner> --station-utc <h> [--richtung <grad>]
         [--strahlung <DWD-10min-SOLAR.zip>] [--druck <DWD-10min-TU.zip>]
 
 Für den Alltag: antrieb_bauen.py mit einem Rezept (<KC_DATEN>/projekte/<projekt>/klima/*.json) ruft dies auf.
@@ -17,11 +17,16 @@ reihe_bauen.py (MODELLZEIT_UTC_H). Das Protokoll nennt sie in zeit_modell_utc (1
 Annahmen (stehen auch im Protokoll):
 - Ein Stundenwert „h:00“ des Exports ist das Mittel über [h, h+1); der Wert zur vollen Stunde ist das
   Mittel der beiden angrenzenden Stundenmittel.
-- Stationszeit ist UTC+--station-utc (MESZ = 2); Modellzeit MEZ (UTC+1, fest); die Ortszeit eines Falls
-  bestimmt KlimaCheck aus der Zeitzone des Standortpakets und dem Lauftag (klimacheck_core.ortszeit, creu 24.12.2026).
+- Stationszeit ist UTC+--station-utc, Pflicht ohne Vorgabe (creu 24.12.2026; z. B. 2 für eine Station in Sommerzeit,
+  1 in Winterzeit); Modellzeit MEZ (UTC+1, fest); die Ortszeit eines Falls bestimmt KlimaCheck aus der Zeitzone des
+  Standortpakets und dem Lauftag (klimacheck_core.ortszeit, creu 24.12.2026).
 - Wind: Stundenmittel wie gemessen (wind = wind_gemessen, DECISIONS W1); den Mindestwind setzt jeder Fall nach
-  Rechenart (klimacheck_core.fallrezept.MINDESTWIND_VORGABE). Richtung fest, die Station misst keine. Messhöhe des Winds für PALM aus --messhoehe wind=… (Protokoll messhoehen_m; Bezugshöhe
-  des Log-Windprofils, Projektleiter 22.12.2026), sonst 10 m.
+  Rechenart (klimacheck_core.fallrezept.MINDESTWIND_VORGABE). Messhöhe des Winds für PALM aus --messhoehe wind=…
+  (Protokoll messhoehen_m; Bezugshöhe des Log-Windprofils, Projektleiter 22.12.2026), sonst 10 m.
+- Richtung (Grundsatz W2, creu 24.12.2026): Die Station misst keine Richtung. --richtung ist deshalb Pflicht, ohne
+  Vorgabe, außer bei durchgehender Windstille (kein gemessener Wind über 0); die Herkunft im Protokoll ist wie bei CSV
+  „--richtung“ (richtung_herkunft), bei Windstille ohne Angabe „Windstille“ mit Richtung null. Fehlt eine Pflichtangabe,
+  bricht der Lauf mit Meldung ab (de, en; cli.site.station_utc_required, cli.site.station_direction_required).
 - Standort und Stationslage (--standort, --lage-wgs84 oder --lage mit --epsg): Pflicht, bevor die Reihe in einem
   Fall verwendet wird (klimacheck_core.messreihe); die Zelle für PALM kommt daraus.
 - Wassertemperatur: liegt im Stationsordner eine Datei wassertemp*.csv, kommt sie wie T als Wert zur
@@ -47,10 +52,12 @@ from pathlib import Path
 WURZEL = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WURZEL / "core"))
 from klimacheck_core.antrieb import mischungsverhaeltnis  # noqa: E402
+from klimacheck_core.antrieb import RICHTUNG_WINDSTILLE  # noqa: E402
 from klimacheck_core.reihen_import import sw_dir_begrenzt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dwd_cdc  # noqa: E402
+from texte import T  # noqa: E402
 
 DATEIEN = {"t": "temp", "rh": "hum", "wind": "wind"}
 # Modellzeit fest MEZ = UTC+1 wie reihe_bauen.py (Projektleiter 22.12.2026, ersetzt die Zeitzone aus der INX)
@@ -93,14 +100,18 @@ def main(argv=None) -> int:
     a.add_argument("--tage", nargs="+", required=True, help="ISO-Daten, z. B. 2026-06-26 2026-06-27")
     a.add_argument("--ziel", type=Path, required=True)
     a.add_argument("--name", required=True, help="Name der Reihe (Dateien <name>_protokoll.json, <name>_antrieb.json)")
-    a.add_argument("--richtung", type=float, default=180.0)
-    a.add_argument("--station-utc", type=float, default=2.0)
+    # keine Vorgaben (creu 24.12.2026): --station-utc Pflicht, --richtung Pflicht außer bei Windstille (W2)
+    a.add_argument("--richtung", type=float,
+                   help="feste Windrichtung in Grad (Station misst keine; Pflicht außer bei Windstille)")
+    a.add_argument("--station-utc", type=float, help="Stationszeit als Stunden gegen UTC (Pflicht, keine Vorgabe)")
     a.add_argument("--strahlung", type=Path, help="DWD-CDC-ZIP 10_minutes/solar (DS_10, GS_10, LS_10)")
     a.add_argument("--druck", type=Path, help="DWD-CDC-ZIP 10_minutes/air_temperature (PP_10)")
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
     from klimacheck_core import messreihe
     messreihe.argumente(a)
     o = a.parse_args(argv)
+    if o.station_utc is None:
+        raise SystemExit(T("cli.site.station_utc_required"))
     zuordnung = messreihe.aus_argumenten(o)
     tage = [dt.date.fromisoformat(t) for t in o.tage]
     name = o.name
@@ -144,6 +155,11 @@ def main(argv=None) -> int:
                 s.update(sw_global=round(gs, 1), sw_dif=round(ds, 1), sw_dir=sw_dir_begrenzt(round(gs, 1), round(ds, 1)),
                          lw=round(ls, 1))
             stunden.append(s)
+    # W2: Wind über 0 ohne Richtung kommt in keiner Rechnung vor; die Station misst keine Richtung
+    windstill = all(s["wind_gemessen"] <= 0 for s in stunden)
+    if o.richtung is None and not windstill:
+        raise SystemExit(T("cli.site.station_direction_required"))
+    richtung_herkunft = "--richtung" if o.richtung is not None else RICHTUNG_WINDSTILLE
     o.ziel.mkdir(parents=True, exist_ok=True)
 
     letzter = [s for s in stunden if s["modellzeit"].startswith(tage[-1].isoformat())]
@@ -165,7 +181,7 @@ def main(argv=None) -> int:
         "station": str(o.station), "tage": o.tage,
         "zeit_station_utc": o.station_utc, "zeit_modell_utc": tz_modell,
         "zeitbezug": ZEITBEZUG.format(station=o.station_utc),
-        "richtung": o.richtung, "druck_hpa": None if "druck" in dwd else p_pa / 100,
+        "richtung": o.richtung, "richtung_herkunft": richtung_herkunft, "druck_hpa": None if "druck" in dwd else p_pa / 100,
         "wasser": wasser_datei.name if wasser_datei else None,
         "dwd": {k: v[1] for k, v in dwd.items()}, "stunden": stunden,
         **(zuordnung or {})},

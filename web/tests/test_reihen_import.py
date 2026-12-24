@@ -234,6 +234,12 @@ class UploadAPI(unittest.TestCase):
             self.assertEqual((status, o["utc_versatz"], o["anzeige"], o["zeitzone"]), (200, versatz, anzeige, "Europe/Berlin"))
         status, _, o = self.api("GET", "/api/ortszeit?" + urlencode({"standort": "hof", "tag": "2026-10-25"}))
         self.assertTrue(o["umstellungstag"])
+        # englische Oberfläche: CET und CEST statt MEZ und MESZ (creu 24.12.2026, C2)
+        for tag, kuerzel, anzeige in (("2026-07-20", "CEST", "CEST, UTC+2"), ("2026-01-15", "CET", "CET, UTC+1")):
+            status, _, o = self.api("GET", "/api/ortszeit?" + urlencode({"standort": "hof", "tag": tag}),
+                                    headers={"cookie": "kc_sprache2=en"})
+            self.assertEqual((status, o["kuerzel"], o["anzeige"]), (200, kuerzel, anzeige))
+            self.assertNotIn("MEZ", o["anzeige"])
 
     # ------------------------------------------------------------ Zeile 3
     def test_zeile3_jede_pruefung_einzeln(self):

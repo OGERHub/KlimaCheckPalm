@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from collections import Counter
 from urllib.parse import unquote
 from xml.etree import ElementTree as ET
@@ -136,6 +137,10 @@ def main() -> None:
             problems.append(f"{path.relative_to(ROOT)}: Leerzeichen am Zeilenende")
 
     problems += ausschlussverstoesse(ROOT)
+    # Aktualität von Hilfe und Dokumentation gegen die Altlastenliste (scripts/pruefe_aktualitaet.py, Stufe 1)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import pruefe_aktualitaet
+    problems += pruefe_aktualitaet.pruefen(ROOT)
 
     if problems:
         raise SystemExit("\n".join(problems))
