@@ -26,26 +26,22 @@ Ein Abruf je Aufruf, keine Schleifen über viele Orte. Nutzung der Daten: GeoNut
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import getpass
-import hashlib
 import http.cookiejar
-import io
 import json
 import re
 import sys
 import time
 import urllib.parse
 import urllib.request
-import zipfile
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER))
+sys.path.insert(0, str(HIER.parents[2] / "core"))
+from klimacheck_core.reihen_import import DAT, QUELLENVERMERK  # noqa: E402,F401  (eine Fassung, Block C)
 BASIS = "https://kunden.dwd.de/obt/"
 REST = BASIS + "rest/"
-QUELLENVERMERK = "Quelle: Deutscher Wetterdienst (DWD) / Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR)"
-DAT = re.compile(r"TRY(\d{4})_(\w+?)_(Jahr|Somm|Wint)\.dat$")
 AGENT = "KlimaCheck try_holen.py (Einzelabruf mit Nutzerkonto)"
 
 
@@ -130,50 +126,15 @@ class Portal:
 
 # ---------------------------------------------------------------- ablegen
 def ablegen(inhalt: bytes, quelle_name: str, weg: str, lage=None, zelle=None, wurzel: Path | None = None) -> Path:
+    """ZIP einer Kachel ablegen (klimacheck_core.reihen_import.try_ablegen; dieselbe Fassung nutzt der Upload in der
+    Verwaltung der Weboberfläche). Meldungen wie bisher als SystemExit."""
+    from klimacheck_core.meldungen import Meldung
+    from klimacheck_core.reihen_import import try_ablegen
     try:
-        z = zipfile.ZipFile(io.BytesIO(inhalt))
-    except zipfile.BadZipFile:
-        raise SystemExit("Keine ZIP-Datei")
-    dats = [n for n in z.namelist() if DAT.search(n)]
-    kacheln = {DAT.search(n).group(2) for n in dats}
-    if len(kacheln) != 1:
-        raise SystemExit(f"Erwartet genau eine Kachel mit TRY-Dateien, gefunden {sorted(kacheln) or 'keine'}")
-    kachel = kacheln.pop()
-    ziel = (wurzel or try_ordner()) / kachel
-    if ziel.exists():
-        raise SystemExit(f"{ziel} gibt es schon; die Kachel liegt vor")
-    ziel.mkdir(parents=True)
-    namen = []
-    for n in z.namelist():
-        base = Path(n).name                                     # flach, keine Pfade aus der ZIP
-        if n.endswith("/") or not base or base.startswith("."):
-            continue
-        (ziel / base).write_bytes(z.read(n))
-        namen.append(base)
-    (ziel / "eingaben.sha256").write_text(
-        "".join(f"{hashlib.sha256((ziel / n).read_bytes()).hexdigest()}  {n}\n" for n in sorted(namen)), encoding="utf-8")
-    kopf = []
-    for zeile in (ziel / Path(dats[0]).name).read_text(encoding="latin-1").splitlines():
-        if zeile.startswith("Format"):
-            break
-        if zeile.strip():
-            kopf.append(zeile.rstrip())
-    jetzt = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    (ziel / "HERKUNFT.md").write_text(
-        f"# Herkunft: DWD-Testreferenzjahre, Kachel {kachel}\n\n"
-        "Ortsgenaue Testreferenzjahre (TRY 2017) von DWD und BBSR; Aufbau und Zeitbezug im TRY-Handbuch.\n\n"
-        f"- **Bezugsweg:** {weg}\n"
-        f"- **Abgelegt:** {jetzt} mit `site/gemeinsam/scripts/try_holen.py` aus `{quelle_name}`.\n"
-        + (f"- **Angefragter Ort:** {lage[0]}° N, {lage[1]}° O (WGS84).\n" if lage else "")
-        + (f"- **Gitterzelle:** {zelle['id']} (EPSG:3034, x {zelle['x']} m, y {zelle['y']} m).\n" if zelle else "")
-        + f"- **Kennung im Dateinamen:** {kachel} (Bezugskoordinate der Zelle in WGS84, wie im Portal angezeigt).\n"
-        "- **Dateikopf:**\n\n" + "\n".join(f"      {k}" for k in kopf) + "\n\n"
-        "- **Nutzung:** GeoNutzV (geldleistungsfrei; Quellenvermerk Pflicht, Bearbeitung mit Veränderungshinweis). "
-        f"Bei Weitergabe von Ergebnissen: „{QUELLENVERMERK}“. Quellen im KlimaCheck-Repository: "
-        "`docs/literatur/literatur.bib`, Schlüssel `geonutzv`, `gmodg_try2017`.\n"
-        "- **Prüfsummen:** `eingaben.sha256`.\n\nMessreihen daraus: `site/gemeinsam/scripts/reihe_bauen.py try`.\n",
-        encoding="utf-8")
-    print(f"abgelegt: {ziel} ({len(namen)} Dateien)")
+        ziel = try_ablegen(inhalt, quelle_name, weg, lage, zelle, wurzel=wurzel or try_ordner())
+    except Meldung as e:
+        raise SystemExit(str(e)) from None
+    print(f"abgelegt: {ziel} ({sum(1 for _ in ziel.iterdir()) - 2} Dateien)")
     return ziel
 
 

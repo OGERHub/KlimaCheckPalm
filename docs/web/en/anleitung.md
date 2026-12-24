@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 48a654717fecbef71903369c1fafc7d51a826bd12b333b332ba84f98c32c4cb1 -->
+<!-- source-sha256: db897cc5af29cd838a8de51cbbffa9db1c14c4247b1f907dfdb572fabce9c17c -->
 
 English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -528,11 +528,52 @@ contains measured radiation. Prepare new series with provenance and
 licence information using the designated tools.
 [Forcing options](../../palm/antrieb-wege.md)
 
+**Upload series.** With the permission “Edit weather parameters and save profiles”, **Upload series** appears next
+to **Calendar**. You can upload an own hourly CSV into a project you lead; the template in the dialog shows the
+columns (`zeit_utc` in UTC, `t_c`, `rh`, `wind`, optional `richtung`, `p_hpa`, radiation, `wasser_c`). Required are
+the name, provider or operator, station or device, place, station location, retrieval date, licence and the
+processing from the raw file to the CSV; measurement heights are optional. The **time reference** of the values is
+also required and has no default: “Mean around the full hour or instantaneous value”, “Mean of the hour before” or
+“Mean of the hour after”. For the two means, KlimaCheck converts to the full hour (mean of two lines, direction as
+a vector mean); the edge hour without a partner is dropped, and the uploaded file stays unchanged.
+
+The CSV may come from German Excel: semicolon as separator with decimal comma or point, the time also as
+`DD.MM.YYYY HH:MM` (in UTC), encoding Windows-1252; no thousands separators. Column names ignore case, duplicate
+columns are rejected. The dialog lists columns that KlimaCheck does not know before the upload; the series is only
+built after you confirm “Do not use these columns”, and the provenance names them. Without `p_hpa`, KlimaCheck
+assumes 1000 hPa; single gaps in the pressure are filled linearly between measured values, at the edge with the
+nearest measured value. The dialog says so before and after the upload, the provenance gives the count and the
+longest gap, and the case details and the single run report give the affected hours.
+
+**Wind direction.** No computation uses wind above 0 without a direction; KlimaCheck never inserts a direction
+silently. If the CSV has hours with wind and direction, do not enter a fixed direction. If it has wind but no
+direction in any of these hours, a fixed direction is required. If it is calm throughout, no direction is needed.
+Direction values at wind 0 do not count.
+
+The server checks every line (full hours without gaps, no duplicate hour, no empty values, radiation all or
+nothing, value ranges: wind 0 to 75 m/s, water temperature −2 to 40 °C, longwave radiation 40 to 700 W/m², global
+and diffuse radiation at most what is physically possible at this sun position) and names the line of an error;
+nothing is stored then. Global and diffuse radiation may go down to −4 W/m², as instruments deliver at night; the computation
+then uses 0. If diffuse radiation exceeds global radiation, the server still accepts the series and computes with
+limited values; the measured values are kept. Measured radiation reaches PALM only in LES; surface mode and RANS use
+clear-sky radiation. After the upload, a notice with the count, the largest difference and
+the times (UTC) appears for large deviations and stays until you close it; a short line reports minor deviations. At
+most 10 MB. The series is built as a full series in the project and is selected afterwards;
+choose the day in the calendar. If the name already exists in the project, nothing is overwritten. Test reference
+years are uploaded by the administration.
+
 **Calendar.** A complete series, such as a full test reference year built with `reihe_bauen.py … --ganz`,
 can be browsed by month in **Calendar**. Olive yellow indicates TRY data and green indicates measurements.
 Grey days are unavailable for case building. Bold red marks Tmax of at least 30 °C. Click a day to select it.
 The case takes the selected day and its previous and following days. For PALM, a fixed wind direction is
-averaged over the selected day. See [Forcing, section 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender).
+averaged over 6:00 to 20:00 local time of the selected day. See [Forcing, section 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender).
+If the day has no direction, the case uses the direction interpolated in time from neighbouring hours and notes
+this. If the whole series has no direction and there is wind after the minimum wind, the interface asks for a
+**fixed direction for this case**; without it no case is prepared. In calm conditions without direction the LES
+runs without a direction.
+The period markers of the series, such as “Hitze”, appear above the months: clicking one highlights its days and
+selects the first day. A marker does not prepare a case; each case remains one day. Markers are added by the
+administration.
 **Minimum wind m/s** applies to the case only and preserves the series.
 
 **Light wind.** Measurement series store only the measured wind. LES always uses the measured wind; there is no
@@ -598,8 +639,14 @@ generates the model files. **Start with this recipe** builds them and adds the c
   from midnight local time until sunset, with the end rounded up to the full hour. Surface mode is a
   24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 CEST).
   Otherwise the **from** and **to** fields apply.
+- **Local time.** KlimaCheck determines it from the time zone of the site and the selected day; there is no
+  input field. The form and the main page show the value, for example “MEZ, UTC+1” (CET) in winter and “MESZ,
+  UTC+2” (CEST) in summer. On the days of the clock change the offset at 12:00 applies; the case details note
+  this. For the test reference year 2045 today's rules for the clock change apply (assumption). Saved recipes keep
+  their value.
 - **Buffer.** Set the surrounding grass buffer in steps of 0.5 from 1 to 6,
-  with a default factor of 2. The inflow side receives factor · h_max,
+  with a default factor of 2. In LES the width of each side follows from the wind of the computed hours; it is
+  shown in the case details after the build. In surface mode and RANS the inflow side receives factor · h_max,
   the outflow side twice that distance, and the lateral sides half.
   Wind direction determines the sides. The builder can enlarge the grid
   for domain decomposition and the FFT solver. Use the same factor and

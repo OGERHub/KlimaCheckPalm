@@ -34,7 +34,7 @@ class Fallrezept(unittest.TestCase):
 
     def entwurf(self, **kw):
         return fr.vorbereiten(fall="kc_test", jobs=self.r / "jobs",
-            eingaben={"quelle": str(self.quelle), "antrieb": str(self.wetter)}, werte=kw)
+            eingaben={"quelle": str(self.quelle), "antrieb": str(self.wetter)}, werte={"utc_versatz": 2, **kw})
 
     def test_vollstaendig_vorgelagert_und_quellenkopie(self):
         d = self.entwurf(von=12, bis=13, puffer=2.0, transpiration=False)
@@ -101,7 +101,7 @@ class Fallrezept(unittest.TestCase):
 
     def test_optionale_neue_paketdatei_erkannt(self):
         paket = self.r / "paket";paket.mkdir()
-        (paket / "paket.json").write_text('{"name":"synthetisch"}')
+        (paket / "paket.json").write_text('{"name":"synthetisch","zeitzone":"Europe/Berlin"}')
         d = fr.vorbereiten(fall="kc_paket", jobs=self.r / "jobs", eingaben={"paket": str(paket)}, werte={})
         p = fr.speichern(d)
         (paket / "pflanzen.json").write_text('{"pflanzen":[]}')
@@ -325,7 +325,7 @@ class Bodenquelle(unittest.TestCase):
         ausschnitt = r / "ausschnitt_protokoll.json"
         ausschnitt.write_text(json.dumps({"stunden": [], "ausschnitt_quelle": str(voll)}))
         with mock.patch.dict(os.environ, {"KC_DATEN": str(daten)}):
-            d = fr.vorbereiten(fall="kc_boden", jobs=r / "jobs", werte={"boden_quelle": "messung", "sonne_ab": None},
+            d = fr.vorbereiten(fall="kc_boden", jobs=r / "jobs", werte={"boden_quelle": "messung", "sonne_ab": None, "utc_versatz": 2},
                                eingaben={"quelle": str(quelle), "antrieb_reihe": str(ausschnitt)})
             gelesen = {Path(k).name for k in d["pruefsummen"]}
             self.assertIn(voll.name, gelesen)

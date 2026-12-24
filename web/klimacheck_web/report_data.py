@@ -18,16 +18,20 @@ from klimacheck_core import fallrezept
 
 
 CASE_ID = r"^[A-Za-z0-9_]{1,80}$"
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 DERIVED = ("theta", "wind", "utci")
 EXTRA = {2: {"bio_mrt", "ta2m"}, 3: {"bio_mrt", "ta2m", *DERIVED}}
 EXTRA[4] = EXTRA[3]
 EXTRA[5] = EXTRA[4]
+EXTRA[6] = EXTRA[5]   # Schema 6: begrenzte Strahlung im Fall (radiation_limit), Nachtrag creu 24.12.2026
 # Wind- und Pufferregel (DECISIONS W2/W3, creu 23.12.2026; Schema 5): Codes aus fall.json windregel
 DIRECTION_RULES = {"var": "hourly", "fix": "fixed"}
 DIRECTION_REASONS = {"idealtag": "ideal_day", "reihe_ohne_richtung": "series_without_direction",
                      "richtung_vorgegeben": "direction_given", "rechenart": "simulation_mode",
-                     "rezept_ohne_angabe": "recipe_without_rule"}
+                     "rezept_ohne_angabe": "recipe_without_rule",
+                     # Grundsatz W2 (creu 24.12.2026): feste Richtung im Fall, Windstille ohne Richtung (Schema 6)
+                     "richtung_im_fall": "direction_in_case", "windstille": "calm_without_direction"}
+BUFFER_NOTES = {"windstill": "calm", "windstill_ohne_richtung": "calm_without_direction"}
 BUFFER_RULES = {"stetig": "continuous", "stufig": "stepped"}
 TIME_FIELDS = ("time_s", "axis_origin_utc", "timestamp_utc", "local_time_h")
 TIME_UNITS = re.compile(r"^seconds?(?:\s+since\b|$)", re.IGNORECASE)
@@ -67,12 +71,30 @@ class Source(Record):
         return value
 
 
+class RadiationLimit(Record):
+    """Begrenzte Strahlung der Reihenkopie (fall.json antrieb_reihe.strahlung_begrenzt, creu 24.12.2026): Anzahl
+    negativer Messwerte, Stunden mit begrenztem Rechenwert, diffus über global mit Einstufung (antrieb.strahlung_pruefen).
+    Fehlt in fall.json ohne Begrenzung und in älteren Fällen."""
+    hours: int = Field(ge=0)
+    negative: int = Field(ge=0)
+    limited: int = Field(ge=1)
+    diffuse_over_global: int = Field(ge=0)
+    max_difference_w_m2: FiniteFloat | None
+    classification: Literal["bsrn_hourly", "no_location"]
+    location: Literal["station", "case"]
+    minimal: int | None = Field(default=None, ge=0)
+    large: int | None = Field(default=None, ge=0)
+    large_max_difference_w_m2: FiniteFloat | None = None
+    large_times_utc: list[str] = Field(default_factory=list, max_length=10)
+    large_more: int = Field(default=0, ge=0)
+
+
 class WindRule(Record):
     direction: Literal["hourly", "fixed"]
     direction_reason: Literal["ideal_day", "series_without_direction", "direction_given", "simulation_mode",
-                              "recipe_without_rule"] | None
+                              "recipe_without_rule", "direction_in_case", "calm_without_direction"] | None
     buffer: Literal["continuous", "stepped"]
-    buffer_note: Literal["calm"] | None
+    buffer_note: Literal["calm", "calm_without_direction"] | None
 
     @model_validator(mode="after")
     def check_reason(self):
@@ -92,6 +114,7 @@ class Case(Record):
     origin_utc: AwareDatetime | None
     time_zero_local_h: FiniteFloat | None
     wind_rule: WindRule | None = None
+    radiation_limit: RadiationLimit | None = None
 
 
 class Recipe(Record):
@@ -292,7 +315,8 @@ PackageField = Literal["id", "title", "method", "origin", "built", "commit", "en
 WeatherField = Literal["min_temperature_c", "max_temperature_c", "min_humidity_pct", "max_humidity_pct",
                        "wind_10m_m_s", "wind_direction_deg", "roughness_m", "series_start_utc",
                        "series_end_utc", "radiation_forcing", "minimum_wind_m_s", "surface_pressure_hpa",
-                       "pressure_source", "spinup_air_method", "spinup_air_min_c", "spinup_air_max_c",
+                       "pressure_source", "pressure_hours", "pressure_filled_hours", "pressure_assumed_hours",
+                       "spinup_air_method", "spinup_air_min_c", "spinup_air_max_c",
                        "spinup_air_mean_deviation_k", "spinup_air_max_deviation_k",
                        "spinup_air_max_deviation_local_time"]
 ArchiveItem = Literal["report", "inputs", "package_snapshot", "scenario_package", "analysis", "manifest",
@@ -356,7 +380,7 @@ class RunSheet(Record):
 
 
 class RunReport(Record):
-    schema_version: Literal[1, 2, 3, 4, 5]
+    schema_version: Literal[1, 2, 3, 4, 5, 6]
     report_version: int = Field(ge=1)
     created_at_utc: AwareDatetime
     run: Run
@@ -372,6 +396,8 @@ class RunReport(Record):
             raise ValueError("The run sheet belongs to schema version 4")
         if (self.schema_version >= 5) != (self.run.case.wind_rule is not None):
             raise ValueError("The wind and buffer rule belongs to schema version 5")
+        if self.schema_version < 6 and self.run.case.radiation_limit is not None:
+            raise ValueError("The radiation limit belongs to schema version 6")
         present = {key for key in EXTRA[SCHEMA_VERSION] if getattr(self.metrics.quantities, key) is not None}
         missing = set(self.metrics.unavailable)
         expected = EXTRA.get(self.schema_version, set())
@@ -425,7 +451,20 @@ def wind_rule(build: dict) -> WindRule:
     return WindRule(direction=DIRECTION_RULES[w["richtung_regel"]],
                     direction_reason=DIRECTION_REASONS.get(w["richtung_grund"]) if w["richtung_regel"] == "fix" else None,
                     buffer=BUFFER_RULES[w["puffer_regel"]],
-                    buffer_note="calm" if w.get("puffer_zusatz") == "windstill" else None)
+                    buffer_note=BUFFER_NOTES.get(w.get("puffer_zusatz")))
+
+
+def radiation_limit(build: dict) -> RadiationLimit | None:
+    """Begrenzte Strahlung aus fall.json (antrieb_reihe.strahlung_begrenzt); None, wenn nicht begrenzt oder ältere Fälle."""
+    s = (build.get("antrieb_reihe") or {}).get("strahlung_begrenzt")
+    if not isinstance(s, dict):
+        return None
+    return RadiationLimit(hours=s["stunden"], negative=s["negativ"], limited=s["begrenzt"],
+                          diffuse_over_global=s["diffus_ueber_global"], max_difference_w_m2=s["max_differenz_w_m2"],
+                          classification={"bsrn_stundenwerte": "bsrn_hourly", "ohne_lage": "no_location"}[s["einstufung"]],
+                          location={"station": "station", "fall": "case"}[s["lage"]], minimal=s["minimal"],
+                          large=s["gross"], large_max_difference_w_m2=s["gross_max_differenz_w_m2"],
+                          large_times_utc=list(s["gross_zeiten_utc"]), large_more=s["gross_weitere"])
 
 
 def read_run(sources: JobSources, case_id: str) -> Run:
@@ -457,6 +496,7 @@ def read_run(sources: JobSources, case_id: str) -> Run:
         origin_utc=origin,
         time_zero_local_h=local_zero,
         wind_rule=wind_rule(old),
+        radiation_limit=radiation_limit(old),
     )
     recipe_path = sources.job / f"{case_id}_rezept.json"
     if not recipe_path.exists():

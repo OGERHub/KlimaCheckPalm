@@ -283,7 +283,13 @@ def pruefe(d):
             raise Meldung("msg.teaching_profile.right_account_only",
                           f"{name}: Expertenmodus nur als Abweichung am Zugang, nicht im Profil", profile_id=name)
         _objekt(r, ("profil", "werte", "veraenderbar"), name + ".rechnung")
-        from klimacheck_core.fallrezept import von_aussen_ablehnen
+        from klimacheck_core.fallrezept import BESTIMMT, von_aussen_ablehnen
+        # Alte Lehrprofile mit utc_versatz als Vorgabe oder veränderbar bleiben lesbar: der Eintrag gilt nicht mehr,
+        # den Versatz bestimmt die Paketzeitzone (Ortszeit, creu 24.12.2026)
+        if isinstance(r["werte"], dict):
+            r["werte"] = {k: v for k, v in r["werte"].items() if k not in BESTIMMT}
+        if isinstance(r["veraenderbar"], list):
+            r["veraenderbar"] = [k for k in r["veraenderbar"] if k not in BESTIMMT]
         # Pufferstufe, Wind-/Pufferregel auch in Profildateien und im Rollen-Editor: dieselbe Meldung (23.12.2026)
         von_aussen_ablehnen(r["werte"] if isinstance(r["werte"], dict) else {})
         von_aussen_ablehnen(r["veraenderbar"] if isinstance(r["veraenderbar"], list) else [])
@@ -669,6 +675,7 @@ WEGRECHTE = {
     ("POST", "/api/projekt/opendata"): "projekte_verwalten",
     ("POST", "/api/antrieb"): "wetter_bearbeiten",
     ("POST", "/api/messreihe/zuordnen"): "wetter_bearbeiten",   # Zuordnung eigener Messreihen (22.12.2026)
+    ("POST", "/api/messreihe/hochladen"): "wetter_bearbeiten",  # eigene CSV, Projektleitung (Block C, 24.12.2026)
     ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
     ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
     ("POST", "/api/lauf/abbrechen"): "rechnen",
@@ -721,6 +728,10 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
         code = wertelisten.AUSWERTUNGEN[auswertung].removeprefix("evaluation.")
         raise Verbotenmeldung("msg.teaching_profile.evaluation_not_selected", "Auswertung ist nicht freigegeben",
                               selection={"kind": "evaluation", "code": code})
+    if pfad == "/api/messreihe/hochladen" and p["unterricht"].get("wetter") is not None:
+        # beschränkte Wetterauswahl: die neue Reihe wäre danach unsichtbar (Block C, creu 24.12.2026)
+        raise Verbotenmeldung("msg.teaching_profile.weather_list_restricted",
+                              "Das Unterrichtsprofil beschränkt die Wetterauswahl; eine neue Reihe wäre nicht sichtbar")
     if pfad in ("/api/messreihe/tag", "/api/messreihe/kalender") and not auswahl(p, "wetter", a.get("id")):
         raise Verbotenmeldung("msg.teaching_profile.weather_not_selected", "Wetterlage ist nicht freigegeben")
     if (pfad == "/api/batch/start" or (pfad == "/api/batch" and methode in ("GET", "DELETE"))) and a.get("name"):

@@ -1,6 +1,6 @@
 # Vollständige GUI-Materialliste mit Parametern und Quellen
 
-Automatisch aus den maßgeblichen Repository-Quellen erzeugt (Schema-Version `0.2`, Katalog `0.1`, Stand `2026-11-11`; SHA-256 `materialdatenbank.json` `2f5d22a642912816ef4d70a95d52b4f03e78428c43ba0fa425b0a5b5d03d4fdb`, `materialkatalog_v0_1.json` `9bbc6eeeb790c84651813336034d186e633c422aa52d83905df0ec8477ca5ab7`).
+Automatisch aus den maßgeblichen Repository-Quellen erzeugt (Schema-Version `0.2`, Katalog `0.1`, Stand `2026-11-11`; SHA-256 `materialdatenbank.json` `e0f50181524c8a33cd8237556b2d7d0540fb29e08ceb7b3c19d5a923d88b0047`, `materialkatalog_v0_1.json` `9bbc6eeeb790c84651813336034d186e633c422aa52d83905df0ec8477ca5ab7`).
 
 **Maßgebliche Datenquellen im Repository:**
 - [materialdatenbank.json](../../core/klimacheck_core/materialdatenbank.json) (einzige autoritative Wertedatenbank gemäß ADR 0006)

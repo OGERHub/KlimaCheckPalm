@@ -188,6 +188,17 @@
             }
           ],
           "default": null
+        },
+        "radiation_limit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RadiationLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -790,6 +801,122 @@
       "title": "RadiantTemperature",
       "type": "object"
     },
+    "RadiationLimit": {
+      "additionalProperties": false,
+      "description": "Begrenzte Strahlung der Reihenkopie (fall.json antrieb_reihe.strahlung_begrenzt, creu 24.12.2026): Anzahl\nnegativer Messwerte, Stunden mit begrenztem Rechenwert, diffus über global mit Einstufung (antrieb.strahlung_pruefen).\nFehlt in fall.json ohne Begrenzung und in älteren Fällen.",
+      "properties": {
+        "hours": {
+          "minimum": 0,
+          "title": "Hours",
+          "type": "integer"
+        },
+        "negative": {
+          "minimum": 0,
+          "title": "Negative",
+          "type": "integer"
+        },
+        "limited": {
+          "minimum": 1,
+          "title": "Limited",
+          "type": "integer"
+        },
+        "diffuse_over_global": {
+          "minimum": 0,
+          "title": "Diffuse Over Global",
+          "type": "integer"
+        },
+        "max_difference_w_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Difference W M2"
+        },
+        "classification": {
+          "enum": [
+            "bsrn_hourly",
+            "no_location"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "location": {
+          "enum": [
+            "station",
+            "case"
+          ],
+          "title": "Location",
+          "type": "string"
+        },
+        "minimal": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimal"
+        },
+        "large": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Large"
+        },
+        "large_max_difference_w_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Large Max Difference W M2"
+        },
+        "large_times_utc": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Large Times Utc",
+          "type": "array"
+        },
+        "large_more": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Large More",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "hours",
+        "negative",
+        "limited",
+        "diffuse_over_global",
+        "max_difference_w_m2",
+        "classification",
+        "location"
+      ],
+      "title": "RadiationLimit",
+      "type": "object"
+    },
     "Recipe": {
       "additionalProperties": false,
       "properties": {
@@ -1371,6 +1498,9 @@
               "minimum_wind_m_s",
               "surface_pressure_hpa",
               "pressure_source",
+              "pressure_hours",
+              "pressure_filled_hours",
+              "pressure_assumed_hours",
               "spinup_air_method",
               "spinup_air_min_c",
               "spinup_air_max_c",
@@ -1451,7 +1581,9 @@
                 "series_without_direction",
                 "direction_given",
                 "simulation_mode",
-                "recipe_without_rule"
+                "recipe_without_rule",
+                "direction_in_case",
+                "calm_without_direction"
               ],
               "type": "string"
             },
@@ -1472,7 +1604,10 @@
         "buffer_note": {
           "anyOf": [
             {
-              "const": "calm",
+              "enum": [
+                "calm",
+                "calm_without_direction"
+              ],
               "type": "string"
             },
             {
@@ -1500,7 +1635,8 @@
         2,
         3,
         4,
-        5
+        5,
+        6
       ],
       "title": "Schema Version",
       "type": "integer"

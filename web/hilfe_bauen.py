@@ -51,6 +51,8 @@ ABSCHNITTSANKER = {
     "Fall archivieren oder gezielt löschen": "rezept-fallarchiv", "Archive or delete a case": "rezept-fallarchiv",
     "Läufe vergleichen und Kennzahlen auswerten": "rezept-auswertung", "Compare runs and analyse statistics": "rezept-auswertung",
     "Besuche und Warteschlangenverlauf nachsehen": "rezept-verlauf", "Review visits and queue history": "rezept-verlauf",
+    "Testreferenzjahr hochladen und Periodenmerker setzen": "rezept-try-perioden",
+    "Upload a test reference year and set period markers": "rezept-try-perioden",
     "12. Schaltflächen": "schaltflaechen", "12. Buttons": "schaltflaechen",
     "Schulhof am Luftbild kartieren": "schulhofprojekt", "Map a schoolyard from aerial imagery": "schulhofprojekt",
     "Bezugsquellen für Geodaten": "geodatenquellen", "Geodata sources": "geodatenquellen",

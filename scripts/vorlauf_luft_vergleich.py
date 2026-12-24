@@ -69,7 +69,7 @@ def _sha256(pfad: Path) -> str:
     return hashlib.sha256(pfad.read_bytes()).hexdigest()
 
 
-def vergleichen(*, vorlaufende_ortszeit: datetime, tag, breite: float, laenge: float, utc_versatz: int = 2,
+def vergleichen(*, vorlaufende_ortszeit: datetime, tag, breite: float, laenge: float, utc_versatz: int,
                 reihe_pfad: Path | None = None, ideal: SimpleForcing | None = None, ideal_name: str | None = None,
                 vorlaufdauer_h: float = 24, druck_pa: float | None = None, rechenstunden: int | None = None) -> dict:
     beginn = vorlaufende_ortszeit - timedelta(hours=utc_versatz)
@@ -157,7 +157,10 @@ def main(argv=None) -> int:
             if Path(fall["fallrezept"]["datei"]).exists() else {}
         breite = a.breite if a.breite is not None else float(fall["origin_lat"])
         laenge = a.laenge if a.laenge is not None else float(fall["origin_lon"])
-        utc = utc if utc is not None else int(rezept.get("rechnung", {}).get("utc_versatz", 2))
+        if utc is None:                          # keine Vorgabe 2 (Ortszeit, creu 24.12.2026): Wert des Rezepts
+            if rezept.get("rechnung", {}).get("utc_versatz") is None:
+                ap.error("--utc-versatz erforderlich (Rezept ohne utc_versatz)")
+            utc = int(rezept["rechnung"]["utc_versatz"])
         tag = a.tag or rezept.get("rechnung", {}).get("tag")
         reihe = a.fall / f"{name}_antrieb_reihe.json"
         if not reihe.exists():
@@ -166,7 +169,8 @@ def main(argv=None) -> int:
         if a.breite is None or a.laenge is None or not a.tag:
             ap.error("--breite, --laenge und --tag erforderlich")
         breite, laenge, tag = a.breite, a.laenge, a.tag
-        utc = 2 if utc is None else utc
+        if utc is None:                          # ohne Fall: Pflicht (keine Vorgabe 2)
+            ap.error("--utc-versatz erforderlich")
         if a.reihe:
             reihe = a.reihe
         elif a.idealtag == "heisser_tag":

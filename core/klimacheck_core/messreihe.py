@@ -70,6 +70,18 @@ def herkunft_text(z: dict, woher: str) -> str:
             f"- Messhöhen über Grund: {hoehen}\n- Angaben: {woher}\n")
 
 
+def strahlung_nach_zuordnung(protokoll: dict) -> str:
+    """Strahlungsabschnitt für HERKUNFT.md nach einer Zuordnung, mit der neuen Lage eingestuft; leer ohne Strahlung oder
+    ohne begrenzte Stunden (Abschlusskorrektur creu 24.12.2026)."""
+    from .antrieb import strahlung_text
+    from .reihen_import import strahlung_bericht
+    s = strahlung_bericht(protokoll)
+    if s is None or not s["begrenzt"]:
+        return ""
+    return ("\n## Strahlung (nach Zuordnung)\n\n- Mit der zugeordneten Stationslage eingestuft; ersetzt die frühere "
+            "Angabe zur Strahlung in dieser Datei.\n" + strahlung_text(s))
+
+
 def zuordnen(protokoll: Path, z: dict, woher: str, daten: Path | None = None) -> None:
     """Zuordnung nachträglich ins Protokoll schreiben und in HERKUNFT.md daneben vermerken.
 
@@ -80,7 +92,11 @@ def zuordnen(protokoll: Path, z: dict, woher: str, daten: Path | None = None) ->
     oder bei einem Fehler entfernt); die ganze Zuordnung (lesen, schreiben, gegebenenfalls zurücknehmen) läuft unter
     einer exklusiven Sperre (fcntl.flock) auf den Ordner der Reihe selbst, damit überlappende Zuordnungen nicht
     gemischt werden (Nachauftrag 22.12.2026, K7). Keine Sperrdatei: im Ordner liegen danach nur Protokoll und
-    HERKUNFT.md, ein späteres reihe_bauen.py --ersetzen findet keine fremde Datei (K8)."""
+    HERKUNFT.md, ein späteres reihe_bauen.py --ersetzen findet keine fremde Datei (K8).
+
+    Hat die Reihe Stunden mit begrenzter Strahlung, hängt die Zuordnung den Strahlungsabschnitt mit der neuen Lage
+    eingestuft an, mit dem Vermerk, dass er die frühere Angabe ersetzt; ohne begrenzte Stunden kein Eintrag
+    (Abschlusskorrektur creu 24.12.2026)."""
     import fcntl
     import os
     import tempfile
@@ -115,7 +131,7 @@ def zuordnen(protokoll: Path, z: dict, woher: str, daten: Path | None = None) ->
         alt_h = h_ziel.read_text(encoding="utf-8") if h_ziel.exists() else None
         inhalte = [json.dumps(d, ensure_ascii=False, indent=1) + "\n",
                    (alt_h if alt_h is not None else f"# Herkunft: {protokoll.stem}\n").rstrip("\n") + "\n"
-                   + herkunft_text(z, woher)]
+                   + herkunft_text(z, woher) + strahlung_nach_zuordnung(d)]
         temp: list[Path] = []
         try:
             for ziel, inhalt in zip(ziele, inhalte):

@@ -545,10 +545,50 @@ Strahlungsrechnung, auch wenn die Reihe Strahlungsmessungen enthält.
 Neue Reihen werden mit Herkunft und Lizenz über die dafür vorgesehenen
 Werkzeuge aufbereitet. [Antriebswege](../../palm/antrieb-wege.md)
 
+**Reihe hochladen.** Mit dem Recht „Wetterparameter bearbeiten und Profile speichern“ erscheint neben **Kalender**
+der Knopf **Reihe hochladen**. Eine eigene Stunden-CSV lädst du in ein Projekt, das du leitest; die Vorlage im Dialog
+zeigt die Spalten (`zeit_utc` in UTC, `t_c`, `rh`, `wind`, optional `richtung`, `p_hpa`, Strahlung, `wasser_c`).
+Pflicht sind Name, Anbieter oder Betreiber, Station oder Gerät, Ort, Lage der Station, Abrufdatum, Lizenz und die
+Bearbeitung von der Rohdatei zur CSV; Messhöhen sind optional. Pflicht ist auch der **Zeitbezug** der Werte, ohne
+Vorauswahl: „Mittel um die volle Stunde oder Augenblickswert“, „Mittel der Stunde davor“ oder „Mittel der Stunde
+danach“. Bei den beiden Mitteln rechnet KlimaCheck auf die volle Stunde um (Mittel zweier Zeilen, die Richtung als
+Vektormittel); die Randstunde ohne Partner entfällt, die hochgeladene Datei bleibt unverändert.
+
+Die CSV darf aus deutschem Excel kommen: Semikolon als Trennzeichen mit Dezimalkomma oder -punkt, die Zeit auch als
+`TT.MM.JJJJ HH:MM` (in UTC), Kodierung Windows-1252; Tausendertrennzeichen nicht. Groß- und Kleinschreibung der
+Spaltennamen ist egal, doppelte Spalten werden abgelehnt. Spalten, die KlimaCheck nicht kennt, nennt der Dialog
+schon vor dem Hochladen; die Reihe entsteht erst, wenn du „Diese Spalten nicht verwenden“ bestätigst, und die
+Herkunft nennt sie. Fehlt `p_hpa`, nimmt KlimaCheck 1000 hPa an; einzelne Lücken im Druck werden zwischen den
+Messwerten linear gefüllt, am Rand mit dem nächsten Messwert. Der Dialog sagt das vor und nach dem Hochladen, die
+Herkunft nennt Anzahl und längste Lücke, die Fallangaben und der Einzelbericht die betroffenen Stunden.
+
+**Windrichtung.** Wind über 0 ohne Richtung kommt in keiner Rechnung vor, KlimaCheck setzt nie stillschweigend eine
+Richtung ein. Hat die CSV Stunden mit Wind und Richtung, trägst du keine feste Richtung ein. Hat sie Wind, aber in
+keiner dieser Stunden eine Richtung, ist die feste Richtung Pflicht. Ist es durchgehend windstill, brauchst du keine
+Richtung. Richtungswerte bei Wind 0 zählen nicht.
+
+Der Server prüft jede Zeile (volle Stunden ohne Lücke, keine doppelte Stunde, keine leeren Werte, Strahlung ganz
+oder gar nicht, Wertebereiche: Wind 0 bis 75 m/s, Wassertemperatur −2 bis 40 °C, langwellige Strahlung 40 bis
+700 W/m², Global- und Diffusstrahlung höchstens so viel, wie bei diesem Sonnenstand physikalisch möglich ist) und
+nennt bei einem Fehler die Zeile; dann wird nichts gespeichert. Global- und Diffusstrahlung dürfen bis −4 W/m² betragen, wie es
+Messgeräte nachts liefern; gerechnet wird dann mit 0. Liegt die diffuse Strahlung über der globalen, nimmt der Server
+die Reihe trotzdem an und rechnet mit begrenzten Werten; die Messwerte bleiben erhalten. Gemessene Strahlung geht nur
+bei LES an PALM; Oberfläche und RANS rechnen mit Klarhimmel-Strahlung (clear-sky). Nach dem Hochladen erscheint
+bei deutlichen Abweichungen ein Hinweis mit Anzahl, größter Differenz und Uhrzeiten (UTC), der bleibt, bis du ihn
+schließt; kleine Abweichungen nennt eine kurze Zeile. Höchstens 10 MB. Die Reihe entsteht als Gesamtreihe im Projekt
+und ist danach gewählt; den Tag wählst du im Kalender. Gibt es den Namen im Projekt schon, wird nichts
+überschrieben. Testreferenzjahre lädt die Verwaltung hoch.
+
 **Kalender.** Bei einer Gesamtreihe (ein ganzes Testreferenzjahr, `reihe_bauen.py … --ganz`) zeigt „Kalender“ die
 Monate: Farbe nach Herkunft (TRY olivgelb, Messung grün), grau = für einen Fall nicht nutzbar, fett rot = Tmax ab
 30 °C. Ein Klick wählt den Tag. Der Fall nimmt nur diesen Tag mit Vortag und Folgetag und mittelt die feste
-Richtung für PALM über diesen Tag ([Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+Richtung für PALM über 6 bis 20 Uhr Ortszeit dieses Tags ([Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+Hat der Tag keine Richtung, nimmt der Fall die zeitlich interpolierte Richtung der Nachbarstunden und vermerkt das.
+Hat die ganze Reihe keine Richtung und weht nach dem Mindestwind Wind, fragt die Oberfläche nach einer **festen
+Richtung für diesen Fall**; ohne sie wird kein Fall angelegt. Bei Windstille ohne Richtung rechnet die LES ohne
+Richtung.
+Über den Monaten stehen die Periodenmerker der Reihe, etwa „Hitze“: Ein Klick hebt ihre Tage hervor und wählt den
+ersten Tag. Ein Merker legt keinen Fall an; jeder Fall bleibt ein Tag. Merker legt die Verwaltung an.
 **Mindestwind m/s** gilt nur für den Fall. Die Quelldatei der Reihe bleibt erhalten.
 
 **Schwacher Wind.** Messreihen speichern nur den gemessenen Wind. LES rechnet immer mit dem gemessenen Wind; dort
@@ -616,9 +656,14 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   rechnen von 0 Uhr Ortszeit bis Sonnenuntergang, Ende auf die volle Stunde aufgerundet; der
   Oberflächenmodus ist ein Vorlauf von 24 h bis Sonnenuntergang. Köln, 20. Juli: 0–22 Uhr
   (Sonnenuntergang bei 1,5° um 21:10 MESZ). Sonst gelten „von–bis“.
+- **Ortszeit:** KlimaCheck bestimmt sie aus der Zeitzone des Standorts und dem gewählten Tag; es gibt kein
+  Eingabefeld. Formular und Hauptseite zeigen den Wert, etwa „MEZ, UTC+1“ im Winter und „MESZ, UTC+2“ im Sommer. An
+  den Tagen der Zeitumstellung gilt der Versatz um 12 Uhr; die Fallangaben vermerken das. Für das
+  Testreferenzjahr 2045 gelten die heutigen Umstellungsregeln (Annahme). Gespeicherte Rezepte behalten ihren Wert.
 - **Puffer:** homogener Rasen um das Modellgebiet. Der Schieber setzt den
-  Faktor in Schritten von 0,5 zwischen 1 und 6, Vorgabe 2. Die
-  Anströmseite erhält Faktor · h_max, die Abströmseite das Doppelte und die
+  Faktor in Schritten von 0,5 zwischen 1 und 6, Vorgabe 2. In der LES ergibt sich die Breite je Seite aus dem Wind
+  der Rechenstunden; sie steht nach dem Bau in den Fallangaben. In Oberflächenmodus und RANS erhält die
+  Anströmseite Faktor · h_max, die Abströmseite das Doppelte und die
   Seiten die Hälfte. Die Windrichtung bestimmt die Zuordnung. Der Fallbau
   kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern.
   Wähle für den Vergleich denselben Faktor und dieselbe Windrichtung.

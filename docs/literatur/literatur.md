@@ -1084,6 +1084,12 @@ Lipson, M., Grimmond, S., Best, M., Chow, W. T. L., Christen, A., Chrysoulakis, 
 
 Liu, B. Y. H., & Jordan, R. C. (1960). The interrelationship and characteristic distribution of direct, diffuse and total solar radiation. *Solar Energy, 4*(3), 1–19. https://doi.org/10.1016/0038-092x(60)90062-1 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
 
+<a id="long_dutton2002_bsrn_qc"></a>
+
+**`long_dutton2002_bsrn_qc`**
+
+Long, C. N., & Dutton, E. G. (2002). *BSRN Global Network recommended QC tests, V2.0*. Baseline Surface Radiation Network. https://epic.awi.de/30083 — 3 S. Handle 10013/epic.38770.d001 (bei AWI/PANGAEA mit Jahr 2010). Zahlen am PDF geprüft (24.12.2026): S. 1 Physically Possible Limits, Global SWdn und Diffuse SW Min -4 W/m²; S. 3 Diffuse Ratio, (Dif SW)/(Global SW) < 1,05 für SZA < 75°, < 1,10 für 93° > SZA > 75°, jeweils GSW > 50 W/m², für Global SW < 50 W/m² kein Test. Das Dokument nennt keine Mittelungszeit. Verwendet in klimacheck_core.antrieb (Strahlungsprüfung, creu 24.12.2026).
+
 <a id="loprieno2026egu"></a>
 
 **`loprieno2026egu`**
@@ -1839,6 +1845,12 @@ Woo, J.-W., & Lee, S.-H. (2025). Application of a Combined Synthetic-Perturbatio
 **`woo2026james`**
 
 Woo, J.-W., & Lee, S.-H. (2026). Enhancing Turbulent Inflow Conditions for ABL LES Through Combined Synthetic and Perturbation Methods in PALM v6.0. *Journal of Advances in Modeling Earth Systems, 18*(7), e2025MS005491. https://doi.org/10.1029/2025MS005491 — Artikel-PDF und Crossref-Datensatz gelesen am 22.12.2026 (PALM v6.0, flaches Gelaende, Ug = 10 m/s, z0 = 0,1 m). Abschnitt 2.1 (S. 3–5, Tab. 1, Abb. 2): Precursor-Einschwingzeit nach vertikal integrierter Gesamt-TKE bis zi (Kim 2001) 5400 s instabil und 75600 s neutral/stabil; Hauptlauf 10800 s, Auswertung der letzten Stunde. Abschnitt 3.3 (S. 16–23, Abb. 12–17): Einstroemstrecke fuer TKE in 0,5 zi innerhalb +-10 Prozent des Gleichgewichtsmittels mit PALM-STG 12,32 km (instabil), 32,58 km (neutral), 5,79 km (stabil) und mit kombiniertem SPM (CPM+STG) 7,0 km, 25,02 km, 4,16 km.
+
+<a id="wmo_no8_2008"></a>
+
+**`wmo_no8_2008`**
+
+World Meteorological Organization (2008). *Guide to Meteorological Instruments and Methods of Observation (WMO-No. 8), Seventh edition*. World Meteorological Organization. https://www.weather.gov/media/epz/mesonet/CWOP-WMO8.pdf — Am Original geprüft (24.12.2026), Teil I, Kapitel 1, Annex 1.B „Operational measurement uncertainty requirements and instrument performance“: 1.3 Sea surface temperature, Range –2 – +40 °C (S. I.1–19); 5.1 Wind speed, Range 0 – 75 m s–1 (S. I.1–20). Verwendet für die Wertebereiche der CSV (klimacheck_core.reihen_import, wind und wasser_c; Wasser als Meeresoberfläche).
 
 <a id="wmo_wmdr_sunshine"></a>
 

@@ -236,7 +236,9 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
     return t
 
 
-def schaetzung_min(einst: dict) -> float:
+def schaetzung_min(einst: dict, utc_versatz: int | None = None) -> float:
+    """Rechenzeit in min. utc_versatz: Versatz des Falls (aus der Zeitzone des Standortpakets, ortszeit; creu
+    24.12.2026), keine Vorgabe 2; ohne ihn kein Sonnenfenster in der Schätzung (Stunden 0)."""
     if einst.get("modus") == "oberflaeche":
         return FEST_MIN
     if einst.get("sonne_ab") is not None:
@@ -246,8 +248,10 @@ def schaetzung_min(einst: dict) -> float:
         from datetime import date
         from klimacheck_core.antrieb import les_fenster
         try:
+            if utc_versatz is None:
+                raise ValueError("ohne UTC-Versatz")
             von, bis, _, _ = les_fenster(50.94, 6.96, date.fromisoformat(str(einst.get("tag") or "2026-07-20")),
-                                         float(einst["sonne_ab"]), int(einst.get("utc_versatz", 2)),
+                                         float(einst["sonne_ab"]), int(utc_versatz),
                                          einst.get("modus", "les") in ("les", "rans"))
             stunden = float(bis - von)
         except (Meldung, ValueError):
@@ -295,7 +299,7 @@ class Batches:
                           max_count=MAX_EINTRAEGE)
         self.sp._sid(sid)
         from klimacheck_core.laufkennzeichnung import pruefen
-        erlaubt = set(self.sp.EINSTELLUNGEN)
+        erlaubt = set(self.sp.EINSTELLUNGEN) | {"richtung_fest"}   # feste Richtung im Fall (W2, creu 24.12.2026)
         for e in eintraege:                              # erst alles prüfen, dann Ordner anlegen
             pruefen(e.get("zweck"), e.get("tags"))
             from klimacheck_core.fallrezept import von_aussen_ablehnen
@@ -315,7 +319,8 @@ class Batches:
                 vorbereitet.append({"nr": i, "fall": v["fall"], "szenario": v["szenario"], "profil": v["profil"],
                                     "einstellungen": e.get("einstellungen", {}), "befehl": v["befehl"],
                                     "laufkennzeichnung": v["laufkennzeichnung"], "fallrezept": v["fallrezept"],
-                                    "schaetzung_min": round(schaetzung_min(e.get("einstellungen", {})))})
+                                    "schaetzung_min": round(schaetzung_min(e.get("einstellungen", {}),
+                                                                           v["utc_versatz"]))})
         except Exception:
             for v in vorbereitet:                        # reservierte, ungebaute Fallordner zurücknehmen
                 shutil.rmtree(self.sp.k.jobs / v["fall"], ignore_errors=True)

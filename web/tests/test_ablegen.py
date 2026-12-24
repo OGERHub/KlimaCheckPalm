@@ -103,7 +103,7 @@ class Ablegen(unittest.TestCase):
             for name in ("a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc", "a_ausgabe.json"):
                 (j / name).write_text(json.dumps({"test": name}))   # a_ausgabe.json: Zuschnitt-Manifest
             fallrezept.speichern(fallrezept.vorbereiten(
-                fall="a", jobs=jobs, eingaben={"quelle": str(j / "a_domain.nc")}, werte={"modus": "les"},
+                fall="a", jobs=jobs, eingaben={"quelle": str(j / "a_domain.nc")}, werte={"modus": "les", "utc_versatz": 2},
             ))
             sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=daten))
             r = ablegen.ablegen(sp, "a", git=True)

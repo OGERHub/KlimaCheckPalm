@@ -140,6 +140,8 @@ td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
 .kalender .monat span{font-size:.66rem;text-align:center;padding:1px 0;border-radius:2px;cursor:pointer}
 .kalender .monat span.aus{cursor:default;opacity:.55}.kalender .monat span.gewaehlt{outline:2px solid #173b46}
 .kalender .monat span.heiss{font-weight:700;color:#8a1c14}
+.kalender .monat span.periode{box-shadow:inset 0 0 0 2px #173b46}
+#kalenderperioden button[aria-pressed="true"]{background:#173b46;color:#fff}
 #befehlbox{margin:-4px 0 8px}#befehlbox summary{cursor:pointer;font-size:.8rem;color:#50666b}
 #befehlzeile{font:.72rem/1.35 ui-monospace,monospace;background:#f3f5f5;border-radius:6px;padding:6px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-all}
 .befehl{font:.72rem/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;margin:1px 0}
@@ -429,8 +431,21 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="simulation-planung" role="tabpanel" aria-labelledby="simulation-planen">
   <div class="row"><label><span data-i18n="ui.simulation.weather">Wetter</span> <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing, wolkenlos. Messreihe: gemessene Stundenwerte einer Station mit DWD-Strahlung (gebaut mit antrieb_bauen.py, Herkunft in HERKUNFT.md)." data-i18n-title="ui.page.antrieb_title"></select></label>
    <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik" data-i18n-title="ui.page.tagesgangzeigen_title" data-i18n="ui.page.tagesgangzeigen">Tagesgang</button>
-   <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag" data-i18n-title="ui.page.kalenderzeigen_title" data-i18n="ui.page.kalenderzeigen">Kalender</button></div>
-  <div id="kalenderbox" style="display:none;margin:4px 0 6px"><div id="kalenderlegende" class="legende"></div><div id="kalender" class="kalender"></div></div>
+   <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag" data-i18n-title="ui.page.kalenderzeigen_title" data-i18n="ui.page.kalenderzeigen">Kalender</button>
+   <button id="reihehochladen" type="button" hidden data-i18n="ui.series_upload.open">Reihe hochladen</button></div>
+  <div id="strahlungshinweis" role="status" hidden style="margin:4px 0 6px"><span id="strahlungshinweistext"></span>
+   <button id="strahlungshinweiszu" type="button" data-i18n="ui.series_upload.radiation_close">Schließen</button></div>
+  <div id="druckhinweis" class="hint" role="status" hidden style="margin:4px 0 6px"><span id="druckhinweistext"></span>
+   <button id="druckhinweiszu" type="button" data-i18n="ui.series_upload.radiation_close">Schließen</button></div>
+  <div id="kalenderbox" style="display:none;margin:4px 0 6px"><div id="kalenderlegende" class="legende"></div>
+   <div id="kalenderperioden" class="row" aria-label="Periodenmerker" data-i18n-aria-label="ui.series_period.list_label"></div>
+   <form id="periodenform" class="row" hidden><label><span data-i18n="ui.series_period.name">Name</span> <input name="name" required maxlength="40" style="width:9em"></label>
+    <label><span data-i18n="ui.series_period.from">von</span> <input name="von" type="date" required></label>
+    <label><span data-i18n="ui.series_period.to">bis</span> <input name="bis" type="date" required></label>
+    <label><span data-i18n="ui.series_period.remark">Bemerkung</span> <input name="bemerkung" maxlength="500" style="width:14em"></label>
+    <button id="periodenabbrechen" type="button" data-i18n="ui.project.cancel">Abbrechen</button> <button type="submit" data-i18n="ui.common.save">Speichern</button></form>
+   <p id="periodenfehler" role="alert" class="warn"></p>
+   <div id="kalender" class="kalender"></div></div>
   <div id="tagesgangbox" style="display:none">
    <canvas id="tagesgang" width="520" height="160" aria-label="Tagesgang" data-i18n-aria-label="ui.runs.canvas_weather"></canvas><div id="tagesganginfo" class="hint"></div></div>
   <div id="reiheinfo" class="hint" style="display:none;margin:2px 0 6px"></div>
@@ -460,6 +475,63 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
      <button type="submit" data-i18n="ui.common.save">Speichern</button></div>
    </form>
   </dialog>
+  <dialog id="reihehochladung" aria-labelledby="reihehochladungtitel">
+   <form id="reihehochladungform">
+    <h3 id="reihehochladungtitel" data-i18n="ui.series_upload.title">Reihe hochladen</h3>
+    <div class="row"><label><input type="radio" name="art" value="csv" checked> <span data-i18n="ui.series_upload.kind_csv">Eigene Messreihe (CSV) ins Projekt</span></label>
+     <label id="reihehochladungtrywahl" hidden><input type="radio" name="art" value="try"> <span data-i18n="ui.series_upload.kind_try">Testreferenzjahr des DWD (ZIP oder .dat), gemeinsame Ablage</span></label></div>
+    <fieldset data-teil="csv">
+     <p class="hint"><span data-i18n="ui.series_upload.csv_hint">Eine Zeile je volle Stunde in UTC, lückenlos. Die Reihe wird als Gesamtreihe im Projekt abgelegt; Tag, Mindestwind und Windrichtung wählt jeder Fall.</span>
+      <a id="reihevorlage" href="/api/messreihe/vorlage" download="reihe_vorlage.csv" data-i18n="ui.series_upload.template">CSV-Vorlage herunterladen</a></p>
+     <div class="row"><label><span data-i18n="ui.series_upload.file">Datei</span> <input name="csvdatei" type="file" accept=".csv,text/csv"></label>
+      <label><span data-i18n="ui.series_upload.name">Name der Reihe (a–z, 0–9, _ und -)</span> <input name="name" maxlength="80" pattern="[a-z0-9_\-]+" style="width:12em"></label></div>
+     <div class="row" id="reihespalten" hidden><span id="reihespaltentext"></span>
+      <label><input type="checkbox" name="spaltenok"> <span data-i18n="ui.series_upload.columns_confirm">Diese Spalten nicht verwenden</span></label>
+      <button class="ibtn" type="button" data-erkl="?reihespalten" title="Nicht verwendete Spalten" data-i18n-title="field.series_upload.unused_columns.title">i</button></div>
+     <p class="hint" id="reihedruckvorab" hidden data-i18n="ui.series_upload.pressure_missing">Die CSV hat keine Spalte p_hpa: angenommen werden 1000 hPa in allen Stunden.</p>
+     <div class="row" id="reihezeitbezug"><span data-i18n="ui.series_upload.time_reference">Zeitbezug der Werte (Pflicht):</span>
+      <label><input type="radio" name="zeitbezug" value="mittel_um"> <span data-i18n="ui.series_upload.time_reference_around">Mittel um die volle Stunde oder Augenblickswert</span></label>
+      <label><input type="radio" name="zeitbezug" value="stunde_davor"> <span data-i18n="ui.series_upload.time_reference_before">Mittel der Stunde davor</span></label>
+      <label><input type="radio" name="zeitbezug" value="stunde_danach"> <span data-i18n="ui.series_upload.time_reference_after">Mittel der Stunde danach</span></label>
+      <button class="ibtn" type="button" data-erkl="?reihezeitbezug" title="Zeitbezug der Werte" data-i18n-title="field.series_upload.time_reference.title">i</button></div>
+     <div class="row"><label><span data-i18n="ui.series_upload.provider">Anbieter oder Betreiber</span> <input name="anbieter" maxlength="200"></label>
+      <label><span data-i18n="ui.series_upload.station">Station oder Gerät</span> <input name="station" maxlength="200"></label></div>
+     <div class="row"><label><span data-i18n="ui.series_upload.place">Ort (z. B. Dach der Schule)</span> <input name="ort" maxlength="300" style="width:22em"></label></div>
+     <div class="row"><label><span data-i18n="ui.series_assignment.location_kind">Lage der Station</span> <select name="lageart">
+      <option value="wgs84" data-i18n="ui.series_assignment.wgs84">Breite/Länge (WGS84)</option>
+      <option value="projiziert" data-i18n="ui.series_assignment.projected">Rechts-/Hochwert mit EPSG</option></select></label></div>
+     <div class="row" data-hlage="wgs84"><label><span data-i18n="ui.series_assignment.latitude">Breite (°)</span> <input name="breite" type="number" step="any" min="-90" max="90"></label>
+      <label><span data-i18n="ui.series_assignment.longitude">Länge (°)</span> <input name="laenge" type="number" step="any" min="-180" max="180"></label></div>
+     <div class="row" data-hlage="projiziert" hidden><label><span data-i18n="ui.series_assignment.easting">Rechtswert (m)</span> <input name="rechtswert" type="number" step="any"></label>
+      <label><span data-i18n="ui.series_assignment.northing">Hochwert (m)</span> <input name="hochwert" type="number" step="any"></label>
+      <label>EPSG <input name="epsg" type="number" step="1" min="1000" max="999999" value="25832" style="width:6em"></label></div>
+     <div class="row"><span data-i18n="ui.series_upload.heights">Messhöhen über Grund (m), leer = nicht angegeben (Wind: Annahme 10 m):</span>
+      <label><span data-i18n="ui.series_assignment.height_wind">Wind</span> <input name="h_wind" type="number" step="any" min="0" max="200" style="width:4em"></label>
+      <label><span data-i18n="ui.series_assignment.height_t">Temperatur</span> <input name="h_t" type="number" step="any" min="0" max="200" style="width:4em"></label>
+      <label><span data-i18n="ui.series_assignment.height_rh">Feuchte</span> <input name="h_rh" type="number" step="any" min="0" max="200" style="width:4em"></label>
+      <label><span data-i18n="ui.series_assignment.height_water">Wasser</span> <input name="h_wasser" type="number" step="any" min="0" max="200" style="width:4em"></label></div>
+     <div class="row"><label><span data-i18n="ui.series_upload.retrieved">Abrufdatum</span> <input name="abruf" type="date"></label>
+      <label><span data-i18n="ui.series_upload.licence">Lizenz oder Nutzungserlaubnis</span> <input name="lizenz" maxlength="300"></label></div>
+     <div class="row"><label><span data-i18n="ui.series_upload.processing">Bearbeitung von der Rohdatei zur CSV (Spalten, Einheiten, Mittelung, Lücken)</span> <textarea name="bearbeitung" maxlength="2000" rows="2" cols="50"></textarea></label></div>
+     <div class="row"><label><span data-i18n="ui.series_upload.fixed_direction">Feste Windrichtung (°), nur wenn die CSV Wind, aber keine Richtung enthält</span> <input name="richtung" type="number" min="0" max="360" step="any" style="width:5em"></label></div>
+    </fieldset>
+    <fieldset data-teil="try" hidden>
+     <p class="hint" data-i18n="ui.series_upload.try_hint">ZIP aus dem Klimaberatungsmodul des DWD oder eine einzelne .dat einer Kachel; Ablage unter gemeinsam/klima/try für alle Projekte.</p>
+     <div class="row"><label><span data-i18n="ui.series_upload.file">Datei</span> <input name="trydatei" type="file" accept=".zip,.dat"></label>
+      <label><span data-i18n="ui.series_upload.retrieved">Abrufdatum</span> <input name="tryabruf" type="date"></label></div>
+     <div class="row"><span data-i18n="ui.series_upload.try_series">Gesamtreihen bauen:</span>
+      <label><input type="checkbox" name="tryreihe" value="2015_jahr"> 2015 <span data-i18n="ui.series_upload.try_year">mittleres Jahr</span></label>
+      <label><input type="checkbox" name="tryreihe" value="2015_somm" checked> 2015 <span data-i18n="ui.series_upload.try_summer">extremer Sommer</span></label>
+      <label><input type="checkbox" name="tryreihe" value="2015_wint"> 2015 <span data-i18n="ui.series_upload.try_winter">extremer Winter</span></label>
+      <label><input type="checkbox" name="tryreihe" value="2045_jahr"> 2045 <span data-i18n="ui.series_upload.try_year">mittleres Jahr</span></label>
+      <label><input type="checkbox" name="tryreihe" value="2045_somm" checked> 2045 <span data-i18n="ui.series_upload.try_summer">extremer Sommer</span></label>
+      <label><input type="checkbox" name="tryreihe" value="2045_wint"> 2045 <span data-i18n="ui.series_upload.try_winter">extremer Winter</span></label></div>
+    </fieldset>
+    <p id="reihehochladungfehler" role="alert" class="warn"></p>
+    <div class="row"><button id="reihehochladungabbrechen" type="button" data-i18n="ui.project.cancel">Abbrechen</button>
+     <button type="submit" data-i18n="ui.series_upload.submit">Hochladen</button></div>
+   </form>
+  </dialog>
   <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s), nur bei Oberflächenrechnung und RANS. Leer = Vorgabe der Rechenart (Oberflächenrechnung 0,5, RANS 2 m/s). LES rechnet immer mit dem gemessenen Wind. Gilt nur für diesen Fall; die Reihe bleibt unverändert." data-i18n-title="ui.page.t_wind_je_stunde_mindestens_so"><span data-i18n="ui.simulation.minimum_wind">Mindestwind m/s</span>
    <input id="windmin" type="number" min="0" max="10" step="0.5" style="width:4em"></label><span class="hint" id="windmintext"></span></div>
   <!-- Bodenstart wie im Simulationsassistenten (Projektleiter 22.12.2026, B5): bei Messreihen Quelle mit Vorauswahl
@@ -478,13 +550,20 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" data-i18n-placeholder="ui.simulation.weather_name" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest)." data-i18n-title="ui.page.antriebspeichern_title" data-i18n="ui.page.antriebspeichern">Als Profil speichern</button></div>
    <div class="row"><label><span data-i18n="ui.simulation.mode">Modus</span> <select id="modus" title="Oberflächenrechnung: Oberflächen und Strahlung, Luft und Wind vorgegeben. LES: aufgelöste Luftströmung, deutlich aufwendiger." data-i18n-title="ui.page.modus_title">
     <option value="oberflaeche" data-i18n="ui.page.t_oberflachenmodus_nur_vorlauf">Oberflächenmodus (nur Vorlauf)</option><option value="les" data-i18n="ui.page.t_les_stromung_aufgelost">LES (Strömung aufgelöst)</option></select></label>
-    <label title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer." data-i18n-title="ui.page.t_homogener_rasenpuffer_um_das_gebiet"><span data-i18n="ui.simulation.buffer">Puffer</span>
+    <label id="pufferlabel" title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer." data-i18n-title="ui.page.t_homogener_rasenpuffer_um_das_gebiet"><span data-i18n="ui.simulation.buffer">Puffer</span>
      <input id="puffer" type="range" min="1" max="6" step="0.5" value="2" style="width:8em"></label><span id="puffertext" class="hint"></span></div>
    <div class="row"><label title="Echte Umgebung (Nachbargebäude, Flächen) um den Hof mitrechnen, damit sie Schatten werfen und den Wind umlenken. Nur so weit, wie das Standortpaket reicht; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts." data-i18n-title="ui.page.t_echte_umgebung_nachbargebaude_flachen_um"><span data-i18n="ui.simulation.surroundings_m">Umgebung m</span>
     <input id="kontext" type="number" value="0" min="0" max="300" step="5"></label><span class="hint" data-i18n="ui.page.t_0_nur_hof_z_b">0 = nur Hof; z. B. 35 m bei 20 m hohen Nachbarn</span></div>
   <div class="row"><label><input id="sonnefenster" type="checkbox" checked> <span data-i18n="ui.simulation.sun_window">Fenster Sonnenhöhe ></span></label><input id="sonneab" type="number" value="1.5" min="0" max="60" step="0.5">°
     <label><span data-i18n="ui.simulation.otherwise">sonst</span> <input id="von" type="number" value="9" min="0" max="23"></label>–<input id="bis" type="number" value="18" min="1" max="24"> <span data-i18n="ui.simulation.local_time_suffix">Uhr</span></div>
    <div class="row"><label><span data-i18n="ui.simulation.day">Tag</span> <input id="tag" type="date" value="2026-07-20"></label>
+    <span class="hint" id="ortszeittext" aria-live="polite"></span>
+    <button class="ibtn" type="button" data-erkl="?ortszeittext" title="Ortszeit des Falls" data-i18n-title="field.simulation.local_time.title">i</button></div>
+   <div class="row" id="richtungfestzeile" hidden><label><span data-i18n="ui.simulation.case_direction">Feste Windrichtung des Falls (°)</span>
+    <input id="richtungfest" type="number" min="0" max="360" step="1" style="width:5em"></label>
+    <button class="ibtn" type="button" data-erkl="?richtungfest" title="Feste Windrichtung des Falls" data-i18n-title="field.forcing.case_direction_deg.title">i</button>
+    <span class="hint" data-i18n="ui.simulation.case_direction_hint">Die Messreihe hat keine Windrichtung, der Rechenwind ist über 0: ohne Angabe wird kein Fall angelegt.</span></div>
+   <div class="row">
     <label title="Randwinddämpfung in PALM-meteo; im Hof ohne nachweisbare Wirkung" data-i18n-title="ui.page.t_randwinddampfung_in_palm_meteo_im"><input id="winddamp" type="checkbox"> winddamp</label>
     <label title="Verdunstungskühlung der Baumkronen (PALM plant_canopy_transpiration). Aus: Kronen geben nur fühlbare Wärme ab." data-i18n-title="ui.page.t_verdunstungskuhlung_der_baumkronen_palm_plant"><input id="transpiration" type="checkbox" checked> <span data-i18n="ui.simulation.transpiration">Transpiration</span></label>
     <label title="Sonst Abbruch bei Bäumen ohne vollständige Maße" data-i18n-title="ui.page.t_sonst_abbruch_bei_baumen_ohne"><input id="weglassen" type="checkbox" checked> <span data-i18n="ui.simulation.skip_incomplete_trees">unvollständige Bäume weglassen</span></label></div>
@@ -1289,7 +1368,7 @@ function zeigen(){
   ?seitentext("ui.display.reference_work","Geschützte Referenz. Eigene Varianten beginnen unter „Meine Arbeit“.")
   :seitentext("ui.display.reference_copy","Geschützte Referenz: nur ansehen. Für Änderungen eine eigene Kopie im Reiter „Szenario“ anlegen.");
  else $('werkzeughinweis').textContent=werkzeugHinweis(werkzeug);
- pufferText();zeichnen();KCProfil.anwenden();
+ pufferText();ortszeitZeigen();richtungBedarfPruefen();zeichnen();KCProfil.anwenden();
 }
 // Fläche einer Maßnahme in Worten; alle Formen, die szenario.py kennt (auch aus Skripten, z. B. Hecke als Rechteck)
 function flaecheText(m){
@@ -2027,7 +2106,7 @@ async function antriebeLaden(wahl){
  const b=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  $('antrieb').innerHTML=`<optgroup label="${besc(seitentext("ui.weather.ideal_group","Idealtag (Simple Forcing, wolkenlos)"))}">`+ANTRIEBE.map(a=>`<option value="${b(a.name)}">${b(a.name)}${a.fest?' ('+besc(seitentext('ui.map.value_default','Vorgabe'))+')':''}: ${a.werte.t_min}–${a.werte.t_max} °C</option>`).join('')+'</optgroup>'+
   (REIHEN.length?`<optgroup label="${besc(seitentext("ui.weather.measured_group","Messreihen (gemessen)"))}">`+REIHEN.map(r=>`<option value="reihe:${b(r.id)}">${b(r.name)} (${b(r.projekt)}): ${r.gesamt?`${besc(seitentext("ui.weather.full_series","Gesamtreihe {first} bis {last}",{first:r.tage[0],last:r.tage.at(-1)}))}`:r.tage.join(', ')}, ${r.t_min}–${r.t_max} °C</option>`).join('')+'</optgroup>':'');
- if(wahl)$('antrieb').value=wahl;antriebFelder();
+ if(wahl)$('antrieb').value=wahl;antriebFelder();reiheHochladenZeigen();
 }
 function antriebFelder(){
  const r=reiheWahl();reiheZuordnenZeigen();bodenZeigen();
@@ -2073,6 +2152,79 @@ $('reihezuordnen').onclick=()=>{const r=reiheWahl();if(!r)return;const f=$('reih
   catch(err){$('reihezuordnungfehler').textContent=err.message}finally{knopf.disabled=false}};
  $('reihezuordnung').showModal()};
 $('reihezuordnungabbrechen').onclick=()=>$('reihezuordnung').close();
+// Reihe hochladen (DECISIONS W5, Block C, creu 24.12.2026): eigene CSV ins Projekt (Recht wetter_bearbeiten und
+// Projektleitung; die Prüfung macht der Server, POST /api/messreihe/hochladen), TRY-ZIP oder .dat nur in der
+// Verwaltung (POST /api/admin/try/hochladen). Fehler bleiben im Dialog; danach ist die neue Reihe gewählt.
+const istAdmin=()=>!!KCProfil.aktuell?.()?.admin;
+function reiheHochladenZeigen(){$('reihehochladen').hidden=!(istAdmin()||KCProfil.recht('wetter_bearbeiten'))}
+const HOCHLADEN_PFLICHT={csv:['csvdatei','name','anbieter','station','ort','abruf','lizenz','bearbeitung'],try:['trydatei','tryabruf']};
+function reiheHochladungTeil(){const f=$('reihehochladungform'),art=f.elements.namedItem('art').value;
+ f.querySelectorAll('[data-teil]').forEach(t=>{t.hidden=t.dataset.teil!==art});
+ for(const n of [...HOCHLADEN_PFLICHT.csv,...HOCHLADEN_PFLICHT.try])f.elements.namedItem(n).required=HOCHLADEN_PFLICHT[art].includes(n);
+ f.querySelectorAll('input[name="zeitbezug"]').forEach(i=>{i.required=art==='csv'});   // Pflicht ohne Vorauswahl
+ reiheHochladungLage()}
+function reiheHochladungLage(){const f=$('reihehochladungform'),csv=f.elements.namedItem('art').value==='csv',art=f.elements.namedItem('lageart').value;
+ f.querySelectorAll('[data-hlage]').forEach(z=>{z.hidden=z.dataset.hlage!==art;z.querySelectorAll('input').forEach(i=>i.required=csv&&!z.hidden)})}
+$('reihehochladungform').elements.namedItem('lageart').onchange=reiheHochladungLage;
+$('reihehochladungform').querySelectorAll('input[name="art"]').forEach(i=>i.onchange=reiheHochladungTeil);
+// Strahlung nach dem Upload (Korrektur creu 24.12.2026): große Abweichungen deutlich, bis zum Schließen; nur minimale
+// als kurze Zeile; ohne Abweichung nichts. Die Reihe ist in jedem Fall angelegt (antrieb.strahlung_pruefen).
+function strahlungHinweis(s){const box=$('strahlungshinweis'),txt=$('strahlungshinweistext');
+ const gross=s&&s.einstufung!=='ohne_lage'&&s.gross>0,ohneLage=s&&s.einstufung==='ohne_lage'&&s.diffus_ueber_global>0;
+ const minimal=s&&!gross&&(s.minimal>0||s.negativ>0||ohneLage);
+ if(!gross&&!minimal){box.hidden=true;txt.textContent='';return}
+ const zeiten=(s.gross_zeiten_utc||[]).join(', ')+(s.gross_weitere?' '+seitentext('ui.series_upload.radiation_more','und {n} weitere',{n:s.gross_weitere}):'');
+ txt.textContent=gross?seitentext('ui.series_upload.radiation_large','Strahlung: {large} Stunden mit diffus deutlich über global (größte Differenz {difference} W/m², UTC {times}); {minimal} minimal, {negative} negative Werte. Gerechnet wird mit begrenzten Werten; bitte Messgerät und Export prüfen.',
+  {large:s.gross,difference:(s.gross_max_differenz_w_m2??0).toLocaleString(globalThis.KCSprache?.sprache()||'de'),times:zeiten,minimal:s.minimal,negative:s.negativ})
+  :seitentext('ui.series_upload.radiation_minimal','Strahlung: {count} kleine Abweichungen, {negative} negative Werte; gerechnet wird mit begrenzten Werten.',
+  {count:ohneLage?s.diffus_ueber_global:s.minimal,negative:s.negativ});
+ box.className=gross?'warn':'hint';box.hidden=false}
+$('strahlungshinweiszu').onclick=()=>{$('strahlungshinweis').hidden=true};
+// Druck nach dem Upload (Punkt 2, creu 24.12.2026): fehlende Spalte (Annahme 1000 hPa) oder gefüllte Lücken
+function druckHinweis(d){const box=$('druckhinweis'),txt=$('druckhinweistext');
+ if(!d||(d.spalte&&!(d.interpoliert+d.randwert))){box.hidden=true;txt.textContent='';return}
+ txt.textContent=!d.spalte?seitentext('ui.series_upload.pressure_assumed','Druck: Die CSV hat keinen Luftdruck; angenommen werden 1000 hPa in allen {count} Stunden.',{count:d.angenommen})
+  :seitentext('ui.series_upload.pressure_filled','Druck: {count} Stunden ohne Messwert gefüllt (linear zwischen Messwerten, am Rand der nächste Messwert); längste Lücke {gap} h.',{count:d.interpoliert+d.randwert,gap:d.laengste_luecke_h});
+ box.hidden=false}
+$('druckhinweiszu').onclick=()=>{$('druckhinweis').hidden=true};
+// Kopf der gewählten CSV vorab lesen (Punkt 1 und 2, creu 24.12.2026), gleiche Regeln wie reihen_import.csv_lesen
+// (Semikolon, Rand, Groß-/Kleinschreibung): unbekannte Spalten zeigen und nur mit „Diese Spalten nicht verwenden“
+// hochladen (der Server nimmt genau diese Liste an); fehlt p_hpa, die Annahme 1000 hPa nennen.
+const CSV_SPALTEN=['zeit_utc','t_c','rh','wind','richtung','p_hpa','sw_global','sw_dif','lw','wasser_c'];
+let REIHE_UNBEKANNT=[];
+function csvKopf(zeile){const trenner=zeile.includes(';')?';':',';
+ return zeile.split(trenner).map(s=>s.replace(/^\ufeff/,'').trim().replace(/^"(.*)"$/,'$1').trim().toLowerCase())}
+async function reiheKopfPruefen(){const f=$('reihehochladungform'),ok=f.elements.namedItem('spaltenok'),datei=f.elements.namedItem('csvdatei').files[0];
+ REIHE_UNBEKANNT=[];$('reihespalten').hidden=true;$('reihedruckvorab').hidden=true;ok.checked=false;ok.required=false;
+ if(!datei)return;let roh;try{roh=new Uint8Array(await datei.slice(0,65536).arrayBuffer())}catch(e){return}   // unlesbar: der Server prüft
+ let ende=roh.indexOf(10);if(ende<0)ende=roh.length;const zeile=roh.slice(0,ende);let text;
+ try{text=new TextDecoder('utf-8',{fatal:true}).decode(zeile)}catch(e){text=new TextDecoder('windows-1252').decode(zeile)}
+ const namen=csvKopf(text.replace(/\r$/,''));REIHE_UNBEKANNT=namen.filter(n=>!CSV_SPALTEN.includes(n));
+ if(REIHE_UNBEKANNT.length){$('reihespaltentext').textContent=seitentext('ui.series_upload.columns_unknown','Unbekannte Spalten: {columns}. Gültig sind {valid}.',
+  {columns:REIHE_UNBEKANNT.join(', '),valid:CSV_SPALTEN.join(', ')});$('reihespalten').hidden=false;ok.required=true}
+ $('reihedruckvorab').hidden=namen.includes('p_hpa')}
+$('reihehochladungform').elements.namedItem('csvdatei').onchange=reiheKopfPruefen;
+async function reiheHochladungSenden(f){const e=n=>f.elements.namedItem(n),zahl=n=>e(n).value===''?null:e(n).valueAsNumber;
+ const binaer=(pfad,datei)=>api(pfad,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:datei});
+ if(e('art').value==='try'){const datei=e('trydatei').files[0];
+  const reihen=[...f.querySelectorAll('input[name="tryreihe"]:checked')].map(i=>i.value);
+  const d=await binaer('/api/admin/try/hochladen?'+new URLSearchParams({datei:datei.name,abruf:e('tryabruf').value,reihen:reihen.join(',')}),datei);
+  strahlungHinweis(null);druckHinweis(null);return d.reihen[0]}
+ const datei=e('csvdatei').files[0];
+ const lage=e('lageart').value==='wgs84'?{breite:zahl('breite'),laenge:zahl('laenge')}:{rechtswert:zahl('rechtswert'),hochwert:zahl('hochwert'),epsg:zahl('epsg')};
+ const messhoehen_m=Object.fromEntries([['wind','h_wind'],['t','h_t'],['rh','h_rh'],['wasser','h_wasser']].map(([k,n])=>[k,zahl(n)]).filter(([,v])=>v!==null));
+ const angaben={name:e('name').value.trim(),anbieter:e('anbieter').value,station:e('station').value,ort:e('ort').value,lage,
+  messhoehen_m,abruf:e('abruf').value,lizenz:e('lizenz').value,bearbeitung:e('bearbeitung').value,richtung:zahl('richtung'),
+  zeitbezug:e('zeitbezug').value||null,nicht_verwenden:REIHE_UNBEKANNT.length&&e('spaltenok').checked?REIHE_UNBEKANNT:null};
+ const d=await binaer('/api/messreihe/hochladen?'+new URLSearchParams({standort:Z.standort,datei:datei.name,angaben:JSON.stringify(angaben)}),datei);
+ strahlungHinweis(d.strahlung);druckHinweis(d.druck);return d.id}
+$('reihehochladen').onclick=()=>{const f=$('reihehochladungform');f.reset();reiheKopfPruefen();
+ $('reihehochladungtrywahl').hidden=!istAdmin();$('reihehochladungfehler').textContent='';reiheHochladungTeil();
+ f.onsubmit=async ev=>{ev.preventDefault();const knopf=f.querySelector('button[type="submit"]');knopf.disabled=true;
+  try{const id=await reiheHochladungSenden(f);$('reihehochladung').close();await antriebeLaden(id?'reihe:'+id:undefined)}
+  catch(err){$('reihehochladungfehler').textContent=err.message}finally{knopf.disabled=false}};
+ $('reihehochladung').showModal()};
+$('reihehochladungabbrechen').onclick=()=>$('reihehochladung').close();
 // Mindestwind des Falls (DECISIONS W1): leer = null = Vorgabe der Rechenart (fallrezept.MINDESTWIND_VORGABE, aus
 // /api/fall/formular), sonst die Zahl; die Reihe speichert nur den gemessenen Wind
 // Bodenstart auf der Hauptseite (Projektleiter 22.12.2026, B5): dieselben Regeln wie im Simulationsassistenten.
@@ -2097,16 +2249,41 @@ function windminText(){const v=MINDESTWIND?.[$('modus').value];$('windmin').plac
 $('windmin').oninput=windminText;$('modus').addEventListener('change',windminText);
 // Kalender (wie ENVI-met): Tage nach Herkunft gefärbt, grau = für einen Fall nicht nutzbar (Vortag oder Folgetag fehlt)
 const KFARBE={TRY:'#c9c43a',Station:'#57b85a',Messung:'#57b85a',CSV:'#57b85a',ERA5:'#a9a6e8'};
-let KAL=null;
+let KAL=null,PERIODE=null;
 async function kalenderLaden(){const r=reiheWahl();if(!r)return;
- try{KAL=await api(`/api/messreihe/kalender?id=${encodeURIComponent(r.id)}`)}catch(e){$('kalender').textContent=e.message;return}kalenderZeichnen()}
-function kalenderZeichnen(){if(!KAL)return;const monate={},gew=$('tag').value;
+ try{KAL=await api(`/api/messreihe/kalender?id=${encodeURIComponent(r.id)}`)}catch(e){$('kalender').textContent=e.message;return}
+ if(!(KAL.perioden||[]).some(m=>m.name===PERIODE))PERIODE=null;kalenderZeichnen()}
+// Periodenmerker (DECISIONS W4, Block C, creu 24.12.2026): benannte Zeiträume der Gesamtreihe als Knöpfe über den
+// Monaten. Klick hebt die Tage hervor und wählt den ersten; ein anderer Tag bleibt wählbar (ein Fall bleibt ein Tag).
+// Anlegen und Löschen (mit Rückfrage) nur in der Verwaltung: POST /api/admin/messreihe/periode[/entfernen].
+const imPeriode=tag=>{const m=(KAL?.perioden||[]).find(x=>x.name===PERIODE);return !!m&&m.von<=tag&&tag<=m.bis};
+function periodenZeichnen(){const box=$('kalenderperioden'),admin=istAdmin();
+ const knoepfe=(KAL.perioden||[]).map(m=>`<button type="button" data-periode="${besc(m.name)}" aria-pressed="${PERIODE===m.name}" title="${besc(m.von+' – '+m.bis+(m.bemerkung?': '+m.bemerkung:''))}">${besc(m.name)}</button>`
+  +(admin?`<button type="button" data-periodeweg="${besc(m.name)}" aria-label="${besc(seitentext('ui.series_period.delete_label','Merker {name} löschen',{name:m.name}))}">×</button>`:''));
+ if(admin&&KAL.gesamt)knoepfe.push(`<button type="button" id="periodeneu">${besc(seitentext('ui.series_period.add','Merker anlegen'))}</button>`);
+ box.innerHTML=(KAL.perioden_fehler?`<span class="warn">${besc(KAL.perioden_fehler.text||KAL.perioden_fehler.code)}</span> `:'')+knoepfe.join(' ');
+ box.querySelectorAll('[data-periode]').forEach(b=>b.onclick=()=>{const m=KAL.perioden.find(x=>x.name===b.dataset.periode);
+  PERIODE=m.name;$('tag').value=m.von;$('tag').dispatchEvent(new Event('change'));kalenderZeichnen();rechenHinweis()});
+ box.querySelectorAll('[data-periodeweg]').forEach(b=>b.onclick=async()=>{const name=b.dataset.periodeweg;
+  if(!confirm(seitentext('ui.series_period.delete_confirm','Merker {name} löschen? Die Reihe bleibt unverändert.',{name})))return;
+  try{await post('/api/admin/messreihe/periode/entfernen',{id:reiheWahl().id,name});$('periodenfehler').textContent='';await kalenderLaden()}
+  catch(err){$('periodenfehler').textContent=err.message}});
+ const neu=$('periodeneu');if(neu)neu.onclick=()=>{const f=$('periodenform');f.reset();f.hidden=false;
+  f.elements.namedItem('von').min=f.elements.namedItem('bis').min=KAL.tage.find(d=>d.nutzbar)?.tag||'';
+  f.elements.namedItem('von').max=f.elements.namedItem('bis').max=KAL.tage.findLast(d=>d.nutzbar)?.tag||'';
+  f.elements.namedItem('name').focus()}}
+$('periodenform').onsubmit=async ev=>{ev.preventDefault();const f=$('periodenform'),e=n=>f.elements.namedItem(n).value;
+ try{await post('/api/admin/messreihe/periode',{id:reiheWahl().id,name:e('name').trim(),von:e('von'),bis:e('bis'),bemerkung:e('bemerkung')});
+  f.hidden=true;$('periodenfehler').textContent='';await kalenderLaden()}
+ catch(err){$('periodenfehler').textContent=err.message}};
+$('periodenabbrechen').onclick=()=>{$('periodenform').hidden=true;$('periodenfehler').textContent=''};
+function kalenderZeichnen(){if(!KAL)return;const monate={},gew=$('tag').value;periodenZeichnen();
  KAL.tage.forEach(d=>(monate[d.tag.slice(0,7)]=monate[d.tag.slice(0,7)]||[]).push(d));
  const monat=new Intl.DateTimeFormat(globalThis.KCSprache?.sprache()||'de',{month:'long',year:'numeric'});
  $('kalender').innerHTML=Object.entries(monate).map(([m,ds])=>{const erst=new Date(m+'-01T12:00:00').getDay(),leer=(erst+6)%7;
   return `<div><b>${monat.format(new Date(m+'-01T12:00:00'))}</b><div class="monat">`+'<span class="aus"></span>'.repeat(leer)+ds.map(d=>{
    const f=d.nutzbar?(KFARBE[d.quelle.split('/')[0]]||'#57b85a'):'#cfd6d8';
-   return `<span data-tag="${d.tag}" class="${d.nutzbar?'':'aus'}${d.tag===gew?' gewaehlt':''}${d.t_max>=30?' heiss':''}" style="background:${f}" title="${d.tag}: ${d.quelle}, ${d.stunden} h, Tmax ${d.t_max??'–'} °C, Wind ${d.wind} m/s${d.nutzbar?'':seitentext("ui.display.missing_neighbour_day"," – nicht nutzbar (Vortag oder Folgetag fehlt)")}">${+d.tag.slice(8)}</span>`}).join('')+'</div></div>'}).join('');
+   return `<span data-tag="${d.tag}" class="${d.nutzbar?'':'aus'}${d.tag===gew?' gewaehlt':''}${d.t_max>=30?' heiss':''}${imPeriode(d.tag)?' periode':''}" style="background:${f}" title="${d.tag}: ${d.quelle}, ${d.stunden} h, Tmax ${d.t_max??'–'} °C, Wind ${d.wind} m/s${d.nutzbar?'':seitentext("ui.display.missing_neighbour_day"," – nicht nutzbar (Vortag oder Folgetag fehlt)")}">${+d.tag.slice(8)}</span>`}).join('')+'</div></div>'}).join('');
  const arten=[...new Set(KAL.tage.map(d=>d.quelle))];
  $('kalenderlegende').innerHTML=arten.map(a=>`<span><i style="background:${KFARBE[a.split('/')[0]]||'#57b85a'}"></i>${a}</span>`).join('')+`<span><i style="background:#cfd6d8"></i>${besc(seitentext("ui.weather.day_unusable","nicht nutzbar"))}</span><span style="color:#8a1c14;font-weight:700">${besc(seitentext("ui.weather.hot_day_legend","fett rot: Tmax ≥ 30 °C"))}</span>`;
  $('kalender').querySelectorAll('span[data-tag]:not(.aus)').forEach(e=>e.onclick=()=>{$('tag').value=e.dataset.tag;$('tag').dispatchEvent(new Event('change'));kalenderZeichnen();rechenHinweis()})}
@@ -2236,10 +2413,36 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
 })();
 
 // ---------- Rechnen ----------
-function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?seitentext("ui.display.buffer_sides",": luv {upwind} m, lee {downwind} m, seitlich {sides} m",{upwind:(f*h).toFixed(0),downwind:(2*f*h).toFixed(0),sides:(f*h/2).toFixed(0)}):'')}
-$('puffer').oninput=pufferText;
+// Pufferanzeige (Punkt 8, creu 24.12.2026): LES rechnet den Puffer je Seite aus dem Wind der Rechenstunden (stetig,
+// DECISIONS W3), die Breiten stehen erst nach dem Bau im Fall; Oberfläche und RANS: Luv/Lee/Seite wie bisher.
+// Echte Zahlen vor dem Bau folgen mit Block B2.
+function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0,les=$('modus').value==='les',l=$('pufferlabel');
+ $('puffertext').textContent=`${f} · h_max`+(les?seitentext("ui.display.buffer_les",": Breite je Seite aus dem Wind der Rechenstunden; steht nach dem Bau im Fall")
+  :h?seitentext("ui.display.buffer_sides",": luv {upwind} m, lee {downwind} m, seitlich {sides} m",{upwind:(f*h).toFixed(0),downwind:(2*f*h).toFixed(0),sides:(f*h/2).toFixed(0)}):'');
+ const key=les?'ui.page.buffer_les_title':'ui.page.t_homogener_rasenpuffer_um_das_gebiet';
+ l.dataset.i18nTitle=key;l.title=seitentext(key,les?'Homogener Rasenpuffer um das Gebiet; bei LES ergibt sich die Breite je Seite aus dem Wind der Rechenstunden (Faktor · h_max nach Ein- und Abstrom) und steht nach dem Bau im Fall. Zu klein: LES bricht im ersten Schritt ab. Größer = langsamer.'
+  :'Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer.')}
+$('puffer').oninput=pufferText;$('modus').addEventListener('change',pufferText);
+// Ortszeit des Falls (creu 24.12.2026): bestimmt der Server aus der Zeitzone des Standortpakets und dem Tag
+// (/api/ortszeit, ortszeit.versatz_fuer_fall); die Seite zeigt sie nur an, etwa „MEZ, UTC+1“.
+let ORTSZEIT=null;
+async function ortszeitZeigen(){if(!Z)return;const tag=$('tag').value;
+ try{const o=await api('/api/ortszeit?'+new URLSearchParams({standort:Z.standort,tag}));if($('tag').value!==tag)return;ORTSZEIT=o;
+  $('ortszeittext').textContent=seitentext('ui.simulation.local_time','Ortszeit: {local_time}',{local_time:o.anzeige})
+   +(o.umstellungstag?' '+seitentext('ui.simulation.local_time_changeover','(Umstellungstag: Versatz um 12 Uhr)'):'')}
+ catch(e){ORTSZEIT=null;$('ortszeittext').textContent=e.message}}
+$('tag').addEventListener('change',ortszeitZeigen);
+// Feste Richtung des Falls nur, wenn die Reihe keine hat und der Rechenwind über 0 liegt (Grundsatz W2,
+// creu 24.12.2026); die Frage stellt der Server mit derselben Rechnung wie beim Anlegen.
+async function richtungBedarfPruefen(){const r=reiheWahl(),zeile=$('richtungfestzeile');
+ if(!r||!Z){zeile.hidden=true;$('richtungfest').required=false;return}
+ const q={id:r.id,standort:Z.standort,tag:$('tag').value,modus:$('modus').value},w=windminWert();if(w!==null)q.wind_min=w;
+ try{const d=await api('/api/messreihe/richtung_bedarf?'+new URLSearchParams(q));zeile.hidden=!d.benoetigt}catch(e){zeile.hidden=true}
+ $('richtungfest').required=!zeile.hidden;if(zeile.hidden)$('richtungfest').value=''}
+for(const [id,ev] of [['tag','change'],['modus','change'],['antrieb','change'],['windmin','input']])$(id).addEventListener(ev,richtungBedarfPruefen);
+function richtungFestWert(){return !$('richtungfestzeile').hidden&&$('richtungfest').value!==''?{richtung_fest:+$('richtungfest').value}:{}}
 function fallEinstellungen(){return KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
- modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null,...bodenstartWerte()})}
+ modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null,...bodenstartWerte(),...richtungFestWert()})}
 function laufKennzeichnung(){return {zweck:$('laufzweck').value.trim()||null,tags:$('lauftags').value.trim()?$('lauftags').value.split(',').map(t=>t.trim()).filter(Boolean):null}}
 function rezeptAuswahlAktualisieren(){if(!Z)return;const e=fallEinstellungen();
  const model=e.modus==='oberflaeche'?seitentext('ui.recipe.preview_surface','Oberflächenrechnung'):'LES';

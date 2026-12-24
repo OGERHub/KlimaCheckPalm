@@ -150,7 +150,9 @@ def herkunft_md(r: dict, prot: dict, summen: dict[str, str]) -> str:
                      f"genutzt {h['von']} bis {h['bis']} UTC, {h['zeilen']} Zeilen, QN {h['qn']}.")
         z += ["", "Verarbeitung (Einzelheiten in `dwd_cdc.py` und `station_antrieb.py`):",
               "- Summen DS_10, GS_10, LS_10 (J/cm², vorangegangene 10 min) → W/m²-Mittel über [h-30 min, h+30 min).",
-              "- sw_global = GS, sw_dif = DS, sw_dir = GS − DS (horizontal), lw = LS.",
+              "- sw_global = GS, sw_dif = DS (Messwerte), lw = LS; sw_dir (horizontal) aus den begrenzten Werten: global und "
+              "diffus erst auf ≥ 0, diffus dann auf höchstens global, sw_dir = global − diffus; mit diesen Werten wird "
+              "auch gerechnet (klimacheck_core.antrieb.reihe_laden).",
               "- PP_10 (hPa, Stationshöhe) zur vollen Stunde als Druck (p_hpa, Feuchteumrechnung)."]
     if prot.get("zelle_3034"):
         from klimacheck_core.messreihe import herkunft_text
@@ -160,6 +162,13 @@ def herkunft_md(r: dict, prot: dict, summen: dict[str, str]) -> str:
         z += ["", "## Standort und Stationslage", "",
               "- Nicht zugeordnet: vor der Verwendung in einem Fall Standort und Stationslage angeben "
               "(Rezeptfelder standort, station_lage, messhoehen_m oder reihe_bauen.py zuordnen)."]
+    # Strahlung: Abweichungen wie bei CSV und Upload, dieselbe Kernfunktion; ohne Abweichung kein Eintrag
+    # (Nachtrag creu 24.12.2026)
+    from klimacheck_core.antrieb import strahlung_text
+    from klimacheck_core.reihen_import import strahlung_bericht
+    s = strahlung_bericht(prot)
+    if s is not None and s["begrenzt"]:
+        z += ["", "## Strahlung", ""] + strahlung_text(s).rstrip("\n").split("\n")
     z += ["", "## Eingaben (sha256)", ""] + [f"- `{n}` `{h}`" for n, h in summen.items()]
     return "\n".join(z) + "\n"
 

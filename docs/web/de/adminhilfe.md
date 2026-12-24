@@ -265,6 +265,37 @@ Interpretation prüfen, ob sie übereinstimmen.
 
 </details>
 
+### Testreferenzjahr hochladen und Periodenmerker setzen
+
+1. Die TRY-Kachel mit dem eigenen Konto im Klimaberatungsmodul des DWD laden (ZIP). Unter **Wetter → Zeitreihen**
+   **Reihe hochladen** öffnen und **Testreferenzjahr des DWD** wählen; dieser Teil erscheint nur der Verwaltung.
+2. ZIP oder einzelne `.dat` wählen (höchstens 50 MB, entpackt 100 MB), das Abrufdatum eintragen und die zu bauenden
+   Gesamtreihen ankreuzen; vorgewählt sind die Sommer-Varianten 2015 und 2045. Genau eine Kachel je Upload. Der
+   Server übernimmt nur TRY-Dateien und das Handbuch, legt neue Kacheln wie `try_holen.py` ab und ergänzt vorhandene;
+   eine Datei mit anderer Prüfsumme als die abgelegte lehnt er ab, ohne etwas zu ändern. Die vorhandenen Dateien
+   prüft er dabei selbst, nicht nur ihren Eintrag in `eingaben.sha256`: Weicht eine Datei von ihrem Eintrag ab,
+   meldet er das und ändert nichts; dann den Bestand der Kachel prüfen. Fehlt eine eingetragene Datei, ergänzt er sie
+   wieder, wenn der Upload genau ihre eingetragene Prüfsumme hat, sonst lehnt er ab. Liegt eine Datei ohne Eintrag
+   vor und hat der Upload denselben Inhalt, trägt er sie nach. Scheitert ein Schritt, haben Dateien,
+   `eingaben.sha256` und `HERKUNFT.md` wieder den alten Inhalt. Eine vorhandene
+   Gesamtreihe bleibt unverändert und wird gemeldet. Danach ist die neue Reihe gewählt.
+3. **Kalender** öffnen. **Merker anlegen** über den Monaten: Name (1–40 Zeichen), erster und letzter Tag und eine
+   Bemerkung. Alle Tage müssen im Kalender nutzbar sein. Ein Merker hebt seine Tage hervor; ein Klick darauf wählt
+   den ersten Tag. Das ✕ am Merker löscht ihn nach Rückfrage. Merker stehen in `<name>_perioden.json` neben der
+   Reihe, das Protokoll bleibt unverändert ([Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+
+<details>
+<summary>API-Beispiel</summary>
+
+`POST /api/admin/try/hochladen?datei=TRY.zip&abruf=2026-12-20&reihen=2015_somm,2045_somm` mit der ZIP als Körper
+liefert `kachel`, `reihen_gebaut`, `reihen_vorhanden`, `dateien_wiederhergestellt`, `eintraege_nachgetragen`
+und `reihen`. `POST /api/admin/messreihe/periode` mit
+`{"id": …, "name": "Hitze", "von": "2015-07-08", "bis": "2015-07-10"}` legt einen Merker an. Im Terminal:
+`$PY site/gemeinsam/scripts/reihe_bauen.py periode <protokoll> --name Hitze --von 2015-07-08 --bis 2015-07-10`,
+löschen mit `… periode <protokoll> --entfernen Hitze`.
+
+</details>
+
 ## API-Referenz
 
 Die Web-API gehört zur jeweiligen KlimaCheck-Instanz. `/docs` zeigt die interaktive
@@ -281,7 +312,7 @@ auf die aktuelle Phase. Bei `fortschritt: null` liegt derzeit kein Messwert zur
 Rechenphase vor. `sprache=en` wählt für die Pipeline Englisch.
 
 `GET` liest den Stand. `POST` sendet bei Formular- und Konfigurationsaktionen JSON
-mit `Content-Type: application/json`. Der Bildimport verwendet Rohdaten.
+mit `Content-Type: application/json`. Der Bildimport und der TRY-Upload verwenden Rohdaten.
 Wo `revision` verlangt wird, sende den Wert aus der vorausgehenden Leseantwort.
 Bei HTTP 409 den aktuellen Stand erneut lesen, bevor du Änderungen übernimmst.
 Fachmeldungen liefern, soweit vorhanden, `message.code`, `message.params` und
@@ -314,6 +345,9 @@ bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte
 | `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Projekt archivieren oder wiederherstellen |
 | `GET /api/admin/pipeline` | `sprache` (optional) | Pipeline und Ressourcen lesen |
 | `POST /api/admin/messreihe/zuordnen` | `id`, `standort`, `lage` (`breite`/`laenge` oder `rechtswert`/`hochwert`/`epsg`), `messhoehen_m` (optional; fehlt `wind`, rechnet der Fall mit der Annahme 10 m und vermerkt sie in `fall.json` und `HERKUNFT.md`), `angaben` | Standort, Stationslage und Messhöhen einer eigenen Messreihe nachtragen (Pflicht vor der Verwendung im Fall) |
+| `POST /api/admin/try/hochladen` | Abfrage `datei`, `abruf` (JJJJ-MM-TT), `reihen` (kommagetrennt, etwa `2015_somm,2045_somm`); Körper ZIP oder `.dat` | DWD-Testreferenzjahr einer Kachel ablegen oder ergänzen und Gesamtreihen bauen |
+| `POST /api/admin/messreihe/periode` | `id`, `name`, `von`, `bis`, `bemerkung` (optional) | Periodenmerker einer Gesamtreihe anlegen |
+| `POST /api/admin/messreihe/periode/entfernen` | `id`, `name` | Periodenmerker einer Gesamtreihe löschen |
 | `POST /api/admin/warteschlange` | `fall`, `aktion` | Warteschlange im Einzelrechnerbetrieb verwalten. Aktionen stehen unten. |
 | `GET /api/admin/neuigkeiten` | – | Entwurf, Veröffentlichung und Revision lesen |
 | `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | `entwurf` speichern, `veroeffentlichen` oder `zurueckziehen` |

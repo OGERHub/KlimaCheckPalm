@@ -17,8 +17,11 @@ from . import palm_parameter
 # wasser_temperatur bleibt im Schema, neue Fälle setzen ihn nie (Entscheidung 6).
 # stufe: Pufferstufe entfällt als Eingabe (DECISIONS W3, creu 23.12.2026); einzige Stellschraube ist der Faktor
 # puffer, Vorgabe 2,0. stufe 1–3 mit puffer None gibt es nur noch in alten Rezepten (Lesepfad, F3).
+# utc_versatz: keine Vorgabe (Entscheidung creu 24.12.2026, Ortszeit): vorbereiten bestimmt ihn aus der Zeitzone des
+# Standortpakets und dem Lauftag (ortszeit.versatz_fuer_fall); ein Entwurf ohne Angabe trägt None, gespeicherte
+# Rezepte immer eine ganze Zahl.
 VORGABEN = dict(stufe=None, puffer=2.0, kontext=0.0, hmax=None, tag="2026-07-20", von=9, bis=18,
-                utc_versatz=2, sonne_ab=1.5, winddamp=False, modus="les", wasser_temperatur=None,
+                utc_versatz=None, sonne_ab=1.5, winddamp=False, modus="les", wasser_temperatur=None,
                 ensemble=0, minuten=None, transpiration=True, baeume_weglassen=True, wind_min=None,
                 vorlauf_verfahren=None, boden_quelle=None, boden_tief_c=None, boden_begruendung=None,
                 richtung_regel="fix", puffer_regel="stufig")
@@ -36,6 +39,9 @@ NACHGETRAGEN = {"vorlauf_verfahren", "boden_quelle", "boden_tief_c", "boden_begr
 RICHTUNG_REGELN = ("var", "fix")
 PUFFER_REGELN = ("stetig", "stufig")
 REGELFELDER = ("richtung_regel", "puffer_regel")
+# Vom Server bestimmt, kein Eingabefeld (Ortszeit, creu 24.12.2026): von außen nur derselbe Wert, ein abweichender
+# wird abgelehnt (ortszeit.versatz_fuer_fall); eine Kopie oder Ableitung bestimmt ihn zum eigenen Tag neu.
+BESTIMMT = ("utc_versatz",)
 # Bodenquelle (DECISIONS S0-5, Projektleiter 22.12.2026): Jahresreihe aus HOSTRADA, TRY oder der Messung, sonst
 # Handwert der tiefsten Temperatur mit Begründung. Bei Messreihen Pflicht (Vorauswahl nach Präferenz nur im
 # Formular, kein Standardwert im Fallbau); beim Idealtag gilt das Potsdam-Monatsmittel automatisch (boden_quelle muss dann None sein, Prüfung im Fallbau).
@@ -158,7 +164,8 @@ def _regeln_pruefen(r) -> None:
 def richtung_je_stunde(prot: dict) -> bool:
     """Reihenkopie mit Richtung je Stunde (antrieb.richtung_fall_anwenden): mindestens eine Stunde mit richtung_fall
     und keine vorgegebene Richtung (richtung_herkunft „--richtung“)."""
-    return (prot.get("richtung_herkunft") != "--richtung"
+    from .antrieb import RICHTUNG_VORGEGEBEN
+    return (prot.get("richtung_herkunft") not in RICHTUNG_VORGEGEBEN
             and any(h.get("richtung_fall") is not None for h in prot.get("stunden") or []))
 
 
@@ -215,7 +222,7 @@ def rechnung(werte):
             if type(v) is not bool:
                 raise Meldung("msg.common.boolean_required", f"{k}: wahr oder falsch erforderlich", field=feld)
         elif k in ("stufe", "von", "bis", "utc_versatz", "ensemble"):
-            if type(v) is not int and not (k == "stufe" and v is None):
+            if type(v) is not int and not (k in ("stufe", "utc_versatz") and v is None):
                 raise Meldung("msg.common.integer_required", f"{k}: ganze Zahl erforderlich", field=feld)
         elif k not in ("tag", "modus", "vorlauf_verfahren", "boden_quelle", "boden_begruendung", *REGELFELDER) and v is not None:
             if type(v) not in (int, float) or not math.isfinite(v):
@@ -248,7 +255,7 @@ def rechnung(werte):
     if r["puffer"] is None and r["stufe"] is None:   # puffer None nur in alten Rezepten mit Stufe (W3, 23.12.2026)
         raise Meldung("msg.case_recipe.buffer_factor_required", "Pufferfaktor fehlt (Vorgabe 2,0)",
                       field="simulation.buffer_factor")
-    if not 0 <= r["von"] < r["bis"] <= 24 or not -12 <= r["utc_versatz"] <= 14:
+    if not 0 <= r["von"] < r["bis"] <= 24 or (r["utc_versatz"] is not None and not -12 <= r["utc_versatz"] <= 14):
         raise Meldung("msg.case_recipe.time_window_or_utc_offset_invalid", "Zeitfenster oder UTC-Versatz ungültig")
     for k, unten, oben in (("puffer", .25, 10), ("kontext", 0, 300), ("hmax", 0, math.inf),
                            ("sonne_ab", 0, 90), ("wasser_temperatur", 0, 40), ("wind_min", 0, 10),
@@ -299,6 +306,8 @@ def pruefen(d, *, basis=None):
         soll = set(d["rechnung"])                        # Rezept vor einem Nachtrag: Vorgabe ergänzt rechnung()
     _felder(d["rechnung"], soll, "rechnung")
     d["rechnung"] = rechnung(d["rechnung"])
+    if d["rechnung"]["utc_versatz"] is None:         # gespeicherte Rezepte tragen den bestimmten Wert (Ortszeit)
+        raise Meldung("msg.common.integer_required", "utc_versatz: ganze Zahl erforderlich", field="simulation.utc_offset_h")
     _felder(d["eingaben"], EINGABEN, "eingaben")
     e = d["eingaben"]
     if bool(e["paket"]) == bool(e["quelle"]) or bool(e["antrieb"]) == bool(e["antrieb_reihe"]):
@@ -531,6 +540,39 @@ def reihenkopie_richtung(prot: dict, modus: str) -> dict:
     return richtung_fall_anwenden(prot)[0]
 
 
+def reihenkopie(prot: dict, r: dict, *, paket=None, feste_richtung: float | None = None) -> tuple[dict, float, str]:
+    """Reihenkopie eines neuen Falls, eine Funktion für den Webweg (speicher.fall_vorbereiten) und den Direktaufruf
+    von fall_bauen.py ohne --rezept (Punkt 6, creu 24.12.2026; DECISIONS W1 F1/F2, W2):
+
+    1. Mindestwind nach Rechenart (mindestwind_les_pruefen, mindestwind): Wert und Herkunft.
+    2. antrieb.reihe_ausschnitt: Gesamtreihe → Tagesausschnitt mit Vorlaufdauer (palm.surface_spinup_h), UTC-Versatz
+       und Mindestwind, beim TRY mit Dezember davor; sonst die ganze Reihe mit dem Mindestwind.
+    3. antrieb.richtung_des_falls: Richtung des Lauftags (6–20 Uhr Ortszeit) bzw. feste Richtung im Fall.
+    4. reihenkopie_richtung: bei LES die Richtung je Stunde (W2).
+    r: Rechnung des Entwurfs mit tag, modus, wind_min, palm; utc_versatz wird hier aus paket bestimmt (ortszeit),
+    ohne Paket gilt der Wert aus r. Zurück: (Kopie, wind_min, Herkunft des Mindestwinds)."""
+    from .antrieb import reihe_ausschnitt, richtung_des_falls
+    from .ortszeit import versatz_fuer_fall
+    mindestwind_les_pruefen(r["wind_min"], r["modus"])
+    wind_min, herkunft = mindestwind(r["wind_min"], r["modus"])
+    versatz = versatz_fuer_fall(paket, r["tag"], r.get("utc_versatz"))["utc_versatz"]
+    aus = reihe_ausschnitt(prot, r["tag"], wind_min, herkunft, (r.get("palm") or {}).get("surface_spinup_h", 24), versatz)
+    aus = richtung_des_falls(aus, r["tag"], versatz, feste_richtung)
+    return reihenkopie_richtung(aus, r["modus"]), wind_min, herkunft
+
+
+def richtung_bedarf(prot: dict, r: dict, *, paket=None) -> bool:
+    """True, wenn ein neuer Fall aus dieser Reihe eine feste Richtung braucht (Formular, Hauptseite, Batch fragen
+    sie genau dann ab; Punkt 4d, creu 24.12.2026)."""
+    try:
+        reihenkopie(prot, dict(r), paket=paket)
+    except Meldung as e:
+        if e.code == "msg.forcing.case_direction_required":
+            return True
+        raise
+    return False
+
+
 def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None, projekt=None, ausfuehrung=None,
                 antrieb_reihe_inhalt=None):
     """Entwurf vervollständigen und Eingabe-JSONs vor dem Modellbau einfrieren.
@@ -550,6 +592,9 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
         raise Meldung("msg.case_build.soil_source_ideal_day", "Beim Idealtag keine Bodenquelle wählen")
     if r["boden_quelle"] is None and e["antrieb_reihe"]:              # keine Vorgabe im Fallbau (22.12.2026)
         raise Meldung("msg.case_build.soil_source_required", "Bodenquelle fehlt (Messreihe als Wetter)")
+    # Ortszeit (creu 24.12.2026): aus der Paketzeitzone und dem Lauftag; ohne Paket Pflichtangabe
+    from .ortszeit import versatz_fuer_fall
+    r["utc_versatz"] = versatz_fuer_fall(e["paket"], r["tag"], r["utc_versatz"])["utc_versatz"]
     notizen = dict(notizen or {})
     sz_roh, sz = eingabe_json_lesen(e["szenario"], "szenario") if e["szenario"] else (b"", {})
     domain = (kennzeichnung or {}).get("domain") or notizen.get("standort_id") or (Path(e["paket"]).name if e["paket"] else "legacy_static")

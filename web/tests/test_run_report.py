@@ -218,7 +218,7 @@ class SingleRunReport(unittest.TestCase):
         quelle.touch()
         parameter = {"dz_m": 2, "output_interval_s": 900}
         recipe = fallrezept.vorbereiten(fall="demo", jobs=self.job.parent,
-            eingaben={"quelle": str(quelle)}, werte={"palm": parameter})
+            eingaben={"quelle": str(quelle)}, werte={"palm": parameter, "utc_versatz": 2})
         pfad = fallrezept.speichern(recipe)
         meta = json.loads(self.build_record.read_text())
         meta["fallrezept"] = {"sha256": checksum(pfad)}
@@ -327,7 +327,7 @@ class SingleRunReport(unittest.TestCase):
         self.prepare()
         target = run_report.create_report(self.job, "demo", self.output)
         data = json.loads((target / f"{target.name}.json").read_text())
-        self.assertEqual(data["schema_version"], 5)
+        self.assertEqual(data["schema_version"], 6)
         self.assertEqual(data["run"]["case"]["wind_rule"], {"direction": "fixed", "direction_reason": "recipe_without_rule",
                                                             "buffer": "stepped", "buffer_note": None})
         report = report_data.RunReport.model_validate_json(json.dumps(data))
@@ -351,6 +351,56 @@ class SingleRunReport(unittest.TestCase):
         data["schema_version"] = 4
         with self.assertRaises(ValidationError):                  # die Regel gehört erst zu Schema 5
             report_data.RunReport.model_validate_json(json.dumps(data))
+
+    def test_wind_rule_direction_in_case_and_calm_without_direction(self):
+        """Grundsatz W2 (creu 24.12.2026): feste Richtung im Fall und Windstille ohne Richtung erscheinen als Grund und
+        Pufferzusatz der Windregel (Schema 6), in beiden Sprachen."""
+        self.prepare()
+        fall = json.loads(self.build_record.read_text())
+        for version, (grund, zusatz, reason, note, de, en) in enumerate((
+                ("richtung_im_fall", None, "direction_in_case", None, "feste Richtung (im Fall vorgegeben)",
+                 "fixed direction (given in the case)"),
+                ("windstille", "windstill_ohne_richtung", "calm_without_direction", "calm_without_direction",
+                 "(windstill ohne Richtung: alle Seiten mit der größten Stufenbreite)",
+                 "(calm without direction: all sides with the largest step width)")), start=2):
+            with self.subTest(grund=grund):
+                fall["windregel"] = {"richtung_regel": "fix", "richtung_grund": grund, "puffer_regel": "stufig",
+                                     "puffer_zusatz": zusatz}
+                self.build_record.write_text(json.dumps(fall))
+                r = self.read_report(run_report.create_report(self.job, "demo", self.output, report_version=version))
+                self.assertEqual((r.run.case.wind_rule.direction_reason, r.run.case.wind_rule.buffer_note), (reason, note))
+                self.assertIn(de, run_report.render(r, "de"))
+                self.assertIn(en.lower(), run_report.render(r, "en").lower())
+
+    def test_schema_6_radiation_limit_and_schema_5_remains_readable(self):
+        """Nachtrag Block C (creu 24.12.2026): begrenzte Strahlung der an PALM übergebenen Stunden ab Schema 6, nur wenn
+        begrenzt; Berichte mit Schema 5 und fall.json ohne Angabe bleiben lesbar."""
+        self.prepare()
+        data = json.loads((lambda t: (t / f"{t.name}.json").read_text())(run_report.create_report(self.job, "demo", self.output)))
+        self.assertEqual((data["schema_version"], data["run"]["case"]["radiation_limit"]), (6, None))   # alte fall.json
+        build = json.loads(self.build_record.read_text())
+        build["antrieb_reihe"] = {"strahlung_begrenzt": {
+            "stunden": 2, "negativ": 1, "begrenzt": 2, "diffus_ueber_global": 1, "max_differenz_w_m2": 100.0,
+            "einstufung": "bsrn_stundenwerte", "minimal": 0, "gross": 1, "gross_max_differenz_w_m2": 100.0,
+            "gross_zeiten_utc": ["2026-06-27T11:00:00"], "gross_weitere": 0, "lage": "station"}}
+        self.build_record.write_text(json.dumps(build))
+        neu = self.read_report(run_report.create_report(self.job, "demo", self.output, report_version=2))
+        r = neu.run.case.radiation_limit
+        self.assertEqual((neu.schema_version, r.limited, r.negative, r.large, r.large_times_utc, r.location),
+                         (6, 2, 1, 1, ["2026-06-27T11:00:00"], "station"))
+        self.assertIn("Strahlung begrenzt", run_report.render(neu, "de"))
+        self.assertIn("größte Differenz 100 W/m², UTC 2026-06-27T11:00:00", run_report.render(neu, "de"))
+        self.assertIn("largest difference 100 W/m², UTC 2026-06-27T11:00:00", run_report.render(neu, "en"))
+        neu_json = json.loads(neu.model_dump_json())
+        neu_json["schema_version"] = 5
+        with self.assertRaises(ValidationError):                  # die Angabe gehört erst zu Schema 6
+            report_data.RunReport.model_validate_json(json.dumps(neu_json))
+        alt = json.loads(json.dumps(data))                         # ein alter Bericht mit Schema 5
+        del alt["run"]["case"]["radiation_limit"]
+        alt["schema_version"] = 5
+        alt = report_data.RunReport.model_validate_json(json.dumps(alt))
+        self.assertIsNone(alt.run.case.radiation_limit)
+        self.assertNotIn("Strahlung begrenzt", run_report.render(alt, "de"))
 
     def test_schema_1_reports_remain_readable(self):
         self.prepare()
@@ -394,6 +444,28 @@ class SingleRunReport(unittest.TestCase):
         for lang, text in (("de", "Extreme treffen"), ("en", "Hit extremes")):
             self.assertIn(text, run_report.render(report, lang))
 
+    def test_filled_and_assumed_pressure_in_sheet(self):
+        """Point 2 (creu 24.12.2026): filled or assumed pressure hours of the case are named in the run sheet
+        (pressure_source, pressure_hours, pressure_filled_hours, pressure_assumed_hours), in both languages."""
+        self.prepare()
+        build = json.loads(self.build_record.read_text())
+        for druck, source in (({"quelle": "messreihe_mittel_gefuellt", "p_boden_pa": 99412.5, "stunden": 27,
+                                "stunden_gefuellt": 13, "stunden_angenommen": 0}, "series_mean_filled"),
+                              ({"quelle": "messreihe_annahme", "p_boden_pa": 100000.0, "stunden": 27,
+                                "stunden_gefuellt": 0, "stunden_angenommen": 27}, "series_assumed")):
+            with self.subTest(source=source):
+                build["druck"] = druck
+                self.build_record.write_text(json.dumps(build))
+                report = self.read_report(run_report.create_report(self.job, "demo", self.root / f"reports_{source}"))
+                fields = report.run_sheet.weather.fields
+                self.assertEqual((fields["pressure_source"], fields["pressure_hours"], fields["pressure_filled_hours"],
+                                  fields["pressure_assumed_hours"]),
+                                 (source, 27, druck["stunden_gefuellt"], druck["stunden_angenommen"]))
+                for lang in ("de", "en"):
+                    text = run_report.render(report, lang)
+                    katalog = json.loads((Path(run_report.__file__).parent / "i18n" / f"{lang}.json").read_text())
+                    self.assertIn(katalog[f"report.sheet.pressure.{source}"], text)
+
     def test_run_sheet_uses_saved_values_for_both_languages(self):
         self.prepare()
         build = json.loads(self.build_record.read_text())
@@ -414,7 +486,7 @@ class SingleRunReport(unittest.TestCase):
         target = run_report.create_report(self.job, "demo", self.output)
         report = self.read_report(target)
         sheet = report.run_sheet
-        self.assertEqual(report.schema_version, 5)
+        self.assertEqual(report.schema_version, 6)
         self.assertEqual(sheet.package.basis, "build_snapshot")
         self.assertEqual(sheet.weather.fields["min_temperature_c"], 18.5)
         self.assertEqual((sheet.materials[0].albedo, sheet.materials[0].layers[0].conductivity_w_m_k), (0.375, 1.25))

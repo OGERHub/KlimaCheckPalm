@@ -249,7 +249,7 @@ class Quellen(unittest.TestCase):
         voll.write_text(json.dumps({"quelle": q, "gesamt": True, "stunden": gesamtreihe(
             lambda n: 11.0 + 7.0 * math.cos(2 * math.pi * (n + 0.5 - 185.0) / 365))}))
         job = self.tmp / "job_try_protokoll.json"
-        aus = reihe_ausschnitt(json.loads(voll.read_text()), "2015-06-25")
+        aus = reihe_ausschnitt(json.loads(voll.read_text()), "2015-06-25", utc_versatz=2)
         job.write_text(json.dumps({**aus, "ausschnitt_quelle": str(voll)}))
         self.assertLess(len(aus["stunden"]), 100)
         j = boden.jahresreihe("try", job, self.daten, LIEBIG, self.BEGINN)
@@ -264,7 +264,7 @@ class Quellen(unittest.TestCase):
         voll = projekt / "mess_protokoll.json"
         voll.write_text(json.dumps({"quelle": {"art": "CSV"}, "gesamt": True, "stunden": st, "standort": "p",
                                     "zelle_3034": LIEBIG, "richtung": 180.0}))
-        aus = reihe_ausschnitt(json.loads(voll.read_text()), "2026-06-10")
+        aus = reihe_ausschnitt(json.loads(voll.read_text()), "2026-06-10", utc_versatz=2)
         job.write_text(json.dumps({**aus, "ausschnitt_quelle": str(voll)}))
         j = boden.jahresreihe("messung", job, self.daten, LIEBIG, self.BEGINN)
         self.assertEqual((j["datei"], j["monate_je_quelle"]["messung"]), (str(voll), ["2026-05", "2026-06"]))

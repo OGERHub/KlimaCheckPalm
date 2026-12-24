@@ -112,7 +112,7 @@ class VorlaufLuftVergleich(unittest.TestCase):
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):
                     self.assertEqual(w.main(["--reihe", str(pfad), "--breite", str(self.B), "--laenge", str(self.L),
-                                             "--tag", "2015-07-10", "--vorlaufende", "2015-07-10T00:00", *extra]), 0)
+                                             "--tag", "2015-07-10", "--vorlaufende", "2015-07-10T00:00", "--utc-versatz", "2", *extra]), 0)
                 if extra:
                     self.assertEqual(set(json.loads(out.getvalue())["belegungen"]), {"extreme", "wettergang", "alt"})
                 else:

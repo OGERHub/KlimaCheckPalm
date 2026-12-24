@@ -25,7 +25,7 @@ class Editor(unittest.TestCase):
         r = Path(self.tmp.name)
         p = r/'pakete/hof'
         p.mkdir(parents=True)
-        (p/'paket.json').write_text(json.dumps(dict(name='hof', spalten=10, zeilen=10)))
+        (p/'paket.json').write_text(json.dumps(dict(name='hof', spalten=10, zeilen=10, zeitzone='Europe/Berlin')))
         def laden(_):
             g = np.zeros((10, 10)); g[:2, :2] = 8
             b = np.where(g > 0, 0, 4).astype('uint8')

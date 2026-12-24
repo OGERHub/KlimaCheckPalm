@@ -97,8 +97,11 @@ def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
     }
 
 
-def _seiten(richtung: float, grenzwinkel: float = 67.5) -> dict:
-    """Ordnet N/O/S/W 'luv', 'lee' oder 'seite' zu (Windrichtung meteorologisch = Herkunft)."""
+def _seiten(richtung: float | None, grenzwinkel: float = 67.5) -> dict:
+    """Ordnet N/O/S/W 'luv', 'lee' oder 'seite' zu (Windrichtung meteorologisch = Herkunft). Ohne Richtung
+    (Windstille ohne Richtung, creu 24.12.2026) sind alle Seiten 'seite'; die Breiten setzt der Fallbau gleich."""
+    if richtung is None:
+        return {s: "seite" for s in ("nord", "ost", "sued", "west")}
     rolle = {}
     for seite, normal in (("nord", 0.0), ("ost", 90.0), ("sued", 180.0), ("west", 270.0)):
         d = abs((richtung - normal + 180.0) % 360.0 - 180.0)

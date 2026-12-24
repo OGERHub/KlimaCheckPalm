@@ -179,8 +179,10 @@ class Sonnenstand(unittest.TestCase):
             self.assertLessEqual(von, beginn)
             self.assertGreaterEqual(bis, ende)
         # Liebig 10.07.2015 und Steinmühle 26.06.2026: 5–22 Uhr MESZ, 17 h statt 9 h bei 30° (gerundet 9–18)
-        self.assertEqual(self.les_fenster(50.80501092353062, 8.763544183521477, date(2015, 7, 10))[:2], (5, 22))
-        self.assertEqual(self.les_fenster(50.7684419, 8.7544749, date(2026, 6, 26))[:2], (5, 22))
+        self.assertEqual(self.les_fenster(50.80501092353062, 8.763544183521477, date(2015, 7, 10), utc_versatz=2)[:2], (5, 22))
+        self.assertEqual(self.les_fenster(50.7684419, 8.7544749, date(2026, 6, 26), utc_versatz=2)[:2], (5, 22))
+        with self.assertRaises(Exception):                 # keine Vorgabe 2 (Ortszeit, creu 24.12.2026)
+            self.les_fenster(50.7684419, 8.7544749, date(2026, 6, 26))
 
     def test_les_beginn_mitternacht(self):
         """LES-Beginn 00:00 Ortszeit des Lauftags, Ende bleibt Sonnenuntergang (1,5°, aufgerundet); Projektleiter
@@ -191,7 +193,7 @@ class Sonnenstand(unittest.TestCase):
             sonne = self.les_fenster(phi, lam, tag, utc_versatz=2)
             mitternacht = self.les_fenster(phi, lam, tag, utc_versatz=2, beginn_mitternacht=True)
             self.assertEqual(mitternacht, (0,) + sonne[1:])
-        self.assertEqual(self.les_fenster(50.80501092353062, 8.763544183521477, date(2015, 7, 10),
+        self.assertEqual(self.les_fenster(50.80501092353062, 8.763544183521477, date(2015, 7, 10), utc_versatz=2,
                                           beginn_mitternacht=True)[:2], (0, 22))
 
 

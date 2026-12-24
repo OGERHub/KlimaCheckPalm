@@ -377,7 +377,7 @@ class GemessenerAntrieb(unittest.TestCase):
 
     def test_les_mit_strahlung(self):
         import json
-        z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_r", "--tag", "2026-06-27",
+        z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_r", "--tag", "2026-06-27",
                      "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe), *HAND,
                      "--zweck", "Referenzvergleich", "--lauf-tag", "neue-kategorie", "--lauf-tag", "bäume"])
         job = self.jobs / "kc_r"
@@ -394,7 +394,7 @@ class GemessenerAntrieb(unittest.TestCase):
         """Nachauftrag 22.12.2026 (K4): Legacy-Pfad --quelle, puffer_static gibt die neue Ecke zurück; Namelist
         (longitude/latitude), fall.json (origin_lat/lon) und Static (origin_lat/lon) tragen dieselben Werte."""
         import re
-        z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_lage", "--tag", "2026-06-27",
+        z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_lage", "--tag", "2026-06-27",
                      "--von", "8", "--bis", "10", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND])
         job = self.jobs / "kc_lage"
         m = re.search(r"longitude\s*=\s*([-0-9.eE]+),\s*latitude\s*=\s*([-0-9.eE]+)",
@@ -408,7 +408,7 @@ class GemessenerAntrieb(unittest.TestCase):
         self.assertNotEqual(static, alt)                    # Puffer verschiebt die Ecke
 
     def test_rans_tkel_baut_konstante_profile_und_keinen_dynamischen_treiber(self):
-        bau = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_rans",
+        bau = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_rans",
                        "--tag", "2026-06-27", "--von", "8", "--bis", "18", "--modus", "rans",
                        "--antrieb-reihe", str(self.reihe), *HAND])
         job = self.jobs / "kc_rans"
@@ -443,7 +443,7 @@ class GemessenerAntrieb(unittest.TestCase):
         for modus in ("oberflaeche", "rans"):
             with self.subTest(modus=modus):
                 fall = f"kc_boden_{modus}"
-                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
                              "--von", "8", "--bis", "18", "--modus", modus, "--antrieb-reihe", str(self.reihe), *HAND])
                 text = (self.jobs / fall / "INPUT" / f"{fall}_p3d").read_text()
                 b = z["boden"]
@@ -464,7 +464,7 @@ class GemessenerAntrieb(unittest.TestCase):
                 self.assertIn("ug_surface", text)
         datei = self.jobs / "tief.json"
         datei.write_text(json.dumps({"deep_soil_temperature_c": 9.0}))
-        z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_boden_tief", "--tag", "2026-06-27",
+        z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_boden_tief", "--tag", "2026-06-27",
                      "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND,
                      "--palm-parameter", str(datei)])
         text = (self.jobs / "kc_boden_tief" / "INPUT" / "kc_boden_tief_p3d").read_text()
@@ -491,7 +491,7 @@ class GemessenerAntrieb(unittest.TestCase):
         lauf["quelle"] = quelle
         self.reihe.write_text(json.dumps(lauf))
         with mock.patch.dict("os.environ", {"KC_DATEN": str(daten)}):
-            z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_boden_les", "--tag",
+            z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_boden_les", "--tag",
                          "2026-06-27", "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe),
                          "--boden-quelle", "try"])
         b = z["boden"]
@@ -513,7 +513,7 @@ class GemessenerAntrieb(unittest.TestCase):
         k = {"version": 1, "domain": "hof", "zweck": "Vorbereitete Frage", "tags": ["test"]}
         snapshot = self.jobs.parent / "kennzeichnung.json"
         snapshot.write_text(json.dumps(k))
-        z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_o", "--tag", "2026-06-27",
+        z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_o", "--tag", "2026-06-27",
                      "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND,
                      "--kennzeichnung", str(snapshot)])
         self.assertEqual(z["laufkennzeichnung"]["zweck"], k["zweck"])
@@ -548,7 +548,7 @@ class GemessenerAntrieb(unittest.TestCase):
         for modus, beginn in (("les", datetime(2026, 6, 27, 6)), ("oberflaeche", datetime(2026, 6, 27, 16))):
             with self.subTest(modus=modus):
                 fall = f"kc_s0_{modus}"
-                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
                              "--von", "8", "--bis", "18", "--modus", modus, "--antrieb-reihe", str(self.reihe), *HAND,
                              "--vorlauf-verfahren", "extreme"])        # eigene Wahl statt Vorgabe der Messreihe
                 vorlauf = [nach_zeit[beginn - timedelta(hours=24 - k)] for k in range(25)]
@@ -579,7 +579,7 @@ class GemessenerAntrieb(unittest.TestCase):
                     self.assertIn(f"p_surf: {z['druck']['p_boden_pa']:.1f}", (self.jobs / fall / f"{fall}.yaml").read_text())
         # RANS: Druckmittel über Vorlauf und Rechenfenster wie LES (S0-2, Projektleiter 22.12.2026)
         with self.subTest(modus="rans"):
-            z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_s0_rans", "--tag", "2026-06-27",
+            z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_s0_rans", "--tag", "2026-06-27",
                          "--von", "8", "--bis", "18", "--modus", "rans", "--antrieb-reihe", str(self.reihe), *HAND])
             beginn = datetime(2026, 6, 27, 6)
             fenster = [nach_zeit[beginn - timedelta(hours=24 - k)] for k in range(25)] + \
@@ -594,7 +594,7 @@ class GemessenerAntrieb(unittest.TestCase):
                 datei = self.jobs / f"parameter_{dauer}.json"
                 datei.write_text(json.dumps({"surface_spinup_h": dauer}))
                 fall = f"kc_s0_vorlauf_{dauer}"
-                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
                              "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND,
                              "--palm-parameter", str(datei)])
                 v = z["vorlauf_luft"]
@@ -606,14 +606,14 @@ class GemessenerAntrieb(unittest.TestCase):
                 vorlauf = [nach_zeit[beginn - timedelta(hours=n - k)] for k in range(n + 1)]
                 p = sum(s["p_hpa"] for s in vorlauf) / len(vorlauf) * 100
                 self.assertAlmostEqual(z["druck"]["p_boden_pa"], round(p, 2), places=6)
-        ideal = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_s0_ideal",
+        ideal = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_s0_ideal",
                          "--tag", "2026-06-27", "--von", "8", "--bis", "18", "--vorlauf-verfahren", "wettergang"])
         self.assertEqual((ideal["druck"]["quelle"], ideal["druck"]["p_boden_pa"]), ("idealtag_1000hpa", 100000.0))
         self.assertEqual((ideal["vorlauf_luft"]["verfahren"], ideal["vorlauf_luft"]["verfahren_herkunft"]),
                          ("wettergang", "rezept"))
         self.assertEqual(ideal["antrieb"]["p_boden"], 100000.0)
         # Idealtag ohne Angabe: Vorgabe extreme, trifft Tmin/Tmax des periodischen Tagesgangs
-        ideal = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_s0_ideal_vorgabe",
+        ideal = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_s0_ideal_vorgabe",
                          "--tag", "2026-06-27", "--von", "8", "--bis", "18"])
         v = ideal["vorlauf_luft"]
         self.assertEqual((v["verfahren"], v["verfahren_herkunft"]), ("extreme", "vorgabe_antriebsart"))
@@ -623,7 +623,7 @@ class GemessenerAntrieb(unittest.TestCase):
         # 00–00 Uhr); Projektleiter 22.12.2026. Oberflächenmodus: reiner Vorlauf 24 h bis Sonnenuntergang, ohne Beginn.
         for modus in ("les", "rans", "oberflaeche"):
             with self.subTest(sonnenfenster=modus):
-                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", f"kc_s0_sonne_{modus}",
+                z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", f"kc_s0_sonne_{modus}",
                              "--tag", "2026-06-27", "--sonne-ab", "1.5", "--modus", modus])
                 sonne = z["les_fenster_sonne"]
                 if modus == "oberflaeche":
@@ -642,7 +642,7 @@ class GemessenerAntrieb(unittest.TestCase):
     def test_nur_rezept_und_spaeterer_bau(self):
         import json
         from unittest.mock import patch
-        args = ["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_vorher", "--tag", "2026-06-27",
+        args = ["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_vorher", "--tag", "2026-06-27",
                 "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe), *HAND]
         # Die reine Vorbereitung darf nicht einmal die Geometrie des Static-Drivers laden.
         with patch.object(fb, "hmax_static", side_effect=AssertionError("Geometrie zu früh geladen")):
@@ -671,9 +671,9 @@ class GemessenerAntrieb(unittest.TestCase):
             self.assertFalse((self.jobs / "kc_frueh" / "INPUT").exists())
             return original(p)
         with patch.object(fb, "hmax_static", side_effect=pruefen):
-            z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_frueh"])
+            z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_frueh"])
         self.assertIn("sha256", z["fallrezept"])
-        v = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_gesperrt", "--nur-rezept"])
+        v = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_gesperrt", "--nur-rezept"])
         with open(self.static, "ab") as f:
             f.write(b"andere Quelle")
         with self.assertRaisesRegex(ValueError, "Eingaben.*verändert"):
@@ -685,7 +685,7 @@ class GemessenerAntrieb(unittest.TestCase):
         import json
         p = self.jobs.parent / "palm.json"
         p.write_text(json.dumps({"output_interval_s": 3600, "averaging_interval_s": 600, "atmosphere_spinup_min": 30}))
-        fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_surf_zeit",
+        fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_surf_zeit",
                  "--palm-parameter", str(p)])
         p3d = (self.jobs / "kc_surf_zeit" / "INPUT" / "kc_surf_zeit_p3d").read_text()
         self.assertIn("averaging_interval = 600", p3d)
@@ -704,7 +704,7 @@ class GemessenerAntrieb(unittest.TestCase):
         roh = json.loads(self.reihe.read_text())
         ohne = {k: v for k, v in roh.items() if k not in ("standort", "station_lage", "zelle_3034")}
         self.reihe.write_text(json.dumps(ohne))
-        argv = ["--quelle", self.static, "--jobs", str(self.jobs), "--tag", "2026-06-27", "--von", "8", "--bis", "18",
+        argv = ["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--tag", "2026-06-27", "--von", "8", "--bis", "18",
                 "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND]
         with self.assertRaises(Meldung) as m:
             fb.main(argv + ["--fall", "kc_ohne_lage"])
@@ -758,7 +758,7 @@ class GemessenerAntrieb(unittest.TestCase):
         roh = json.loads(self.reihe.read_text())
         roh.pop("messhoehen_m")
         self.reihe.write_text(json.dumps(roh))
-        fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_ohne_hoehe", "--tag", "2026-06-27",
+        fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_ohne_hoehe", "--tag", "2026-06-27",
                  "--von", "8", "--bis", "10", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe), *HAND])
         a = json.loads((self.jobs / "kc_ohne_hoehe" / "kc_ohne_hoehe_fall.json").read_text())["antrieb"]
         self.assertEqual(a["wind_hoehe_m"], 10.0)
@@ -768,7 +768,7 @@ class GemessenerAntrieb(unittest.TestCase):
     def test_bodenquelle_beim_idealtag_abgelehnt(self):
         from klimacheck_core.meldungen import Meldung
         with self.assertRaises(Meldung) as m:
-            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_ideal_boden", "--tag", "2026-06-27",
+            fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_ideal_boden", "--tag", "2026-06-27",
                      "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--boden-quelle", "try"])
         self.assertEqual(m.exception.code, "msg.case_build.soil_source_ideal_day")
 
@@ -776,7 +776,7 @@ class GemessenerAntrieb(unittest.TestCase):
         """Abschluss 22.12.2026: Fallbau mit Messreihe ohne boden_quelle bricht ab, kein Standardwert."""
         from klimacheck_core.meldungen import Meldung
         with self.assertRaises(Meldung) as m:
-            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_ohne_boden", "--tag", "2026-06-27",
+            fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_ohne_boden", "--tag", "2026-06-27",
                      "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe)])
         self.assertEqual(m.exception.code, "msg.case_build.soil_source_required")
         self.assertFalse((self.jobs / "kc_ohne_boden").exists())
@@ -849,7 +849,7 @@ class GemessenerAntrieb(unittest.TestCase):
     def test_handwert_ohne_begruendung_abgelehnt(self):
         # Rezeptprüfung (fallrezept.rechnung, msg.case_recipe.soil_reason_required) → Aufruffehler wie bei den übrigen Feldern
         with self.assertRaises(SystemExit):
-            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_hand", "--tag", "2026-06-27",
+            fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_hand", "--tag", "2026-06-27",
                      "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
                      "--boden-quelle", "handwert", "--boden-tief-c", "10"])
         self.assertFalse((self.jobs / "kc_hand").exists())
@@ -864,7 +864,7 @@ class GemessenerAntrieb(unittest.TestCase):
         return self.reihe.read_bytes()
 
     def _direkt(self, fall, modus, *extra, bis="10"):
-        return fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+        return fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
                         "--von", "8", "--bis", bis, "--modus", modus, *extra, "--antrieb-reihe", str(self.reihe), *HAND])
 
     def test_mindestwind_direktaufruf_je_rechenart(self):
@@ -965,7 +965,7 @@ class GemessenerAntrieb(unittest.TestCase):
         roh["stunden"] = [dict(h, wind=1.0) for h in roh["stunden"]]
         roh.update(wind_min=1.0, wind_min_herkunft="rezept", wind_angehoben=48)
         (alt / "kc_alt_antrieb_reihe.json").write_text(json.dumps(roh))
-        werte = fallrezept.rechnung(dict(fallrezept.VORGABEN, modus="les", tag="2026-06-27", von=8, bis=10,
+        werte = fallrezept.rechnung(dict(fallrezept.VORGABEN, utc_versatz=2, modus="les", tag="2026-06-27", von=8, bis=10,
                                          wind_min=1.0, boden_quelle="handwert", boden_tief_c=10.0,
                                          boden_begruendung="Test", sonne_ab=None))
         d = fallrezept.vorbereiten(fall="kc_alt", jobs=self.jobs, eingaben=dict(quelle=self.static,
@@ -985,7 +985,7 @@ class GemessenerAntrieb(unittest.TestCase):
 
     def test_nicht_beides(self):
         with self.assertRaises(SystemExit):
-            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_x", "--antrieb", "x.json",
+            fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_x", "--antrieb", "x.json",
                      "--antrieb-reihe", str(self.reihe), *HAND])
 
 
@@ -1012,7 +1012,7 @@ class QDruckBlockA(unittest.TestCase):
         return {datetime.fromisoformat(s["utc"]): s for s in st}
 
     def _bauen(self, fall, modus="les", rezeptweg=False, reihe=True):
-        args = ["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+        args = ["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
                 "--von", "8", "--bis", "12", "--modus", modus]
         if reihe:
             args += ["--antrieb-reihe", str(self.reihe), *HAND]
@@ -1167,7 +1167,7 @@ class WindregelB1(unittest.TestCase):
         for name, extra, (richtung, grund, puffer) in faelle:
             with self.subTest(fall=name):
                 fall = f"kc_direkt_{name}"
-                z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
+                z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
                              "--von", "8", "--bis", "10", *extra])
                 rz = json.loads((self.jobs / fall / f"{fall}_rezept.json").read_text())["rechnung"]
                 self.assertEqual((rz["richtung_regel"], rz["puffer_regel"], rz["stufe"], rz["puffer"]),
@@ -1196,13 +1196,13 @@ class WindregelB1(unittest.TestCase):
                     self.assertNotIn("richtung_fall_vermerk", json.loads(kopf.read_text()))
         for wert in ("1", "2", "3"):
             with self.subTest(stufe=wert), self.assertRaises(SystemExit):
-                fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", f"kc_stufe{wert}", "--stufe", wert])
+                fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", f"kc_stufe{wert}", "--stufe", wert])
             self.assertFalse((self.jobs / f"kc_stufe{wert}").exists())
 
     def _alt_bauen(self, fall, rechnung_aendern):
         """Rezept im Stand vor B1 aus einem neuen Rezept des Direktaufrufs (Felder ändern, Prüfsumme neu)."""
         import hashlib
-        v = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--tag", "2026-06-27", "--von", "8",
+        v = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--tag", "2026-06-27", "--von", "8",
                      "--bis", "10", "--modus", "les", "--fall", fall, "--nur-rezept"])
         pfad = Path(v["fallrezept"]["datei"])
         d = json.loads(pfad.read_text())
@@ -1277,8 +1277,155 @@ class WindregelB1(unittest.TestCase):
     def test_16_keine_option_auf_der_kommandozeile(self):
         for option in ("--richtung-regel", "--puffer-regel", "--windregel"):
             with self.subTest(option=option), self.assertRaises(SystemExit):
-                fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_cli", option, "var"])
+                fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_cli", option, "var"])
         self.assertFalse((self.jobs / "kc_cli").exists())
+
+
+class OrtszeitFall(unittest.TestCase):
+    """Punkt 7 (Entscheidung creu 24.12.2026): utc_versatz aus der Zeitzone des Pakets und dem Lauftag; fall.json nennt
+    Zone, Kürzel und am Umstellungstag einen Vermerk; abweichender Wert, Paket ohne Zone und Kommandozeile ohne Paket
+    und ohne --utc-versatz brechen mit Meldung ab, ohne Jobordner."""
+
+    def setUp(self):
+        from klimacheck_core.standort import schreibe_paket
+        self.tmp = tempfile.TemporaryDirectory()
+        self.r = Path(self.tmp.name)
+        schreibe_paket(ausschneiden(hof(), 0, 30, 0, 40), self.r / "paket")
+        self.jobs = self.r / "jobs"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def bauen(self, fall, tag, *extra, modus="les", paket=None):
+        return fb.main(["--paket", str(paket or self.r / "paket"), "--jobs", str(self.jobs), "--fall", fall,
+                        "--modus", modus, "--tag", tag, "--von", "8", "--bis", "18", *extra])
+
+    def tmax_utc(self, fall):
+        """UTC-Stunde des größten Θ am Boden im Modellrahmen (YAML, Idealtag)."""
+        import yaml
+        from datetime import datetime, timedelta
+        y = yaml.safe_load((self.jobs / fall / f"{fall}.yaml").read_text(encoding="utf-8"))
+        pt = [p[0] for p in y["synthetic"]["prof_vars"]["pt"]["profiles"]]
+        t0 = y["simulation"]["origin_time"]
+        t0 = t0 if isinstance(t0, datetime) else datetime.fromisoformat(str(t0))
+        return (t0 + timedelta(hours=int(np.argmax(pt)))).hour
+
+    def test_sommer_winter_und_idealtag_im_winter(self):
+        from klimacheck_core.meldungen import Meldung  # noqa: F401
+        for fall, tag, versatz, kuerzel, origin, tmax in (("kc_sommer", "2026-07-20", 2, "MESZ", "2026-07-20 06:00:00", 14),
+                                                          ("kc_winter", "2026-01-15", 1, "MEZ", "2026-01-15 07:00:00", 15)):
+            with self.subTest(tag=tag):
+                z = self.bauen(fall, tag)
+                rz = json.loads((self.jobs / fall / f"{fall}_rezept.json").read_text())["rechnung"]
+                self.assertEqual(rz["utc_versatz"], versatz)
+                o = z["ortszeit"]
+                self.assertEqual((o["zeitzone"], o["utc_versatz"], o["kuerzel"], o["umstellungstag"]),
+                                 ("Europe/Berlin", versatz, kuerzel, False))
+                self.assertNotIn("abweichung", o)
+                self.assertEqual(z["origin_utc"], origin)
+                # Idealtag: Tmax um 16 Uhr Ortszeit = 14 UTC im Sommer, 15 UTC im Winter
+                self.assertEqual(self.tmax_utc(fall), tmax)
+
+    def test_beide_umstellungstage_mit_vermerk(self):
+        for fall, tag, versatz in (("kc_maerz", "2026-03-29", 2), ("kc_oktober", "2026-10-25", 1)):
+            with self.subTest(tag=tag):
+                o = self.bauen(fall, tag, modus="oberflaeche")["ortszeit"]
+                self.assertEqual((o["utc_versatz"], o["umstellungstag"]), (versatz, True))
+                self.assertIn("Umstellungstag", o["vermerk"])
+                self.assertIn("12 Uhr", o["vermerk"])
+
+    def test_abweichender_wert_paket_ohne_zone_und_ohne_paket(self):
+        from klimacheck_core.meldungen import Meldung
+        self.assertEqual(self.bauen("kc_gleich", "2026-07-20", "--utc-versatz", "2", "--nur-rezept")["fall"], "kc_gleich")
+        with self.assertRaises(Meldung) as m:
+            self.bauen("kc_abw", "2026-07-20", "--utc-versatz", "1")
+        self.assertEqual(m.exception.code, "msg.local_time.utc_offset_differs")
+        self.assertFalse((self.jobs / "kc_abw").exists())
+        import shutil
+        ohne = self.r / "paket_ohne_zone"
+        shutil.copytree(self.r / "paket", ohne)
+        pj = json.loads((ohne / "paket.json").read_text())
+        pj.pop("zeitzone")
+        (ohne / "paket.json").write_text(json.dumps(pj))
+        with self.assertRaises(Meldung) as m:
+            self.bauen("kc_ohne", "2026-07-20", paket=ohne)
+        self.assertEqual(m.exception.code, "msg.local_time.time_zone_missing")
+        pj["zeitzone"] = "America/New_York"                   # zweites Paket mit anderer Zone
+        (ohne / "paket.json").write_text(json.dumps(pj))
+        self.bauen("kc_ny", "2026-07-20", "--nur-rezept", paket=ohne)
+        self.assertEqual(json.loads((self.jobs / "kc_ny" / "kc_ny_rezept.json").read_text())["rechnung"]["utc_versatz"], -4)
+        static = str(self.r / "q_static")
+        fb.paket_static(ausschneiden(hof(), 0, 30, 0, 40), static, 180.0, 12, 12, 6, "2026-06-27 06:00:00 +00")
+        with self.assertRaises(Meldung) as m:
+            fb.main(["--quelle", static, "--jobs", str(self.jobs), "--fall", "kc_quelle", "--tag", "2026-07-20"])
+        self.assertEqual(m.exception.code, "msg.local_time.utc_offset_required")
+        self.assertFalse((self.jobs / "kc_quelle").exists())
+
+
+class WindstilleUndDruckFall(unittest.TestCase):
+    """Punkt 4 und 2 (creu 24.12.2026) im Bau: Windstille ohne Richtung, feste Richtung im Fall, Druck gefüllt oder
+    angenommen in fall.json."""
+
+    setUp = GemessenerAntrieb.setUp
+    tearDown = GemessenerAntrieb.tearDown
+
+    def reihe_mit(self, name, kopf=None, stunde=lambda i, h: h):
+        d = json.loads(self.reihe.read_text())
+        d.update(kopf or {})
+        d["stunden"] = [stunde(i, dict(h)) for i, h in enumerate(d["stunden"])]
+        p = self.reihe.with_name(f"{name}_protokoll.json")
+        p.write_text(json.dumps(d))
+        return p
+
+    def bauen(self, fall, reihe, *extra, modus="les"):
+        return fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall,
+                        "--tag", "2026-06-27", "--von", "8", "--bis", "10", "--modus", modus,
+                        "--antrieb-reihe", str(reihe), *HAND, *extra])
+
+    def windstill(self):
+        return self.reihe_mit("still", {"richtung": None, "richtung_herkunft": "Windstille"},
+                              lambda i, h: dict(h, wind=0.0, wind_gemessen=0.0))
+
+    def test_windstille_bei_les_ohne_richtung(self):
+        z = self.bauen("kc_still_les", self.windstill())
+        self.assertIsNone(z["richtung_geografisch"])
+        self.assertEqual(z["richtung_herkunft"], "Windstille")
+        self.assertEqual(z["windregel"]["puffer_zusatz"], "windstill_ohne_richtung")
+        self.assertIn("Windstille ohne Richtung", (self.jobs / "kc_still_les" / "kc_still_les.yaml").read_text().splitlines()[0])
+
+    def test_windstille_mit_mindestwind_oberflaeche_und_rans(self):
+        from klimacheck_core.meldungen import Meldung
+        for modus in ("oberflaeche", "rans"):
+            with self.subTest(modus=modus):
+                fall = f"kc_still_{modus}"
+                with self.assertRaises(Meldung) as m:
+                    self.bauen(fall, self.windstill(), modus=modus)
+                self.assertEqual(m.exception.code, "msg.forcing.case_direction_required")
+                self.assertFalse((self.jobs / fall).exists())          # Abbruch beim Anlegen, nicht erst beim Bau
+                z = self.bauen(fall, self.windstill(), "--richtung-fall", "200", modus=modus)
+                self.assertEqual((z["richtung_geografisch"], z["richtung_herkunft"]), (200.0, "im Fall vorgegeben"))
+                self.assertEqual(z["windregel"]["richtung_grund"], "rechenart")   # fest wegen der Rechenart (Zeile 15)
+        z = self.bauen("kc_still_ofl0", self.windstill(), "--wind-min", "0", modus="oberflaeche")
+        self.assertIsNone(z["richtung_geografisch"])
+        with self.assertRaises(Meldung) as m:                           # Reihe mit Richtung: keine feste Angabe
+            self.bauen("kc_mit_fest", self.reihe_mit("mitr", stunde=lambda i, h: dict(h, richtung_gemessen=250.0)),
+                       "--richtung-fall", "90", modus="oberflaeche")
+        self.assertEqual(m.exception.code, "msg.forcing.case_direction_not_allowed")
+
+    def test_druck_gefuellt_und_angenommen(self):
+        z = self.bauen("kc_druck_mess", self.reihe)
+        self.assertEqual(z["druck"]["quelle"], "messreihe_mittel")
+        self.assertNotIn("stunden_gefuellt", z["druck"])
+        gef = self.reihe_mit("gef", stunde=lambda i, h: dict(h, p_hpa_herkunft="interpoliert") if i % 2 else h)
+        d = self.bauen("kc_druck_gef", gef)["druck"]
+        self.assertEqual(d["quelle"], "messreihe_mittel_gefuellt")
+        self.assertGreater(d["stunden_gefuellt"], 0)
+        self.assertLess(d["stunden_gefuellt"], d["stunden"])
+        self.assertEqual(d["stunden_angenommen"], 0)
+        ann = self.reihe_mit("ann", {"druck_hpa": 1000.0},
+                             lambda i, h: dict(h, p_hpa=1000.0, p_hpa_herkunft="angenommen"))
+        d = self.bauen("kc_druck_ann", ann)["druck"]
+        self.assertEqual((d["quelle"], d["stunden_angenommen"], d["stunden_gefuellt"]), ("messreihe_annahme", d["stunden"], 0))
 
 
 if __name__ == "__main__":

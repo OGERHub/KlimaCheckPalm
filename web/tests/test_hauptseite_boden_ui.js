@@ -11,7 +11,8 @@ const vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
 function stueck(anfang,ende){const a=html.indexOf(anfang),e=html.indexOf(ende,a);assert.ok(a>=0&&e>a,anfang);return html.slice(a,e+ende.length)}
 const boden=stueck('// Bodenstart auf der Hauptseite','// Ende Bodenstart der Hauptseite');
-const einstellungen=stueck('function fallEinstellungen(){',"...bodenstartWerte()})}");
+const einstellungen=stueck('function fallEinstellungen(){',"...bodenstartWerte(),...richtungFestWert()})}");
+const richtungfest=stueck('function richtungFestWert(){','{}}');
 const windmin=stueck('function windminWert(){','}');
 const rezept=stueck("$('rezeptneu').onclick=","finally{$('rezeptneu').disabled=false}};");
 const batch=stueck("$('batchdazu').onclick=","{count:sz.length}))};");
@@ -31,7 +32,7 @@ function umgebung({reihe,praeferenz=['try','hostrada','messung']}){
   document:{querySelectorAll:()=>[{value:'ist'},{value:'plan'}]}};
  ctx.globalThis=ctx;
  vm.createContext(ctx);
- vm.runInContext([boden,windmin,einstellungen,rezept,batch].join('\n')+';this.bodenZeigen=bodenZeigen;this.fallEinstellungen=fallEinstellungen;',ctx);
+ vm.runInContext([boden,windmin,richtungfest,einstellungen,rezept,batch].join('\n')+';this.bodenZeigen=bodenZeigen;this.fallEinstellungen=fallEinstellungen;',ctx);
  return {ctx,el:$,gesendet,eintraege,abrufe};
 }
 const warten=()=>new Promise(r=>setImmediate(r));
@@ -123,4 +124,14 @@ test('Funktionen des Bodenblocks und bodenstartWerte auf der Seite nur einmal de
  const namen=[...(boden).matchAll(/function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(m=>m[1]);
  for(const n of [...new Set([...namen,'bodenstartWerte'])])
   assert.equal(html.split(new RegExp(`function\\s+${n.replace(/\$/g,'\\$')}\\s*\\(`)).length-1,1,n);
+});
+
+// Feste Richtung des Falls (Grundsatz W2, creu 24.12.2026): nur aus der sichtbaren Zeile, sonst kein Feld
+test('Feste Richtung nur aus der sichtbaren Zeile in den Einstellungen',()=>{
+ const u=umgebung({reihe:{id:'projekte/hof/klima/a/a_protokoll.json'}});
+ Object.assign(u.el('richtungfestzeile'),{hidden:true});Object.assign(u.el('richtungfest'),{value:'200'});
+ assert.equal('richtung_fest' in u.ctx.fallEinstellungen(),false);
+ u.el('richtungfestzeile').hidden=false;
+ assert.equal(u.ctx.fallEinstellungen().richtung_fest,200);
+ u.el('richtungfest').value='';assert.equal('richtung_fest' in u.ctx.fallEinstellungen(),false);
 });

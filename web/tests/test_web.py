@@ -45,7 +45,7 @@ class Ablage(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         r = Path(self.tmp.name)
         (r / "pakete" / "hof").mkdir(parents=True)
-        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"zeitzone": "Europe/Berlin", "name": "hof", "spalten": 30, "zeilen": 20}))
         self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r), lader=hof)
 
     def tearDown(self):
@@ -85,7 +85,7 @@ class Ablage(unittest.TestCase):
 
     def test_paket_austausch_am_selben_pfad_wird_neu_geladen(self):
         paket = self.sp.paket_ordner("hof")
-        kopf = {"name": "hof", "spalten": 30, "zeilen": 20, "materialcode": 12}
+        kopf = {"name": "hof", "spalten": 30, "zeilen": 20, "materialcode": 12, "zeitzone": "Europe/Berlin"}
         (paket / "paket.json").write_text(json.dumps(kopf))
 
         def lader(_ordner):
@@ -277,7 +277,7 @@ class Projektablage(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         r = Path(self.tmp.name)
-        kopf = json.dumps({"name": "hof", "spalten": 30, "zeilen": 20})
+        kopf = json.dumps({"name": "hof", "spalten": 30, "zeilen": 20, "zeitzone": "Europe/Berlin"})
         for o in (r / "projekte" / "neu" / "paket", r / "pakete" / "alt", r / "pakete" / "neu"):
             o.mkdir(parents=True)
             (o / "paket.json").write_text(kopf)
@@ -456,7 +456,7 @@ class Gesamtreihe(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         r = Path(self.tmp.name)
         (r / "pakete" / "hof").mkdir(parents=True)
-        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"zeitzone": "Europe/Berlin", "name": "hof", "spalten": 30, "zeilen": 20}))
         self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r), lader=hof)
         k = r / "gemeinsam" / "klima" / "try" / "z" / "reihen" / "ganz"
         k.mkdir(parents=True)
@@ -610,7 +610,7 @@ class AntriebUndLauf(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         r = Path(self.tmp.name)
         (r / "pakete" / "hof").mkdir(parents=True)
-        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"zeitzone": "Europe/Berlin", "name": "hof", "spalten": 30, "zeilen": 20}))
         self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r), lader=hof)
         self.r = r
 

@@ -1,4 +1,4 @@
-# Einzelbericht 1.1 – Schemaversionen 1 bis 5
+# Einzelbericht 1.1 – Schemaversionen 1 bis 6
 
 Der Bericht erzeugt Kennzahlen für vorhandene KlimaCheck-Jobs. Er speichert einen
 validierten JSON-Bericht und rendert Deutsch und Englisch aus derselben Datei.
@@ -6,6 +6,8 @@ Schemaversion 1 enthält die Oberflächentemperatur. Schemaversion 2 ergänzt di
 mittlere Strahlungstemperatur und die Lufttemperatur in 2 m Höhe. Schemaversion 3
 ergänzt Θ, Wind und UTCI. Schemaversion 4 ergänzt die zweisprachige Laufmappe.
 Schemaversion 5 ergänzt die angewandte Wind- und Pufferregel (`run.case.wind_rule`).
+Schemaversion 6 ergänzt die begrenzte Strahlung (`run.case.radiation_limit`), die Angaben zu
+gefülltem oder angenommenem Druck in der Laufmappe und zwei Gründe der Windregel.
 Alle Fassungen lassen sich einlesen. [Roadmap für Schicht 3](../docs/i18n/roadmap-schicht-3.md)
 
 ## Datenvertrag
@@ -80,11 +82,40 @@ stufigem Puffer.
   `fixed` („fix“).
 - `direction_reason`: nur bei `fixed`, sonst `null`: `ideal_day`,
   `series_without_direction`, `direction_given` (`--richtung`), `simulation_mode`
-  (Oberfläche, RANS), `recipe_without_rule` (LES-Rezept ohne die Felder, vor dem 23.12.2026).
+  (Oberfläche, RANS), `recipe_without_rule` (LES-Rezept ohne die Felder, vor dem 23.12.2026);
+  ab Schemaversion 6 auch `direction_in_case` (feste Richtung im Fall, `richtung_fest` bzw.
+  `--richtung-fall`) und `calm_without_direction` (LES bei Windstille ohne Richtung; Grundsatz W2,
+  creu 24.12.2026).
 - `buffer`: `continuous` (Puffer stetig je Seite aus dem Wind, `puffer_regel` „stetig“)
   oder `stepped` (Puffer stufig nach einer Richtung, „stufig“).
 - `buffer_note`: `calm`, wenn ein stetiger Puffer mangels Wind auf den stufigen
-  zurückfiel, sonst `null`.
+  zurückfiel; `calm_without_direction` (ab Schemaversion 6), wenn ohne Richtung jede Seite die
+  größte Stufenbreite erhält; sonst `null`.
+
+## Begrenzte Strahlung
+
+`run.case.radiation_limit` gibt es ab Schemaversion 6 (Block C, creu 24.12.2026). Es steht nur
+bei LES-Fällen, deren Reihenkopie in den an PALM übergebenen Stunden einen begrenzten Rechenwert
+hat (`fall.json` `antrieb_reihe.strahlung_begrenzt`; global ≥ 0, diffus zwischen 0 und global, die
+Messwerte bleiben in der Reihe); sonst und in älteren Fassungen `null`.
+
+- `hours`, `negative`, `limited`, `diffuse_over_global`: Stunden der übergebenen Strahlung,
+  negative Messwerte, Stunden mit begrenztem Rechenwert, Stunden diffus über global.
+- `max_difference_w_m2`: größte Differenz diffus − global.
+- `classification`: `bsrn_hourly` (Einstufung mit dem Zenitwinkel nach BSRN, auf Stundenwerte
+  angewendet) oder `no_location`; `location`: `station` oder `case` (Lage des Falls).
+- `minimal`, `large`, `large_max_difference_w_m2`, `large_times_utc` (höchstens 10),
+  `large_more`: Einstufung der Stunden diffus über global.
+
+## Druck in der Laufmappe
+
+Ab Schemaversion 6 nennt `run_sheet.weather.fields` neben `surface_pressure_hpa` und
+`pressure_source` die Stunden, aus denen der Bodendruck des Falls gemittelt ist, sobald
+darunter gefüllte oder angenommene Werte sind (`fall.json` `druck`, Punkt 2, creu 24.12.2026):
+`pressure_hours`, `pressure_filled_hours` (zwischen Messwerten linear gefüllt oder am Rand der
+nächste Messwert) und `pressure_assumed_hours` (1000 hPa, weil die Reihe keinen Druck hat).
+`pressure_source` ist dann `series_mean_filled` oder, wenn alle Stunden angenommen sind,
+`series_assumed`; sonst wie bisher `series_mean` oder `ideal_1000_hpa`.
 
 ## Laufmappe
 

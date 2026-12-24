@@ -247,7 +247,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    assert(inhalt.children.length>0&&inhalt.children.every(p=>p.textContent&&!/^(field|ui)\./.test(p.textContent)),key);
   }
   assert.equal(controls.tag.hilfe.rahmen.children[0].children[0].textContent,'Unser Messtag');
-  assert.equal(controls.utc_versatz.hilfe.inhalt.children[0].textContent,kataloge[sprache]['ui.case_form.help.utc_offset_h']);
+  assert.equal(controls.utc_versatz,undefined);       // kein Eingabefeld (Ortszeit, creu 24.12.2026)
   assert.equal(controls.z0.hilfe.inhalt.children.at(-1).textContent,kataloge[sprache]['field.forcing.z0_m.text']);
  }
 
@@ -273,6 +273,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   // ohne Gebietsmitte kein Vorschlag im Oberflächenmodus mit Sonnenfenster; ohne Datum ebenso
   assert.equal(bm({tag:'2026-07-01',modus:'oberflaeche',von:9,bis:18,sonne_ab:1.5,utc_versatz:2}),null);
   assert.equal(bm({tag:'',modus:'les',von:9,bis:18,sonne_ab:null,utc_versatz:2}),null);
+  assert.equal(bm({tag:'2026-07-02',modus:'les',von:9,bis:18,sonne_ab:null}),null);   // ohne Serverwert kein Monat
+  // Idealtag im Winter mit dem Serverwert UTC+1 (MEZ): Beginn 9 Uhr Ortszeit = 8 Uhr UTC
+  assert.equal(vb({tag:'2026-01-15',modus:'les',von:9,bis:18,sonne_ab:null,utc_versatz:1,vorlauf_h:0}).toISOString(),'2026-01-15T08:00:00.000Z');
   assert.equal(kataloge.de['ui.case_form.soil_source.summer_winter'],'(Sommer/Winter)');
   assert.equal(kataloge.en['ui.case_form.soil_source.summer_winter'],'(summer/winter)');
   console.log('Fallformular: Vorlaufbeginn und Bodenmonat wie im Fallbau');
@@ -285,7 +288,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   const optionen={ablauf:'wissenschaft',erweitert:()=>erweitert,werte:{standort:'hof',szenario:'ist',modus:'les',
    antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
-   api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null},
+   api:async url=>String(url).startsWith('/api/ortszeit')?{utc_versatz:2,kuerzel:'MESZ',anzeige:'MESZ, UTC+2',umstellungstag:false}:({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null},
     mindestwind_vorgabe:{les:0,oberflaeche:0.5,rans:2},boden_praeferenz:['hostrada','try','messung'],boden_vorschlaege:{'7':{monat:7,potsdam:{wert_c:15.93,quelle:'heissler2021, Tab. B-9, S. 193'},
      glocke2025:{werte_c:{bare_soil:{sommer:21.665,winter:12.501}},tiefe_m:2}}}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
@@ -360,6 +363,10 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(requests[0].daten.ablauf,'wissenschaft');
   assert.equal(requests[0].daten.rechnung.modus,'rans');
   assert.equal(requests[0].daten.rechnung.ensemble,0);
+  // Ortszeit (creu 24.12.2026): kein Feld, kein Wert im Rezeptentwurf; angezeigt wird der Serverwert zum Tag
+  assert(!('utc_versatz' in requests[0].daten.rechnung));assert(!('richtung_fest' in requests[0].daten));
+  assert(!dialog.querySelector('#ff-feld-utc_versatz'));
+  assert.match(dialog.querySelector('#ff-ortszeit').textContent,/MESZ, UTC\+2/);
   /* Pufferstufe entfällt als Eingabe (DECISIONS W3, Nachtrag B1, creu 23.12.2026; Falltabelle Zeile 26): keine
      Auswahl „Pufferstufe“, kein Kästchen „Pufferstufe verwenden“; der Faktor ist Pflicht (Vorgabe 2,0 vom Server),
      leer = null (Meldung des Servers); ein Wechsel der Rechenart behält den Faktor. */
@@ -462,6 +469,24 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    assert.equal(requests.length,anzahl+1);
    assert.equal(requests.pop().daten.rechnung.wind_min,erwartet,`frei=${frei}`);
    gesperrt.remove();
+  }
+  /* Feste Richtung des Falls (Grundsatz W2, creu 24.12.2026): genau dann sichtbar und Pflicht, wenn der Server für
+     die gewählte Reihe Bedarf meldet (/api/messreihe/richtung_bedarf); dann im Body richtung_fest, sonst nichts. */
+  for(const bedarf of [true,false]){
+   const abrufe=[];
+   const rf=await formular.oeffnen({...optionen,api:async url=>{abrufe.push(String(url));
+    return String(url).startsWith('/api/messreihe/richtung_bedarf')?{benoetigt:bedarf}:optionen.api(url)}});
+   const w=rf.querySelector('#ff-wetter');w.value='reihe:r1';w.dispatchEvent({type:'change'});
+   await new Promise(r=>setTimeout(r,0));
+   assert(abrufe.some(u=>u.startsWith('/api/messreihe/richtung_bedarf?id=r1&standort=hof&tag=2026-07-20')),abrufe.join(' '));
+   const feld=rf.querySelector('#ff-feld-richtung_fest');
+   assert.equal(feld.parentElement.hidden,!bedarf);assert.equal(feld.required,bedarf);
+   if(bedarf)feld.value='200';
+   rf.querySelector('#ff-tab-pruefen').click();
+   await rf.querySelector('form').onsubmit({preventDefault(){}});
+   const gesendet=requests.pop().daten;
+   assert.equal(gesendet.richtung_fest,bedarf?200:undefined);assert(!('richtung_fest' in gesendet.rechnung));
+   rf.remove();
   }
   /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
   erweitert=false;

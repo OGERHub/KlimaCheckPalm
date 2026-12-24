@@ -254,7 +254,7 @@ class Sprachdateien(unittest.TestCase):
                 self.assertIn(f'<h2 id="admin-rezepte">{titel}</h2>', html)
                 rezepte, _ = html.split('<h2 id="admin-referenz">', 1)
                 abschnitte = re.split(r'<h3 id="rezept-[^"]+">[^<]+</h3>', rezepte)
-                self.assertEqual(len(abschnitte), 9)
+                self.assertEqual(len(abschnitte), 10)              # neun Rezepte, das neunte TRY und Merker (Block C)
                 for abschnitt in abschnitte[1:]:
                     self.assertIn(f"<details>\n<summary>{beispiel}</summary>", abschnitt)
                     self.assertRegex(abschnitt, r"<code>(GET|POST|DELETE) /api/")

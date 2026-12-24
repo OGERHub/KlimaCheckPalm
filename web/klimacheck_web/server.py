@@ -209,6 +209,8 @@ def zuordnung_v2(request, d):
     return zu
 
 
+# Wege mit Binärkörper (Upload); die Angaben für die Anfrageprüfung (standort) stehen in der Abfrage
+BINAERKOERPER = {"/api/plan", "/api/messreihe/hochladen"}
 LESEN_POST = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
               "/api/modell/export", "/api/export", "/api/lieferung/roh"}
 GAST_AUSWERTUNGEN = threading.BoundedSemaphore(4)
@@ -466,9 +468,9 @@ async def zugang_pruefen(request: Request, call_next):
                 return HTMLResponse(za_seite(), status_code=403)   # wie /anmelden
             if zuordnung or p is not None:
                 body = {}
-                # Die API verwendet JSON-Modelle; nur der Plan-Upload hat einen Binärkörper.
-                # Auch +json und Anfragen ohne Content-Type dürfen die Prüfung nicht umgehen.
-                if request.method == "POST" and pfad != "/api/plan":
+                # Die API verwendet JSON-Modelle; nur die Uploads (BINAERKOERPER) haben einen Binärkörper, ihre
+                # Angaben stehen in der Abfrage. Auch +json und Anfragen ohne Content-Type dürfen die Prüfung nicht umgehen.
+                if request.method == "POST" and pfad not in BINAERKOERPER:
                     body = await request.json()
                     if not isinstance(body, dict):
                         return _sprachmeldung(request, "msg.common.json_object_expected", 400, detail="JSON-Objekt erwartet")
@@ -2320,6 +2322,9 @@ def _hilfe_datei(name: str, request: Request, sprache: str | None):
 
 class Fall(BaseModel):
     zweck: str | None = None
+    # feste Richtung des Falls (Grad), nur bei einer Reihe ohne Richtung mit Rechenwind über 0 (Grundsatz W2,
+    # creu 24.12.2026); Bedarf: /api/messreihe/richtung_bedarf
+    richtung_fest: float | None = None
     tags: list[str] | None = None
     standort: str
     szenario: str
@@ -2379,10 +2384,11 @@ def _einstellungen(q: BaseModel) -> dict:
     p = profile.AKTUELL.get()
     if getattr(q, "modus", None) == "rans":
         raise Meldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
+    fest = {"richtung_fest": q.richtung_fest} if getattr(q, "richtung_fest", None) is not None else {}
     if p is None:
-        return _reihe_kennung({k: getattr(q, k) for k in sp.EINSTELLUNGEN})
+        return {**_reihe_kennung({k: getattr(q, k) for k in sp.EINSTELLUNGEN}), **fest}
     geliefert = {k: v for k, v in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN}
-    return _reihe_kennung(profile.einstellungen(p, geliefert))
+    return {**_reihe_kennung(profile.einstellungen(p, geliefert)), **fest}
 
 
 def _web_snapshot(q, f):
@@ -2441,12 +2447,13 @@ def fallformular(request: Request):
     p = profile.AKTUELL.get()
     werte = profile.rechenwerte(p) if p is not None else profile.RECHNUNG
     frei = None if p is None else p["rechnung"]["veraenderbar"]
-    from klimacheck_core.fallrezept import GESPERRT
-    # Pufferstufe (entfällt), richtung_regel/puffer_regel (bestimmt der Server, DECISIONS W2/W3): weder Vorgabe
-    # noch veränderbar
+    from klimacheck_core.fallrezept import BESTIMMT, GESPERRT
+    # Pufferstufe (entfällt), richtung_regel/puffer_regel (bestimmt der Server, DECISIONS W2/W3) und utc_versatz
+    # (aus der Paketzeitzone, creu 24.12.2026): weder Vorgabe noch veränderbar
     return dict(vorgaben={k: v for k, v in {**VORGABEN, **{k:v for k,v in werte.items() if k in VORGABEN}}.items()
-                          if k not in GESPERRT},
-                veraenderbar=[k for k in VORGABEN if k not in GESPERRT] if frei is None else frei,
+                          if k not in GESPERRT and k not in BESTIMMT},
+                veraenderbar=([k for k in VORGABEN if k not in GESPERRT and k not in BESTIMMT] if frei is None
+                              else [k for k in frei if k not in BESTIMMT]),
                 wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
                 palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(request),
                 standardfaelle=standardfaelle.formular(),
@@ -2505,13 +2512,14 @@ class RezeptFormular(BaseModel):
     zweck: str | None = None
     tags: list[str] | None = None
     ablauf: str | None = None
+    richtung_fest: float | None = None     # feste Richtung des Falls (W2, creu 24.12.2026), nur neuer Fall aus einer Reihe
 
 
 @app.post("/api/fall/formular")
 def formular_speichern(q: RezeptFormular, request: Request):
     def speichern():
         import json
-        from klimacheck_core.fallrezept import rechnung, GESPERRT, VORGABEN
+        from klimacheck_core.fallrezept import rechnung, BESTIMMT, GESPERRT, VORGABEN
         p = profile.AKTUELL.get()
         ablauf = q.ablauf or "unterricht"
         if ablauf not in ("wissenschaft","unterricht","entdecken"):
@@ -2578,19 +2586,22 @@ def formular_speichern(q: RezeptFormular, request: Request):
         geprueft = profile.einstellungen(p,e,rans_erlaubt=ablauf == "wissenschaft" and experte)
         if p is not None and p["rechnung"]["veraenderbar"] is not None:
             for k,v in r.items():                      # Pufferstufe, Wind-/Pufferregel bestimmt die Kopie (W2/W3)
-                if k not in sp.EINSTELLUNGEN and k not in GESPERRT and v != basis.get(k):
+                if k not in sp.EINSTELLUNGEN and k not in GESPERRT and k not in BESTIMMT and v != basis.get(k):
                     raise profile.Verbotenmeldung("msg.teaching_profile.setting_fixed",
                                                   "Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: "+k,
                                                   field=profile.rechenfeld(k))
         if (q.wetter is not None or alt_meta.get("wetter_bearbeitet")) and not profile.hat(p,"wetter_bearbeiten"):
             raise profile.rechtmeldung("wetter_bearbeiten", "Eigene Wetterwerte sind nicht freigegeben")
         if q.fall:
+            if q.richtung_fest is not None:              # die eingefrorene Reihenkopie trägt ihre Richtung schon
+                raise Meldung("msg.forcing.case_direction_not_allowed", "Feste Richtung nur beim Anlegen aus einer Reihe",
+                              field="forcing.case_direction_deg")
             d = sp.rezept_kopieren(q.fall,q.sha256,r,zweck=q.zweck,tags=q.tags,wetter_werte=q.wetter,ablauf=ablauf)
         else:
             normal = _reihe_kennung(geprueft)
             extras = {k:v for k,v in r.items() if k not in sp.EINSTELLUNGEN and k not in GESPERRT
                       and not (k=="hmax" and v is None)}
-            v = sp.fall_vorbereiten(q.standort,q.szenario,**normal,rechenwerte=extras,
+            v = sp.fall_vorbereiten(q.standort,q.szenario,**normal,rechenwerte=extras,richtung_fest=q.richtung_fest,
                                    wetter_werte=q.wetter,zweck=q.zweck,tags=q.tags,notizen={"arbeitsablauf":ablauf})
             d = sp.fall_rezept(v["fall"])
         profile.snapshot(sp,d["fall"],geprueft,q.standort)
@@ -2685,13 +2696,116 @@ def messreihe_zuordnen_nutzer(q: Zuordnung, request: Request):
 
 
 @app.get("/api/messreihe/kalender")
-def messreihe_kalender(id: str):
-    return _fehler(lambda: sp.messreihe_kalender(id))
+def messreihe_kalender(id: str, request: Request):
+    """Kalender mit Periodenmerkern (Block C); eine defekte Merkerdatei meldet perioden_fehler, der Kalender bleibt."""
+    k = _fehler(lambda: sp.messreihe_kalender(id))
+    if k.get("perioden_fehler"):
+        f = k["perioden_fehler"]
+        f["text"] = sprachmodul.meldungstext(f["code"], f["params"], _sprache_aus_cookie(request))
+    return k
+
+
+@app.get("/api/messreihe/vorlage")
+def messreihe_vorlage():
+    """CSV-Vorlage mit den Spalten (klimacheck_core.reihen_import.CSV_VORLAGE, Kopf von reihe_bauen.py)."""
+    from klimacheck_core import reihen_import as ri
+    return Response(ri.CSV_VORLAGE, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="reihe_vorlage.csv"'})
+
+
+async def _upload_lesen(request: Request, grenze: int) -> bytes | None:
+    """Körper beim Lesen des Stroms begrenzen (wie /api/admin/lernpfad/bild); None, wenn größer als grenze."""
+    inhalt = bytearray()
+    async for block in request.stream():
+        if len(inhalt) + len(block) > grenze:
+            return None
+        inhalt.extend(block)
+    return bytes(inhalt)
+
+
+@app.post("/api/messreihe/hochladen")
+async def messreihe_hochladen(standort: str, angaben: str, request: Request, datei: str = "reihe.csv"):
+    """Eigene CSV als Gesamtreihe ins Projekt (DECISIONS W5, Block C, creu 24.12.2026). Binärkörper wie /api/plan;
+    standort und angaben (JSON) in der Abfrage, damit die Anfrageprüfung Projekt, Projektleitung (v2_anfrage_pruefen)
+    und das Recht wetter_bearbeiten (profile.WEGRECHTE) sieht; eine beschränkte Wetterliste lehnt
+    profile.pruefe_anfrage vor dem Schreiben ab. Höchstens 10 MB, beim Lesen geprüft."""
+    from klimacheck_core import reihen_import as ri
+    inhalt = await _upload_lesen(request, ri.CSV_MAX_BYTES)
+    if inhalt is None:
+        return _sprachmeldung(request, "msg.series_import.too_large", 413, {"max_mb": ri.CSV_MAX_BYTES // 2**20})
+    try:
+        a = json.loads(angaben)
+    except ValueError:
+        a = None
+    return await run_in_threadpool(_fehler, lambda: sp.messreihe_hochladen(standort, a, inhalt, datei))
+
+
+@app.post("/api/admin/try/hochladen")
+async def try_hochladen(datei: str, abruf: str, request: Request, reihen: str = ""):
+    """DWD-ZIP oder einzelne TRY-.dat einer Kachel ablegen und gewählte Gesamtreihen bauen (nur Verwaltung; Block C).
+    Höchstens 50 MB, entpackt höchstens 100 MB (klimacheck_core.reihen_import)."""
+    from klimacheck_core import reihen_import as ri
+    inhalt = await _upload_lesen(request, ri.TRY_MAX_BYTES)
+    if inhalt is None:
+        return _sprachmeldung(request, "msg.series_import.too_large", 413, {"max_mb": ri.TRY_MAX_BYTES // 2**20})
+    wahl = [r for r in reihen.split(",") if r]
+    return await run_in_threadpool(_fehler, lambda: sp.try_hochladen(datei, inhalt, abruf, wahl))
+
+
+class Periode(BaseModel):
+    id: str
+    name: str
+    von: str
+    bis: str
+    bemerkung: str = ""
+
+
+class PeriodeName(BaseModel):
+    id: str
+    name: str
+
+
+@app.post("/api/admin/messreihe/periode")
+def messreihe_periode(q: Periode):
+    """Periodenmerker anlegen (nur Verwaltung; DECISIONS W4, Block C). Auswählen dürfen ihn alle, die die Reihe sehen."""
+    return _fehler(lambda: sp.messreihe_periode_anlegen(q.id, q.name, q.von, q.bis, q.bemerkung))
+
+
+@app.post("/api/admin/messreihe/periode/entfernen")
+def messreihe_periode_entfernen(q: PeriodeName):
+    return _fehler(lambda: {"perioden": sp.messreihe_periode_entfernen(q.id, q.name)})
 
 
 @app.get("/api/messreihe/tag")
 def messreihe_tag(id: str, tag: str):
     return _fehler(lambda: sp.messreihe_tag(id, tag))
+
+
+@app.get("/api/ortszeit")
+def ortszeit_anzeigen(standort: str, tag: str):
+    """Ortszeit eines neuen Falls zum Tag (creu 24.12.2026): aus der Zeitzone des Standortpakets, wie
+    fallrezept.vorbereiten; Formular und Hauptseite zeigen sie an, rechnen aber nicht selbst."""
+    def lesen():
+        from klimacheck_core import ortszeit
+        a = ortszeit.versatz_fuer_fall(sp.paket_ordner(standort), tag)
+        return {**a, "anzeige": ortszeit.text(a)}
+    return _fehler(lesen)
+
+
+@app.get("/api/messreihe/richtung_bedarf")
+def richtung_bedarf(id: str, standort: str, tag: str, modus: str = "les", wind_min: float | None = None,
+                    surface_spinup_h: float | None = None):
+    """Braucht ein neuer Fall aus dieser Reihe eine feste Richtung? (Grundsatz W2, creu 24.12.2026): dieselbe
+    Rechnung wie das Anlegen (fallrezept.reihenkopie); Formular, Hauptseite und Batch fragen sie genau dann ab."""
+    def pruefen():
+        import json as _json
+        from klimacheck_core import fallrezept
+        pfad = sp.messreihe_pfad(id)
+        r = fallrezept.rechnung({"tag": tag, "modus": modus, "wind_min": wind_min,
+                                 **({"palm": {"surface_spinup_h": surface_spinup_h}} if surface_spinup_h else {})})
+        prot = _json.loads(Path(pfad).read_text(encoding="utf-8"))
+        return {"benoetigt": fallrezept.richtung_bedarf(prot, r, paket=sp.paket_ordner(standort))}
+    return _fehler(pruefen)
 
 
 @app.post("/api/berechnen")

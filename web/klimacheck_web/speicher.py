@@ -1147,12 +1147,110 @@ class Speicher:
                 d["t"].append(h["t_c"])
             d["w"].append(h.get("wind_gemessen", h.get("wind")))
             d["quellen"].add(h.get("quelle", art))
+        perioden, perioden_fehler = self.messreihe_perioden(kennung)
         return {"name": Path(kennung).stem.removesuffix("_protokoll"), "gesamt": bool(p.get("gesamt")),
+                "perioden": perioden, "perioden_fehler": perioden_fehler,
                 "art": art, "tage": [{"tag": k, "stunden": len(v["t"]), "nutzbar": k in nutzbar,
                                       "quelle": "/".join(sorted(v["quellen"])),
                                       "t_max": max(v["t"]) if v["t"] else None,
                                       "wind": round(sum(x for x in v["w"] if x is not None) / max(1, len(v["w"])), 1)}
                                      for k, v in sorted(tage.items())]}
+
+    def messreihe_perioden(self, kennung: str) -> tuple[list[dict], dict | None]:
+        """Periodenmerker der Reihe (klimacheck_core.perioden); defekte Datei: leere Liste und die Meldung."""
+        from klimacheck_core import perioden
+        try:
+            return perioden.lesen(self.messreihe_pfad(kennung)), None
+        except Meldung as e:
+            if e.code != "msg.series_period.file_invalid":
+                raise
+            return [], e.objekt()
+
+    def messreihe_periode_anlegen(self, kennung: str, name: str, von: str, bis: str, bemerkung: str = "") -> dict:
+        from klimacheck_core import perioden
+        m = perioden.anlegen(self.messreihe_pfad(kennung), name, von, bis, bemerkung, self.daten)
+        self.protokolliere("periode_angelegt", messreihe=kennung, periode=m["name"], von=m["von"], bis=m["bis"])
+        return m
+
+    def messreihe_periode_entfernen(self, kennung: str, name: str) -> list[dict]:
+        from klimacheck_core import perioden
+        rest = perioden.entfernen(self.messreihe_pfad(kennung), name, self.daten)
+        self.protokolliere("periode_entfernt", messreihe=kennung, periode=name)
+        return rest
+
+    # Reihen-Import in der Oberfläche (DECISIONS W5, Block C, creu 24.12.2026): eigene CSV ins Projekt, immer als
+    # Gesamtreihe; Rohdatei mit HERKUNFT.md unter projekte/<p>/eingaben/<name>/ (docs/palm/antrieb-wege.md,
+    # Abschnitt 7), Reihe unter projekte/<p>/klima/<name>/. Alles wird vorbereitet und dann an den Ort gesetzt;
+    # bei einem Fehler bleibt nichts zurück.
+    def messreihe_hochladen(self, standort: str, angaben: dict, inhalt: bytes, datei: str = "reihe.csv") -> dict:
+        import hashlib
+        import os
+        import shutil
+        from klimacheck_core import messreihe, reihen_import as ri
+        self._sid(standort)
+        projekt = self._projekt(standort)
+        if not projekt.is_dir():
+            raise Meldung("msg.series_import.project_required", "Eigene Reihen gehören in ein Projekt unter projekte/",
+                          project_id=standort)
+        a = ri.upload_angaben(angaben)
+        zu = messreihe.zuordnung(standort, a["lage"], a["messhoehen_m"])
+        from klimacheck_core.antrieb import lage_wgs84
+        text, kodierung = ri.csv_dekodieren(inhalt)                # UTF-8, sonst Windows-1252 (deutsches Excel)
+        # dieselbe Prüfung wie reihe_bauen.py csv (Spalten, Zeitbezug, Wertebereiche nach Sonnenstand, Druck)
+        gelesen = ri.csv_lesen(text, nicht_verwenden=a["nicht_verwenden"], zeitbezug=a["zeitbezug"], kodierung=kodierung,
+                               lage=lage_wgs84(zu["station_lage"]))
+        stunden = gelesen["stunden"]
+        ri.richtung_pruefen(stunden, a["richtung"])                # Richtungsregel wie die Kommandozeile
+        name = a["name"]
+        klima, eingaben = projekt / "klima" / name, projekt / "eingaben" / name
+        jetzt = ri.jetzt_utc()
+        roh_text = ri.roh_herkunft_text(a, zu, stunden, Path(str(datei)).name, jetzt)
+        prot, herkunft = ri.csv_reihe(eingaben / "reihe.csv", eingaben / "HERKUNFT.md", name, klima, ganz=True,
+                                      richtung=a["richtung"], zu=zu, jetzt=jetzt, text=roh_text, gelesen=gelesen,
+                                      datei_sha=hashlib.sha256(inhalt).hexdigest(),
+                                      werkzeug="KlimaCheck-Weboberfläche, Reihe hochladen",
+                                      woher="Upload in der Weboberfläche")
+        with self._sperre:
+            if klima.exists() or eingaben.exists():
+                raise Meldung("msg.series_import.name_exists", f"Reihe {name!r} gibt es im Projekt schon; anderen Namen wählen",
+                              name=name)
+            neu = [o for o in (projekt / "klima", projekt / "eingaben") if not o.exists()]
+            for o in neu:
+                o.mkdir()
+            gesetzt, temp = [], []
+            try:
+                temp = [ri.vorbereitungsordner(projekt / "eingaben"), ri.vorbereitungsordner(projekt / "klima")]
+                (temp[0] / "reihe.csv").write_bytes(inhalt)
+                (temp[0] / "HERKUNFT.md").write_text(roh_text, encoding="utf-8")
+                ri.schreiben(temp[1], name, prot, herkunft)
+                for quelle, ziel in zip(temp, (eingaben, klima)):
+                    os.rename(quelle, ziel)
+                    gesetzt.append(ziel)
+            except BaseException:
+                for g in gesetzt:
+                    shutil.rmtree(g, ignore_errors=True)
+                for t in temp:
+                    shutil.rmtree(t, ignore_errors=True)
+                for o in reversed(neu):
+                    if o.exists() and not any(o.iterdir()):
+                        o.rmdir()
+                raise
+        kennung = f"projekte/{standort}/klima/{name}/{name}_protokoll.json"
+        self.protokolliere("messreihe_hochgeladen", standort=standort, messreihe=kennung, stunden=len(stunden))
+        # Strahlung (Originalzeilen) und Druck: dieselben Zahlen wie in HERKUNFT.md, None ohne Strahlung
+        return {"id": kennung, "name": name, "stunden": len(stunden), "tage": [prot["tage"][0], prot["tage"][-1]],
+                "strahlung": gelesen["strahlung"], "druck": gelesen["druck"], "zeitbezug": gelesen["zeitbezug"],
+                "nicht_verwendet": gelesen["nicht_verwendet"], "entfallen_utc": gelesen["entfallen_utc"]}
+
+    def try_hochladen(self, dateiname: str, inhalt: bytes, abruf: str, reihen: list[str]) -> dict:
+        """TRY-ZIP oder .dat einer Kachel ablegen und gewählte Gesamtreihen bauen (nur Verwaltung)."""
+        from klimacheck_core import reihen_import as ri
+        dateien = ri.try_upload_dateien(inhalt, dateiname)
+        with self._sperre:
+            r = ri.try_hochladen(dateien, Path(str(dateiname)).name, abruf, reihen,
+                                 wurzel=self.daten / "gemeinsam" / "klima" / "try")
+        self.protokolliere("try_hochgeladen", kachel=r["kachel"], neu=r["neu"], gebaut=r["reihen_gebaut"])
+        return r
 
     def antrieb(self, name: str) -> dict:
         for a in self.antriebe():
@@ -1296,6 +1394,7 @@ class Speicher:
             raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)", case_id=fall, max_length=80)
         return fall
 
+    # utc_versatz ist keine Einstellung: bestimmt aus der Paketzeitzone (ortszeit, creu 24.12.2026)
     EINSTELLUNGEN = ("von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
                      "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min", "vorlauf_verfahren",
                      "boden_quelle", "boden_tief_c", "boden_begruendung")
@@ -1317,9 +1416,12 @@ class Speicher:
                          boden_tief_c: float | None = FALLVORGABEN["boden_tief_c"],
                          boden_begruendung: str | None = FALLVORGABEN["boden_begruendung"],
                          zweck: str | None = None, tags: list[str] | None = None,
-                         rechenwerte: dict | None = None, wetter_werte: dict | None = None) -> dict:
+                         rechenwerte: dict | None = None, wetter_werte: dict | None = None,
+                         richtung_fest: float | None = None) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
-        Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs."""
+        Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs.
+        richtung_fest: feste Richtung des Falls (Grad), nur bei einer Reihe ohne Richtung mit Rechenwind über 0
+        (Grundsatz W2, creu 24.12.2026); steht in der Reihenkopie mit Herkunft „im Fall vorgegeben“."""
         from klimacheck_core import fallrezept
         from klimacheck_core.laufkennzeichnung import erstellen, pruefen
         from . import profile
@@ -1353,18 +1455,21 @@ class Speicher:
             entfallen_meldung(reihe)                     # Schnitt 0.2 (DECISIONS W6): Meldung statt „nicht vorhanden“
             raise Meldung("msg.forcing.series_not_found", "Messreihe nicht vorhanden (Protokoll aus antrieb_bauen.py)",
                           series=kennung, nur_protokoll={"path": str(reihe)})
+        if richtung_fest is not None and reihe is None:
+            raise Meldung("msg.forcing.case_direction_not_allowed", "Feste Richtung im Fall nur mit Messreihe",
+                          field="forcing.case_direction_deg")
+        # Ortszeit aus der Paketzeitzone und dem Lauftag (creu 24.12.2026); ein mitgegebener gleicher Wert gilt
+        from klimacheck_core.ortszeit import versatz_fuer_fall
+        rechnung["utc_versatz"] = versatz_fuer_fall(self.paket_ordner(sid), rechnung["tag"],
+                                                    rechnung["utc_versatz"])["utc_versatz"]
         aus = None
         if reihe is not None:
-            # Mindestwind je Fall und Rechenart (DECISIONS W1): ohne Angabe die Vorgabe der Rechenart, im Rezept
-            # als Zahl festgehalten; angewandt beim Einfrieren als max(wind_gemessen, wind_min) (Gesamtreihe dazu:
-            # Ausschnitt des Tags, Kalender)
-            from klimacheck_core.antrieb import reihe_ausschnitt
-            rechnung["wind_min"], herkunft = fallrezept.mindestwind(rechnung["wind_min"], rechnung["modus"])
+            # Mindestwind je Fall und Rechenart (DECISIONS W1), Tagesausschnitt der Gesamtreihe, Richtung des Falls
+            # (W2) und Richtung je Stunde (LES): fallrezept.reihenkopie, dieselbe Funktion wie im Direktaufruf (Punkt 6)
             prot = json.loads(reihe.read_text(encoding="utf-8"))
-            aus = reihe_ausschnitt(prot, tag, rechnung["wind_min"], herkunft,
-                                   (rechnung.get("palm") or {}).get("surface_spinup_h", 24), rechnung["utc_versatz"])
+            aus, rechnung["wind_min"], _herkunft = fallrezept.reihenkopie(prot, rechnung, paket=self.paket_ordner(sid),
+                                                                          feste_richtung=richtung_fest)
             aus["ausschnitt_quelle"] = str(reihe)
-            aus = fallrezept.reihenkopie_richtung(aus, rechnung["modus"])   # Richtung je Stunde (W2, F-c), nur LES
         sz = self.szenario(sid, name)
         if sz["name"] == "ist" and not sz["massnahmen"]:
             sz = None
@@ -1404,7 +1509,8 @@ class Speicher:
         rezeptinfo = dict(datei=str(datei), sha256=fallrezept.sha256(datei), version=rezept["version"])
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(datei), "--rezept-sha256", rezeptinfo["sha256"]]
         return {"fall": fall, "job": job, "befehl": cmd, "profil": profil["name"], "standort": sid, "szenario": name,
-                "laufkennzeichnung": kennzeichnung, "fallrezept": rezeptinfo}
+                "laufkennzeichnung": kennzeichnung, "fallrezept": rezeptinfo,
+                "utc_versatz": rezept["rechnung"]["utc_versatz"]}
 
     @staticmethod
     def rezept_wetter_pruefen(werte):
@@ -1437,6 +1543,10 @@ class Speicher:
         # mitgegebene Werte (etwa die Rechnung der Vorlage) gelten nicht; von außen lehnt sie schon
         # server.formular_speichern ab. Eine Vorlage mit Pufferstufe braucht in der Kopie den Faktor.
         rechnung = {k: v for k, v in rechnung.items() if k not in fallrezept.GESPERRT}
+        # Ortszeit (creu 24.12.2026): der geerbte Versatz der Vorlage gilt nicht als Angabe, die Kopie bestimmt ihn zu
+        # ihrem Tag neu (fallrezept.vorbereiten); ein anderer mitgegebener Wert wird dort geprüft
+        if alt["eingaben"]["paket"] and rechnung.get("utc_versatz") == alt["rechnung"]["utc_versatz"]:
+            rechnung = {k: v for k, v in rechnung.items() if k != "utc_versatz"}
         r = fallrezept.rechnung(rechnung)
         if alt["eingaben"]["antrieb_reihe"] and any(r[k] != alt["rechnung"][k] for k in ("tag", "wind_min")):
             raise Meldung("msg.forcing.frozen_series_date_wind_fixed", "Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen")

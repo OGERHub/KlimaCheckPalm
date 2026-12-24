@@ -15,7 +15,7 @@ globalThis.KCFallformular=(()=>{
   doy=Math.round((t0-Date.UTC(+tag.slice(0,4),0,1))/864e5)+1;let ende=null;
   for(let i=0;i<=1440;i++){const s=i/60;if(sonnenhoehe(breite,laenge,doy,(((s-utc)%24)+24)%24*3600)>min)ende=s}return ende}
  function vorlaufBeginn({tag,modus,von,bis,sonne_ab,utc_versatz,vorlauf_h=24,breite=null,laenge=null}){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(tag||''))return null;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(tag||'')||utc_versatz==null)return null;   // Versatz vom Server (/api/ortszeit)
   if(sonne_ab!=null){if(modus==='oberflaeche'){if(breite==null||laenge==null)return null;const e=sonnenEnde(breite,laenge,tag,sonne_ab,utc_versatz);if(e==null)return null;bis=Math.ceil(e)}
    else von=0}
   const t0=Date.UTC(+tag.slice(0,4),+tag.slice(5,7)-1,+tag.slice(8,10));
@@ -29,7 +29,8 @@ globalThis.KCFallformular=(()=>{
   puffer:['Zusätzlicher Rand (× Gebäudehöhe)','number',.25,10],kontext:['Umgebung um den Hof (m)','number',0,300],
   transpiration:['Verdunstung der Bäume berücksichtigen','bool'],baeume_weglassen:['Bäume ohne vollständige Maße weglassen','bool'],
   winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
-  utc_versatz:['Ortszeit minus UTC (h)','integer',-12,14],hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
+  // utc_versatz: kein Eingabefeld (creu 24.12.2026); der Server bestimmt ihn aus der Zeitzone des Pakets, das Formular zeigt ihn
+  hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
   minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind des Falls (m/s)','optional',0,10,'Vorgabe der Rechenart'],
   // Vorlauf-Luft (DECISIONS 21.12., S0-4): Serverprüfung fallrezept.rechnung, Werte wie fallrezept.VORLAUF_VERFAHREN;
   // leer = null = Vorgabe nach Antriebsart (fallrezept.VORLAUF_VORGABE), Text wechselt mit dem gewählten Wetter
@@ -53,7 +54,7 @@ globalThis.KCFallformular=(()=>{
   t_min:['field.forcing.t_min_c','°C'],h_t_min:['field.forcing.t_min_time_h','h'],t_max:['field.forcing.t_max_c','°C'],h_t_max:['field.forcing.t_max_time_h','h'],
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
- const ZUSATZHILFEN={ensemble:['ensemble',''],utc_versatz:['utc_offset_h','h'],
+ const ZUSATZHILFEN={ensemble:['ensemble',''],richtung_fest:['case_direction_deg','°'],
   hmax:['h_max_m','m'],minuten:['les_duration_min','min'],vorlauf_verfahren:['spinup_air_method',''],
   boden_quelle:['soil_source',''],boden_tief_c:['soil_deep_temperature_c','°C'],boden_begruendung:['soil_reason','']};
  const BODEN_TEXTE={'':'ui.case_form.soil_source.default',hostrada:'ui.case_form.soil_source.hostrada',try:'ui.case_form.soil_source.try',
@@ -490,6 +491,26 @@ globalThis.KCFallformular=(()=>{
   const primary=['tag','sonne_ab','von','bis','wind_min'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
+  // Ortszeit (creu 24.12.2026): kein Eingabefeld; /api/ortszeit bestimmt sie wie das Anlegen aus der Zeitzone des
+  // Standortpakets und dem Tag, das Formular zeigt sie an (etwa „MEZ, UTC+1“) und rechnet damit den Bodenmonat
+  const abfrage=q=>Object.entries(q).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&');
+  const ortszeitHinweis=el('small',undefined,'hint');ortszeitHinweis.id='ff-ortszeit';controls.tag?.hilfe.rahmen.append(ortszeitHinweis);
+  let ortszeit=null;
+  async function ortszeitZeigen(){const tag=controls.tag?controls.tag.lesen():r.tag;
+   try{const o=await ctx.api('/api/ortszeit?'+abfrage({standort:sid,tag}));ortszeit=o;
+    ortszeitHinweis.textContent=U('ui.case_form.local_time','Ortszeit am gewählten Tag: {local_time}',{local_time:o.anzeige})
+     +(o.umstellungstag?' '+U('ui.case_form.local_time_changeover','(Umstellungstag: es gilt der Versatz um 12 Uhr)'):'')}
+   catch(e){ortszeit=null;ortszeitHinweis.textContent=e.message}
+   bodenZeigen()}
+  // Feste Windrichtung des Falls (Grundsatz W2, creu 24.12.2026): nur bei einem neuen Fall aus einer Reihe ohne
+  // Richtung mit Rechenwind über 0; die Frage stellt /api/messreihe/richtung_bedarf (dieselbe Rechnung wie das Anlegen)
+  const richtungFest=feld(basis,'richtung_fest',['Feste Windrichtung des Falls (°)','number',0,360],null,false);
+  richtungFest.hilfe.rahmen.hidden=true;
+  async function richtungBedarf(){const a=String(weather.value);let noetig=false;
+   if(!d&&a.startsWith('reihe:')){const q={id:a.slice(6),standort:sid,tag:controls.tag.lesen(),modus:controls.modus.lesen()},w=controls.wind_min?.lesen();
+    if(w!=null&&q.modus!=='les')q.wind_min=w;
+    try{noetig=(await ctx.api('/api/messreihe/richtung_bedarf?'+abfrage(q))).benoetigt}catch(e){noetig=false}}
+   richtungFest.hilfe.rahmen.hidden=!noetig;richtungFest.input.required=noetig;if(!noetig)richtungFest.setzen(null)}
   // Vorlauf-Luft: Text der Vorgabe nach dem gewählten Wetter (eingefroren: nach der Vorlage)
   function vorlaufVorgabeZeigen(){const o=controls.vorlauf_verfahren?.input.options[0];if(!o)return;
    const reihe=d?!!d.rezept.eingaben.antrieb_reihe:String(weather.value).startsWith('reihe:');lokalisieren(o,...VORLAUF_VORGABE[reihe?'reihe':'ideal'])}
@@ -520,15 +541,18 @@ globalThis.KCFallformular=(()=>{
     if(!hand)controls[k].setzen(null);else if(controls[k].lesen()===null)controls[k].setzen('')}   // Handwert: Eingabe frei, leer = Pflichtmeldung
    // Monat des Vorlaufbeginns exakt wie im Fallbau (Startzeit, UTC-Versatz, Vorlaufdauer; B4)
    const w=k=>controls[k]?controls[k].lesen():r[k],spinup=palmRef?.lesen?.().surface_spinup_h??r.palm?.surface_spinup_h??24,mitte=(ctx.modellAktuell?.()||ctx.modell)?.gebietsmitte;
-   const monat=bodenMonat({tag:w('tag'),modus:w('modus'),von:w('von'),bis:w('bis'),sonne_ab:w('sonne_ab'),utc_versatz:w('utc_versatz'),vorlauf_h:spinup,breite:mitte?.breite,laenge:mitte?.laenge});
+   const monat=bodenMonat({tag:w('tag'),modus:w('modus'),von:w('von'),bis:w('bis'),sonne_ab:w('sonne_ab'),utc_versatz:ortszeit?.utc_versatz,vorlauf_h:spinup,breite:mitte?.breite,laenge:mitte?.laenge});
    const v=monat&&meta.boden_vorschlaege?.[String(monat)];
    bodenVorschlag.textContent=hand&&v?U('ui.case_form.soil_source.proposal','Vorschläge: Potsdam, Monatsmittel in 2 m ({month}): {potsdam} °C ({potsdam_source}); glocke2025 Tab. 3 in 2 m: {glocke}',
     {month:v.monat,potsdam:v.potsdam.wert_c,potsdam_source:v.potsdam.quelle,glocke:Object.entries(v.glocke2025.werte_c).map(([o,w])=>o+' '+w.sommer+'/'+w.winter+' °C').join('; ')+' '+U('ui.case_form.soil_source.summer_winter','(Sommer/Winter)')}):'';
   }
   let palmRef=null;
-  weather.addEventListener('change',()=>{vorlaufVorgabeZeigen();windminZeigen();bodenZeigen()});controls.boden_quelle?.input.addEventListener('change',bodenZeigen);
-  for(const k of ['tag','modus','von','bis','sonne_ab','utc_versatz'])for(const ev of ['change','input'])controls[k]?.input.addEventListener(ev,bodenZeigen);
-  bodenZeigen();
+  weather.addEventListener('change',()=>{vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();richtungBedarf()});controls.boden_quelle?.input.addEventListener('change',bodenZeigen);
+  // Tag: Ortszeit neu; Tag, Rechenart und Mindestwind: Bedarf einer festen Richtung neu (ein Listener je Ereignis)
+  const nachAenderung=(k,ev)=>()=>{bodenZeigen();if(ev!=='change')return;if(k==='tag')ortszeitZeigen();if(k==='tag'||k==='modus')richtungBedarf()};
+  for(const k of ['tag','modus','von','bis','sonne_ab'])for(const ev of ['change','input'])controls[k]?.input.addEventListener(ev,nachAenderung(k,ev));
+  controls.wind_min?.input.addEventListener('change',richtungBedarf);
+  bodenZeigen();ortszeitZeigen();richtungBedarf();
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});palmRef=palm;panels.rechnung.addEventListener('change',bodenZeigen);
   auswahl.append(auswahlText,auswahlUmfang);
   function rechenartZeigen(){
@@ -541,10 +565,10 @@ globalThis.KCFallformular=(()=>{
    standardfallZeigen();windminZeigen();
   }
   controls.modus.input.addEventListener('change',rechenartZeigen);
-  beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
+  beschriften(controls,cfg);beschriften({richtung_fest:richtungFest},cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    sprachwechsel(dialog,()=>{
-    beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
+    beschriften(controls,cfg);beschriften({richtung_fest:richtungFest},cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
     karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();
     if(!panels.pruefen.hidden)pruefen();
    })}
@@ -580,6 +604,7 @@ globalThis.KCFallformular=(()=>{
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
     const parameter=palm.lesen();if(fallwahl.value&&!fallwahl.disabled)parameter.standard_case=fallwahl.value;if(Object.keys(parameter).length)rechnung.palm=parameter;
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
+    if(!richtungFest.hilfe.rahmen.hidden&&richtungFest.lesen()!=null)body.richtung_fest=richtungFest.lesen();
     if(wetterDirty){body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};
      if(body.wetter.wasser_t==null)delete body.wetter.wasser_t}   // leer: Standort oder Jahreszeit
     const result=await ctx.post('/api/fall/formular',body);await ctx.gespeichert(result);dialog.close();dialog.remove();

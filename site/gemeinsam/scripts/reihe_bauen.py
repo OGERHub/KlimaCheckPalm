@@ -5,7 +5,7 @@ Ergebnis ist dasselbe Zwischenformat, das antrieb_bauen.py aus Stationsdaten sch
 (<name>_protokoll.json, gelesen von klimacheck_core.antrieb.reihe_laden; docs/palm/antrieb-wege.md,
 Abschnitt 3), dazu HERKUNFT.md. Liegt das Ergebnis unter <KC_DATEN>/projekte/<projekt>/klima/<name>/,
 erscheint es in der Weboberfläche unter „Wetter“ → „Messreihen“. Nichts wird abgerufen; die Eingaben legt
-man vorher selbst ab (Ablage: docs/palm/antrieb-wege.md, Abschnitt 6).
+man vorher selbst ab (Ablage: docs/palm/antrieb-wege.md, Abschnitt 7).
 
   try   DWD-Testreferenzjahr (*.dat, Format laut TRY-Handbuch 2017): gewählter Zeitraum einer TRY-Zelle
         oder mit --ganz das ganze Jahr als Gesamtreihe (Tag, Mindestwind und Richtung wählt dann der Fall;
@@ -18,229 +18,138 @@ man vorher selbst ab (Ablage: docs/palm/antrieb-wege.md, Abschnitt 6).
         Neben der CSV muss eine HERKUNFT.md liegen (Anbieter/Gerät, Ort, Messhöhe, Zeitraum, Abruf, Lizenz,
         Bearbeitung); sie wird ins Ergebnis übernommen.
         $PY site/gemeinsam/scripts/reihe_bauen.py csv <reihe.csv> --ziel <…>/klima/<name> [--ganz] \\
-            [--standort <projekt> --lage-wgs84 <breite> <länge> | --lage <rw> <hw> --epsg <code>] [--messhoehe wind=8 …]
+            [--standort <projekt> --lage-wgs84 <breite> <länge> | --lage <rw> <hw> --epsg <code>] [--messhoehe wind=8 …] \\
+            [--zeitbezug mittel_um|stunde_davor|stunde_danach] [--nicht-verwenden <spalte> …]
         --ganz: Gesamtreihe wie bei try (Tag, Richtung und Mindestwind je Fall).
+        --zeitbezug (Vorgabe mittel_um, in HERKUNFT.md vermerkt): mittel_um = Mittel um die volle Stunde oder
+        Augenblickswert; stunde_davor = Mittel der Stunde davor (Wert zur Stunde h aus den Zeilen h und h+1);
+        stunde_danach = Mittel der Stunde danach (aus h−1 und h). Skalare und Wind als Mittel, Richtung als
+        Vektormittel; die Stunde ohne Partner am Rand entfällt.
+        --nicht-verwenden: unbekannte Spalten ausdrücklich übergehen (genau die unbekannten, sonst Abbruch).
         Standort und Stationslage sind Pflicht, bevor die Reihe in einem Fall verwendet wird (Projektleiter
-        22.12.2026, Festlegung 6); beim Import oder nachträglich mit „zuordnen“.
+        22.12.2026, Festlegung 6); beim Import oder nachträglich mit „zuordnen“. In der Weboberfläche: „Reihe
+        hochladen“ (immer als Gesamtreihe, Herkunftsangaben im Dialog; Block C, creu 24.12.2026).
   zuordnen  Standort, Stationslage und Messhöhen einer gebauten eigenen Messreihe nachtragen (Protokoll und HERKUNFT.md).
         $PY site/gemeinsam/scripts/reihe_bauen.py zuordnen <…>_protokoll.json --standort <projekt> \\
             --lage <rw> <hw> --epsg 25832 --messhoehe wind=8 --messhoehe t=2 --messhoehe rh=2 --angaben "<woher>"
+  periode   Periodenmerker einer Gesamtreihe anlegen oder entfernen (benannter Zeitraum, im Kalender wählbar; eigene
+        Datei <name>_perioden.json neben dem Protokoll, das Protokoll bleibt unverändert; DECISIONS W4).
+        $PY site/gemeinsam/scripts/reihe_bauen.py periode <…>_protokoll.json --name Hitze --von 2015-07-08 \\
+            --bis 2015-07-10 [--bemerkung "…"]
+        $PY site/gemeinsam/scripts/reihe_bauen.py periode <…>_protokoll.json --entfernen Hitze
   hostrada  Antriebsreihe einer 1-km-Zelle aus dem lokalen HOSTRADA-Spiegel (hostrada_holen.py); Umrechnungen siehe
         klimacheck_core.hostrada. Fehlt ein Monat: Abbruch.
         $PY site/gemeinsam/scripts/reihe_bauen.py hostrada (--zelle <rw> <hw> | --paket <paketordner>) \\
             --von 2026-06-10 --bis 2026-06-12 [--wind-hoehe <m>] [--direktanteil n] --ziel <…>/<name>
         Windhöhe 10 m laut Datensatzbeschreibung; Direktanteil N × Sonnenhöhe (Projektleiter 22.12.2026).
 
-CSV-Spalten (Komma, Punkt als Dezimalzeichen, eine Zeile je volle Stunde, lückenlos):
-  zeit_utc   ISO-Zeit in UTC, Wert zur vollen Stunde (z. B. 2026-06-27T12:00:00)       Pflicht
-  t_c        Lufttemperatur 2 m, °C                                                  Pflicht
-  rh         relative Feuchte, %                                                     Pflicht
+CSV-Spalten (Komma und Punkt als Dezimalzeichen oder deutsches Excel: Semikolon mit Dezimalkomma oder -punkt, ohne
+Tausendertrennzeichen; UTF-8 oder Windows-1252; eine Zeile je volle Stunde, lückenlos; Spaltennamen ohne Rand und
+Groß-/Kleinschreibung, jede nur einmal; ganz leere Zeilen am Ende werden übergangen):
+  zeit_utc   Zeit in UTC ohne Versatz, volle Stunde: ISO (2026-06-27T12:00:00) oder
+             TT.MM.JJJJ HH:MM[:SS] (27.06.2026 12:00)                                    Pflicht
+  t_c        Lufttemperatur 2 m, °C, −60 bis 60                                      Pflicht
+  rh         relative Feuchte, %, 0 bis 100                                          Pflicht
   wind       Windgeschwindigkeit in der Messhöhe (--messhoehe wind=M; ohne Angabe gilt
-             im Fallbau die vermerkte Annahme 10 m), m/s                             Pflicht
-  richtung   Windrichtung, Grad (Herkunft, 0/360 = Nord), leer erlaubt               optional
-  p_hpa      Luftdruck in Standorthöhe, hPa; leer = 1000                             optional
+             im Fallbau die vermerkte Annahme 10 m), m/s, 0 bis 75 (WMO-No. 8)        Pflicht
+  richtung   Windrichtung, Grad (Herkunft, 0/360 = Nord), 0 bis 360, leer erlaubt;
+             bei Wind 0 zählt sie nicht als Richtung                                 optional
+  p_hpa      Luftdruck in Standorthöhe, hPa, 800 bis 1100; Lücken linear zwischen
+             Messwerten gefüllt, am Rand der nächste Messwert; ganz ohne Druck
+             1000 hPa (Annahme); gefüllte Stunden mit p_hpa_herkunft im Protokoll     optional
   sw_global, sw_dif, lw   Global-, Diffus-, langwellige Gegenstrahlung, W/m², horizontal,
-                          Mittel um die volle Stunde; nur alle drei oder keine           optional
-  wasser_c   Wassertemperatur, °C                                                    optional
+                          Zeitbezug wie --zeitbezug; nur alle drei oder keine           optional
+                          sw_global und sw_dif ab −4 (BSRN, physikalisch möglich), darunter
+                          abgelehnt (Fehlkennung wie −999); höchstens Sa·1,5·µ0^1,2 + 100
+                          bzw. Sa·0,95·µ0^1,2 + 50 (BSRN; Sa = 1368 · 1,034 W/m², µ0 größter
+                          Kosinus des Zenitwinkels ± 1 h um den Bezugszeitpunkt, ohne Lage 1);
+                          lw 40 bis 700 (BSRN); diffus über global wird nie abgelehnt. Gerechnet wird mit global ≥ 0 und diffus zwischen 0
+                          und global (antrieb.reihe_laden), Protokoll und CSV behalten den
+                          Messwert; sw_dir im Protokoll aus den begrenzten Werten (global −2,
+                          diffus −3 ergibt 0). Anzahl negativer Werte und Einstufung diffus
+                          über global (minimal oder groß, antrieb.strahlung_pruefen; ohne
+                          Stationslage nicht möglich) stehen bei Abweichungen in HERKUNFT.md
+                          und in der Ausgabe; zuordnen stuft dann mit der neuen Lage ein.
+  wasser_c   Wassertemperatur, °C, −2 bis 40 (WMO-No. 8, Meeresoberfläche)           optional
+Andere Spalten nur mit --nicht-verwenden (HERKUNFT.md nennt sie). Geprüft wird je Originalzeile mit Zeilennummer
+(klimacheck_core.reihen_import.csv_lesen, auch für den Upload): keine Doppelten, keine leeren Pflichtwerte, nur
+endliche Zahlen, Wertebereiche. Feste Richtung (--richtung): verboten, wenn Stunden mit Wind über 0 eine Richtung
+haben; Pflicht, wenn es Wind über 0, aber keine Richtung gibt; bei durchgehender Windstille angenommen, ohne Angabe
+steht keine Richtung im Protokoll (Herkunft „Windstille“).
 
 Annahmen (stehen im Protokoll und in HERKUNFT.md):
 - Wind wie gemessen (wind = wind_gemessen, DECISIONS W1): Die Reihe hebt nichts an; den Mindestwind setzt jeder Fall
   nach Rechenart (klimacheck_core.fallrezept.MINDESTWIND_VORGABE, angewandt in antrieb.reihe_ausschnitt).
-- Die Richtung ist im Protokoll je Stunde erhalten (richtung_gemessen). PALM rechnet heute mit einer festen
-  Richtung: --richtung oder, ohne Angabe, das mit der Windgeschwindigkeit gewichtete Richtungsmittel der
-  gewählten Tage (6–20 Uhr Ortszeit).
+- Die Richtung ist im Protokoll je Stunde erhalten (richtung_gemessen). LES rechnet mit der Richtung je Stunde;
+  Oberflächenmodus und RANS rechnen mit fester Richtung (DECISIONS W2): --richtung oder, ohne Angabe, das mit der
+  Windgeschwindigkeit gewichtete Richtungsmittel der gewählten Tage (6–20 Uhr MESZ; dort leer: alle Stunden mit Wind
+  und Richtung, vermerkt); ebenso LES bei
+  vorgegebener Richtung oder ganz ohne gemessene Richtung. Jeder Fall mittelt die feste Richtung für seinen Tag neu
+  (6–20 Uhr Ortszeit des Lauftags, antrieb.richtung_des_falls), außer sie ist mit --richtung vorgegeben; der Wert im
+  Protokoll (6–20 Uhr MESZ, unverändert) ist nur eine Übersicht. Grundsatz W2: Wind über 0 ohne Richtung kommt in
+  keiner Rechnung vor; --richtung nur, wenn die CSV Wind, aber keine Richtung hat; durchgehend windstill ohne
+  Angabe: Richtung null, Herkunft „Windstille“.
 - Modellzeit = MEZ (UTC+1) wie bei den Stationsreihen.
 TRY-Zeitbezug (Handbuch, Abschnitt 3.1): t und RF ½ h vor der Stunde HH, Wind 10-min-Mittel vor HH, B und D
 Mittel der vergangenen Stunde, A zur vollen Stunde, alles MEZ, HH 1..24. Werte zur vollen Stunde h: t, RF, x, B,
 D als Mittel der Zeilen h und h+1; Wind, Richtung, Druck und A aus Zeile h. Das Kalenderjahr fehlt im TRY;
 --jahr setzt es (Vorgabe 2015 bzw. 2045 aus dem Dateinamen, beide keine Schaltjahre).
+Gesamtreihe (--ganz): nutzbar sind die Tage mit Vortag 0 Uhr MEZ minus 1 h bis Folgetag 1 Uhr MEZ (reicht für einen
+Lauf ab 0 Uhr Ortszeit mit 24 h Vorlauf, auch im Sommer ab 0 Uhr MESZ); beim TRY der 03.01. bis 30.12.
+Rechenregeln, Prüfungen und Texte: klimacheck_core.reihen_import (eine Fassung für Kommandozeile und Oberfläche).
 """
 from __future__ import annotations
 
 import argparse
-import csv
 import datetime as dt
+import functools
 import json
-import math
-import os
 import re
 import sys
 from pathlib import Path
 
-MEZ = dt.timedelta(hours=1)
-TRY_SPALTEN = ("RW", "HW", "MM", "DD", "HH", "t", "p", "WR", "WG", "N", "x", "RF", "B", "D", "A", "E", "IL")
-
-
-def rel(pfad: Path, ziel: Path) -> str:
-    """Pfad relativ zum Zielordner, damit HERKUNFT.md beim Umzug des Datenordners stimmt."""
-    return os.path.relpath(Path(pfad).resolve(), Path(ziel).resolve())
-
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from daten import sha256  # noqa: E402,F401  (eine Stelle für Prüfsummen)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
-from klimacheck_core import hostrada, messreihe  # noqa: E402
+from klimacheck_core import antrieb, hostrada, messreihe, perioden, reihen_import as ri  # noqa: E402
+from klimacheck_core.antrieb import richtungsmittel  # noqa: E402,F401
+from klimacheck_core.meldungen import Meldung  # noqa: E402
+
+MEZ = ri.MEZ
+TRY_SPALTEN = ri.TRY_SPALTEN
+PFLICHT_CSV = ri.PFLICHT_CSV
+rel = ri.rel
+magnus_rh = ri.magnus_rh
+annahmen = ri.annahmen
+tage_mit_fenster = ri.tage_mit_fenster
 
 
-def richtungsmittel(rs, ws) -> float | None:
-    """Mit der Geschwindigkeit gewichtetes Mittel der Richtungen (Vektormittel), Grad."""
-    x = sum(w * math.sin(math.radians(r)) for r, w in zip(rs, ws) if r is not None)
-    y = sum(w * math.cos(math.radians(r)) for r, w in zip(rs, ws) if r is not None)
-    if x == 0 and y == 0:
-        return None
-    return round(math.degrees(math.atan2(x, y)) % 360.0, 1)
+def _kommandozeile(fn):
+    """Meldung des Kernmoduls wie bisher als SystemExit (Text der Meldung)."""
+    @functools.wraps(fn)
+    def aufruf(*a, **k):
+        try:
+            return fn(*a, **k)
+        except Meldung as e:
+            raise SystemExit(str(e)) from None
+    return aufruf
 
 
-def magnus_rh(t_c: float, x_gkg: float, p_hpa: float) -> float:
-    """Nur zur Gegenprobe: rH aus Mischungsverhältnis (Magnus über Wasser)."""
-    e = x_gkg / 1000.0 * p_hpa / (0.622 + x_gkg / 1000.0)
-    es = 6.112 * math.exp(17.62 * t_c / (243.12 + t_c))
-    return 100.0 * e / es
+try_lesen = _kommandozeile(ri.try_lesen)
+tag_lesen = _kommandozeile(ri.tag_lesen)
+try_stunden = ri.try_stunden
+csv_stunden = _kommandozeile(ri.csv_stunden)
+protokoll = _kommandozeile(ri.protokoll)
 
 
-# ---------------------------------------------------------------- TRY
-def try_lesen(datei: Path) -> tuple[list[str], list[dict]]:
-    zeilen = datei.read_text(encoding="latin-1").splitlines()
-    try:
-        ende = next(i for i, z in enumerate(zeilen) if z.strip() == "***")
-    except StopIteration:
-        raise SystemExit(f"{datei}: Kopfende '***' fehlt; kein TRY-Format nach Handbuch 2017")
-    kopf = [z.rstrip() for z in zeilen[:ende] if z.strip()]
-    daten = []
-    for z in zeilen[ende + 1:]:
-        teile = z.split()
-        if not teile:
-            continue
-        if len(teile) != len(TRY_SPALTEN):
-            raise SystemExit(f"{datei}: Zeile mit {len(teile)} statt {len(TRY_SPALTEN)} Werten: {z!r}")
-        daten.append({k: float(v) for k, v in zip(TRY_SPALTEN, teile)})
-    if len(daten) != 8760:
-        raise SystemExit(f"{datei}: {len(daten)} Stunden statt 8760")
-    return kopf, daten
-
-
-def tag_lesen(text: str, jahr: int) -> dt.date:
-    m = re.fullmatch(r"(?:\d{4}-)?(\d{1,2})-(\d{1,2})", text.strip())
-    if not m:
-        raise SystemExit(f"Datum {text!r}: MM-TT oder JJJJ-MM-TT")
-    return dt.date(jahr, int(m.group(1)), int(m.group(2)))
-
-
-def try_stunden(daten: list[dict], jahr: int) -> list[dict]:
-    """Werte zur vollen Stunde (MEZ) für das ganze Jahr; die letzte Stunde nutzt zyklisch die erste Zeile."""
-    n = len(daten)
-    aus = []
-    for i, z in enumerate(daten):
-        f = daten[(i + 1) % n]                                   # Zeile h+1 (½ h nach h bzw. Stunde nach h)
-        zeit_mez = dt.datetime(jahr, int(z["MM"]), int(z["DD"])) + dt.timedelta(hours=int(z["HH"]))
-        t = (z["t"] + f["t"]) / 2
-        b, d = (z["B"] + f["B"]) / 2, (z["D"] + f["D"]) / 2
-        aus.append({"mez": zeit_mez, "t_c": round(t, 2), "rh": round((z["RF"] + f["RF"]) / 2, 1),
-                    "q_gkg": round((z["x"] + f["x"]) / 2, 3), "p_hpa": z["p"], "wind_gemessen": z["WG"],
-                    "richtung_gemessen": None if z["WR"] >= 999 else z["WR"],
-                    "sw_global": round(b + d, 1), "sw_dif": round(d, 1), "sw_dir": round(b, 1), "lw": z["A"],
-                    "bedeckung_achtel": None if z["N"] >= 9 else int(z["N"]), "il": int(z["IL"])})
-    return aus
-
-
-# ---------------------------------------------------------------- CSV
-PFLICHT_CSV = ("zeit_utc", "t_c", "rh", "wind")
-
-
-def csv_stunden(datei: Path) -> list[dict]:
-    with datei.open(encoding="utf-8-sig", newline="") as f:
-        r = csv.DictReader(f)
-        fehlen = [k for k in PFLICHT_CSV if k not in (r.fieldnames or [])]
-        if fehlen:
-            raise SystemExit(f"{datei}: Spalten fehlen: {fehlen} (Aufbau im Kopf von reihe_bauen.py)")
-        zahl = lambda v: None if v is None or str(v).strip() == "" else float(v)   # noqa: E731
-        aus = []
-        for z in r:
-            utc = dt.datetime.fromisoformat(z["zeit_utc"].strip().replace("Z", ""))
-            s = {"mez": utc + MEZ, "t_c": zahl(z["t_c"]), "rh": zahl(z["rh"]), "wind_gemessen": zahl(z["wind"]),
-                 "richtung_gemessen": zahl(z.get("richtung")), "p_hpa": zahl(z.get("p_hpa"))}
-            if any(s[k] is None for k in ("t_c", "rh", "wind_gemessen")):
-                raise SystemExit(f"{datei}: {z['zeit_utc']}: t_c, rh oder wind leer")
-            strahlung = [zahl(z.get(k)) for k in ("sw_global", "sw_dif", "lw")]
-            if any(v is not None for v in strahlung):
-                if any(v is None for v in strahlung):
-                    raise SystemExit(f"{datei}: {z['zeit_utc']}: Strahlung nur vollständig (sw_global, sw_dif, lw)")
-                s.update(sw_global=strahlung[0], sw_dif=strahlung[1], sw_dir=round(strahlung[0] - strahlung[1], 1),
-                         lw=strahlung[2])
-            if zahl(z.get("wasser_c")) is not None:
-                s["wasser_c"] = zahl(z["wasser_c"])
-            aus.append(s)
-    return aus
-
-
-# ---------------------------------------------------------------- gemeinsam
-def tage_mit_fenster(stunden: list[dict]) -> list[dt.date]:
-    """Tage, für die Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) lückenlos vorliegen (Ausschnitt eines Falls)."""
-    da = {s["mez"] for s in stunden}
-    tage = sorted({s["mez"].date() for s in stunden})
-    return [d for d in tage if all(dt.datetime.combine(d - dt.timedelta(days=1), dt.time()) + dt.timedelta(hours=h) in da
-                                   for h in range(49 + 1))]
-
-
-def protokoll(stunden: list[dict], richtung: float | None, tage: list[dt.date], quelle: dict) -> dict:
-    zeiten = [s["mez"] for s in stunden]
-    if any(b - a != dt.timedelta(hours=1) for a, b in zip(zeiten, zeiten[1:])):
-        raise SystemExit("Stunden nicht lückenlos")
-    mit_strahlung = all("sw_global" in s for s in stunden)
-    if not mit_strahlung and any("sw_global" in s for s in stunden):
-        raise SystemExit("Strahlung nur in einem Teil der Stunden")
-    tag_h = [s for s in stunden if s["mez"].date() in tage and 6 <= (s["mez"] + MEZ).hour <= 20]   # MESZ 6–20
-    r = richtung if richtung is not None else richtungsmittel([s["richtung_gemessen"] for s in tag_h],
-                                                               [s["wind_gemessen"] for s in tag_h])
-    if r is None:
-        raise SystemExit("Keine Windrichtung in den Daten: --richtung angeben")
-    aus = []
-    for s in stunden:
-        e = {"modellzeit": s["mez"].isoformat(), "utc": (s["mez"] - MEZ).isoformat(), "t_c": s["t_c"], "rh": s["rh"],
-             "wind_gemessen": s["wind_gemessen"], "wind": s["wind_gemessen"], "richtung_gemessen": s.get("richtung_gemessen"),
-             "p_hpa": s["p_hpa"] if s.get("p_hpa") is not None else 1000.0}
-        for k in ("q_gkg", "sw_global", "sw_dif", "sw_dir", "lw", "wasser_c", "bedeckung_achtel", "il"):
-            if k in s:
-                e[k] = s[k]
-        aus.append(e)
-    return {"quelle": quelle, "station": f"{quelle['art']} {quelle['datei']}", "tage": [t.isoformat() for t in tage], "zeit_modell_utc": 1.0,
-            "gesamt": False,
-            "richtung": r,
-            "richtung_herkunft": "--richtung" if richtung is not None else
-            "Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, gewählte Tage 6–20 Uhr MESZ",
-            "druck_hpa": None if all(s.get("p_hpa") is not None for s in stunden) else 1000.0,
-            "strahlung": "aus der Quelle" if mit_strahlung else "keine (PALM rechnet clear-sky)",
-            "stunden": aus}
-
-
+@_kommandozeile
 def schreiben(ziel: Path, name: str, prot: dict, herkunft: str, trocken: bool, ersetzen: bool = False) -> None:
-    st = prot["stunden"]
-    t = [s["t_c"] for s in st]
-    print(f"{name}: {len(st)} Stunden {st[0]['modellzeit']} bis {st[-1]['modellzeit']} (MEZ), Tage {(prot['tage'][0] + ' bis ' + prot['tage'][-1] + ' (Gesamtreihe)') if prot.get('gesamt') else ', '.join(prot['tage'])}; "
-          f"T {min(t)}–{max(t)} °C; Richtung {prot['richtung']}° ({prot['richtung_herkunft']}); "
-          f"Wind wie gemessen (Mindestwind je Fall); "
-          f"Strahlung {prot['strahlung']}")
+    print(ri.zusammenfassung(name, prot))
     if trocken:
         print("trocken: nichts geschrieben")
         return
-    eigene = {f"{name}_protokoll.json", "HERKUNFT.md"}
-    vorhanden = {f.name for f in ziel.iterdir()} if ziel.exists() else set()
-    if vorhanden and not (ersetzen and vorhanden <= eigene):
-        raise SystemExit(f"{ziel} ist nicht leer; anderen Namen wählen"
-                         + ("" if ersetzen else " oder --ersetzen (überschreibt nur Protokoll und HERKUNFT.md)"))
-    ziel.mkdir(parents=True, exist_ok=True)
-    (ziel / f"{name}_protokoll.json").write_text(json.dumps(prot, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    (ziel / "HERKUNFT.md").write_text(herkunft, encoding="utf-8")
+    ri.schreiben(ziel, name, prot, herkunft, ersetzen)
     print(f"geschrieben: {ziel / (name + '_protokoll.json')}, {ziel / 'HERKUNFT.md'}")
-
-
-def annahmen(prot: dict) -> str:
-    return (f"- Wind wie gemessen (wind = wind_gemessen); den Mindestwind setzt jeder Fall nach Rechenart "
-            f"(DECISIONS W1).\n"
-            f"- Windrichtung je Stunde im Protokoll (richtung_gemessen); PALM rechnet heute mit fester Richtung "
-            f"{prot['richtung']}° ({prot['richtung_herkunft']}).\n"
-            f"- Strahlung: {prot['strahlung']}.\n"
-            f"- Modellzeit MEZ (UTC+1); in der Oberfläche liegt der Tag in MESZ (UTC+2).\n")
 
 
 def hostrada_bauen(a, name: str, jetzt: str) -> tuple[dict, str]:
@@ -342,6 +251,11 @@ def main(argv=None) -> int:
     c = u.add_parser("csv", help="eigene Stundenreihe")
     c.add_argument("datei", type=Path)
     messreihe.argumente(c)
+    c.add_argument("--zeitbezug", choices=ri.ZEITBEZUG, default="mittel_um",
+                   help="Zeitbezug der Zeilen: mittel_um (Vorgabe, Mittel um die volle Stunde oder Augenblickswert), "
+                        "stunde_davor, stunde_danach")
+    c.add_argument("--nicht-verwenden", nargs="+", metavar="SPALTE", default=None,
+                   help="unbekannte Spalten ausdrücklich nicht verwenden (genau die unbekannten)")
     h = u.add_parser("hostrada", help="Zelle aus dem lokalen HOSTRADA-Spiegel")
     zort = h.add_mutually_exclusive_group(required=True)
     zort.add_argument("--zelle", nargs=2, type=int, metavar=("RECHTSWERT", "HOCHWERT"), help="Zellmitte EPSG:3034")
@@ -358,6 +272,13 @@ def main(argv=None) -> int:
     z.add_argument("protokoll", type=Path)
     messreihe.argumente(z)
     z.add_argument("--angaben", required=True, help="woher die Angaben stammen (z. B. HERKUNFT.md der Rohdaten)")
+    pe = u.add_parser("periode", help="Periodenmerker einer Gesamtreihe anlegen oder entfernen")
+    pe.add_argument("protokoll", type=Path)
+    pe.add_argument("--name", help="Name des Merkers (1–40 Zeichen, je Reihe eindeutig)")
+    pe.add_argument("--von", help="erster Tag JJJJ-MM-TT (Modellzeit)")
+    pe.add_argument("--bis", help="letzter Tag JJJJ-MM-TT")
+    pe.add_argument("--bemerkung", default="", help="kurze Bemerkung")
+    pe.add_argument("--entfernen", metavar="NAME", help="Merker dieses Namens entfernen")
     for p in (t, c, h):
         p.add_argument("--ziel", required=True, type=Path, help="neuer Ordner, z. B. <KC_DATEN>/projekte/<p>/klima/<name>")
         p.add_argument("--name", help="Name der Reihe (Vorgabe: Name des Zielordners)")
@@ -366,7 +287,22 @@ def main(argv=None) -> int:
                        help="Gesamtreihe: alle Tage; Tag, Richtung und Mindestwind wählt der Fall (Kalender)")
         p.add_argument("--trocken", action="store_true")
         p.add_argument("--ersetzen", action="store_true", help="eine früher gebaute Reihe gleichen Namens überschreiben")
-    a = ap.parse_args(argv)
+    return _ausfuehren(ap.parse_args(argv))
+
+
+def _ausfuehren(a) -> int:
+    if a.art == "periode":
+        if a.entfernen:
+            if a.name or a.von or a.bis:
+                raise SystemExit("periode: --entfernen oder --name/--von/--bis")
+            rest = _kommandozeile(perioden.entfernen)(a.protokoll, a.entfernen)
+            print(f"entfernt: {a.entfernen}; Merker jetzt: {', '.join(m['name'] for m in rest) or 'keine'}")
+            return 0
+        if not (a.name and a.von and a.bis):
+            raise SystemExit("periode: --name, --von und --bis angeben (oder --entfernen NAME)")
+        m = _kommandozeile(perioden.anlegen)(a.protokoll, a.name, a.von, a.bis, a.bemerkung)
+        print(f"angelegt: {m['name']} {m['von']} bis {m['bis']} in {perioden.pfad(a.protokoll)}")
+        return 0
     if a.art == "zuordnen":
         zu = messreihe.aus_argumenten(a)
         if zu is None:
@@ -377,58 +313,11 @@ def main(argv=None) -> int:
         messreihe.zuordnen(a.protokoll, zu, a.angaben)
         print(f"zugeordnet: {a.protokoll} → Standort {zu['standort']}, Zelle {zu['zelle_3034']}, Messhöhen {zu['messhoehen_m']}")
         return 0
-    name = a.name or a.ziel.name
-    if not re.fullmatch(r"[a-z0-9_\-]+", name):
-        raise SystemExit("Name: a–z, 0–9, _ und -")
-    jetzt = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    name = _kommandozeile(ri.name_pruefen)(a.name or a.ziel.name)
+    jetzt = ri.jetzt_utc()
     if a.art == "try":
-        kopf, daten = try_lesen(a.datei)
-        jahr = a.jahr or int((re.search(r"TRY(\d{4})", a.datei.name) or [None, 2015])[1])
-        if jahr % 4 == 0:
-            raise SystemExit(f"--jahr {jahr} ist ein Schaltjahr; das TRY hat 365 Tage")
-        alle = try_stunden(daten, jahr)
-        if a.ganz:
-            if a.von or a.bis:
-                raise SystemExit("--ganz oder --von/--bis")
-            stunden = alle
-            tage = tage_mit_fenster(stunden)
-            von, bis = tage[0], tage[-1]
-        else:
-            if not (a.von and a.bis):
-                raise SystemExit("--von und --bis angeben oder --ganz")
-            von, bis = tag_lesen(a.von, jahr), tag_lesen(a.bis, jahr)
-            if bis < von:
-                raise SystemExit("--bis vor --von (über den Jahreswechsel nicht unterstützt)")
-            # ein Tag davor (Vorlauf, Bodenstart) und bis 24 Uhr MESZ des letzten Tags
-            a0 = dt.datetime.combine(von - dt.timedelta(days=1), dt.time())
-            a1 = dt.datetime.combine(bis + dt.timedelta(days=1), dt.time(1))
-            stunden = [s for s in alle if a0 <= s["mez"] <= a1]
-            if len(stunden) != int((a1 - a0).total_seconds() // 3600) + 1:
-                raise SystemExit("Zeitraum reicht über den Jahresanfang oder das Jahresende des TRY hinaus")
-            tage = [von + dt.timedelta(days=k) for k in range((bis - von).days + 1)]
-        prot = protokoll(stunden, a.richtung, tage,
-                         {"art": "TRY", "datei": a.datei.name, "sha256": sha256(a.datei), "kopf": kopf, "jahr": jahr})
-        prot["kontrolle_rh_aus_x_max_abweichung"] = round(max(abs(magnus_rh(s["t_c"], s["q_gkg"], s["p_hpa"]) - s["rh"])
-                                                              for s in prot["stunden"]), 1)
-        herkunft = (f"# Herkunft: {name}\n\nGebaut am {jetzt} mit `site/gemeinsam/scripts/reihe_bauen.py try` aus "
-                    f"`{a.datei.name}` (sha256 `{prot['quelle']['sha256']}`).\n\n## Quelle\n\n"
-                    "DWD-Testreferenzjahr (ortsgenaue TRY, Projekt von BBR und DWD; Aufbau und Zeitbezug laut "
-                    "TRY-Handbuch, Juli 2017). Kopf der Datei:\n\n" + "\n".join(f"    {z}" for z in kopf) +
-                    f"\n\nAbruf, Lizenz und Ort der Zelle: siehe HERKUNFT.md im Ordner der Rohdaten "
-                    f"(`{rel(a.datei.parent, a.ziel)}`); dort von Hand festzuhalten.\n\nQuellenvermerk bei Weitergabe (GeoNutzV § 3): "
-                    "„Quelle: Deutscher Wetterdienst (DWD) / Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR), "
-                    "bearbeitet (KlimaCheck reihe_bauen.py)“.\n\n## Auswahl\n\n"
-                    + (f"Gesamtreihe: das ganze Jahr, Kalenderjahr gesetzt auf {jahr} (das TRY hat kein Jahr). Nutzbar "
-                       f"sind die Tage {von:%m-%d} bis {bis:%m-%d} (Vortag und Folgetag nötig). Tag, Mindestwind und "
-                       "Richtung für PALM legt jeder Fall fest (klimacheck_core.antrieb.reihe_ausschnitt); die Werte "
-                       "unten gelten für die Gesamtreihe.\n\n" if a.ganz else
-                       f"Tage {von:%m-%d} bis {bis:%m-%d}, Kalenderjahr gesetzt auf {jahr} (das TRY hat kein Jahr); "
-                       "dazu der Vortag für Vorlauf und Bodenstart.\n\n") + "## Verarbeitung\n\n"
-                    "- Werte zur vollen Stunde h (MEZ): t, RF, x, B, D als Mittel der Zeilen h und h+1 (t und RF "
-                    "sind ½ h vor HH gemessen, B und D Mittel der vergangenen Stunde); Wind, Richtung, Druck und A "
-                    "aus Zeile h.\n- Globalstrahlung = B + D, diffus = D, langwellig = A.\n"
-                    f"- Gegenprobe rH aus x und p (Magnus): größte Abweichung {prot['kontrolle_rh_aus_x_max_abweichung']} "
-                    "Prozentpunkte.\n\n## Annahmen\n\n" + annahmen(prot))
+        prot, herkunft = _kommandozeile(ri.try_reihe)(a.datei, name, a.ziel, jahr=a.jahr, ganz=a.ganz, von=a.von, bis=a.bis,
+                                                      richtung=a.richtung, jetzt=jetzt)
     elif a.art == "hostrada":
         prot, herkunft = hostrada_bauen(a, name, jetzt)
     else:
@@ -436,25 +325,16 @@ def main(argv=None) -> int:
         if not roh.exists():
             raise SystemExit(f"{roh} fehlt: Neben der CSV muss stehen, woher die Daten kommen (Anbieter/Gerät, Ort, "
                              "Messhöhe, Zeitraum, Abruf, Lizenz, Bearbeitung)")
-        stunden = csv_stunden(a.datei)
-        tage = (tage_mit_fenster(stunden) if a.ganz else
-                sorted({s["mez"].date() for s in stunden})[1:-1] or sorted({s["mez"].date() for s in stunden}))
-        prot = protokoll(stunden, a.richtung, tage,
-                         {"art": "CSV", "datei": a.datei.name, "sha256": sha256(a.datei),
-                          "herkunft_roh": roh.read_text(encoding="utf-8")})
         zu = messreihe.aus_argumenten(a)
-        if zu is not None:
-            prot.update(zu)
-        herkunft = (f"# Herkunft: {name}\n\nGebaut am {jetzt} mit `site/gemeinsam/scripts/reihe_bauen.py csv` aus "
-                    f"`{rel(a.datei, a.ziel)}` (sha256 `{prot['quelle']['sha256']}`).\n\n## Angaben zu den Rohdaten "
-                    f"(aus `{rel(roh, a.ziel)}`)\n\n" + roh.read_text(encoding="utf-8").strip() + "\n\n## Annahmen\n\n" + annahmen(prot)
-                    + (messreihe.herkunft_text(zu, "Aufruf reihe_bauen.py csv") if zu else
-                       "\n## Standort und Stationslage\n\n- Nicht zugeordnet: vor der Verwendung in einem Fall mit "
-                       "`reihe_bauen.py zuordnen` nachtragen.\n"))
-    if a.ganz:
-        prot["gesamt"] = True
-        prot["richtung_herkunft"] = ("--richtung" if a.richtung is not None else
-                                     "Vektormittel über alle Tage (Übersicht); jeder Fall mittelt für seinen Tag neu")
+        inhalt, kodierung = _kommandozeile(ri.csv_dekodieren)(a.datei.read_bytes())
+        g = _kommandozeile(ri.csv_lesen)(inhalt, nicht_verwenden=a.nicht_verwenden, zeitbezug=a.zeitbezug,
+                                         kodierung=kodierung, lage=antrieb.lage_wgs84((zu or {}).get("station_lage")))
+        prot, herkunft = _kommandozeile(ri.csv_reihe)(a.datei, roh, name, a.ziel, ganz=a.ganz, richtung=a.richtung,
+                                                      zu=zu, jetzt=jetzt, gelesen=g)
+        print("Einlesen:\n" + ri.einlesen_text(g).rstrip("\n"))
+        s = g["strahlung"]                            # dieselben Zahlen wie in HERKUNFT.md (Originalzeilen)
+        if s is not None and s["begrenzt"]:
+            print("Strahlung:\n" + antrieb.strahlung_text(s).split("\n- Gerechnet")[0])
     schreiben(a.ziel, name, prot, herkunft, a.trocken, a.ersetzen)
     return 0
 

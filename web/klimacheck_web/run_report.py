@@ -43,6 +43,9 @@ TEXT_KEYS = {
     "report.averaging_basis.palm_time_avg", "report.averaging_basis.palm_namelist",
     "report.unit.m_s", "report.height.output_level", "report.height.profile_10m",
     "report.height.diagnostics_2m_10m", "report.method", "report.inputs", "report.algorithm.klimacheck_komfort_utci",
+    "report.radiation_limit", "report.radiation_limit.counts", "report.radiation_limit.large",
+    "report.radiation_limit.more", "report.radiation_limit.no_location", "report.radiation_limit.location.station",
+    "report.radiation_limit.location.case",
 } | {f"report.method.{key}" for key in METHODS} | set(QUANTITY_TITLE_KEYS.values()) | {f"report.column.{key}" for key in COLUMNS} | {
     f"report.reason.{key}" for issue in (TimeIssue, AveragingIssue, QuantityIssue) for key in get_args(issue)
 } | SHEET_TEXT_KEYS
@@ -63,9 +66,23 @@ def wind_rule_text(rule, text) -> str:
     direction = (text("report.wind_rule.direction.hourly") if rule.direction == "hourly" else
                  text("report.wind_rule.direction.fixed", reason=text(f"report.wind_rule.reason.{rule.direction_reason}")))
     buffer = text(f"report.wind_rule.buffer.{rule.buffer}")
-    if rule.buffer_note == "calm":
-        buffer += " " + text("report.wind_rule.buffer.calm")
+    if rule.buffer_note is not None:
+        buffer += " " + text(f"report.wind_rule.buffer.{rule.buffer_note}")
     return f"{direction}; {buffer}"
+
+
+def radiation_limit_text(r, text, number) -> str:
+    """Begrenzte Strahlung der Reihenkopie (fall.json antrieb_reihe.strahlung_begrenzt, creu 24.12.2026)."""
+    teile = [text("report.radiation_limit.counts", limited=r.limited, hours=r.hours, negative=r.negative,
+                  over=r.diffuse_over_global)]
+    if r.classification == "no_location":
+        teile.append(text("report.radiation_limit.no_location"))
+    else:
+        zeiten = ", ".join(r.large_times_utc) + (" " + text("report.radiation_limit.more", n=r.large_more) if r.large_more else "")
+        teile.append(text("report.radiation_limit.large", minimal=r.minimal, large=r.large,
+                          difference=number(r.large_max_difference_w_m2, 1) if r.large_max_difference_w_m2 is not None else "–",
+                          times=zeiten or "–", location=text(f"report.radiation_limit.location.{r.location}")))
+    return " ".join(teile)
 
 
 def render(report: RunReport, language: str) -> str:
@@ -103,6 +120,8 @@ def render(report: RunReport, language: str) -> str:
         term("report.build_origin", escape(run.case.origin_utc.isoformat()) if run.case.origin_utc else text("report.not_available")),
         term("report.recipe", str(run.case_recipe.version) if run.case_recipe else text("report.reason.recipe_missing")),
         *([term("report.wind_rule", wind_rule_text(run.case.wind_rule, text))] if run.case.wind_rule else []),
+        *([term("report.radiation_limit", radiation_limit_text(run.case.radiation_limit, text, number))]
+          if run.case.radiation_limit else []),
         "</dl>",
     ]
     if report.run_sheet is not None:

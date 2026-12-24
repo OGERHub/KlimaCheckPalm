@@ -172,8 +172,20 @@ def windprofil_namelist(f: SimpleForcing) -> dict:
     if z[-1] < f.z_log_max:
         z.append(float(f.z_log_max))
     betrag = f.wind_10m * windform(z, f)
-    rad = math.radians(f.richtung)
-    return dict(z=z, u=list(-betrag * math.sin(rad)), v=list(-betrag * math.cos(rad)))
+    u, v = wind_komponenten(betrag, f.richtung)
+    return dict(z=z, u=list(u), v=list(v))
+
+
+def wind_komponenten(betrag, richtung):
+    """u, v aus Betrag und fester Richtung (Grad, meteorologisch). Ohne Richtung (Windstille ohne Richtung,
+    Grundsatz W2, creu 24.12.2026) nur bei Betrag 0: u = v = 0; sonst Meldung, nie ein Ersatzwert."""
+    b = np.asarray(betrag, dtype=float)
+    if richtung is None:
+        if np.any(b != 0):
+            raise Meldung("msg.forcing.wind_without_direction", "Wind über 0 ohne Richtung", hours=int(np.count_nonzero(b)))
+        return np.zeros_like(b), np.zeros_like(b)
+    rad = math.radians(richtung)
+    return -b * math.sin(rad), -b * math.cos(rad)
 
 
 def _profile(f: SimpleForcing, t, rh, p, wind, theta_0, richtung=None):
@@ -194,8 +206,8 @@ def _profile(f: SimpleForcing, t, rh, p, wind, theta_0, richtung=None):
     qv = np.repeat(np.asarray(mischungsverhaeltnis(t, rh, p))[:, None], z.size, axis=1)
     betrag = wind[:, None] * windform(z, f)[None, :]
     if richtung is None:
-        rad = math.radians(f.richtung)
-        return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=-betrag * math.sin(rad), v=-betrag * math.cos(rad))
+        u, v = wind_komponenten(betrag, f.richtung)
+        return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=u + 0.0, v=v + 0.0)
     rad = np.radians(np.nan_to_num(np.asarray(richtung, dtype=float), nan=0.0))[:, None]   # Wind 0: u = v = 0
     # + 0.0: bei Wind 0 keine negative Null in der YAML („-0.000“)
     return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=-betrag * np.sin(rad) + 0.0, v=-betrag * np.cos(rad) + 0.0)
@@ -220,8 +232,8 @@ class Reihe:
     wind: np.ndarray             # m/s in wind_hoehe_m (Mindestwind schon angewandt)
     p: np.ndarray                # Pa
     richtung: float              # Grad, meteorologisch
-    sw: np.ndarray | None = None       # Globalstrahlung
-    sw_dif: np.ndarray | None = None   # diffuse Strahlung
+    sw: np.ndarray | None = None       # Globalstrahlung, Rechenwert ≥ 0 (strahlung_rechenwerte)
+    sw_dif: np.ndarray | None = None   # diffuse Strahlung, Rechenwert 0 bis sw (strahlung_rechenwerte)
     lw: np.ndarray | None = None       # langwellige Gegenstrahlung
     wasser: np.ndarray | None = None   # Wassertemperatur °C (Stationssensor), optional
     quelle: str = ""
@@ -248,14 +260,14 @@ def richtungsmittel(rs, ws) -> float | None:
 
 
 def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_herkunft: str | None = None,
-                     vorlaufdauer_h: float = 24, utc_versatz: int = 2) -> dict:
+                     vorlaufdauer_h: float = 24, utc_versatz: int | None = None) -> dict:
     """Protokoll einer Reihe für einen Fall einfrieren (docs/palm/antrieb-wege.md, Abschnitt 4.10).
 
     Gesamtreihe (prot["gesamt"], z. B. ein ganzes TRY-Jahr): Ausschnitt vom Vorlaufbeginn bis Folgetag
     1 Uhr Modellzeit (MEZ). Vorlaufbeginn = 0 Uhr Ortszeit des Lauftags (LES-Beginn, utc_versatz) minus Vorlauf
     (vorlaufdauer_h = Experteneinstellung surface_spinup_h, mindestens 24 h). Reicht der Vorlauf vor den
     1. Januar eines TRY, wird der Dezember desselben Jahres davorgehängt (synthetisches Jahr, creu 24.12.2026).
-    Die feste Richtung für PALM wird für den Tag neu gemittelt (6–20 Uhr MESZ), außer sie war beim Bauen fest vorgegeben.
+    Die Richtung des Falls bestimmt danach richtung_des_falls (für alle Reihen, Ortszeit des Lauftags).
     wind_min (Mindestwind des Falls nach Rechenart, fallrezept.mindestwind; DECISIONS W1): Wind je Stunde
     neu = max(wind_gemessen, wind_min); wind_min_herkunft („rezept“ oder „vorgabe_rechenart“) steht im Ausschnitt.
     Ohne Gesamtreihe und ohne wind_min bleibt das Protokoll unverändert.
@@ -266,6 +278,8 @@ def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_he
     p = dict(prot)
     st = list(prot["stunden"])
     if prot.get("gesamt"):
+        if utc_versatz is None:                      # keine Vorgabe (Ortszeit, creu 24.12.2026)
+            raise Meldung("msg.local_time.utc_offset_required", "UTC-Versatz des Falls fehlt")
         # Modellzeit ist UTC+1, der Lauf beginnt um 0 Uhr Ortszeit (UTC+utc_versatz, im Sommer eine Stunde früher)
         a0 = _dt.combine(tag, _dt.min.time()) - timedelta(hours=vorlauf_fenster_h(vorlaufdauer_h) + max(0, utc_versatz - 1))
         a1 = _dt.combine(tag + timedelta(days=1), _dt.min.time()) + timedelta(hours=1)
@@ -278,18 +292,118 @@ def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_he
             raise Meldung("msg.forcing.series_day_not_covered", f"Reihe deckt {tag} mit Vortag und Folgetag nicht lückenlos ab", date=str(tag))
         p.update(gesamt=False, tage=[tag.isoformat()],
                  ausschnitt={"aus": "Gesamtreihe", "von": st[0]["modellzeit"], "bis": st[-1]["modellzeit"]})
-        if prot.get("richtung_herkunft") != "--richtung":
-            th = [h for h in st if h["modellzeit"][:10] == tag.isoformat() and 5 <= int(h["modellzeit"][11:13]) <= 19]
-            r = richtungsmittel([h.get("richtung_gemessen") for h in th], [h.get("wind_gemessen") or 0 for h in th])
-            if r is not None:
-                p.update(richtung=r, richtung_herkunft="Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, "
-                                                       "Falltag 6–20 Uhr MESZ")
     p["stunden"] = st
     if wind_min is not None:
         return mindestwind_anwenden(p, wind_min, wind_min_herkunft)
     if "wind_gemessen" in (st[0] if st else {}):
         p["wind_angehoben"] = sum(h["wind"] > h["wind_gemessen"] for h in st)
     return p
+
+
+# Windrichtung im Fall (Grundsatz W2, Entscheidung creu 24.12.2026): Wind über 0 ohne Richtung kommt in keiner
+# Rechnung vor. Die Richtung steht in den Daten, ergibt sich bestimmt aus ihnen oder ist ausdrücklich vorgegeben;
+# maßgeblich ist der Rechenwind (nach dem Mindestwind). Vorgegeben: in der Reihe (--richtung, Upload mit fester
+# Richtung) oder im Fall (RICHTUNG_IM_FALL).
+RICHTUNG_IM_FALL = "im Fall vorgegeben"
+RICHTUNG_VORGEGEBEN = ("--richtung", RICHTUNG_IM_FALL)
+RICHTUNG_WINDSTILLE = "Windstille"
+RICHTUNG_TAG = "Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, Falltag 6–20 Uhr Ortszeit"
+RICHTUNG_TAG_INTERPOLIERT = ("Vektormittel der nach W2 zeitlich interpolierten Richtungen der Reihenkopie, Falltag "
+                             "6–20 Uhr Ortszeit (der Tag hat keine gemessene Richtung)")
+RICHTUNG_KOPIE_INTERPOLIERT = ("Vektormittel der nach W2 zeitlich interpolierten Richtungen der Reihenkopie, alle "
+                               "Stunden (Falltag 6–20 Uhr Ortszeit ohne Rechenwind)")
+
+
+def _gemessen_mit_richtung(h: dict) -> bool:
+    """Stunde mit gemessenem Wind über 0 und Richtung; Richtungswerte bei Wind 0 zählen nicht (W2, 24.12.2026)."""
+    w = h.get("wind_gemessen", h.get("wind"))
+    return h.get("richtung_gemessen") is not None and w is not None and float(w) > 0
+
+
+def richtung_art(prot: dict) -> str:
+    """„vorgegeben“ (Reihe oder Fall), „gemessen“ (mindestens eine Stunde mit Wind über 0 und Richtung) oder „keine“.
+    Alte Stationsprotokolle ohne richtung_herkunft mit fester Zahl gelten als vorgegeben (die Station misst keine
+    Richtung; station_antrieb.py setzte sie mit --richtung)."""
+    if prot.get("richtung_herkunft") in RICHTUNG_VORGEGEBEN:
+        return "vorgegeben"
+    if any(_gemessen_mit_richtung(h) for h in prot.get("stunden") or []):
+        return "gemessen"
+    if "richtung_herkunft" not in prot and prot.get("richtung") is not None:
+        return "vorgegeben"
+    return "keine"
+
+
+def _ortstag(st: list, tag, utc_versatz: int) -> list:
+    """Stunden des Falltags 6–20 Uhr Ortszeit (UTC = Ortszeit − utc_versatz), je einschließlich."""
+    from datetime import date as _date
+    if isinstance(tag, str):
+        tag = _date.fromisoformat(tag)
+    a = datetime.combine(tag, datetime.min.time()) + timedelta(hours=6 - utc_versatz)
+    b = a + timedelta(hours=14)
+    return [h for h in st if a <= datetime.fromisoformat(h["utc"]) <= b]
+
+
+def richtung_des_falls(prot: dict, tag, utc_versatz: int, feste_richtung: float | None = None) -> dict:
+    """Feste Richtung einer Reihenkopie für den Fall (Grundsatz W2, creu 24.12.2026; Punkte 4c/4d und 7).
+
+    prot: Ausschnitt nach dem Mindestwind (reihe_ausschnitt). Reihenfolge:
+    1. Richtung vorgegeben (Reihe): bleibt; eine Angabe im Fall wird abgelehnt (case_direction_not_allowed).
+    2. Reihe mit Richtung: Vektormittel über 6–20 Uhr Ortszeit des Falltags (gemessene Richtung, gewichtet mit dem
+       gemessenen Wind); hat der Tag keine, das Mittel der nach W2 interpolierten Richtungen der Reihenkopie
+       (richtung_fall_anwenden, Rechenwind) über dieselben Stunden, sonst über alle Stunden, je mit Vermerk.
+       Eine Angabe im Fall wird abgelehnt.
+    3. Reihe ohne Richtung: mit feste_richtung diese (Herkunft RICHTUNG_IM_FALL); ohne Angabe bei Rechenwind über 0
+       Meldung case_direction_required, bei Windstille keine Richtung (None, Herkunft „Windstille“).
+    Das Übersichtsmittel des Protokolls geht nicht ein. Zurück: Kopie."""
+    p = dict(prot)
+    art = richtung_art(prot)
+    if feste_richtung is not None:
+        if art != "keine":
+            raise Meldung("msg.forcing.case_direction_not_allowed",
+                          "Die Reihe hat eine Richtung; eine feste Richtung im Fall ist nicht zulässig",
+                          field="forcing.case_direction_deg")
+        if not 0 <= float(feste_richtung) <= 360:
+            raise Meldung("msg.common.out_of_range", "Richtung: 0 bis 360°", field="forcing.case_direction_deg", min=0, max=360)
+        p.update(richtung=float(feste_richtung) % 360.0, richtung_herkunft=RICHTUNG_IM_FALL)
+        return p
+    if art == "vorgegeben":
+        return p
+    st = prot["stunden"]
+    if art == "keine":
+        if any(float(h.get("wind") or 0.0) > 0 for h in st):
+            raise Meldung("msg.forcing.case_direction_required",
+                          "Die Reihe hat keine Richtung, der Rechenwind ist über 0: der Fall braucht eine feste Richtung",
+                          field="forcing.case_direction_deg")
+        p.update(richtung=None, richtung_herkunft=RICHTUNG_WINDSTILLE)
+        return p
+    tag_st = _ortstag(st, tag, utc_versatz)
+    r = richtungsmittel([h.get("richtung_gemessen") if _gemessen_mit_richtung(h) else None for h in tag_st],
+                        [float(h.get("wind_gemessen", h.get("wind")) or 0.0) for h in tag_st])
+    herkunft = f"{RICHTUNG_TAG} (UTC{utc_versatz:+d})"
+    if r is None:
+        kopie = richtung_fall_anwenden(prot)[0]["stunden"]
+        rf = lambda hs: richtungsmittel([h.get("richtung_fall") for h in hs], [float(h.get("wind") or 0.0) for h in hs])   # noqa: E731
+        r, herkunft = rf(_ortstag(kopie, tag, utc_versatz)), RICHTUNG_TAG_INTERPOLIERT
+        if r is None:
+            r, herkunft = rf(kopie), RICHTUNG_KOPIE_INTERPOLIERT
+        if r is None:                               # Rechenwind überall 0
+            p.update(richtung=None, richtung_herkunft=RICHTUNG_WINDSTILLE)
+            return p
+        p["richtung_tag_vermerk"] = herkunft
+    p.update(richtung=r, richtung_herkunft=herkunft)
+    return p
+
+
+def richtung_grundsatz_pruefen(wind, richtung_fest, richtung_je_stunde=None) -> None:
+    """Grundsatz W2 (creu 24.12.2026), eine Prüfung vor dem Bau für alle Wege: jede Stunde mit Rechenwind über 0
+    hat eine Richtung, je Stunde (richtung_je_stunde, NaN = keine) oder fest (richtung_fest)."""
+    w = np.atleast_1d(np.asarray(wind, dtype=float))
+    if richtung_je_stunde is not None:
+        ohne = (w > 0) & ~np.isfinite(np.asarray(richtung_je_stunde, dtype=float))
+    else:
+        ohne = (w > 0) if richtung_fest is None else np.zeros_like(w, dtype=bool)
+    if ohne.any():
+        raise Meldung("msg.forcing.wind_without_direction", "Wind über 0 ohne Richtung", hours=int(ohne.sum()))
 
 
 def mindestwind_anwenden(prot: dict, wind_min: float, wind_min_herkunft: str | None = None) -> dict:
@@ -329,23 +443,28 @@ def richtung_fall_anwenden(prot: dict) -> tuple[dict, bool]:
     nächste vorhandene. Vermerk im Kopf (richtung_fall_vermerk): Zahl, Uhrzeiten (UTC) und längste Lücke der
     interpolierten Stunden. Feste Richtung (kein richtung_fall, Vermerk mit Grund) bei vorgegebener Richtung
     (richtung_herkunft „--richtung“) und bei Reihen ganz ohne Richtung (keine Stunde mit Richtung und Wind über 0).
+    Windstille ohne Richtung (richtung None): fest, Grund „windstille“; im Fall „im Fall vorgegeben“: fest, Grund
+    „richtung_im_fall“ (creu 24.12.2026). Eine Stunde zählt nur mit gemessenem Wind über 0 als Stunde mit Richtung.
     Alle übrigen Felder bleiben; das Eingabeprotokoll bleibt unverändert. Zurück: (Kopie, Richtung je Stunde)."""
     p = dict(prot)
     st = [dict(h) for h in prot["stunden"]]
     wind = [float(h.get("wind") or 0.0) for h in st]
     gem = [h.get("richtung_gemessen") for h in st]
-    if prot.get("richtung_herkunft") == "--richtung":
-        p["richtung_fall_vermerk"] = {"regel": "fix", "grund": "richtung_vorgegeben", "richtung": prot.get("richtung")}
+    if prot.get("richtung_herkunft") in RICHTUNG_VORGEGEBEN:
+        grund = "richtung_vorgegeben" if prot["richtung_herkunft"] == "--richtung" else "richtung_im_fall"
+        p["richtung_fall_vermerk"] = {"regel": "fix", "grund": grund, "richtung": prot.get("richtung")}
         return p, False
-    gute = [i for i in range(len(st)) if wind[i] > 0 and gem[i] is not None]
+    # Richtungswerte bei gemessenem Wind 0 zählen nicht (W2, creu 24.12.2026); maßgeblich für den Bedarf ist der Rechenwind
+    gute = [i for i in range(len(st)) if wind[i] > 0 and _gemessen_mit_richtung(st[i])]
     if not gute:
-        p["richtung_fall_vermerk"] = {"regel": "fix", "grund": "reihe_ohne_richtung", "richtung": prot.get("richtung")}
+        grund = "windstille" if prot.get("richtung") is None else "reihe_ohne_richtung"
+        p["richtung_fall_vermerk"] = {"regel": "fix", "grund": grund, "richtung": prot.get("richtung")}
         return p, False
     interpoliert = []
     for i, h in enumerate(st):
         if wind[i] <= 0:
             h["richtung_fall"] = None
-        elif gem[i] is not None:
+        elif _gemessen_mit_richtung(st[i]):
             h["richtung_fall"] = round(float(gem[i]) % 360.0, 6)
         else:
             vor = max((j for j in gute if j < i), default=None)
@@ -384,11 +503,14 @@ def reihe_laden(pfad) -> Reihe:
                       series=Path(pfad).stem.removesuffix("_protokoll"), nur_protokoll={"path": str(pfad)})
     arr = lambda k: np.array([s[k] for s in st], dtype=float)   # noqa: E731
     mit_strahlung = all(k in st[0] for k in ("sw_global", "sw_dif", "lw"))
+    # Strahlung: Protokoll und Reihenkopie behalten den Messwert, gerechnet wird mit dem begrenzten Wert (eine Stelle
+    # für alle Reihen und Rechenarten, auch LES; nicht einstellbar; creu 24.12.2026)
+    sw, sw_dif = strahlung_rechenwerte(arr("sw_global"), arr("sw_dif")) if mit_strahlung else (None, None)
     # Messhöhen sind optional; fehlt die Windhöhe, gilt 10 m als vermerkte Annahme (fall.json antrieb.wind_hoehe_herkunft)
     h_wind = (d.get("messhoehen_m") or {}).get("wind")
     return Reihe(zeiten=zeiten, t=arr("t_c"), rh=arr("rh"), wind=arr("wind"), p=arr("p_hpa") * 100.0,
-                 richtung=float(d["richtung"]),
-                 sw=arr("sw_global") if mit_strahlung else None, sw_dif=arr("sw_dif") if mit_strahlung else None,
+                 richtung=None if d.get("richtung") is None else float(d["richtung"]),   # None: Windstille (W2)
+                 sw=sw, sw_dif=sw_dif,
                  lw=arr("lw") if mit_strahlung else None,
                  wasser=arr("wasser_c") if all("wasser_c" in s for s in st) else None, quelle=str(pfad),
                  wind_hoehe_m=float(h_wind) if h_wind else WIND_HOEHE_ANNAHME_M, wind_hoehe_annahme=not h_wind,
@@ -559,7 +681,8 @@ def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_u
     idx = list(range(i0, i0 + stunden + 1))
     zeiten = [r.zeiten[i].strftime("%Y-%m-%d %H:%M:%S") for i in idx]
     kopf = (f"# Erzeugt von klimacheck_core.antrieb aus der Messreihe {r.quelle}; "
-            + ("Richtung je Stunde" if richtung is not None else f"Richtung {f.richtung:g} Grad"))
+            + ("Richtung je Stunde" if richtung is not None else "Windstille ohne Richtung" if f.richtung is None
+               else f"Richtung {f.richtung:g} Grad"))
     return _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, None, winddamp, f.p_boden, boden_t_k, boden)
 
 
@@ -610,6 +733,118 @@ def _cos_zenit_palm(breite, laenge, t_utc: datetime) -> float:
     """cos(Zenit) zum UTC-Zeitpunkt, Tag des Jahres und Sekunde des Tags wie PALM get_date_time."""
     s = t_utc.hour * 3600 + t_utc.minute * 60 + t_utc.second
     return cos_zenit(breite, laenge, t_utc.timetuple().tm_yday, float(s))
+
+
+# ---------------------------------------------------------------- Strahlung: Messwert behalten, Rechenwert begrenzen
+# Entscheidung creu 24.12.2026. PALM rechnet die Direktstrahlung als global − diffus ohne Untergrenze
+# (radiation_model_mod.f90, radiation_external, Z. 6239) und teilt durch den Kosinus des Zenitwinkels
+# (sun_direct_factor); kleine negative Werte und diffus über global, bei echten Messgeräten normal, wirken bei tiefer
+# Sonne stark. Gerechnet wird daher mit sw = max(global, 0) und diffus = min(max(diffus, 0), sw); direkt ist dann ≥ 0.
+# Die Einstufung unten steuert nur die Meldung, nicht die Begrenzung.
+#
+# Grenzen nach den BSRN-Prüfungen (Long und Dutton 2002, BSRN Global Network recommended QC tests, V2.0, literatur.bib
+# long_dutton2002_bsrn_qc; Zahlen am PDF geprüft 24.12.2026: S. 1 Physically Possible Limits, Min −4 W/m² für Global SWdn und Diffuse SW; S. 3 Diffuse Ratio).
+# Das Dokument nennt keine Mittelungszeit; hier auf Stundenwerte angewendet. BSRN lässt genau 75° offen (SZA < 75° und
+# 93° > SZA > 75°); hier zählt 75° zum Bereich bis 93°.
+STRAHLUNG_MIN_W_M2 = -4.0               # physikalisch möglich, untere Grenze global und diffus; darunter Ablehnung
+DIFFUS_GLOBAL_MIN_W_M2 = 50.0           # Verhältnistest nur bei global darüber
+DIFFUS_ZENIT_HOCH_GRAD = 75.0           # Zenitwinkel darunter: diffus/global < DIFFUS_VERHAELTNIS_HOCH
+DIFFUS_ZENIT_NACHT_GRAD = 93.0          # Zenitwinkel 75° bis darunter: diffus/global < DIFFUS_VERHAELTNIS_TIEF
+DIFFUS_VERHAELTNIS_HOCH = 1.05
+DIFFUS_VERHAELTNIS_TIEF = 1.10
+# Eigene Annahme (creu 24.12.2026), BSRN hat dort keinen Test: bei global ≤ 50 W/m² oder Zenitwinkel ≥ 93° gilt
+# diffus über global bis zu dieser Differenz als minimal.
+DIFFUS_DIFFERENZ_EIGEN_W_M2 = 5.0
+STRAHLUNG_ZEITEN_MAX = 10               # Zeitpunkte großer Abweichungen im Bericht, danach „und n weitere“
+
+
+def strahlung_rechenwerte(sw_global, sw_dif) -> tuple[np.ndarray, np.ndarray]:
+    """Rechenwerte für PALM aus den Messwerten: global ≥ 0, diffus zwischen 0 und global."""
+    sw = np.maximum(np.asarray(sw_global, dtype=float), 0.0)
+    return sw, np.minimum(np.maximum(np.asarray(sw_dif, dtype=float), 0.0), sw)
+
+
+def lage_wgs84(lage: dict | None) -> tuple[float, float] | None:
+    """(breite, laenge) aus einer Stationslage ({"breite", "laenge"} oder {"rechtswert", "hochwert", "epsg"}), sonst None."""
+    if not isinstance(lage, dict):
+        return None
+    if {"breite", "laenge"} <= set(lage):
+        return float(lage["breite"]), float(lage["laenge"])
+    if {"rechtswert", "hochwert", "epsg"} <= set(lage):
+        from .standort import nach_wgs84
+        return nach_wgs84(float(lage["rechtswert"]), float(lage["hochwert"]), int(lage["epsg"]))
+    return None
+
+
+def diffus_einstufen(sw_global: float, sw_dif: float, zenit_grad: float) -> str:
+    """„minimal“ oder „gross“ für eine Stunde mit diffus über global (Grenzen oben)."""
+    if sw_global > DIFFUS_GLOBAL_MIN_W_M2 and zenit_grad < DIFFUS_ZENIT_HOCH_GRAD:
+        return "minimal" if sw_dif / sw_global < DIFFUS_VERHAELTNIS_HOCH else "gross"
+    if sw_global > DIFFUS_GLOBAL_MIN_W_M2 and zenit_grad < DIFFUS_ZENIT_NACHT_GRAD:
+        return "minimal" if sw_dif / sw_global < DIFFUS_VERHAELTNIS_TIEF else "gross"
+    return "minimal" if sw_dif - sw_global <= DIFFUS_DIFFERENZ_EIGEN_W_M2 else "gross"   # eigene Annahme
+
+
+def strahlung_pruefen(zeiten_utc, sw_global, sw_dif, lage: tuple[float, float] | None, versatz_min: int = 0) -> dict:
+    """Abweichungen der gemessenen Strahlung, für Upload, Kommandozeile und Fallbau.
+
+    negativ: Anzahl negativer Werte (global und diffus); begrenzt: Stunden, deren Rechenwert vom Messwert abweicht;
+    diffus_ueber_global mit größter Differenz (W/m²); mit Lage (breite, laenge in WGS84, projizierte Lagen vorher mit
+    lage_wgs84 umrechnen) die Einstufung je Stunde mit dem Zenitwinkel zur Stunde in UTC (cos_zenit), sonst einstufung
+    „ohne_lage“. Negative Werte gehen mit 0 in die Einstufung ein (Nachtrag creu 24.12.2026). versatz_min: Bezugszeitpunkt
+    des Sonnenstands relativ zum Zeitstempel (Zeitbezug der CSV, reihen_import.ZEITBEZUG_VERSATZ_MIN; creu 24.12.2026);
+    die gemeldeten Zeitpunkte bleiben die Zeitstempel.
+    """
+    roh_g, roh_d = np.asarray(sw_global, dtype=float), np.asarray(sw_dif, dtype=float)
+    rg, rd = strahlung_rechenwerte(roh_g, roh_d)
+    g, d = np.maximum(roh_g, 0.0), np.maximum(roh_d, 0.0)
+    ueber = [i for i in range(len(g)) if d[i] > g[i]]
+    aus = {"stunden": len(g), "negativ": int((roh_g < 0).sum() + (roh_d < 0).sum()),
+           "begrenzt": int(((rg != roh_g) | (rd != roh_d)).sum()), "diffus_ueber_global": len(ueber),
+           "max_differenz_w_m2": round(float(max(d[i] - g[i] for i in ueber)), 1) if ueber else None,
+           "einstufung": "bsrn_stundenwerte" if lage else "ohne_lage", "minimal": None, "gross": None,
+           "gross_max_differenz_w_m2": None, "gross_zeiten_utc": [], "gross_weitere": 0}
+    if lage:
+        gross = []
+        for i in ueber:
+            t = zeiten_utc[i]
+            t = datetime.fromisoformat(t) if isinstance(t, str) else t
+            z = math.degrees(math.acos(max(-1.0, min(1.0, _cos_zenit_palm(lage[0], lage[1],
+                                                                           t + timedelta(minutes=versatz_min))))))
+            if diffus_einstufen(float(g[i]), float(d[i]), z) == "gross":
+                gross.append((i, t))
+        aus.update(minimal=len(ueber) - len(gross), gross=len(gross),
+                   gross_max_differenz_w_m2=round(float(max(d[i] - g[i] for i, _ in gross)), 1) if gross else None,
+                   gross_zeiten_utc=[t.isoformat() for _, t in gross[:STRAHLUNG_ZEITEN_MAX]],
+                   gross_weitere=max(0, len(gross) - STRAHLUNG_ZEITEN_MAX))
+    return aus
+
+
+def _de(x: float, stellen: int = 2) -> str:
+    return f"{x:.{stellen}f}".replace(".", ",")
+
+
+def strahlung_text(p: dict) -> str:
+    """Abschnitt für HERKUNFT.md (deutsch)."""
+    z = [f"- Stunden mit Strahlung: {p['stunden']}; negative Werte (global und diffus): {p['negativ']}; "
+         f"Stunden mit begrenztem Rechenwert: {p['begrenzt']}."]
+    if p["einstufung"] == "ohne_lage":
+        z.append(f"- Diffus über global: {p['diffus_ueber_global']} Stunden"
+                 + (f", größte Differenz {_de(p['max_differenz_w_m2'], 1)} W/m²" if p["diffus_ueber_global"] else "")
+                 + "; Einstufung ohne Lage nicht möglich.")
+    else:
+        zeiten = ", ".join(p["gross_zeiten_utc"]) + (f" und {p['gross_weitere']} weitere" if p["gross_weitere"] else "")
+        z.append(f"- Diffus über global: {p['minimal']} minimal, {p['gross']} groß"
+                 + (f" (größte Differenz {_de(p['gross_max_differenz_w_m2'], 1)} W/m²; UTC {zeiten})" if p["gross"] else "")
+                 + ".")
+    z.append(f"- Gerechnet wird mit global ≥ 0 und diffus zwischen 0 und global (klimacheck_core.antrieb."
+             f"strahlung_rechenwerte); die Messwerte bleiben in Protokoll und Rohdatei. Einstufung nach den BSRN-Prüfungen "
+             f"(Long und Dutton, V2.0; nennt keine Mittelungszeit; hier auf Stundenwerte angewendet): minimal bei global > "
+             f"{DIFFUS_GLOBAL_MIN_W_M2:g} W/m² und Zenitwinkel < {DIFFUS_ZENIT_HOCH_GRAD:g}° diffus/global < "
+             f"{_de(DIFFUS_VERHAELTNIS_HOCH)}, bei Zenitwinkel {DIFFUS_ZENIT_HOCH_GRAD:g}° bis < {DIFFUS_ZENIT_NACHT_GRAD:g}° "
+             f"< {_de(DIFFUS_VERHAELTNIS_TIEF)}; bei global ≤ {DIFFUS_GLOBAL_MIN_W_M2:g} W/m² oder Zenitwinkel ≥ "
+             f"{DIFFUS_ZENIT_NACHT_GRAD:g}° eigene Annahme: Differenz bis {DIFFUS_DIFFERENZ_EIGEN_W_M2:g} W/m². Darüber groß.")
+    return "\n".join(z) + "\n"
 
 
 def vorlauf_fenster_h(vorlaufdauer_h: float) -> int:
@@ -703,8 +938,9 @@ def rechenbeginn(tag: datetime, modus: str, von: int, bis: int, sonne_ab, utc_ve
 
 
 def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = SONNE_AB_GRAD,
-                utc_versatz: int = 2, beginn_mitternacht: bool = False) -> tuple[int, int, float, float]:
+                utc_versatz: int | None = None, beginn_mitternacht: bool = False) -> tuple[int, int, float, float]:
     """LES-Fenster in vollen Stunden Ortszeit, in dem die Sonne höher als mindest_hoehe steht.
+    utc_versatz ist Pflicht (keine Vorgabe 2; Ortszeit des Falls, creu 24.12.2026).
 
     Rückgabe (von, bis, beginn, ende): beginn/ende exakt in Ortszeit-Stunden (Sonne über mindest_hoehe);
     von auf die volle Stunde abgerundet, bis aufgerundet (DECISIONS 21.12., S0-9), damit das Fenster die
@@ -712,6 +948,8 @@ def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = SONNE_
     des Lauftags; das Ende bleibt der Sonnenuntergang (LES-Beginn, Projektleiter 22.12.2026, ersetzt den Beginn
     aus S0-9).
     """
+    if utc_versatz is None:
+        raise Meldung("msg.local_time.utc_offset_required", "UTC-Versatz des Falls fehlt")
     doy = tag.timetuple().tm_yday
     stunden = [i / 60.0 for i in range(24 * 60 + 1)]                  # Ortszeit, Minutentakt
     ueber = [s for s in stunden

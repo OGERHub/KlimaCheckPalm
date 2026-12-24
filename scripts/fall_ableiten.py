@@ -40,7 +40,10 @@ def ableiten(rezept: dict, fall: str, *, modus: str | None = None, puffer: float
     d = copy.deepcopy(rezept)
     if fall == d["fall"]:
         raise ValueError(sprachmodul.text("cli.derive.new_id_required", sprache=sprachmodul.kommandozeilensprache()))
-    werte = {k: v for k, v in d["rechnung"].items() if k not in fallrezept.GESPERRT}
+    # Ortszeit (creu 24.12.2026): mit Standortpaket wird der Versatz zum Tag neu bestimmt (fallrezept.vorbereiten),
+    # nicht geerbt; ohne Paket (--quelle) bleibt der angegebene Wert der Vorlage
+    werte = {k: v for k, v in d["rechnung"].items()
+             if k not in fallrezept.GESPERRT and not (k in fallrezept.BESTIMMT and d["eingaben"]["paket"])}
     if modus is not None:
         werte["modus"] = modus
     notizen = {**d["notizen"], "abgeleitet_von": d["fall"]}

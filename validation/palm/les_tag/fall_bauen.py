@@ -65,7 +65,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
 from klimacheck_core.antrieb import (ANTRIEB_FELDER, P0, SimpleForcing, reihe_als_simple, reihe_laden, wasser_annahme, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe, theta_aus_t, vorlauf_luft,
                                      vorlauf_stunden, linearer_tagesgang, windprofil_namelist, wind_in_10m,
-                                     antrieb_angabe, rechenbeginn, richtung_modellrahmen)
+                                     antrieb_angabe, rechenbeginn, richtung_modellrahmen, lage_wgs84, strahlung_pruefen,
+                                     richtung_grundsatz_pruefen)
 from klimacheck_core.domain import SEITEN, puffer_stetig  # noqa: E402
 from klimacheck_core.palm_treiber import gruendach_meldung, rauigkeit_meldung  # noqa: E402
 from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
@@ -213,8 +214,10 @@ def windregel_angabe(a, reihenkopf: dict | None) -> dict:
         if a.modus != "les":
             grund = "rechenart"
         elif a.puffer_regel == "stetig":
-            grund = ("idealtag" if reihenkopf is None else "richtung_vorgegeben"
-                     if reihenkopf.get("richtung_herkunft") == "--richtung" else "reihe_ohne_richtung")
+            herkunft = None if reihenkopf is None else reihenkopf.get("richtung_herkunft")
+            grund = ("idealtag" if reihenkopf is None else "richtung_vorgegeben" if herkunft == "--richtung"
+                     else "richtung_im_fall" if herkunft == "im Fall vorgegeben"
+                     else "windstille" if reihenkopf.get("richtung") is None else "reihe_ohne_richtung")
         else:
             grund = "rezept_ohne_angabe"
     aus = {"richtung_regel": a.richtung_regel, "richtung_grund": grund, "puffer_regel": a.puffer_regel,
@@ -486,6 +489,66 @@ def windprofil_text(f: SimpleForcing) -> tuple[str, dict]:
                   "hinweis": "PALM warnt PAC0060 (Coriolis an und Profile vorgegeben), kein Abbruch"}
 
 
+def ortszeit_angabe(paket, tag, utc_versatz: int) -> dict:
+    """Ortszeit des Falls für fall.json (creu 24.12.2026): Zeitzone des Pakets, Versatz des Rezepts, Kürzel und
+    Vermerk am Umstellungstag. Gebaute ältere Rezepte behalten ihren Wert; weicht er von der Zone ab, steht das hier
+    als Vermerk (kein Abbruch). Ohne Paket: nur der angegebene Versatz."""
+    from klimacheck_core import ortszeit
+    if not paket:
+        return {"zeitzone": None, "utc_versatz": utc_versatz, "herkunft": "angegeben (ohne Standortpaket)"}
+    try:
+        zone = ortszeit.zeitzone_aus_paket(paket)
+    except Meldung:
+        return {"zeitzone": None, "utc_versatz": utc_versatz, "herkunft": "Rezept (Paket ohne Zeitzone)"}
+    o = ortszeit.angabe(zone, tag)
+    aus = {"zeitzone": zone, "utc_versatz": utc_versatz, "kuerzel": o["kuerzel"], "anzeige": ortszeit.text(o),
+           "regel": o["regel"], "umstellungstag": o["umstellungstag"]}
+    if o["umstellungstag"]:
+        aus["vermerk"] = (f"Umstellungstag: Versatz um 0 Uhr UTC{o['versatz_tagesbeginn']:+g}, um 24 Uhr "
+                          f"UTC{o['versatz_tagesende']:+g}; der Fall rechnet mit dem Versatz um 12 Uhr")
+    if o["utc_versatz"] != utc_versatz:
+        aus["abweichung"] = f"Rezept UTC{utc_versatz:+d}, Zeitzone am Lauftag UTC{o['utc_versatz']:+d} (älteres Rezept)"
+    return aus
+
+
+def druck_fuellung(kopf: dict, zeiten: list) -> dict:
+    """Gefüllter oder angenommener Druck in den gemittelten Stunden (Punkt 2, creu 24.12.2026): p_hpa_herkunft je
+    Stunde (reihen_import._druck_fuellen; „angenommen“ auch bei Stationsreihen ohne Druck). Ältere Protokolle ohne
+    Kennzeichnung, aber mit druck_hpa im Kopf: Stunden mit genau diesem Wert gelten als angenommen. Ohne betroffene
+    Stunde {} (quelle bleibt „messreihe_mittel“), sonst quelle „messreihe_mittel_gefuellt“ oder, wenn alle Stunden
+    angenommen sind, „messreihe_annahme“, mit Anzahl gefüllter und angenommener Stunden."""
+    gesucht = {z.isoformat() for z in zeiten}
+    st = [s for s in kopf["stunden"] if s.get("utc") in gesucht]
+    alt = kopf.get("druck_hpa")
+    herk = [s.get("p_hpa_herkunft") or ("angenommen" if alt is not None and s.get("p_hpa") == alt else None) for s in st]
+    gefuellt = sum(h in ("interpoliert", "randwert") for h in herk)
+    angenommen = sum(h == "angenommen" for h in herk)
+    if not gefuellt and not angenommen:
+        return {}
+    return {"quelle": "messreihe_annahme" if angenommen == len(st) else "messreihe_mittel_gefuellt",
+            "stunden": len(st), "stunden_gefuellt": gefuellt, "stunden_angenommen": angenommen}
+
+
+def strahlung_begrenzung(kopf: dict, zuordnung: dict | None, lat: float, lon: float, strahlung: dict | None) -> dict:
+    """{"strahlung_begrenzt": …} für fall.json, nur wenn antrieb.reihe_laden den Rechenwert in Stunden begrenzt hat, die
+    antrieb.strahlung_reihe an PALM übergibt (ab Rechenbeginn; der Vorlauf rechnet clear-sky; nur LES mit externer
+    Strahlung, Oberfläche und RANS rechnen clear-sky, strahlung ist dort None; Abschlusskorrektur creu 24.12.2026). Korrektur und Nachtrag creu 24.12.2026; Zahlen wie beim Upload (antrieb.strahlung_pruefen).
+    Einstufung mit der Stationslage, ohne sie (TRY, HOSTRADA) mit der Lage des Falls (origin_lat/lon)."""
+    if strahlung is None:
+        return {}
+    t0 = datetime.fromisoformat(strahlung["origin_utc"])
+    uebergeben = {(t0 + timedelta(seconds=s)).isoformat() for s in strahlung["time_rad"]}
+    st = [s for s in kopf["stunden"] if s["utc"] in uebergeben]
+    if not st or "sw_global" not in st[0]:
+        return {}
+    station = lage_wgs84((zuordnung or {}).get("station_lage"))
+    p = strahlung_pruefen([s["utc"] for s in st], [s["sw_global"] for s in st], [s["sw_dif"] for s in st],
+                          station or (lat, lon))
+    if not p["begrenzt"]:
+        return {}
+    return {"strahlung_begrenzt": {**p, "lage": "station" if station else "fall"}}
+
+
 def reihe_zuordnung(reihe_pfad, fall_zelle: dict | None, mit_paket: bool = False) -> dict:
     """Zelle und Standort der Antriebsreihe gegen die Zelle des Falls (Projektleiter 22.12.2026, Festlegung 6).
 
@@ -673,7 +736,7 @@ def _entwurf(argv):
     ap.add_argument("--tag", default="2026-07-20")
     ap.add_argument("--von", type=int, default=8, help=T("cli.case_build.help.start"))
     ap.add_argument("--bis", type=int, default=18, help=T("cli.case_build.help.end"))
-    ap.add_argument("--utc-versatz", type=int, default=2, help=T("cli.case_build.help.utc_offset"))
+    ap.add_argument("--utc-versatz", type=int, default=None, help=T("cli.case_build.help.utc_offset"))
     ap.add_argument("--sonne-ab", type=float, metavar="GRAD",
                     help=T("cli.case_build.help.sun_above"))
     ap.add_argument("--ohne-winddamp", action="store_true")
@@ -691,6 +754,7 @@ def _entwurf(argv):
     ap.add_argument("--antrieb-reihe", metavar="PROTOKOLL",
                     help=T("cli.case_build.help.forcing_series"))
     ap.add_argument("--wind-min", type=float, metavar="M_S", help=T("cli.case_build.help.wind_min"))
+    ap.add_argument("--richtung-fall", type=float, metavar="GRAD", help=T("cli.case_build.help.case_direction"))
     ap.add_argument("--szenario", help=T("cli.case_build.help.scenario"))
     ap.add_argument("--zweck", help=T("cli.case_build.help.purpose"))
     ap.add_argument("--lauf-tag", action="append", help=T("cli.case_build.help.tag"))
@@ -739,19 +803,18 @@ def _entwurf(argv):
     return a, notizen, kennzeichnung
 
 
-def reihenkopie_mit_mindestwind(pfad, werte: dict) -> dict:
-    """Mindestwind im Direktaufruf ohne --rezept (DECISIONS W1, Ergänzung F1/F2 vom 23.12.2026), wie die Oberfläche.
-
-    Einmal beim Anlegen des Rezepts: LES nur leer oder 0 (fallrezept.mindestwind_les_pruefen), Wert und Herkunft
-    aus fallrezept.mindestwind (--wind-min oder Vorgabe der Rechenart), als Zahl in werte["wind_min"]; die ganze
-    Reihe (kein Tagesausschnitt) mit antrieb.mindestwind_anwenden, immer aus wind_gemessen, auch bei wind_min im
-    Kopf. Zurück kommt der Inhalt der Reihenkopie für fallrezept.vorbereiten; die Quelldatei bleibt unverändert."""
+def reihenkopie_mit_mindestwind(pfad, werte: dict, paket=None, feste_richtung=None) -> dict:
+    """Reihenkopie im Direktaufruf ohne --rezept wie im Webweg: fallrezept.reihenkopie (Punkt 6, creu 24.12.2026;
+    DECISIONS W1 F1/F2, W2). Mindestwind nach Rechenart als Zahl in werte["wind_min"]; Gesamtreihe → derselbe
+    Tagesausschnitt wie in der Oberfläche (Vorlaufdauer, UTC-Versatz aus der Paketzeitzone, Dezember davor beim
+    TRY), Richtung des Lauftags bzw. --richtung-fall, bei LES Richtung je Stunde. Reihen ohne gesamt: die ganze
+    Reihe mit dem Mindestwind. Die Quelldatei bleibt unverändert."""
     from klimacheck_core import fallrezept
-    from klimacheck_core.antrieb import mindestwind_anwenden
-    fallrezept.mindestwind_les_pruefen(werte["wind_min"], werte["modus"])
-    _roh, prot = fallrezept.eingabe_json_lesen(fallrezept._pfad(str(pfad), Path.cwd()), "antrieb_reihe")
-    werte["wind_min"], herkunft = fallrezept.mindestwind(werte["wind_min"], werte["modus"])
-    return mindestwind_anwenden(prot, werte["wind_min"], herkunft)
+    quelle = fallrezept._pfad(str(pfad), Path.cwd())
+    _roh, prot = fallrezept.eingabe_json_lesen(quelle, "antrieb_reihe")
+    aus, werte["wind_min"], _herkunft = fallrezept.reihenkopie(prot, werte, paket=paket, feste_richtung=feste_richtung)
+    aus["ausschnitt_quelle"] = str(quelle)          # wie speicher.fall_vorbereiten: Boden liest die volle Reihe
+    return aus
 
 
 def main(argv=None) -> dict:
@@ -777,7 +840,11 @@ def main(argv=None) -> dict:
             kennzeichnung = erstellen(domain, zweck=a.zweck, tags=a.lauf_tag,
                 szenario=notizen.get("szenario_name", sz.get("name", "ist")), ensemble=a.ensemble,
                 typen=[m["typ"] for m in sz.get("massnahmen", [])])
-        reihe_inhalt = reihenkopie_mit_mindestwind(a.antrieb_reihe, werte) if a.antrieb_reihe else None
+        if a.richtung_fall is not None and not a.antrieb_reihe:
+            raise Meldung("msg.forcing.case_direction_not_allowed", "--richtung-fall nur mit --antrieb-reihe",
+                          field="forcing.case_direction_deg")
+        reihe_inhalt = (reihenkopie_mit_mindestwind(a.antrieb_reihe, werte, a.paket, a.richtung_fall)
+                        if a.antrieb_reihe else None)
         rezept = fallrezept.vorbereiten(fall=a.fall, jobs=a.jobs,
             eingaben={k: getattr(a, k) for k in fallrezept.EINGABEN}, werte=werte,
             notizen=notizen, kennzeichnung=kennzeichnung, antrieb_reihe_inhalt=reihe_inhalt)
@@ -846,7 +913,8 @@ def main(argv=None) -> dict:
         druck_zeiten = vorlauf_zeiten + [beginn_utc + timedelta(hours=h)
                                          for h in range(1, (a.bis - a.von) + 1 if a.modus in ("les", "rans") else 1)]
         f = _druck_setzen(f, p_boden=float(np.mean([reihe.p[reihe.index(z)] for z in druck_zeiten])))
-        druck = {"quelle": "messreihe_mittel", "stunden_utc": [druck_zeiten[0].isoformat(), druck_zeiten[-1].isoformat()]}
+        druck = {"quelle": "messreihe_mittel", "stunden_utc": [druck_zeiten[0].isoformat(), druck_zeiten[-1].isoformat()],
+                 **druck_fuellung(reihenkopf, druck_zeiten)}
     else:
         f = _druck_setzen(f, p_boden=P0)
         druck = {"quelle": "idealtag_1000hpa", "stunden_utc": None}
@@ -874,7 +942,7 @@ def main(argv=None) -> dict:
                 basis = horizontal_verfeinern(basis, faktor)
             ring = {seite: zellen * faktor for seite, zellen in ring.items()}
         hm_szene = h_max([szene])
-        if szene.drehung_grad:                 # gedrehtes Gitter (z. B. aus ENVI-met): Wind im Modellrahmen
+        if szene.drehung_grad and f.richtung is not None:   # gedrehtes Gitter (z. B. ENVI-met): Wind im Modellrahmen
             from dataclasses import replace as _ersetze
             richtung_geo = f.richtung
             f = _ersetze(f, richtung=(f.richtung - szene.drehung_grad) % 360.0)
@@ -916,6 +984,9 @@ def main(argv=None) -> dict:
                           "Richtung je Stunde ohne richtung_fall in der Reihenkopie",
                           field="simulation.direction_rule", value="var")
         richtung_stunden = richtung_modellrahmen(reihe.richtung_fall, drehung)
+    # Grundsatz W2 (creu 24.12.2026): keine Stunde mit Rechenwind über 0 ohne Richtung, für alle Wege vor dem Bau
+    richtung_grundsatz_pruefen(reihe.wind if reihe is not None else [f.wind_10m], f.richtung,
+                               richtung_stunden if a.richtung_regel == "var" else None)
     windregel = windregel_angabe(a, reihenkopf)
     stetig = None
     if a.puffer_regel == "stetig":
@@ -929,6 +1000,11 @@ def main(argv=None) -> dict:
         stetig = puffer_stetig(stunden, a.puffer, hm)
         if stetig is None:
             windregel.update(puffer_regel="stufig", puffer_zusatz="windstill")
+    if f.richtung is None:
+        # Windstille ohne Richtung (creu 24.12.2026): kein Luv und Lee; jede Seite erhält die größte Stufenbreite
+        # (Lee, 2 × Faktor × h_max), der Rundungsrest geht je zur Hälfte auf beide Seiten (domain._seiten(None))
+        luv = seite = lee
+        windregel["puffer_zusatz"] = "windstill_ohne_richtung"
     job = Path(a.jobs).expanduser() / a.fall
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
     domain_export = None
@@ -1007,7 +1083,8 @@ def main(argv=None) -> dict:
         t_tag = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
         rh_tag = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
         q = float(np.mean(mischungsverhaeltnis(t_tag, rh_tag, f.p_boden)))       # Tagesmittel
-        rad = math.radians(f.richtung)
+        from klimacheck_core.antrieb import wind_komponenten
+        ug, vg = (float(x) for x in wind_komponenten(wind_in_10m(f), f.richtung))
         origin_profil = origin if rans else (tag + timedelta(hours=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
         pt_surface = float(theta_aus_t((f.t_max + f.t_min) / 2, f.p_boden))   # Θ des Tagesmittels
         windprofil, wind_angabe = windprofil_text(f)                          # DECISIONS S0-6
@@ -1025,7 +1102,7 @@ def main(argv=None) -> dict:
             lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
             dzmax=gitter["dz_max"], origin=origin_profil, pt_surface=pt_surface, p_hpa=f.p_boden / 100.0,
             pt_mean=vorlauf["spinup_pt_mean_k"], pt_amp=vorlauf["spinup_pt_amplitude_k"], q=q,
-            ug=-wind_in_10m(f) * math.sin(rad), vg=-wind_in_10m(f) * math.cos(rad),
+            ug=ug, vg=vg,
             soil_t=namelist_liste(boden["schichten_k"], 2, 8), soil_rand=f"{boden['rand_k']:.2f}",
             windprofil=windprofil, lon=lon, lat=lat,
             mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm + relief, gitter),
@@ -1137,12 +1214,17 @@ def main(argv=None) -> dict:
         "antrieb_reihe": None if reihe is None else {
             "datei": a.antrieb_reihe, "standortfremd": zuordnung["standortfremd"] if zuordnung else None, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
             "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(), **mindestwind,
+            **strahlung_begrenzung(reihenkopf, zuordnung, lat, lon, strahlung),
             "strahlung": ("extern ab Startzeitpunkt, Vorlauf clear-sky" if strahlung else
                           "nicht verwendet (PALM clear-sky)" if reihe.sw is not None
                           else "keine in der Reihe, clear-sky")},
         "strahlung_noetig": strahlung is not None,
         "drehung_grad": szene.drehung_grad if a.paket else 0.0,
-        "richtung_geografisch": (f.richtung + (szene.drehung_grad if a.paket else 0.0)) % 360.0,
+        "richtung_geografisch": (None if f.richtung is None
+                                 else (f.richtung + (szene.drehung_grad if a.paket else 0.0)) % 360.0),
+        "richtung_herkunft": None if reihenkopf is None else reihenkopf.get("richtung_herkunft"),
+        "richtung_tag_vermerk": None if reihenkopf is None else reihenkopf.get("richtung_tag_vermerk"),
+        "ortszeit": ortszeit_angabe(a.paket, tag, a.utc_versatz),
         "origin_lat": lat, "origin_lon": lon,
         "palm_anpassungen": [anpassung.objekt() for anpassung in anpassungen],
     }

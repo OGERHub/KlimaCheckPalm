@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 402ff07771c92dc07995107acaa2350a0887ba72f06755c81b71da2712a61547 -->
+<!-- source-sha256: 773ab574618d1d133c2dd90bf3a147a712af11e1e17d8bfb88eabd277b9e334f -->
 
 ## Everyday admin recipes
 
@@ -260,6 +260,37 @@ Filter by account and period in the client. To inspect the PALM log, use
 
 </details>
 
+### Upload a test reference year and set period markers
+
+1. Download the TRY tile with your own account from the DWD climate advisory module (ZIP). Under
+   **Weather → Time series**, open **Upload series** and choose **DWD test reference year**; only administrators
+   see this part.
+2. Choose the ZIP or a single `.dat` (at most 50 MB, 100 MB unpacked), enter the retrieval date and tick the full
+   series to build; the summer variants 2015 and 2045 are preselected. One tile per upload. The server keeps only
+   TRY files and the handbook, files a new tile like `try_holen.py` and extends an existing one; a file whose
+   checksum differs from the filed one is rejected and nothing changes. The server checks the existing files
+   themselves, not only their entries in `eingaben.sha256`: if a file differs from its entry, it reports this and
+   changes nothing; then check the stored tile. If a listed file is missing, it is restored when the upload has
+   exactly its listed checksum, otherwise the upload is rejected. If a file without an entry is present and the
+   upload has the same content, the entry is added. If a step fails, the files, `eingaben.sha256` and `HERKUNFT.md`
+   are back to their previous content. An existing full series stays unchanged and
+   is reported. The new series is then selected.
+3. Open **Calendar**. Use **Add marker** above the months: name (1–40 characters), first and last day and a remark.
+   All days must be usable in the calendar. A marker highlights its days; clicking it selects the first day. The ✕
+   on a marker deletes it after confirmation. Markers are stored in `<name>_perioden.json` next to the series; the
+   protocol stays unchanged ([Forcing, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+
+<details>
+<summary>API example</summary>
+
+`POST /api/admin/try/hochladen?datei=TRY.zip&abruf=2026-12-20&reihen=2015_somm,2045_somm` with the ZIP as body
+returns `kachel`, `reihen_gebaut`, `reihen_vorhanden`, `dateien_wiederhergestellt`, `eintraege_nachgetragen` and `reihen`. `POST /api/admin/messreihe/periode` with
+`{"id": …, "name": "Hitze", "von": "2015-07-08", "bis": "2015-07-10"}` adds a marker. In the terminal:
+`$PY site/gemeinsam/scripts/reihe_bauen.py periode <protocol> --name Hitze --von 2015-07-08 --bis 2015-07-10`,
+delete with `… periode <protocol> --entfernen Hitze`.
+
+</details>
+
 ## API reference
 
 Use the web API of the intended KlimaCheck instance. `/docs` provides the
@@ -310,6 +341,9 @@ The **Input** column lists query parameters for `GET` and body fields for
 | `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Archive or restore a project |
 | `GET /api/admin/pipeline` | `sprache` (optional) | Read the pipeline and compute resources |
 | `POST /api/admin/messreihe/zuordnen` | `id`, `standort`, `lage` (`breite`/`laenge` or `rechtswert`/`hochwert`/`epsg`), `messhoehen_m` (optional; without `wind` the case assumes 10 m and records this in `fall.json` and `HERKUNFT.md`), `angaben` | Add site, station location and measurement heights to an own measured series (required before a case uses it) |
+| `POST /api/admin/try/hochladen` | Query `datei`, `abruf` (YYYY-MM-DD), `reihen` (comma-separated, e.g. `2015_somm,2045_somm`); body ZIP or `.dat` | File or extend the DWD test reference year of a tile and build full series |
+| `POST /api/admin/messreihe/periode` | `id`, `name`, `von`, `bis`, `bemerkung` (optional) | Add a period marker to a full series |
+| `POST /api/admin/messreihe/periode/entfernen` | `id`, `name` | Delete a period marker of a full series |
 | `POST /api/admin/warteschlange` | `fall`, `aktion` | Manage the queue on a single computer. See the actions below. |
 | `GET /api/admin/neuigkeiten` | – | Read the draft, published announcement and revision |
 | `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | Save a draft (`entwurf`), publish (`veroeffentlichen`) or withdraw (`zurueckziehen`) |

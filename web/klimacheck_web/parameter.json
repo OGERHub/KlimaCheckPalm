@@ -308,6 +308,34 @@
    "kurz": "Wie stark der Plan die Eingabekarte überdeckt (0,1 bis 1).",
    "text": "Bei 1 verdeckt der Plan Belag und Gebäude ganz, bei kleinen Werten scheint die Eingabekarte durch. Bäume, PALM-Bäume und das gerade gezeichnete Polygon liegen immer darüber.",
    "quelle": "anleitung.md#plan-als-vorlage"
+  },
+  "reihespalten": {
+   "text_key": "field.series_upload.unused_columns",
+   "titel": "Nicht verwendete Spalten",
+   "kurz": "Spalten der CSV, die KlimaCheck nicht kennt; die Reihe wird erst angelegt, wenn du bestätigst, dass sie nicht verwendet werden.",
+   "text": "Gültig sind zeit_utc, t_c, rh, wind, richtung, p_hpa, sw_global, sw_dif, lw und wasser_c (Leerzeichen am Rand und Groß- und Kleinschreibung zählen nicht). Andere Spalten werden nie still übergangen: Der Dialog nennt sie, mit „Diese Spalten nicht verwenden“ lässt du sie weg. HERKUNFT.md der Reihe nennt sie. Heißt eine Spalte nur anders (etwa druck statt p_hpa), benenne sie in der CSV um.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil"
+  },
+  "reihezeitbezug": {
+   "text_key": "field.series_upload.time_reference",
+   "titel": "Zeitbezug der Werte",
+   "kurz": "Wofür der Wert zur vollen Stunde steht: Mittel um die Stunde oder Augenblickswert, Mittel der Stunde davor oder der Stunde danach.",
+   "text": "Viele Wetterstationen speichern das Mittel der vergangenen Stunde unter dem Ende der Stunde. KlimaCheck rechnet mit dem Wert um die volle Stunde: Beim Mittel der Stunde davor ist der Wert zur Stunde h das Mittel der Zeilen h und h+1, beim Mittel der Stunde danach das Mittel der Zeilen h−1 und h; die Richtung wird als Vektormittel gebildet. Die Stunde am Rand ohne Partner entfällt. Prüfungen und Strahlungsbericht gelten den Originalzeilen, die hochgeladene CSV bleibt unverändert. Die Angabe ist Pflicht und hat keine Vorauswahl.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil"
+  },
+  "ortszeittext": {
+   "text_key": "field.simulation.local_time",
+   "titel": "Ortszeit des Falls",
+   "kurz": "Ortszeit minus UTC am gewählten Tag, bestimmt aus der Zeitzone des Standortpakets; kein Eingabefeld.",
+   "text": "KlimaCheck bestimmt den Versatz aus der Zeitzone im Standortpaket (paket.json, etwa Europe/Berlin) und dem Lauftag, als Versatz um 12 Uhr Ortszeit: im Sommer MESZ (UTC+2), im Winter MEZ (UTC+1). Uhrzeiten wie Beginn und Ende gelten in dieser Ortszeit. Am Tag der Zeitumstellung gilt der Versatz um 12 Uhr; der Fall vermerkt das. Für künftige Jahre (etwa TRY 2045) gelten die heutigen Umstellungsregeln. Gespeicherte Rezepte behalten ihren Wert.",
+   "quelle": "anleitung.md#8-fall-einstellen-und-rechnen"
+  },
+  "richtungfest": {
+   "text_key": "field.forcing.case_direction_deg",
+   "titel": "Feste Windrichtung des Falls",
+   "kurz": "Nur gefragt, wenn die Messreihe keine Windrichtung hat und der Rechenwind über 0 liegt (etwa durch den Mindestwind).",
+   "text": "Wind über 0 ohne Richtung kommt in keiner Rechnung vor. Hat die Reihe keine Richtung, aber der Fall Rechenwind über 0, braucht er eine ausdrücklich vorgegebene Richtung (Grad, Herkunft, 180 = Süd); ohne sie wird kein Fall angelegt. Sie steht in der Reihenkopie des Falls mit der Herkunft „im Fall vorgegeben“. Hat die Reihe eine Richtung, wird eine solche Angabe abgelehnt.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil"
   }
  }
 }

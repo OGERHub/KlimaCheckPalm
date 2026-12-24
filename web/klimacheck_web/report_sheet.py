@@ -31,7 +31,9 @@ WEATHER_FIELDS = {"t_min": "min_temperature_c", "t_max": "max_temperature_c",
                   "richtung": "wind_direction_deg", "z0": "roughness_m"}
 SERIES_FIELDS = {"von_utc": "series_start_utc", "bis_utc": "series_end_utc", "strahlung": "radiation_forcing"}
 # Druck und Vorlauf-Luft aus den Fallangaben (DECISIONS 21.12., S0-2 und S0-4)
-PRESSURE = {"messreihe_mittel": "series_mean", "idealtag_1000hpa": "ideal_1000_hpa"}
+PRESSURE = {"messreihe_mittel": "series_mean", "idealtag_1000hpa": "ideal_1000_hpa",
+            # gefüllter oder angenommener Druck in den gemittelten Stunden (Punkt 2, creu 24.12.2026; Schema 6)
+            "messreihe_mittel_gefuellt": "series_mean_filled", "messreihe_annahme": "series_assumed"}
 SPINUP_AIR = {"extreme": "extremes", "wettergang": "weather_course"}
 RADIATION = {
     "extern ab Startzeitpunkt, Vorlauf clear-sky": "external_after_start",
@@ -221,6 +223,10 @@ def collect_sheet(sources: JobSources, run: Run) -> RunSheet:
         weather.fields["surface_pressure_hpa"] = round(p / 100.0, 2)
     if (quelle := _text(druck.get("quelle"))) in PRESSURE:
         weather.fields["pressure_source"] = PRESSURE[quelle]
+    for key, field in (("stunden", "pressure_hours"), ("stunden_gefuellt", "pressure_filled_hours"),
+                       ("stunden_angenommen", "pressure_assumed_hours")):
+        if (wert := _number(druck.get(key))) is not None:
+            weather.fields[field] = wert
     if (verfahren := _text(vorlauf.get("verfahren"))) in SPINUP_AIR:
         weather.fields["spinup_air_method"] = SPINUP_AIR[verfahren]
         for key, field in (("formel_t_min_c", "spinup_air_min_c"), ("formel_t_max_c", "spinup_air_max_c"),

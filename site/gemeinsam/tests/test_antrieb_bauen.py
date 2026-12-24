@@ -93,6 +93,8 @@ class TestAntriebBauen(unittest.TestCase):
         self.assertIn("Modellzeit fest MEZ (UTC+1)", h)                    # Zeitbezug statt INX
         self.assertIn("Abstand zur Stationslage", h)
         self.assertNotIn("INX-Lage", h)
+        self.assertNotIn("## Strahlung", h)                                # ohne Abweichung kein Eintrag
+        self.assertIn("sw_dir (horizontal) aus den begrenzten Werten", h)
         self.assertEqual((prot["standort"], prot["messhoehen_m"]["wind"]), ("steinmuehle", 8.0))
         self.assertTrue((self.ziel / "eingaben.sha256").exists())
         self.assertEqual(ab.main([str(self.rezept)]), 0)
@@ -113,3 +115,28 @@ class TestAntriebBauen(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_strahlung_abweichung_im_stationsweg(self):
+        """Nachtrag Block C (creu 24.12.2026): HERKUNFT.md des Stationswegs nennt Abweichungen der Strahlung mit derselben
+        Kernfunktion (antrieb.strahlung_pruefen), Einstufung mit der projizierten Stationslage (EPSG:25832 → WGS84)."""
+        import datetime as dt
+        t0 = dt.datetime(2026, 6, 25)
+        z = ["STATIONS_ID;MESS_DATUM;  QN;DS_10;GS_10;SD_10;LS_10;eor\n"]
+        for i in range(24 * 6 * 4):
+            t = t0 + dt.timedelta(minutes=10 * i)
+            g = 6.0 if 4 <= t.hour < 18 else 0.0
+            d = 0.6 if 20 <= t.hour <= 22 else g / 3             # 21 UTC: diffus 10 W/m² über global 0
+            if 1 <= t.hour <= 3:                                 # 02 UTC: global −2, diffus −3 W/m²
+                g, d = -0.12, -0.18
+            z.append(f"       1639;{t:%Y%m%d%H%M};    3;{d:6.2f};{g:6.2f};0.167;  24.0;eor\n")
+        with zipfile.ZipFile(self.d / "solar.zip", "w") as f:
+            f.writestr("produkt_zehn_min_sd_20260625_20260628_01639.txt", "".join(z))
+        self.assertEqual(ab.main([str(self.rezept)]), 0)
+        h = (self.ziel / "HERKUNFT.md").read_text(encoding="utf-8")
+        self.assertIn("## Strahlung", h)
+        self.assertRegex(h, r"Diffus über global: [0-9]+ minimal, [1-9][0-9]* groß \(größte Differenz 10,0 W/m²; UTC ")
+        prot = json.loads((self.ziel / "n_protokoll.json").read_text(encoding="utf-8"))
+        nacht = next(x for x in prot["stunden"] if x["utc"] == "2026-06-26T02:00:00")
+        self.assertEqual((nacht["sw_global"], nacht["sw_dif"], nacht["sw_dir"]), (-2.0, -3.0, 0.0))   # nicht 1
+        self.assertIn("eigene Annahme", h)
+

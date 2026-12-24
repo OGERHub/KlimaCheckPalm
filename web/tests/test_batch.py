@@ -66,7 +66,7 @@ class Batch(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         r = self.r = Path(self.tmp.name)
         (r / "pakete" / "hof").mkdir(parents=True)
-        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof"}))
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"zeitzone": "Europe/Berlin", "name": "hof"}))
         werkzeug = r / "bin"; werkzeug.mkdir()
         venv = r / "venv" / "bin"; venv.mkdir(parents=True)
         ausfuehrbar(venv / "pmeteo", "#!/bin/bash\necho pmeteo \"$@\"\n")
@@ -231,6 +231,17 @@ class Batch(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.bt.anlegen("x", "hof", self.eintraege()[:1])
 
+    def test_feste_richtung_im_batch(self):
+        """Punkt 4d (creu 24.12.2026): richtung_fest ist eine zulässige Batch-Einstellung und geht an
+        fall_vorbereiten; ohne Messreihe wird sie dort abgelehnt, der Batch bleibt ungeschrieben."""
+        from klimacheck_core.meldungen import Meldung
+        with self.assertRaises(Meldung) as m:
+            self.bt.anlegen("richtung", "hof", [{"szenario": "ist", "einstellungen": {"von": 12, "bis": 13,
+                                                                                    "richtung_fest": 200}}])
+        self.assertEqual(m.exception.code, "msg.forcing.case_direction_not_allowed")
+        self.assertFalse((self.r / "batches" / "richtung").exists())
+        self.assertEqual(list((self.r / "jobs").iterdir()), [])
+
     def test_ablauf(self):
         e = self.eintraege() + [{"szenario": "ist", "einstellungen": {"von": 14, "bis": 15}}]
         st = self.bt.anlegen("lauf", "hof", e)
@@ -283,9 +294,12 @@ class Batch(unittest.TestCase):
         self.assertEqual(schaetzung_min({"modus": "oberflaeche"}), 8.0)
         # LES und RANS ab 00:00 bis Sonnenuntergang (Projektleiter 22.12.2026): Köln 20. Juli 0–22 Uhr = 22 h
         from klimacheck_core import laufzeit
-        sonne = {"sonne_ab": 1.5, "tag": "2026-07-20", "utc_versatz": 2, "puffer": 2.0}
-        self.assertEqual(schaetzung_min({**sonne, "modus": "les"}), laufzeit.schaetzung_min(60.0 * 22, 2.0))
-        self.assertEqual(schaetzung_min({**sonne, "modus": "rans"}), laufzeit.schaetzung_min(60.0 * 22, 2.0))
+        # Versatz des Falls aus der Paketzeitzone (Ortszeit, creu 24.12.2026), keine Vorgabe 2 mehr
+        sonne = {"sonne_ab": 1.5, "tag": "2026-07-20", "puffer": 2.0}
+        self.assertEqual(schaetzung_min({**sonne, "modus": "les"}, 2), laufzeit.schaetzung_min(60.0 * 22, 2.0))
+        self.assertEqual(schaetzung_min({**sonne, "modus": "rans"}, 2), laufzeit.schaetzung_min(60.0 * 22, 2.0))
+        self.assertEqual(schaetzung_min({**sonne, "modus": "les"}), laufzeit.schaetzung_min(0.0, 2.0))
+        self.assertEqual(schaetzung_min({**sonne, "modus": "les", "utc_versatz": 2}), laufzeit.schaetzung_min(0.0, 2.0))
         t = lauf_block("kc_a_1", Path("/j/kc_a_1"), Path("/p"), "-c x", Path("/v"), False, palmrun="/b/bin/palmrun")
         self.assertIn("/b/bin/palmrun -r kc_a_1", t)
         self.assertIn("export PATH=/b/bin:", t)

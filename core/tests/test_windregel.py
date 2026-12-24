@@ -175,7 +175,7 @@ class Rezeptfelder(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.r = Path(self.tmp.name)
         (self.r / "paket").mkdir()
-        (self.r / "paket" / "paket.json").write_text("{}")
+        (self.r / "paket" / "paket.json").write_text('{"zeitzone": "Europe/Berlin"}')
 
     def tearDown(self):
         self.tmp.cleanup()

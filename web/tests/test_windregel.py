@@ -162,16 +162,26 @@ class Zeile3EigeneReihe(Basis):
 
 
 class Zeile4Bis7(Basis):
-    def test_4_reihe_ohne_richtung_fix_stetig_wie_bisher(self):
-        v = self.neu(reihe=self.reihe("ohne", richtung=None))
+    def test_4_reihe_ohne_richtung_braucht_feste_richtung_im_fall(self):
+        # Grundsatz W2 (creu 24.12.2026): Wind über 0 ohne Richtung nie; früher galt still das Übersichtsmittel 180°
+        reihe = self.reihe("ohne", richtung=None)
+        with self.assertRaises(Meldung) as e:
+            self.neu(reihe=reihe)
+        self.assertEqual(e.exception.code, "msg.forcing.case_direction_required")
+        self.assertEqual(list(self.sp.k.jobs.glob("*")) if self.sp.k.jobs.exists() else [], [])   # Abbruch beim Anlegen
+        v = self.neu(reihe=reihe, richtung_fest=180.0)
         r = self.rechnung(v)
         self.assertEqual((r["richtung_regel"], r["puffer_regel"]), ("fix", "stetig"))
         kopie = self.kopie(v["fall"])
-        self.assertEqual(kopie["richtung_fall_vermerk"]["grund"], "reihe_ohne_richtung")
+        self.assertEqual((kopie["richtung"], kopie["richtung_herkunft"]), (180.0, "im Fall vorgegeben"))
+        self.assertEqual(kopie["richtung_fall_vermerk"]["grund"], "richtung_im_fall")
         self.assertFalse(any("richtung_fall" in h for h in kopie["stunden"]))
         fj = self.bauen(v)
-        self.assertEqual((fj["windregel"]["richtung_grund"], fj["antrieb"]["richtung"]), ("reihe_ohne_richtung", 180.0))
+        self.assertEqual((fj["windregel"]["richtung_grund"], fj["antrieb"]["richtung"]), ("richtung_im_fall", 180.0))
         self.assertEqual(fj["puffer"]["zellen"], self.stufig(fj, 180.0))       # bei 180° Zellen wie bisher
+        with self.assertRaises(Meldung) as e:                                   # Reihe mit Richtung: abgelehnt
+            self.neu(richtung_fest=90.0)
+        self.assertEqual(e.exception.code, "msg.forcing.case_direction_not_allowed")
 
     def test_5_vorgegebene_richtung(self):
         for richtung in (180.0, 210.0):
@@ -647,6 +657,23 @@ class Zeile20Vergleich(unittest.TestCase):
                     self.assertIn("tsurf", u)
             englisch = server.ergebnis("alt", "tsurf", vergleich="neu", sprache="en")["hinweise"][0]
             self.assertIn("The runs use different wind and buffer rules", englisch)
+
+
+class OrtszeitKopie(Basis):
+    """Punkt 7 (creu 24.12.2026): eine Kopie bestimmt den Versatz zu ihrem Tag neu (Juli UTC+2 → Januar UTC+1); ein
+    mitgegebener abweichender Wert wird abgelehnt; die Vorlage behält ihren Wert."""
+
+    def test_kopie_juli_nach_januar(self):
+        from klimacheck_core.meldungen import Meldung
+        v = self.sp.fall_vorbereiten("hof", "ist", tag="2026-07-20", modus="oberflaeche", **FENSTER)
+        alt = self.rechnung(v)
+        self.assertEqual(alt["utc_versatz"], 2)
+        k = self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], {**alt, "tag": "2026-01-15"})
+        self.assertEqual((k["rezept"]["rechnung"]["utc_versatz"], k["rezept"]["rechnung"]["tag"]), (1, "2026-01-15"))
+        self.assertEqual(self.rechnung(v)["utc_versatz"], 2)                   # Vorlage unverändert
+        with self.assertRaises(Meldung) as m:
+            self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], {**alt, "tag": "2026-01-15", "utc_versatz": 3})
+        self.assertEqual(m.exception.code, "msg.local_time.utc_offset_differs")
 
 
 if __name__ == "__main__":

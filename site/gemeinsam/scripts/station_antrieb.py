@@ -17,8 +17,8 @@ reihe_bauen.py (MODELLZEIT_UTC_H). Das Protokoll nennt sie in zeit_modell_utc (1
 Annahmen (stehen auch im Protokoll):
 - Ein Stundenwert „h:00“ des Exports ist das Mittel über [h, h+1); der Wert zur vollen Stunde ist das
   Mittel der beiden angrenzenden Stundenmittel.
-- Stationszeit ist UTC+--station-utc (MESZ = 2); Modellzeit MEZ (UTC+1, fest); KlimaCheck rechnet in MESZ
-  (fall_bauen --utc-versatz 2).
+- Stationszeit ist UTC+--station-utc (MESZ = 2); Modellzeit MEZ (UTC+1, fest); die Ortszeit eines Falls
+  bestimmt KlimaCheck aus der Zeitzone des Standortpakets und dem Lauftag (klimacheck_core.ortszeit, creu 24.12.2026).
 - Wind: Stundenmittel wie gemessen (wind = wind_gemessen, DECISIONS W1); den Mindestwind setzt jeder Fall nach
   Rechenart (klimacheck_core.fallrezept.MINDESTWIND_VORGABE). Richtung fest, die Station misst keine. Messhöhe des Winds für PALM aus --messhoehe wind=… (Protokoll messhoehen_m; Bezugshöhe
   des Log-Windprofils, Projektleiter 22.12.2026), sonst 10 m.
@@ -29,8 +29,12 @@ Annahmen (stehen auch im Protokoll):
 - Druck: mit --druck PP_10 (Stationshöhe) der DWD-Station zur vollen Stunde, sonst 1000 hPa;
   spezifische Feuchte aus T, rH mit Magnus wie klimacheck_core.antrieb.
 - Strahlung: mit --strahlung aus der DWD-Station (dwd_cdc.py): sw_global = GS_10, sw_dif = DS_10,
-  sw_dir = GS_10 − DS_10 (Direktstrahlung auf die Horizontale, wie Global- und Diffusstrahlung laut DWD), lw = LS_10,
-  je W/m²-Mittel über die Stunde um h:00 (UTC aus Modellzeit). Ohne --strahlung: keine Strahlungsfelder.
+  sw_dir aus den begrenzten Werten (Direktstrahlung auf die Horizontale, wie Global- und Diffusstrahlung laut DWD):
+  global und diffus erst auf ≥ 0, diffus dann auf höchstens global, sw_dir = global − diffus (reihen_import.
+  sw_dir_begrenzt, wie bei CSV; GS −2 und DS −3 ergeben 0), lw = LS_10, je W/m²-Mittel über die Stunde um h:00 (UTC aus
+  Modellzeit). Ohne --strahlung: keine Strahlungsfelder. Protokoll behält GS und DS als Messwert; gerechnet wird mit
+  denselben begrenzten Werten (klimacheck_core.antrieb.reihe_laden); Abweichungen nennt antrieb_bauen.py in HERKUNFT.md
+  (antrieb.strahlung_pruefen).
 """
 from __future__ import annotations
 
@@ -43,6 +47,7 @@ from pathlib import Path
 WURZEL = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WURZEL / "core"))
 from klimacheck_core.antrieb import mischungsverhaeltnis  # noqa: E402
+from klimacheck_core.reihen_import import sw_dir_begrenzt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dwd_cdc  # noqa: E402
@@ -129,19 +134,21 @@ def main(argv=None) -> int:
                  "t_c": round(t_c, 3), "rh": round(rh, 2), "wind_gemessen": round(w_mess, 3),
                  "wind": round(w_mess, 3), "q_gkg": round(1000 * q / (1 + q), 4),
                  "p_hpa": round(p_h / 100, 2)}
+            if "druck" not in dwd:                # ohne DWD-Druck angenommen (Punkt 2, creu 24.12.2026)
+                s["p_hpa_herkunft"] = "angenommen"
             if "wasser" in r:
                 s["wasser_c"] = round(zur_vollen_stunde(r["wasser"], t_st), 3)
             if "strahlung" in dwd:
                 w = dwd["strahlung"][0]
                 gs, ds, ls = (dwd_cdc.stundenwert(w, t_utc, k) for k in ("GS_10", "DS_10", "LS_10"))
-                s.update(sw_global=round(gs, 1), sw_dif=round(ds, 1), sw_dir=round(max(gs - ds, 0.0), 1),
+                s.update(sw_global=round(gs, 1), sw_dif=round(ds, 1), sw_dir=sw_dir_begrenzt(round(gs, 1), round(ds, 1)),
                          lw=round(ls, 1))
             stunden.append(s)
     o.ziel.mkdir(parents=True, exist_ok=True)
 
     letzter = [s for s in stunden if s["modellzeit"].startswith(tage[-1].isoformat())]
 
-    # KlimaCheck / PALM: SimpleForcing-Felder, Stunden in Stationszeit (MESZ wie fall_bauen)
+    # KlimaCheck / PALM: SimpleForcing-Felder, Stunden in Stationszeit (UTC+--station-utc)
     lok = [s for s in stunden if s["stationszeit"].startswith(tage[-1].isoformat())]
     if len(lok) < 24:
         lok = letzter

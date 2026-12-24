@@ -179,14 +179,57 @@ Alle Wege außer dem Wettermodell laufen über ein Zwischenformat, das `antrieb_
 | rH | % | ja | daraus q mit der Magnus-Formel wie PALM |
 | Wind | m/s in der Messhöhe | ja | Bezugshöhe des Log-Windprofils `messhoehen_m.wind` (HOSTRADA 10 m, Steinmühle 8 m); fehlt sie, gilt 10 m als vermerkte Annahme (`fall.json` `antrieb.wind_hoehe_herkunft`, HERKUNFT.md); in der Reihe wie gemessen (`wind` = `wind_gemessen`), den Mindestwind setzt jeder Fall nach Rechenart beim Anlegen in der Reihenkopie ([DECISIONS](../../DECISIONS.md) W1) |
 | Druck | Pa | ja | Mittel über Vorlauf und Fenster ist der Bodendruck des Falls (Θ, q, `p_surf`/`surface_pressure`; DECISIONS 21.12., S0-2) |
-| Richtung | Grad, meteorologisch | ja | heute **fest** für die ganze Reihe |
-| Global, diffus, langwellig | W/m², horizontal | nein | fehlt sie: clear-sky |
+| Richtung | Grad, meteorologisch | ja | je Stunde im Protokoll (`richtung_gemessen`); LES rechnet mit der Richtung je Stunde, Oberfläche, RANS und Idealtag mit fester Richtung, die jeder Fall für seinen Tag mittelt, außer sie ist vorgegeben ([DECISIONS](../../DECISIONS.md) W2) |
+| Global, diffus, langwellig | W/m², horizontal | nein | fehlt sie: clear-sky; die Reihe behält den Messwert, gerechnet wird mit global ≥ 0 und diffus zwischen 0 und global (unten) |
 | Wassertemperatur | °C | nein | |
+
+Neben dem Protokoll liegen nur noch `HERKUNFT.md` und bei Gesamtreihen die Periodenmerker
+`<name>_perioden.json` (Abschnitt 4.10); `reihe_bauen.py` zählt diese drei Dateien als eigene und überschreibt
+mit `--ersetzen` nur Protokoll und `HERKUNFT.md`. Die Rechenregeln für TRY und CSV (Lesen, Stunden, Fenster,
+Protokoll, Annahmen, Herkunftstexte, Schreiben) stehen einmal in `klimacheck_core.reihen_import`; Skript und
+Oberfläche rufen dieselben Funktionen (Block C, creu 24.12.2026).
+
+**Strahlung: Messwert behalten, Rechenwert begrenzen** (Entscheidung creu 24.12.2026). PALM rechnet die
+Direktstrahlung als global − diffus ohne Untergrenze (`radiation_model_mod.f90`, `radiation_external`, Z. 6239) und
+teilt durch den Kosinus des Zenitwinkels (`sun_direct_factor`); kleine negative Werte, bei echten Messgeräten normal,
+wirken bei tiefer Sonne stark. Deshalb rechnet `antrieb.reihe_laden` für alle Reihen und Rechenarten, auch LES, mit
+global = max(global, 0) und diffus = min(max(diffus, 0), global); die Direktstrahlung ist dann nie negativ. Das ist
+keine Einstellung wie der Mindestwind und gilt immer. Protokoll, Reihenkopie und Roh-CSV behalten in `sw_global` und
+`sw_dif` den Messwert, `lw` bleibt unverändert; `sw_dir` im Protokoll einer CSV und einer Stationsreihe
+(`station_antrieb.py`) wird mit derselben Funktion (`reihen_import.sw_dir_begrenzt`) aus den begrenzten Werten gebildet
+(global und diffus erst auf ≥ 0, diffus dann auf höchstens global; global −2 und diffus −3 ergeben 0); vorhandene
+Stationsreihen werden dafür nicht neu gebaut. PALM bekommt `sw_dir` nicht, es bildet die Direktstrahlung selbst aus
+global und diffus. Die CSV-Prüfung nimmt global und diffus ab −4 W/m² an (untere
+Grenze physikalisch möglicher Werte nach BSRN, [Long und Dutton 2002](../literatur/literatur.md#long_dutton2002_bsrn_qc),
+S. 1) und lehnt darunter mit Zeilennummer ab (Fehlkennungen wie −999); diffus über
+global wird nie abgelehnt. `antrieb.strahlung_pruefen` stuft diffus über global ein, negative Werte gehen dabei mit 0
+ein; die Einstufung steuert nur die Meldung, nicht die Begrenzung. Minimal ist:
+
+- bei global > 50 W/m² und Zenitwinkel < 75°: diffus/global < 1,05;
+- bei global > 50 W/m² und Zenitwinkel 75° bis unter 93°: diffus/global < 1,10 (BSRN, S. 3, „Diffuse Ratio“; BSRN
+  lässt genau 75° offen, hier zählt 75° zum zweiten Bereich);
+- bei global ≤ 50 W/m² oder Zenitwinkel ≥ 93°: Differenz bis 5 W/m², **eigene Annahme** (creu 24.12.2026), denn BSRN
+  hat dort keinen Test.
+
+Alles darüber ist groß. Der Zenitwinkel kommt aus `antrieb.cos_zenit` (Sonnenformel wie PALM) mit der Stationslage,
+projizierte Lagen nach WGS84 umgerechnet, und der Stunde in UTC. Das BSRN-Dokument nennt keine Mittelungszeit; hier
+werden die Grenzen auf Stundenwerte angewendet. Ohne bekannte Lage (`reihe_bauen.py csv` ohne Zuordnung) stehen nur
+Anzahl und größte Abweichung da, Einstufung „ohne Lage nicht möglich“. Gibt es Abweichungen, nennen `HERKUNFT.md` der
+Reihe (CSV, Upload und Stationsweg `antrieb_bauen.py`/`station_antrieb.py`), die Antwort des Uploads und die Ausgabe
+von `reihe_bauen.py csv` die Anzahl minimaler und großer Abweichungen, bei großen die größte Differenz und bis zu zehn
+Zeitpunkte in UTC, sowie die Anzahl negativer Werte; ohne Abweichung steht dort nichts. Beim Fallbau zählen nur die
+Stunden, die `antrieb.strahlung_reihe` an PALM übergibt (ab Rechenbeginn; der Vorlauf rechnet clear-sky), nur bei LES
+und nur, wenn dort begrenzt wurde: `fall.json` (`antrieb_reihe.strahlung_begrenzt`) und Einzelbericht ab Schema 6.
+Gemessene Strahlung geht nur bei LES an PALM; Oberfläche und RANS rechnen clear-sky und erhalten keine Angabe. TRY und
+HOSTRADA haben keine Stationslage, dort zählt die Lage des Falls. Wird eine eigene Reihe nachträglich zugeordnet
+(`messreihe.zuordnen`, Oberfläche und `reihe_bauen.py zuordnen`) und hat sie begrenzte Stunden, hängt die Zuordnung den
+Strahlungsabschnitt mit der neuen Lage eingestuft an `HERKUNFT.md` an und vermerkt, dass er die frühere Angabe ersetzt.
 
 Daraus konstruiert `antrieb.py` die Profile mit festen Annahmen. Θ ist bis zur Mischungsschichthöhe z_i
 konstant, die Höhe folgt der Parcel-Methode (Holzworth). q ist höhenkonstant. Der Wind folgt einem
-logarithmischen Profil bis 200 m, darüber ist er konstant. Die Richtung bleibt fest, die Ränder sind
-horizontal homogen. Diese Annahmen gelten für Idealtag, Messung und TRY gleichermaßen. Was das Futter
+logarithmischen Profil bis 200 m, darüber ist er konstant. Die Richtung folgt [DECISIONS](../../DECISIONS.md) W2:
+LES mit Messreihe rechnet mit der Richtung je Stunde, Oberfläche, RANS und Idealtag mit fester Richtung je Lauf. Die
+Ränder sind horizontal homogen. Diese Annahmen gelten für Idealtag, Messung und TRY gleichermaßen. Was das Futter
 nicht enthält (Schichtung über 2 m, Windprofil, Wolken außer über die gemessene Strahlung), kommt
 immer aus diesen Annahmen.
 
@@ -290,9 +333,32 @@ brauchbare Richtung für den Hof. Besser ist die Richtung aus Modelldaten am nä
 sich daraus über die Ekman-Spirale annähern: In der Reibungsschicht dreht der Wind zum Boden hin gegen den
 Uhrzeigersinn (Nordhalbkugel), zum tieferen Druck. Der anzusetzende Drehwinkel über Land ist vor einer
 Umsetzung aus der Fachliteratur festzulegen; noch nicht implementiert. Umsetzung: ein Adapter, der die Richtung je Stunde in
-eine vorhandene Reihe einträgt, mit Quelle und Drehwinkel in der Herkunft. PALM nutzt heute ohnehin eine
-feste Richtung je Lauf (Abschnitt 3); die Reihe hält die Richtung je Stunde schon fest (`richtung_gemessen`),
-die feste Richtung ist das mit der Geschwindigkeit gewichtete Mittel der gewählten Tage oder eine Vorgabe.
+eine vorhandene Reihe einträgt, mit Quelle und Drehwinkel in der Herkunft. Die Reihe hält die Richtung je Stunde
+schon fest (`richtung_gemessen`). LES rechnet mit ihr je Stunde; Oberfläche, RANS und Idealtag rechnen mit fester
+Richtung je Lauf, dem mit der Geschwindigkeit gewichteten Mittel des Tags oder einer Vorgabe
+([DECISIONS](../../DECISIONS.md) W2, Abschnitt 3). Fehlt die Richtung in der Reihe, rechnet auch LES fest.
+
+**Grundsatz (Entscheidung creu 24.12.2026):** Wind über 0 ohne Richtung kommt in keiner Rechnung vor. Die Richtung
+steht in den Daten, ergibt sich bestimmt aus ihnen oder ist ausdrücklich vorgegeben, nie ein stiller Ersatzwert (auch
+nicht 0° oder das Mittel aller Tage). Maßgeblich ist der Rechenwind, also der Wind nach dem Mindestwind:
+
+- Upload und Kommandozeile prüfen gleich (`reihen_import.richtung_pruefen`): Gibt es Stunden mit Wind über 0 und
+  Richtung, ist keine feste Richtung zulässig; gibt es Wind über 0, aber in keiner dieser Stunden eine Richtung, ist
+  die feste Richtung Pflicht; ist es durchgehend windstill, wird keine verlangt, eine angegebene angenommen, sonst
+  steht im Protokoll `richtung` null mit Herkunft „Windstille“. Richtungswerte bei Wind 0 zählen nicht.
+- Das Übersichtsmittel im Protokoll (6–20 Uhr der nutzbaren Tage, dort leer aus allen Stunden mit Wind und Richtung,
+  mit Vermerk) ist nur Anzeige und geht in keinen Fall ein.
+- LES: Richtung je Stunde, Lücken nach W2. Bei Windstille ohne Richtung wird gebaut; `fall.json`, Bericht und Anzeige
+  nennen keine Richtung, der Puffer hat auf allen Seiten die größte Stufenbreite (`puffer_zusatz`
+  „windstill_ohne_richtung“).
+- Oberfläche und RANS: Richtung des Falls aus 6–20 Uhr Ortszeit des Lauftags (`antrieb.richtung_des_falls`); hat der
+  Tag keine, aus den nach W2 interpolierten Richtungen der Reihenkopie, mit Vermerk. Hat auch die Reihenkopie keine
+  und ist der Rechenwind über 0 (Mindestwind), braucht der Fall eine feste Richtung: Formular, Hauptseite, Batch
+  (`richtung_fest`) und Kommandozeile (`fall_bauen.py --richtung-fall`) fragen sie genau dann ab
+  (`fallrezept.richtung_bedarf`), ohne sie bricht das Anlegen mit Meldung ab. Sie steht in der Reihenkopie mit Herkunft
+  „im Fall vorgegeben“; hat die Reihe eine Richtung, wird eine solche Angabe abgelehnt. Gleiches gilt für LES aus einer
+  Reihe ohne jede Richtung.
+- Eine Prüfung im Kern vor dem Bau sichert das für alle Wege ab (`antrieb.richtung_grundsatz_pruefen`).
 
 ### 4.5a DWD-Stationsnetz
 
@@ -461,8 +527,10 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
 **Umsetzung (0.9.20):**
 
 - `reihe_bauen.py try … --ganz` (auch `csv … --ganz`) baut die Gesamtreihe: alle Stunden, im Protokoll
-  `"gesamt": true` und in `tage` alle Tage, für die Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) lückenlos vorliegen.
-  Beim TRY sind das der 03.01. bis 30.12. (die Datei beginnt am 01.01. um 1 Uhr MEZ). Weil TRY ein synthetisches Jahr
+  `"gesamt": true` und in `tage` alle Tage, für die Vortag 0 Uhr MEZ minus 1 h bis Folgetag 1 Uhr MEZ (51 Stunden)
+  lückenlos vorliegen. Die Stunde vor Vortag 0 Uhr MEZ braucht der Ausschnitt bei 24 h Vorlauf im Sommer (Lauf ab
+  0 Uhr MESZ, unten); so nennt der Kalender nur Tage, die sich auch anlegen lassen (creu 24.12.2026, vorher ab
+  Vortag 0 Uhr MEZ). Beim TRY sind das weiter der 03.01. bis 30.12. (die Datei beginnt am 01.01. um 1 Uhr MEZ). Weil TRY ein synthetisches Jahr
   ist, hängt der Ausschnitt beim Anlegen eines Falls den Dezember derselben Reihe davor, wenn der Vorlauf vor den
   1. Januar reicht (creu 24.12.2026).
 - Ablage je TRY-Zelle: `gemeinsam/klima/try/<zelle>/reihen/try<jahr>_<variante>_<zelle>/`. Gebaut am
@@ -474,7 +542,13 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
   oder minus der eingetragenen Vorlaufdauer `surface_spinup_h` bis 72 h (creu 24.12.2026; vorher ab Vortag 0 Uhr MEZ,
   im Sommer fehlte dem Lauf ab 0 Uhr MESZ eine Stunde). Bei 24 h ist das eine Stunde mehr als der Ausschnitt von
   `reihe_bauen.py --von T --bis T` (Test: `test_reihe_bauen.py`, Stunden ab der zweiten gleich). Die feste Richtung für PALM wird für diesen Tag neu gemittelt
-  (6–20 Uhr MESZ), außer sie war mit `--richtung` vorgegeben. Eingefroren wird nur der Ausschnitt.
+  (6–20 Uhr Ortszeit des Lauftags, `antrieb.richtung_des_falls`; Grundsatz in Abschnitt 4.5), außer sie war mit
+  `--richtung` vorgegeben. Eingefroren wird nur der Ausschnitt. Oberfläche und Direktaufruf `fall_bauen.py
+  --antrieb-reihe` ohne `--rezept` nutzen dafür dieselbe Funktion `fallrezept.reihenkopie` (creu 24.12.2026).
+- Ortszeit (Entscheidung creu 24.12.2026): Der UTC-Versatz eines neuen Falls folgt aus der Zeitzone des
+  Standortpakets (`paket.json` `zeitzone`) und dem Lauftag, Versatz um 12 Uhr Ortszeit (`klimacheck_core.ortszeit`);
+  kein Eingabefeld, keine Vorgabe 2. Am Umstellungstag gilt der Versatz von 12 Uhr, mit Vermerk in `fall.json`
+  (`ortszeit`). Für TRY 2045 gelten die heutigen Umstellungsregeln (Annahme). Ohne Paket ist `--utc-versatz` Pflicht.
 - Mindestwind je Fall und Rechenart ([DECISIONS](../../DECISIONS.md) W1, umgesetzt und ergänzt 23.12.2026): Die
   Reihe speichert nur den gemessenen Wind (`wind` = `wind_gemessen`, kein `wind_min`). Einstellung `wind_min` des
   Falls nur bei Oberflächenmodus und RANS (Oberfläche „Mindestwind m/s“ unter der Messreihe, Simulationsassistent
@@ -501,13 +575,23 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
 - Oberfläche: „Kalender“ neben „Tagesgang“ zeigt die Monate der Reihe; Farbe = Herkunft (TRY olivgelb,
   Station oder eigene Messung grün, grau = für einen Fall nicht nutzbar), fett rot = Tmax ≥ 30 °C; Klick
   wählt den Tag. Daten: `GET /api/messreihe/kalender`.
+- Periodenmerker ([DECISIONS](../../DECISIONS.md) W4, umgesetzt in Block C, creu 24.12.2026): benannte Zeiträume einer
+  Gesamtreihe, etwa „Hitze“ 08.–10.07. im TRY2015. Sie stehen in einer eigenen Datei `<name>_perioden.json` neben dem
+  Protokoll (`version`, je Merker `name` 1–40 Zeichen, `von`, `bis`, `bemerkung`, `angelegt_am`); das Protokoll bleibt
+  bytegleich, Rezepte mit dieser Reihe als Antrieb oder Bodenquelle `try` prüfen und bauen weiter. Nur bei
+  Gesamtreihen, alle Tage des Zeitraums müssen nutzbar sein, der Name ist je Reihe eindeutig; geschrieben wird unter
+  Sperre und atomar (`klimacheck_core.perioden`). Anlegen und Löschen nur die Verwaltung (Oberfläche oder
+  `reihe_bauen.py periode <protokoll> --name … --von … --bis … [--bemerkung …]`, `--entfernen <name>`); wählen kann
+  jeder, der die Reihe sieht. Im Kalender stehen die Merker als Knöpfe über den Monaten: Ein Klick hebt die Tage
+  hervor und wählt den ersten. Ein Merker legt keine Fälle an und ändert keine Regel; ein Fall bleibt ein Tag. Ist
+  die Datei beschädigt, meldet der Kalender das und bleibt benutzbar.
 
 **Beispiel Liebigstraße, 10.07.2015:** Der Ausschnitt aus der Gesamtreihe stimmt in allen 50 Stunden mit
 `try2015_hitze` überein. Die Richtung für PALM ist 31,8° (nur dieser Tag) statt 66,9° (Mittel über
 08.–10.07.); mit Mindestwind 2 m/s (RANS-Vorgabe) werden 43 der 50 Stunden angehoben.
 
 **Noch nicht:**
-- ein Fall über mehrere Tage (heute ein Tag: Vorlauf und LES-Fenster an diesem Tag);
+- ein Fall über einen ganzen Merkerzeitraum oder mehrere Tage (heute ein Tag: Vorlauf und LES-Fenster an diesem Tag);
 - Quellen mischen (Lücken der Messung aus einer anderen Quelle füllen, Herkunft je Stunde in `quelle`);
   der Kalender liest `quelle` je Stunde schon, wenn es sie gibt;
 - Station plus DWD als Gesamtreihe: `antrieb_bauen.py` schreibt weiter Fenster.
@@ -515,8 +599,8 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
 ## 5. Folgerungen
 
 1. **Ein Zwischenformat für alle Punktquellen.** Die Reihe ist der Vertrag zwischen Adaptern und PALM.
-   Zu erweitern sind die Richtung je Stunde, Bodenfeuchte und Bodentemperatur nach Tiefe sowie die
-   Messhöhen. Ein neuer Weg ist dann nur noch ein Adapter Quelle → Reihe.
+   Zu erweitern sind Bodenfeuchte und Bodentemperatur nach Tiefe; Richtung je Stunde (W2) und Messhöhen
+   trägt die Reihe inzwischen. Ein neuer Weg ist dann nur noch ein Adapter Quelle → Reihe.
 2. **Jede Reihe trägt ihre Herkunft und ihre Annahmen** (feste Richtung, Strahlungsquelle und Abstand,
    fehlende Metadaten; den Mindestwind trägt seit 23.12.2026 nicht mehr die Reihe, sondern die Reihenkopie des
    Falls, [DECISIONS](../../DECISIONS.md) W1). Das steht heute in `HERKUNFT.md` und im Protokoll. Die
@@ -568,6 +652,52 @@ Eine Reihe muss nicht vollautomatisch entstehen. Wer sie von Hand zusammenstellt
 CSV-Format (Spalten `zeit_utc`, `t_c`, `rh`, `wind`, optional `richtung`, `p_hpa`, `sw_global`, `sw_dif`,
 `lw`, `wasser_c`) steht im Kopf des Skripts und in [Werkzeuge](../werkzeuge.md).
 
+**Upload in der Oberfläche** ([DECISIONS](../../DECISIONS.md) W5, umgesetzt in Block C, creu 24.12.2026). „Reihe
+hochladen“ neben „Kalender“ unter **Wetter → Zeitreihen**:
+
+- *Eigene CSV* (`POST /api/messreihe/hochladen`, Körper die CSV-Datei, Angaben in der Abfrage): Recht
+  `wetter_bearbeiten` und Projektleitung des Zielprojekts, die Verwaltung in jedem Projekt; ein Profil mit
+  begrenzter Wetterliste lehnt ab. Höchstens 10 MB, UTF-8 oder Windows-1252. Pflichtangaben sind Name, Anbieter oder
+  Betreiber, Station oder Gerät, Ort, Stationslage, Abrufdatum, Lizenz, Bearbeitung und der Zeitbezug; Messhöhen
+  optional; eine feste Richtung nach dem Grundsatz in Abschnitt 4.5. Gelesen wird wie in `reihe_bauen.py csv`
+  (`reihen_import.csv_lesen`, creu 24.12.2026): Spaltennamen ohne Rand-Leerzeichen, Groß-/Kleinschreibung egal,
+  doppelte Spalten abgelehnt; unbekannte Spalten nennt die Meldung samt den gültigen Namen, angelegt wird erst nach
+  der Bestätigung „Diese Spalten nicht verwenden“ (der Server nimmt genau die bestätigte Liste an, Kommandozeile
+  `--nicht-verwenden`), HERKUNFT.md nennt sie. Deutsches Excel: Semikolon mit Dezimalkomma oder -punkt, Zeit auch
+  als `TT.MM.JJJJ HH:MM[:SS]` (UTC); ganz leere Endzeilen werden übergangen, Tausendertrennzeichen nicht angenommen.
+  Geprüft wird mit Zeilennummer: volle Stunden in UTC ohne Versatz, keine Lücke, keine doppelte Stunde, keine leeren
+  oder nicht endlichen Werte, Strahlung ganz oder gar nicht, Wertebereiche (`t_c` −60 bis 60 °C, `rh` 0 bis 100 %,
+  `wind` 0 bis 75 m/s und `wasser_c` −2 bis 40 °C nach WMO-No. 8, Ausgabe 2008, Annex 1.B, `richtung` 0 bis 360°,
+  `p_hpa` 800 bis 1100, global und diffus ab −4 W/m², global höchstens Sa·1,5·µ0^1,2 + 100 und diffus höchstens
+  Sa·0,95·µ0^1,2 + 50 W/m² mit Sa = 1368 W/m² · 1,034 und µ0 dem größten Kosinus des Zenitwinkels ± 1 h um den
+  Zeitstempel (nachts 0, ohne Lage 1), `lw` 40 bis 700 W/m², BSRN; diffus über global wird nur eingestuft,
+  Abschnitt 3) und mindestens ein nutzbarer Tag. **Zeitbezug** (Pflicht, ohne Vorauswahl): „Mittel um die volle
+  Stunde oder Augenblickswert“, „Mittel der Stunde davor“ (Wert zur Stunde h aus den Zeilen h und h+1) oder „Mittel
+  der Stunde danach“ (aus h−1 und h); Geschwindigkeit und Skalare gemittelt, Richtung mit `antrieb.richtungsmittel`,
+  die Randstunde ohne Partner entfällt; Prüfung und Strahlungsbericht an den Originalzeilen. **Druck:** Lücken in
+  `p_hpa` werden zwischen Messwerten linear gefüllt, am Rand mit dem nächsten Messwert; fehlt die Spalte, gilt
+  1000 hPa. Die Stunden tragen im Protokoll `p_hpa_herkunft`; Dialog, Antwort, HERKUNFT.md (Anzahl, längste Lücke),
+  `fall.json` (`druck.quelle` `messreihe_mittel_gefuellt` oder `messreihe_annahme`) und Einzelbericht nennen es. Gebaut wird immer eine Gesamtreihe: die Rohdatei als
+  `projekte/<p>/eingaben/<name>/reihe.csv` mit `HERKUNFT.md` aus den Angaben, die Reihe in
+  `projekte/<p>/klima/<name>/`, zugeordnet wie mit `messreihe.zuordnung`. Gibt es den Namen schon, wird nichts
+  überschrieben; bei jedem Fehler bleibt nichts liegen. Eine Vorlage liefert `GET /api/messreihe/vorlage`.
+- *DWD-TRY* (`POST /api/admin/try/hochladen`, nur Verwaltung): ZIP aus dem Klimaberatungsmodul oder eine `.dat`,
+  höchstens 50 MB, entpackt höchstens 100 MB. Übernommen werden nur TRY-Dateien (`TRY<jahr>_<kachel>_<Jahr|Somm|Wint>.dat`,
+  Kopf mit Rechts- und Hochwert, 8760 Stunden) und das Handbuch (PDF), flach, ohne Pfade aus der ZIP; genau eine
+  Kachel. Neue Kachel: Ordner wie `try_holen.py` mit `HERKUNFT.md` (Bezugsweg, Abrufdatum, Nutzung, Quellenvermerk)
+  und `eingaben.sha256`. Vorhandene Kachel: fehlende Dateien kommen dazu, `eingaben.sha256` und `HERKUNFT.md`
+  („Ergänzt am …“) werden nachgeführt; gleiche Prüfsumme nutzt die vorhandene Datei, eine andere Prüfsumme lehnt
+  ab, ohne etwas zu ändern. Vorhandene Dateien prüft der Upload selbst (creu 24.12.2026): weicht eine vom Eintrag in
+  `eingaben.sha256` ab, Meldung und nichts geändert; fehlt eine eingetragene Datei und hat der Upload ihre
+  Prüfsumme, wird sie wieder ergänzt, sonst abgelehnt; liegt eine Datei ohne Eintrag vor und hat der Upload denselben
+  Inhalt, wird der Eintrag nachgetragen. Scheitert ein Schritt, haben auch `eingaben.sha256` und `HERKUNFT.md` wieder
+  den alten Inhalt. Die Verwaltung wählt die zu bauenden Gesamtreihen (vorgewählt die Sommer-Varianten),
+  Namen `try<jahr>_<variante>_<kachel>`; eine vorhandene Gesamtreihe bleibt unverändert und wird gemeldet.
+
+Danach ist die neue Reihe gewählt; der Tag kommt aus dem Kalender. Die Rechenregeln sind dieselben wie bei
+`reihe_bauen.py` (`klimacheck_core.reihen_import`); TRY-Ablage aus `try_holen.py` und Upload teilen
+`reihen_import.try_ablegen` und die Herkunftstexte.
+
 **Aufrufe:**
 
 ```bash
@@ -581,6 +711,8 @@ $PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat -
     --ziel $D/reihen/try2045_somm_507694087595                                 # Gesamtreihe für den Kalender
 $PY site/gemeinsam/scripts/reihe_bauen.py csv $KC_DATEN/projekte/<p>/eingaben/ecowitt_2026-07/reihe.csv \
     --ziel $KC_DATEN/projekte/<p>/klima/ecowitt_2026-07
+$PY site/gemeinsam/scripts/reihe_bauen.py periode $D/reihen/try2045_somm_507694087595/try2045_somm_507694087595_protokoll.json \
+    --name Hitze --von 2045-08-08 --bis 2045-08-12                         # Periodenmerker (4.10)
 ```
 
 ## 8. HOSTRADA aus dem lokalen Spiegel

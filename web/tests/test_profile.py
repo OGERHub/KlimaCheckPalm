@@ -52,7 +52,7 @@ def speicher(r):
     for sid in ("hof", "fremd"):
         p = k.pakete / sid / "paket.json"
         p.parent.mkdir(parents=True)
-        p.write_text(json.dumps({"name": sid, "spalten": 30, "zeilen": 20}))
+        p.write_text(json.dumps({"name": sid, "spalten": 30, "zeilen": 20, "zeitzone": "Europe/Berlin"}))
     s = Speicher(k, lader=laden)
     s.aktive_laeufe = lambda *a, **kw: []
     s.lauf_status = lambda *a, **kw: {"zustand": "gebaut"}
@@ -1502,6 +1502,24 @@ class ProfilAPI(unittest.TestCase):
         (k / "HERKUNFT.md").write_text("TRY x")
         return "gemeinsam/klima/try/z/reihen/ganz/ganz_protokoll.json"
 
+    def test_altes_profil_mit_utc_versatz_bleibt_lesbar(self):
+        """Punkt 7 (creu 24.12.2026): ein Lehrprofil, das utc_versatz als Vorgabe und als veränderbar nennt, bleibt
+        lesbar; der Eintrag gilt nicht mehr (kein Feld, keine Vorgabe), den Versatz bestimmt die Paketzeitzone."""
+        from klimacheck_web.speicher import Speicher
+        p = self.d["profile"]["offen"]
+        p["rechnung"]["werte"] = {**(p["rechnung"].get("werte") or {}), "utc_versatz": 1}
+        p["rechnung"]["veraenderbar"] = list(Speicher.EINSTELLUNGEN) + ["utc_versatz"]
+        self.pfad.write_text(json.dumps(self.d, ensure_ascii=False), encoding="utf-8")   # Datei wie früher gespeichert
+        code, _, meta = self.api("GET", "/api/fall/formular")
+        self.assertEqual(code, 200, meta)
+        self.assertNotIn("utc_versatz", meta["vorgaben"])
+        self.assertNotIn("utc_versatz", meta["veraenderbar"])
+        body = dict(standort="hof", szenario="ist", antrieb="heisser_tag",
+                    rechnung={**meta["vorgaben"], "tag": "2026-07-20", "sonne_ab": None})
+        code, _, d = self.api("POST", "/api/fall/formular", body)
+        self.assertEqual(code, 200, d)
+        self.assertEqual(d["rezept"]["rechnung"]["utc_versatz"], 2)        # Zone, nicht der alte Profilwert 1
+
     def test_kopie_mit_vorgabe_mindestwind_bei_festem_profilwert(self):
         """Korrekturauftrag S1 (Punkt 2): wind_min im Profil fest auf null; das Rezept hält die aufgelöste Vorgabe als
         Zahl. Unveränderte Kopie: 200, Zahl der Vorlage, Reihenkopie bytegleich; geänderter Mindestwind und Vorlage
@@ -1745,8 +1763,12 @@ class ProfilAPI(unittest.TestCase):
         code,_,neu = self.api("POST","/api/fall/formular",copie)
         self.assertEqual(code,200,neu)
         self.assertNotEqual(neu["fall"],d["fall"])
-        for change in ({"puffer":3.},{"utc_versatz":3}):
-            self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,rechnung={**copie["rechnung"],**change}))[0],403)
+        self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,rechnung={**copie["rechnung"],"puffer":3.}))[0],403)
+        # utc_versatz ist keine Profileinstellung, sondern bestimmt (Ortszeit, creu 24.12.2026): gleicher Wert gilt,
+        # ein abweichender wird abgelehnt, auch unter festem Profil
+        self.assertNotIn("utc_versatz", meta["vorgaben"])
+        code,_,f = self.api("POST","/api/fall/formular",dict(copie,rechnung={**copie["rechnung"],"utc_versatz":3}))
+        self.assertEqual((code,f["message"]["code"]),(400,"msg.local_time.utc_offset_differs"))
         self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,wetter=d["wetter"]))[0],403)
         p["unterricht"]["projekte"] = ["fremd"]
         profile.Profile(self.pfad).speichern(self.d)
@@ -1780,10 +1802,14 @@ class ProfilAPI(unittest.TestCase):
 
     def test_formular_wetter_und_detailwerte_ohne_modellstart(self):
         meta = self.api("GET","/api/fall/formular")[2]
+        # Ortszeit (creu 24.12.2026): am 20.07. bestimmt die Zeitzone UTC+2; 1 wird abgelehnt, ohne Angabe gilt 2
         body = dict(standort="hof",szenario="ist",rechnung={**meta["vorgaben"],"utc_versatz":1,"sonne_ab":None},antrieb="heisser_tag")
         code,_,d = self.api("POST","/api/fall/formular",body)
+        self.assertEqual((code,d["message"]["code"]),(400,"msg.local_time.utc_offset_differs"),d)
+        body["rechnung"] = {k:v for k,v in body["rechnung"].items() if k != "utc_versatz"}
+        code,_,d = self.api("POST","/api/fall/formular",body)
         self.assertEqual(code,200,d)
-        self.assertEqual(d["rezept"]["rechnung"]["utc_versatz"],1)
+        self.assertEqual(d["rezept"]["rechnung"]["utc_versatz"],2)
         copie = dict(body,fall=d["fall"],sha256=d["sha256"],wetter={**d["wetter"],"t_max":39.})
         code,_,neu = self.api("POST","/api/fall/formular",copie)
         self.assertEqual(code,200,neu)
@@ -2445,7 +2471,8 @@ class ProfilAPI(unittest.TestCase):
           if(!ff.querySelector('#ff-panel-modell').textContent.includes('Wo wäre ein Baum hilfreich?')||!ff.querySelector('#ff-panel-modell img[src="/groessen/baum.svg"]'))throw Error('Eigener Auftrag oder Grafik fehlt');
           if(ff.querySelectorAll('[role="tab"]').length!==5||ff.querySelectorAll('[data-ablauf]').length!==3)throw Error('Drei Einstiege oder Falltabs fehlen');
           ff.querySelector('[data-ablauf="wissenschaft"]').click();ff.querySelector('#ff-tab-rechnung').click();
-          if(!ff.querySelector('[data-fallfeld="puffer"]').disabled||!ff.querySelector('[data-fallfeld="utc_versatz"]').disabled)throw Error('Wissenschaftsansicht hebt Profilgrenzen auf');
+          if(!ff.querySelector('[data-fallfeld="puffer"]').disabled||!ff.querySelector('[data-fallfeld="kontext"]').disabled)throw Error('Wissenschaftsansicht hebt Profilgrenzen auf');
+          if(ff.querySelector('[data-fallfeld="utc_versatz"]'))throw Error('Ortszeit ist kein Eingabefeld');
           ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-zweck').value='GUI-Fragestellung';
           ff.querySelector('#ff-tab-ueberblick').click();ff.querySelector('[data-ablauf="entdecken"]').click();
           if(!ff.querySelector('#ff-tab-wetter').hidden||!ff.querySelector('#ff-tab-rechnung').hidden||!ff.querySelector('#ff-szenario').disabled)throw Error('Entdecken zeigt zu viele Einstellungen');
