@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: db897cc5af29cd838a8de51cbbffa9db1c14c4247b1f907dfdb572fabce9c17c -->
+<!-- source-sha256: 0b7ced6514619f4d902af894f7e1bfce082c0ee5183fddeec752634759d2f6fc -->
 
-English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -37,8 +37,9 @@ what appears in the project menu.
   your assignment when a path is available. **Advanced** appears when the
   profile lets you switch views.
 - In **Study area** or **Schoolyard** on the left, choose a project and
-  scenario. Expand **Scenario** or **Interventions**. Use **View** to show
-  available output variables from the selected run on the left-hand map.
+  scenario. Expand **Scenario** or **Interventions**. **View** chooses which input
+  the map shows: material, soil profiles, provenance, unassigned surfaces or
+  building height. Results are on the right under **Results**.
   Use the project creation actions available to your account.
 - In the centre, open **Plan simulation** for weather, settings and runs.
   Collapsing the column preserves your inputs. Messages appear at the bottom
@@ -48,7 +49,7 @@ what appears in the project menu.
   The selected simulation tab initially shows perceived heat (UTCI, with PT as an option),
   mean radiant temperature T_mrt and surface temperature. Compare simulations shows A against B.
   Compare interventions shows the difference between each variant and the baseline. All three tabs
-  have measurement points and a daily cycle chart. In the simulation comparison, the chart is below
+  have the **Daily cycle** panel with the measurement points. In the simulation comparison, it is below
   the means table and above the maps. Use Ctrl + mouse wheel or the buttons at the top right
   (−, +, ⟲) to zoom any result map. Move around with the scrollbars. **⤢** opens a floating window
   over the page. Drag the title bar to move it or the lower right corner to resize it. Use ✕ or Esc
@@ -71,7 +72,7 @@ and results are side by side. Double-click to reset the widths for the current l
 remembers the widths for each layout separately.
 
 **Zoom in the Study area.** Use **+** and **−** above the map or Ctrl + mouse wheel to zoom up to 800 %,
-centred on the pointer. **Full view** shows the whole area again. Use the scrollbars or mouse wheel to move
+centred on the pointer. **Fit entire area** shows the whole area again. Use the scrollbars or mouse wheel to move
 the map. As you zoom in, the server supplies higher-resolution plan images up to 16 pixels per cell.
 
 ## 4. Sites
@@ -286,8 +287,12 @@ structure down to 3 m. Sand uses the light PALM albedo type “desert, sandy” 
 Changing the material affects non-building cells whose centres are within the selected area. The new cells
 are marked with provenance 1 (specified).
 
-Before choosing a material, review the [model limitations (German)](../../handbuch/de/modellgrenzen.md#belag-offener-boden-und-vegetation).
-For questions about removing sealed surfaces, work through the [Liebig example with input checks and scientific interpretation (German)](../../handbuch/de/entsiegelung.md).
+**Limits for pavements.** On a pavement PALM allows only the evaporation of water lying on the surface, no
+evaporation from soil and plants (PALM `land_surface_model_mod.f90`, branch `pavement_surface`). PALM 25.10.1
+cannot represent the layered heat budget and
+the moisture-dependent evaporation from the sub-base of unvegetated, partly permeable pavements at the same time. A
+change from pavement to open soil therefore changes evaporation and heat budget together; do not attribute such a
+difference to unsealing alone.
 
 Below the tools, **Explanations** offers **i** buttons for surface materials, vegetation, trees, PALM
 trees, greenery and buildings. Each tool also has its own button beside the input fields.
@@ -376,7 +381,7 @@ example when the account lacks the right to edit custom materials.
 - **Add building.** Select a shape, then drag a rectangle or click the corners of a **polygon**.
   Double-click to close the polygon or press Esc to discard it. Set the height in metres and select
   the building type. You can also select wall and roof materials where the site package has its
-  own material records, for example Steinmühle or Liebig from ENVI-met. Cells whose centres lie
+  own material records, for example Steinmühle or Liebig. Cells whose centres lie
   inside the shape become building cells. The intervention removes cell vegetation and greenery
   there, and trees whose trunks are within the shape. The intervention list identifies the removals.
 - **Demolish.** Draw an area. Building cells inside it are replaced with ground of the selected material.
@@ -386,7 +391,7 @@ example when the account lacks the right to edit custom materials.
   period, defined in `urban_surface_mod.f90`. It determines wall construction, window fraction, albedo
   and indoor conditions. The catalogue default is 5 (office, 1951–2000). Offices are the closest match for schools.
 - A new building or extension above the highest existing elevation increases h_max and thus changes
-  the grid for all simulations at the site. The table marks older cases with “≠h_max”.
+  the grid for new simulations of the project. The table marks older cases with “≠h_max”.
 - The surface area tool also accepts rectangles and polygons. **Info** shows building height, type
   and material. The **i** button beside building type explains the effect of these properties.
 
@@ -537,6 +542,8 @@ also required and has no default: “Mean around the full hour or instantaneous 
 “Mean of the hour after”. For the two means, KlimaCheck converts to the full hour (mean of two lines, direction as
 a vector mean); the edge hour without a partner is dropped, and the uploaded file stays unchanged.
 
+![Time reference of the values: mean around the full hour, mean of the hour before, mean of the hour after](../../../web/klimacheck_web/static/groessen/zeitbezug.svg)
+
 The CSV may come from German Excel: semicolon as separator with decimal comma or point, the time also as
 `DD.MM.YYYY HH:MM` (in UTC), encoding Windows-1252; no thousands separators. Column names ignore case, duplicate
 columns are rejected. The dialog lists columns that KlimaCheck does not know before the upload; the series is only
@@ -565,12 +572,19 @@ years are uploaded by the administration.
 **Calendar.** A complete series, such as a full test reference year built with `reihe_bauen.py … --ganz`,
 can be browsed by month in **Calendar**. Olive yellow indicates TRY data and green indicates measurements.
 Grey days are unavailable for case building. Bold red marks Tmax of at least 30 °C. Click a day to select it.
-The case takes the selected day and its previous and following days. For PALM, a fixed wind direction is
-averaged over 6:00 to 20:00 local time of the selected day. See [Forcing, section 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender).
-If the day has no direction, the case uses the direction interpolated in time from neighbouring hours and notes
-this. If the whole series has no direction and there is wind after the minimum wind, the interface asks for a
-**fixed direction for this case**; without it no case is prepared. In calm conditions without direction the LES
-runs without a direction.
+The case copies only the hours it needs: the spinup before the day, the day itself and the next day until
+1:00. See
+[Forcing, section 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender).
+
+![From the weather year to the case day: full series, calendar with marker, case](../../../web/klimacheck_web/static/groessen/reihe.svg)
+
+The wind direction depends on the computation mode. **LES** uses the direction of every hour from the series. If an
+hour with wind has no direction, the case takes the direction interpolated in time between the neighbouring hours
+and notes this. **Surface** and **RANS** use one direction for the whole run: the mean over 6:00 to 20:00 local time
+of the day, weighted with the wind speed. If the day has no direction, the case uses the direction interpolated in
+time from neighbouring hours and notes this. If the series prescribes a fixed direction, it applies in all modes. If the whole series has no direction and there is wind after the minimum wind, the interface asks for a
+**fixed direction for this case**; without it no case is prepared. If it is calm throughout, the case runs without
+a direction.
 The period markers of the series, such as “Hitze”, appear above the months: clicking one highlights its days and
 selects the first day. A marker does not prepare a case; each case remains one day. Markers are added by the
 administration.
@@ -581,8 +595,10 @@ minimum wind field for LES. For surface computation and RANS each case sets the 
 of the computation mode applies, surface computation 0.5 m/s, RANS 2 m/s; the hint next to the field shows the
 value. Hours with lower wind are raised once for this case when it is prepared, so a higher minimum makes the day
 windier than measured. A template with raised wind cannot be copied as LES; prepare a new case from the series
-instead. The line below a measurement series shows the fixed direction for PALM. For an ideal day without wind,
-set **Wind at 10 m** to 0. The TRY extracts `try2015_hitze`, `try2015_spitze` and `try2045_hitze` were
+instead. The line below a measurement series shows the mean direction of the series as an overview; the case
+determines its direction as described above. For an ideal day without wind,
+set **Wind at 10 m** to 0; the direction field (“from °”) may then stay empty and shows “Calm”. KlimaCheck
+rejects wind above 0 without a direction. The TRY extracts `try2015_hitze`, `try2015_spitze` and `try2045_hitze` were
 discontinued with the 0.2 cut; choose the day in the calendar of the full TRY series. Surface mode uses the prescribed air and wind.
 For LES, check the forcing and boundary conditions under weak wind as well.
 See [Forcing, section 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windstille).
@@ -595,8 +611,22 @@ generates the model files. **Start with this recipe** builds them and adds the c
 ([run management](../../laufverwaltung.md), German). The scheduler waits for free cores and memory when the host is busy. Case names follow
 `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, e.g. `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
 
+**Three computation modes.** The mode decides how PALM treats the airflow.
+
+- **LES** (large-eddy simulation) computes the airflow as it evolves in time. It resolves large eddies directly and
+  represents small ones with a model. The wind comes from the weather every hour.
+- **RANS** (Reynolds-averaged Navier–Stokes) computes only the mean airflow. All eddies are represented by the model.
+  The wind is one fixed value at the boundary.
+- **Surface computation** does not compute the airflow. A fixed wind, the same everywhere, drives the heat exchange
+  at ground, walls and roofs (PALM `time_integration_spinup.f90`) and later the felt heat (UTCI). Nothing flows
+  around buildings.
+
+![Three computation modes: LES, RANS and surface compared](../../../web/klimacheck_web/static/groessen/rechenarten.svg)
+
 - **LES mode.** By default, start with 24 h of surface spin-up, then run large-eddy simulation of the airflow
-  within the LES time window. The boundaries use offline nesting after
+  within the LES time window. **Settling:** the first hours of the LES cannot be evaluated yet, because the airflow
+  still has to develop. Guide value: 3 to 6 hours. KlimaCheck does not yet determine this duration for each run;
+  evaluate maps and daily cycles only after it. The boundaries use offline nesting after
   [Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021) (dynamic driver from PALM-meteo). A synthetic turbulence
   generator supplies the inflow boundary. Outputs include Θ, wind, surfaces and BIO (T_mrt, UTCI,
   [Fröhlich and Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).
@@ -632,18 +662,24 @@ generates the model files. **Start with this recipe** builds them and adds the c
   moisture starts at 0.25 m³/m³. You can
   change both per layer in the expert settings; PALM uses the value at the bottom boundary only in surface
   mode and RANS.
+
+![Soil temperature at the start: annual wave of the air at 1 m and 2 m depth](../../../web/klimacheck_web/static/groessen/bodenstart.svg)
+
 - **Wind in surface mode and RANS.** Logarithmic profile through the 10 m wind, constant above 200 m, as in
   the LES. For a measured series the profile passes through the value at the measurement height of the
   station (for example 8 m at Steinmühle); the case details give the resulting 10 m wind.
 - **Window by sun elevation** (default 1.5°). The PALM solar formula gives the window. LES and RANS run
   from midnight local time until sunset, with the end rounded up to the full hour. Surface mode is a
-  24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 CEST).
+  24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 local time).
   Otherwise the **from** and **to** fields apply.
 - **Local time.** KlimaCheck determines it from the time zone of the site and the selected day; there is no
   input field. The form and the main page show the value, for example “CET, UTC+1” in winter and “CEST, UTC+2”
   in summer. On the days of the clock change the offset at 12:00 applies; the case details note
   this. For the test reference year 2045 today's rules for the clock change apply (assumption). Saved recipes keep
   their value.
+
+![Which hours are computed: spinup, settling and evaluable hours per mode](../../../web/klimacheck_web/static/groessen/ablauf.svg)
+
 - **Buffer.** Set the surrounding grass buffer in steps of 0.5 from 1 to 6,
   with a default factor of 2. In LES the width of each side follows from the wind of the computed hours; it is
   shown in the case details after the build. In surface mode and RANS the inflow side receives factor · h_max,
@@ -651,6 +687,9 @@ generates the model files. **Start with this recipe** builds them and adds the c
   Wind direction determines the sides. The builder can enlarge the grid
   for domain decomposition and the FFT solver. Use the same factor and
   wind direction for both runs in a comparison.
+
+![Buffer around the area: width per side as a multiple of the highest top h](../../../web/klimacheck_web/static/groessen/puffer.svg)
+
 - **h_max and grid.** The web builder finds the highest building or
   vegetation top across scenarios in the selected project. The default
   vertical grid uses 1 m cells up to above that height and the terrain
@@ -738,6 +777,8 @@ purpose, tags and observations to a run you can manage; this needs the permissio
 - **Start and queue.** **Start** submits a built case to the queue. **Restart**
   is available for an aborted case if a start is permitted. The worker starts
   runs when cores and memory are available. You can close the browser.
+  If no worker runs (it starts only in operation with `web/starten.sh`), a queued case stays “Waiting in the
+  queue” with the note “Waiting for the resource check.”; it computes only once the worker runs.
 - **Progress.** For a waiting case, the status column shows the reason when
   available. During a run, the percentage refers to the displayed phase.
   When PALM reports model time and progress, the table shows those values
@@ -787,6 +828,13 @@ create a new case from that series.
 
 See [Teaching profiles](../de/unterrichtsprofile.md#drei-arbeitsabläufe) for setting up the three workflows.
 Administrators manage learning paths and account assignments.
+
+A learning path step can offer buttons for map actions; the learning path stays open. **View the place on the map**
+opens the left column with the Info tool. **Place a tree as an intervention** and **Unseal an area** first create
+an own variant (“meine_idee”) from the unchanged baseline and open the tool; for unsealing, grass is selected.
+**Compare existing results** compares a saved run of the variant with the baseline; it starts no simulation.
+**Plan a case** opens case planning. **Open observations and model results** opens the “Observations and model”
+page in a new tab. Actions the teaching profile does not allow are not shown.
 [Admin help](adminhilfe.md#create-a-learning-path-and-assign-it-to-a-course).
 
 Surface simulation comes before LES in the selection. **Explore** offers surface mode only, and
@@ -919,7 +967,13 @@ a circle marks the same location in the map on the left and in the result map, c
 the cell** lists the model at that location and all loaded result quantities while you move the pointer; **Load all
 quantities** loads the rest, **Copy** puts the table on the clipboard. The panels in the right column can be
 reordered with the ⠿ handle or ↑/↓; **Default order** restores the arrangement. The study area map on the left now
-shows only the model (material, shade, soil profiles …).
+shows only inputs, no results.
+
+**Run details.** Below the time line of the results column you find the details of the selected run: scenario,
+mode, weather and model time, the kind of weather (ideal day, test reference year, HOSTRADA or measured series)
+and, for surface computation and RANS, a sentence on the mode. PALM's notes on adjustments made when building the
+case are collapsed; the line gives their number, and a click opens the list. Anything that makes an evaluation
+invalid stays visible. **What do the maps show?** is collapsed next to the results maps.
 
 ### Reading values on maps and sections
 
@@ -1039,8 +1093,10 @@ running. [Output and post-processing](../../adr/0006-palm-konfiguration-und-ausg
 
 ### Loading and comparing
 
-Use the [example of removing sealed surfaces (German)](../../handbuch/de/entsiegelung.md) to interpret a change of surface class.
-Review the [model limitations and time reference (German)](../../handbuch/de/modellgrenzen.md#ergebnisse-mit-ihrem-zeitbezug-lesen).
+**Time reference in comparisons.** A comparison takes the output of the second run nearest in time. If it is more
+than 0.26 hours (about 15 minutes) away from the selected local time, KlimaCheck reports that this run has no output
+at that time. Choose both runs with
+the same output time, and when you record a difference, name the quantity, place, time and both runs.
 
 Changing the simulation, comparison run, time, tab or display options loads the view automatically.
 Use **Reload** to refresh the same selection. On **Selected simulation**, the button is by the
@@ -1142,8 +1198,8 @@ continues to show the soil layers from `t_soil`.
 - **Mean radiant temperature (T_mrt)** and **Surface temperature** use a colour scale and show
   the mean.
 
-Use **View** → **Result of the selected simulation** to plot quantities such as wind on
-the left-hand map, with tree crowns outlined. The **Original PALM fields** panel provides supported XY and terrain-following
+Every further output (Θ, wind, fluxes, PALM-BIO UTCI …) is shown below the three results maps in
+collapsible groups, with tree crowns outlined. The **Original PALM fields** panel provides supported XY and terrain-following
 mask output fields. Air-volume fields theta, q, u, v and w are available
 separately under **Spatial section**.
 
@@ -1201,7 +1257,7 @@ requires comparable weather, model and output settings.
 
 ### Quantities in the results view
 
-**Illustrated explanations:** Select **i** by **View**, next to the daily cycle quantity, in
+**Illustrated explanations:** Select **i** next to the daily cycle quantity, in
 **Compare interventions** or in the three map titles. The window explains what the selected
 quantity measures and what it depends on, with an explanatory diagram. The illustrations are
 schematic. The same explanations appear under **Quantities explained** at the end of this help
@@ -1209,7 +1265,7 @@ page. The topics are registered under `themen` in `web/klimacheck_web/groessen.j
 interface and help page use the language catalogues for the explanations, and the diagrams are in
 `web/klimacheck_web/static/groessen/`.
 
-The dropdown lists for **View** on the left and the daily cycle group the quantities into
+The quantity list of the daily cycle and the further outputs group the quantities into
 Comfort, Radiation, Surface, Air and Energy balance. Hover over a
 quantity for a plain-language explanation. After selection it remains in the list's tooltip.
 Groups, units and scales are defined in `web/klimacheck_web/groessen.json`.
@@ -1260,8 +1316,20 @@ cross-project logs and queue management.
 | Header | Advanced | Show or hide additional settings |
 | Each column | Collapse / edge handle | Collapse the column to the edge or expand it again |
 | Header | Help | Open this page |
-| Study area | View | Material, provenance or building height |
-| Study area | +, −, Full (Ctrl + mouse wheel) | Zoom in, zoom out, show full area |
+| Header | Log out / switch access | End the access of this browser; projects and simulations remain |
+| Header | News | Read a news item from the administration (only when one exists) |
+| Study area | + Project | Create a new project at the site of the selected project (own variants, cases, results) |
+| Model building | Map existing conditions, Review existing conditions | Open the mapping tools, or check the model state and baseline confirmation |
+| Model building | Assign to selected feature | Take the object selected in the source map (point as tree, area as surface material) with its source into the scenario as an intervention |
+| Scenario | Save description | Store description and learning objective in the scenario file |
+| Scenario | Load own versions | Load saved states of the variant for selection, to copy one of them |
+| Simulation | Plan, Logs | Tabs for simulation planning and for logs |
+| Weather | Save as profile | Save the weather fields as an own profile (`heisser_tag` stays fixed) |
+| Batch | Queue older batch, Delete | Queue a never started batch from before the queue existed; delete a batch, built simulations remain |
+| Logs | Open in editor | Open the log in the default editor when the browser runs on the server computer; otherwise the button reads Download |
+| Learning path | View the place on the map, Place a tree as an intervention, Unseal an area, Compare existing results, Plan a case, Open observations and model results | Map actions of a learning path step (section 9) |
+| Study area | View | Material, soil profiles, provenance, unassigned surfaces or building height (inputs only) |
+| Study area | +, −, Fit entire area (Ctrl + mouse wheel) | Zoom in, zoom out, show full area |
 | Results maps | −, +, ⟲, ⤢ | Zoom out, zoom in, show full map or open a movable and resizable window (Esc closes it) |
 | Study area | Aerial image, Opacity, Choose overlay | Show aerial imagery or choose and upload a georeferenced GeoTIFF as a drawing guide |
 | Scenario | Create | Copy the selected scenario to create a new one |
@@ -1271,7 +1339,7 @@ cross-project logs and queue management.
 | Interventions | Info | Click a location for details |
 | Interventions | Undo last intervention | Undo (formerly in the Scenario tab) |
 | Interventions | Surface material / Soil profile | Choose a rectangle, polygon or circle under **Shape** and map the area |
-| Interventions | New building, Demolish, Change building | Draw a building with height, type and material, demolish it, or change the entire building |
+| Interventions | New building, Demolition, Change building | Draw a building with height, type and material, demolish it, or change the entire building |
 | Interventions | Paint vegetation | Apply tree cells or hedges, or remove vegetation, in a circle (level 1) |
 | Interventions | Tree / Remove tree | Place an ellipsoid tree or remove the nearest one (level 2) |
 | Interventions | PALM tree / Remove PALM tree | Use palm_csd for a tree of a given genus (level 3) |
@@ -1294,13 +1362,12 @@ cross-project logs and queue management.
 | Results | Compare simulations: B, Groups, Reload | Show all selected quantities for A, B and A − B with a table |
 | Results | Export for QGIS | Export GeoTIFF, QML, GeoPackage and CSV as ZIP and under KC_DATEN/exporte |
 | Results | Scale, Copy link | Choose a fixed or data-driven colour scale and copy a link to the current view |
-| Interventions | Green facade, Green roof | Drag over buildings to assign a share of green wall or roof cover |
+| Interventions | Green the facade, Green the roof | Drag over buildings to assign a share of green wall or roof cover |
 | Results | Direct solar radiation, Direct sun, Sunshine duration | Display available PALM radiation and shade output |
 | Simulation (advanced) | Buffer (slider), Surroundings m, Transpiration | Set the buffer as factor · h_max and enable or disable crown transpiration |
 | Columns | Drag divider, double-click | Adjust or reset column widths |
 | Results maps | Selector above first map | Display UTCI (KlimaCheck) or PT (PALM, LES only) |
 | Results maps | Click / drag on a map | Add a measurement point or area |
-| Edit | View → Result … | Show an output quantity from the selected simulation on the left map |
 | Measurement points | Quantity, View, CSV, Remove all, × | Select a daily cycle, view as chart or table, download values and remove points |
 
 ## Troubleshooting

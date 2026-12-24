@@ -53,6 +53,7 @@ TEXT_KEYS = (
     | {f"report.sheet.radiation.{key}" for key in RADIATION.values()}
     | {f"report.sheet.pressure.{key}" for key in PRESSURE.values()}
     | {f"report.sheet.spinup_air.{key}" for key in SPINUP_AIR.values()}
+    | {"report.sheet.wind_direction.calm"}
     | {f"report.sheet.{key}" for key in (
         "inputs", "package", "weather", "materials", "outputs", "output_files", "archive_guide",
         "field", "value", "name", "code", "origin", "palm_type", "palm_ids", "albedo", "emissivity",
@@ -199,6 +200,9 @@ def collect_sheet(sources: JobSources, run: Run) -> RunSheet:
     weather_data = read(job / f"{case_id}_antrieb.json", "job", job)
     weather = WeatherSheet(kind="unknown", name=run.case.forcing_name, fields=_fields(
         _object(weather_data.get("werte")) | _object(build.get("antrieb")), WEATHER_FIELDS))
+    wetter_werte = _object(weather_data.get("werte")) | _object(build.get("antrieb"))
+    if "richtung" in wetter_werte and wetter_werte["richtung"] is None and wetter_werte.get("wind_10m") == 0:
+        weather.fields["wind_direction_deg"] = "calm"      # Windstille ohne Richtung (W2): Wort statt Zahl
     series = _object(build.get("antrieb_reihe"))
     series_path = job / f"{case_id}_antrieb_reihe.json"
     if series or series_path.is_file() or (run.case_recipe and run.case_recipe.forcing_kind == "series"):
@@ -279,7 +283,8 @@ def render_sheet(sheet: RunSheet, language: str, text, number) -> str:
         rows = []
         for key, value in data.items():
             codes = {"radiation_forcing": ("radiation", RADIATION.values()), "pressure_source": ("pressure", PRESSURE.values()),
-                     "spinup_air_method": ("spinup_air", SPINUP_AIR.values())}.get(key)
+                     "spinup_air_method": ("spinup_air", SPINUP_AIR.values()),
+                     "wind_direction_deg": ("wind_direction", ("calm",))}.get(key)
             formatted = label(f"{codes[0]}.{value}") if codes and value in codes[1] else display(value)
             rows.append((label(f"{section}.{key}"), formatted))
         return table(("field", "value"), rows) if rows else ""

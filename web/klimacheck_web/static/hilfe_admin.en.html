@@ -18,6 +18,7 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 .hilfe-ablauf{display:flex;gap:1.75rem;list-style:none;padding:0;margin:1.25rem 0 1.5rem}
 .hilfe-ablauf li{position:relative;display:grid;align-content:start;gap:.35rem;flex:1;min-width:0;
 background:#eef6f5;border:1px solid #9ab9b6;border-top:4px solid #286762;border-radius:.45rem;padding:.8rem}
+.hilfe-bild{margin:.6rem 0 .9rem}
 .hilfe-ablauf strong{color:#173b46}
 .hilfe-ablauf span{font-size:.9rem;overflow-wrap:anywhere}
 .hilfe-ablauf li+li::before{content:"";position:absolute;top:50%;left:-1.6rem;width:1.25rem;border-top:2px solid #286762}
@@ -33,7 +34,8 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
  header p,.hilfe-navigation,.hilfe-weiterleitung,footer{display:none!important}
  h1,h2,h3,h4{break-after:avoid}
  thead{display:table-header-group}
- table{display:table;width:100%}tr,.hilfe-ablauf{break-inside:avoid}
+ table{display:table;width:100%}tr,.hilfe-ablauf,.hilfe-bild{break-inside:avoid}
+ .hilfe-bild img{max-width:12cm!important}
  .hilfe-ablauf li{background:white}
 }
 </style></head><body>
@@ -208,8 +210,7 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
 <li>the mode without sign-in and its switch <code>KC_PUBLIC_MODE</code>;
 <li>the shared LAN key <code>KC_ZUGANG</code> with the <code>kc_zugang</code> cookie, the <code>X-KC-Zugang</code> header and the key page;
 <li>any <code>KC_HOST</code> address other than <code>127.0.0.1</code>;
-<li>access model 1 (tokens per person or group, self-registration, the direct link <code>/anmelden#token=…</code>,
-<p>individual run grants).</p>
+<li>access model 1 (tokens per person or group, self-registration, the direct link <code>/anmelden#token=…</code>, individual run grants).
 </ul>
 <p>If the environment contains <code>KC_PUBLIC_MODE</code> (whatever its value) or <code>KC_ZUGANG</code>, <code>web/starten.sh</code> stops. The message names the file and line, in German and English, without the value. The installer also stops and no longer writes these variables; <code>install/umgebung_ableiten.sh</code> does not copy them. To remove them:</p>
 <pre>
@@ -234,12 +235,9 @@ python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwend
 </ol>
 <h3 id="was-man-wissen-sollte">What to know</h3>
 <ul>
-<li>The admin creates accounts (accounts <span class="q">(Project documentation)</span>); what an account may do is set by its user template
-<p>(teaching profiles <span class="q">(Project documentation)</span>) and the account's own adjustments. Admin access is separate.</p>
-<li>Computation runs only on the server, one at a time: a batch waits until no other PALM run is active.
-<p>More browsers do not speed anything up; they share the machine.</p>
-<li>Sign-in is required on the server itself as well (<code>http://127.0.0.1:8008</code>). Admin actions still need the
-<p>separate admin password.</p>
+<li>The admin creates accounts (accounts <span class="q">(Project documentation)</span>); what an account may do is set by its user template (teaching profiles <span class="q">(Project documentation)</span>) and the account's own adjustments. Admin access is separate.
+<li>Computation runs only on the server. All starts and batch cases share one queue; several cases compute at the same time when cores and memory suffice, otherwise they wait in their order. More browsers do not speed anything up; they share the machine.
+<li>Sign-in is required on the server itself as well (<code>http://127.0.0.1:8008</code>). Admin actions still need the separate admin password.
 </ul>
 <h3 id="betreiberangaben-für-die-eigene-installation">Provider details for your installation</h3>
 <p>Place the notices for your operation in a local directory and set <code>KC_DATENSCHUTZ</code> in the web service environment to that directory. Create <code>datenschutz.html</code> for German and optionally <code>datenschutz.en.html</code> for English. The sign-in notice and its acknowledgement use these files. Other provider details for the interface are taken from the JSON file <code>KC_IMPRESSUM</code>.</p>
@@ -249,22 +247,14 @@ export KC_DATENSCHUTZ=&quot;$HOME/.config/klimacheck/datenschutz&quot;
 <h3 id="schutz-hinter-dem-tunnel-21112026">Protection behind the tunnel (21 November 2026)</h3>
 <p>The tunnel delivers requests through <code>127.0.0.1</code>. By default, uvicorn uses the sender address from <code>X-Forwarded-For</code> (<code>proxy_headers</code>, <code>FORWARDED_ALLOW_IPS=127.0.0.1,::1</code>), so the app already sees the public address. The following protections do not rely on this behaviour alone. See the finding and correction <span class="q">(Project documentation)</span>.</p>
 <ul>
-<li><b>Tunnel requests are treated as remote.</b> A request with a <code>Cf-Connecting-Ip</code>,
-<p><code>Cf-Ray</code>, <code>X-Forwarded-For</code> or <code>Forwarded</code> header is treated as originating outside the host (<code>zugang.lokal</code>), for example for “Open in editor”.</p>
-<li><b>Sender address for restrictions and logs:</b> Requests from the local tunnel use
-<p><code>Cf-Connecting-Ip</code> (<code>zugang.absender</code>). The limit after five incorrect admin passwords per minute is thus applied per browser.</p>
-<li><b>Dedicated session key:</b> <code>KC_SITZUNG_SCHLUESSEL</code> (at least 32 characters)
-<p>signs administrator and user sessions. The administrator password is only stored as a hash in <code>KC_ADMIN_PASSWORT_HASH</code>. Both have been required since 13 December 2026. If either is missing or invalid, <code>web/starten.sh</code> aborts with a message that names only the variable. A plain-text <code>KC_ADMIN_PASSWORT</code> is no longer accepted, not even as a session key. <code>scripts/umgebung_bereitschaft.py</code> reports both as “ok” or “nicht ok” without showing values.</p>
-<li><b>No API documentation:</b> <code>/docs</code>, <code>/redoc</code> and <code>/openapi.json</code> do not exist,
-<p>not even for signed-in users.</p>
-<li><b>Sign-in attempts in the action log:</b> Every minute, one summary entry
-<p><code>anmeldeversuche</code> in <code>KC_PROTOKOLL</code> counts failed administrator and account sign-ins, new lockouts and rejected requests (429). Administrator sign-ins are recorded as <code>admin_angemeldet</code>. Neither includes the address or login.</p>
-<li><b>Access log</b> (security trail): uvicorn writes the time (UTC), sender
-<p>address, method, path without query and status to <code>KC_ZUGRIFFSPROTOKOLL</code> instead of the journal. The default is <code>zugriffe.log</code> next to <code>KC_PROTOKOLL</code> (mode 0600). The file is rotated daily at midnight UTC and kept for 14 days. Rotation and each start delete older files. The global journal retention is unchanged; access lines from before the switch remain in the journal until its retention removes them.</p>
-<li><b>No identifiers in URLs:</b> The visit identifier is sent to <code>/api/profil</code> as
-<p>the header <code>X-KC-Besuch</code>; the administration's learning path check takes the login in the body (<code>POST /api/admin/lernpfad/zugang</code>). No identifier therefore appears in the access log or in the tunnel's journal, which names the target URL when a request fails.</p>
-<li><b>System journal with a time limit (system setting):</b> Otherwise journald
-<p>limits retention by size only. A limit of 14 days covers lines from cloudflared, the watchdog and start-up messages. Set it once with root rights:</p>
+<li><b>Tunnel requests are treated as remote.</b> A request with a <code>Cf-Connecting-Ip</code>, <code>Cf-Ray</code>, <code>X-Forwarded-For</code> or <code>Forwarded</code> header is treated as originating outside the host (<code>zugang.lokal</code>), for example for “Open in editor”.
+<li><b>Sender address for restrictions and logs:</b> Requests from the local tunnel use <code>Cf-Connecting-Ip</code> (<code>zugang.absender</code>). The limit after five incorrect admin passwords per minute is thus applied per browser.
+<li><b>Dedicated session key:</b> <code>KC_SITZUNG_SCHLUESSEL</code> (at least 32 characters) signs administrator and user sessions. The administrator password is only stored as a hash in <code>KC_ADMIN_PASSWORT_HASH</code>. Both have been required since 13 December 2026. If either is missing or invalid, <code>web/starten.sh</code> aborts with a message that names only the variable. A plain-text <code>KC_ADMIN_PASSWORT</code> is no longer accepted, not even as a session key. <code>scripts/umgebung_bereitschaft.py</code> reports both as “ok” or “nicht ok” without showing values.
+<li><b>No API documentation:</b> <code>/docs</code>, <code>/redoc</code> and <code>/openapi.json</code> do not exist, not even for signed-in users.
+<li><b>Sign-in attempts in the action log:</b> Every minute, one summary entry <code>anmeldeversuche</code> in <code>KC_PROTOKOLL</code> counts failed administrator and account sign-ins, new lockouts and rejected requests (429). Administrator sign-ins are recorded as <code>admin_angemeldet</code>. Neither includes the address or login.
+<li><b>Access log</b> (security trail): uvicorn writes the time (UTC), sender address, method, path without query and status to <code>KC_ZUGRIFFSPROTOKOLL</code> instead of the journal. The default is <code>zugriffe.log</code> next to <code>KC_PROTOKOLL</code> (mode 0600). The file is rotated daily at midnight UTC and kept for 14 days. Rotation and each start delete older files. The global journal retention is unchanged; access lines from before the switch remain in the journal until its retention removes them.
+<li><b>No identifiers in URLs:</b> The visit identifier is sent to <code>/api/profil</code> as the header <code>X-KC-Besuch</code>; the administration's learning path check takes the login in the body (<code>POST /api/admin/lernpfad/zugang</code>). No identifier therefore appears in the access log or in the tunnel's journal, which names the target URL when a request fails.
+<li><b>System journal with a time limit (system setting):</b> Otherwise journald limits retention by size only. A limit of 14 days covers lines from cloudflared, the watchdog and start-up messages. Set it once with root rights:
 </ul>
 <pre>
   sudo install -d -m 0755 /etc/systemd/journald.conf.d
@@ -273,10 +263,8 @@ export KC_DATENSCHUTZ=&quot;$HOME/.config/klimacheck/datenschutz&quot;
 </pre>
 <p>Check without root: <code>systemd-analyze cat-config systemd/journald.conf | grep MaxRetentionSec</code>. If the limit is missing, <code>scripts/umgebung_bereitschaft.py</code> reports a note without failing the check.</p>
 <ul>
-<li><b>Clean-up run:</b> At start-up and then daily, the server enforces all
-<p>retention periods without any action by the administrator (<code>klimacheck_web/loeschlauf.py</code>, <code>KC_LOESCHLAUF=1</code> from <code>web/starten.sh</code>): entries with a login in the action log 90 days after the account's last sign-in, visit history 90 days, access log 14 days. Each run writes one <code>loeschlauf</code> entry to <code>KC_PROTOKOLL</code> with counts only. A failure appears in the journal and in the administration overview (account management, visits). To count in advance without changing anything: <code>PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen &lt;KC_PROTOKOLL&gt;</code>.</p>
-<li><b>Backups:</b> Copies of the account file, visit history, profile file, logs
-<p>and environment file are kept only in the folder <code>sicherungen/</code> next to the file concerned, one folder <code>&lt;UTC time&gt;-&lt;occasion&gt;/</code> per backup with <code>SHA256SUMS</code> (<code>klimacheck_web/sicherungen.py</code>). The clean-up run deletes them 30 days after creation, so a rollback from a backup is possible for 30 days. The operating scripts (<code>geheimnisse.py</code>, <code>umgebung_bereinigen.py</code>, <code>profildatei_umstellen.py</code>, installation assistant) back up there; in a maintenance window use <code>python3 scripts/sicherung.py sichern --anlass wartungsfenster &lt;files&gt;</code>. Older copies next to the files (<code>*.vor-*</code>, <code>*.modell1-*</code>, <code>sicherung-*/</code>) are moved there with the time from their name by <code>python3 scripts/sicherung.py einsammeln &lt;folder&gt;</code> (first without, then with <code>--anwenden</code>); <code>… bestand &lt;location&gt;</code> shows age and size, never contents.</p>
+<li><b>Clean-up run:</b> At start-up and then daily, the server enforces all retention periods without any action by the administrator (<code>klimacheck_web/loeschlauf.py</code>, <code>KC_LOESCHLAUF=1</code> from <code>web/starten.sh</code>): entries with a login in the action log 90 days after the account's last sign-in, visit history 90 days, access log 14 days. Each run writes one <code>loeschlauf</code> entry to <code>KC_PROTOKOLL</code> with counts only. A failure appears in the journal and in the administration overview (account management, visits). To count in advance without changing anything: <code>PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen &lt;KC_PROTOKOLL&gt;</code>.
+<li><b>Backups:</b> Copies of the account file, visit history, profile file, logs and environment file are kept only in the folder <code>sicherungen/</code> next to the file concerned, one folder <code>&lt;UTC time&gt;-&lt;occasion&gt;/</code> per backup with <code>SHA256SUMS</code> (<code>klimacheck_web/sicherungen.py</code>). The clean-up run deletes them 30 days after creation, so a rollback from a backup is possible for 30 days. The operating scripts (<code>geheimnisse.py</code>, <code>umgebung_bereinigen.py</code>, <code>profildatei_umstellen.py</code>, installation assistant) back up there; in a maintenance window use <code>python3 scripts/sicherung.py sichern --anlass wartungsfenster &lt;files&gt;</code>. Older copies next to the files (<code>*.vor-*</code>, <code>*.modell1-*</code>, <code>sicherung-*/</code>) are moved there with the time from their name by <code>python3 scripts/sicherung.py einsammeln &lt;folder&gt;</code> (first without, then with <code>--anwenden</code>); <code>… bestand &lt;location&gt;</code> shows age and size, never contents.
 </ul>
 <p>For the one-time switch to a hash and key, run the command below and restart the web server afterwards. This ends all sessions.</p>
 <pre>

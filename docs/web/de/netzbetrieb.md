@@ -61,8 +61,9 @@ PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu s
 
 - Zugänge legt der Admin an ([Zugänge](zugaenge.md)); was ein Zugang darf, bestimmt seine Nutzervorlage
   ([Unterrichtsprofile](unterrichtsprofile.md)) mit den Abweichungen am Zugang. Der Adminzugang ist davon getrennt.
-- Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
-  Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.
+- Gerechnet wird nur auf dem Server. Alle Starts und Batchfälle stehen in einer Warteschlange; mehrere Fälle rechnen
+  gleichzeitig, wenn Kerne und Arbeitsspeicher reichen, sonst warten sie in ihrer Reihenfolge. Mehrere Browser
+  beschleunigen nichts, sie teilen sich den Rechner.
 - Auch am Server selbst (`http://127.0.0.1:8008`) ist die Anmeldung nötig. Für Adminaktionen bleibt das
   gesonderte Adminpasswort erforderlich.
 

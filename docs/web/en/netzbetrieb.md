@@ -1,6 +1,6 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: 17c173940f659375a2670aab89f43286ad8c0a7e223f764d618bd9b5b4ccfffc -->
+<!-- source-sha256: 7aaef75047188abea89fc2ccd25cb82b7f1496affd4f3561d6d6c90cb71e8033 -->
 
 KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
@@ -63,8 +63,9 @@ PALM runs do not depend on the web server; they continue when the server restart
 
 - The admin creates accounts ([accounts](../de/zugaenge.md)); what an account may do is set by its user template
   ([teaching profiles](../de/unterrichtsprofile.md)) and the account's own adjustments. Admin access is separate.
-- Computation runs only on the server, one at a time: a batch waits until no other PALM run is active.
-  More browsers do not speed anything up; they share the machine.
+- Computation runs only on the server. All starts and batch cases share one queue; several cases compute at the
+  same time when cores and memory suffice, otherwise they wait in their order. More browsers do not speed anything
+  up; they share the machine.
 - Sign-in is required on the server itself as well (`http://127.0.0.1:8008`). Admin actions still need the
   separate admin password.
 

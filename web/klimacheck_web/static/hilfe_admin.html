@@ -18,6 +18,7 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 .hilfe-ablauf{display:flex;gap:1.75rem;list-style:none;padding:0;margin:1.25rem 0 1.5rem}
 .hilfe-ablauf li{position:relative;display:grid;align-content:start;gap:.35rem;flex:1;min-width:0;
 background:#eef6f5;border:1px solid #9ab9b6;border-top:4px solid #286762;border-radius:.45rem;padding:.8rem}
+.hilfe-bild{margin:.6rem 0 .9rem}
 .hilfe-ablauf strong{color:#173b46}
 .hilfe-ablauf span{font-size:.9rem;overflow-wrap:anywhere}
 .hilfe-ablauf li+li::before{content:"";position:absolute;top:50%;left:-1.6rem;width:1.25rem;border-top:2px solid #286762}
@@ -33,7 +34,8 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
  header p,.hilfe-navigation,.hilfe-weiterleitung,footer{display:none!important}
  h1,h2,h3,h4{break-after:avoid}
  thead{display:table-header-group}
- table{display:table;width:100%}tr,.hilfe-ablauf{break-inside:avoid}
+ table{display:table;width:100%}tr,.hilfe-ablauf,.hilfe-bild{break-inside:avoid}
+ .hilfe-bild img{max-width:12cm!important}
  .hilfe-ablauf li{background:white}
 }
 </style></head><body>
@@ -208,8 +210,7 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
 <li>der Modus ohne Anmeldung und sein Schalter <code>KC_PUBLIC_MODE</code>;
 <li>der gemeinsame LAN-Schlüssel <code>KC_ZUGANG</code> mit Cookie <code>kc_zugang</code>, Kopf <code>X-KC-Zugang</code> und Schlüsselseite;
 <li>jede Adresse für <code>KC_HOST</code> außer <code>127.0.0.1</code>;
-<li>das Zugangsmodell 1 (Tokens je Person oder Gruppe, Selbstregistrierung, Direktlink <code>/anmelden#token=…</code>,
-<p>Einzelfreigabe von Läufen).</p>
+<li>das Zugangsmodell 1 (Tokens je Person oder Gruppe, Selbstregistrierung, Direktlink <code>/anmelden#token=…</code>, Einzelfreigabe von Läufen).
 </ul>
 <p>Enthält die Umgebung <code>KC_PUBLIC_MODE</code> (gleich welcher Wert) oder <code>KC_ZUGANG</code>, bricht <code>web/starten.sh</code> ab. Die Meldung nennt Datei und Zeile, auf Deutsch und Englisch, ohne den Wert. Der Installer bricht ebenso ab und schreibt die Variablen nicht mehr; <code>install/umgebung_ableiten.sh</code> übernimmt sie nicht. Entfernen:</p>
 <pre>
@@ -234,12 +235,9 @@ python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwend
 </ol>
 <h3 id="was-man-wissen-sollte">Was man wissen sollte</h3>
 <ul>
-<li>Zugänge legt der Admin an (Zugänge <span class="q">(Projektdokumentation)</span>); was ein Zugang darf, bestimmt seine Nutzervorlage
-<p>(Unterrichtsprofile <span class="q">(Projektdokumentation)</span>) mit den Abweichungen am Zugang. Der Adminzugang ist davon getrennt.</p>
-<li>Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
-<p>Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.</p>
-<li>Auch am Server selbst (<code>http://127.0.0.1:8008</code>) ist die Anmeldung nötig. Für Adminaktionen bleibt das
-<p>gesonderte Adminpasswort erforderlich.</p>
+<li>Zugänge legt der Admin an (Zugänge <span class="q">(Projektdokumentation)</span>); was ein Zugang darf, bestimmt seine Nutzervorlage (Unterrichtsprofile <span class="q">(Projektdokumentation)</span>) mit den Abweichungen am Zugang. Der Adminzugang ist davon getrennt.
+<li>Gerechnet wird nur auf dem Server. Alle Starts und Batchfälle stehen in einer Warteschlange; mehrere Fälle rechnen gleichzeitig, wenn Kerne und Arbeitsspeicher reichen, sonst warten sie in ihrer Reihenfolge. Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.
+<li>Auch am Server selbst (<code>http://127.0.0.1:8008</code>) ist die Anmeldung nötig. Für Adminaktionen bleibt das gesonderte Adminpasswort erforderlich.
 </ul>
 <h3 id="betreiberangaben-für-die-eigene-installation">Betreiberangaben für die eigene Installation</h3>
 <p>Hinterlege die Hinweise für deinen Betrieb als HTML-Dateien in einem lokalen Ordner. Setze <code>KC_DATENSCHUTZ</code> in der Umgebung des Webdienstes auf diesen Ordner. <code>datenschutz.html</code> enthält die deutsche Fassung. Optional enthält <code>datenschutz.en.html</code> die englische Fassung. Die Anmeldeseite und die Kenntnisnahme verwenden diese Dateien. Weitere Betreiberangaben für die Oberfläche stehen in der JSON-Datei <code>KC_IMPRESSUM</code>.</p>
@@ -249,21 +247,14 @@ export KC_DATENSCHUTZ=&quot;$HOME/.config/klimacheck/datenschutz&quot;
 <h3 id="schutz-hinter-dem-tunnel-21112026">Schutz hinter dem Tunnel (21.11.2026)</h3>
 <p>Der Tunnel stellt die Anfragen über <code>127.0.0.1</code> zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse aus <code>X-Forwarded-For</code> (<code>proxy_headers</code>, <code>FORWARDED_ALLOW_IPS=127.0.0.1,::1</code>), die Anwendung sieht also schon die öffentliche Adresse. Damit die Absicherung nicht daran allein hängt (Befund und Korrektur <span class="q">(Projektdokumentation)</span>):</p>
 <ul>
-<li><b>Tunnel ist nie lokal.</b> Trägt eine Anfrage einen Kopf <code>Cf-Connecting-Ip</code>, <code>Cf-Ray</code>, <code>X-Forwarded-For</code> oder
-<p><code>Forwarded</code>, gilt sie nicht als Anfrage vom Rechner selbst (<code>zugang.lokal</code>), etwa für „Im Editor öffnen“.</p>
-<li><b>Absender für Sperren und Protokoll</b> ist bei Anfragen vom lokalen Tunnel die Adresse aus <code>Cf-Connecting-Ip</code>
-<p>(<code>zugang.absender</code>); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.</p>
-<li><b>Eigener Sitzungsschlüssel</b> <code>KC_SITZUNG_SCHLUESSEL</code> (mindestens 32 Zeichen) signiert Admin- und
-<p>Nutzersitzungen; das Adminpasswort steht nur als Hash in <code>KC_ADMIN_PASSWORT_HASH</code>. Seit 13.12.2026 sind beide Pflicht: Fehlt einer oder ist ungültig, bricht <code>web/starten.sh</code> mit einer Meldung ab, die nur den Namen nennt. Ein Klartext-<code>KC_ADMIN_PASSWORT</code> gilt nicht mehr, auch nicht als Sitzungsschlüssel. <code>scripts/umgebung_bereitschaft.py</code> meldet beide als „ok“ oder „nicht ok“, ohne Werte.</p>
+<li><b>Tunnel ist nie lokal.</b> Trägt eine Anfrage einen Kopf <code>Cf-Connecting-Ip</code>, <code>Cf-Ray</code>, <code>X-Forwarded-For</code> oder <code>Forwarded</code>, gilt sie nicht als Anfrage vom Rechner selbst (<code>zugang.lokal</code>), etwa für „Im Editor öffnen“.
+<li><b>Absender für Sperren und Protokoll</b> ist bei Anfragen vom lokalen Tunnel die Adresse aus <code>Cf-Connecting-Ip</code> (<code>zugang.absender</code>); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.
+<li><b>Eigener Sitzungsschlüssel</b> <code>KC_SITZUNG_SCHLUESSEL</code> (mindestens 32 Zeichen) signiert Admin- und Nutzersitzungen; das Adminpasswort steht nur als Hash in <code>KC_ADMIN_PASSWORT_HASH</code>. Seit 13.12.2026 sind beide Pflicht: Fehlt einer oder ist ungültig, bricht <code>web/starten.sh</code> mit einer Meldung ab, die nur den Namen nennt. Ein Klartext-<code>KC_ADMIN_PASSWORT</code> gilt nicht mehr, auch nicht als Sitzungsschlüssel. <code>scripts/umgebung_bereitschaft.py</code> meldet beide als „ok“ oder „nicht ok“, ohne Werte.
 <li><b>Keine API-Dokumentation:</b> <code>/docs</code>, <code>/redoc</code> und <code>/openapi.json</code> gibt es nicht, auch nicht für Angemeldete.
-<li><b>Anmeldeversuche im Aktionsprotokoll:</b> Je Minute ein Sammeleintrag <code>anmeldeversuche</code> in <code>KC_PROTOKOLL</code> mit
-<p>Admin- und Zugangs-Fehlversuchen, neuen Sperren und abgewiesenen Anfragen (429), dazu <code>admin_angemeldet</code>; ohne Adresse und Login.</p>
-<li><b>Zugriffsprotokoll</b> (Sicherheitsspur): uvicorn schreibt Zeit (UTC), Absenderadresse, Methode, Pfad ohne Query
-<p>und Status nicht ins Journal, sondern nach <code>KC_ZUGRIFFSPROTOKOLL</code>, voreingestellt <code>zugriffe.log</code> neben <code>KC_PROTOKOLL</code> (Rechte 0600). Täglicher Wechsel um Mitternacht UTC, 14 Tage Aufbewahrung; ältere Dateien löscht die Rotation und jeder Start. Die globale Journalfrist bleibt davon unberührt; Zugriffszeilen aus der Zeit vor der Umstellung liegen weiter im Journal, bis dessen Frist sie entfernt.</p>
-<li><b>Keine Kennungen in URLs:</b> Die Besuchskennung geht als Kopfzeile <code>X-KC-Besuch</code> an <code>/api/profil</code>, die
-<p>Lernpfadprüfung der Administration nimmt den Login im Rumpf (<code>POST /api/admin/lernpfad/zugang</code>). So steht keine Kennung im Zugriffsprotokoll oder im Journal des Tunnels, der bei Fehlschlägen die Ziel-URL nennt.</p>
-<li><b>Systemjournal mit Frist (Systemeinstellung):</b> journald begrenzt seine Aufbewahrung sonst nur nach Größe. Für
-<p>Zeilen von cloudflared, Watchdog und Startmeldungen gilt eine Zeitgrenze von 14 Tagen, einmal mit Root-Rechten:</p>
+<li><b>Anmeldeversuche im Aktionsprotokoll:</b> Je Minute ein Sammeleintrag <code>anmeldeversuche</code> in <code>KC_PROTOKOLL</code> mit Admin- und Zugangs-Fehlversuchen, neuen Sperren und abgewiesenen Anfragen (429), dazu <code>admin_angemeldet</code>; ohne Adresse und Login.
+<li><b>Zugriffsprotokoll</b> (Sicherheitsspur): uvicorn schreibt Zeit (UTC), Absenderadresse, Methode, Pfad ohne Query und Status nicht ins Journal, sondern nach <code>KC_ZUGRIFFSPROTOKOLL</code>, voreingestellt <code>zugriffe.log</code> neben <code>KC_PROTOKOLL</code> (Rechte 0600). Täglicher Wechsel um Mitternacht UTC, 14 Tage Aufbewahrung; ältere Dateien löscht die Rotation und jeder Start. Die globale Journalfrist bleibt davon unberührt; Zugriffszeilen aus der Zeit vor der Umstellung liegen weiter im Journal, bis dessen Frist sie entfernt.
+<li><b>Keine Kennungen in URLs:</b> Die Besuchskennung geht als Kopfzeile <code>X-KC-Besuch</code> an <code>/api/profil</code>, die Lernpfadprüfung der Administration nimmt den Login im Rumpf (<code>POST /api/admin/lernpfad/zugang</code>). So steht keine Kennung im Zugriffsprotokoll oder im Journal des Tunnels, der bei Fehlschlägen die Ziel-URL nennt.
+<li><b>Systemjournal mit Frist (Systemeinstellung):</b> journald begrenzt seine Aufbewahrung sonst nur nach Größe. Für Zeilen von cloudflared, Watchdog und Startmeldungen gilt eine Zeitgrenze von 14 Tagen, einmal mit Root-Rechten:
 </ul>
 <pre>
   sudo install -d -m 0755 /etc/systemd/journald.conf.d
@@ -272,10 +263,8 @@ export KC_DATENSCHUTZ=&quot;$HOME/.config/klimacheck/datenschutz&quot;
 </pre>
 <p>Prüfen ohne Root: <code>systemd-analyze cat-config systemd/journald.conf | grep MaxRetentionSec</code>. Fehlt die Zeitgrenze, meldet <code>scripts/umgebung_bereitschaft.py</code> das als Hinweis, ohne die Prüfung scheitern zu lassen.</p>
 <ul>
-<li><b>Löschlauf:</b> Beim Start und danach täglich setzt der Server alle Speicherfristen durch, ohne Zutun des Admins
-<p>(<code>klimacheck_web/loeschlauf.py</code>, <code>KC_LOESCHLAUF=1</code> aus <code>web/starten.sh</code>): Einträge mit Login im Aktionsprotokoll 90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein Eintrag <code>loeschlauf</code> in <code>KC_PROTOKOLL</code> nur mit Anzahlen. Ein Fehler steht im Journal und in der Admin-Übersicht (Zugangsverwaltung, Besuche). Vorab zählen, ohne zu ändern: <code>PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen &lt;KC_PROTOKOLL&gt;</code>.</p>
-<li><b>Sicherungen:</b> Kopien von Zugangsdatei, Besuchsverlauf, Profildatei, Protokollen und Umgebungsdatei liegen nur
-<p>im Ordner <code>sicherungen/</code> neben der jeweiligen Datei, je Sicherung ein Ordner <code>&lt;UTC-Zeit&gt;-&lt;anlass&gt;/</code> mit <code>SHA256SUMS</code> (<code>klimacheck_web/sicherungen.py</code>). Der Löschlauf löscht sie 30 Tage nach dem Anlegen; ein Rückweg aus einer Sicherung ist also 30 Tage lang möglich. Die Betriebsskripte (<code>geheimnisse.py</code>, <code>umgebung_bereinigen.py</code>, <code>profildatei_umstellen.py</code>, Installationsassistent) sichern dorthin; im Wartungsfenster <code>python3 scripts/sicherung.py sichern --anlass wartungsfenster &lt;dateien&gt;</code>. Alte Kopien neben den Dateien (<code>*.vor-*</code>, <code>*.modell1-*</code>, <code>sicherung-*/</code>) verschiebt <code>python3 scripts/sicherung.py einsammeln &lt;ordner&gt;</code> (erst ohne, dann mit <code>--anwenden</code>) mit der Zeit aus ihrem Namen dorthin; <code>… bestand &lt;ort&gt;</code> zeigt Alter und Größe, nie Inhalte.</p>
+<li><b>Löschlauf:</b> Beim Start und danach täglich setzt der Server alle Speicherfristen durch, ohne Zutun des Admins (<code>klimacheck_web/loeschlauf.py</code>, <code>KC_LOESCHLAUF=1</code> aus <code>web/starten.sh</code>): Einträge mit Login im Aktionsprotokoll 90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein Eintrag <code>loeschlauf</code> in <code>KC_PROTOKOLL</code> nur mit Anzahlen. Ein Fehler steht im Journal und in der Admin-Übersicht (Zugangsverwaltung, Besuche). Vorab zählen, ohne zu ändern: <code>PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen &lt;KC_PROTOKOLL&gt;</code>.
+<li><b>Sicherungen:</b> Kopien von Zugangsdatei, Besuchsverlauf, Profildatei, Protokollen und Umgebungsdatei liegen nur im Ordner <code>sicherungen/</code> neben der jeweiligen Datei, je Sicherung ein Ordner <code>&lt;UTC-Zeit&gt;-&lt;anlass&gt;/</code> mit <code>SHA256SUMS</code> (<code>klimacheck_web/sicherungen.py</code>). Der Löschlauf löscht sie 30 Tage nach dem Anlegen; ein Rückweg aus einer Sicherung ist also 30 Tage lang möglich. Die Betriebsskripte (<code>geheimnisse.py</code>, <code>umgebung_bereinigen.py</code>, <code>profildatei_umstellen.py</code>, Installationsassistent) sichern dorthin; im Wartungsfenster <code>python3 scripts/sicherung.py sichern --anlass wartungsfenster &lt;dateien&gt;</code>. Alte Kopien neben den Dateien (<code>*.vor-*</code>, <code>*.modell1-*</code>, <code>sicherung-*/</code>) verschiebt <code>python3 scripts/sicherung.py einsammeln &lt;ordner&gt;</code> (erst ohne, dann mit <code>--anwenden</code>) mit der Zeit aus ihrem Namen dorthin; <code>… bestand &lt;ort&gt;</code> zeigt Alter und Größe, nie Inhalte.
 </ul>
 <p>Umstellen auf Hash und Schlüssel (einmalig; beendet alle Sitzungen, danach Webserver neu starten):</p>
 <pre>

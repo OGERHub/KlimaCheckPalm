@@ -1415,6 +1415,23 @@ class Parameterhilfe(unittest.TestCase):
             for f in ("titel", "kurz", "text", "quelle"):
                 self.assertTrue(e.get(f), f"{k}: {f} leer")
 
+    def test_feldbilder_vorhanden_und_mit_alternativtext(self):
+        """Stufe 2a (creu 24.12.2026): optionale Zeichnung je Feld (parameter.json „bild“) mit Alternativtext in der
+        Sprache der Oberfläche; Zuordnung wie vorgegeben."""
+        import json
+        from klimacheck_web import server
+        d = json.loads((WEB / "klimacheck_web" / "parameter.json").read_text(encoding="utf-8"))["felder"]
+        soll = {"modus": "rechenarten.svg", "sonnefenster": "ablauf.svg", "sonneab": "ablauf.svg", "von": "ablauf.svg",
+                "bis": "ablauf.svg", "puffer": "puffer.svg", "tag": "reihe.svg", "reihezeitbezug": "zeitbezug.svg",
+                "bodenquelle": "bodenstart.svg"}
+        self.assertEqual({k: e["bild"] for k, e in d.items() if e.get("bild")}, soll)
+        for bild in set(soll.values()):
+            self.assertTrue((WEB / "klimacheck_web" / "static" / "groessen" / bild).is_file(), bild)
+        de, en = server.parameter_erklaert()["felder"], server.parameter_erklaert("en")["felder"]
+        self.assertEqual(de["modus"]["bild_alt"], "Drei Rechenarten")
+        self.assertEqual(en["modus"]["bild_alt"], "Three calculation modes")
+        self.assertNotIn("bild_alt", de["radius"])
+
     def test_api_lokalisiert_titel_und_hilfe_bei_gleicher_fundstelle(self):
         from klimacheck_web import server
         de = server.parameter_erklaert()["felder"]

@@ -1,6 +1,6 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: 0b905db9ae7c8df126f068f62a70293892146a583c16e7d60302e4b934b91b96 -->
+<!-- source-sha256: e9eaff7457dea8c4930bfd3eb107b2e763f2fec70bb4ac0a689890bd7e480f8f -->
 
 Version 0.2.0. [User manual](anleitung.md).
 
@@ -45,7 +45,9 @@ Afternoon comparison | Select the same variable and local time. Record the findi
    mean radiant temperature. Check a seating or play area and see whether the
    change is confined to the tree crown or extends beyond it. Record the
    variable, local time, case IDs and finding. The results describe the model
-   conditions chosen for this comparison.
+   conditions chosen for this comparison. In an LES the first hours cannot be
+   evaluated yet, because the airflow still develops (guide value 3 to 6 hours);
+   choose a local time after them.
 5. **File your work.** Keep the scenario and runs that support your finding.
    Save the scenario JSON and any available reports or results you need.
    Archive your trials when you no longer need them in the active list.

@@ -1,5 +1,5 @@
 {
- "hinweis": "Erklärungen der Eingabefelder der Weboberfläche (Mouseover, i-Fenster, Hilfe „Eingaben erklärt“). Texte aus docs/web/de/anleitung.md, docs/palm/ und dem Code; 'quelle' ist der Abschnitt. Freigegeben vom Projektleiter 15.11.2026.",
+ "hinweis": "Erklärungen der Eingabefelder der Weboberfläche (Mouseover, i-Fenster, Hilfe „Eingaben erklärt“). Texte aus docs/web/de/anleitung.md, docs/palm/ und dem Code; 'quelle' ist der Abschnitt. Freigegeben vom Projektleiter 15.11.2026. 'bild' (optional, creu 24.12.2026): Zeichnung aus static/groessen/ im i-Fenster, in der Feldhilfe des Fallformulars und in „Eingaben erklärt“; Alternativtext ist der Titel der Zeichnung (figure.<name>.label_1).",
  "felder": {
   "radius": {
    "text_key": "field.pavement.circle_radius_m",
@@ -101,17 +101,19 @@
   },
   "modus": {
    "text_key": "field.simulation.mode",
-   "kurz": "LES berechnet die Strömung. Die Oberflächenrechnung verwendet vorgegebene Luft und Wind.",
-   "text": "Alle Rechenarten verwenden standardmäßig 24 Stunden Oberflächenvorlauf; die LES rechnet anschließend das gewählte Strömungsfenster. Im PALM-Expertenmodus kann der Vorlauf geändert werden. Die Oberflächenrechnung berechnet Strahlung und Oberflächen bei vorgegebener Luft und Wind. Ihre Modellwerte sind unter diesen Bedingungen zu interpretieren. Die Laufzeit hängt von Gebiet, Gitter, Physik und Rechner ab.",
+   "kurz": "LES berechnet die Strömung als zeitlichen Verlauf, RANS nur ihren Mittelwert. Die Oberflächenrechnung berechnet keine Strömung.",
+   "text": "Die LES (Grobstruktursimulation) rechnet große Wirbel direkt und kleine über ein Modell; RANS (gemittelte Strömungsgleichungen, nur im PALM-Expertenmodus) rechnet alle Wirbel über ein Modell und ohne Angabe 15 Minuten Strömung. Die Oberflächenrechnung berechnet Strahlung und Oberflächen bei vorgegebener Luft; ein fester, überall gleicher Wind dient dem Wärmeaustausch an den Flächen und der UTCI. Alle Rechenarten verwenden standardmäßig 24 Stunden Oberflächenvorlauf, im PALM-Expertenmodus änderbar. Die ersten Stunden der LES (Richtwert 3 bis 6) sind noch nicht auswertbar, weil sich die Strömung erst einstellt. Die Laufzeit hängt von Gebiet, Gitter, Physik und Rechner ab.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
-   "titel": "Modus"
+   "titel": "Modus",
+   "bild": "rechenarten.svg"
   },
   "puffer": {
    "text_key": "field.simulation.buffer_factor",
    "kurz": "Homogener Rasen um das Gebiet, als Vielfaches der höchsten Oberkante (Vorgabe 2).",
    "text": "LES: Puffer je Seite aus dem Wind der Rechenstunden, h_max · max(F · Einstrom, 2 · F · Abstrom, F/2), bezogen auf den stärksten Einstrom. Oberfläche und RANS: anströmseitig F · h_max, abströmseitig das Doppelte, seitlich die Hälfte. Der Fallbau kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern. Ein größerer Puffer erhöht die Zahl der Rechenzellen. Verwende für einen Maßnahmenvergleich denselben Faktor und dieselbe Windrichtung.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
-   "titel": "Puffer"
+   "titel": "Puffer",
+   "bild": "puffer.svg"
   },
   "kontext": {
    "text_key": "field.simulation.context_m",
@@ -125,35 +127,40 @@
    "kurz": "LES-Fenster aus der Sonnenhöhe statt fester Uhrzeiten.",
    "text": "LES und RANS beginnen um 0 Uhr Ortszeit des Lauftags und enden, wenn die Sonne unter den angegebenen Winkel sinkt (PALM-Formel, auf die volle Stunde aufgerundet). Die Oberflächenrechnung ist ein reiner Vorlauf von 24 h bis zu diesem Ende. Vorgabe 1,5° wie die Direktstrahlungsschwelle des PALM-Strahlungsmodells. Köln, 20. Juli: 0–22 Uhr.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
-   "titel": "Fenster nach Sonnenhöhe"
+   "titel": "Fenster nach Sonnenhöhe",
+   "bild": "ablauf.svg"
   },
   "sonneab": {
    "text_key": "field.simulation.sun_elevation_min_deg",
    "kurz": "Mindest-Sonnenhöhe in Grad für das Fensterende (Vorgabe 1,5 = Sonnenuntergang; LES und RANS beginnen um 0 Uhr).",
    "text": "Der Winkel bestimmt das nach Sonnenhöhe gewählte Zeitfenster. Die Vorgabe 1,5° ist dieselbe Schwelle, ab der das PALM-Strahlungsmodell Direktstrahlung rechnet; LES und RANS rechnen damit von 0 Uhr Ortszeit des Lauftags bis Sonnenuntergang, das Ende wird auf die volle Ortsstunde aufgerundet. Die Oberflächenrechnung ist ein reiner Vorlauf von 24 h bis Sonnenuntergang. Prüfe das tatsächliche Fenster in der Fallübersicht.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
-   "titel": "Mindest-Sonnenhöhe"
+   "titel": "Mindest-Sonnenhöhe",
+   "bild": "ablauf.svg"
   },
   "von": {
    "text_key": "field.simulation.start_local_h",
    "kurz": "Beginn des LES-Fensters (Ortszeit), wenn nicht nach Sonnenhöhe.",
    "text": "Beginn in ganzen Ortsstunden bei einem festen Zeitfenster. Die benötigte Rechenzeit hängt von der Modellkonfiguration und dem Rechner ab.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
-   "titel": "Fenster von"
+   "titel": "Fenster von",
+   "bild": "ablauf.svg"
   },
   "bis": {
    "text_key": "field.simulation.end_local_h",
    "kurz": "Ende des LES-Fensters (Ortszeit), wenn nicht nach Sonnenhöhe.",
    "text": "Ganze Stunde Ortszeit; im Oberflächenmodus endet hier der Vorlauf.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
-   "titel": "Fenster bis"
+   "titel": "Fenster bis",
+   "bild": "ablauf.svg"
   },
   "tag": {
    "text_key": "field.simulation.date",
    "kurz": "Datum des gerechneten Tags (Sonnenstand); bei Messreihen der Tag aus der Reihe.",
    "text": "Bestimmt den Sonnenstand. Mit einer Messreihe muss der Tag in der Reihe liegen; bei einer Gesamtreihe wählt der Kalender den Tag.",
    "quelle": "anleitung.md#7-wetter-meteo-profil",
-   "titel": "Tag"
+   "titel": "Tag",
+   "bild": "reihe.svg"
   },
   "winddamp": {
    "text_key": "field.simulation.winddamp",
@@ -277,7 +284,7 @@
   "af_richtung": {
    "text_key": "field.forcing.wind_direction_deg",
    "kurz": "Herkunftsrichtung des Winds in Grad (180 = Süd, 90 = Ost).",
-   "text": "Bestimmt auch, wo der Puffer luvseitig liegt.",
+   "text": "Bestimmt auch, wo der Puffer luvseitig liegt. Leer heißt Windstille ohne Richtung; das geht nur bei Wind 0, denn Wind 0 hat keine Richtung und Wind über 0 braucht eine.",
    "quelle": "anleitung.md#7-wetter-meteo-profil",
    "titel": "Windrichtung"
   },
@@ -321,7 +328,8 @@
    "titel": "Zeitbezug der Werte",
    "kurz": "Wofür der Wert zur vollen Stunde steht: Mittel um die Stunde oder Augenblickswert, Mittel der Stunde davor oder der Stunde danach.",
    "text": "Viele Wetterstationen speichern das Mittel der vergangenen Stunde unter dem Ende der Stunde. KlimaCheck rechnet mit dem Wert um die volle Stunde: Beim Mittel der Stunde davor ist der Wert zur Stunde h das Mittel der Zeilen h und h+1, beim Mittel der Stunde danach das Mittel der Zeilen h−1 und h; die Richtung wird als Vektormittel gebildet. Die Stunde am Rand ohne Partner entfällt. Prüfungen und Strahlungsbericht gelten den Originalzeilen, die hochgeladene CSV bleibt unverändert. Die Angabe ist Pflicht und hat keine Vorauswahl.",
-   "quelle": "anleitung.md#7-wetter-meteo-profil"
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "bild": "zeitbezug.svg"
   },
   "ortszeittext": {
    "text_key": "field.simulation.local_time",
@@ -336,6 +344,14 @@
    "kurz": "Nur gefragt, wenn die Messreihe keine Windrichtung hat und der Rechenwind über 0 liegt (etwa durch den Mindestwind).",
    "text": "Wind über 0 ohne Richtung kommt in keiner Rechnung vor. Hat die Reihe keine Richtung, aber der Fall Rechenwind über 0, braucht er eine ausdrücklich vorgegebene Richtung (Grad, Herkunft, 180 = Süd); ohne sie wird kein Fall angelegt. Sie steht in der Reihenkopie des Falls mit der Herkunft „im Fall vorgegeben“. Hat die Reihe eine Richtung, wird eine solche Angabe abgelehnt.",
    "quelle": "anleitung.md#7-wetter-meteo-profil"
+  },
+  "bodenquelle": {
+   "text_key": "field.simulation.soil_source",
+   "titel": "Bodenstart aus",
+   "kurz": "Woher die Bodentemperaturen zu Beginn des Vorlaufs kommen.",
+   "text": "Aus einer Jahresreihe der Lufttemperatur wird die Jahreswelle bestimmt und in den Boden fortgesetzt: „HOSTRADA“ nimmt die stündlichen Rasterwerte des Deutschen Wetterdienstes für die 1-km-Zelle des Standorts, zwölf Kalendermonate bis zum Monat des Vorlaufbeginns. „Testreferenzjahr“ nimmt beim TRY-Lauf dessen ganzes Jahr, sonst das TRY 2015 der Zelle. „Messreihe“ nimmt die Monate, die die Messung ganz abdeckt, und ergänzt die übrigen aus HOSTRADA derselben Zelle; die Fallangaben nennen die Monate je Quelle. Ohne Jahresreihe trägst du die tiefste Temperatur von Hand ein und begründest sie. Fehlt eine Quelle oder ein Monat, bricht der Fallbau mit einer Meldung ab. Beim Idealtag gilt automatisch das Monatsmittel in 2 m Tiefe in Potsdam.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "bild": "bodenstart.svg"
   }
  }
 }

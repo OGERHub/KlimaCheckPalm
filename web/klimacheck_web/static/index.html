@@ -21,7 +21,7 @@
 .opendata-klotzreihe i:nth-child(2){animation-delay:.15s}.opendata-klotzreihe i:nth-child(3){animation-delay:.3s}.opendata-klotzreihe i:nth-child(4){animation-delay:.45s}
 @keyframes opendata-klotz{0%,55%,100%{transform:rotate(0);opacity:.55}25%{transform:rotate(90deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){.opendata-klotzreihe i{animation:none}}
-.ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
+.ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feldbild{display:block;width:100%;max-width:420px;height:auto;margin:2px 0 6px;border:1px solid #d5dfe0;border-radius:6px;background:#fff}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
 .ff-karten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ff-karte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px;font-weight:650}.ff-karte img{height:65px;width:100%;object-fit:contain}.ff-karte small{font-weight:400;line-height:1.4}.fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.fallwegstart .ff-karte img{height:48px}.fallwegstart .ff-karte small{font-size:.8rem}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken .adv{display:none!important}.kc-entdecken #batchbox{display:none!important}
 .kc-entdecken #rezeptansicht,.kc-entdecken #rezeptdownload,.kc-entdecken #rezeptneu,.kc-entdecken #rezeptauswahl,.kc-entdecken #rechenhinweis{display:none!important}
 @media(max-width:620px){.ff-felder,.ff-karten{grid-template-columns:1fr}.fallwegstart .ff-karten{grid-template-columns:repeat(3,minmax(0,1fr))}.fallwegstart .ff-karte small{display:none}}
@@ -155,7 +155,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 #wertetab table{border-collapse:collapse;width:100%;font-size:.85rem}#wertetab td,#wertetab th{padding:2px 6px;border-bottom:1px solid #e3eaeb;text-align:left;vertical-align:top}#wertetab td.zahl{text-align:right;font-variant-numeric:tabular-nums}#wertetab tr.abschnitt th{background:#eef4f4;font-weight:600}#wertetab .wertekopf{margin:4px 0}#grosskarte h3{margin:4px 0}.panel.kompakt{padding:8px 10px}
 .kartengitter .legende{font-size:.68rem;gap:1px 6px;margin:3px 0}.kartengitter .hover{min-height:14px;font-size:.7rem;margin:0}
 .kartengitter .skala{height:7px}.kartengitter.vg2{grid-template-columns:repeat(2,minmax(0,1fr))}
-body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle th{white-space:nowrap}#ergebnisinfo{margin-bottom:6px}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px;min-height:1.9em;display:flex;align-items:flex-end}
+body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle th{white-space:nowrap}#ergebnisinfo{margin:4px 0 6px}#ergebnisinfo details.palmhinweise{margin-top:3px}#ergebnisinfo details.palmhinweise ul{margin:2px 0 2px 1.2em;padding:0}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px;min-height:1.9em;display:flex;align-items:flex-end}
 .kartengitter h3 select{font-weight:600;max-width:100%}.laie{font-size:.74rem;color:#50666b;min-height:2.8em;margin-bottom:4px}
 #karte_utci,#karte_mrt,#karte_ofl{cursor:crosshair;touch-action:none}#mpliste button{min-height:18px;padding:0 5px;margin-left:3px}
 .ip{width:16px;height:16px;min-height:16px;font-size:10px;margin-left:2px}
@@ -385,7 +385,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  </div>
    </details>
   </div>
-  <div class="row"><label><span data-i18n="ui.map.view">Ansicht</span> <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe." data-i18n-title="ui.page.ansicht_title">
+  <div class="row"><label><span data-i18n="ui.map.view">Ansicht</span> <select id="ansicht" title="Nur Eingaben. Material: Bodenbelag. Bodenprofile: Unterboden je Zelle. Herkunft: geprüft/festgelegt, automatisch, Fallback. Offene Belagszuweisungen: Freiflächen mit Standardbelag. Gebäudehöhe: Grautöne nach Höhe." data-i18n-title="ui.page.ansicht_title">
    <optgroup label="Eingaben" data-i18n-label="ui.map.inputs"><option value="material" data-i18n="ui.page.t_material">Material</option><option value="bodenprofile" data-i18n="ui.map.soil_view">Bodenprofile</option><option value="herkunft" data-i18n="ui.page.t_herkunft">Herkunft</option><option value="offene-belaege" data-i18n="ui.map.open_surfaces">Offene Belagszuweisungen</option><option value="hoehe" data-i18n="ui.page.t_gebaudehohe">Gebäudehöhe</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse">i</button></div>
   <div class="row" id="planzeile">
    <button type="button" id="luftbild" aria-pressed="false" data-i18n="ui.plan.aerial">Luftbild</button>
@@ -406,17 +406,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="kartebox"><canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Untersuchungsgebiets" data-i18n-aria-label="ui.map.site_canvas"></canvas><canvas id="kartenumgebung" hidden aria-label="Importierte Umgebung mit markiertem Auswertekern" data-i18n-aria-label="ui.opendata.context_map"></canvas></div>
   <div id="hover"></div><div id="legende"></div><div id="infobox"></div>
  </section>
- <section class="panel">
-  <h2 data-i18n="ui.page.t_zu_den_ergebnissen">Zu den Ergebnissen</h2>
-  <div id="ergebnisinfo" class="hint"></div>
-  <details open class="langehilfe"><summary class="hint"><b data-i18n="ui.page.t_was_zeigen_die_karten">Was zeigen die Karten?</b></summary><div class="hint">
-   <p><b data-i18n="ui.page.t_gefuhlte_hitze_utci">Gefühlte Hitze (UTCI):</b> <span data-i18n="ui.results.caption.utci">wie belastend es für Menschen ist – Luft, Sonne, warme Flächen, Wind und Feuchte zusammen. Farben = Belastungsklassen.</span></p>
-   <p><b><span data-i18n="ui.results.radiation_caption">Strahlung</span> T<sub>mrt</sub>:</b> <span data-i18n="ui.results.caption.mrt">wie stark Sonne und warme Wände und Böden einen Menschen aufheizen. Schatten senkt sie am meisten.</span></p>
-   <p><b data-i18n="ui.page.t_oberflachentemperatur">Oberflächentemperatur:</b> <span data-i18n="ui.results.caption.surface">wie heiß Boden, Wege und Dächer werden – wichtig für Sitzen, Barfußgehen und die Wärme am Abend.</span></p>
-   <p><b data-i18n="ui.page.t_unterschied">Unterschied:</b> <span data-i18n="ui.results.caption.difference">blau = niedriger als im Vergleich, rot = höher.</span> <b data-i18n="ui.page.t_grau">Grau</b> <span data-i18n="ui.results.caption.grey">= Gebäude oder kein Wert.</span></p>
-   <p><b data-i18n="ui.page.t_messpunkte">Messpunkte:</b> <span data-i18n="ui.results.caption.points">Klick in eine Ergebniskarte setzt einen Punkt, Ziehen eine Fläche (Mittelwert); bis 8, je Standort gespeichert, für jede Simulation. Der Tagesgang wächst während eines Laufs mit.</span></p>
-   <p data-i18n="ui.page.t_weitere_ausgaben_links_oben_unter">Weitere Ausgaben: unter „Ergebnisse“ in den aufklappbaren Gruppen. Werte nur im Hof. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p></div></details>
- </section>
 
 </div>
 
@@ -429,7 +418,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button id="simulation-logs" type="button" role="tab" data-simseite="s_protokoll" aria-controls="s_protokoll" aria-selected="false" tabindex="-1" data-i18n="ui.page.simulation_logs">Logs</button>
   </nav>
   <div id="simulation-planung" role="tabpanel" aria-labelledby="simulation-planen">
-  <div class="row"><label><span data-i18n="ui.simulation.weather">Wetter</span> <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing, wolkenlos. Messreihe: gemessene Stundenwerte einer Station mit DWD-Strahlung (gebaut mit antrieb_bauen.py, Herkunft in HERKUNFT.md)." data-i18n-title="ui.page.antrieb_title"></select></label>
+  <div class="row"><label><span data-i18n="ui.simulation.weather">Wetter</span> <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear zwischen den Extremen (Konzept Simple Forcing), wolkenlos. Zeitreihe: Stundenwerte einer Messreihe, eines Testreferenzjahrs (TRY) oder von HOSTRADA; Herkunft und Strahlung stehen unter der Auswahl." data-i18n-title="ui.page.antrieb_title"></select></label>
    <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik" data-i18n-title="ui.page.tagesgangzeigen_title" data-i18n="ui.page.tagesgangzeigen">Tagesgang</button>
    <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag" data-i18n-title="ui.page.kalenderzeigen_title" data-i18n="ui.page.kalenderzeigen">Kalender</button>
    <button id="reihehochladen" type="button" hidden data-i18n="ui.series_upload.open">Reihe hochladen</button></div>
@@ -536,7 +525,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <input id="windmin" type="number" min="0" max="10" step="0.5" style="width:4em"></label><span class="hint" id="windmintext"></span></div>
   <!-- Bodenstart wie im Simulationsassistenten (Projektleiter 22.12.2026, B5): bei Messreihen Quelle mit Vorauswahl
        nach Präferenz, Handwert mit Begründung; beim Idealtag keine Wahl (Potsdam automatisch) -->
-  <div class="row" id="bodenzeile"><label id="bodenwahl"><span data-i18n="ui.field_title.simulation.soil_source">Bodenstart aus</span> <select id="bodenquelle">
+  <div class="row" id="bodenzeile"><label id="bodenwahl"><span data-i18n="field.simulation.soil_source.title">Bodenstart aus</span> <select id="bodenquelle">
     <option value="hostrada" data-i18n="ui.case_form.soil_source.hostrada">HOSTRADA (Lufttemperatur der Zelle, 12 Monate)</option>
     <option value="try" data-i18n="ui.case_form.soil_source.try">Testreferenzjahr (TRY)</option>
     <option value="messung" data-i18n="ui.case_form.soil_source.measurement">Messreihe, fehlende Monate aus HOSTRADA</option>
@@ -548,9 +537,9 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="adv">
    <div class="row nurideal" id="antriebfelder"></div>
    <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" data-i18n-placeholder="ui.simulation.weather_name" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest)." data-i18n-title="ui.page.antriebspeichern_title" data-i18n="ui.page.antriebspeichern">Als Profil speichern</button></div>
-   <div class="row"><label><span data-i18n="ui.simulation.mode">Modus</span> <select id="modus" title="Oberflächenrechnung: Oberflächen und Strahlung, Luft und Wind vorgegeben. LES: aufgelöste Luftströmung, deutlich aufwendiger." data-i18n-title="ui.page.modus_title">
+   <div class="row"><label><span data-i18n="ui.simulation.mode">Modus</span> <select id="modus" title="Oberflächenrechnung: keine Strömung; Luft und ein fester, überall gleicher Wind sind vorgegeben, berechnet werden Strahlung und Oberflächen. LES: Strömung als zeitlicher Verlauf, große Wirbel direkt, deutlich aufwendiger." data-i18n-title="ui.page.modus_title">
     <option value="oberflaeche" data-i18n="ui.page.t_oberflachenmodus_nur_vorlauf">Oberflächenmodus (nur Vorlauf)</option><option value="les" data-i18n="ui.page.t_les_stromung_aufgelost">LES (Strömung aufgelöst)</option></select></label>
-    <label id="pufferlabel" title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer." data-i18n-title="ui.page.t_homogener_rasenpuffer_um_das_gebiet"><span data-i18n="ui.simulation.buffer">Puffer</span>
+    <label id="pufferlabel" title="Homogener Rasenpuffer um das Gebiet, bei Oberfläche und RANS: anströmseitig Faktor · h_max, abströmseitig das Doppelte, seitlich die Hälfte. Vorgabe 2. Größer = mehr Rechenzellen und längere Rechenzeit." data-i18n-title="ui.page.t_homogener_rasenpuffer_um_das_gebiet"><span data-i18n="ui.simulation.buffer">Puffer</span>
      <input id="puffer" type="range" min="1" max="6" step="0.5" value="2" style="width:8em"></label><span id="puffertext" class="hint"></span></div>
    <div class="row"><label title="Echte Umgebung (Nachbargebäude, Flächen) um den Hof mitrechnen, damit sie Schatten werfen und den Wind umlenken. Nur so weit, wie das Standortpaket reicht; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts." data-i18n-title="ui.page.t_echte_umgebung_nachbargebaude_flachen_um"><span data-i18n="ui.simulation.surroundings_m">Umgebung m</span>
     <input id="kontext" type="number" value="0" min="0" max="300" step="5"></label><span class="hint" data-i18n="ui.page.t_0_nur_hof_z_b">0 = nur Hof; z. B. 35 m bei 20 m hohen Nachbarn</span></div>
@@ -636,7 +625,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <h3><span data-i18n="ui.runs.log_title">Lauf-Log</span> <span id="logfall" class="hint"></span></h3>
   <div class="row"><select id="logdatei" title="palmrun.log: PALM; pmeteo.log: dynamischer Treiber; fall_bauen.log: Eingaben; lauf.log: Laufprozess der Warteschlange; starten.log: Startskript älterer Läufe" data-i18n-title="ui.page.logdatei_title">
    <option>palmrun.log</option><option>pmeteo.log</option><option>fall_bauen.log</option><option>lauf.log</option><option>starten.log</option></select>
-   <button id="logneu" title="Neu laden" data-i18n-title="ui.page.logneu_title" data-i18n="ui.page.logneu">Neu laden</button><button id="logeditor" title="Log im Standardeditor dieses Rechners öffnen (auch per Doppelklick auf den Text)">Im Editor öffnen</button></div>
+   <button id="logneu" title="Neu laden" data-i18n-title="ui.page.logneu_title" data-i18n="ui.page.logneu">Neu laden</button><button id="logeditor" title="Log im Standardeditor dieses Rechners öffnen (auch per Doppelklick auf den Text)" data-i18n="ui.runs.log_editor" data-i18n-title="ui.runs.log_editor_title">Im Editor öffnen</button></div>
   <pre id="logtext" class="log" title="Doppelklick: im Standardeditor öffnen">Fall unter „Simulation“ → „Log“ wählen.</pre>
   <h3><span data-i18n="ui.runs.commands">Befehle</span> <span class="hint" data-i18n="ui.page.t_alle_uber_die_oberflache_ausgefuhrten">alle über die Oberfläche ausgeführten Kommandozeilenbefehle, kopierbar</span></h3>
   <div id="befehle" style="max-height:260px;overflow:auto"></div>
@@ -662,6 +651,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt." data-i18n-title="ui.page.linkkopieren_title" data-i18n="ui.page.linkkopieren">Link kopieren</button>
    <button id="qgisexport" title="Alle Größen der Simulation als GeoTIFF (ein Band je Uhrzeit) mit QGIS-Stil, dazu der Unterschied zum Vergleich des aktuellen Reiters und die Messpunkte mit Tagesgang (GeoPackage, CSV). Liegt danach als ZIP im Download und unter KC_DATEN/exporte." data-i18n-title="ui.page.qgisexport_title" data-i18n="ui.page.qgisexport">Für QGIS exportieren</button><button id="lieferknopf" title="Abgelegte Ergebnisse (Bericht, Szenario-Paket, Analysepaket, Prüfsummen) als ZIP; Rohausgabe als tar, wird bei Bedarf auf dem Server gepackt" data-i18n-title="ui.page.lieferknopf_title" data-i18n="ui.page.lieferknopf">Herunterladen</button></div>
   <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit" data-i18n-title="ui.page.ezeit_title"><b id="ezeittext"></b></div>
+  <!-- Laufangaben zum gewählten Lauf (creu 24.12.2026, Stufe 2a): Rechenart, Wetter, Zeit; Hinweise von PALM eingeklappt -->
+  <div id="ergebnisinfo" class="hint" aria-live="polite"></div>
  </section>
  <section class="panel kompakt" data-reiter="einzeln" id="grosskartenpanel">
   <details id="grossdetails" open><summary><b style="font-size:1rem" data-i18n="ui.results.big_map">Ergebniskarte</b> <span class="hint" data-i18n="ui.results.big_map_hint">Eine Größe groß und vollständig. Der Knopf „Groß“ an einer kleinen Karte unten öffnet sie hier.</span></summary>
@@ -724,6 +715,10 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  </section>
  <section class="panel kompakt" data-reiter="einzeln" id="rp_einzeln">
   <div class="row"><b data-i18n="ui.page.t_ausgewahlte_simulation">Ausgewählte Simulation</b><span class="hint" data-i18n="ui.page.t_gefuhlte_hitze_strahlung_und_oberflache">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
+  <details class="langehilfe" id="kartenhilfe"><summary class="hint"><b data-i18n="ui.page.t_was_zeigen_die_karten">Was zeigen die Karten?</b></summary><div class="hint">
+   <p><b data-i18n="ui.page.t_unterschied">Unterschied:</b> <span data-i18n="ui.results.caption.difference">blau = niedriger als im Vergleich, rot = höher.</span> <b data-i18n="ui.page.t_grau">Grau</b> <span data-i18n="ui.results.caption.grey">= Gebäude oder kein Wert.</span></p>
+   <p><b data-i18n="ui.page.t_messpunkte">Messpunkte:</b> <span data-i18n="ui.results.caption.points">Klick in eine Ergebniskarte setzt einen Punkt, Ziehen eine Fläche (Mittelwert); bis 8, je Standort gespeichert, für jede Simulation. Der Tagesgang wächst während eines Laufs mit.</span></p>
+   <p data-i18n="ui.page.t_weitere_ausgaben_links_oben_unter">Weitere Ausgaben: unter „Ergebnisse“ in den aufklappbaren Gruppen. Was jede Karte zeigt, erklärt ihr i-Knopf.</p></div></details>
   <div class="kartengitter" id="einzelkarten">
    <div id="ergebniskarte_utci"><h3><select id="k1art" title="UTCI: Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES." data-i18n-title="ui.page.k1art_title">
      <option value="utci" data-i18n="ui.page.t_gefuhlte_hitze_utci_2">Gefühlte Hitze (UTCI)</option><option value="pt" data-i18n="ui.page.t_gefuhlte_temp_pt">Gefühlte Temp. PT</option></select><button class="ibtn" data-erkl="k1art" title="Erklärung mit Grafik" data-i18n-title="ui.page.t_erklarung_mit_grafik">i</button></h3>
@@ -776,7 +771,8 @@ const herkunftName=(code,titel)=>seitentext('ui.map.source.'+(HERK[code]?.[2]||'
 const AFELD=[['t_min','Tmin °C'],['h_t_min','um h'],['t_max','Tmax °C'],['h_t_max','um h'],['rh_min','rH min %'],['h_rh_min','um h'],
  ['rh_max','rH max %'],['h_rh_max','um h'],['wind_10m','Wind 10 m'],['richtung','aus °'],['z0','z0 m'],['wasser_t','Wasser °C']];
 // Wassertemperatur: optional, nur für Standorte mit Wasserflächen (sonst Standortwert bzw. Messreihe)
-const antriebWerte=()=>{const w={};AFELD.forEach(([k])=>{const v=$('af_'+k).value;if(k!=='wasser_t'||v!=='')w[k]=+v});return w};
+const antriebWerte=()=>{const w={};AFELD.forEach(([k])=>{const v=$('af_'+k).value;if(k==='richtung'&&v==='')w[k]=null;   // leer = Windstille ohne Richtung (W2)
+ else if(k!=='wasser_t'||v!=='')w[k]=+v});return w};
 const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',rechteck:'Form wählen und den Belag auf der Karte setzen.',
  bodenprofil:'Bodenprofil wählen und die Fläche zeichnen. Der Belag bleibt erhalten.',
  vzelle:'Klick malt Vegetation im Kreis (Stufe 1).',baum:'Klick setzt einen Baum (Stufe 2).',entfernen:'Klick in die Krone entfernt diesen Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.',
@@ -2117,7 +2113,7 @@ function antriebFelder(){
    r.dwd_station?seitentext("ui.display.dwd_station","DWD-Station {station}.",{station:r.dwd_station}):'',
    r.gesamt?seitentext("ui.display.calendar_day","Tag im Kalender wählen. Der Fall bestimmt Ausschnitt, Mindestwind und Windrichtung für PALM."):'',
    r.wind_angehoben>0?(seitentext("ui.display.wind_raised","Mindestwind {speed} m/s. Angepasst in {count} von {total} Stunden.",{speed:r.wind_min,count:r.wind_angehoben||0,total:r.stunden})):'',
-   !r.gesamt&&r.richtung!=null?seitentext("ui.display.palm_direction","Windrichtung für PALM fest auf {angle}°.",{angle:r.richtung}):'',
+   !r.gesamt&&r.richtung!=null?seitentext("ui.display.palm_direction","Mittlere Windrichtung der Reihe: {angle}° (Übersicht). Die Richtung im Fall bestimmt der Fallbau: bei LES je Stunde, bei Oberfläche und RANS als Mittel des Falltags, außer die Reihe gibt eine feste Richtung vor.",{angle:r.richtung}):'',
    seitentext("ui.display.series_source","Herkunft: {source}. Der Tag muss in der Reihe liegen.",{source:r.herkunft||seitentext("ui.display.source_missing","HERKUNFT.md fehlt")})
   ].filter(Boolean).join(' ');
   $('tag').min=r.tage[0];$('tag').max=r.tage[r.tage.length-1];if(!r.tage.includes($('tag').value))$('tag').value=r.tage[r.tage.length-1];
@@ -2127,7 +2123,7 @@ function antriebFelder(){
  $('kalenderzeigen').style.display='none';$('kalenderbox').style.display='none';$('windminzeile').style.display='none';
  $('tag').removeAttribute('min');$('tag').removeAttribute('max');
  const a=ANTRIEBE.find(x=>x.name===$('antrieb').value);if(!a)return;
- $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${besc(seitentext('ui.display.forcing.'+k,t))} <input id="af_${k}" type="number" step="any" value="${a.werte[k]??''}" style="width:4em"${k==='wasser_t'?` placeholder="${besc(seitentext("ui.display.site_default","Standortwert"))}" title="${besc(seitentext("ui.display.water_hint","Wassertemperatur. Leer lassen für Standortwert oder Messreihe."))}"`:''}></label>`).join(' ');
+ $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${besc(seitentext('ui.display.forcing.'+k,t))} <input id="af_${k}" type="number" step="any" value="${a.werte[k]??''}" style="width:4em"${k==='richtung'?` placeholder="${besc(seitentext("ui.forcing.calm_no_direction","Windstille"))}"`:''}${k==='wasser_t'?` placeholder="${besc(seitentext("ui.display.site_default","Standortwert"))}" title="${besc(seitentext("ui.display.water_hint","Wassertemperatur. Leer lassen für Standortwert oder Messreihe."))}"`:''}></label>`).join(' ');
  AFELD.forEach(([k])=>$('af_'+k).oninput=()=>{if($('tagesgangbox').style.display!=='none')tagesgang()});
  if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();parameterHilfe();
 }
@@ -2421,7 +2417,7 @@ function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0,le
   :h?seitentext("ui.display.buffer_sides",": luv {upwind} m, lee {downwind} m, seitlich {sides} m",{upwind:(f*h).toFixed(0),downwind:(2*f*h).toFixed(0),sides:(f*h/2).toFixed(0)}):'');
  const key=les?'ui.page.buffer_les_title':'ui.page.t_homogener_rasenpuffer_um_das_gebiet';
  l.dataset.i18nTitle=key;l.title=seitentext(key,les?'Homogener Rasenpuffer um das Gebiet; bei LES ergibt sich die Breite je Seite aus dem Wind der Rechenstunden (Faktor · h_max nach Ein- und Abstrom) und steht nach dem Bau im Fall. Zu klein: LES bricht im ersten Schritt ab. Größer = langsamer.'
-  :'Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer.')}
+  :'Homogener Rasenpuffer um das Gebiet, bei Oberfläche und RANS: anströmseitig Faktor · h_max, abströmseitig das Doppelte, seitlich die Hälfte. Vorgabe 2. Größer = mehr Rechenzellen und längere Rechenzeit.')}
 $('puffer').oninput=pufferText;$('modus').addEventListener('change',pufferText);
 // Ortszeit des Falls (creu 24.12.2026): bestimmt der Server aus der Zeitzone des Standortpakets und dem Tag
 // (/api/ortszeit, ortszeit.versatz_fuer_fall); die Seite zeigt sie nur an, etwa „MEZ, UTC+1“.
@@ -2432,6 +2428,7 @@ async function ortszeitZeigen(){if(!Z)return;const tag=$('tag').value;
    +(o.umstellungstag?' '+seitentext('ui.simulation.local_time_changeover','(Umstellungstag: Versatz um 12 Uhr)'):'')}
  catch(e){ORTSZEIT=null;$('ortszeittext').textContent=e.message}}
 $('tag').addEventListener('change',ortszeitZeigen);
+document.addEventListener('kc-sprache',ortszeitZeigen);   // Kürzel in der neuen Sprache: MEZ/MESZ oder CET/CEST (creu 24.12.2026)
 // Feste Richtung des Falls nur, wenn die Reihe keine hat und der Rechenwind über 0 liegt (Grundsatz W2,
 // creu 24.12.2026); die Frage stellt der Server mit derselben Rechnung wie beim Anlegen.
 async function richtungBedarfPruefen(){const r=reiheWahl(),zeile=$('richtungfestzeile');
@@ -2867,6 +2864,9 @@ async function logEditor(){if(!logFall){meldung((globalThis.kcD??String)('Erst e
 const AMSERVER=['localhost','127.0.0.1','[::1]'].includes(location.hostname);   // sonst Client-Server im LAN
 function logBeschriften(){
  const lokal=AMSERVER&&!KCProfil.aktuell()?.konto;
+ // Schlüssel mitführen, damit ein Sprachwechsel denselben Text übersetzt (Editor am Server, sonst Herunterladen)
+ $('logeditor').dataset.i18n=lokal?'ui.runs.log_editor':'ui.js.herunterladen';
+ $('logeditor').dataset.i18nTitle=lokal?'ui.runs.log_editor_title':'ui.runs.log_editor_download_title';
  $('logeditor').textContent=lokal?seitentext('ui.runs.log_editor','Im Editor öffnen'):seitentext('ui.js.herunterladen','Herunterladen');
  $('logeditor').title=lokal?seitentext('ui.runs.log_editor_title','Log im Standardeditor dieses Rechners öffnen (auch per Doppelklick auf den Text)')
   :seitentext('ui.runs.log_editor_download_title','Ganzes Log herunterladen (der Server ist ein anderer Rechner)');
@@ -2958,7 +2958,7 @@ async function ergebnisseLaden(neueAchse){
   if(!g){felder[k]=null;const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('leg_'+k).innerHTML='';$('skala_'+k).style.background='none';
    $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?seitentext('ui.results.pt_les_only','PT gibt es nur in LES-Läufen.'):
     a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?seitentext('ui.results.first_les_output','Läuft – Karten ab der ersten Ausgabe der LES (je Ausgabeintervall, Vorgabe 1 h Modellzeit), im Vorlauf noch keine.'):
-    a&&a.modus==='oberflaeche'?seitentext('ui.results.old_surface_output','Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.'):
+    a&&a.modus==='oberflaeche'?seitentext('ui.results.old_surface_output','Fehlt: Dieser Oberflächenlauf ist älter als die Ausgabe der Strahlungstemperatur (rtm_mrt) im Oberflächenmodus. Neu rechnen.'):
     seitentext('ui.results.quantity_missing','Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
  if($('ansicht').value.startsWith('erg:'))await linksLaden();
@@ -2979,17 +2979,30 @@ function fallText(f){if(!f)return'';
  const modus=f.modus==='oberflaeche'?seitentext('ui.results.surface_summary','Oberflächenmodus (schnell, nur relativ)'):f.modus==='rans'?'RANS':'LES';
  const wetter=f.antrieb_name||'heisser_tag';
  const details=[modus,seitentext('ui.results.weather',`Wetter ${wetter}`,{name:wetter}),w].filter(Boolean);
- return `<b>${besc(f.szenario_name)}</b> · ${details.map(besc).join(' · ')}`+(f.fokus?` · <i>${besc(seitentext('ui.results.learning_goal',`Lernziel: ${f.fokus}`,{goal:f.fokus}))}</i>`:'')}
+ return `<b>${besc(f.szenario_name)}</b> · ${details.map(besc).join(' · ')}`+(f.fokus?` · <i>${besc(seitentext('ui.results.learning_goal',`Lernziel: ${f.fokus}`,{goal:f.fokus}))}</i>`:'')
+  +laufArtText(f)}
+// Art des Wetters und der Rechnung aus dem gewählten Lauf (creu 24.12.2026, Stufe 2a), statt fester Sätze
+const WETTERART={ideal:'Idealtag: Wetter synthetisch, keine Messung',try:'Testreferenzjahr (TRY) des Deutschen Wetterdienstes: ein künstliches Jahr aus Stundenwerten, kein gemessener Kalendertag',
+ hostrada:'HOSTRADA: stündliche Rasterwerte des Deutschen Wetterdienstes für die 1-km-Zelle',messung:'Messreihe: gemessene Stundenwerte',reihe:'Wetterreihe, Herkunft nicht lesbar'};
+const RECHENHINWEIS={oberflaeche:'Oberflächenrechnung: Luft und Wind sind vorgegeben, die Strömung wird nicht berechnet. Die Werte eignen sich nur für Vergleiche.',
+ rans:'RANS: nur der mittlere Wind, alle Wirbel als Modell, kein zeitlicher Verlauf der Strömung.'};
+function laufArtText(f){const art=WETTERART[f.wetter_art]?f.wetter_art:null,teile=[];
+ if(art)teile.push(seitentext('ui.results.weather_kind.'+art,WETTERART[art]));
+ if(RECHENHINWEIS[f.modus])teile.push(seitentext('ui.results.mode_note.'+f.modus,RECHENHINWEIS[f.modus]));
+ return teile.length?'<br><span class="hint">'+teile.map(besc).join(' ')+'</span>':''}
 // Änderungen, die PALM selbst an den Eingaben vornimmt (z. B. Rauigkeit begrenzt).
 const anpassungMarke=f=>(f.palm_anpassungen||[]).length?` <span class="warn" title="${besc(f.palm_anpassungen.join('\n'))}">${besc(seitentext('ui.results.palm_adjustment','PALM-Anpassung'))}</span>`:'';
-const anpassungText=(f,w)=>(f&&(f.palm_anpassungen||[]).length)?`<br><span class="warn">${besc(w)}: ${f.palm_anpassungen.map(besc).join('; ')}</span>`:'';
+// Hinweise von PALM eingeklappt mit Anzahl, einzeln als Liste (creu 24.12.2026): Anpassungen an den Eingaben, keine Sperre
+const anpassungText=(f,w)=>{const a=(f&&f.palm_anpassungen)||[];if(!a.length)return'';
+ const titel=a.length===1?seitentext('ui.results.palm_note_one','1 Hinweis von PALM'):seitentext('ui.results.palm_notes','{count} Hinweise von PALM',{count:a.length});
+ return `<details class="palmhinweise"><summary>${besc(w)}: ${besc(titel)}</summary><ul>${a.map(t=>`<li>${besc(t)}</li>`).join('')}</ul></details>`};
 function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.groessen[g]:'–'};
  const sim=seitentext('ui.results.simulation','Simulation'),vergleich=seitentext('ui.results.comparison','Vergleich');
  const maps=['utci','mrt','ofl'].map(tit).join(' · ');
  const zeitart=$('emittel').checked?'':' ('+seitentext('ui.results.instantaneous_values','Momentanwerte')+')';
  const altSchatten=a&&!m.vorschau&&Object.keys(m.groessen).length&&m.palm_schatten===false&&KCProfil.auswahl('auswertungen','schatten')?`<br><span class="hint">${besc(seitentext('ui.results.old_palm_shade','Direkte Sonne und Sonnenstunden (PALM): nicht ausgegeben, neuer Lauf nötig.'))}</span>`:'';
- $('ergebnisinfo').innerHTML=(a?besc(sim)+': '+fallText(a):'')+(b?'<br>'+besc(vergleich)+': '+fallText(b):'')+anpassungText(a,sim)+anpassungText(b,vergleich)+
-  '<br>'+besc(seitentext('ui.results.maps','Karten: '+maps,{maps}))+besc(zeitart)+altSchatten}
+ $('ergebnisinfo').innerHTML=(a?besc(sim)+': '+fallText(a):'')+(b?'<br>'+besc(vergleich)+': '+fallText(b):'')+
+  '<br>'+besc(seitentext('ui.results.maps','Karten: '+maps,{maps}))+besc(zeitart)+altSchatten+anpassungText(a,sim)+anpassungText(b,vergleich)}
 // Größe im Vergleichsfall? Oberflächenläufe haben z. B. keine Zeitmittel und kein PALM-BIO
 function vergleichsgroesse(m,g){if(m.groessen[g])return g;const v=(m.entsprechungen||{})[g];return v&&m.groessen[v]?v:null}
 async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B),quantity=m.groessen[g]||g;
@@ -3564,6 +3577,7 @@ function erklaeren(quelle){
  $('erklaernotiz').textContent='';
  if(quelle.startsWith('?')){const id=quelle.slice(1),p=PARAM&&PARAM.felder[id];if(!p)return;   // Eingabefeld (parameter.json)
   $('erklaergrafik').innerHTML='';$('erklaerbild').style.display='none';$('erklaertitel').textContent=p.titel;$('erklaerkurz').textContent=p.kurz;
+  if(p.bild){$('erklaerbild').src=sprachPfad('/groessen/'+p.bild);$('erklaerbild').alt=p.bild_alt||p.titel;$('erklaerbild').style.display='block'}   // Zeichnung zum Feld (parameter.json bild)
   $('erklaertext').textContent=p.text;$('erklaerhilfe').href='/hilfe#par_'+id;$('erklaerbox').style.display='block';return}
  $('erklaergrafik').innerHTML='';
  if(quelle==='material'){const eintrag=materialEintrag($('material').value);

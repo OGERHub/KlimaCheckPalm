@@ -145,14 +145,27 @@ def meldungstext(code: str, params: dict, sprache: str = RUECKFALL) -> str:
 
 def wartetext(status: dict, sprache: str = RUECKFALL) -> str:
     meldungen = status.get("reasons") or ([status["message"]] if status.get("message") else [])
-    return "; ".join(meldungstext(m["code"], m["params"], sprache) for m in meldungen) or status.get("hinweis", "")
+    texte = [meldungstext(m["code"], m["params"], sprache) for m in meldungen]
+    # Sätze mit Schlusszeichen nicht noch mit „;“ verbinden (creu 24.12.2026: kein „.;“)
+    return "".join(t + ("" if i == len(texte) - 1 else " " if t.rstrip().endswith((".", "!", "?")) else "; ")
+                   for i, t in enumerate(texte)) or status.get("hinweis", "")
+
+
+def zahl_anzeige(wert, sprache=RUECKFALL):
+    """Zahl für Hinweistexte in der Sprache der Oberfläche (creu 24.12.2026): ganze Werte ohne Nachkomma (4500 statt
+    4500.0), sonst die gespeicherten Stellen, im Deutschen mit Dezimalkomma. Andere Werte bleiben unverändert."""
+    if isinstance(wert, bool) or not isinstance(wert, float):
+        return wert
+    t = str(int(wert)) if wert.is_integer() else repr(wert)
+    return t.replace(".", ",") if sprache == "de" else t
 
 
 def fallanpassungstexte(fall, sprache=RUECKFALL) -> list[str]:
     from klimacheck_core.palm_treiber import fallanpassungen
 
     return [meldung["text"]["de"] if meldung["code"] == "legacy_text"
-            else meldungstext(meldung["code"], meldung["params"], sprache)
+            else meldungstext(meldung["code"], {k: zahl_anzeige(v, sprache) for k, v in meldung["params"].items()},
+                              sprache)
             for meldung in fallanpassungen(fall)]
 
 

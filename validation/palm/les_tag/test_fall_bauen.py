@@ -1310,6 +1310,53 @@ class OrtszeitFall(unittest.TestCase):
         t0 = t0 if isinstance(t0, datetime) else datetime.fromisoformat(str(t0))
         return (t0 + timedelta(hours=int(np.argmax(pt)))).hour
 
+    def test_idealtag_windstille_station_ohne_richtung(self):
+        """Grundsatz W2 (creu 24.12.2026): Eine durchgehend windstille Station ohne --richtung schreibt einen Idealtag
+        mit wind_10m 0 und richtung null; er baut als LES, Oberfläche und RANS ohne Richtung. Derselbe Idealtag mit
+        Wind über 0 und richtung null wird mit genau msg.forcing.wind_without_direction abgelehnt (de, en), ohne
+        Jobordner."""
+        import importlib
+        from klimacheck_web import sprachmodul
+        from klimacheck_core.meldungen import Meldung
+        sys.path.insert(0, str(HIER.parents[2] / "site" / "gemeinsam" / "scripts"))
+        sa = importlib.import_module("station_antrieb")
+        import datetime as dt
+        st = self.r / "station"; st.mkdir()
+        kopf = "Name: x\nAggregation: Stunde\n\nTimeStamp;Avg;MinTime;Min;MaxTime;Max\n"
+        zeilen = {"temp": [], "hum": [], "wind": []}
+        for i in range(72):
+            t = dt.datetime(2026, 7, 19) + dt.timedelta(hours=i)
+            z = t.strftime("%-d.%-m.%Y %H:%M:%S")
+            for k, v in (("temp", f"{20 + t.hour / 2:.1f}".replace(".", ",")), ("hum", f"{80 - t.hour / 2:.1f}".replace(".", ",")),
+                         ("wind", "0,0")):
+                zeilen[k].append(f"{z};{v};{z};0;{z};0")
+        for k, z in zeilen.items():
+            (st / f"{k} juli 26.csv").write_text(kopf + "\n".join(z) + "\n", encoding="utf-8")
+        sa.main([str(st), "--tage", "2026-07-19", "2026-07-20", "--ziel", str(self.r / "reihe"), "--name", "still",
+                 "--station-utc", "2"])
+        datei = self.r / "reihe" / "still_antrieb.json"
+        werte = json.loads(datei.read_text(encoding="utf-8"))["werte"]
+        self.assertIsNone(werte["richtung"])
+        self.assertEqual(werte["wind_10m"], 0)
+        for modus in ("les", "oberflaeche", "rans"):
+            with self.subTest(modus=modus):
+                fall = f"kc_still_{modus}"
+                self.bauen(fall, "2026-07-20", "--antrieb", str(datei), modus=modus)
+                fj = json.loads((self.jobs / fall / f"{fall}_fall.json").read_text(encoding="utf-8"))
+                self.assertIsNone(fj["antrieb"]["richtung"])
+                self.assertEqual(fj["windregel"]["puffer_zusatz"], "windstill_ohne_richtung")
+        mit_wind = self.r / "reihe" / "still_wind_antrieb.json"
+        d = json.loads(datei.read_text(encoding="utf-8"))
+        d["werte"]["wind_10m"] = 2.0
+        mit_wind.write_text(json.dumps(d), encoding="utf-8")
+        with self.assertRaises(Meldung) as m:
+            self.bauen("kc_still_wind", "2026-07-20", "--antrieb", str(mit_wind))
+        self.assertEqual(m.exception.code, "msg.forcing.wind_without_direction")
+        for s in ("de", "en"):
+            text = sprachmodul.text(m.exception.code, m.exception.params, s)
+            self.assertTrue(text and "{" not in text and not text.startswith("msg."), (s, text))
+        self.assertFalse((self.jobs / "kc_still_wind").exists())
+
     def test_sommer_winter_und_idealtag_im_winter(self):
         from klimacheck_core.meldungen import Meldung  # noqa: F401
         # fall.json sprachunabhängig: Kürzel der Zeitzonendatenbank (creu 24.12.2026, C2)

@@ -132,9 +132,6 @@ class TestAntriebBauen(unittest.TestCase):
         self.assertNotIn("Abstand", h)
         self.assertIn("Nicht zugeordnet", h)
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_strahlung_abweichung_im_stationsweg(self):
         """Nachtrag Block C (creu 24.12.2026): HERKUNFT.md des Stationswegs nennt Abweichungen der Strahlung mit derselben
         Kernfunktion (antrieb.strahlung_pruefen), Einstufung mit der projizierten Stationslage (EPSG:25832 → WGS84)."""
@@ -159,3 +156,6 @@ if __name__ == "__main__":
         self.assertEqual((nacht["sw_global"], nacht["sw_dif"], nacht["sw_dir"]), (-2.0, -3.0, 0.0))   # nicht 1
         self.assertIn("eigene Annahme", h)
 
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1701,8 +1701,9 @@ def antrieb_vorschau(q: Antrieb):
     """Stündlicher Tagesgang des Meteo-Profils (core.antrieb, linear wie ENVI-met Simple Forcing)."""
     def rechnen():
         from klimacheck_core.antrieb import SimpleForcing, stundenprofile
-        f = SimpleForcing(**{k: float(v) if not k.startswith("h_") else int(v) for k, v in q.werte.items()
-                             if k != "wasser_t"})                # Wassertemperatur: nur für den Fallbau
+        # richtung None: Windstille ohne Richtung (W2); Wind über 0 ohne Richtung meldet stundenprofile
+        f = SimpleForcing(**{k: (None if v is None and k == "richtung" else float(v)) if not k.startswith("h_")
+                             else int(v) for k, v in q.werte.items() if k != "wasser_t"})   # Wasser: nur Fallbau
         p = stundenprofile(f)
         k10 = int(np.argmin(abs(p["z"] - 10.0)))
         return {"stunde": list(range(24)), "t_c": [round(float(x), 2) for x in p["t"]],
@@ -2020,6 +2021,8 @@ def parameter_erklaert(sprache: Oberflaechensprache = "de"):
         feld["titel"] = sprachmodul.text(f"{schluessel}.title", sprache=sprache)
         feld["kurz"] = sprachmodul.text(f"{schluessel}.short", sprache=sprache)
         feld["text"] = sprachmodul.text(f"{schluessel}.text", sprache=sprache)
+        if feld.get("bild"):                                   # Zeichnung zum Feld (creu 24.12.2026): Alternativtext
+            feld["bild_alt"] = sprachmodul.text(f"figure.{Path(feld['bild']).stem}.label_1", sprache=sprache)
     return katalog
 
 

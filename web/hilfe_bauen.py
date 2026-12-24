@@ -208,6 +208,21 @@ def inline(t: str, sprache: str = "de", admin: bool = False) -> str:
     return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, t)
 
 
+# Zeichnungen aus static/groessen/ (creu 24.12.2026): in der Anleitung als eigene Zeile ![Alternativtext](Pfad), der Pfad
+# zeigt auf web/klimacheck_web/static/groessen/<name>.svg; die Hilfe lädt sie über /groessen/ in der Sprache der Seite.
+BILDZEILE = re.compile(r"!\[([^\]]+)\]\((?:[./]*/)?(?:web/klimacheck_web/static/)?groessen/([a-z_]+\.svg)\)")
+BILDSTIL = "max-width:480px;width:100%;height:auto;border:1px solid #d5dfe0;border-radius:6px"
+
+
+def zeichnung(datei: str, alt: str, sprache: str) -> str:
+    """<figure> mit Zeichnung aus static/groessen/ in der Sprache der Seite; fehlt die Datei: Fehler beim Bau."""
+    if not (REPO / "web" / "klimacheck_web" / "static" / "groessen" / datei).is_file():
+        raise ValueError(f"Zeichnung fehlt: groessen/{datei}")
+    bild_sprache = "" if sprache == sprachmodul.RUECKFALL else f"?sprache={sprache}"
+    return (f'<figure class="hilfe-bild"><img src="/groessen/{datei}{bild_sprache}" alt="{html.escape(alt)}" '
+            f'loading="lazy" style="{BILDSTIL}"></figure>')
+
+
 def umsetzen(md: str, sprache: str = "de", *, admin: bool = False, ebene: int = 0,
              abschnittslinks: bool = True) -> str:
     aus, liste, tabelle, code, absatz = [], None, [], False, []
@@ -260,6 +275,10 @@ def umsetzen(md: str, sprache: str = "de", *, admin: bool = False, ebene: int = 
             schliessen()
             aus.append(f"<summary>{formatieren(m[1])}</summary>")
             continue
+        if (m := BILDZEILE.fullmatch(z.strip())):
+            schliessen()                                  # Zeichnung (creu 24.12.2026): eigene Zeile ![Alt](…/groessen/x.svg)
+            aus.append(zeichnung(m[2], m[1], sprache))
+            continue
         if z.startswith("|"):
             if absatz or liste:
                 t, tabelle = tabelle, []; schliessen(); tabelle = t
@@ -287,7 +306,7 @@ def umsetzen(md: str, sprache: str = "de", *, admin: bool = False, ebene: int = 
             aus.append(f"<li>{formatieren(m.group(3))}"); continue
         if not z.strip():
             schliessen(); continue
-        if liste and z.startswith("   "):
+        if liste and z.startswith("  "):          # Folgezeile eines Listenpunkts, ab zwei Leerzeichen (creu 24.12.2026)
             aus[-1] += " " + formatieren(z.strip()); continue
         absatz.append(z.strip())
     if ablauf is not None:
@@ -325,8 +344,12 @@ def eingaben_erklaert(sprache: str) -> str:
     for k, e in d["felder"].items():
         titel, kurz, text = (sprachmodul.text(f"{e['text_key']}.{teil}", sprache=sprache)
                              for teil in ("title", "short", "text"))
+        bild = ""
+        if e.get("bild"):                                 # Zeichnung zum Feld (parameter.json bild, creu 24.12.2026)
+            alt = sprachmodul.text(f"figure.{Path(e['bild']).stem}.label_1", sprache=sprache)
+            bild = zeichnung(e["bild"], alt, sprache)
         zeilen.append(f'<tr id="par_{html.escape(k)}"><td>{html.escape(titel)}</td><td>{inline(kurz)}</td>'
-                      f'<td>{inline(text)}</td><td class="q" lang="de">{html.escape(e["quelle"])}</td></tr>')
+                      f'<td>{inline(text)}{bild}</td><td class="q" lang="de">{html.escape(e["quelle"])}</td></tr>')
     titel = hilfetext("inputs", sprache)
     hinweis = inline(sprachmodul.text("ui.help.inputs_hint", sprache=sprache))
     kopf = "".join(f"<th>{hilfetext(k, sprache)}</th>" for k in ("field", "summary", "explanation", "source"))
@@ -557,6 +580,7 @@ th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;ov
 .hilfe-ablauf{{display:flex;gap:1.75rem;list-style:none;padding:0;margin:1.25rem 0 1.5rem}}
 .hilfe-ablauf li{{position:relative;display:grid;align-content:start;gap:.35rem;flex:1;min-width:0;
 background:#eef6f5;border:1px solid #9ab9b6;border-top:4px solid #286762;border-radius:.45rem;padding:.8rem}}
+.hilfe-bild{{margin:.6rem 0 .9rem}}
 .hilfe-ablauf strong{{color:#173b46}}
 .hilfe-ablauf span{{font-size:.9rem;overflow-wrap:anywhere}}
 .hilfe-ablauf li+li::before{{content:"";position:absolute;top:50%;left:-1.6rem;width:1.25rem;border-top:2px solid #286762}}
@@ -572,7 +596,8 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}}
  header p,.hilfe-navigation,.hilfe-weiterleitung,footer{{display:none!important}}
  h1,h2,h3,h4{{break-after:avoid}}
  thead{{display:table-header-group}}
- table{{display:table;width:100%}}tr,.hilfe-ablauf{{break-inside:avoid}}
+ table{{display:table;width:100%}}tr,.hilfe-ablauf,.hilfe-bild{{break-inside:avoid}}
+ .hilfe-bild img{{max-width:12cm!important}}
  .hilfe-ablauf li{{background:white}}
 }}
 </style></head><body>

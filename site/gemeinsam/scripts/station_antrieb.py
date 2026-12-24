@@ -173,7 +173,8 @@ def main(argv=None) -> int:
     r_lo, r_hi = min(lok, key=lambda s: s["rh"]), max(lok, key=lambda s: s["rh"])
     antrieb = {"t_min": t_lo["t_c"], "h_t_min": hh(t_lo), "t_max": t_hi["t_c"], "h_t_max": hh(t_hi),
                "rh_min": r_lo["rh"], "h_rh_min": hh(r_lo), "rh_max": r_hi["rh"], "h_rh_max": hh(r_hi),
-               "wind_10m": IDEAL_WIND_10M, "richtung": o.richtung}
+               # W2 (creu 24.12.2026): durchgehend windstill ohne --richtung → Idealtag windstill, ohne Richtung
+               "wind_10m": 0.0 if o.richtung is None and windstill else IDEAL_WIND_10M, "richtung": o.richtung}
     (o.ziel / f"{name}_antrieb.json").write_text(json.dumps({"werte": antrieb, "tag": tage[-1].isoformat(),
                                                              "zeit": f"UTC+{o.station_utc:g}"}, indent=1),
                                                 encoding="utf-8")

@@ -663,11 +663,6 @@
   },
   {
    "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: select#bodenquelle",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: select#efall",
    "text": "Eingabe ohne i-Knopf"
   },
@@ -992,196 +987,6 @@
    "text": "Eingabe ohne i-Knopf"
   },
   {
-   "pruefung": "A2",
-   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.case_form.help.utc_offset_h",
-   "text": "Erklärung ohne Feld"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.compare",
-   "text": "„Compare existing results“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.compare",
-   "text": "„Vorhandene Ergebnisse vergleichen“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.measure",
-   "text": "„Messung und Modell öffnen“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.measure",
-   "text": "„Open observations and model results“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.tree",
-   "text": "„Baum als Maßnahme setzen“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.tree",
-   "text": "„Place a tree as an intervention“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.unseal",
-   "text": "„Fläche entsiegeln“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.unseal",
-   "text": "„Unseal an area“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.view",
-   "text": "„Ort auf der Karte ansehen“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/fallformular.js: button ui.learning.action.view",
-   "text": "„View the place on the map“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#abmelden",
-   "text": "„Abmelden / Zugang wechseln“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#abmelden",
-   "text": "„Log out / switch access“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#antriebspeichern",
-   "text": "„Als Profil speichern“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#antriebspeichern",
-   "text": "„Save as profile“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#bdstart",
-   "text": "„Queue older batch“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#bdstart",
-   "text": "„Älteren Batch einreihen“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#bdweg",
-   "text": "„Delete“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#logeditor",
-   "text": "Knopf ohne Katalogschlüssel (en)"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#logeditor",
-   "text": "„Im Editor öffnen“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#modellflusskartieren",
-   "text": "„Bestand kartieren“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#modellflusskartieren",
-   "text": "„Map existing conditions“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#modellflusspruefen",
-   "text": "„Review existing conditions“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#neuigkeiten_oeffnen",
-   "text": "„Neuigkeiten“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#neuigkeiten_oeffnen",
-   "text": "„News“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#projektneu",
-   "text": "„+ Project“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#projektneu",
-   "text": "„+ Projekt“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#quellzuweisen",
-   "text": "„Assign to selected feature“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#quellzuweisen",
-   "text": "„Ausgewähltem Objekt zuweisen“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#simulation-planen",
-   "text": "„Planen“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#szbeschreiben",
-   "text": "„Beschreibung speichern“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#szbeschreiben",
-   "text": "„Save description“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#szversionenladen",
-   "text": "„Eigene Versionen laden“ fehlt in docs/web/de/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#szversionenladen",
-   "text": "„Load own versions“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button#zoomganz",
-   "text": "„Fit entire area“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button[ui.page.t_abriss]",
-   "text": "„Demolition“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button[ui.page.t_dach_begrunen]",
-   "text": "„Green the roof“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
-   "pruefung": "A3",
-   "fundstelle": "web/klimacheck_web/static/index.html: button[ui.page.t_fassade_begrunen]",
-   "text": "„Green the facade“ fehlt in docs/web/en/anleitung.md"
-  },
-  {
    "pruefung": "A5",
    "fundstelle": "docs/materialdatenbank.md: site/gemeinsam/scripts/modellkarte_aktualisieren.py:27",
    "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
@@ -1433,26 +1238,6 @@
   },
   {
    "pruefung": "A5",
-   "fundstelle": "docs/web/de/anleitung.md: docs/handbuch/de/entsiegelung.md",
-   "text": "Verweis auf Datei außerhalb von git"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/web/de/anleitung.md: docs/handbuch/de/modellgrenzen.md",
-   "text": "Verweis auf Datei außerhalb von git"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/web/en/anleitung.md: docs/handbuch/de/entsiegelung.md",
-   "text": "Verweis auf Datei außerhalb von git"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/web/en/anleitung.md: docs/handbuch/de/modellgrenzen.md",
-   "text": "Verweis auf Datei außerhalb von git"
-  },
-  {
-   "pruefung": "A5",
    "fundstelle": "docs/werkzeuge.md: docs/intern/palm-literatur-2016-2026.md",
    "text": "Verweis auf Datei außerhalb von git"
   },
@@ -1653,46 +1438,6 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/web/de/anleitung.md: e Zeile unter einer Messreihe nennt die feste Richtung für PALM. Idealtage ohne Wind entstehen mit „Win",
-   "text": "feste Richtung bei LES"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/web/de/anleitung.md: hr (Sonnenuntergang bei 1,5° um 21:10 MESZ). Sonst gelten „von–bis“. - **Ortszeit:",
-   "text": "fest MESZ oder UTC+2"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/web/de/anleitung.md: mit Vortag und Folgetag und mittelt die feste Richtung für PALM über 6 bis 20 Uhr Ortszeit dieses Tags",
-   "text": "feste Richtung bei LES"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/web/de/anleitung.md: sätze hat (z. B. Steinmühle, Liebig aus ENVI-met), Wand- und Dachmaterial. Alle Zellen",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/web/de/netzbetrieb.md: t. - Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PAL",
-   "text": "„nacheinander“ zur Warteschlange"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/web/en/anleitung.md: , for example Steinmühle or Liebig from ENVI-met. Cells whose centres lie inside the s",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/web/en/anleitung.md: ay and its previous and following days. For PALM, a fixed wind direction is averaged over 6:00 to",
-   "text": "feste Richtung bei LES"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/web/en/anleitung.md: ne below a measurement series shows the fixed direction for PALM. For an ideal day without wind, set **W",
-   "text": "feste Richtung bei LES"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "docs/werkzeuge.md: --bis 2026-06-28 [--csv auszug.csv]` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
    "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
@@ -1823,11 +1568,6 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "web/klimacheck_web/i18n/de.json: ui.field_title.simulation.buffer_level",
-   "text": "Pufferstufe"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "web/klimacheck_web/i18n/en.json: cli.derive.buffer_default",
    "text": "Pufferstufe"
   },
@@ -1839,11 +1579,6 @@
   {
    "pruefung": "A6",
    "fundstelle": "web/klimacheck_web/i18n/en.json: msg.case_recipe.mode_or_buffer_level_invalid",
-   "text": "Pufferstufe"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "web/klimacheck_web/i18n/en.json: ui.field_title.simulation.buffer_level",
    "text": "Pufferstufe"
   },
   {

@@ -29,6 +29,20 @@ class Hilfebau(unittest.TestCase):
             "datenschutz.html", "datenschutz.en.html",
         })
 
+    def test_folgezeile_gehoert_zum_listenpunkt(self):
+        """Folgezeilen mit zwei oder drei Leerzeichen gehören zum Listenpunkt, ohne <p> dazwischen (creu 24.12.2026);
+        Zwischenüberschrift, Tabelle und Absatz nach einer Leerzeile bleiben eigene Blöcke."""
+        for einzug in ("  ", "   "):
+            with self.subTest(einzug=len(einzug)):
+                h = hb.umsetzen(f"- Erster Teil des Satzes\n{einzug}und sein Ende.\n- Zweiter Punkt\n\nAbsatz danach.\n"
+                                f"\n1. Schritt mit\n{einzug}Fortsetzung\n\n### Titel\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
+                self.assertIn("<li>Erster Teil des Satzes und sein Ende.", h)
+                self.assertIn("<li>Schritt mit Fortsetzung", h)
+                self.assertNotRegex(h, r"<li>[^\n]*\n<p>")
+                self.assertIn("<p>Absatz danach.</p>", h)
+                self.assertIn("<h3", h)
+                self.assertIn("<table>", h)
+
     def test_granitwerte_entsprechen_der_festlegung_block_a(self):
         # DECISIONS.md, Primärbelege Materialkatalog Block A vom 15.12.2026.
         ausgaben = hb.erzeuge_ausgaben()

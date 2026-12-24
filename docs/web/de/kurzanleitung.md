@@ -43,7 +43,9 @@ Vergleich am Nachmittag | Wähle dieselbe Größe und Ortszeit. Halte den Befund
    Strahlungstemperatur. Schau auch auf eine Fläche im Aufenthaltsbereich und
    prüfe, ob die Änderung nur unter der Krone oder darüber hinaus sichtbar ist.
    Halte Größe, Ortszeit, Fallkennungen und den Befund fest. Die Ergebnisse
-   beschreiben die gewählten Modellbedingungen für diesen Vergleich.
+   beschreiben die gewählten Modellbedingungen für diesen Vergleich. Bei einer
+   LES sind die ersten Stunden noch nicht auswertbar, weil sich die Strömung erst
+   einstellt (Richtwert 3 bis 6 Stunden); wähle eine Ortszeit danach.
 5. **Arbeit ablegen.** Behalte die Variante und die Läufe, auf die sich dein
    Befund stützt. Sichere bei Bedarf die Szenario-JSON und vorhandene Berichte
    oder Ergebnisse. Eigene Versuche, die du nicht mehr in der aktiven Liste

@@ -476,11 +476,18 @@ def _wetter(d):
     if unbekannt:
         raise Meldung("msg.forcing.ideal_day_unknown_fields", "Unbekannte Felder im idealen Wetter",
                       fields=sorted(str(feld) for feld in unbekannt))
-    if any(type(v) not in (int, float) or not math.isfinite(v) for v in werte.values()):
+    # Grundsatz W2 (creu 24.12.2026): Wind 0 hat keine Richtung, Wind über 0 braucht eine. richtung null ist deshalb
+    # kein ungültiger Wert, sondern Windstille ohne Richtung; geprüft wird sie unten gegen den Wind des Idealtags.
+    if any(type(v) not in (int, float) or not math.isfinite(v)
+           for k, v in werte.items() if not (k == "richtung" and v is None)):
         raise Meldung("msg.forcing.values_not_finite", "Wetterparameter müssen endliche Zahlen sein")
     vorgaben = SimpleForcing()
     voll = {k: getattr(vorgaben, k) for k in ANTRIEB_FELDER}
     voll.update(werte)
+    if voll["richtung"] is None and voll["wind_10m"] != 0:
+        # Der Idealtag hat in jeder Stunde seines Tagesgangs denselben Wind: 24 Stunden ohne Richtung.
+        raise Meldung("msg.forcing.wind_without_direction", "Wind über 0 ohne Richtung", hours=24,
+                      field="forcing.wind_direction_deg")
     return {**d, "werte": voll} if "werte" in d else voll
 
 

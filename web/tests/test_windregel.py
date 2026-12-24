@@ -215,6 +215,32 @@ class Zeile4Bis7(Basis):
                 else:
                     self.assertEqual(fj["puffer"]["zellen"], self.stufig(fj, richtung or 180.0))
 
+    def test_6b_idealtag_windstill_ohne_richtung(self):
+        """Grundsatz W2 (creu 24.12.2026): Wind 0 hat keine Richtung. Ein windstiller Idealtag mit richtung null läuft
+        auf dem Webweg durch Rezept und Fallbau (LES, Oberfläche, RANS); Wind über 0 mit null ergibt genau
+        msg.forcing.wind_without_direction, beim Rezept wie beim Meteo-Profil."""
+        from klimacheck_core.antrieb import ANTRIEB_FELDER, SimpleForcing
+        from klimacheck_web import sprachmodul
+        for modus in ("les", "oberflaeche", "rans"):
+            with self.subTest(modus=modus):
+                v = self.neu(reihe=False, modus=modus, wetter_werte={"wind_10m": 0.0, "richtung": None})
+                fj = self.bauen(v)
+                self.assertIsNone(fj["antrieb"]["richtung"])
+                self.assertEqual(fj["windregel"]["puffer_zusatz"], "windstill_ohne_richtung")
+        with self.assertRaises(Meldung) as m:
+            self.neu(reihe=False, wetter_werte={"wind_10m": 2.0, "richtung": None})
+        self.assertEqual(m.exception.code, "msg.forcing.wind_without_direction")
+        for sprache in ("de", "en"):
+            text = sprachmodul.text(m.exception.code, m.exception.params, sprache)
+            self.assertTrue(text and "{" not in text and not text.startswith("msg."), (sprache, text))
+        vorgabe = SimpleForcing()
+        w = {k: getattr(vorgabe, k) for k in ANTRIEB_FELDER}
+        self.sp.antrieb_speichern("still", dict(w, wind_10m=0.0, richtung=None))
+        self.assertIsNone(self.sp.antrieb("still")["werte"]["richtung"])
+        with self.assertRaises(Meldung) as m:
+            self.sp.antrieb_speichern("still_wind", dict(w, richtung=None))
+        self.assertEqual(m.exception.code, "msg.forcing.wind_without_direction")
+
     def test_7_windstill_im_fenster_rueckfall_stufig(self):
         still = lambda h: 0.0 if 103 <= h <= 108 else 2.0             # noqa: E731  06–11 UTC windstill
         v = self.neu(reihe=self.reihe("still", wind=still))

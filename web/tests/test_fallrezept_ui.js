@@ -244,9 +244,13 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    const {inhalt,rahmen}=control.hilfe,[label,info]=rahmen.children[0].children;
    assert(control.input.disabled);assert(!info.disabled);assert.equal(label.htmlFor,control.input.id);
    assert.equal(info.attrs['aria-label'],kataloge[sprache]['ui.field_help.open'].replace('{field}',label.textContent));
-   assert(inhalt.children.length>0&&inhalt.children.every(p=>p.textContent&&!/^(field|ui)\./.test(p.textContent)),key);
+   assert(inhalt.children.length>0&&inhalt.children.every(p=>{const t=p.tagName==='IMG'?p.alt:p.textContent;return t&&!/^(field|ui|figure)\./.test(t)}),key);
   }
   assert.equal(controls.tag.hilfe.rahmen.children[0].children[0].textContent,'Unser Messtag');
+  // Windstille ohne Richtung (W2, creu 24.12.2026): leeres Richtungsfeld = null, nicht 0; Platzhalter statt Zahl
+  controls.richtung.setzen(null);assert.equal(controls.richtung.input.value,'');assert.equal(controls.richtung.lesen(),null);
+  assert(['de','en'].map(l=>kataloge[l]['ui.forcing.calm_no_direction']).includes(controls.richtung.input.placeholder??controls.richtung.input.attrs.placeholder));   // Sprache der Erzeugung; Wechsel über data-i18n-placeholder (sprache.js binden)
+  controls.richtung.setzen(200);assert.equal(controls.richtung.lesen(),200);
   assert.equal(controls.utc_versatz,undefined);       // kein Eingabefeld (Ortszeit, creu 24.12.2026)
   assert.equal(controls.z0.hilfe.inhalt.children.at(-1).textContent,kataloge[sprache]['field.forcing.z0_m.text']);
  }
@@ -288,7 +292,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   const optionen={ablauf:'wissenschaft',erweitert:()=>erweitert,werte:{standort:'hof',szenario:'ist',modus:'les',
    antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
-   api:async url=>String(url).startsWith('/api/ortszeit')?{utc_versatz:2,kuerzel:'MESZ',anzeige:'MESZ, UTC+2',umstellungstag:false}:({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null},
+   api:async url=>String(url).startsWith('/api/ortszeit')?(sprache==='en'?{utc_versatz:2,kuerzel:'CEST',anzeige:'CEST, UTC+2',umstellungstag:false}:{utc_versatz:2,kuerzel:'MESZ',anzeige:'MESZ, UTC+2',umstellungstag:false}):({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null},
     mindestwind_vorgabe:{les:0,oberflaeche:0.5,rans:2},boden_praeferenz:['hostrada','try','messung'],boden_vorschlaege:{'7':{monat:7,potsdam:{wert_c:15.93,quelle:'heissler2021, Tab. B-9, S. 193'},
      glocke2025:{werte_c:{bare_soil:{sommer:21.665,winter:12.501}},tiefe_m:2}}}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
@@ -351,8 +355,13 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   dialog.querySelector('#ff-zweck').value='Eigener Entwurf';
   const wetterwerte=dialog.querySelector('#ff-panel-wetter').querySelector('details');
   wetterwerte.open=false;
+  await new Promise(r=>setTimeout(r,0));
+  assert.match(dialog.querySelector('#ff-ortszeit').textContent,/MESZ, UTC\+2/);
   sprache='en';
   for(const fn of seitenEvents.get('kc-sprache'))fn();
+  await new Promise(r=>setTimeout(r,0));
+  // Ortszeit wechselt mit der Sprache ohne neuen Seitenaufruf (creu 24.12.2026)
+  assert.match(dialog.querySelector('#ff-ortszeit').textContent,/CEST, UTC\+2/);
   assert.equal(dialog.querySelector('#ff-zweck').value,'Eigener Entwurf');
   assert.equal(modus.value,'rans');
   assert.equal(wetterwerte.open,false);
@@ -366,7 +375,11 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   // Ortszeit (creu 24.12.2026): kein Feld, kein Wert im Rezeptentwurf; angezeigt wird der Serverwert zum Tag
   assert(!('utc_versatz' in requests[0].daten.rechnung));assert(!('richtung_fest' in requests[0].daten));
   assert(!dialog.querySelector('#ff-feld-utc_versatz'));
-  assert.match(dialog.querySelector('#ff-ortszeit').textContent,/MESZ, UTC\+2/);
+  // Zeichnung in der aufgeklappten Feldhilfe (creu 24.12.2026): Rechenart → rechenarten, Alternativtext in der Sprache
+  const bildModus=dialog.querySelector('#ff-feld-modus-hilfe').querySelector('img');
+  assert.match(bildModus.src,/\/groessen\/rechenarten\.svg/);assert.ok(bildModus.alt);
+  assert.match(dialog.querySelector('#ff-feld-puffer-hilfe').querySelector('img').src,/\/groessen\/puffer\.svg/);
+  assert.match(dialog.querySelector('#ff-ortszeit').textContent,/CEST, UTC\+2/);
   /* Pufferstufe entfällt als Eingabe (DECISIONS W3, Nachtrag B1, creu 23.12.2026; Falltabelle Zeile 26): keine
      Auswahl „Pufferstufe“, kein Kästchen „Pufferstufe verwenden“; der Faktor ist Pflicht (Vorgabe 2,0 vom Server),
      leer = null (Meldung des Servers); ein Wechsel der Rechenart behält den Faktor. */

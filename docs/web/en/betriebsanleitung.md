@@ -8,14 +8,14 @@ This guide covers use with an account consisting of a username and password
 ## Identify your account, profile and project
 
 After signing in, check your account and profile in the header. A group account
-gives everyone in the group the same workspace. Use **Log out / switch access** to switch to
+gives everyone in the group the same workspace. Use **Sign out** to switch to
 the intended account. Your administrator creates the account, assigns its
 profile and provides the password.
 
 Your **profile** determines which tools and views you can use. Your **role in the
 project** (lead, member, shared) determines where you can use them. **Advanced**
 changes the level of detail shown. Guest accounts and the administrator’s
-**Viewing as** preview provide read-only access.
+**View as** preview provide read-only access.
 
 | Group in the project menu | What you can do |
 | --- | --- |
@@ -61,7 +61,7 @@ starts new runs in that project.
 ## Compare several weather conditions reproducibly
 
 Use the same scenario state and change the weather selection or date for
-each case. Record the purpose in the run classification and create a
+each case. Record the purpose in **Classification of the run** and create a
 recipe for every set of settings. With suitable permissions you can
 assemble these under **Batch**.
 
@@ -75,7 +75,7 @@ IDs and the local model time in your analysis.
 
 Before editing an existing scenario file, the server saves its previous bytes with
 a checksum. If that backup fails, the change is not saved. **Scenario → Use the
-saved version as a new copy → Load my versions** displays the latest saved versions.
+saved version as a new copy → Load own versions** displays the latest saved versions.
 Select one, enter a new name, type and tags, then select **Create**. The server
 checks the checksum. Restoring makes a new copy and preserves the original. Only
 the creator and administrators can access earlier versions. Old backup files are
@@ -94,7 +94,7 @@ backup service is not set up automatically.
 
 Open **Plan a case** and check model, weather and simulation settings. The case recipe
 defines these inputs in advance. Saved recipes serve as templates for new cases.
-With the required profile permission, **Simulation → Download domain and model inputs**
+With the required profile permission, **Plan simulation → Download domain and model inputs**
 offers each export actually available.
 
 | Download | Contents and limits |
@@ -118,7 +118,7 @@ leave any running simulation in progress.
 Give the project a title that describes the question, such as “Schoolyard shade
 at the seating area”. Use short scenario names within the project, for example
 `tree_seating_area` or `lighter_paving`. Record assumptions and the question
-in the scenario description. Use the run classification to enter a purpose and
+in the scenario description. Use **Classification of the run** to enter a purpose and
 tags. Add a **Note** to your run later to identify the comparison you submitted
 or record why you discarded a trial.
 
@@ -153,8 +153,8 @@ project and full case ID. Save any outputs you need first. The
 
 Signed-in users receive the announcement after the interface loads, once for each
 publication and browser. If a dialog or drawing tool is open, use
-**Announcements · new** to open it when ready. **Read · close** stores only the
-publication ID in the browser. **Announcements** reopens the message. The server
+**News · new** to open it when ready. **Read · close** stores only the
+publication ID in the browser. **News** reopens the message. The server
 collects no readership statistics and sends no email. A shared browser uses one
 read marker for all its users. Clearing the website data makes the announcement
 appear again. Publishing leaves active sessions running.

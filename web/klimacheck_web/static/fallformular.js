@@ -56,7 +56,10 @@ globalThis.KCFallformular=(()=>{
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
  const ZUSATZHILFEN={ensemble:['ensemble',''],richtung_fest:['case_direction_deg','°'],
   hmax:['h_max_m','m'],minuten:['les_duration_min','min'],vorlauf_verfahren:['spinup_air_method',''],
-  boden_quelle:['soil_source',''],boden_tief_c:['soil_deep_temperature_c','°C'],boden_begruendung:['soil_reason','']};
+  boden_tief_c:['soil_deep_temperature_c','°C'],boden_begruendung:['soil_reason','']};
+ KATALOG.boden_quelle=['field.simulation.soil_source',''];   // ein Text für Hauptseite und Fallformular (creu 24.12.2026)
+ // Zeichnung in der aufgeklappten Feldhilfe (creu 24.12.2026), dieselbe Zuordnung wie parameter.json „bild“
+ const BILDER={modus:'rechenarten',tag:'reihe',sonne_ab:'ablauf',von:'ablauf',bis:'ablauf',puffer:'puffer',boden_quelle:'bodenstart'};
  const BODEN_TEXTE={'':'ui.case_form.soil_source.default',hostrada:'ui.case_form.soil_source.hostrada',try:'ui.case_form.soil_source.try',
   messung:'ui.case_form.soil_source.measurement',handwert:'ui.case_form.soil_source.hand_value'};
  const VORLAUF_TEXTE={'':'ui.case_form.spinup_air.default_ideal',extreme:'ui.case_form.spinup_air.extreme',wettergang:'ui.case_form.spinup_air.weather_course'};
@@ -80,7 +83,7 @@ globalThis.KCFallformular=(()=>{
    const name=cfg.beschriftungen[key]||titel===titelKey?c.titel:titel+(einheit?' ('+einheit+')':'');
    const kurz=KATALOG[key]?T(basis+'.short'):'';
    const lang=T(KATALOG[key]?basis+'.text':'ui.case_form.help.'+basis);
-   c.hilfe.beschriften(name,kurz?[kurz,lang]:[lang]);
+   c.hilfe.beschriften(name,kurz?[kurz,lang]:[lang],BILDER[key]);
    c.input.dataset.feldtitel=name;
   }
  }
@@ -105,11 +108,12 @@ globalThis.KCFallformular=(()=>{
   info.className='ibtn';input.id=id;label.htmlFor=id;hilfe.id=id+'-hilfe';hilfe.hidden=true;
   info.setAttribute('aria-controls',hilfe.id);info.setAttribute('aria-expanded','false');
   kopf.append(label,info);rahmen.append(kopf);
-  return {rahmen,inhalt:hilfe,beschriften(name,texte){
+  return {rahmen,inhalt:hilfe,beschriften(name,texte,zeichnung){
    label.textContent=name;
    const zugang=U('ui.field_help.open','{field}: Erklärung',{field:name});
    info.setAttribute('aria-label',zugang);info.title=zugang;
    hilfe.replaceChildren(...texte.filter(Boolean).map(text=>el('p',text)));
+   if(zeichnung){const im=bild(zeichnung);im.alt=U('figure.'+zeichnung+'.label_1',name);im.className='ff-feldbild';hilfe.append(im)}
   }};
  }
  function bild(name){const im=el('img'),sprache=globalThis.KCSprache?.sprache?.();
@@ -129,11 +133,12 @@ globalThis.KCFallformular=(()=>{
   }input.value=value==null?'':String(value)}
   else if(art==='bool'){input.type='checkbox';input.checked=!!value}
   else if(art==='text'){input.type='text';input.maxLength=500;input.value=value??''}
-  else{input.type=art==='date'?'date':'number';input.value=value??'';if(key==='puffer')input.required=true;if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
+  else{input.type=art==='date'?'date':'number';input.value=value??'';if(key==='puffer')input.required=true;if(key==='richtung')lokalisieren(input,'ui.forcing.calm_no_direction','Windstille',{},'placeholder');   // leer = Windstille ohne Richtung (W2)
+  if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
   let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,' ',F('span','auto.'+key,automatik));l.append(a);auto.disabled=gesperrt;
    auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'1.5':lo??'0'}}
   input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(F('small','fixed_input',"Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt."));
-  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(['vorlauf_verfahren','boden_quelle'].includes(key)&&input.value===''?null:input.value):['boden_tief_c','puffer'].includes(key)&&input.value===''?null:Number(input.value)};
+  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(['vorlauf_verfahren','boden_quelle'].includes(key)&&input.value===''?null:input.value):['boden_tief_c','puffer','richtung'].includes(key)&&input.value===''?null:Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
  const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();
@@ -570,6 +575,7 @@ globalThis.KCFallformular=(()=>{
    sprachwechsel(dialog,()=>{
     beschriften(controls,cfg);beschriften({richtung_fest:richtungFest},cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
     karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();
+    ortszeitZeigen();   // Kürzel in der neuen Sprache (MEZ/MESZ, CET/CEST), vom Server zum Tag (creu 24.12.2026)
     if(!panels.pruefen.hidden)pruefen();
    })}
   panels.rechnung.append(F('p','sun_note',"Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt."));

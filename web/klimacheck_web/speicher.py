@@ -1010,6 +1010,7 @@ class Speicher:
                 except (ValueError, OSError):
                     pass
             f["gebaut_utc"] = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+            f["wetter_art"] = self._wetter_art(f, p.parent / f"{p.parent.name}_antrieb_reihe.json")
             nd = p.parent / f"{p.parent.name}_notiz.md"
             if nd.exists():                                                     # Notiz (laufnotiz.py) für die Liste
                 from . import laufnotiz as ln
@@ -1020,6 +1021,22 @@ class Speicher:
             f["bericht_sprachen"] = sprachen
             aus.append(f)
         return sorted(aus, key=lambda f: f["gebaut_utc"], reverse=True)
+
+    @staticmethod
+    def _wetter_art(f: dict, kopie: Path | None = None) -> str:
+        """Art des Wetters für die Ergebnisangabe (creu 24.12.2026): ideal ohne Messreihe (Idealtag, synthetisch),
+        sonst die Quelle der Reihenkopie (quelle.art: TRY, HOSTRADA), alle übrigen Reihen messung; ohne lesbare
+        Kopie reihe (Herkunft unbekannt)."""
+        r = f.get("antrieb_reihe")
+        if not r:
+            return "ideal"
+        try:                                              # Reihenkopie im Jobordner, sonst der Pfad in fall.json
+            d = kopie if kopie is not None and kopie.is_file() else Path(r["datei"])
+            kopf = json.loads(d.read_text(encoding="utf-8"))
+        except (KeyError, TypeError, OSError, ValueError):
+            return "reihe"
+        art = str((kopf.get("quelle") or {}).get("art") or "").upper()
+        return {"TRY": "try", "HOSTRADA": "hostrada"}.get(art, "messung")
 
     def fall_loeschen(self, fall: str) -> dict:
         """Jobordner eines KlimaCheck-Falls löschen (Eingaben, Ausgabe, Logs). Nicht während des Laufs."""
@@ -1270,8 +1287,13 @@ class Speicher:
         elif not 0.0 <= float(wasser) <= 40.0:
             raise Meldung("msg.common.out_of_range", "Wassertemperatur: 0 bis 40 °C",
                           field="forcing.water_temperature_c", min=0, max=40)
-        f = SimpleForcing(**{k: float(v) if k.startswith(("t_", "rh_", "wind", "richtung", "z0")) else int(v)
+        # richtung None: Windstille ohne Richtung, nur bei Wind 0 (Grundsatz W2, creu 24.12.2026)
+        f = SimpleForcing(**{k: (None if k == "richtung" and v is None else float(v))
+                             if k.startswith(("t_", "rh_", "wind", "richtung", "z0")) else int(v)
                              for k, v in werte.items()})
+        if f.richtung is None and f.wind_10m != 0:
+            raise Meldung("msg.forcing.wind_without_direction", "Wind über 0 ohne Richtung", hours=24,
+                          field="forcing.wind_direction_deg")
         stundenprofile(f)                                      # prüft die Eingaben (Uhrzeiten, Werte)
         if not (f.t_min < f.t_max and f.rh_min < f.rh_max and f.wind_10m >= 0 and f.z0 > 0):
             raise Meldung("msg.forcing.profile_values_inconsistent", "Profil: t_min < t_max, rh_min < rh_max, Wind >= 0 (0 = windstill), z0 > 0")
@@ -1519,7 +1541,7 @@ class Speicher:
         w = _wetter({"werte": werte})["werte"]
         f = SimpleForcing(**{k:w[k] for k in ANTRIEB_FELDER})
         if not (f.t_min < f.t_max and 0 <= f.rh_min < f.rh_max <= 100 and f.wind_10m >= 0
-                and f.z0 > 0 and 0 <= f.richtung <= 360):
+                and f.z0 > 0 and (f.richtung is None or 0 <= f.richtung <= 360)):   # None: Windstille (W2, _wetter)
             raise Meldung("msg.forcing.weather_values_invalid", "Wetter: Min < Max, Feuchte 0–100 %, Wind ≥ 0, Rauigkeit > 0, Richtung 0–360°")
         if "wasser_t" in w and not 0 <= w["wasser_t"] <= 40:
             raise Meldung("msg.common.out_of_range", "Wassertemperatur: 0–40 °C",

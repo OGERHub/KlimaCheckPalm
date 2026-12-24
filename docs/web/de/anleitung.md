@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 13.12.2026, Version 0.2.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 24.12.2026, Version 0.2.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../../palm/methode-les-tagesgang.md).
 
@@ -35,8 +35,9 @@ erklärt, was du in der Projektauswahl siehst.
   **Lernpfad öffnen** führt zu deiner Aufgabe, wenn ein zugewiesener Lernpfad
   verfügbar ist. **Erweitert** erscheint, wenn das Profil das Umschalten erlaubt.
 - Links in **Untersuchungsgebiet** oder **Schulhof** wählst du Projekt und
-  Szenario. Klappe **Szenario** oder **Maßnahmen** auf. Über **Ansicht** kannst
-  du verfügbare Ergebnisgrößen des gewählten Laufs auf dieser Karte einblenden.
+  Szenario. Klappe **Szenario** oder **Maßnahmen** auf. **Ansicht** wählt, welche
+  Eingabe die Karte zeigt: Material, Bodenprofile, Herkunft, offene Belagszuweisungen
+  oder Gebäudehöhe. Ergebnisse stehen rechts unter **Ergebnisse**.
   Neue Projekte legst du über die für deinen Zugang angebotenen Aktionen an.
 - In der Mitte öffnet **Simulation planen** die Spalte für Wetter, Einstellungen
   und Läufe. Beim Zuklappen bleiben die Eingaben erhalten. Meldungen stehen am
@@ -45,7 +46,7 @@ erklärt, was du in der Projektauswahl siehst.
   Darunter stehen **Ausgewählte Simulation**
   (Vorgabe mit drei Hauptkarten, soweit verfügbar: gefühlte Hitze UTCI, wahlweise PT, Strahlung auf den Körper T_mrt,
   Oberflächentemperatur), **Simulationen vergleichen** (A gegen B) und **Maßnahmen vergleichen** (jede Variante
-  als Unterschied zur Basis); in allen dreien **Messpunkte und Tagesgang**, bei „Simulationen vergleichen“ direkt
+  als Unterschied zur Basis); in allen dreien das Feld **Tagesgang** mit den Messpunkten, bei „Simulationen vergleichen“ direkt
   unter der Tabelle der Mittelwerte, vor den Karten. Jede Ergebniskarte lässt sich mit Strg + Mausrad oder den
   Knöpfen oben rechts (−, +, ⟲) vergrößern; verschoben wird mit den Rollbalken. **⤢** öffnet die Karte in
   einem eigenen Fenster über der Seite: am Kopf verschieben, an der unteren rechten Ecke größer ziehen,
@@ -295,8 +296,11 @@ der Hilfe unter „Beläge erklärt“. Beläge ändern das Material der Zellen,
 Fläche liegt; Gebäude bleiben unverändert. Geänderte Zellen erhalten die Herkunft 1
 (festgelegt).
 
-Prüfe vor der Materialwahl die [Modellgrenzen](../../handbuch/de/modellgrenzen.md#belag-offener-boden-und-vegetation).
-Bearbeite für Entsiegelungsfragen das [Liebig-Beispiel mit Eingabeprüfung und fachlicher Einordnung](../../handbuch/de/entsiegelung.md).
+**Grenzen bei Belägen.** Auf einem Belag lässt PALM nur die Verdunstung von Wasser auf der Fläche zu, keine
+Verdunstung aus Boden und Pflanzen (PALM `land_surface_model_mod.f90`, Zweig `pavement_surface`). PALM 25.10.1
+bildet bei unbewachsenen, teildurchlässigen Belägen den geschichteten Wärmehaushalt und die feuchteabhängige Verdunstung aus dem Unterbau nicht gleichzeitig ab.
+Ein Wechsel von Belag zu offenem Boden ändert deshalb Verdunstung und Wärmehaushalt zugleich; ordne einen solchen
+Unterschied nicht allein der Entsiegelung zu.
 
 Unter den Werkzeugen steht eine Zeile **Erklärungen** mit Knöpfen **i** für Belag, Vegetation, Baum, PALM-Baum,
 Begrünung und Gebäude; dieselben Knöpfe stehen bei den Eingabefeldern des jeweiligen Werkzeugs. Sie öffnen Text
@@ -391,7 +395,7 @@ steht der Grund daneben, etwa wenn dem Zugang das Recht für eigene Materialien 
 
 - **Neubau:** Form wählen, dann ein Rechteck ziehen oder den Grundriss als **Polygon** klicken
   (Ecken nacheinander, Doppelklick schließt, Esc verwirft). Dazu Höhe in m, Gebäudetyp und, wenn das
-  Standortpaket eigene Materialsätze hat (z. B. Steinmühle, Liebig aus ENVI-met), Wand- und
+  Standortpaket eigene Materialsätze hat (z. B. Steinmühle, Liebig), Wand- und
   Dachmaterial. Alle Zellen, deren Mittelpunkt in der Fläche liegt, werden Gebäude; Zellvegetation,
   Begrünung und Bäume mit Stamm in der Fläche entfallen (die Liste der Maßnahmen nennt sie).
 - **Abriss:** Fläche ziehen oder klicken; Gebäudezellen darin werden Boden mit dem gewählten Belag.
@@ -401,7 +405,7 @@ steht der Grund daneben, etwa wenn dem Zugang das Recht für eigene Materialien 
   Baujahr, `urban_surface_mod.f90`); er legt Wandaufbau, Fensteranteil, Albedo und Innenraumwerte
   fest. Vorgabe des Katalogs ist 5 (Büro 1951–2000), Schulen passen am ehesten zu Büro.
 - Ein Neubau oder Aufstocken über die bisherige höchste Oberkante erhöht h_max und damit das Gitter
-  aller Simulationen des Standorts; ältere Fälle markiert die Tabelle dann mit „≠h_max“.
+  neuer Simulationen des Projekts; ältere Fälle markiert die Tabelle dann mit „≠h_max“.
 - **Belag** und **Bodenprofil** bieten unter **Form** Rechteck, Polygon und Kreis. Info zeigt bei Gebäuden Höhe,
   Typ und Material. Der Knopf **i** neben dem Gebäudetyp erklärt, was Höhe, Typ und Material bewirken.
 
@@ -554,6 +558,8 @@ Vorauswahl: „Mittel um die volle Stunde oder Augenblickswert“, „Mittel der
 danach“. Bei den beiden Mitteln rechnet KlimaCheck auf die volle Stunde um (Mittel zweier Zeilen, die Richtung als
 Vektormittel); die Randstunde ohne Partner entfällt, die hochgeladene Datei bleibt unverändert.
 
+![Zeitbezug der Messwerte: Mittel um die volle Stunde, Mittel der Stunde davor, Mittel der Stunde danach](../../../web/klimacheck_web/static/groessen/zeitbezug.svg)
+
 Die CSV darf aus deutschem Excel kommen: Semikolon als Trennzeichen mit Dezimalkomma oder -punkt, die Zeit auch als
 `TT.MM.JJJJ HH:MM` (in UTC), Kodierung Windows-1252; Tausendertrennzeichen nicht. Groß- und Kleinschreibung der
 Spaltennamen ist egal, doppelte Spalten werden abgelehnt. Spalten, die KlimaCheck nicht kennt, nennt der Dialog
@@ -581,11 +587,18 @@ und ist danach gewählt; den Tag wählst du im Kalender. Gibt es den Namen im Pr
 
 **Kalender.** Bei einer Gesamtreihe (ein ganzes Testreferenzjahr, `reihe_bauen.py … --ganz`) zeigt „Kalender“ die
 Monate: Farbe nach Herkunft (TRY olivgelb, Messung grün), grau = für einen Fall nicht nutzbar, fett rot = Tmax ab
-30 °C. Ein Klick wählt den Tag. Der Fall nimmt nur diesen Tag mit Vortag und Folgetag und mittelt die feste
-Richtung für PALM über 6 bis 20 Uhr Ortszeit dieses Tags ([Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
-Hat der Tag keine Richtung, nimmt der Fall die zeitlich interpolierte Richtung der Nachbarstunden und vermerkt das.
+30 °C. Ein Klick wählt den Tag. Der Fall kopiert nur die Stunden, die er braucht: den Vorlauf vor dem Tag, den Tag
+selbst und den Folgetag bis 1 Uhr ([Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+
+![Vom Wetterjahr zum Falltag: Gesamtreihe, Kalender mit Merker, Fall](../../../web/klimacheck_web/static/groessen/reihe.svg)
+
+Die Windrichtung hängt von der Rechenart ab. Die **LES** rechnet mit der Richtung jeder Stunde aus der Reihe. Fehlt
+sie in einer Stunde mit Wind, nimmt der Fall die Richtung zeitlich zwischen den Nachbarstunden und vermerkt das.
+**Oberfläche** und **RANS** rechnen mit einer Richtung für den ganzen Lauf: dem Mittel über 6 bis 20 Uhr Ortszeit des
+Tags, gewichtet mit der Windgeschwindigkeit. Hat der Tag keine Richtung, nimmt der Fall die zeitlich interpolierte
+Richtung der Nachbarstunden und vermerkt das. Gibt die Reihe eine feste Richtung vor, gilt sie in allen Rechenarten.
 Hat die ganze Reihe keine Richtung und weht nach dem Mindestwind Wind, fragt die Oberfläche nach einer **festen
-Richtung für diesen Fall**; ohne sie wird kein Fall angelegt. Bei Windstille ohne Richtung rechnet die LES ohne
+Richtung für diesen Fall**; ohne sie wird kein Fall angelegt. Ist es durchgehend windstill, rechnet der Fall ohne
 Richtung.
 Über den Monaten stehen die Periodenmerker der Reihe, etwa „Hitze“: Ein Klick hebt ihre Tage hervor und wählt den
 ersten Tag. Ein Merker legt keinen Fall an; jeder Fall bleibt ein Tag. Merker legt die Verwaltung an.
@@ -596,8 +609,10 @@ gibt es kein Feld für den Mindestwind. Bei Oberflächenrechnung und RANS setzt 
 die Vorgabe der Rechenart, Oberflächenrechnung 0,5 m/s, RANS 2 m/s; der Hinweis neben dem Feld nennt den Wert.
 Stunden mit schwächerem Wind werden für diesen Fall einmal beim Anlegen angehoben, ein höherer Mindestwind macht den
 Tag windiger als gemessen. Eine Vorlage mit angehobenem Wind lässt sich nicht als LES kopieren; lege dafür einen
-neuen Fall aus der Reihe an. Die Zeile unter einer Messreihe nennt die feste Richtung für PALM. Idealtage ohne Wind entstehen mit
-„Wind 10 m“ = 0. Die TRY-Auszüge `try2015_hitze`, `try2015_spitze` und `try2045_hitze` sind mit dem Schnitt 0.2
+neuen Fall aus der Reihe an. Die Zeile unter einer Messreihe nennt die mittlere Richtung der Reihe als Übersicht; die
+Richtung im Fall bestimmt der Fallbau wie oben beschrieben. Idealtage ohne Wind entstehen mit
+„Wind 10 m“ = 0; das Richtungsfeld („aus °“) darf dann leer bleiben und zeigt „Windstille“. Wind über 0
+ohne Richtung lehnt KlimaCheck ab. Die TRY-Auszüge `try2015_hitze`, `try2015_spitze` und `try2045_hitze` sind mit dem Schnitt 0.2
 entfallen; den Tag wählst du im Kalender der TRY-Gesamtreihe. Der Oberflächenmodus verwendet die vorgegebene Luft und den Wind. Für die
 LES sind auch bei Schwachwind die Antriebs- und Randbedingungen zu prüfen
 ([Antrieb, Abschnitt 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windstille)).
@@ -612,8 +627,22 @@ Bei belegtem Rechner wartet der Start auf freie Kerne und Arbeitsspeicher.
 Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist_ofl_v0_2_0_1`; ein bestehender Ordner wird nie
 überschrieben.
 
+**Drei Rechenarten.** Die Rechenart legt fest, wie PALM die Luftströmung behandelt.
+
+- **LES** (Grobstruktursimulation, englisch large-eddy simulation) berechnet die Strömung als zeitlichen Verlauf.
+  Große Wirbel rechnet sie direkt, kleine über ein Modell. Der Wind kommt stündlich aus dem Wetter.
+- **RANS** (gemittelte Strömungsgleichungen, englisch Reynolds-averaged Navier–Stokes) berechnet nur den
+  Mittelwert der Strömung. Alle Wirbel stecken im Modell. Der Wind ist ein fester Wert am Rand.
+- Die **Oberflächenrechnung** berechnet keine Strömung. Ein fester, überall gleicher Wind dient dem Wärmeaustausch
+  an Boden, Wänden und Dächern (PALM `time_integration_spinup.f90`) und später der gefühlten Hitze (UTCI). Um Häuser
+  herum strömt nichts.
+
+![Drei Rechenarten: LES, RANS und Oberfläche im Vergleich](../../../web/klimacheck_web/static/groessen/rechenarten.svg)
+
 - **Modus LES:** standardmäßig 24 h Vorlauf der Oberflächen (PALM-Spinup), danach Grobstruktursimulation
-  der Strömung im LES-Fenster. Ränder über Offline-Nesting nach
+  der Strömung im LES-Fenster. **Einschwingen:** Die ersten Stunden der LES sind noch nicht auswertbar, weil sich die
+  Strömung erst einstellen muss. Richtwert: 3 bis 6 Stunden. KlimaCheck bestimmt die Dauer noch nicht für den
+  einzelnen Lauf; werte Karten und Tagesgänge erst danach aus. Ränder über Offline-Nesting nach
   [Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021) (dynamischer Treiber aus PALM-meteo), Turbulenz am
   Einströmrand aus dem synthetischen Turbulenzgenerator. Ergebnisse: Θ, Wind, Oberflächen und
   BIO (T_mrt, UTCI; [Fröhlich und Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).
@@ -649,17 +678,23 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   2 m Tiefe in Potsdam; der Fall kennzeichnet das als standortfremde Ersatzparametrisierung. Die Bodenfeuchte
   startet mit 0,25 m³/m³. Beides lässt sich in den Experteneinstellungen je Schicht ändern; den Wert am unteren Rand
   übernimmt PALM nur im Oberflächenmodus und in RANS.
+
+![Bodentemperatur zu Beginn: Jahreswelle der Luft in 1 m und 2 m Tiefe](../../../web/klimacheck_web/static/groessen/bodenstart.svg)
+
 - **Wind im Oberflächenmodus und in RANS:** logarithmisches Profil durch den 10-m-Wind, ab 200 m konstant,
   wie in der LES. Bei einer Messreihe geht das Profil durch den Wert in der Messhöhe der Station (z. B. 8 m an
   der Steinmühle); die Fallangaben nennen den daraus folgenden 10-m-Wind.
 - **Fenster nach Sonnenhöhe** (Vorgabe 1,5°): mit der Sonnenformel von PALM berechnet. LES und RANS
   rechnen von 0 Uhr Ortszeit bis Sonnenuntergang, Ende auf die volle Stunde aufgerundet; der
   Oberflächenmodus ist ein Vorlauf von 24 h bis Sonnenuntergang. Köln, 20. Juli: 0–22 Uhr
-  (Sonnenuntergang bei 1,5° um 21:10 MESZ). Sonst gelten „von–bis“.
+  (Sonnenuntergang bei 1,5° um 21:10 Uhr Ortszeit). Sonst gelten „von–bis“.
 - **Ortszeit:** KlimaCheck bestimmt sie aus der Zeitzone des Standorts und dem gewählten Tag; es gibt kein
   Eingabefeld. Formular und Hauptseite zeigen den Wert, etwa „MEZ, UTC+1“ im Winter und „MESZ, UTC+2“ im Sommer. An
   den Tagen der Zeitumstellung gilt der Versatz um 12 Uhr; die Fallangaben vermerken das. Für das
   Testreferenzjahr 2045 gelten die heutigen Umstellungsregeln (Annahme). Gespeicherte Rezepte behalten ihren Wert.
+
+![Welche Stunden gerechnet werden: Vorlauf, Einschwingen und auswertbare Stunden je Rechenart](../../../web/klimacheck_web/static/groessen/ablauf.svg)
+
 - **Puffer:** homogener Rasen um das Modellgebiet. Der Schieber setzt den
   Faktor in Schritten von 0,5 zwischen 1 und 6, Vorgabe 2. In der LES ergibt sich die Breite je Seite aus dem Wind
   der Rechenstunden; sie steht nach dem Bau in den Fallangaben. In Oberflächenmodus und RANS erhält die
@@ -667,6 +702,9 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   Seiten die Hälfte. Die Windrichtung bestimmt die Zuordnung. Der Fallbau
   kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern.
   Wähle für den Vergleich denselben Faktor und dieselbe Windrichtung.
+
+![Puffer um das Gebiet: Breite je Seite als Vielfaches der höchsten Oberkante h](../../../web/klimacheck_web/static/groessen/puffer.svg)
+
 - **h_max und Gitter:** Der Web-Fallbau ermittelt die höchste Gebäude- oder
   Vegetationsoberkante über die Szenarien des gewählten Projekts. Das
   vertikale Standardgitter verwendet 1 m Zellhöhe bis über die höchste
@@ -757,6 +795,9 @@ ergänzen; dafür brauchst du das Recht, Simulationen zu starten. [Eigene Läufe
   **Neu starten** steht bei einem abgebrochenen Fall zur Verfügung, wenn der
   Start zulässig ist. Der Abarbeiter startet Rechnungen, wenn Kerne und
   Arbeitsspeicher verfügbar sind. Der Browser kann dabei geschlossen werden.
+  Läuft kein Abarbeiter (er startet nur im Betrieb mit `web/starten.sh`), bleibt ein eingereihter Fall
+  „wartet in der Warteschlange“ mit dem Hinweis „Warte auf Ressourcenprüfung“; er rechnet erst, wenn der
+  Abarbeiter läuft.
 - **Fortschritt:** Die Statusspalte zeigt bei einem wartenden Fall den Grund,
   soweit er vorliegt. Während des Laufs bezieht sich die Prozentzahl auf die
   angezeigte Phase. Wenn PALM Modellzeit und Fortschritt liefert, erscheinen
@@ -813,6 +854,13 @@ eingefrorenen Messreihe einen neuen Fall aus der Reihe anlegen.
 
 Einrichtung der drei Zielgruppen: [Unterrichtsprofile](unterrichtsprofile.md#drei-arbeitsabläufe).
 Eigene Lernpfade und ihre Zuordnung zu Zugängen verwaltet die Administration.
+
+Ein Lernpfadschritt kann Knöpfe für Kartenaktionen anbieten; der Lernpfad bleibt dabei geöffnet. **Ort auf der
+Karte ansehen** öffnet die linke Spalte mit dem Info-Werkzeug. **Baum als Maßnahme setzen** und **Fläche
+entsiegeln** legen im unveränderten Ist-Zustand zuerst eine eigene Variante („meine_idee“) an und öffnen das
+Werkzeug; zum Entsiegeln ist Rasen gewählt. **Vorhandene Ergebnisse vergleichen** stellt einen gespeicherten Lauf
+der Variante der Basis gegenüber; es startet keine Simulation. **Fall planen** öffnet die Fallplanung. **Messung und
+Modell öffnen** öffnet die Seite „Messung und Modell“ in einem neuen Tab. Was das Lehrprofil nicht freigibt, fehlt.
 [Admin-Hilfe](adminhilfe.md#lernpfad-anlegen-und-einem-kurs-zuweisen)
 Oberflächenrechnung steht in der Auswahl vor LES. Entdecken bietet ausschließlich
 Oberflächenrechnung an; bestehende Simulationen werden nicht verändert.
@@ -958,8 +1006,13 @@ zeigt ein Kreis in der Karte links und in der Ergebniskarte dieselbe Stelle, umg
 **Werte an der Zelle** listet beim Überfahren das Modell an dieser Stelle und alle geladenen Ergebnisgrößen;
 **Alle Größen laden** lädt die übrigen nach, **Kopieren** legt die Tabelle in die Zwischenablage. Die Panels der
 rechten Spalte lassen sich am Griff ⠿ oder mit ↑/↓ umordnen; **Standardreihenfolge** stellt die Anordnung wieder
-her. Links bleibt die Bearbeitungskarte für Material, Herkunft und Bodenprofile verfügbar.
-Über **Ansicht** kannst du dort unterstützte Ergebnisfelder des gewählten Laufs einblenden.
+her. Links bleibt die Bearbeitungskarte; sie zeigt nur Eingaben, keine Ergebnisse.
+
+**Laufangaben.** Unter der Zeitzeile der Ergebnisspalte stehen die Angaben zum gewählten Lauf: Szenario,
+Rechenart, Wetter und Modellzeit, dazu die Art des Wetters (Idealtag, Testreferenzjahr, HOSTRADA oder
+Messreihe) und bei Oberfläche und RANS ein Satz zur Rechenart. Die Hinweise von PALM zu Anpassungen beim
+Fallbau sind eingeklappt; die Zeile nennt ihre Anzahl, ein Klick öffnet die Liste. Was eine Auswertung
+unzulässig macht, bleibt sichtbar. **Was zeigen die Karten?** steht eingeklappt bei den Ergebniskarten.
 
 ### Werte in Karten und Schnitten ablesen
 
@@ -1093,8 +1146,10 @@ Höhen und Umgebung du brauchst.
 
 ### Laden und Vergleichen
 
-Verwende zum Einordnen eines Flächenwechsels das [Entsiegelungsbeispiel](../../handbuch/de/entsiegelung.md).
-Prüfe dabei die [Modellgrenzen und den Zeitbezug](../../handbuch/de/modellgrenzen.md#ergebnisse-mit-ihrem-zeitbezug-lesen).
+**Zeitbezug beim Vergleich.** Ein Vergleich nimmt die zeitlich nächste Ausgabe des zweiten Laufs. Liegt sie mehr
+als 0,26 Stunden (rund 15 Minuten) von der gewählten Ortszeit entfernt, meldet KlimaCheck, dass dieser Lauf zu der
+Zeit keine Ausgabe hat. Wähle beide
+Läufe mit derselben Ausgabezeit und nenne beim Festhalten eines Unterschieds Größe, Ort, Uhrzeit und beide Läufe.
 
 Aktive Änderungen an Simulation, Vergleichspartner, Uhrzeit, Reiter und Darstellungsoptionen
 laden die Ansicht automatisch. Zum Aktualisieren einer unveränderten Auswahl gibt es
@@ -1195,8 +1250,8 @@ nach Tiefe** zeigt weiterhin die Bodenschichten aus `t_soil`.
   Wahlweise die gefühlte Temperatur PT aus PALM (nur LES). PET wird nicht berechnet.
 - **Strahlung auf den Körper (T_mrt)** und **Oberflächentemperatur** mit Farbskala und Mittel.
 
-Jede weitere Ausgabe (Θ, Wind, Flüsse, PALM-BIO-UTCI …) zeigt die linke Karte unter „Ansicht“ →
-„Ergebnis der gewählten Simulation“, mit den verfügbaren Kronenumrissen.
+Jede weitere Ausgabe (Θ, Wind, Flüsse, PALM-BIO-UTCI …) steht unter den drei Ergebniskarten in
+aufklappbaren Gruppen, mit den verfügbaren Kronenumrissen.
 
 **Messpunkte:** Klick in eine Ergebniskarte setzt einen Messpunkt (P1, P2 …), Ziehen eine Fläche
 (F1 …, Mittelwert der Zellen). Bis zu acht; sie bleiben für den Standort im Browser gespeichert und
@@ -1254,13 +1309,13 @@ Differenz setzt vergleichbare Wetter-, Modell- und Ausgabevorgaben voraus.
 
 ### Größen in der Ergebnisansicht
 
-**Erklärung mit Grafik:** Der Knopf **i** neben „Ansicht“, neben der Größe im Tagesgang und bei
+**Erklärung mit Grafik:** Der Knopf **i** neben der Größe im Tagesgang, bei
 „Maßnahmen vergleichen“ sowie in den drei Kartentiteln öffnet ein Fenster: was die gewählte Größe ist,
 wovon sie abhängt, mit einer Schemazeichnung (keine Modellergebnisse). Dieselben Texte stehen am Ende
 dieser Hilfe unter „Größen erklärt“; Quelle ist `web/klimacheck_web/groessen.json` (`themen`), die
 Grafiken liegen in `web/klimacheck_web/static/groessen/`.
 
-Die Auswahllisten („Ansicht“ links, Größe im Tagesgang) sind nach Gruppen geordnet: Komfort,
+Die Auswahl der Größe im Tagesgang und die weiteren Ausgaben sind nach Gruppen geordnet: Komfort,
 Strahlung, Oberfläche, Luft und Energiebilanz. Zeigt der Mauszeiger
 auf eine Größe, erklärt ein kurzer Text in einfachen Worten, was sie bedeutet; nach der Wahl steht er
 im Tooltip der Liste. Gruppen, Einheiten, Skalen und Erklärungen stehen in
@@ -1314,7 +1369,19 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
 | Jede Spalte | einklappen / Griff am Rand | Spalte an den Rand klappen bzw. wieder aufklappen |
 | Kopf | Hilfe | diese Seite |
-| Untersuchungsgebiet | Ansicht | Material, Herkunft oder Gebäudehöhe |
+| Kopf | Abmelden / Zugang wechseln | Zugang dieses Browsers beenden; Projekte und Simulationen bleiben erhalten |
+| Kopf | Neuigkeiten | Neuigkeit der Administration lesen (nur wenn eine vorliegt) |
+| Untersuchungsgebiet | + Projekt | neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse) |
+| Modellbau | Bestand kartieren, Bestand prüfen | Werkzeuge zum Kartieren öffnen bzw. Modellstand und Ist-Bestätigung prüfen |
+| Modellbau | Ausgewähltem Objekt zuweisen | das in der Quellkarte gewählte Objekt (Punkt als Baum, Fläche als Belag) mit seiner Quelle als Maßnahme ins Szenario übernehmen |
+| Szenario | Beschreibung speichern | Beschreibung und Lernziel in der Szenariodatei ablegen |
+| Szenario | Eigene Versionen laden | gespeicherte Stände der Variante zur Auswahl laden, um einen davon zu kopieren |
+| Simulation | Planen, Logs | Reiter der Simulationsplanung bzw. der Logs |
+| Wetter | Als Profil speichern | Wetterfelder als eigenes Profil speichern (`heisser_tag` bleibt fest) |
+| Batch | Älteren Batch einreihen, Löschen | nie gestarteten Batch aus der Zeit vor der Warteschlange einreihen; Batch löschen, gebaute Simulationen bleiben |
+| Logs | Im Editor öffnen | Log im Standardeditor öffnen, wenn der Browser auf dem Serverrechner läuft; sonst heißt der Knopf Herunterladen |
+| Lernpfad | Ort auf der Karte ansehen, Baum als Maßnahme setzen, Fläche entsiegeln, Vorhandene Ergebnisse vergleichen, Fall planen, Messung und Modell öffnen | Kartenaktionen eines Lernpfadschritts (Abschnitt 9) |
+| Untersuchungsgebiet | Ansicht | Material, Bodenprofile, Herkunft, offene Belagszuweisungen oder Gebäudehöhe (nur Eingaben) |
 | Untersuchungsgebiet | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
 | Ergebniskarten | −, +, ⟲, ⤢ | vergrößern, verkleinern, ganze Karte; ⤢ eigenes Fenster (verschieben, Größe ziehen, Esc schließt) |
 | Untersuchungsgebiet | Luftbild, Deckkraft, Overlay wählen | Luftbild einblenden oder ein georeferenziertes GeoTIFF als Zeichenvorlage auswählen und hochladen |
@@ -1354,7 +1421,6 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Spalten | Trennlinie ziehen, Doppelklick | Spaltenbreite ändern bzw. zurücksetzen |
 | Ergebniskarten | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
 | Ergebniskarten | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |
-| Bearbeiten | Ansicht → Ergebnis … | jede Ausgabegröße der gewählten Simulation in der linken Karte |
 | Messpunkte | Größe, Ansicht, CSV, Alle entfernen, × | Tagesgang wählen, als Grafik/Tabelle, herunterladen, Punkte entfernen |
 
 ## Probleme lösen
