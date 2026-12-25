@@ -112,6 +112,10 @@
   const seite={west:'West',ost:'Ost',sued:'Süd',nord:'Nord'}[s.seite];
   return text('ui.buffer_info.summary','Puffer: {card}, Stufe {stage}, schmalste Seite {side} {m} m ({h} Haushöhen)',{card:text(...karte),stage:z(p.stufe),side:text('ui.buffer_info.side.'+s.seite,seite),m:z(Math.round(s.m*10)/10),h:z(s.haushoehen==null?null:Math.round(s.haushoehen*100)/100)})
    +(p.risiko?' ⚠ '+text('ui.buffer_info.risk','Risiko: Unter 1 Haushöhe kann der Rand den Wind verfälschen.'):'')}
+ // Schmaler Rand der Oberflächenrechnung (fall.json rand_oberflaeche, Teil 4a-B, creu 25.12.2026): Rasen und Umgebung je Seite
+ function randAngabe(m){const r=m.modus==='oberflaeche'&&m.rand_oberflaeche;if(!r||!r.rasen_m)return null;const de=sprache()!=='en',z=v=>v==null?'–':de?String(v).replace('.',','):String(v);
+  const w={};for(const s of ['west','sued','ost','nord']){w[s]=z(Math.round(r.rasen_m[s]*10)/10);w[s+'_context']=z(Math.round((r.umgebung_m?.[s]??0)*10)/10)}
+  return text('ui.edge_strip.summary','Schmaler Rand, nötig für die Strahlung: Rasen West {west} m, Süd {sued} m, Ost {ost} m, Nord {nord} m; Umgebung {west_context}/{sued_context}/{ost_context}/{nord_context} m',w)}
  function pufferart(m){if(!m.modus&&!m.pufferart)return null;
   if(m.pufferart!=='gleichmaessig')return m.modus==='les'?uebersetzen('buffer_type.wind',"nach Wind"):null;
   const s=m.windregel?.puffer_seiten||{},b=k=>s[k]?Math.round(s[k].breite_m):'–';
@@ -131,10 +135,12 @@
    [uebersetzen('origin',"Startzeit des Modells in UTC"),m.origin_utc],
    [uebersetzen('les_duration',"LES-Dauer"),m.les_minuten!=null?uebersetzen("minutes","{count} Minuten",{count:m.les_minuten}):r.minuten!=null?uebersetzen("minutes","{count} Minuten",{count:r.minuten}):null],
    [uebersetzen('grid',"Rechengitter"),gitter(f)],[uebersetzen('cell_size',"Horizontale Zellweite"),zelle(f)],
-   [uebersetzen('buffer_factor',"Pufferfaktor"),m.puffer_faktor??r.puffer],
+   [uebersetzen('buffer_factor',"Pufferfaktor"),m.rand_oberflaeche||(m.modus==null&&r.modus==='oberflaeche'&&r.puffer===0)?null:m.puffer_faktor??r.puffer],
+   [uebersetzen('edge_strip',"Rand"),randAngabe(m)],
    [uebersetzen('buffer_type',"Pufferart"),pufferart(m)],
    [uebersetzen('buffer_choice',"Puffer im Lauf"),pufferAngabe(f)],
    [uebersetzen('generator_note',"Turbulenzgenerator"),f.generator_korrektur_fehlt?text('ui.buffer_info.generator_missing','Ohne die Korrektur des Turbulenzgenerators gerechnet: Tagsüber brauchte der Generator einen großen Teil der Rechenzeit. Die Rechenzeit ist nicht mit neuen LES vergleichbar.'):null],
+   [uebersetzen('boundary_correction_note',"Modellränder"),f.randkorrektur_fehlt?text('ui.buffer_info.boundary_correction_missing','Ohne die Korrekturen an den Modellrändern gerechnet: Der Wind am Westrand und die Feuchte am Südrand waren verfälscht. Werte nahe diesen Rändern nicht mit neuen LES vergleichen.'):null],
    [uebersetzen('fft_adjustment',"FFT-Anpassung"),fftAnpassung(m)],
    [uebersetzen('random_sequence',"Zufallsfolge"),Number.isInteger(f.ensemble)?(f.ensemble===0?uebersetzen('default_sequence',"0 · Standard"):String(f.ensemble)):null],
    [uebersetzen('output_profile',"Ausgabeprofil"),typeof ausgabe==='string'?ausgabe:null],

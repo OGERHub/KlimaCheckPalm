@@ -704,13 +704,22 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
 ![Welche Stunden gerechnet werden: Vorlauf, Einschwingen und auswertbare Stunden je Rechenart](../../../web/klimacheck_web/static/groessen/ablauf.svg)
 
 - **Puffer:** homogener Rasen um das Modellgebiet. Der Faktor liegt in Schritten von 0,5 zwischen 1 und 6,
-  Vorgabe 2; bei LES wählst du ihn auf der Karte „Nach Literatur“, sonst im Feld Puffer. In der LES ergibt sich die Breite je Seite aus dem Wind
-  der Rechenstunden; sie steht nach dem Bau in den Fallangaben. In Oberflächenmodus und RANS erhält die
+  Vorgabe 2; bei LES wählst du ihn auf der Karte „Nach Literatur“, bei RANS im Feld Puffer. In der LES ergibt sich die Breite je Seite aus dem Wind
+  der Rechenstunden; sie steht nach dem Bau in den Fallangaben. In RANS erhält die
   Anströmseite Faktor · h_max, die Abströmseite das Doppelte und die
   Seiten die Hälfte. Die Windrichtung bestimmt die Zuordnung. Der Fallbau
   kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern, in der LES auch verkleinern
   (FFT-Anpassung).
   Wähle für den Vergleich denselben Faktor und dieselbe Windrichtung.
+- **Schmaler Rand (Oberflächenrechnung):** Die Oberflächenrechnung berechnet keine Strömung und hat darum keinen
+  Puffer und kein Pufferfeld. PALM setzt das Gebiet aber an den Seiten fort wie eine Kachel (zyklischer Rand): Ein Haus
+  direkt am Rand bekäme seine Wand auf der Gegenseite, und die Strahlung sieht am Rand Himmel statt Boden. Darum liegt
+  zwischen Untersuchungsgebiet und Modellrand je Seite mindestens 10 m. Echte Umgebung (Feld Umgebung) zählt mit, der
+  Rest ist Rasen, ganz außen immer mindestens 2 m: Rasen = max(2 m, 10 m − Umgebung). Bei anderen Zellweiten rundet der
+  Fallbau auf volle Zellen auf, mindestens 2; Zusatzzellen für die Rechenkerne gehen in den Rasen. Ein Schulhof von
+  100 × 100 m ohne Umgebung bekommt also 10 m Rasen je Seite. Laufliste und Bericht nennen Rasen und Umgebung je
+  Seite. Ältere Oberflächenrechnungen mit Windpuffer bleiben gültig; vergleichst du eine solche mit einer neuen,
+  meldet der Vergleich, dass der Ist-Lauf neu gerechnet werden muss.
 - **Pufferart (nur LES):** **nach Wind** ist die Vorgabe und folgt der Regel oben. Ihr Verhältnis von
   Anströmseite, Abströmseite und Seiten stammt aus der LES-Richtlinie von Zheng et al. (2021): Luv 5 H,
   Lee 10 H, Seite 2,5 H ([Methode](../../palm/methode-les-tagesgang.md)); KlimaCheck nimmt einen kleineren
@@ -727,7 +736,10 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   (Randwind dämpfen) gerechnet haben. Legt ein festes Profil winddamp fest, sagt die Karte „aus dem Profil“. Fälle von vor der Pufferwahl heißen „nach Wind (vor der
   Pufferwahl)“. Eine LES, die ohne die Korrektur des Turbulenzgenerators gerechnet hat, trägt dort einen Hinweis:
   Ihre Rechenzeit ist nicht mit neuen LES vergleichbar. Neue LES bekommen die Korrektur beim Anlegen und vor dem
-  Start ([Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)).
+  Start ([Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)). Ebenso trägt eine LES ohne die
+  Korrekturen an den Modellrändern einen Hinweis: Dort waren der Wind v am Westrand und die Feuchte am Südrand
+  verfälscht (Fehler in PALM, von den PALM-Entwicklern nicht bestätigt). Vergleichst du sie mit einer neuen LES,
+  warnt der Vergleich; Werte nahe diesen Rändern nicht vergleichen.
 - **FFT-Anpassung (nur LES):** PALM berechnet den Druck in jedem Zeitschritt mit einer schnellen
   Fourier-Transformation (FFT, ein Rechenverfahren für Wellenanteile). Sie ist schnell, wenn die Zahl der
   Gitterpunkte je Richtung minus 1 nur aus den Faktoren 2, 3, 5 und 7 und höchstens je einmal 11 und 13
@@ -945,6 +957,8 @@ eingefrorenen Messreihe einen neuen Fall aus der Reihe anlegen.
 Die **Modelldomain** ist das Untersuchungsgebiet plus ein Rand (Puffer) auf allen Seiten. Ausgewertet wird nur das
 Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
 
+- **Oberflächenrechnung:** Statt der Karten steht dort „Schmaler Rand, nötig für die Strahlung“. Die Regel steht
+  hinter dem i-Knopf; einstellen lässt sich nichts.
 - **Rand wählen (nur LES):** Im Schritt **Rechnung** stehen unter der Rechenart zwei Karten. Die Stufe wählst du
   direkt auf der Karte.
   - **Nach Literatur** (Vorgabe): Puffer nach dem Wind, Faktor 1; 1,5; 2; 2,5; 3; 4; 5 oder 6, Vorgabe 2. Das
@@ -1536,7 +1550,7 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Ergebnis | Direkte Sonnenstrahlung, Direkte Sonne, Sonnenstunden | Verfügbare PALM-Ausgaben für Strahlung und Schatten anzeigen |
-| Fallformular, Schritt Rechnung | Puffer, Umgebung m, Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
+| Fallformular, Schritt Rechnung | Puffer, Umgebung m, Transpiration | Puffer als Faktor · h_max (RANS; Oberfläche: schmaler Rand, nicht einstellbar); Verdunstung der Kronen an/aus |
 | Spalten | Trennlinie ziehen, Doppelklick | Spaltenbreite ändern bzw. zurücksetzen |
 | Ergebniskarten | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
 | Ergebniskarten | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |

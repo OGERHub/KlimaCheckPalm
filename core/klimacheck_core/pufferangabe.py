@@ -14,6 +14,7 @@ from __future__ import annotations
 from .domain import SEITEN
 
 GRUND_GENERATOR = "stg_seed_separable_filter"     # palm_quelltext.GRUND_SEED (ohne Import der Quelltextprüfung)
+GRUNDE_RAND = ("stg_west_boundary_v", "nesting_offl_south_q_p")   # palm_quelltext.GRUND_WEST_V, GRUND_SUED_Q
 
 
 def angabe(fj: dict) -> dict | None:
@@ -48,9 +49,36 @@ def verschieden(a: dict | None, b: dict | None) -> bool:
             or abs(a["schmalste_seite"]["m"] - b["schmalste_seite"]["m"]) > 1e-6)
 
 
-def generator_korrektur_fehlt(fj: dict) -> bool:
-    """LES ohne die Korrektur des Turbulenzgenerators (palm_quelltext in fall.json ohne GRUND_GENERATOR)."""
+def _korrektur_fehlt(fj: dict, grund: str) -> bool:
     if not isinstance(fj, dict) or fj.get("modus") != "les":
         return False
     eintraege = fj.get("palm_quelltext") if isinstance(fj.get("palm_quelltext"), list) else []
-    return not any(isinstance(e, dict) and e.get("grund") == GRUND_GENERATOR for e in eintraege)
+    return not any(isinstance(e, dict) and e.get("grund") == grund for e in eintraege)
+
+
+def generator_korrektur_fehlt(fj: dict) -> bool:
+    """LES ohne die Korrektur des Turbulenzgenerators (palm_quelltext in fall.json ohne GRUND_GENERATOR)."""
+    return _korrektur_fehlt(fj, GRUND_GENERATOR)
+
+
+def randkorrektur_fehlt(fj: dict) -> bool:
+    """LES ohne eine der Korrekturen der PALM-Randfehler (creu 25.12.2026, von den PALM-Entwicklern nicht bestätigt):
+    v am Westrand (stg_main) und Feuchte am Südrand (nesting_offl_bc). Jede LES von KlimaCheck rechnet mit
+    Offline-Nesting und Turbulenzgenerator (fall_bauen.P3D: nesting_offl_parameters, stg_par)."""
+    return any(_korrektur_fehlt(fj, g) for g in GRUNDE_RAND)
+
+
+def rand(fj: dict) -> dict | None:
+    """Schmaler Rand einer gebauten Oberflächenrechnung (fall.json rand_oberflaeche, creu 25.12.2026, Teil 4a-B):
+    Rasen und vorhandene Umgebung je Seite in m; None ohne diese Angabe (LES, RANS, ältere Oberflächenrechnungen)."""
+    r = fj.get("rand_oberflaeche") if isinstance(fj, dict) and fj.get("modus") == "oberflaeche" else None
+    if not isinstance(r, dict) or not all(isinstance((r.get(k) or {}).get(s), (int, float))
+                                          for k in ("rasen_m", "umgebung_m") for s in SEITEN):
+        return None
+    return {"rasen_m": {s: float(r["rasen_m"][s]) for s in SEITEN},
+            "umgebung_m": {s: float(r["umgebung_m"][s]) for s in SEITEN}}
+
+
+def oberflaeche_mit_windpuffer(fj: dict) -> bool:
+    """Oberflächenrechnung mit Windpuffer (vor dem schmalen Rand gebaut, oder Vergleichsrechnung)."""
+    return isinstance(fj, dict) and fj.get("modus") == "oberflaeche" and rand(fj) is None

@@ -1068,6 +1068,9 @@ class Speicher:
             # nur bei gerechneten Läufen: vor dem Start trägt palm_quelltext.nachtragen die Korrektur nach
             f["generator_korrektur_fehlt"] = (pufferangabe.generator_korrektur_fehlt(f) and f["status"].get("zustand")
                                               in ("laeuft", "fertig", "abgebrochen", "ausgabe_vorhanden"))
+            # ohne die Korrekturen der PALM-Randfehler (Westrand v, Südrand q_p; creu 25.12.2026), ebenso nur gerechnete Läufe
+            f["randkorrektur_fehlt"] = (pufferangabe.randkorrektur_fehlt(f) and f["status"].get("zustand")
+                                             in ("laeuft", "fertig", "abgebrochen", "ausgabe_vorhanden"))
             nd = p.parent / f"{p.parent.name}_notiz.md"
             if nd.exists():                                                     # Notiz (laufnotiz.py) für die Liste
                 from . import laufnotiz as ln
@@ -1518,13 +1521,18 @@ class Speicher:
                          boden_begruendung: str | None = FALLVORGABEN["boden_begruendung"],
                          zweck: str | None = None, tags: list[str] | None = None,
                          rechenwerte: dict | None = None, wetter_werte: dict | None = None,
-                         richtung_fest: float | None = None) -> dict:
+                         richtung_fest: float | None = None, oberflaeche_windpuffer: bool = False) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs.
         richtung_fest: feste Richtung des Falls (Grad), nur bei einer Reihe ohne Richtung mit Rechenwind über 0
         (Grundsatz W2, creu 24.12.2026); steht in der Reihenkopie mit Herkunft „im Fall vorgegeben“.
-        winddamp None: Vorgabe der Pufferart (gleichmäßig ein, sonst aus; creu 25.12.2026)."""
+        winddamp None: Vorgabe der Pufferart (gleichmäßig ein, sonst aus; creu 25.12.2026).
+        Oberflächenrechnung: immer der schmale Rand (fallrezept.PUFFER_RAND, creu 25.12.2026, Teil 4a-B), ein
+        gelieferter Faktor zählt nicht; oberflaeche_windpuffer=True nur für Vergleichsrechnungen
+        (scripts/legacy_hof_randvergleich.py), kein Server-Weg."""
         from klimacheck_core import fallrezept
+        if modus == "oberflaeche" and not oberflaeche_windpuffer:
+            puffer = fallrezept.PUFFER_RAND
         from klimacheck_core.laufkennzeichnung import erstellen, pruefen
         from . import profile
         kennung = (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+name, {})
@@ -1613,7 +1621,7 @@ class Speicher:
                 notizen["reihe_tags"] = reihe_tags.notiz(tags)
         rezept = fallrezept.vorbereiten(fall=fall, jobs=self.k.jobs, eingaben=eingaben,
             werte={**rechnung, "hmax": (rechenwerte or {}).get("hmax", round(self.hmax(sid), 2))},
-            notizen=notizen, kennzeichnung=kennzeichnung,
+            notizen=notizen, kennzeichnung=kennzeichnung, oberflaeche_windpuffer=oberflaeche_windpuffer,
             projekt=dict(kennung=sid, domain=self.standort_von(sid), szenario=name),
             ausfuehrung=dict(palm_arbeit=str(self.k.palm_arbeit), palmrun=self.k.palmrun,
                             palmrun_optionen=self.k.palmrun_optionen, pmeteo_venv=str(self.k.pmeteo_venv)) if self.k.palmrun and self.k.rolle != "web" else None)
@@ -1664,7 +1672,7 @@ class Speicher:
         # ihrem Tag neu (fallrezept.vorbereiten); ein anderer mitgegebener Wert wird dort geprüft
         if alt["eingaben"]["paket"] and rechnung.get("utc_versatz") == alt["rechnung"]["utc_versatz"]:
             rechnung = {k: v for k, v in rechnung.items() if k != "utc_versatz"}
-        r = fallrezept.rechnung(rechnung)
+        r = fallrezept.rechnung(fallrezept.puffer_nach_rechenart(rechnung))   # Rand oder Faktor (Teil 4a-B)
         if alt["eingaben"]["antrieb_reihe"] and any(r[k] != alt["rechnung"][k] for k in ("tag", "wind_min")):
             raise Meldung("msg.forcing.frozen_series_date_wind_fixed", "Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen")
         # LES rechnet mit dem gemessenen Wind (DECISIONS W1, F2), auch aus älteren Vorlagen; vor dem neuen Jobordner

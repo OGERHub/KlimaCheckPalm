@@ -2875,6 +2875,7 @@ function pufferText(f){const p=f.puffer_angabe,teile=[];const z=v=>v==null?'–'
    {card:seitentext(...PUFFERKARTE[p.karte]),stage:z(p.stufe),side:seitentext('ui.buffer_info.side.'+s.seite,PUFFERSEITE[s.seite]),m:z(Math.round(s.m*10)/10),h:z(s.haushoehen==null?null:Math.round(s.haushoehen*100)/100)}));
   if(p.risiko)teile.push('⚠ '+seitentext('ui.buffer_info.risk','Risiko: Unter 1 Haushöhe kann der Rand den Wind verfälschen.'))}
  if(f.generator_korrektur_fehlt)teile.push(seitentext('ui.buffer_info.generator_missing','Ohne die Korrektur des Turbulenzgenerators gerechnet: Tagsüber brauchte der Generator einen großen Teil der Rechenzeit. Die Rechenzeit ist nicht mit neuen LES vergleichbar.'));
+ if(f.randkorrektur_fehlt)teile.push(seitentext('ui.buffer_info.boundary_correction_missing','Ohne die Korrekturen an den Modellrändern gerechnet: Der Wind am Westrand und die Feuchte am Südrand waren verfälscht. Werte nahe diesen Rändern nicht mit neuen LES vergleichen.'));
  return teile.length?'<br><span class="hint">'+teile.map(besc).join(' ')+'</span>':''}
 // Art des Wetters und der Rechnung aus dem gewählten Lauf (creu 24.12.2026, Stufe 2a), statt fester Sätze
 const WETTERART={ideal:'Idealtag: Wetter synthetisch, keine Messung',try:'Testreferenzjahr (TRY) des Deutschen Wetterdienstes: ein künstliches Jahr aus Stundenwerten, kein gemessener Kalendertag',

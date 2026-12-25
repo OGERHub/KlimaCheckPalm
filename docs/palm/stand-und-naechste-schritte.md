@@ -61,7 +61,7 @@ Stand: 11.11.2026, 01 Uhr. Übergabe für die nächste Arbeitssitzung.
 - Oberflächenmodus: Luft und Wind vorgegeben; keine lokale Kühlung durch
   Bäume, kein Windschutz. RANS-/LES-Fenster oder URock als Ergänzung.
 - PCM-Transpiration ohne Kopplung an den LSM-Bodenspeicher (feste Werte).
-- RTM unterstützt zyklische Ränder nicht (Warnung RAD0031): Randpuffer lassen.
+- RTM unterstützt zyklische Ränder nicht (Warnung RAD0031). LES und RANS behalten ihren Puffer; die Oberflächenrechnung hat seit 25.12.2026 einen schmalen Rasenrand (mindestens 10 m bis zur ausgewerteten Fläche, außen mindestens 2 m Rasen; DECISIONS „Schmaler Rand“, domain.rand_oberflaeche).
 - Kernbindung: `taskset` wird von mpirun übergangen; Bindung über
   `mpirun --cpu-set` in eigenen Konfigurationen (`gfortran_P`, `gfortran_E`).
 

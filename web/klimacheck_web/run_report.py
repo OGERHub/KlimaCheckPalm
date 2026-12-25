@@ -50,7 +50,8 @@ TEXT_KEYS = {
     "report.buffer", "report.buffer.value", "report.buffer.risk", "report.buffer.card.literature",
     "report.buffer.card.reduced", "report.buffer.card.before", "report.buffer.side.west", "report.buffer.side.south",
     "report.buffer.side.east", "report.buffer.side.north", "report.series_tags", "report.generator_missing",
-    "report.generator_missing.value",
+    "report.generator_missing.value", "report.edge_strip", "report.edge_strip.value", "report.boundary_correction_missing",
+    "report.boundary_correction_missing.value",
 } | {f"report.method.{key}" for key in METHODS} | set(QUANTITY_TITLE_KEYS.values()) | {f"report.column.{key}" for key in COLUMNS} | {
     f"report.reason.{key}" for issue in (TimeIssue, AveragingIssue, QuantityIssue) for key in get_args(issue)
 } | SHEET_TEXT_KEYS
@@ -95,6 +96,14 @@ def buffer_text(b, text, number) -> str:
                 m=number(b.narrowest_m, 1),
                 heights=number(b.narrowest_building_heights, 2) if b.narrowest_building_heights is not None else "–")
     return wert + (" " + text("report.buffer.risk") if b.risk else "")
+
+
+def edge_strip_text(e, text, number) -> str:
+    """Schmaler Rand der Oberflächenrechnung: Rasen und Umgebung je Seite in m (Teil 4a-B, creu 25.12.2026)."""
+    g, c = e.grass_m, e.context_m
+    return text("report.edge_strip.value", west=number(g.west, 1), south=number(g.south, 1), east=number(g.east, 1),
+                north=number(g.north, 1), west_context=number(c.west, 1), south_context=number(c.south, 1),
+                east_context=number(c.east, 1), north_context=number(c.north, 1))
 
 
 def radiation_limit_text(r, text, number) -> str:
@@ -154,9 +163,12 @@ def render(report: RunReport, language: str) -> str:
         *([term("report.fft_adjustment", fft_adjustment_text(run.case.fft_adjustment, text))]
           if run.case.fft_adjustment else []),
         *([term("report.buffer", buffer_text(run.case.buffer_choice, text, number))] if run.case.buffer_choice else []),
+        *([term("report.edge_strip", edge_strip_text(run.case.edge_strip, text, number))] if run.case.edge_strip else []),
         *([term("report.series_tags", escape(", ".join(run.case.series_tags)))] if run.case.series_tags else []),
         *([term("report.generator_missing", text("report.generator_missing.value"))]
           if run.case.generator_correction_missing else []),
+        *([term("report.boundary_correction_missing", text("report.boundary_correction_missing.value"))]
+          if run.case.boundary_correction_missing else []),
         "</dl>",
     ]
     if report.run_sheet is not None:

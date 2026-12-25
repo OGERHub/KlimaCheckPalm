@@ -692,7 +692,7 @@ def windregel(job: Path, fall: str) -> dict:
     (Altfälle, auch ohne Rezept) feste Richtung, Puffer stufig."""
     import json
     from klimacheck_core.fallrezept import windregel_aus_fall
-    from klimacheck_core.pufferangabe import angabe
+    from klimacheck_core.pufferangabe import angabe, oberflaeche_mit_windpuffer, randkorrektur_fehlt
     try:
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -701,7 +701,11 @@ def windregel(job: Path, fall: str) -> dict:
     # Puffer des Laufs (Karte, Stufe, schmalste Seite) für die Warnung beim Vergleich (Teil 3 B)
     # dazu Rechenart und winddamp für die Warnung bei verschiedenem winddamp zweier LES (Teil 4a A2); ohne Angabe None
     return {**windregel_aus_fall(fj), "puffer_angabe": angabe(fj), "modus": fj.get("modus"),
-            "winddamp": fj.get("winddamp") if isinstance(fj.get("winddamp"), bool) else None}
+            "winddamp": fj.get("winddamp") if isinstance(fj.get("winddamp"), bool) else None,
+            # Oberflächenrechnung mit altem Windpuffer statt schmalem Rand (Teil 4a-B, creu 25.12.2026)
+            "windpuffer_oberflaeche": oberflaeche_mit_windpuffer(fj) if fj.get("modus") == "oberflaeche" else None,
+            # LES ohne die Korrekturen der PALM-Randfehler (Westrand v, Südrand q_p; creu 25.12.2026)
+            "randkorrektur_fehlt": randkorrektur_fehlt(fj) if fj.get("modus") == "les" else None}
 
 
 def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, form_b: tuple | None, *,
@@ -742,6 +746,18 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
             and isinstance(regel_a.get("winddamp"), bool) and isinstance(regel_b.get("winddamp"), bool)
             and regel_a["winddamp"] != regel_b["winddamp"]):
         hinweise.append({"code": "winddamp_differs", "a": regel_a["winddamp"], "b": regel_b["winddamp"]})
+    # zwei LES, eine ohne die Korrekturen der PALM-Randfehler (creu 25.12.2026)
+    if (regel_a is not None and regel_b is not None and isinstance(regel_a.get("randkorrektur_fehlt"), bool)
+            and isinstance(regel_b.get("randkorrektur_fehlt"), bool) and regel_a["randkorrektur_fehlt"] != regel_b["randkorrektur_fehlt"]):
+        hinweise.append({"code": "boundary_correction_differs", "a": regel_a["randkorrektur_fehlt"], "b": regel_b["randkorrektur_fehlt"]})
+    # zwei Oberflächenrechnungen, eine mit altem Windpuffer, eine mit schmalem Rand (Teil 4a-B, creu 25.12.2026):
+    # der Ist-Lauf muss neu gerechnet werden; ohne Angabe kein Hinweis
+    if (regel_a is not None and regel_b is not None
+            and isinstance(regel_a.get("windpuffer_oberflaeche"), bool)
+            and isinstance(regel_b.get("windpuffer_oberflaeche"), bool)
+            and regel_a["windpuffer_oberflaeche"] != regel_b["windpuffer_oberflaeche"]):
+        hinweise.append({"code": "edge_rule_differs", "a": regel_a["windpuffer_oberflaeche"],
+                         "b": regel_b["windpuffer_oberflaeche"]})
     return hinweise
 
 
@@ -752,6 +768,10 @@ def hinweistext(h: dict, sprache: str = "de", praefix: str = "ui.comparison") ->
     if h["code"] == "winddamp_differs":
         wort = lambda v: sprachmodul.text("ui.comparison.winddamp_" + ("on" if v else "off"), {}, sprache)
         return sprachmodul.text(f"{praefix}.winddamp_differs", {"a": wort(h["a"]), "b": wort(h["b"])}, sprache)
+    if h["code"] == "edge_rule_differs":
+        return sprachmodul.text(f"{praefix}.edge_rule_differs", {}, sprache)
+    if h["code"] == "boundary_correction_differs":
+        return sprachmodul.text(f"{praefix}.boundary_correction_differs", {}, sprache)
     if h["code"] == "buffer_differs":
         return sprachmodul.text(f"{praefix}.buffer_differs", {"a": puffertext(h["a"], sprache),
                                                               "b": puffertext(h["b"], sprache)}, sprache)

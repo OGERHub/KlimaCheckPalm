@@ -253,7 +253,8 @@ class Batch(unittest.TestCase):
         faelle = [x["fall"] for x in st["eintraege"]]
         env = dict(self.env, KC_TEST_ABSTURZ=faelle[3])
         self.abarbeiten(faelle, env)
-        st = self.bt.status("lauf")
+        # je LES fünf Zeilen zu den PALM-Quelltextkorrekturen (Randkorrekturen, creu 25.12.2026): ganzes Protokoll lesen
+        st = self.bt.status("lauf", log_zeilen=100)
         self.assertEqual([x["status"]["zustand"] for x in st["eintraege"]],
                          ["fertig", "fertig", "fertig", "abgebrochen"])
         self.assertTrue(st["beendet"])

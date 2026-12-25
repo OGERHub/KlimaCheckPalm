@@ -298,6 +298,17 @@
           ],
           "default": null
         },
+        "edge_strip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EdgeStrip"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "series_tags": {
           "anyOf": [
             {
@@ -325,6 +336,19 @@
           ],
           "default": null,
           "title": "Generator Correction Missing"
+        },
+        "boundary_correction_missing": {
+          "anyOf": [
+            {
+              "const": true,
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Boundary Correction Missing"
         }
       },
       "required": [
@@ -454,6 +478,24 @@
         "times"
       ],
       "title": "DerivedSeries",
+      "type": "object"
+    },
+    "EdgeStrip": {
+      "additionalProperties": false,
+      "description": "Schmaler Rand einer Oberflächenrechnung (Teil 4a-B, creu 25.12.2026; pufferangabe.rand): Rasen und vorhandene,\nnicht ausgewertete Umgebung je Seite in m.",
+      "properties": {
+        "grass_m": {
+          "$ref": "#/$defs/SideWidths"
+        },
+        "context_m": {
+          "$ref": "#/$defs/SideWidths"
+        }
+      },
+      "required": [
+        "grass_m",
+        "context_m"
+      ],
+      "title": "EdgeStrip",
       "type": "object"
     },
     "FftAdjustment": {
@@ -709,7 +751,9 @@
           "enum": [
             "stg_a33_sqrt_vectorized",
             "stg_seed_separable_filter",
-            "nesting_offl_corner_ghost_points"
+            "nesting_offl_corner_ghost_points",
+            "stg_west_boundary_v",
+            "nesting_offl_south_q_p"
           ],
           "title": "Reason",
           "type": "string"
@@ -1648,6 +1692,35 @@
         "context"
       ],
       "title": "SheetSource",
+      "type": "object"
+    },
+    "SideWidths": {
+      "additionalProperties": false,
+      "properties": {
+        "west": {
+          "title": "West",
+          "type": "number"
+        },
+        "south": {
+          "title": "South",
+          "type": "number"
+        },
+        "east": {
+          "title": "East",
+          "type": "number"
+        },
+        "north": {
+          "title": "North",
+          "type": "number"
+        }
+      },
+      "required": [
+        "west",
+        "south",
+        "east",
+        "north"
+      ],
+      "title": "SideWidths",
       "type": "object"
     },
     "Source": {

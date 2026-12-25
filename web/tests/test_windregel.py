@@ -232,7 +232,9 @@ class Zeile4Bis7(Basis):
                 v = self.neu(reihe=False, modus=modus, wetter_werte={"wind_10m": 0.0, "richtung": None})
                 fj = self.bauen(v)
                 self.assertIsNone(fj["antrieb"]["richtung"])
-                self.assertEqual(fj["windregel"]["puffer_zusatz"], "windstill_ohne_richtung")
+                # Oberfläche: schmaler Rand ohne Windpuffer, kein Pufferzusatz (Teil 4a-B, creu 25.12.2026)
+                self.assertEqual(fj["windregel"]["puffer_zusatz"],
+                                 None if modus == "oberflaeche" else "windstill_ohne_richtung")
         with self.assertRaises(Meldung) as m:
             self.neu(reihe=False, wetter_werte={"wind_10m": 2.0, "richtung": None})
         self.assertEqual(m.exception.code, "msg.forcing.wind_without_direction")
@@ -273,7 +275,14 @@ class Zeile8Bis12(Basis):
                         self.assertNotIn("richtung_fall_vermerk", kopie)
                     fj = self.bauen(v)
                     self.assertEqual(fj["windregel"]["richtung_grund"], "rechenart")
-                    self.assertEqual(fj["puffer"]["zellen"], self.stufig(fj, fj["antrieb"]["richtung"]))
+                    if modus == "oberflaeche":   # schmaler Rand statt Windpuffer (Teil 4a-B, creu 25.12.2026)
+                        import fall_bauen as fb
+                        from klimacheck_core.domain import rand_oberflaeche
+                        self.assertEqual((r["puffer"], fj["puffer_m"]), (0.0, None))
+                        self.assertEqual(fj["puffer"]["zellen"],
+                                         rand_oberflaeche((20, 30), 1.0, None, fb.VIELFACHES)["zellen"])
+                    else:
+                        self.assertEqual(fj["puffer"]["zellen"], self.stufig(fj, fj["antrieb"]["richtung"]))
 
     def test_9_batch_wie_hauptseite(self):
         from klimacheck_web.batch import Batches
@@ -498,7 +507,9 @@ class Zeile30Aufrufer(Basis):
 
 class Zeile34FallAbleitenPuffer(Basis):
     """Dritter Nachtrag B1 (creu 23.12.2026): scripts/fall_ableiten.py --puffer F (0,25–10); ohne Option der Faktor
-    der Vorlage, ohne Faktor in der Vorlage (alte Pufferstufe) die Vorgabe 2,0 mit Hinweis und Vermerk."""
+    der Vorlage, ohne Faktor in der Vorlage (alte Pufferstufe) die Vorgabe 2,0 mit Hinweis und Vermerk.
+    Seit Teil 4a-B (creu 25.12.2026) erhält eine abgeleitete Oberflächenrechnung immer den schmalen Rand; der Faktor
+    gilt darum hier für die Ableitung als LES (--modus les)."""
 
     def setUp(self):
         super().setUp()
@@ -529,7 +540,7 @@ class Zeile34FallAbleitenPuffer(Basis):
 
     def test_34_vorlage_mit_faktor_uebernommen(self):
         von = self.vorlage(None, 3.5)
-        aus = self.main("--von", von, "--fall", "kc_f34a")
+        aus = self.main("--von", von, "--fall", "kc_f34a", "--modus", "les")
         d = self.rezept("kc_f34a")
         self.assertEqual((d["rechnung"]["puffer"], d["rechnung"]["stufe"]), (3.5, None))
         self.assertNotIn("puffer_vermerk", d["notizen"])
@@ -543,7 +554,7 @@ class Zeile34FallAbleitenPuffer(Basis):
                  "Template with buffer level 3, factor 2.0 set")):
             with self.subTest(sprache=sprache):
                 von = self.vorlage(3, None)
-                aus = self.main("--von", von, "--fall", f"kc_f34b_{sprache}", sprache=sprache)
+                aus = self.main("--von", von, "--fall", f"kc_f34b_{sprache}", "--modus", "les", sprache=sprache)
                 d = self.rezept(f"kc_f34b_{sprache}")
                 self.assertEqual((d["rechnung"]["puffer"], d["rechnung"]["stufe"]), (2.0, None))
                 self.assertIn(hinweis, aus)
@@ -555,11 +566,14 @@ class Zeile34FallAbleitenPuffer(Basis):
             with self.subTest(stufe=stufe, puffer=puffer):
                 von = self.vorlage(stufe, puffer)
                 fall = f"kc_f34c_{stufe}"
-                aus = self.main("--von", von, "--fall", fall, "--puffer", "0.25")
+                aus = self.main("--von", von, "--fall", fall, "--puffer", "0.25", "--modus", "les")
                 d = self.rezept(fall)
                 self.assertEqual((d["rechnung"]["puffer"], d["rechnung"]["stufe"]), (0.25, None))
                 self.assertNotIn("puffer_vermerk", d["notizen"])
                 self.assertNotIn("Hinweis", aus)
+        von = self.vorlage(None, 3.5)                    # als Oberfläche abgeleitet: schmaler Rand (Teil 4a-B)
+        self.main("--von", von, "--fall", "kc_f34d", "--puffer", "4")
+        self.assertEqual(self.rezept("kc_f34d")["rechnung"]["puffer"], 0.0)
         import contextlib, io
         for wert in ("0.2", "10.5", "x"):
             with self.subTest(wert=wert), contextlib.redirect_stderr(io.StringIO()) as fehler:

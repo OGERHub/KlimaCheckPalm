@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: d4f886380e1bfd1135579bd45bdc853a95a2a4c9bd927f989bd0fea627577ce1 -->
+<!-- source-sha256: b71eab2349244c08fb11bb1cbda3de5d051c351168c6418e272508c5b9d2af3e -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -690,12 +690,21 @@ generates the model files. **Start with this recipe** builds them and adds the c
 ![Which hours are computed: spinup, settling and evaluable hours per mode](../../../web/klimacheck_web/static/groessen/ablauf.svg)
 
 - **Buffer.** The factor of the surrounding grass buffer runs in steps of 0.5 from 1 to 6, default 2; for LES you
-  choose it on the card “Following the literature”, otherwise in the Buffer field. In LES the width of each side follows from the wind of the computed hours; it is
-  shown in the case details after the build. In surface mode and RANS the inflow side receives factor · h_max,
+  choose it on the card “Following the literature”, for RANS in the Buffer field. In LES the width of each side follows from the wind of the computed hours; it is
+  shown in the case details after the build. In RANS the inflow side receives factor · h_max,
   the outflow side twice that distance, and the lateral sides half.
   Wind direction determines the sides. The builder can enlarge the grid
   for domain decomposition and the FFT solver, and in LES also reduce it (FFT adjustment). Use the same factor and
   wind direction for both runs in a comparison.
+- **Narrow edge (surface run).** The surface run computes no flow and therefore has no buffer and no buffer field.
+  PALM, however, continues the area at its sides like a tile (cyclic boundary): a house directly at the edge would get
+  its wall on the opposite side, and the radiation sees sky instead of ground at the edge. Therefore at least 10 m lie
+  between the study area and the model edge on each side. Real surroundings (field Surroundings) count, the rest is
+  grass, with always at least 2 m at the very outside: grass = max(2 m, 10 m − surroundings). For other cell sizes the
+  builder rounds up to whole cells, at least 2; extra cells for the compute cores go into the grass. A schoolyard of
+  100 × 100 m without surroundings therefore gets 10 m of grass per side. Run list and report name grass and
+  surroundings per side. Older surface runs with a wind buffer remain valid; if you compare one of them with a new
+  one, the comparison says that the baseline run must be recomputed.
 - **Buffer type (LES only).** **from the wind** is the default and follows the rule above. Its ratio of
   inflow side, outflow side and lateral sides comes from the LES guideline of Zheng et al. (2021):
   windward 5 H, leeward 10 H, side 2.5 H ([method](../../palm/methode-les-tagesgang.md)); KlimaCheck uses a
@@ -712,6 +721,9 @@ generates the model files. **Start with this recipe** builds them and adds the c
   are called “by wind (before the buffer choice)”. An LES that ran without the turbulence generator correction
   carries a note there: its run time is not comparable with new LES runs. New LES runs get the correction when they
   are prepared and before the start ([run management](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)).
+  Likewise an LES without the model boundary corrections carries a note: the wind v at the west boundary and the
+  humidity at the south boundary were distorted there (errors in PALM, not confirmed by the PALM developers). If you
+  compare it with a new LES, the comparison warns; do not compare values near these boundaries.
 - **FFT adjustment (LES only).** PALM computes the pressure in every time step with a fast Fourier
   transform (FFT, a method for wave components). It is fast if the number of grid points per direction
   minus 1 consists only of the factors 2, 3, 5 and 7 and at most once each of 11 and 13. **smaller**
@@ -917,6 +929,8 @@ create a new case from that series.
 The **model domain** is the study area plus a margin (buffer) on all sides. Only the study area is evaluated; the flow
 needs the margin to settle.
 
+- **Surface run:** Instead of the cards it shows “Narrow edge, needed for the radiation”. The rule is behind the
+  i button; there is nothing to set.
 - **Choose the margin (LES only):** In the **Computation** step two cards appear below the calculation mode. You
   choose the level directly on the card.
   - **Following the literature** (default): buffer by wind, factor 1, 1.5, 2, 2.5, 3, 4, 5 or 6, default 2. The ratio
@@ -1481,7 +1495,7 @@ cross-project logs and queue management.
 | Results | Scale, Copy link | Choose a fixed or data-driven colour scale and copy a link to the current view |
 | Interventions | Green the facade, Green the roof | Drag over buildings to assign a share of green wall or roof cover |
 | Results | Direct solar radiation, Direct sun, Sunshine duration | Display available PALM radiation and shade output |
-| Case form, Computation step | Buffer, Surroundings m, Transpiration | Set the buffer as factor · h_max and enable or disable crown transpiration |
+| Case form, Computation step | Buffer, Surroundings m, Transpiration | Set the buffer as factor · h_max (RANS; surface: narrow edge, not settable) and enable or disable crown transpiration |
 | Columns | Drag divider, double-click | Adjust or reset column widths |
 | Results maps | Selector above first map | Display UTCI (KlimaCheck) or PT (PALM, LES only) |
 | Results maps | Click / drag on a map | Add a measurement point or area |

@@ -397,6 +397,41 @@ class Pufferart(unittest.TestCase):
         self.assertEqual((w["pufferart"], w["puffer_faktor"], w["puffer_seiten"]), ("gleichmaessig", 2.0, seiten))
 
 
+class SchmalerRandRezept(unittest.TestCase):
+    """puffer 0 ist die Kennung des schmalen Rands, nur bei der Oberflächenrechnung (Teil 4a-B, creu 25.12.2026)."""
+
+    def test_puffer_null_nur_oberflaeche(self):
+        from klimacheck_core.meldungen import Meldung
+        r = fr.rechnung({"modus": "oberflaeche", "puffer": 0})
+        self.assertTrue(fr.schmaler_rand(r))
+        self.assertNotIn("rand", fr.VORGABEN)
+        self.assertEqual(fr.VORGABEN["puffer"], 2.0)
+        for modus in ("les", "rans"):
+            with self.subTest(modus=modus), self.assertRaises(Meldung) as e:
+                fr.rechnung({"modus": modus, "puffer": 0})
+            self.assertEqual(e.exception.code, "msg.common.out_of_range")
+        with self.assertRaises(Meldung):
+            fr.rechnung({"modus": "oberflaeche", "puffer": 0.1})
+        alt = fr.rechnung({"modus": "oberflaeche", "puffer": 2.0})   # alte Oberflächenrezepte bleiben gültig
+        self.assertFalse(fr.schmaler_rand(alt))
+
+    def test_vorbereiten_setzt_den_rand(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            q = Path(tmp) / "static.nc"
+            q.write_bytes(b"x")
+            for name, werte, kw, erwartet in (("neu", {"modus": "oberflaeche", "puffer": 3.0}, {}, 0.0),
+                                              ("ohne", {"modus": "oberflaeche"}, {}, 0.0),
+                                              ("vergleich", {"modus": "oberflaeche", "puffer": 2.0},
+                                               {"oberflaeche_windpuffer": True}, 2.0),
+                                              ("les", {"modus": "les", "puffer": 3.0}, {}, 3.0)):
+                with self.subTest(name=name):
+                    (Path(tmp) / name).mkdir()
+                    d = fr.vorbereiten(fall=name, jobs=tmp, werte={**werte, "utc_versatz": 2},
+                                       eingaben=dict(quelle=str(q), paket=None, szenario=None, antrieb=None,
+                                                     antrieb_reihe=None), **kw)
+                    self.assertEqual(d["rechnung"]["puffer"], erwartet)
+
+
 class Pufferkarten(unittest.TestCase):
     """Pufferkarten des Fallformulars (Auftrag „Ein Formular“, creu 25.12.2026): Stufen, nächste Stufe, Rechenfenster."""
 

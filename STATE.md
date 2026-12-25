@@ -28,7 +28,17 @@ Browser-Abnahme 3b bestanden).
   Gitterstreckung, e) PALM-meteo Kronenhöhe: GitHub PALM-tools/palmmeteo (bisheriger Issue-Entwurf in
   `_palm_runs/patches`, nicht eingereicht). Belege aufheben: INPUT, MONITORING, `palmrun.log` und die 3D-Ausgaben der
   Teile 6 bis 8 von `kc_palm_liebig_ist_ist_v0_2_0_1`. Die drei PALM-Korrekturen sind von den PALM-Entwicklern nicht
-  bestätigt ([DECISIONS](DECISIONS.md)).
+  bestätigt ([DECISIONS](DECISIONS.md)). Dazu (creu 25.12.2026, externe Prüfung): f) PALM Westrand v (`stg_main`,
+  `v(k,j,-1)` aus `v(k,j,nxr+1)`), g) PALM Feuchte am Südrand (`nesting_offl_bc`, `q_p(:,nys+1,:)`), h) Frage zu a33:
+  nicht realisierbare Kovarianzmatrix hinter negativem a33 (`parametrize_turbulence`), ohne eigenen Patch. f und g
+  sind korrigiert (`palm_quelltext`, Gründe `stg_west_boundary_v`, `nesting_offl_south_q_p`), von den
+  PALM-Entwicklern nicht bestätigt. Vor dem Melden: neueste PALM-Version prüfen, kleiner Beispielfall ohne eigene
+  Patches. Belege: `kc_palm_liebig_ist_ist_v0_2_0_3` mit INPUT, OUTPUT, MONITORING, USER_CODE (Jobordner unverändert
+  lassen). Der lokale Entwurf `docs/intern/palm-meldung-randwerte.md` lag am 25.12.2026 nicht im Arbeitsbaum.
+- Wenn keine LES rechnet: Ein Direktaufruf von `klimacheck_web.palmteile` ohne `--fortsetzen` löscht vorhandene
+  Sicherungen ohne Bestätigung (Prüfbericht C1).
+- Gebaute, noch nicht gestartete LES mit vorhandenen Dateien in `USER_CODE` erhalten die Randkorrekturen f und g
+  nicht; `palm_quelltext.nachtragen` ergänzt nur fehlende Dateien (Prüfbericht C8). Solche Fälle neu anlegen.
 - Eine getrennt gestartete Warteschlange mit altem Programmstand wird nicht erkannt; am 25.12.2026 brach daran
   `kc_palm_liebig_ist_ist_v0_2_0_3` beim ersten Start ab. Beheben, wenn keine LES rechnet.
 
@@ -144,7 +154,13 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   Sonnenfenster ausgeblendet, Laufliste mit den gerechneten Stunden auch vor dem Bau, winddamp „aus dem Profil“ und
   Vergleichswarnung bei verschiedenem winddamp zweier LES, Ergebniskarten bei 360 px ohne Überlauf. Festes Profil
   Unterricht rechnet LES weiter mit winddamp aus (Profilwert); mit 4a-C rechnen Unterricht und Einfach nur Oberfläche.
-  Offen: 4a-B (Oberfläche ohne Windpuffer), 4a-C (Stufenschalter, Rollen), 4b (Lernpfade).
+  4a-B umgesetzt: Oberflächenrechnung mit schmalem Rand statt Windpuffer (Rasen = max(2 m, 10 m − Umgebung) je Seite,
+  `domain.rand_oberflaeche`), kein Pufferfeld, Breiten in `fall.json`, Laufliste und Bericht, Vergleichsmeldung
+  „Ist-Lauf neu rechnen“. Skript `scripts/legacy_hof_randvergleich.py` (Windpuffer 2 gegen schmalen Rand) nur im
+  Trockenlauf; Anlegen, Rechnen und Auswerten durch creu. Offen aus 4a-B: Umgebung beim Anlegen eines
+  OpenData-Projekts mit Faustregel anbieten (Auftragspunkt 3, nicht umgesetzt, Rückfrage). Offen: 4a-C (Stufenschalter,
+  Rollen), 4b (Lernpfade).
+- Offen vor 8008 (Prüfbericht, creu 25.12.2026): Rechteprüfung über echtes HTTP; JS-Tests mit einfachem DOM.
 
 Risiken aus der Bestandsaufnahme:
 

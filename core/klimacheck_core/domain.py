@@ -149,6 +149,47 @@ def puffer_zellen(form: tuple[int, int], zelle: float, richtung: float, luv: flo
 
 SEITEN = ("west", "sued", "ost", "nord")
 
+# Schmaler Rand der Oberflächenrechnung (creu 25.12.2026, Teil 4a-B; DECISIONS „Schmaler Rand“). Die Oberflächen-
+# rechnung berechnet keine Strömung und braucht keinen Windpuffer. PALM rechnet aber mit zyklischen Rändern
+# (modules.f90 bc_lr/bc_ns = 'cyclic'). Zwei Befunde im Quelltext: ein Gebäude direkt am Rand erhält seine Außenwand
+# an der Gegenseite (surface_data_handling.f90, Wände über die Geisterzellen; topography_mod.f90 exchange_horiz_int),
+# und Strahlen, die seitlich das Gebiet verlassen, zählen als Himmel (radiation_model_mod.f90 raytrace_segment,
+# „no vertical surfaces at lateral boundaries“). Regel je Seite: zwischen ausgewerteter Fläche und Modellrand
+# mindestens RAND_ABSTAND_M; vorhandene, nicht ausgewertete Umgebung zählt mit, der Rest wird homogener Rasen; ganz
+# außen immer mindestens RAND_RASEN_MIN_M Rasen. Unabhängig von Haushöhe und Wind; nicht einstellbar.
+RAND_ABSTAND_M = 10.0
+RAND_RASEN_MIN_M = 2.0
+RAND_RASEN_MIN_ZELLEN = 2
+
+
+def rand_oberflaeche(form: tuple[int, int], zelle: float, umgebung_zellen: dict | None = None,
+                     vielfaches: int = 1) -> dict:
+    """Rasenstreifen je Seite für den schmalen Rand der Oberflächenrechnung (RAND_ABSTAND_M, RAND_RASEN_MIN_M).
+
+    form = (Zeilen, Spalten) des Gebiets vor dem Rand, einschließlich der Umgebung; umgebung_zellen: Zellen echter
+    Umgebung je Seite, die nicht ausgewertet werden (fall_bauen.paket_laden). Rasen je Seite = max(2 m, 10 m −
+    Umgebung), auf volle Zellen aufgerundet, mindestens RAND_RASEN_MIN_ZELLEN. Danach je Achse auf eine gerade Punktzahl
+    und ein Vielfaches von `vielfaches` (Zerlegung) aufgerundet; die Zusatzzellen gehen in den Rasen, je zur Hälfte auf
+    beide Seiten, ein ungerader Rest nach Ost bzw. Nord. Zurück: zellen (gerechnet), regel_zellen (vor der Rundung),
+    umgebung_m und rasen_m je Seite."""
+    u = {s: int((umgebung_zellen or {}).get(s, 0)) for s in SEITEN}
+    umgebung_m = {s: u[s] * zelle for s in SEITEN}
+    regel = {s: max(RAND_RASEN_MIN_ZELLEN,
+                    math.ceil(round(max(RAND_RASEN_MIN_M, RAND_ABSTAND_M - umgebung_m[s]) / zelle, 9)))
+             for s in SEITEN}
+    n = dict(regel)
+    schritt = max(1, int(vielfaches))
+    for a, b, n0 in (("west", "ost", form[1]), ("sued", "nord", form[0])):
+        gesamt = n0 + n[a] + n[b]
+        punkte = gesamt
+        while punkte % schritt or punkte % 2:
+            punkte += 1
+        rest = punkte - gesamt
+        n[a] += rest // 2
+        n[b] += rest - rest // 2
+    return {"zellen": n, "regel_zellen": regel, "umgebung_m": {s: round(umgebung_m[s], 6) for s in SEITEN},
+            "rasen_m": {s: round(n[s] * zelle, 6) for s in SEITEN}}
+
 
 def puffer_stetig(stunden, faktor: float, hm: float) -> dict | None:
     """Pufferbreiten je Seite aus dem Wind (DECISIONS W3, Puffer „stetig“, creu 23.12.2026).

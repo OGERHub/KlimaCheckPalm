@@ -55,3 +55,19 @@ class Pufferangabe(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Rand(unittest.TestCase):
+    """Schmaler Rand der Oberflächenrechnung aus fall.json (Teil 4a-B, creu 25.12.2026)."""
+
+    def test_rand_und_windpuffer(self):
+        seiten = {"west": 10.0, "sued": 11.0, "ost": 10.0, "nord": 12.0}
+        neu = {"modus": "oberflaeche", "rand_oberflaeche": {"rasen_m": seiten, "umgebung_m": dict.fromkeys(seiten, 0.0)}}
+        self.assertEqual(pa.rand(neu)["rasen_m"], seiten)
+        self.assertFalse(pa.oberflaeche_mit_windpuffer(neu))
+        alt = {"modus": "oberflaeche", "puffer_faktor": 2.0}
+        self.assertIsNone(pa.rand(alt))
+        self.assertTrue(pa.oberflaeche_mit_windpuffer(alt))
+        self.assertFalse(pa.oberflaeche_mit_windpuffer({"modus": "les"}))
+        self.assertIsNone(pa.rand({**neu, "modus": "les"}))
+        self.assertIsNone(pa.angabe(neu))                 # Pufferkarte nur bei LES

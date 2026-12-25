@@ -1025,8 +1025,11 @@ def main(argv=None) -> dict:
     if a.palm.get("rayleigh_height_m", 0) >= gitter["zu"][-1]:
         raise Meldung("msg.case_recipe.palm_parameter_invalid", "Rayleigh-Dämpfung beginnt oberhalb der Rechendomain",
                       parameter="rayleigh_height_m")
-    faktoren = (a.puffer, 2 * a.puffer, a.puffer / 2) if a.puffer else STUFEN[a.stufe]
-    if a.puffer is not None and not 0.25 <= a.puffer <= 10:
+    # Schmaler Rand der Oberflächenrechnung (creu 25.12.2026, Teil 4a-B): puffer 0 bei modus oberflaeche, kein
+    # Windpuffer; die Zellen je Seite bestimmt domain.rand_oberflaeche nach dem Laden des Gebiets (unten)
+    rand = fallrezept.schmaler_rand({"modus": a.modus, "puffer": a.puffer})
+    faktoren = (0.0, 0.0, 0.0) if rand else (a.puffer, 2 * a.puffer, a.puffer / 2) if a.puffer else STUFEN[a.stufe]
+    if a.puffer is not None and not rand and not 0.25 <= a.puffer <= 10:
         raise SystemExit(T("cli.case_build.help.err_buffer"))
     luv, lee, seite = (k * hm for k in faktoren)
     # Wind- und Pufferregel (DECISIONS W2/W3, creu 23.12.2026): richtung_regel „var“ = Richtung je Stunde aus der
@@ -1062,7 +1065,7 @@ def main(argv=None) -> dict:
         stetig = puffer_stetig(stunden, a.puffer, hm)
         if stetig is None:
             windregel.update(puffer_regel="stufig", puffer_zusatz="windstill")
-    if f.richtung is None and pufferart != "gleichmaessig":
+    if f.richtung is None and pufferart != "gleichmaessig" and not rand:
         # Windstille ohne Richtung (creu 24.12.2026): kein Luv und Lee; jede Seite erhält die größte Stufenbreite
         # (Lee, 2 × Faktor × h_max), der Rundungsrest geht je zur Hälfte auf beide Seiten (domain._seiten(None))
         luv = seite = lee
@@ -1096,6 +1099,20 @@ def main(argv=None) -> dict:
                       "hinweise": hinweise,
                       "regel": "jede ganze Punktzahl je Achse; FFT-Länge Punkte − 1 günstig nach domain.fft_guenstig; "
                                "Unterschied gleichmäßig auf beide Seiten, ungerader Rest Ost bzw. Nord"}
+    rand_angabe = None
+    if rand:
+        from klimacheck_core.domain import RAND_ABSTAND_M, RAND_RASEN_MIN_M, rand_oberflaeche
+        if a.paket:
+            form0, zelle0, umgebung = szene.form, szene.zelle, ring
+        else:
+            with Dataset(a.quelle) as _src:
+                form0, zelle0 = (len(_src["y"]), len(_src["x"])), float(_src["x"][1] - _src["x"][0])
+            umgebung = None
+        rand_angabe = rand_oberflaeche(form0, zelle0, umgebung, VIELFACHES)
+        rand_angabe.update(abstand_m=RAND_ABSTAND_M, rasen_min_m=RAND_RASEN_MIN_M,
+                           regel="Rasen je Seite = max(2 m, 10 m − Umgebung), volle Zellen, mindestens 2; "
+                                 "Zusatzzellen für Zerlegung und gerade Punktzahl in den Rasen")
+        fft_zell = rand_angabe["zellen"]
     job = Path(a.jobs).expanduser() / a.fall
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
     domain_export = None
@@ -1125,7 +1142,7 @@ def main(argv=None) -> dict:
     else:
         nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite,
                                                          stetig=stetig if fft_zell is None else None, zellen=fft_zell)
-    if fft_zell is not None and stetig is None:   # stufiger Puffer mit FFT-Anpassung: Rollen aus der Wunschbreite
+    if fft_zell is not None and stetig is None and not rand:   # stufiger Puffer mit FFT-Anpassung: Rollen der Wunschbreite
         info["rollen"] = _rollen0
     if pufferart == "gleichmaessig":
         windregel["puffer_seiten"] = {k: {"breite_m": round(stetig["breite_m"][k], 6), "zellen": info["zellen"][k]}
@@ -1284,7 +1301,8 @@ def main(argv=None) -> dict:
         "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer, "pufferart": pufferart,
         "kontext_m": a.kontext, "kontext_zellen": ring if a.paket else None,
         "pcm_aktiv": pcm, "transpiration": pcm and not a.ohne_transpiration,
-        "puffer_m": None if stetig is not None else {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
+        "puffer_m": None if stetig is not None or rand else {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
+        "rand_oberflaeche": rand_angabe,
         "windregel": windregel,
         "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,
         "gitter": {k: float(v) for k, v in gitter.items() if k != "zu"},
@@ -1365,6 +1383,9 @@ def main(argv=None) -> dict:
     if pufferart == "gleichmaessig":
         print(T("cli.case_build.buffer_uniform", h_max=f"{hm:.1f}", factor=f"{a.puffer:g}",
                 **{s: f"{stetig['breite_m'][s]:.0f}" for s in SEITEN}))
+    elif rand:
+        print(T("cli.case_build.narrow_edge", **{s: f"{rand_angabe['rasen_m'][s]:g}" for s in SEITEN},
+                **{f"{s}_context": f"{rand_angabe['umgebung_m'][s]:g}" for s in SEITEN}))
     elif stetig is not None:
         print(T("cli.case_build.buffer_continuous", h_max=f"{hm:.1f}",
                 **{s: f"{stetig['breite_m'][s]:.0f}" for s in SEITEN}))

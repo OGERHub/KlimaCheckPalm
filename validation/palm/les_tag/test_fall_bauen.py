@@ -253,6 +253,77 @@ class Schnittausgabe(unittest.TestCase):
         self.assertNotIn("'theta_av'", fb.P3D_PROFILE)
 
 
+class SchmalerRand(unittest.TestCase):
+    """Oberflächenrechnung ohne Windpuffer (Teil 4a-B, creu 25.12.2026): Rasen = max(2 m, 10 m − Umgebung) je Seite,
+    Zusatzzellen für Zerlegung und gerade Punktzahl in den Rasen; Kern = ausgewertete Fläche."""
+
+    def bauen(self, r, fall, *extra, paket=None):
+        return fb.main(["--paket", str(paket or r / "paket"), "--jobs", str(r / "jobs"), "--fall", fall,
+                        "--modus", "oberflaeche", "--von", "8", "--bis", "10", *extra])
+
+    def test_ganzes_gebiet_ausgewertet_zehn_meter(self):
+        from klimacheck_core.domain import rand_oberflaeche
+        from klimacheck_core.standort import schreibe_paket
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            s = hof()
+            s.gebaeude_hoehe[0:5, 0:5] = 10.0                 # Haus direkt an der Nordwestecke des Pakets
+            s.boden_code[0:5, 0:5] = 0
+            schreibe_paket(s, r / "paket")
+            f = self.bauen(r, "rand")
+            self.assertIsNone(f["puffer_m"])
+            erwartet = rand_oberflaeche((30, 40), 1.0, {"nord": 0, "sued": 0, "west": 0, "ost": 0}, fb.VIELFACHES)
+            self.assertEqual(f["rand_oberflaeche"]["zellen"], erwartet["zellen"])
+            self.assertEqual(f["rand_oberflaeche"]["regel_zellen"], {k: 10 for k in ("west", "sued", "ost", "nord")})
+            self.assertEqual(f["puffer"]["zellen"], erwartet["zellen"])
+            n = erwartet["zellen"]
+            self.assertEqual(f["zellen"][:2], [40 + n["west"] + n["ost"], 30 + n["sued"] + n["nord"]])
+            self.assertEqual(f["zellen"][0] % 8, 0)
+            kern = np.load(r / "jobs" / "rand" / "rand_kern.npy")
+            self.assertEqual(int(kern.sum()), 30 * 40)        # ganzes Paket ausgewertet
+            with Dataset(r / "jobs" / "rand" / "INPUT" / "rand_static") as nc:
+                h = np.ma.filled(nc["buildings_2d"][:], 0.0)
+            self.assertEqual(float(np.nanmax(h[:, :2])), 0.0)  # außen nur Rasen, kein Haus am zyklischen Rand
+            self.assertEqual(float(np.nanmax(h[-2:, :])), 0.0)
+            self.assertEqual(float(np.nanmax(h)), 12.0)
+            rz = json.loads((r / "jobs" / "rand" / "rand_rezept.json").read_text())["rechnung"]
+            self.assertEqual(rz["puffer"], 0.0)
+
+    def test_umgebung_zaehlt_mit(self):
+        from klimacheck_core.standort import schreibe_paket
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            schreibe_paket(hof(), r / "paket")
+            kopf = json.loads((r / "paket" / "paket.json").read_text())
+            kopf["dynamik_ausdehnung"] = [6, 24, 6, 34]        # Kern 18 × 28, 6 Zellen echte Umgebung je Seite
+            (r / "paket" / "paket.json").write_text(json.dumps(kopf))
+            f = self.bauen(r, "ring", "--kontext", "6")
+            self.assertEqual(f["rand_oberflaeche"]["umgebung_m"], {k: 6.0 for k in ("west", "sued", "ost", "nord")})
+            self.assertEqual(f["rand_oberflaeche"]["regel_zellen"], {k: 4 for k in ("west", "sued", "ost", "nord")})
+            kern = np.load(r / "jobs" / "ring" / "ring_kern.npy")
+            self.assertEqual(int(kern.sum()), 18 * 28)
+            g = self.bauen(r, "ring_gross", "--kontext", "30")  # mehr Umgebung, als das Paket hat: nur 6 Zellen
+            self.assertEqual(g["rand_oberflaeche"]["regel_zellen"], {k: 4 for k in ("west", "sued", "ost", "nord")})
+
+    def test_alter_windpuffer_baut_unveraendert(self):
+        """Oberfläche mit Faktor ab 0,25 (alte Rezepte, Vergleichsrechnung): Windpuffer wie bisher, kein Rand."""
+        from klimacheck_core import fallrezept
+        from klimacheck_core.standort import schreibe_paket
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            schreibe_paket(hof(), r / "paket")
+            e = dict(paket=str(r / "paket"), quelle=None, szenario=None, antrieb=None, antrieb_reihe=None)
+            (r / "jobs" / "alt").mkdir(parents=True)
+            d = fallrezept.vorbereiten(fall="alt", jobs=r / "jobs", eingaben=e,
+                                       werte={"modus": "oberflaeche", "puffer": 2.0, "von": 8, "bis": 10,
+                                              "utc_versatz": 2}, oberflaeche_windpuffer=True)
+            self.assertEqual(d["rechnung"]["puffer"], 2.0)
+            datei = fallrezept.speichern(d)
+            f = fb.main(["--rezept", str(datei), "--rezept-sha256", fallrezept.sha256(datei)])
+            self.assertIsNone(f["rand_oberflaeche"])
+            self.assertEqual(f["puffer_m"]["luv"], 2.0 * f["h_max_m"])
+
+
 class Oberflaechenmodus(unittest.TestCase):
     def test_mrt_ebene_wie_bio_init(self):
         self.assertEqual(fb.mrt_ebene(1.0), 1)          # INT(1,099 / dz)
@@ -1170,12 +1241,18 @@ class WindregelB1(unittest.TestCase):
                 z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall, "--tag", "2026-06-27",
                              "--von", "8", "--bis", "10", *extra])
                 rz = json.loads((self.jobs / fall / f"{fall}_rezept.json").read_text())["rechnung"]
+                # Oberfläche: schmaler Rand, puffer 0 ist seine Kennung (Teil 4a-B, creu 25.12.2026)
                 self.assertEqual((rz["richtung_regel"], rz["puffer_regel"], rz["stufe"], rz["puffer"]),
-                                 (richtung, puffer, None, 2.0))
+                                 (richtung, puffer, None, 0.0 if name == "ofl" else 2.0))
                 self.assertEqual((z["windregel"]["richtung_regel"], z["windregel"]["richtung_grund"],
                                   z["windregel"]["puffer_regel"]), (richtung, grund, puffer))
                 hm = z["h_max_m"]
-                if puffer == "stufig":
+                if name == "ofl":
+                    from klimacheck_core.domain import rand_oberflaeche
+                    n = rand_oberflaeche(self._form(), 1.0, None, fb.VIELFACHES)["zellen"]
+                    self.assertIsNone(z["puffer_m"])
+                    self.assertEqual(z["rand_oberflaeche"]["zellen"], n)
+                elif puffer == "stufig":
                     n, _ = puffer_zellen(self._form(), 1.0, z["antrieb"]["richtung"], 2 * hm, 4 * hm, hm,
                                          fb.VIELFACHES, fb.FFT_RUNDUNG)
                     self.assertEqual(z["puffer_m"], {"luv": 2 * hm, "lee": 4 * hm, "seite": hm})
@@ -1437,7 +1514,9 @@ class OrtszeitFall(unittest.TestCase):
                 self.bauen(fall, "2026-07-20", "--antrieb", str(datei), modus=modus)
                 fj = json.loads((self.jobs / fall / f"{fall}_fall.json").read_text(encoding="utf-8"))
                 self.assertIsNone(fj["antrieb"]["richtung"])
-                self.assertEqual(fj["windregel"]["puffer_zusatz"], "windstill_ohne_richtung")
+                # Oberfläche: schmaler Rand ohne Windpuffer, also kein Pufferzusatz (Teil 4a-B, creu 25.12.2026)
+                self.assertEqual(fj["windregel"]["puffer_zusatz"],
+                                 None if modus == "oberflaeche" else "windstill_ohne_richtung")
         mit_wind = self.r / "reihe" / "still_wind_antrieb.json"
         d = json.loads(datei.read_text(encoding="utf-8"))
         d["werte"]["wind_10m"] = 2.0
@@ -1549,8 +1628,8 @@ class PalmQuelltextFall(unittest.TestCase):
                                      (f"USER_CODE/{pq.DATEI}", pq.GRUND, pq.sha256(ziel.read_bytes()),
                                       pq.sha256(self.quelle.encode())))
                     ecken = job / "USER_CODE" / pq.DATEI_ECKEN            # Eckenkorrektur (creu 25.12.2026)
-                    self.assertEqual(ecken.read_text(), pq.korrigieren_ecken(self.quelle_ecken)[0])
-                    n = fj["palm_quelltext"][2]
+                    self.assertEqual(ecken.read_text(), pq.datei_korrigieren(self.quelle_ecken, pq.DATEI_ECKEN)[0])
+                    n = fj["palm_quelltext"][pq.GRUENDE.index(pq.GRUND_ECKEN)]
                     self.assertEqual((n["datei"], n["grund"], n["sha256"]),
                                      (f"USER_CODE/{pq.DATEI_ECKEN}", pq.GRUND_ECKEN, pq.sha256(ecken.read_bytes())))
                 else:

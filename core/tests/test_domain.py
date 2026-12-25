@@ -97,3 +97,46 @@ class Puffer(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SchmalerRand(unittest.TestCase):
+    """Schmaler Rand der Oberflächenrechnung (creu 25.12.2026, Teil 4a-B): Rasen = max(2 m, 10 m − Umgebung) je
+    Seite, volle Zellen, mindestens 2; Zusatzzellen für Zerlegung und gerade Punktzahl in den Rasen."""
+
+    def test_konstanten(self):
+        from klimacheck_core import domain
+        self.assertEqual((domain.RAND_ABSTAND_M, domain.RAND_RASEN_MIN_M, domain.RAND_RASEN_MIN_ZELLEN), (10.0, 2.0, 2))
+
+    def test_schulhof_ganz_ausgewertet_zehn_meter(self):
+        from klimacheck_core.domain import rand_oberflaeche
+        r = rand_oberflaeche((100, 100), 1.0)
+        self.assertEqual(r["zellen"], {"west": 10, "sued": 10, "ost": 10, "nord": 10})
+        self.assertEqual(r["rasen_m"], {"west": 10.0, "sued": 10.0, "ost": 10.0, "nord": 10.0})
+
+    def test_dreissig_meter_umgebung_zwei_meter(self):
+        from klimacheck_core.domain import rand_oberflaeche
+        r = rand_oberflaeche((160, 160), 1.0, {"west": 30, "sued": 30, "ost": 30, "nord": 30})
+        self.assertEqual(r["zellen"], {"west": 2, "sued": 2, "ost": 2, "nord": 2})
+        self.assertEqual(r["umgebung_m"]["west"], 30.0)
+
+    def test_teilweise_umgebung_je_seite(self):
+        from klimacheck_core.domain import rand_oberflaeche
+        r = rand_oberflaeche((100, 100), 1.0, {"west": 4, "sued": 0, "ost": 9, "nord": 12})
+        self.assertEqual(r["regel_zellen"], {"west": 6, "sued": 10, "ost": 2, "nord": 2})
+
+    def test_andere_zellweiten_aufrunden_mindestens_zwei_zellen(self):
+        from klimacheck_core.domain import rand_oberflaeche
+        self.assertEqual(rand_oberflaeche((50, 50), 0.5)["regel_zellen"]["west"], 20)
+        self.assertEqual(rand_oberflaeche((50, 50), 3.0)["regel_zellen"]["west"], 4)    # 10/3 → 4 Zellen = 12 m
+        self.assertEqual(rand_oberflaeche((50, 50), 3.0, {"west": 3})["regel_zellen"]["west"], 2)   # 2 m → 1 Zelle → 2
+        self.assertEqual(rand_oberflaeche((50, 50), 2.0, {"west": 4})["regel_zellen"]["west"], 2)   # 2 m = 1 Zelle → 2
+
+    def test_zusatzzellen_gehen_in_den_rasen(self):
+        from klimacheck_core.domain import rand_oberflaeche
+        r = rand_oberflaeche((329, 162), 1.0, None, 8)       # Liebig: 162 × 329 Zellen
+        n = r["zellen"]
+        self.assertEqual(((162 + n["west"] + n["ost"]) % 8, (329 + n["sued"] + n["nord"]) % 8), (0, 0))
+        self.assertEqual(n, {"west": 11, "ost": 11, "sued": 11, "nord": 12})    # ungerader Rest nach Nord
+        self.assertTrue(all(n[s] >= r["regel_zellen"][s] for s in n))
+        u = rand_oberflaeche((33, 33), 1.0, None, 1)          # gerade Punktzahl auch ohne Zerlegung
+        self.assertEqual((33 + u["zellen"]["west"] + u["zellen"]["ost"]) % 2, 0)

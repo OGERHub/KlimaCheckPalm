@@ -59,8 +59,38 @@ QUELLE = """MODULE synthetic_turbulence_generator_mod
        ENDIF
     ENDDO
  END SUBROUTINE calc_coeff_matrix
-""" + SEED_ROUTINEN + """END MODULE synthetic_turbulence_generator_mod
+""" + SEED_ROUTINEN + """ SUBROUTINE stg_main
+          IF ( myidx == id_stg_left  )  THEN
+             IF ( .NOT. nesting_offline  .AND.  .NOT. child_domain )  THEN
+                DO  j = nysv, nyn
+                   DO  k = nzb, nzt+1
+                      v(k,j,-nbgp:-1)  = ( mean_inflow_profiles(k,2) + dist_yz(k,j,2) ) *          &
+                                      MERGE( 1.0_wp, 0.0_wp, BTEST( topo_flags(k,j,-nbgp:-1), 2 ) )
+                   ENDDO
+                ENDDO
+             ELSE
+                DO  j = nysv, nyn
+                   DO  k = nzb, nzt+1
+                      v(k,j,-1)  = ( v(k,j,nxr+1) + dist_yz(k,j,2) ) *                             &
+                                   MERGE( 1.0_wp, 0.0_wp, BTEST( topo_flags(k,j,-1), 2 ) )
+                   ENDDO
+                ENDDO
+             ENDIF
+          ENDIF
+          IF ( myidx == id_stg_right  )  THEN
+             DO  j = nysv, nyn
+                DO  k = nzb+1, nzt
+                   v(k,j,nxr+1) = ( v(k,j,nxr+1) + dist_yz(k,j,2) ) *                              &
+                                  MERGE( 1.0_wp, 0.0_wp, BTEST( topo_flags(k,j,nxr+1), 2 ) )
+                ENDDO
+             ENDDO
+          ENDIF
+ END SUBROUTINE stg_main
+END MODULE synthetic_turbulence_generator_mod
 """
+WEST_ALT = "v(k,j,-1)  = ( v(k,j,nxr+1) + dist_yz(k,j,2) ) *"
+WEST_NEU = "v(k,j,-1)  = ( v(k,j,-1) + dist_yz(k,j,2) ) *"
+OST = "v(k,j,nxr+1) = ( v(k,j,nxr+1) + dist_yz(k,j,2) ) *"
 # Auszug wie in PALM 25.10.1 nesting_offl_bc: Einfügestelle vor dem zweiten Zeitniveau
 QUELLE_ECKEN = """MODULE nesting_offl_mod
  CONTAINS
@@ -70,6 +100,12 @@ QUELLE_ECKEN = """MODULE nesting_offl_mod
 !-- Finally, set second time level. This is required to have the same boundary values at
 !-- all following RK3 timesteps.
     u_p = u
+    IF ( bc_dirichlet_s )  THEN
+       IF ( humidity )  q_p(:,nys+1,:) = q(:,nys-1,:)
+    ENDIF
+    IF ( bc_dirichlet_n )  THEN
+       IF ( humidity )  q_p(:,nyn+1,:) = q(:,nyn+1,:)
+    ENDIF
  END SUBROUTINE nesting_offl_bc
  SUBROUTINE nesting_offl_bc_modules
 !-- Finally, set second time level (anderer Text in einer anderen Routine)
@@ -116,10 +152,11 @@ class Korrektur(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             r = Path(t)
             arbeit, job = arbeitsordner(r), fall(r)
-            n1, s1 = pq.anwenden(job, arbeit, OPTIONEN)
+            n1, s1, w1 = pq.anwenden(job, arbeit, OPTIONEN)
             ziel = job / "USER_CODE" / pq.DATEI
             inhalt, zeit = ziel.read_bytes(), ziel.stat().st_mtime_ns
-            n2, s2 = pq.anwenden(job, arbeit, OPTIONEN)
+            n2, s2, w2 = pq.anwenden(job, arbeit, OPTIONEN)
+            self.assertEqual((w1["grund"], w1["zustand"], w2["zustand"]), ("stg_west_boundary_v", "geschrieben", "vorhanden"))
             self.assertEqual((s1["grund"], s1["zustand"], s2["zustand"], s1["sha256"]),
                              ("stg_seed_separable_filter", "geschrieben", "vorhanden", n1["sha256"]))
             self.assertEqual((ziel.read_bytes(), ziel.stat().st_mtime_ns), (inhalt, zeit))
@@ -137,13 +174,14 @@ class Korrektur(unittest.TestCase):
             r = Path(t)
             neu, _ = pq.korrigieren(QUELLE)
             arbeit, job = arbeitsordner(r, quelle=neu), fall(r)
-            n, seed = pq.anwenden(job, arbeit, OPTIONEN)
-            self.assertEqual((n["zustand"], seed["zustand"]), ("quelle_korrigiert", "geschrieben"))
-            self.assertEqual((job / "USER_CODE" / pq.DATEI).read_text(), pq.korrigieren_seed(neu)[0])
+            n, seed, west = pq.anwenden(job, arbeit, OPTIONEN)
+            self.assertEqual((n["zustand"], seed["zustand"], west["zustand"]), ("quelle_korrigiert", "geschrieben", "geschrieben"))
+            self.assertEqual((job / "USER_CODE" / pq.DATEI).read_text(),
+                             pq.korrigieren_west_v(pq.korrigieren_seed(neu)[0])[0])
             ganz = pq.datei_korrigieren(QUELLE, pq.DATEI)[0]
             arbeit = arbeitsordner(r, quelle=ganz)
             job2 = fall(r, "kc_t2")
-            self.assertEqual([e["zustand"] for e in pq.anwenden(job2, arbeit, OPTIONEN)], ["quelle_korrigiert"] * 2)
+            self.assertEqual([e["zustand"] for e in pq.anwenden(job2, arbeit, OPTIONEN)], ["quelle_korrigiert"] * 3)
 
     def test_geaenderte_quelle_ergibt_meldung(self):
         doppelt = QUELLE.replace(" END SUBROUTINE", "    DO  k = nzb+1, nzt+1\n"
@@ -217,13 +255,15 @@ class Korrektur(unittest.TestCase):
             self.assertEqual([(e["datei"], e["grund"], e["zustand"]) for e in n],
                              [("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_a33_sqrt_vectorized", "geschrieben"),
                               ("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_seed_separable_filter", "geschrieben"),
-                              ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_corner_ghost_points", "geschrieben")])
+                              ("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_west_boundary_v", "geschrieben"),
+                              ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_corner_ghost_points", "geschrieben"),
+                              ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_south_q_p", "geschrieben")])
             self.assertEqual(pq.GRUENDE, tuple(e["grund"] for e in n))
-            for e, d, q in zip(n, (pq.DATEI, pq.DATEI, pq.DATEI_ECKEN), (QUELLE, QUELLE, QUELLE_ECKEN)):
+            for e, d, q in zip(n, (pq.DATEI,) * 3 + (pq.DATEI_ECKEN,) * 2, (QUELLE,) * 3 + (QUELLE_ECKEN,) * 2):
                 self.assertEqual(e["quelle_sha256"], pq.sha256(q.encode()))
                 self.assertEqual(e["sha256"], pq.sha256((job / "USER_CODE" / d).read_bytes()))
                 self.assertEqual((arbeit / "MAKE_DEPOSITORY_gfortran_test" / d).read_text(), q)
-            self.assertEqual([e["zustand"] for e in pq.alle_anwenden(job, arbeit, OPTIONEN)], ["vorhanden"] * 3)
+            self.assertEqual([e["zustand"] for e in pq.alle_anwenden(job, arbeit, OPTIONEN)], ["vorhanden"] * 5)
 
     def test_seed_schleifen_getrennt_sonst_unveraendert(self):
         """Dritte Korrektur (stg_seed_separable_filter, creu 25.12.2026): genau vier Seed-Schleifen umgestellt, je Routine
@@ -272,6 +312,78 @@ class Korrektur(unittest.TestCase):
         self.assertEqual(pq.konfigname(OPTIONEN), "gfortran_test")
 
 
+class Randwerte(unittest.TestCase):
+    """PALM-Randfehler (creu 25.12.2026): v am Westrand (stg_west_boundary_v) und q_p am Südrand
+    (nesting_offl_south_q_p), je genau eine Zeile; die gleich aussehende Zeile am Ostrand bleibt."""
+
+    def test_west_v_original_nur_diese_zuweisung(self):
+        neu, schon = pq.korrigieren_west_v(QUELLE)
+        self.assertFalse(schon)
+        alt_z, neu_z = QUELLE.splitlines(), neu.splitlines()
+        anders = [(a, b) for a, b in zip(alt_z, neu_z) if a != b]
+        self.assertEqual(len(alt_z), len(neu_z))
+        self.assertEqual(len(anders), 1)
+        self.assertIn(WEST_ALT, anders[0][0])
+        self.assertIn(WEST_NEU, anders[0][1])
+        self.assertEqual(neu.count(OST), 1)                       # Ostrand (Zeile 1563 im Original) unverändert
+        crlf, _ = pq.korrigieren_west_v(QUELLE.replace("\n", "\r\n"))
+        self.assertEqual(crlf, neu.replace("\n", "\r\n"))
+
+    def test_bereits_korrigiert(self):
+        neu = pq.korrigieren_west_v(QUELLE)[0]
+        self.assertEqual(pq.korrigieren_west_v(neu), (neu, True))
+        q = pq.korrigieren_sued_q(QUELLE_ECKEN)[0]
+        self.assertEqual(pq.korrigieren_sued_q(q), (q, True))
+
+    def test_sued_q_p_original_nur_diese_zuweisung(self):
+        neu, schon = pq.korrigieren_sued_q(QUELLE_ECKEN)
+        self.assertFalse(schon)
+        self.assertEqual(neu, QUELLE_ECKEN.replace("q_p(:,nys+1,:) = q(:,nys-1,:)", "q_p(:,nys-1,:) = q(:,nys-1,:)"))
+
+    def test_mit_den_anderen_korrekturen_derselben_datei(self):
+        ganz, schon = pq.datei_korrigieren(QUELLE, pq.DATEI)
+        self.assertEqual(set(schon.values()), {False})
+        self.assertIn(WEST_NEU, ganz)
+        self.assertIn(pq.ZEILE, ganz)
+        self.assertEqual(ganz.count(pq.MARKE_SEED), pq.SEED_STELLEN)
+        self.assertEqual(set(pq.datei_korrigieren(ganz, pq.DATEI)[1].values()), {True})
+        ecken, schon = pq.datei_korrigieren(QUELLE_ECKEN, pq.DATEI_ECKEN)
+        self.assertEqual(set(schon.values()), {False})
+        self.assertIn("q_p(:,nys-1,:) = q(:,nys-1,:)", ecken)
+        self.assertIn(pq.MARKE_ECKEN, ecken)
+
+    def test_fundstelle_fehlt_oder_doppelt_ergibt_meldung(self):
+        zeile_q = "       IF ( humidity )  q_p(:,nys+1,:) = q(:,nys-1,:)\n"
+        faelle = ((pq.korrigieren_west_v, QUELLE.replace(WEST_ALT, "v(k,j,-1)  = 0.0 *")),                  # fehlt
+                  (pq.korrigieren_west_v, QUELLE.replace(" END SUBROUTINE stg_main\n",
+                                                         "      " + WEST_ALT + " 1\n END SUBROUTINE stg_main\n")),  # doppelt
+                  (pq.korrigieren_west_v, QUELLE.replace(" SUBROUTINE stg_main\n", " SUBROUTINE andere\n")),   # außerhalb
+                  (pq.korrigieren_west_v, QUELLE.replace(WEST_ALT, WEST_ALT + " 1\n      " + WEST_NEU)),          # alt und neu
+                  (pq.korrigieren_sued_q, QUELLE_ECKEN.replace(zeile_q, "")),                                   # fehlt
+                  (pq.korrigieren_sued_q, QUELLE_ECKEN.replace(zeile_q, zeile_q * 2)),                          # doppelt
+                  (pq.korrigieren_sued_q, QUELLE_ECKEN.replace(" SUBROUTINE nesting_offl_bc\n", " SUBROUTINE andere\n", 1)))
+        for f, text in faelle:
+            with self.subTest(f=f.__name__, text=text[-120:]), self.assertRaises(Meldung) as m:
+                f(text)
+            self.assertEqual(m.exception.code, "msg.palm_source.location_not_unique")
+
+    def test_fundstelle_fehlt_bricht_den_fall_ab(self):
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t)
+            arbeit, job = arbeitsordner(r, quelle=QUELLE.replace(WEST_ALT, "v(k,j,-1)  = 0.0 *")), fall(r)
+            with self.assertRaises(Meldung):
+                pq.alle_anwenden(job, arbeit, OPTIONEN)
+            self.assertFalse((job / "USER_CODE").exists())
+
+    def test_hinweis_ohne_korrekturen(self):
+        from klimacheck_core.pufferangabe import randkorrektur_fehlt
+        beide = [{"grund": "stg_west_boundary_v"}, {"grund": "nesting_offl_south_q_p"}]
+        self.assertTrue(randkorrektur_fehlt({"modus": "les", "palm_quelltext": [{"grund": "stg_a33_sqrt_vectorized"}]}))
+        self.assertTrue(randkorrektur_fehlt({"modus": "les", "palm_quelltext": beide[:1]}))
+        self.assertFalse(randkorrektur_fehlt({"modus": "les", "palm_quelltext": beide}))
+        self.assertFalse(randkorrektur_fehlt({"modus": "oberflaeche"}))
+
+
 class Nachtragen(unittest.TestCase):
     def test_les_bekommt_datei_und_nachweis_rans_und_oberflaeche_nicht(self):
         with tempfile.TemporaryDirectory() as t:
@@ -285,7 +397,7 @@ class Nachtragen(unittest.TestCase):
                     self.assertTrue((job / "USER_CODE" / pq.DATEI).is_file())
                     self.assertTrue((job / "USER_CODE" / pq.DATEI_ECKEN).is_file())
                     self.assertEqual(fj["palm_quelltext"], [{**e, "nachgetragen": True} for e in n])
-                    self.assertEqual(len(n), 3)
+                    self.assertEqual(len(n), 5)
                     self.assertNotIn("palm_quelltext_offen", fj)
                 else:
                     self.assertIsNone(n)
@@ -315,8 +427,8 @@ class Nachtragen(unittest.TestCase):
             fj.write_text(json.dumps({"fall": "kc_t", "modus": "les", "palm_quelltext": [alt]}), encoding="utf-8")
             erste = (job / "USER_CODE" / pq.DATEI).stat().st_mtime_ns
             n = pq.nachtragen(job, "kc_t", arbeit, OPTIONEN)
-            self.assertEqual([e["datei"] for e in n], ["USER_CODE/nesting_offl_mod.f90"])
-            self.assertEqual(json.loads(fj.read_text())["palm_quelltext"], [alt, {**n[0], "nachgetragen": True}])
+            self.assertEqual([e["datei"] for e in n], ["USER_CODE/nesting_offl_mod.f90"] * 2)
+            self.assertEqual(json.loads(fj.read_text())["palm_quelltext"], [alt, *({**e, "nachgetragen": True} for e in n)])
             self.assertEqual((job / "USER_CODE" / pq.DATEI).stat().st_mtime_ns, erste)
             self.assertIsNone(pq.nachtragen(job, "kc_t", arbeit, OPTIONEN))
 
@@ -326,7 +438,7 @@ class Nachtragen(unittest.TestCase):
             arbeit, job = arbeitsordner(r), fall(r)
             with redirect_stdout(io.StringIO()) as aus:
                 self.assertEqual(pq.main([str(job), "--palm-arbeit", str(arbeit), "--optionen", OPTIONEN, "--sprache", "en"]), 0)
-            self.assertEqual([e["zustand"] for e in json.loads(aus.getvalue())], ["geschrieben"] * 3)
+            self.assertEqual([e["zustand"] for e in json.loads(aus.getvalue())], ["geschrieben"] * 5)
             self.assertTrue((job / "USER_CODE" / pq.DATEI).is_file())
             (arbeit / f"MAKE_DEPOSITORY_gfortran_test" / pq.DATEI).unlink()
             shutil.rmtree(job / "USER_CODE")

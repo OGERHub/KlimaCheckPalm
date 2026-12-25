@@ -403,7 +403,10 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   // nur außerhalb von LES (dann null, Meldung des Servers)
   assert.equal(requests[0].daten.rechnung.puffer,2);
   pf.value='3.5';
-  for(const m of ['oberflaeche','les','rans']){modus.value=m;modus.dispatchEvent({type:'change'});assert.equal(pf.value,'3.5',m)}
+  // Oberfläche: Faktor 0 = schmaler Rand (Teil 4a-B, creu 25.12.2026), Rand statt Pufferfeld; zurück gilt der Faktor wieder
+  for(const [m,w] of [['oberflaeche','0'],['les','3.5'],['rans','3.5'],['oberflaeche','0'],['rans','3.5']]){
+   modus.value=m;modus.dispatchEvent({type:'change'});assert.equal(pf.value,w,m);
+   assert.equal(dialog.querySelector('#ff-rand-oberflaeche').hidden,m!=='oberflaeche',m)}
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   assert.equal(requests.pop().daten.rechnung.puffer,3.5);
   console.log('Fallformular: keine Pufferstufe, Faktor Pflicht und bleibt beim Wechsel der Rechenart');
@@ -443,9 +446,10 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.deepEqual([gesendet.pufferart,gesendet.winddamp,gesendet.puffer],['wind',true,3.5]);   // neue LES: winddamp ein
   assert.equal(dialog.querySelector('#ff-puffer-winddamp').textContent,kataloge.en['ui.case_form.buffer_card.winddamp_on']);
   modus.value='oberflaeche';modus.dispatchEvent({type:'change'});
-  assert.deepEqual([art.value,pf.value,pw.hidden],['wind','3.5',true]);
+  assert.deepEqual([art.value,pf.value,pw.hidden],['wind','0',true]);   // Oberfläche: schmaler Rand (Teil 4a-B)
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
-  assert.equal(requests.pop().daten.rechnung.pufferart,'wind');
+  gesendet=requests.pop().daten.rechnung;
+  assert.deepEqual([gesendet.pufferart,gesendet.puffer],['wind',0]);
   modus.value='rans';modus.dispatchEvent({type:'change'});                   // Stand für die folgenden Prüfungen
   assert.equal(kataloge.en['field.simulation.buffer_type.title'],'Buffer type');
   console.log('Fallformular: Pufferkarten nur bei LES, verkleinert mit winddamp ein, Faktor bleibt beim Wechsel');

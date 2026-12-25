@@ -48,6 +48,30 @@ PUFFERKARTEN = {"literatur": {"pufferart": "wind", "stufen": (1.0, 1.5, 2.0, 2.5
                                 "stufen": tuple(k * 0.25 for k in range(1, 9)), "vorgabe": 1.0}}
 
 
+# Schmaler Rand der Oberflächenrechnung (creu 25.12.2026, Teil 4a-B; domain.rand_oberflaeche): puffer 0 bei modus
+# „oberflaeche“ ist nur die interne Kennung dieser Regel, kein Faktor und kein eigener Schlüssel. Neue Oberflächen-
+# rechnungen erhalten sie auf allen Wegen (vorbereiten); alte Oberflächenrezepte mit puffer ab 0,25 bauen unverändert.
+PUFFER_RAND = 0.0
+
+
+def schmaler_rand(r: dict) -> bool:
+    """True, wenn ein Rezept (Rechnung) oder ein Fall den schmalen Rand der Oberflächenrechnung verwendet."""
+    return r.get("modus") == "oberflaeche" and r.get("puffer") == PUFFER_RAND
+
+
+def puffer_nach_rechenart(werte: dict, oberflaeche_windpuffer: bool = False) -> dict:
+    """Puffer eines neuen Falls nach seiner Rechenart (Teil 4a-B, creu 25.12.2026): Oberfläche immer PUFFER_RAND
+    (außer oberflaeche_windpuffer); eine Kopie einer Oberflächenrechnung mit schmalem Rand als LES oder RANS erhält
+    die Vorgabe VORGABEN["puffer"] statt der Kennung 0."""
+    werte = dict(werte)
+    modus = werte.get("modus", VORGABEN["modus"])
+    if modus == "oberflaeche" and not oberflaeche_windpuffer:
+        werte["puffer"] = PUFFER_RAND
+    elif modus != "oberflaeche" and werte.get("puffer") == PUFFER_RAND:
+        werte["puffer"] = VORGABEN["puffer"]
+    return werte
+
+
 def pufferkarte(pufferart: str | None) -> str:
     """Karte zur Pufferart eines Rezepts (ohne Angabe: wind, also „literatur“)."""
     return "verkleinert" if pufferart == "gleichmaessig" else "literatur"
@@ -349,6 +373,8 @@ def rechnung(werte):
     for k, unten, oben in (("puffer", .25, 10), ("kontext", 0, 300), ("hmax", 0, math.inf),
                            ("sonne_ab", 0, 90), ("wasser_temperatur", 0, 40), ("wind_min", 0, 10),
                            ("ensemble", 0, 99)):
+        if k == "puffer" and schmaler_rand(r):    # Kennung des schmalen Rands, nur bei der Oberflächenrechnung
+            continue
         if r[k] is not None and not unten <= r[k] <= oben:
             raise Meldung("msg.common.out_of_range", f"{k}: außerhalb {unten} bis {oben}",
                           field=f"simulation.{RECHNUNGSFELDER[k]}", min=unten, max=None if oben == math.inf else oben)
@@ -702,16 +728,19 @@ def richtung_bedarf(prot: dict, r: dict, *, paket=None) -> bool:
 
 
 def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None, projekt=None, ausfuehrung=None,
-                antrieb_reihe_inhalt=None):
+                antrieb_reihe_inhalt=None, oberflaeche_windpuffer=False):
     """Entwurf vervollständigen und Eingabe-JSONs vor dem Modellbau einfrieren.
 
     antrieb_reihe_inhalt: schon aufbereitetes Reihenprotokoll (Direktaufruf von fall_bauen.py mit angewandtem
     Mindestwind, DECISIONS W1/F1); eingefroren wird dann dieser Inhalt statt der Bytes der Quelldatei. Bei LES
     erhält die Reihenkopie einmal die Richtung je Stunde (reihenkopie_richtung, W2), etwa in Kopien alter Rezepte.
     Pufferstufe, richtung_regel und puffer_regel: in werte nur die Vorgaben; die Regeln bestimmt wind_regeln aus
-    Rechenart und Reihenkopie (DECISIONS W2/W3, creu 23.12.2026), der Faktor ist Pflicht."""
+    Rechenart und Reihenkopie (DECISIONS W2/W3, creu 23.12.2026), der Faktor ist Pflicht.
+    Oberflächenrechnung (creu 25.12.2026, Teil 4a-B): neue Fälle erhalten immer den schmalen Rand (PUFFER_RAND), auch
+    Kopien alter Rezepte mit Windpuffer. oberflaeche_windpuffer=True behält den angegebenen Faktor; nur für
+    Vergleichsrechnungen (scripts/legacy_hof_randvergleich.py), kein Weg der Oberfläche."""
     regeln_von_aussen_ablehnen(werte)
-    werte = dict(werte)
+    werte = puffer_nach_rechenart(werte, oberflaeche_windpuffer)
     if werte.get("modus", VORGABEN["modus"]) == "les" and werte.get("fft_anpassung") is None:
         werte["fft_anpassung"] = "kleiner"       # Vorgabe neuer LES-Rezepte (creu 25.12.2026); alte bleiben ohne Angabe
     r = rechnung({**werte, "stufe": None, "richtung_regel": VORGABEN["richtung_regel"],

@@ -312,6 +312,9 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                        # nur gerechnete Läufe: vor dem Start trägt palm_quelltext.nachtragen die Korrektur nach
                        "generator_korrektur_fehlt": bool(d) and status in ("laeuft", "fertig", "abgebrochen")
                        and pufferangabe.generator_korrektur_fehlt(d),
+                       # ohne die Korrekturen der PALM-Randfehler (Westrand v, Südrand q_p; creu 25.12.2026), nur gerechnete Läufe
+                       "randkorrektur_fehlt": bool(d) and status in ("laeuft", "fertig", "abgebrochen")
+                       and pufferangabe.randkorrektur_fehlt(d),
                        # eingefrorene Tags der Messreihe (Teil 3 A): aus fall.json, vor dem Bau aus dem Rezept
                        "reihe_tags": reihe_tags.aus_notiz(d.get("reihe_tags") or rezept.get("notizen", {}).get("reihe_tags")),
                        "zeitfenster": _zeitfenster(d, rezept, einstellungen),

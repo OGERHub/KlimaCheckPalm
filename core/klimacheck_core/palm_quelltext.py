@@ -16,6 +16,14 @@
    waagerecht summieren gibt dasselbe bis auf Rundung. Korrektur: die vier Seed-Schleifen (je Routine lokal und
    verteilt) umgestellt, je Routine eine Deklaration seed_z; genau vier Fundstellen, sonst Meldung. Vorlage des
    Projektleiters: docs/intern/palm-stg/patch_stg.py. Beide Korrekturen dieser Datei wirken zusammen.
+4. synthetic_turbulence_generator_mod.f90 (Grund stg_west_boundary_v, PALM-Randfehler, creu 25.12.2026): stg_main setzt
+   am linken Rand im Zweig nesting_offline/child_domain v(k,j,-1) = ( v(k,j,nxr+1) + dist_yz(k,j,2) ), also aus dem
+   Ostrand des eigenen Teilgebiets. Korrektur: rechts v(k,j,-1). Die gleich aussehende Zuweisung am rechten Rand
+   (v(k,j,nxr+1) auf beiden Seiten) ist richtig und bleibt. Genau eine Fundstelle in stg_main, sonst Meldung.
+5. nesting_offl_mod.f90 (Grund nesting_offl_south_q_p, PALM-Randfehler, creu 25.12.2026): nesting_offl_bc, bc_dirichlet_s,
+   q_p(:,nys+1,:) = q(:,nys-1,:) setzt das zweite Zeitniveau der Feuchte in der ersten Zeile im Gebiet statt im
+   Geisterpunkt. Korrektur: q_p(:,nys-1,:). Genau eine Fundstelle in nesting_offl_bc, sonst Meldung.
+   4 und 5 sind von den PALM-Entwicklern nicht bestätigt (DECISIONS).
 
 Die Quellen kommen aus dem MAKE_DEPOSITORY der palmrun-Konfiguration (-c) im PALM-Arbeitsordner (KC_PALM_ARBEIT) und
 werden nur gelesen. Die Ergebnisse liegen in <job>/USER_CODE/; palmrun übersetzt sie über %user_source_path mit.
@@ -208,10 +216,66 @@ def korrigieren_ecken(text: str, datei: str = DATEI_ECKEN) -> tuple[str, bool]:
     return "".join(zeilen[:anker[0]] + block + zeilen[anker[0]:]), False
 
 
+# Westrand v (Grund stg_west_boundary_v, externe Prüfung, creu 25.12.2026): stg_main, linker Rand im Zweig
+# nesting_offline/child_domain, setzt v(k,j,-1) aus v(k,j,nxr+1), dem Ostrand des eigenen Teilgebiets, statt aus
+# v(k,j,-1). Korrektur: nur diese Zuweisung; die gleich aussehende Zeile am rechten Rand ist richtig.
+GRUND_WEST_V = "stg_west_boundary_v"
+WEST_V_ALT = re.compile(r"^(\s*v\(k,j,-1\)\s*=\s*\(\s*v\(k,j,)nxr\+1(\)\s*\+\s*dist_yz\(k,j,2\)\s*\).*)$",
+                        re.IGNORECASE)
+WEST_V_NEU = re.compile(r"^\s*v\(k,j,-1\)\s*=\s*\(\s*v\(k,j,-1\)\s*\+\s*dist_yz\(k,j,2\)\s*\)", re.IGNORECASE)
+STG_MAIN_ANFANG = re.compile(r"^\s*SUBROUTINE\s+stg_main\s*$", re.IGNORECASE)
+STG_MAIN_ENDE = re.compile(r"^\s*END\s+SUBROUTINE\s+stg_main\s*$", re.IGNORECASE)
+# Südrand q_p (Grund nesting_offl_south_q_p, externe Prüfung, creu 25.12.2026): nesting_offl_bc, bc_dirichlet_s, setzt
+# das zweite Zeitniveau der Feuchte in der ersten Zeile im Gebiet (nys+1) statt im Geisterpunkt (nys-1).
+GRUND_SUED_Q = "nesting_offl_south_q_p"
+SUED_Q_ALT = re.compile(r"^(\s*IF\s*\(\s*humidity\s*\)\s*q_p\(:,nys)\+1(,:\)\s*=\s*q\(:,nys-1,:\)\s*)$",
+                        re.IGNORECASE)
+SUED_Q_NEU = re.compile(r"^\s*IF\s*\(\s*humidity\s*\)\s*q_p\(:,nys-1,:\)\s*=\s*q\(:,nys-1,:\)\s*$", re.IGNORECASE)
+
+
+def _zeile_ersetzen(text: str, datei: str, alt: re.Pattern, neu: re.Pattern, ersatz: str,
+                    anfang: re.Pattern, ende: re.Pattern) -> tuple[str, bool]:
+    """Eine Zeile innerhalb einer Routine (anfang … ende) ersetzen: (Text, schon korrigiert). Die alte Zeile muss in
+    der ganzen Datei genau einmal und in der Routine stehen; schon korrigiert: keine alte, genau eine neue Zeile in
+    der Routine. Sonst Meldung."""
+    zeilen = text.splitlines(keepends=True)
+    roh = [z.rstrip("\r\n") for z in zeilen]
+    a = [i for i, z in enumerate(roh) if anfang.match(z)]
+    e = [i for i, z in enumerate(roh) if ende.match(z)]
+    if len(a) != 1 or len(e) != 1 or not a[0] < e[0]:
+        raise _nicht_eindeutig(datei, 0)
+    drin = lambda i: a[0] < i < e[0]
+    stellen_alt = [i for i, z in enumerate(roh) if alt.match(z)]
+    stellen_neu = [i for i, z in enumerate(roh) if neu.match(z)]
+    if not stellen_alt:
+        if len(stellen_neu) == 1 and drin(stellen_neu[0]):
+            return text, True
+        raise _nicht_eindeutig(datei, len(stellen_neu))
+    if len(stellen_alt) != 1 or not drin(stellen_alt[0]) or stellen_neu:
+        raise _nicht_eindeutig(datei, len(stellen_alt) + len(stellen_neu))
+    i = stellen_alt[0]
+    zeilen[i] = alt.sub(ersatz, roh[i]) + zeilen[i][len(roh[i]):]
+    return "".join(zeilen), False
+
+
+def korrigieren_west_v(text: str, datei: str = DATEI) -> tuple[str, bool]:
+    """Turbulenzgenerator, Westrand v: v(k,j,-1) = ( v(k,j,nxr+1) + … ) wird v(k,j,-1) = ( v(k,j,-1) + … ), genau einmal
+    in stg_main; sonst Meldung."""
+    return _zeile_ersetzen(text, datei, WEST_V_ALT, WEST_V_NEU, r"\g<1>-1\g<2>", STG_MAIN_ANFANG, STG_MAIN_ENDE)
+
+
+def korrigieren_sued_q(text: str, datei: str = DATEI_ECKEN) -> tuple[str, bool]:
+    """Offline-Nesting, Südrand: q_p(:,nys+1,:) = q(:,nys-1,:) wird q_p(:,nys-1,:) = q(:,nys-1,:), genau einmal in
+    nesting_offl_bc; sonst Meldung."""
+    return _zeile_ersetzen(text, datei, SUED_Q_ALT, SUED_Q_NEU, r"\g<1>-1\g<2>", SUB_ANFANG, SUB_ENDE)
+
+
 KORREKTUREN = (
     {"datei": DATEI, "grund": GRUND, "korrigieren": korrigieren},
     {"datei": DATEI, "grund": GRUND_SEED, "korrigieren": korrigieren_seed},
+    {"datei": DATEI, "grund": GRUND_WEST_V, "korrigieren": korrigieren_west_v},
     {"datei": DATEI_ECKEN, "grund": GRUND_ECKEN, "korrigieren": korrigieren_ecken},
+    {"datei": DATEI_ECKEN, "grund": GRUND_SUED_Q, "korrigieren": korrigieren_sued_q},
 )
 DATEIEN = tuple(dict.fromkeys(k["datei"] for k in KORREKTUREN))
 GRUENDE = tuple(k["grund"] for k in KORREKTUREN)

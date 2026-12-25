@@ -618,6 +618,8 @@ def einstellungen(p, geliefert, *, rans_erlaubt=False):
             continue
         if k not in werte:
             raise Verbotenmeldung("msg.teaching_profile.setting_unknown", f"Unbekannte Recheneinstellung {k}", setting=k)
+        if k == "puffer" and geliefert.get("modus", werte["modus"]) == "oberflaeche":
+            continue                        # Oberfläche: schmaler Rand, kein Faktor (speicher.fall_vorbereiten, 4a-B)
         if frei is not None and k not in frei and _fft_gleich(k, v, werte[k], geliefert.get("modus", werte["modus"])):
             werte[k] = v
             continue

@@ -142,6 +142,20 @@ class BufferChoice(Record):
     risk: bool
 
 
+class SideWidths(Record):
+    west: FiniteFloat
+    south: FiniteFloat
+    east: FiniteFloat
+    north: FiniteFloat
+
+
+class EdgeStrip(Record):
+    """Schmaler Rand einer Oberflächenrechnung (Teil 4a-B, creu 25.12.2026; pufferangabe.rand): Rasen und vorhandene,
+    nicht ausgewertete Umgebung je Seite in m."""
+    grass_m: SideWidths
+    context_m: SideWidths
+
+
 class Case(Record):
     source: Source
     mode: Literal["les", "surface", "rans"]
@@ -155,8 +169,10 @@ class Case(Record):
     palm_build: PalmBuild | None = None
     fft_adjustment: FftAdjustment | None = None
     buffer_choice: BufferChoice | None = None
+    edge_strip: EdgeStrip | None = None
     series_tags: list[str] | None = None
     generator_correction_missing: Literal[True] | None = None
+    boundary_correction_missing: Literal[True] | None = None
 
 
 class Recipe(Record):
@@ -416,7 +432,8 @@ class ModelAdjustment(Record):
     """PALM-Quelltextkorrektur des Falls (fall.json palm_quelltext, creu 24.12.2026): Datei im Jobordner, Grund,
     Prüfsummen der PALM-Quelle und der korrigierten Datei. Modellanpassung, keine Warnung."""
     file: str
-    reason: Literal["stg_a33_sqrt_vectorized", "stg_seed_separable_filter", "nesting_offl_corner_ghost_points"]
+    reason: Literal["stg_a33_sqrt_vectorized", "stg_seed_separable_filter", "nesting_offl_corner_ghost_points",
+                    "stg_west_boundary_v", "nesting_offl_south_q_p"]
     config: str | None = None
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -539,10 +556,26 @@ def buffer_choice(build: dict) -> BufferChoice | None:
                         narrowest_m=s["m"], narrowest_building_heights=s["haushoehen"], risk=p["risiko"])
 
 
+def edge_strip(build: dict) -> EdgeStrip | None:
+    """Schmaler Rand aus fall.json (pufferangabe.rand); None ohne Angabe (LES, RANS, ältere Oberflächenrechnungen)."""
+    from klimacheck_core.pufferangabe import rand
+    r = rand(build)
+    if r is None:
+        return None
+    seiten = lambda d: SideWidths(west=d["west"], south=d["sued"], east=d["ost"], north=d["nord"])
+    return EdgeStrip(grass_m=seiten(r["rasen_m"]), context_m=seiten(r["umgebung_m"]))
+
+
 def series_tags(build: dict) -> list[str] | None:
     """Beim Anlegen eingefrorene Tags der Messreihe (fall.json reihe_tags, Teil 3 A); None bei Fällen ohne."""
     from klimacheck_core.reihe_tags import aus_notiz
     return aus_notiz(build.get("reihe_tags")) or None
+
+
+def boundary_correction_missing(build: dict) -> Literal[True] | None:
+    """LES ohne die Korrekturen der PALM-Randfehler (pufferangabe.randkorrektur_fehlt); sonst None."""
+    from klimacheck_core.pufferangabe import randkorrektur_fehlt
+    return True if randkorrektur_fehlt(build) else None
 
 
 def generator_correction_missing(build: dict) -> Literal[True] | None:
@@ -606,8 +639,10 @@ def read_run(sources: JobSources, case_id: str) -> Run:
         palm_build=palm_build(old),
         fft_adjustment=fft_adjustment(old),
         buffer_choice=buffer_choice(old),
+        edge_strip=edge_strip(old),
         series_tags=series_tags(old),
         generator_correction_missing=generator_correction_missing(old),
+        boundary_correction_missing=boundary_correction_missing(old),
     )
     recipe_path = sources.job / f"{case_id}_rezept.json"
     if not recipe_path.exists():

@@ -685,21 +685,37 @@ globalThis.KCFallformular=(()=>{
   const genauer=el('details');genauer.id='ff-puffer-genauer';const genauerKopf=el('summary'),fftBox=el('div',undefined,'hint');fftBox.id='ff-fftvorschau';fftBox.setAttribute('aria-live','polite');
   genauer.append(genauerKopf,controls.fft_anpassung.hilfe.rahmen,fftBox);pw.append(genauer);
   auswahl.after(pw);
+  // Oberflächenrechnung (Teil 4a-B, creu 25.12.2026): kein Pufferfeld, schmaler Rand nach fester Regel; Erklärung hinter i
+  const randBox=el('div',undefined,'ff-feld');randBox.id='ff-rand-oberflaeche';randBox.hidden=true;
+  {const kopf=el('div',undefined,'ff-feldkopf'),name=F('span','edge_strip.title','Schmaler Rand, nötig für die Strahlung'),hilfe=el('div',undefined,'ff-feldhilfe');
+   hilfe.id='ff-rand-oberflaeche-hilfe';hilfe.hidden=true;
+   const info=knopf('i',()=>{hilfe.hidden=!hilfe.hidden;info.setAttribute('aria-expanded',String(!hilfe.hidden))});info.className='ibtn';
+   info.setAttribute('aria-controls',hilfe.id);info.setAttribute('aria-expanded','false');
+   const zugang=U('ui.field_help.open','{field}: Erklärung',{field:U('ui.case_form.edge_strip.title','Schmaler Rand, nötig für die Strahlung')});info.setAttribute('aria-label',zugang);info.title=zugang;
+   hilfe.append(F('p','edge_strip.help_1','Die Oberflächenrechnung braucht keinen Windpuffer. Am Modellrand liegt nur ein schmaler Streifen Rasen. Er sorgt dafür, dass kein Haus am Rand steht und die Strahlung am Rand des Untersuchungsgebiets richtig gerechnet wird.'),
+    F('p','edge_strip.help_2','Regel je Seite: Zwischen dem Untersuchungsgebiet und dem Modellrand liegen mindestens 10 m. Echte Umgebung zählt mit, der Rest ist Rasen, ganz außen immer mindestens 2 m.'));
+   kopf.append(name,info);randBox.append(kopf,hilfe)}
+  controls.puffer.hilfe.rahmen.after(randBox);
   const stufeText=(id,s)=>id==='verkleinert'?(Number(s)===1?U('ui.case_form.buffer_card.stage_uniform_one','1 Haushöhe'):U('ui.case_form.buffer_card.stage_uniform','{factor} Haushöhen',{factor:zahlFormat(s)})):U('ui.case_form.buffer_card.stage_factor','Faktor {factor}',{factor:zahlFormat(s)});
-  let warLes=lesStart;
+  let warLes=lesStart,faktorVorRand=null;   // Faktor vor dem Wechsel zur Oberfläche (Rand 0), für die Rückkehr
   function stufenListe(id){const s=[...PK[id].stufen];for(const w of [stufen[id],vorlageWert.karte===id?vorlageWert.puffer:null])if(w!=null&&!s.some(x=>Math.abs(x-w)<1e-9))s.push(w);return s.sort((a,b)=>a-b)}
   function pufferZeigen(){
    const les=controls.modus.lesen()==='les'&&KARTEN.length>0,art=controls.pufferart,pf=controls.puffer;   // ohne Karten vom Server: Faktorfeld
    pw.hidden=!les;art.hilfe.rahmen.hidden=true;if(!les)warLes=false;
-   pf.hilfe.rahmen.hidden=les;controls.winddamp.hilfe.rahmen.hidden=les||controls.modus.lesen()==='rans';
+   const ofl=controls.modus.lesen()==='oberflaeche';
+   pf.hilfe.rahmen.hidden=les||ofl;randBox.hidden=!ofl;controls.winddamp.hilfe.rahmen.hidden=les||controls.modus.lesen()==='rans';
    if(!les){
-    if(art.lesen()==='gleichmaessig'){art.setzen('wind');pf.setzen(String(stufen.literatur))}   // Oberfläche und RANS: Faktor nach heutiger Regel
+    if(art.lesen()==='gleichmaessig'){art.setzen('wind');pf.setzen(String(stufen.literatur))}   // RANS: Faktor nach heutiger Regel
     controls.fft_anpassung.setzen('');fftUnten={};
     if(controls.winddamp.lesen()!==wdOhneLes&&!wdFest&&!d)controls.winddamp.setzen(wdOhneLes);
-    pf.input.min=.25;pf.input.max=10;pf.input.step='any';return}
+    // Oberfläche: puffer 0 ist die Kennung des schmalen Rands (fallrezept.PUFFER_RAND); RANS behält den Faktor
+    if(ofl){if(pf.lesen()>=.25)faktorVorRand=pf.lesen();pf.input.min=0;pf.setzen('0')}
+    else{if(!(pf.lesen()>=.25))pf.setzen(String(faktorVorRand??stufen.literatur));pf.input.min=.25}
+    pf.input.max=10;pf.input.step='any';return}
    if(!KARTEN.includes(karte))karte=KARTEN[0];
-   // Wechsel aus Oberfläche oder RANS: der dort eingestellte Faktor wird die Stufe der Karte „Nach Literatur“
-   if(!warLes&&karte==='literatur'&&pf.lesen()!=null)stufen.literatur=pf.lesen();
+   // Wechsel aus RANS: der dort eingestellte Faktor wird die Stufe der Karte „Nach Literatur“ (nicht der Rand 0)
+   const vorher=pf.lesen()>=.25?pf.lesen():faktorVorRand;
+   if(!warLes&&karte==='literatur'&&vorher>=.25)stufen.literatur=vorher;
    warLes=true;
    const fest=!meta.veraenderbar.includes('pufferart'),festStufe=!meta.veraenderbar.includes('puffer');
    for(const id of KARTEN){const c=kk[id],wert=stufen[id];
