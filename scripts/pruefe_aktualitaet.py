@@ -184,7 +184,6 @@ AUSNAHMEN_A1: dict[str, str] = {
     "web/klimacheck_web/static/index.html: input[name=trydatei]": "Datei wählen",
     "web/klimacheck_web/static/index.html: input#szname": "reiner Name (Zeichenregel steht im Platzhalter)",
     "web/klimacheck_web/static/index.html: input#antriebname": "reiner Name",
-    "web/klimacheck_web/static/index.html: input#batchname": "reiner Name",
     "web/klimacheck_web/static/index.html: onclick: input #pjname": "reiner Name",
     "web/klimacheck_web/static/index.html: onclick: input #pjtitel": "reiner Name",
     "web/klimacheck_web/static/index.html: input#laufsuche": "Suche",

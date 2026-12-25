@@ -62,20 +62,7 @@ var KCProfil = (() => {
   if(!aktiv())return b;
   const aus={...b};Object.entries(stand.rechnung).forEach(([k,v])=>{if(!frei(k))aus[k]=v});return aus;
  }
- function rechenfelder(){
-  if(!aktiv())return;
-  const ids={puffer:'puffer',pufferart:'pufferart',fft_anpassung:'fft_anpassung',transpiration:'transpiration',kontext:'kontext',von:'von',bis:'bis',tag:'tag',modus:'modus',winddamp:'winddamp',baeume_weglassen:'weglassen',sonne_ab:'sonneab'};
-  Object.entries(ids).forEach(([k,id])=>{const e=elem(id),v=stand.rechnung[k];if(!e)return;
-   if(e.type==='checkbox')e.checked=!!v;else if(v!==null)e.value=v;e.disabled=!frei(k)});
-  elem('sonnefenster').checked=stand.rechnung.sonne_ab!==null;elem('sonnefenster').disabled=!frei('sonne_ab');
-  const a=stand.rechnung.antrieb_reihe?'reihe:'+stand.rechnung.antrieb_reihe:stand.rechnung.antrieb;
-  if([...elem('antrieb').options].some(o=>o.value===a))elem('antrieb').value=a;
-  if(typeof antriebFelder==='function')antriebFelder();
-  if(!frei('tag'))elem('tag').value=stand.rechnung.tag;
-  elem('antrieb').disabled=!frei('antrieb')&&!frei('antrieb_reihe');
-  elem('windmin').disabled=!frei('wind_min');
-  if(typeof pufferText==='function')pufferText();   // Pufferart: winddamp beim gleichmäßigen Puffer fest ein
- }
+ // rechenfelder() entfällt: feste Profilwerte setzt und sperrt das Fallformular (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026)
  function kurztexte(){
   const lang=document.body.classList.contains('erweitert');
   document.querySelectorAll('[title],[data-langtitel]').forEach(e=>{
@@ -88,14 +75,14 @@ var KCProfil = (() => {
   if(elem('leerprojektneu'))elem('leerprojektneu').hidden=!stand.leerprojekt;
   if(elem('opendataneu'))elem('opendataneu').hidden=!stand.opendata_import;
   const sicher=stand.szenarioschutz===1;if(elem('schutzversion'))elem('schutzversion').hidden=sicher;
-  if(!sicher)for(const id of ['szneu','szimport','szbeschreiben','szloeschen','zurueck','rechnen','nurbauen','rezeptneu','rezeptbau','bdstart']){if(elem(id))elem(id).disabled=true}
+  if(!sicher)for(const id of ['szneu','szimport','szbeschreiben','szloeschen','zurueck','rechnen','nurbauen','rezeptbau']){if(elem(id))elem(id).disabled=true}
   document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>weg(e,!werkzeug(e.dataset.w)));
-  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen',vektorupload:'plaene_hochladen',modellpaketexport:'exportieren'};
+  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen',vektorupload:'plaene_hochladen',modellpaketexport:'exportieren'};
   const projektwahl=elem('standort').selectedOptions[0];
   const bereich=projektwahl?.dataset.bereich;
   const referenz=stand.konto&&(bereich==='geteilt'||!!stand.ansicht_als);   // Zugangsmodell 3: geteilt heißt nur lesen
   const zugewiesen=bereich==='mitglied';
-  const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu','vektorupload','modellpaketexport'];
+  const referenzAktionen=['szneu','szimport','rechnen','nurbauen','vektorupload','modellpaketexport'];
   Object.entries(zuordnung).forEach(([id,r])=>{
    const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&bereich==='leitung'&&!referenz);
    weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam
@@ -186,7 +173,7 @@ var KCProfil = (() => {
   const link=elem('adminlink');if(link)link.title=stand?.admin?textKey('admin_signed_in','Admin angemeldet'):textKey('admin_panel','Profilverwaltung');
   if(elem('part')&&elem('baumvorlage'))baumnamenSetzen();
  });
- return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,frei,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
+ return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,frei,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,materialErlaubt,_setzen:d=>{stand=d}};
 })();

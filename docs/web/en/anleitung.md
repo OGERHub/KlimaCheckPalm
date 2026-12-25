@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 191aac8834aaee84cd19ce44c033c99172ba3b63cc1f89b6bcc88b1ebd5a6823 -->
+<!-- source-sha256: f9568fa1c4000e5202254306ae139aad73fc36aa967e87b00075f0c5bdd03b94 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -32,7 +32,7 @@ what appears in the project menu.
 ## 3. Interface layout
 
 - The header shows your account and profile. **My work** opens your work
-  overview when available. The toolbar’s **Plan a case** opens the case form
+  overview when available. The toolbar’s **Plan a case** jumps to the case form in **Plan simulation**
   when you can start simulations in the project. **Open learning path** opens
   your assignment when a path is available. **Advanced** appears when the
   profile lets you switch views.
@@ -605,8 +605,9 @@ See [Forcing, section 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windsti
 
 ## 8. Prepare a simulation
 
-**Create and check case recipe** reserves a new job directory `KC_JOBS/<fall>` and freezes the
-current selection. Expand the full recipe to inspect it or download it as JSON. **Build inputs only**
+New cases are created in the **case form** under **Plan simulation**. **Save case recipe** in the **Review** step
+reserves a new job directory `KC_JOBS/<fall>` and freezes the input. Below the form you can then expand the full
+recipe to inspect it or download it as JSON. **Build inputs only**
 generates the model files. **Start with this recipe** builds them and adds the case to the queue
 ([run management](../../laufverwaltung.md), German). The scheduler waits for free cores and memory when the host is busy. Case names follow
 `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, e.g. `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
@@ -640,7 +641,7 @@ generates the model files. **Start with this recipe** builds them and adds the c
   [Bröde et al. 2012](../../literatur/literatur.md#broede2012) through pythermalcomfort
   ([Tartarini and Schiavon 2020](../../literatur/literatur.md#tartarini2020)). The inputs are prescribed
   air at the lowest level, mixing ratio, T_mrt and the fixed **10 m wind of the weather profile**.
-  Air and wind are practically uniform across the courtyard, so most spatial differences come from
+  Air and wind are practically uniform across the study area, so most spatial differences come from
   T_mrt. The values describe modelled heat stress under these prescribed conditions. Agreement with
   a real measurement situation requires separate evidence, including for differences between scenarios.
   PALM-BIO in LES extrapolates local wind to 10 m, which limits direct comparisons of UTCI across
@@ -673,15 +674,15 @@ generates the model files. **Start with this recipe** builds them and adds the c
   24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 local time).
   Otherwise the **from** and **to** fields apply.
 - **Local time.** KlimaCheck determines it from the time zone of the site and the selected day; there is no
-  input field. The form and the main page show the value, for example “CET, UTC+1” in winter and “CEST, UTC+2”
+  input field. The case form shows the value at the Day field, for example “CET, UTC+1” in winter and “CEST, UTC+2”
   in summer. On the days of the clock change the offset at 12:00 applies; the case details note
   this. For the test reference year 2045 today's rules for the clock change apply (assumption). Saved recipes keep
   their value.
 
 ![Which hours are computed: spinup, settling and evaluable hours per mode](../../../web/klimacheck_web/static/groessen/ablauf.svg)
 
-- **Buffer.** Set the surrounding grass buffer in steps of 0.5 from 1 to 6,
-  with a default factor of 2. In LES the width of each side follows from the wind of the computed hours; it is
+- **Buffer.** The factor of the surrounding grass buffer runs in steps of 0.5 from 1 to 6, default 2; for LES you
+  choose it on the card “Following the literature”, otherwise in the Buffer field. In LES the width of each side follows from the wind of the computed hours; it is
   shown in the case details after the build. In surface mode and RANS the inflow side receives factor · h_max,
   the outflow side twice that distance, and the lateral sides half.
   Wind direction determines the sides. The builder can enlarge the grid
@@ -691,8 +692,8 @@ generates the model files. **Start with this recipe** builds them and adds the c
   inflow side, outflow side and lateral sides comes from the LES guideline of Zheng et al. (2021):
   windward 5 H, leeward 10 H, side 2.5 H ([method](../../palm/methode-les-tagesgang.md)); KlimaCheck uses a
   smaller factor. **uniform** is a project choice: all four sides get the same width N × h_max,
-  independent of wind direction and wind speed. N is the slider factor, from 0.25 to 6 in steps of 0.25,
-  default 2; below 1 the builder warns. **winddamp** is then always on. The builder splits the extra
+  independent of wind direction and wind speed. The recipe allows N from 0.25 to 6 in steps of 0.25; the case
+  form offers 0.25 to 2 on the card “Reduced to the minimum”, default 1. Below 1 the builder warns. **winddamp** is then always on. The builder splits the extra
   points for the FFT solver equally between both sides. A narrow buffer can disturb the edge of
   the evaluated area or make the LES abort. Compare only runs with the same buffer type; otherwise
   the comparison shows a note.
@@ -701,7 +702,7 @@ generates the model files. **Start with this recipe** builds them and adds the c
   minus 1 consists only of the factors 2, 3, 5 and 7 and at most once each of 11 and 13. **smaller**
   (default) takes the next such size below; the buffer becomes slightly narrower. **larger** takes the next
   one above, **none** computes with the requested size. The difference is shared evenly between opposite
-  sides. Collapsed under “Grid size and estimated run time” the three choices are shown side by side:
+  sides. In the case form **Fine-tune** shows the three choices side by side:
   points, FFT length with factors, buffer per side in m and in h_max, cells and an estimated time per time
   step. With “smaller” up to three further favourable sizes below can be chosen there for each direction.
   The case details and the report name the choice and the requested and computed number of points.
@@ -721,10 +722,10 @@ generates the model files. **Start with this recipe** builds them and adds the c
   (`init_atmosphere_u`, `_v`, `_w`), not the wind at the boundary during the run. With KlimaCheck's
   values the initial wind is 0 in the first cell next to an obstacle and half in the second, and
   unchanged further away. This is meant to avoid instabilities of the pressure solver in the first time
-  step (`palmmeteo_stdplugins/winddamp.py`). No effect was detected in the courtyard, so it is otherwise
+  step (`palmmeteo_stdplugins/winddamp.py`). No effect was detected in the study area, so it is otherwise
   off by default; with the uniform buffer it is always on.
 - **Surroundings m.** PALM includes a ring of the actual surroundings (neighbouring buildings and
-  surfaces) to account for shade and redirected wind. Results cover the courtyard only. The ring
+  surfaces) to account for shade and redirected wind. Results cover the study area only. The ring
   extends at most as far as the site package. Rule of thumb for sun above 30°: east and west up to
   1.7 × the height of neighbouring buildings, south 0.6 ×, north almost nothing.
   See [Shadow context](../../palm/schattenkontext.md). A larger ring takes longer to compute.
@@ -859,18 +860,40 @@ memory assumptions and administration commands.
 
 The starting cards offer **Research**, **Teaching** and **Explore** where the teaching profile allows
 a choice. They appear in the simulation assistant with the existing illustrations and link to the
-map, interventions and comparisons. **Explore** also opens its own window, which gives access to the
-example courtyard and its actions. **Plant a tree** or **Change the surface material** creates a
+map, interventions and comparisons. In **Explore** the form also stays fixed under **Plan simulation**, which
+gives access to the example study area and its actions. **Plant a tree** or **Change the surface material** creates a
 separate variant if needed. Comparing temperatures requires computed results.
 
-**Plan a case** in the top toolbar opens the case form with the tabs Overview → Model → Weather → Computation → Review.
-The fields and lists cover project and scenario, ideal-day weather or measurement series, date and
-simulation parameters. Additional parameters are under **Details**. Fixed values are shown as locked.
-In **Explore**, the teacher presets weather and computation settings and the workflow keeps them in
+#### One form for all cases
+
+The **case form** stays fixed under **Plan simulation**, above the saved recipes and the run list. It has no close
+button. **Plan a case** in the top toolbar, **Plan simulation** in the model flow, the learning path action **Plan a
+case**, **Edit this recipe in the assistant** and **Create again with a larger buffer** all lead to this form. Tabs:
+Overview → Model → Weather → Computation → Review. The fields and lists cover project and scenario, ideal-day weather
+or measurement series, date and simulation parameters. Additional parameters are under **Details**. Fixed values are
+shown as locked. In **Explore**, the teacher presets weather and computation settings and the workflow keeps them in
 the background. **Next**, **Back** and the tabs preserve input. A summary appears before saving.
 
+- **Starting values:** A new case starts with the server defaults. They come from the simulation profile and the
+  teaching profile of your access, including the weather (without a profile the ideal day `heisser_tag`).
+- **One weather choice:** You choose weather and day only in the **Weather** step. It also holds the daily cycle, the
+  calendar with markers, series upload, assigning site and station position, the series details, the notes on
+  radiation and pressure, and the weather profiles. A click in the calendar sets the day in the form.
+- **Which weather you can choose:** Without fixed settings in the teaching profile, ideal days and measurement
+  series can be chosen. A fixed profile can set the weather, or allow only ideal days or only measurement series;
+  the other entries are then locked. When you edit a recipe, the template's weather stays frozen.
+- **After saving** the form stays with your input. Saving again creates another recipe; a saved recipe never
+  changes.
+- **Changing the scenario:** If you select another scenario of the same project on the left, the form takes over the
+  scenario. Your other input stays.
+- **Changing the project:** If you have already entered something, the page asks whether to discard the input. If
+  you say no, the form stays for the previous project; a note names the project the case will be saved in. Without
+  input the form is rebuilt for the new project.
+- Without the right to compute in the project the form is not shown; saved recipes and runs stay visible.
+
 Use **Edit this recipe in the assistant** to open a saved recipe and **Save as a new recipe** to create
-a copy. Frozen geometry, source files and the original recipe are preserved. You need permission to
+a copy. The form then shows the template; **New case** at the top of the form leaves it and starts with the
+defaults. Frozen geometry, source files and the original recipe are preserved. You need permission to
 edit ideal-day weather values. For a different day or minimum wind from a frozen measurement series,
 create a new case from that series.
 
@@ -882,8 +905,9 @@ needs the margin to settle.
 - **Choose the margin (LES only):** In the **Computation** step two cards appear below the calculation mode. You
   choose the level directly on the card.
   - **Following the literature** (default): buffer by wind, factor 1, 1.5, 2, 2.5, 3, 4, 5 or 6, default 2. The ratio
-    of windward, leeward and lateral margins follows the LES guideline of Zheng et al. (2021); at factor 2 the width is
-    40 % of that, at factor 5 the full width.
+    of windward, leeward and lateral margins follows the LES guideline of Zheng et al. (2021). Below factor 5 the
+    margin is narrower to save time, at factor 2 about 40 % of that. At factor 5 it has the full width of the
+    guideline, at factor 6 it is 120 % as wide, so wider.
   - **Reduced to the minimum**: the same width on all sides, 0.25 to 2 building heights in steps of 0.25, default 1.
     Fast, but with a risk: at the outer boundary of the model domain the wind is prescribed. If this boundary is close
     to the buildings, it can distort the wind in the study area. How strongly has not been studied yet. Good for trying
@@ -910,7 +934,9 @@ needs the margin to settle.
 - **Create again with a larger buffer:** For an aborted LES this button in the run list opens the recipe in the case
   form with the next level of the same card. Before that, the interface explains: the new case runs from the start,
   the old restart data do not fit the new grid, and this only helps if the boundary caused the abort. A new case is
-  saved; nothing is started. At the largest level the button is not shown.
+  saved; nothing is started. The button does not take over a choice under “Further down”, otherwise it would
+  shrink the larger buffer again; **Edit this recipe in the assistant** keeps it. At the largest level the button
+  is not shown.
 
 See [Teaching profiles](../de/unterrichtsprofile.md#drei-arbeitsabläufe) for setting up the three workflows.
 Administrators manage learning paths and account assignments.
@@ -931,17 +957,16 @@ mode and computation parameters. The selection becomes the definitive input `<fa
 building the case. Teaching and simulation profiles supply defaults for the selection. The builder
 reads the complete recipe, so later profile changes do not affect it.
 
-**Simulation → Create and check case recipe** shows the recipe before model inputs are built.
-Before a recipe is saved, the **Current selection** summary shows project, scenario, weather, date,
-time window and spatial settings. It previews the controls. The button freezes these values into
-the definitive recipe. Recipe details and build actions appear once a plan is saved. Exports require
+After saving in the case form, **Plan simulation** shows the recipe before model inputs are built. The
+**Review** step of the form gives the overview before saving; only **Save case recipe** freezes it into the
+definitive recipe. Recipe details and build actions appear once a plan is saved. Exports require
 a built case.
 
 The list opens previous recipes for the same project, and the download link retrieves the JSON
 file. **Build inputs only** and **Start with this recipe** use the displayed recipe and its checksum.
-To change the settings above, create a new recipe. In the simulation table, **Recipe** opens the
-saved inputs of a built case. Legacy cases keep their existing records. Batches get their recipes
-when the batch is created, even if a case is built later. The project plan `projekt.json` creates
+To change the settings in the form, create a new recipe. In the simulation table, **Recipe** opens the
+saved inputs of a built case. Legacy cases keep their existing records. Batches (now only from the command line, see below) get
+their recipes when the batch is created, even if a case is built later. The project plan `projekt.json` creates
 recipes through the same batch workflow. Use `--nur-rezept` on the command line to prepare a recipe
 without building inputs. See [Tools](../../werkzeuge.md#vorgelagertes-fallrezept) for commands.
 
@@ -982,10 +1007,10 @@ reconstruction. QGIS edits must be applied to cases separately. See the
 
 ### Classify a run
 
-Under **Simulation → Run classification**, enter a purpose and comma-separated tags. Blank fields
+In the case form, **Review** step, enter a purpose and comma-separated tags. Blank fields
 are generated from the scenario, intervention types and ensemble. Changing a surface material
-counts as unsealing only where the classification supports that interpretation. An entry inherits the
-current classification when added to a batch. Preparation freezes the domain (the project’s base model),
+counts as unsealing only where the classification supports that interpretation. A batch entry keeps its own
+classification. Saving freezes the domain (the project’s base model),
 purpose, tags and provenance in `<fall>_kennzeichnung.json`. The batch and later case build carry
 this classification in `laufkennzeichnung`. It has no effect on model settings. The API accepts
 `zweck` and `tags` for the case or batch entry. Use `null` for automatic values and an empty
@@ -998,30 +1023,18 @@ See [Admin help](adminhilfe.md#simulation-pipeline-in-the-admin-area) for the cr
 
 ### Batch: plan several simulations
 
-With simulation and batch permissions, use **Plan simulation → Batch** to queue
-several scenarios or sets of simulation settings together.
-
-1. Select the scenarios, choose settings above and click **Add with current settings**. This makes
-   one entry per scenario. For additional variants, change the settings and add again.
-2. Enter a name and use **Create batch**. This reserves the case names and freezes the scenario and
-   weather profile for each case. Model inputs are built later. Future changes in the interface do
-   not affect the saved batch.
-Creating a batch queues its cases; there is no separate start step. The worker in the web server
-runs them in order, several at once when cores and RAM allow. If a build, pmeteo or PALM fails, the
-next case follows. The rough sum of individual times does not predict the wall time. **Start batch**
-queues older batches that were never started.
+The web interface no longer plans batches; new cases are created one at a time in the case form. Batches are
+created on the command line: `python3 -m klimacheck_web.batch anlegen datei.json` (structure as in `batch.json`).
+This reserves the case names and freezes the scenario and weather profile for each case; nothing is built yet.
+Creating a batch queues its cases. The worker in the web server runs them in order, several at once when cores and
+RAM allow. If a build, pmeteo or PALM fails, the next case follows. `status`, `liste`, `starten` (older batches that
+were never started) and `loeschen` are part of the same command; deleting removes the batch folder and cases that
+were never built, built simulations remain.
 
 The **queue log** (`KC_DATEN/warteschlange/protokoll.jsonl`) records every step with its full command,
-the end of each case as completed or aborted, and the failure location from the PALM log. The batch
-status shows the lines for its cases; older batches show their `batch.log` first. To inspect, remove,
-cancel or move up cases without the interface, see [run management](../../laufverwaltung.en.md).
-The machine-readable `batch.json` uses the same fields as the interface. You can write it yourself and create a batch with
-`python3 -m klimacheck_web.batch anlegen datei.json`.
-
-Cases appear under **Simulations of this site** with the same status, profiles, logs and results
-as individual runs. Deleting a batch removes queued entries and case folders that
-have yet to be built. Built cases remain. A running case must be stopped first.
-Displayed run times are estimates.
+the end of each case as completed or aborted, and the failure location from the PALM log. To inspect, remove,
+cancel or move up cases, see [run management](../../laufverwaltung.en.md). The cases of a batch appear under
+**Simulations of this site** with the same status, profiles, logs and results as individual runs.
 
 ## 10. Results
 
@@ -1064,15 +1077,15 @@ invalid stays visible. **What do the maps show?** is collapsed next to the resul
 
 ### Reading values on maps and sections
 
-The **Values at pointer** switch in the courtyard map tools and the **Values** switch by the
+The **Values at pointer** switch in the map tools and the **Values** switch by the
 result and section zoom buttons control the tooltip and pointer marker for all maps. The switches
 stay in sync and the browser remembers the choice. While drawing interventions, the floating
-display on the courtyard map pauses automatically. The information tool restores it. A
+display on the map pauses automatically. The information tool restores it. A
 **right-click** copies the reading even when the display is off, without placing an intervention or
 measurement point.
 
 When enabled, position and values appear beside the pointer and below the map. The copied text
-includes the quantity and unit, case and available output time. The same applies to courtyard and
+includes the quantity and unit, case and available output time. The same applies to the map,
 shadow maps, single and additional maps, variant and simulation comparisons, and all section axes.
 
 On the material map, the readout shows the cell inputs from the current scenario. This includes
@@ -1080,7 +1093,7 @@ the surface material and its recorded properties, terrain height, data source, a
 or building details. Click with the information tool to keep the readout below the map.
 
 Readings distinguish **projected easting and northing with an EPSG code** from **model X/Y** in
-metres. The courtyard map uses the current site's spatial reference. Result and section maps use
+metres. The map uses the current site's spatial reference. Result and section maps use
 the saved INPUT static driver and the core mask for their case, accounting for the buffer and grid
 rotation. If the case lacks a spatial reference, the display says so explicitly.
 
@@ -1135,7 +1148,7 @@ Axes use the actual coordinates and height spacing. Colours use the 2nd–98th p
 section. Grey denotes missing values, for example at buildings or terrain. The display uses
 the native spatial samples, and U, V and W stay on their respective staggered grids, so selectable
 positions can differ. Display cell boundaries lie between stored coordinates. Nothing is
-extrapolated beyond them. For XZ and YZ, a dashed line marks the section on the courtyard map
+extrapolated beyond them. For XZ and YZ, a dashed line marks the section on the map
 when cell size, raster shape and rotation match the current site. The line does not establish
 whether the base model changed after the simulation.
 
@@ -1303,7 +1316,7 @@ For a simulation in progress, the daily cycles grow as new outputs become availa
 
 When changing simulation, the slider selects the output nearest 15:00 local time.
 **Means** selects means over the output interval in place of instantaneous values. Values are limited to the core
-(courtyard).
+(study area).
 
 | Quantity | Inputs and limits |
 | --- | --- |
@@ -1399,7 +1412,7 @@ cross-project logs and queue management.
 | Study area | Site, Scenario | Load a site package or scenario (`ist` = baseline) |
 | My work | Copy as own project | Create a project from a template available to your account |
 | Toolbar | Open learning path | Open the assigned learning path |
-| Header | Plan a case | Open the case form |
+| Header | Plan a case | Jump to the case form in Plan simulation |
 | Header | Advanced | Show or hide additional settings |
 | Each column | Collapse / edge handle | Collapse the column to the edge or expand it again |
 | Header | Help | Open this page |
@@ -1412,7 +1425,6 @@ cross-project logs and queue management.
 | Scenario | Load own versions | Load saved states of the variant for selection, to copy one of them |
 | Simulation | Plan, Logs | Tabs for simulation planning and for logs |
 | Weather | Save as profile | Save the weather fields as an own profile (`heisser_tag` stays fixed) |
-| Batch | Queue older batch, Delete | Queue a never started batch from before the queue existed; delete a batch, built simulations remain |
 | Logs | Open in editor | Open the log in the default editor when the browser runs on the server computer; otherwise the button reads Download |
 | Learning path | View the place on the map, Place a tree as an intervention, Unseal an area, Compare existing results, Plan a case, Open observations and model results | Map actions of a learning path step (section 9) |
 | Study area | View | Material, soil profiles, provenance, unassigned surfaces or building height (inputs only) |
@@ -1430,9 +1442,8 @@ cross-project logs and queue management.
 | Interventions | Paint vegetation | Apply tree cells or hedges, or remove vegetation, in a circle (level 1) |
 | Interventions | Tree / Remove tree | Place an ellipsoid tree or remove the nearest one (level 2) |
 | Interventions | PALM tree / Remove PALM tree | Use palm_csd for a tree of a given genus (level 3) |
-| Simulation | Weather, Daily cycle | Choose a weather profile and plot its daily cycle |
-| Simulation (advanced) | Mode, Buffer, Window, Day, winddamp, Incomplete trees | Configure a simulation |
-| Simulation | Create and check case recipe | Freeze the selection, display and download the recipe |
+| Case form, Weather step | Weather, Daily cycle | Choose a weather profile and plot its daily cycle |
+| Case form | New case | Leave the template and start a new case with the defaults |
 | Simulation | Build inputs only / Start with this recipe | Build the displayed recipe and optionally add it to the queue |
 | Table | Continue from save point | Queue a saved or aborted LES again from the last save point |
 | Table | Start / Restart | Start a prepared or aborted simulation from the beginning; with a save point only after confirmation |
@@ -1453,7 +1464,7 @@ cross-project logs and queue management.
 | Results | Scale, Copy link | Choose a fixed or data-driven colour scale and copy a link to the current view |
 | Interventions | Green the facade, Green the roof | Drag over buildings to assign a share of green wall or roof cover |
 | Results | Direct solar radiation, Direct sun, Sunshine duration | Display available PALM radiation and shade output |
-| Simulation (advanced) | Buffer (slider), Surroundings m, Transpiration | Set the buffer as factor · h_max and enable or disable crown transpiration |
+| Case form, Computation step | Buffer, Surroundings m, Transpiration | Set the buffer as factor · h_max and enable or disable crown transpiration |
 | Columns | Drag divider, double-click | Adjust or reset column widths |
 | Results maps | Selector above first map | Display UTCI (KlimaCheck) or PT (PALM, LES only) |
 | Results maps | Click / drag on a map | Add a measurement point or area |

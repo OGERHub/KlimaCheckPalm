@@ -131,7 +131,7 @@
   },
   "kontext": {
    "text_key": "field.simulation.context_m",
-   "kurz": "Ring echter Umgebung um den Hof in Metern, der mitgerechnet wird.",
+   "kurz": "Ring echter Umgebung um das Untersuchungsgebiet in Metern, der mitgerechnet wird.",
    "text": "Bezieht die im Standortpaket vorhandene Umgebung ein, etwa Nachbargebäude und Flächen. Diese können Schatten und Strömung im Kern beeinflussen. Die Auswertung verwendet weiterhin den Kern. Prüfe, wie viel Umgebung für die Fragestellung erfasst ist.",
    "quelle": "palm/schattenkontext.md",
    "titel": "Umgebung"
@@ -179,7 +179,7 @@
   "winddamp": {
    "text_key": "field.simulation.winddamp",
    "kurz": "Dämpft nur den Startwind der LES neben Hindernissen (PALM-meteo); Vorgabe aus, beim gleichmäßigen Puffer immer ein.",
-   "text": "PALM-meteo verkleinert damit nur den Anfangswind der LES (init_atmosphere_u, _v, _w), nicht den Randwind während der Rechnung. Mit den Werten von KlimaCheck ist der Startwind in der ersten Zelle neben einem Hindernis 0, in der zweiten die Hälfte. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden. Im Hof ohne nachweisbare Wirkung, daher sonst standardmäßig aus.",
+   "text": "PALM-meteo verkleinert damit nur den Anfangswind der LES (init_atmosphere_u, _v, _w), nicht den Randwind während der Rechnung. Mit den Werten von KlimaCheck ist der Startwind in der ersten Zelle neben einem Hindernis 0, in der zweiten die Hälfte. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden. Im Untersuchungsgebiet ohne nachweisbare Wirkung, daher sonst standardmäßig aus.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "winddamp"
   },
@@ -196,13 +196,6 @@
    "text": "Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) werden nicht ergänzt. Ohne diese Option bricht der Fallbau ab; mit ihr stehen die ausgelassenen Bäume im Fallbericht.",
    "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
    "titel": "Unvollständige Bäume weglassen"
-  },
-  "batchname": {
-   "text_key": "field.batch.batch_id",
-   "kurz": "Name des Batchs (a–z, 0–9, _).",
-   "text": "Beim Anlegen werden Fallnamen reserviert und Szenario und Wetter je Fall eingefroren; spätere Änderungen in der Oberfläche ändern den Batch nicht.",
-   "quelle": "anleitung.md#batch-mehrere-simulationen-nacheinander",
-   "titel": "Batchname"
   },
   "emittel": {
    "text_key": "field.results.averages_enabled",

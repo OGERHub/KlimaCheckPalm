@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 23bc9b719b583a73cfc0aa0d312f024c52fa95683a7f989aa593ccefdb4d3dd1 -->
+<!-- source-sha256: 65d82cd48413a654ce745c85b710923cc80031dde04b7eb05e0c615b2d124ecc -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -30,7 +30,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  O["Interface: start or create batch"] --> E["einreihen()"]
+  O["Interface: start; command line: create batch"] --> E["einreihen()"]
   C["Command line: einreihen &lt;case&gt;"] --> E
   E --> Q[("KC_DATEN/warteschlange/<br/>&lt;no&gt;_&lt;case&gt;.json")]
   Q --> A["Worker every 5 s:<br/>first entry first"]

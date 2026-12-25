@@ -56,6 +56,7 @@ ABSCHNITTSANKER = {
     "12. Schaltflächen": "schaltflaechen", "12. Buttons": "schaltflaechen",
     "Rand, Ausgaben und Modellzeit im Fallformular": "fallformular-rand",
     "Margin, outputs and model time in the case form": "fallformular-rand",
+    "Ein Formular für alle Fälle": "fallformular-fest", "One form for all cases": "fallformular-fest",
     "Schulhof am Luftbild kartieren": "schulhofprojekt", "Map a schoolyard from aerial imagery": "schulhofprojekt",
     "Bezugsquellen für Geodaten": "geodatenquellen", "Geodata sources": "geodatenquellen",
     "Modellbau": "modellbau", "Build the model": "modellbau",

@@ -316,7 +316,7 @@ def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=
                   "/api/export", "/api/modell/export", "/api/lieferung/roh", "/api/lauf/log/oeffnen",
                   "/api/lauf/vergleichsbericht"}
     schreiben = methode not in ("GET", "HEAD", "OPTIONS") and pfad not in lesen_post
-    quelle_lesen = pfad in ("/api/fall", "/api/fall/vorbereiten", "/api/berechnen", "/api/fall/formular")
+    quelle_lesen = pfad in ("/api/fall", "/api/berechnen", "/api/fall/formular")
     def pruefen(sid, sz, edit=False):
         if not profile.szenario_erlaubt(sid, sz, edit, grenzen):
             if edit:
@@ -2455,16 +2455,8 @@ def fft_vorschau(q: FftVorschau):
     return _fehler(rechnen)
 
 
-@app.post("/api/fall/vorbereiten")
-def rezept_vorbereiten(q: Fall):
-    def vorbereiten():
-        v = sp.fall_vorbereiten(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))
-        # Auch offene Profile erhalten eine Projektbindung für spätere Profilwechsel.
-        profile.snapshot(sp, v["fall"], profile.einstellungen(profile.AKTUELL.get(), {
-            k: val for k, val in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN
-        }) if profile.AKTUELL.get() is not None else {k: getattr(q, k) for k in sp.EINSTELLUNGEN}, q.standort)
-        return lauf_erfassen(sp.fall_rezept(v["fall"]))
-    return _fehler(vorbereiten)
+# POST /api/fall/vorbereiten entfällt (Umbau Simulationssteuerung (5), Auftrag „Ein Formular“ Teil 2, creu 25.12.2026):
+# neue Fälle entstehen nur noch über das Fallformular (POST /api/fall/formular)
 
 
 @app.get("/api/fall/rezepte")
@@ -2487,8 +2479,10 @@ def fallformular(request: Request):
     # (aus der Paketzeitzone, creu 24.12.2026): weder Vorgabe noch veränderbar
     return dict(vorgaben={k: v for k, v in {**VORGABEN, **{k:v for k,v in werte.items() if k in VORGABEN}}.items()
                           if k not in GESPERRT and k not in BESTIMMT},
-                veraenderbar=([k for k in VORGABEN if k not in GESPERRT and k not in BESTIMMT] if frei is None
-                              else [k for k in frei if k not in BESTIMMT]),
+                # Wetter (antrieb, antrieb_reihe) steht nicht in VORGABEN, ist bei freiem Profil und Admin aber frei
+                # (Nachtrag zu Teil 2, creu 25.12.2026); feste Profile nennen es selbst
+                veraenderbar=([k for k in VORGABEN if k not in GESPERRT and k not in BESTIMMT] + ["antrieb", "antrieb_reihe"]
+                              if frei is None else [k for k in frei if k not in BESTIMMT]),
                 wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
                 palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(request),
                 standardfaelle=standardfaelle.formular(),
@@ -2501,7 +2495,10 @@ def fallformular(request: Request):
                 # creu 25.12.2026; fallrezept.PUFFERKARTEN, standardfaelle.AUSGABE_ABSTAND_FREI_S): frei nur ohne
                 # feste Rechenwerte im Profil, sonst lehnt formular_speichern jeden PALM-Wert ab
                 pufferkarten=PUFFERKARTEN, ausgabe_abstaende_s=list(AUSGABE_ABSTAND_FREI_S),
-                ausgabe_abstand_frei=profile.hat(p, "rechnen") and frei is None)
+                ausgabe_abstand_frei=profile.hat(p, "rechnen") and frei is None,
+                # Wetter eines neuen Falls (Entscheidung (9), Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): aus den
+                # Rechenwerten des Profils (profile.RECHNUNG, Rechenprofil, Profilwerte); kein Schlüssel in VORGABEN
+                wetter_vorgabe={"antrieb": werte.get("antrieb"), "antrieb_reihe": werte.get("antrieb_reihe")})
 
 
 def palm_bearbeiten(request: Request) -> bool:

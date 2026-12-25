@@ -13,7 +13,9 @@
 [hidden]{display:none!important}
 .ff-dialog{width:min(850px,96vw);max-height:92vh;overflow:auto;border:1px solid #9fb3b6;border-radius:10px;color:#202d32}.ff-dialog::backdrop{background:#173b4670}
 .ff-dialog.ff-schwebend{position:fixed;inset:80px 12px auto auto;margin:0;width:min(430px,94vw);max-height:calc(100dvh - 90px);z-index:1500;box-shadow:0 5px 25px #173b4650;background:white;box-sizing:border-box}.ff-kopf{display:flex;align-items:center;gap:6px;cursor:move;touch-action:none}.ff-kopf h2{flex:1;font-size:1.05rem;margin:0}.ff-kopf button{font-size:.8rem}.ff-lerninhalt textarea{display:block;width:100%;box-sizing:border-box}.ff-lerninhalt label{display:block;margin:10px 0}.ff-lerninhalt .ff-tabs [aria-current=step]{background:#dcefe2;border:2px solid #237747}.ff-lerninhalt section>img{height:110px}.ff-lerninhalt img.ff-lernbild{display:block;max-width:100%;height:auto;max-height:300px;object-fit:contain}
-.ff-dialog.ff-formular{width:min(680px,94vw)}.ff-kopf{position:sticky;top:-1px;background:white;z-index:2;padding-bottom:8px}.ff-vorschauhinweis{padding:8px;background:#fff1ce;border-left:3px solid #ac7600}
+.ff-dialog.ff-formular{width:min(680px,94vw)}
+/* Fallformular fest in „Simulation planen“ (Teil 2, creu 25.12.2026): Breite der Spalte, kein Fenster */
+.ff-dialog.ff-fest{width:auto;max-width:100%;max-height:none;overflow:visible;margin:8px 0;padding:10px;box-sizing:border-box;background:white}.ff-fest .ff-kopf{cursor:default;touch-action:auto}.ff-kopf{position:sticky;top:-1px;background:white;z-index:2;padding-bottom:8px}.ff-vorschauhinweis{padding:8px;background:#fff1ce;border-left:3px solid #ac7600}
 .ff-dialog h2{margin:0 0 10px}.ff-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}.ff-tabs [aria-selected=true],.ff-karte[aria-pressed=true]{background:#dcefe2;border:2px solid #237747}
 .ff-dialog section{min-height:180px}.ff-dialog section p{line-height:1.5}.ff-felder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.ff-feld{display:flex;flex-direction:column;gap:5px}
 .opendata-status{display:flex;align-items:center;gap:12px}.opendata-status p{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -22,7 +24,7 @@
 @keyframes opendata-klotz{0%,55%,100%{transform:rotate(0);opacity:.55}25%{transform:rotate(90deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){.opendata-klotzreihe i{animation:none}}
 .ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feldbild{display:block;width:100%;max-width:420px;height:auto;margin:2px 0 6px;border:1px solid #d5dfe0;border-radius:6px;background:#fff}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
-.ff-karten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ff-karte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px;font-weight:650}.ff-karte img{height:65px;width:100%;object-fit:contain}.ff-karte small{font-weight:400;line-height:1.4}.fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.fallwegstart .ff-karte img{height:48px}.fallwegstart .ff-karte small{font-size:.8rem}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken .adv{display:none!important}.kc-entdecken #batchbox{display:none!important}
+.ff-karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;align-items:start}.ff-karte{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;row-gap:2px;padding:4px 8px;text-align:left;font-weight:650;line-height:1.25;height:auto;min-height:0}.ff-karte img{grid-row:1;height:32px;width:32px;max-height:32px;object-fit:contain}.ff-karte-titel{grid-row:1;grid-column:2}.ff-karte small{grid-column:1/-1;font-weight:400;font-size:.8rem;line-height:1.3}.ff-karte:focus-visible{outline:3px solid #237747;outline-offset:2px}.fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken .adv{display:none!important}.kc-entdecken #batchbox{display:none!important}
 .kc-entdecken #rezeptansicht,.kc-entdecken #rezeptdownload,.kc-entdecken #rezeptneu,.kc-entdecken #rezeptauswahl,.kc-entdecken #rechenhinweis{display:none!important}
 /* Pufferkarten im Fallformular (Auftrag „Ein Formular“, creu 25.12.2026): Risiko orange mit Symbol und Wort, nie Farbe allein;
    Text #7a3e00 auf #fff1e0 7,5 : 1, Rand #b35900 auf Weiß 4,8 : 1 (WCAG AA) */
@@ -32,7 +34,7 @@
 .ff-pufferkarte select.ff-risiko{border:2px solid #b35900}.ff-risiko-marke{font-weight:650;color:#7a3e00}.ff-kartenkopf{font-size:1rem}.ff-stufe select{min-height:34px}
 #ff-fftvorschau table{border-collapse:collapse;font-size:.8rem}#ff-fftvorschau td{border:1px solid #d5dfe0;padding:2px 4px}
 @media(max-width:620px){.ff-pufferkarten{grid-template-columns:1fr}}
-@media(max-width:620px){.ff-felder,.ff-karten{grid-template-columns:1fr}.fallwegstart .ff-karten{grid-template-columns:repeat(3,minmax(0,1fr))}.fallwegstart .ff-karte small{display:none}}
+@media(max-width:620px){.ff-felder{grid-template-columns:1fr}}
 .top{background:#173b46;color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 1px 3px #173b462e}
 .kopfzeile,.kopfwerkzeuge{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:7px 16px}
 .kopfmarke{display:flex;align-items:center;gap:8px;flex-shrink:0}.kopfmarke img{width:28px;height:28px;object-fit:contain}
@@ -212,10 +214,10 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   </nav>
  </div>
  <div class="kopfwerkzeuge">
-  <button id="falleinstellen" type="button" aria-haspopup="dialog" hidden data-i18n="ui.case_form.open">Fall planen</button>
+  <button id="falleinstellen" type="button" hidden data-i18n="ui.case_form.open">Fall planen</button>
   <a id="kursleitunglink" href="/unterricht" hidden data-i18n="ui.course.title">Unterricht vorbereiten</a>
   <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad öffnen</button>
- <label class="kopf-erweitert" title="Blendet Meteo-Profil, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein." data-i18n-title="ui.page.t_blendet_meteo_profil_palm_baume"><input id="erweitert" type="checkbox"> <span data-i18n="ui.results.control_advanced">Erweitert</span> </label>
+ <label class="kopf-erweitert" title="Blendet die Wetterprofile im Schritt Wetter, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein." data-i18n-title="ui.page.t_blendet_meteo_profil_palm_baume"><input id="erweitert" type="checkbox"> <span data-i18n="ui.results.control_advanced">Erweitert</span> </label>
  <label class="kopf-hilfe" title="Blendet die Erklärknöpfe (i) überall ein oder aus" data-i18n-title="ui.page.help_buttons_title"><input id="hilfeknoepfe" type="checkbox" checked> <span data-i18n="ui.page.help_buttons">Hilfeknöpfe</span> </label>
   <label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox"> <span data-i18n="ui.palm.title">PALM-Expertenmodus (experimentell)</span></label>
  </div>
@@ -240,7 +242,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
        <li><button type="button" id="modellflussimport" data-modellschritt="import" aria-current="step"><b data-i18n="ui.opendata.flow_import">Standortdaten</b><small data-i18n="ui.opendata.flow_import_hint">Geodaten und Gelände</small></button></li>
        <li><button type="button" id="modellflusskartieren" data-modellschritt="kartieren"><b data-i18n="ui.opendata.flow_map">Bestand kartieren</b><small data-i18n="ui.opendata.flow_map_hint">Beläge, Bodenprofile und Bäume</small></button></li>
        <li><button type="button" id="modellflusspruefen" data-modellschritt="pruefen"><b data-i18n="ui.opendata.flow_review">Bestand prüfen</b><small data-i18n="ui.opendata.flow_review_hint">Modellstand und Ist-Bestätigung</small></button></li>
-       <li><button type="button" id="modellflussplanen" data-modellschritt="planen" aria-haspopup="dialog" disabled><b data-i18n="ui.panels.plan_simulation">Simulation planen</b><small data-i18n="ui.opendata.flow_plan_hint">Zum Modellschritt im Assistenten</small></button></li>
+       <li><button type="button" id="modellflussplanen" data-modellschritt="planen" disabled><b data-i18n="ui.panels.plan_simulation">Simulation planen</b><small data-i18n="ui.opendata.flow_plan_hint">Zum Modellschritt im Assistenten</small></button></li>
       </ol>
       <p class="hint" id="modellflussstand" role="status"></p>
      </nav>
@@ -308,7 +310,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button id="szloeschen" title="Nur die Übersicht ändern; Szenariodateien und Ergebnisse bleiben erhalten." data-i18n-title="ui.page.szloeschen_title" data-i18n="ui.scenario.archive">Archivieren</button></div>
   <details id="szversionskopie" hidden><summary data-i18n="ui.page.t_gesicherte_version_als_neue_kopie">Gesicherte Version als neue Kopie verwenden</summary><p data-i18n="ui.page.t_vor_anderungen_wird_der_vorherige">Vor Änderungen wird der vorherige Szenariostand gesichert. Das aktuelle Original wird beim Wiederherstellen nicht überschrieben.</p><button id="szversionenladen" data-i18n="ui.page.szversionenladen">Eigene Versionen laden</button><select id="szversion"><option value="" data-i18n="ui.page.t_aktuellen_stand_kopieren">Aktuellen Stand kopieren</option></select><small data-i18n="ui.page.t_danach_oben_einen_neuen_namen">Danach oben einen neuen Namen, Typ und Tags eingeben und „Anlegen“ wählen.</small></details>
   <div id="szbeschreibung_box">
-   <label title="Was diese Variante zeigen soll, in eigenen Worten" data-i18n-title="ui.page.t_was_diese_variante_zeigen_soll"><span data-i18n="ui.scenario.description">Beschreibung</span><br><textarea id="szbeschreibung" rows="2" style="width:100%" maxlength="2000" placeholder="z. B. Hof mit drei Birken und entsiegelter Fläche vor dem Eingang" data-i18n-placeholder="ui.scenario.description_example"></textarea></label>
+   <label title="Was diese Variante zeigen soll, in eigenen Worten" data-i18n-title="ui.page.t_was_diese_variante_zeigen_soll"><span data-i18n="ui.scenario.description">Beschreibung</span><br><textarea id="szbeschreibung" rows="2" style="width:100%" maxlength="2000" placeholder="z. B. Untersuchungsgebiet mit drei Birken und entsiegelter Fläche vor dem Eingang" data-i18n-placeholder="ui.scenario.description_example"></textarea></label>
    <label title="Worauf beim Vergleich geachtet werden soll (Lernziel)" data-i18n-title="ui.page.t_worauf_beim_vergleich_geachtet_werden"><span data-i18n="ui.scenario.learning_objective">Lernziel</span> <input id="szfokus" type="text" maxlength="300" style="width:100%" placeholder="z. B. Wie stark kühlt Schatten die Strahlung T_mrt?" data-i18n-placeholder="ui.scenario.objective_example"></label>
    <div class="row"><button id="szbeschreiben" data-i18n="ui.page.szbeschreiben">Beschreibung speichern</button></div></div>
   <h3 data-i18n="ui.page.t_massnahmen_dieses_szenarios">Maßnahmen dieses Szenarios</h3>
@@ -429,9 +431,13 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button id="simulation-logs" type="button" role="tab" data-simseite="s_protokoll" aria-controls="s_protokoll" aria-selected="false" tabindex="-1" data-i18n="ui.page.simulation_logs">Logs</button>
   </nav>
   <div id="simulation-planung" role="tabpanel" aria-labelledby="simulation-planen">
-  <div class="row"><label><span data-i18n="ui.simulation.weather">Wetter</span> <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear zwischen den Extremen (Konzept Simple Forcing), wolkenlos. Zeitreihe: Stundenwerte einer Messreihe, eines Testreferenzjahrs (TRY) oder von HOSTRADA; Herkunft und Strahlung stehen unter der Auswahl." data-i18n-title="ui.page.antrieb_title"></select></label>
-   <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik" data-i18n-title="ui.page.tagesgangzeigen_title" data-i18n="ui.page.tagesgangzeigen">Tagesgang</button>
-   <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag" data-i18n-title="ui.page.kalenderzeigen_title" data-i18n="ui.page.kalenderzeigen">Kalender</button>
+  <!-- Fallformular fest eingehängt (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): einziger Ort für neue Fälle,
+       Vorlagen und Expertenabschnitt; Wetterwerkzeuge der Hauptseite stehen im Schritt Wetter des Formulars -->
+  <div id="fallformularort"></div>
+  <div id="wetterablage" hidden><div id="wetterwerkzeuge">
+  <div class="row">
+   <button type="button" id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik" data-i18n-title="ui.page.tagesgangzeigen_title" data-i18n="ui.page.tagesgangzeigen">Tagesgang</button>
+   <button type="button" id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag" data-i18n-title="ui.page.kalenderzeigen_title" data-i18n="ui.page.kalenderzeigen">Kalender</button>
    <button id="reihehochladen" type="button" hidden data-i18n="ui.series_upload.open">Reihe hochladen</button></div>
   <div id="strahlungshinweis" role="status" hidden style="margin:4px 0 6px"><span id="strahlungshinweistext"></span>
    <button id="strahlungshinweiszu" type="button" data-i18n="ui.series_upload.radiation_close">Schließen</button></div>
@@ -451,6 +457,11 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="reiheinfo" class="hint" style="display:none;margin:2px 0 6px"></div>
   <div class="row" id="reihezuordnenzeile" style="display:none"><span class="warn" data-i18n="ui.series_assignment.missing_note">Standort und Stationslage fehlen. Erst danach ist die Reihe im Fall wählbar.</span>
    <button id="reihezuordnen" type="button" data-i18n="ui.series_assignment.open">Standort und Stationslage zuordnen</button></div>
+  <div class="adv">
+   <div class="row nurideal" id="antriebfelder"></div>
+   <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" data-i18n-placeholder="ui.simulation.weather_name" size="12"><button type="button" id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest)." data-i18n-title="ui.page.antriebspeichern_title" data-i18n="ui.page.antriebspeichern">Als Profil speichern</button></div>
+  </div>
+  </div></div>
   <dialog id="reihezuordnung" aria-labelledby="reihezuordnungtitel">
    <form id="reihezuordnungform">
     <h3 id="reihezuordnungtitel" data-i18n="ui.series_assignment.title">Messreihe zuordnen</h3>
@@ -532,64 +543,9 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
      <button type="submit" data-i18n="ui.series_upload.submit">Hochladen</button></div>
    </form>
   </dialog>
-  <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s), nur bei Oberflächenrechnung und RANS. Leer = Vorgabe der Rechenart (Oberflächenrechnung 0,5, RANS 2 m/s). LES rechnet immer mit dem gemessenen Wind. Gilt nur für diesen Fall; die Reihe bleibt unverändert." data-i18n-title="ui.page.t_wind_je_stunde_mindestens_so"><span data-i18n="ui.simulation.minimum_wind">Mindestwind m/s</span>
-   <input id="windmin" type="number" min="0" max="10" step="0.5" style="width:4em"></label><span class="hint" id="windmintext"></span></div>
-  <!-- Bodenstart wie im Simulationsassistenten (Projektleiter 22.12.2026, B5): bei Messreihen Quelle mit Vorauswahl
-       nach Präferenz, Handwert mit Begründung; beim Idealtag keine Wahl (Potsdam automatisch) -->
-  <div class="row" id="bodenzeile"><label id="bodenwahl"><span data-i18n="field.simulation.soil_source.title">Bodenstart aus</span> <select id="bodenquelle">
-    <option value="hostrada" data-i18n="ui.case_form.soil_source.hostrada">HOSTRADA (Lufttemperatur der Zelle, 12 Monate)</option>
-    <option value="try" data-i18n="ui.case_form.soil_source.try">Testreferenzjahr (TRY)</option>
-    <option value="messung" data-i18n="ui.case_form.soil_source.measurement">Messreihe, fehlende Monate aus HOSTRADA</option>
-    <option value="handwert" data-i18n="ui.case_form.soil_source.hand_value">Handwert der tiefsten Temperatur</option></select></label>
-   <span id="bodenhand" hidden><label><span data-i18n="ui.field_title.simulation.soil_deep_temperature_c">Tiefste Bodentemperatur</span> (°C)
-    <input id="bodentief" type="number" min="-30" max="40" step="0.1" style="width:5em"></label>
-    <label><span data-i18n="ui.field_title.simulation.soil_reason">Begründung des Handwerts</span> <input id="bodengrund" maxlength="500" style="width:18em"></label></span>
-   <span class="hint" id="bodenideal" data-i18n="ui.case_form.soil_source.ideal_day">Idealtag: Bodenstart automatisch aus dem Potsdam-Monatsmittel in 2 m (standortfremde Ersatzparametrisierung).</span></div>
-  <div class="adv">
-   <div class="row nurideal" id="antriebfelder"></div>
-   <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" data-i18n-placeholder="ui.simulation.weather_name" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest)." data-i18n-title="ui.page.antriebspeichern_title" data-i18n="ui.page.antriebspeichern">Als Profil speichern</button></div>
-   <div class="row"><label><span data-i18n="ui.simulation.mode">Modus</span> <select id="modus" title="Oberflächenrechnung: keine Strömung; Luft und ein fester, überall gleicher Wind sind vorgegeben, berechnet werden Strahlung und Oberflächen. LES: Strömung als zeitlicher Verlauf, große Wirbel direkt, deutlich aufwendiger." data-i18n-title="ui.page.modus_title">
-    <option value="oberflaeche" data-i18n="ui.page.t_oberflachenmodus_nur_vorlauf">Oberflächenmodus (nur Vorlauf)</option><option value="les" data-i18n="ui.page.t_les_stromung_aufgelost">LES (Strömung aufgelöst)</option></select></label>
-    <label id="pufferlabel" title="Homogener Rasenpuffer um das Gebiet, bei Oberfläche und RANS: anströmseitig Faktor · h_max, abströmseitig das Doppelte, seitlich die Hälfte. Vorgabe 2. Größer = mehr Rechenzellen und längere Rechenzeit." data-i18n-title="ui.page.t_homogener_rasenpuffer_um_das_gebiet"><span data-i18n="ui.simulation.buffer">Puffer</span>
-     <input id="puffer" type="range" min="1" max="6" step="0.5" value="2" style="width:8em"></label><span id="puffertext" class="hint"></span>
-    <span id="pufferartzeile"><label><span data-i18n="field.simulation.buffer_type.title">Pufferart</span> <select id="pufferart">
-     <option value="wind" data-i18n="ui.simulation.buffer_type.wind">nach Wind</option>
-     <option value="gleichmaessig" data-i18n="ui.simulation.buffer_type.uniform">gleichmäßig</option></select></label>
-     <button class="ibtn" type="button" data-erkl="?pufferart" title="Pufferart" data-i18n-title="field.simulation.buffer_type.title">i</button>
-     <label><span data-i18n="field.simulation.fft_adjustment.title">FFT-Anpassung</span> <select id="fft_anpassung">
-     <option value="kleiner" data-i18n="ui.simulation.fft_adjustment.smaller">kleiner</option>
-     <option value="groesser" data-i18n="ui.simulation.fft_adjustment.larger">größer</option>
-     <option value="keine" data-i18n="ui.simulation.fft_adjustment.none">keine</option></select></label>
-     <button class="ibtn" type="button" data-erkl="?fft_anpassung" title="FFT-Anpassung" data-i18n-title="field.simulation.fft_adjustment.title">i</button></span></div>
-   <details id="fftvorschauzeile" hidden><summary data-i18n="ui.simulation.fft_preview.summary">Gittergröße und geschätzte Rechenzeit</summary>
-    <div id="fftvorschau" class="hint" aria-live="polite"></div></details>
-   <div class="row"><label title="Echte Umgebung (Nachbargebäude, Flächen) um den Hof mitrechnen, damit sie Schatten werfen und den Wind umlenken. Nur so weit, wie das Standortpaket reicht; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts." data-i18n-title="ui.page.t_echte_umgebung_nachbargebaude_flachen_um"><span data-i18n="ui.simulation.surroundings_m">Umgebung m</span>
-    <input id="kontext" type="number" value="0" min="0" max="300" step="5"></label><span class="hint" data-i18n="ui.page.t_0_nur_hof_z_b">0 = nur Hof; z. B. 35 m bei 20 m hohen Nachbarn</span></div>
-  <div class="row"><label><input id="sonnefenster" type="checkbox" checked> <span data-i18n="ui.simulation.sun_window">Fenster Sonnenhöhe ></span></label><input id="sonneab" type="number" value="1.5" min="0" max="60" step="0.5">°
-    <label><span data-i18n="ui.simulation.otherwise">sonst</span> <input id="von" type="number" value="9" min="0" max="23"></label>–<input id="bis" type="number" value="18" min="1" max="24"> <span data-i18n="ui.simulation.local_time_suffix">Uhr</span></div>
-   <div class="row"><label><span data-i18n="ui.simulation.day">Tag</span> <input id="tag" type="date" value="2026-07-20"></label>
-    <span class="hint" id="ortszeittext" aria-live="polite"></span>
-    <button class="ibtn" type="button" data-erkl="?ortszeittext" title="Ortszeit des Falls" data-i18n-title="field.simulation.local_time.title">i</button></div>
-   <div class="row" id="richtungfestzeile" hidden><label><span data-i18n="ui.simulation.case_direction">Feste Windrichtung des Falls (°)</span>
-    <input id="richtungfest" type="number" min="0" max="360" step="1" style="width:5em"></label>
-    <button class="ibtn" type="button" data-erkl="?richtungfest" title="Feste Windrichtung des Falls" data-i18n-title="field.forcing.case_direction_deg.title">i</button>
-    <span class="hint" data-i18n="ui.simulation.case_direction_hint">Die Messreihe hat keine Windrichtung, der Rechenwind ist über 0: ohne Angabe wird kein Fall angelegt.</span></div>
-   <div class="row">
-    <label title="Startwind der LES neben Hindernissen dämpfen (PALM-meteo); im Hof ohne nachweisbare Wirkung" data-i18n-title="ui.page.t_randwinddampfung_in_palm_meteo_im"><input id="winddamp" type="checkbox"> winddamp</label>
-    <span id="winddampfest" class="hint" hidden data-i18n="ui.simulation.winddamp_uniform">beim gleichmäßigen Puffer immer ein</span>
-    <label title="Verdunstungskühlung der Baumkronen (PALM plant_canopy_transpiration). Aus: Kronen geben nur fühlbare Wärme ab." data-i18n-title="ui.page.t_verdunstungskuhlung_der_baumkronen_palm_plant"><input id="transpiration" type="checkbox" checked> <span data-i18n="ui.simulation.transpiration">Transpiration</span></label>
-    <label title="Sonst Abbruch bei Bäumen ohne vollständige Maße" data-i18n-title="ui.page.t_sonst_abbruch_bei_baumen_ohne"><input id="weglassen" type="checkbox" checked> <span data-i18n="ui.simulation.skip_incomplete_trees">unvollständige Bäume weglassen</span></label></div>
-  </div>
-  <details class="adv"><summary data-i18n="ui.page.t_einordnung_des_laufs">Einordnung des Laufs</summary>
-   <label><span data-i18n="ui.simulation.purpose">Zweck</span> <input id="laufzweck" maxlength="80" list="laufzwecke" placeholder="automatisch" data-i18n-placeholder="ui.simulation.automatic"></label>
-   <datalist id="laufzwecke"><option data-i18n="ui.simulation.purpose.baseline">Bezugsfall</option><option data-i18n="ui.simulation.purpose.reference_comparison">Referenzvergleich</option><option data-i18n="ui.simulation.purpose.intervention_comparison">Maßnahmenvergleich</option><option data-i18n="ui.simulation.purpose.spread_analysis">Streuungsanalyse</option></datalist>
-   <label>Tags <input id="lauftags" placeholder="z. B. bäume, referenz" data-i18n-placeholder="ui.simulation.tags_example" aria-describedby="lauftagshinweis"></label>
-   <p id="lauftagshinweis" class="hint" data-i18n="ui.page.lauftagshinweis">Freie Begriffe durch Komma trennen. Leer: aus Szenario und Maßnahmen bestimmen. Gilt auch beim Hinzufügen zum Batch.</p></details>
   <div class="hint" id="rechenhinweis"></div>
-  <div id="rezeptauswahl" class="hint" style="white-space:pre-line;margin:8px 0" aria-live="polite"></div>
-  <div class="row"><button id="rezeptneu" class="haupt" data-i18n="ui.page.rezeptneu">Fallrezept erstellen und prüfen</button></div>
   <label id="rezeptwahllabel" hidden><span data-i18n="ui.simulation.saved_recipe">Gespeichertes Fallrezept</span> <select id="rezeptwahl"><option value="" data-i18n="ui.page.t_noch_kein_rezept_ausgewahlt">Noch kein Rezept ausgewählt</option></select></label>
-  <div id="rezepthinweis" class="hint" data-i18n="ui.recipe.start_hint">Mit „Fallrezept erstellen und prüfen“ die aktuellen Einstellungen festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.</div>
+  <div id="rezepthinweis" class="hint" data-i18n="ui.recipe.start_hint">Im Fallformular oben mit „Fallrezept speichern“ die Eingaben festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.</div>
   <button id="rezeptbearbeiten" hidden data-i18n="ui.page.rezeptbearbeiten">Dieses Rezept im Assistenten bearbeiten</button>
   <details id="rezeptansicht" hidden><summary data-i18n="ui.page.t_technische_json_ansicht">Technische JSON-Ansicht</summary><pre id="rezeptinhalt" style="max-height:24em;overflow:auto;white-space:pre-wrap"></pre></details>
   <details id="rezepteingabewerte" hidden>
@@ -605,29 +561,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row" id="rezeptstart" hidden><button id="rechnen" class="haupt" disabled title="Genau das ausgewählte Rezept bauen und in die Warteschlange einreihen." data-i18n-title="ui.page.rechnen_title" data-i18n="ui.page.rechnen">Mit diesem Rezept starten</button></div>
   <div class="row" id="rezeptbau" hidden><button id="nurbauen" disabled title="Modell-Eingabedateien aus dem ausgewählten Rezept bauen, ohne Simulation zu starten." data-i18n-title="ui.page.nurbauen_title" data-i18n="ui.page.nurbauen">Nur Eingaben bauen</button></div>
   <div id="belegt" class="hint warn"></div>
-  <details id="batchbox"><summary><b data-i18n="ui.page.t_batch_mehrere_simulationen_planen">Batch: mehrere Simulationen planen</b></summary>
-   <div class="hint langehilfe" data-i18n="ui.page.t_szenarien_ankreuzen_und_mit_den">Szenarien ankreuzen und mit den Einstellungen oben hinzufügen. Für eine Variante (anderes Wetter, Puffer, Fenster …) die Einstellungen ändern und erneut hinzufügen.
-    „Batch anlegen“ friert Szenarien und Wetter ein und reiht die Fälle in die Warteschlange ein; der Webserver rechnet sie der Reihe nach.
-    Jeder Schritt steht mit Zeit und Befehl im Protokoll der Warteschlange.</div>
-   <div class="row" id="batchszen"></div>
-   <div class="row"><button id="batchdazu" title="Je angekreuztes Szenario einen Eintrag mit den aktuellen Einstellungen anlegen" data-i18n-title="ui.page.batchdazu_title" data-i18n="ui.page.batchdazu">Mit aktuellen Einstellungen hinzufügen</button></div>
-   <table id="batchliste"></table>
-   <div class="row"><input id="batchname" type="text" placeholder="batchname (a–z, 0–9, _)" data-i18n-placeholder="ui.simulation.batch_example" size="20">
-    <button id="batchanlegen" class="haupt" title="Fälle reservieren, Szenarien einfrieren und in die Warteschlange einreihen" data-i18n-title="ui.page.batchanlegen_title" data-i18n="ui.page.batchanlegen">Batch anlegen</button></div>
-   <div id="batchdauer" class="hint"></div>
-   <h3 data-i18n="ui.page.t_batches_dieses_standorts">Batches dieses Standorts</h3>
-   <table id="batches"></table>
-   <div id="batchdetail" style="display:none">
-    <div class="row"><b id="bdname"></b><span id="bdinfo" class="hint"></span><span style="flex:1"></span>
-     <button id="bdstart" class="haupt" title="Nur für Batches, die vor der Warteschlange angelegt und nie gestartet wurden. Neue Batches werden beim Anlegen eingereiht." data-i18n-title="ui.page.bdstart_title" data-i18n="ui.page.bdstart">Älteren Batch einreihen</button>
-     <button id="bdneu" title="Neu laden" data-i18n-title="ui.page.bdneu_title" data-i18n="ui.page.bdneu">Neu laden</button><button id="bdweg" title="Batch löschen; gebaute Simulationen bleiben erhalten" data-i18n-title="ui.page.bdweg_title" data-i18n="ui.page.bdweg">Löschen</button></div>
-    <table id="bdfaelle"></table>
-    <div class="hint adv" data-i18n="ui.page.t_von_hand_starten_oder_auf">Warteschlange auf einem Terminal ansehen:</div>
-    <pre id="bdbefehl" class="log adv" title="Klick: in die Zwischenablage" data-i18n-title="ui.page.bdbefehl_title"></pre>
-    <div class="hint adv" data-i18n="ui.page.t_batch_protokoll_letzte_zeilen_utc">Protokoll der Fälle dieses Batches (letzte Zeilen, UTC):</div>
-    <pre id="bdlog" class="log adv"></pre>
-   </div>
-  </details>
   <h3 data-i18n="ui.page.t_simulationen_dieses_standorts">Simulationen dieses Standorts</h3>
   <div class="row"><label><span data-i18n="ui.runs.overview">Übersicht</span> <select id="laufansicht"><option value="aktiv" data-i18n="ui.page.t_aktive_ubersicht">Aktive Übersicht</option><option value="eigene" data-i18n="ui.page.t_eigene_arbeiten">Eigene Arbeiten</option><option value="referenzen" data-i18n="ui.page.t_freigegebene_ergebnisse">Freigegebene Ergebnisse</option><option value="archiv" data-i18n="ui.page.t_archiv">Archiv</option><option value="alle" data-i18n="ui.page.t_alle_sichtbaren">Alle sichtbaren</option></select></label><label><span data-i18n="ui.runs.search">Suchen</span> <input id="laufsuche" type="search" placeholder="Fall, Szenario oder Ersteller" data-i18n-placeholder="ui.runs.search_example"></label></div>
   <table id="faelle"></table>
@@ -954,7 +887,7 @@ async function start(){
   $('bd').innerHTML=K.dichten.map(d=>`<option value="${besc(d)}">${besc(seitentext('ui.map.density.'+d,d))}</option>`).join('');$('bd').value='mittel';
   try{const g=await api(sprachPfad('/api/gattungen'));$('part').innerHTML=g.map(p=>`<option value="${p.gattung}"${p.projektwerte?' data-bibliothek="1" style="color:#1b6b42"':''}>${p.gattung}</option>`).join('');for(const o of $('part').options){const p=g.find(p=>p.gattung===o.value);o.dataset.gattung=p.gattung;o.dataset.name=p.gattung;o.dataset.zusatz=` (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m)`}KCProfil.baumkatalog(g)}
   catch(e){$('part').innerHTML=`<option value="">${besc(seitentext('ui.map.tree_catalog_unavailable','palm_csd nicht verfügbar'))}</option>`}
-  await antriebeLaden();KCProfil.rechenfelder();
+  await antriebeLaden();
   const so=await api('/api/standorte');STANDORTE=so;
   if(!so.length){meldung(KCProfil.aktuell()?.konto?seitentext("ui.display.no_references","Für dieses Konto sind noch keine Referenzen verfügbar."):seitentext("ui.display.no_sites","Keine Standortpakete gefunden (KC_PAKETE prüfen, Hilfe Abschnitt Start)."),1);KCProfil.beobachten();return}
   standortListe();
@@ -1387,7 +1320,7 @@ function zeigen(){
   ?seitentext("ui.display.reference_work","Geschützte Referenz. Eigene Varianten beginnen unter „Meine Arbeit“.")
   :seitentext("ui.display.reference_copy","Geschützte Referenz: nur ansehen. Für Änderungen eine eigene Kopie im Reiter „Szenario“ anlegen.");
  else $('werkzeughinweis').textContent=werkzeugHinweis(werkzeug);
- pufferText();ortszeitZeigen();richtungBedarfPruefen();zeichnen();KCProfil.anwenden();
+ zeichnen();KCProfil.anwenden();
 }
 // Fläche einer Maßnahme in Worten; alle Formen, die szenario.py kennt (auch aus Skripten, z. B. Hecke als Rechteck)
 function flaecheText(m){
@@ -2119,16 +2052,24 @@ $('karte').addEventListener('pointerup',ev=>{if(ev.button!==0||!zug)return;const
 // ---------- Wetter ----------
 // Wetter: Idealtage (Simple Forcing, eigene Profile) und gebaute Messreihen (antrieb_bauen.py); Messreihen haben
 // den Wert "reihe:<Kennung>" und gehen als antrieb_reihe an den Server
-const reiheWahl=()=>{const v=$('antrieb').value;return v.startsWith('reihe:')?REIHEN.find(r=>r.id===v.slice(6)):null};
+// Wetter und Tag gibt es nur noch im fest eingehängten Fallformular (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026);
+// Tagesgang, Kalender mit Merkern, Reihe hochladen, Zuordnung, Reiheninfo, Strahlungs- und Druckhinweis und die
+// Wetterprofile stehen in dessen Schritt Wetter (#wetterwerkzeuge) und lesen seine Auswahl.
+const wetterWert=()=>$('ff-wetter')?.value||'',tagWert=()=>$('ff-feld-tag')?.value||'',modusWert=()=>$('ff-feld-modus')?.value||'';
+function tagSetzen(v){const i=$('ff-feld-tag');if(!i||i.disabled)return;i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}))}
+const reiheWahl=()=>{const v=wetterWert();return v.startsWith('reihe:')?REIHEN.find(r=>r.id===v.slice(6)):null};
+// Meldung des Formulars: anderes Wetter → Werkzeuge neu, anderer Tag → Kalender und Tagesgang nachziehen
+let wetterZuletzt=null;
+function wetterGeaendert(){const w=wetterWert();if(w!==wetterZuletzt){wetterZuletzt=w;antriebFelder();return}
+ if($('kalenderbox').style.display!=='none')kalenderZeichnen();if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis()}
 async function antriebeLaden(wahl){
  ANTRIEBE=await api('/api/antriebe');try{REIHEN=await api('/api/messreihen')}catch(e){REIHEN=[]}
- const b=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- $('antrieb').innerHTML=`<optgroup label="${besc(seitentext("ui.weather.ideal_group","Idealtag (Simple Forcing, wolkenlos)"))}">`+ANTRIEBE.map(a=>`<option value="${b(a.name)}">${b(a.name)}${a.fest?' ('+besc(seitentext('ui.map.value_default','Vorgabe'))+')':''}: ${a.werte.t_min}–${a.werte.t_max} °C</option>`).join('')+'</optgroup>'+
-  (REIHEN.length?`<optgroup label="${besc(seitentext("ui.weather.measured_group","Messreihen (gemessen)"))}">`+REIHEN.map(r=>`<option value="reihe:${b(r.id)}">${b(r.name)} (${b(r.projekt)}): ${r.gesamt?`${besc(seitentext("ui.weather.full_series","Gesamtreihe {first} bis {last}",{first:r.tage[0],last:r.tage.at(-1)}))}`:r.tage.join(', ')}, ${r.t_min}–${r.t_max} °C</option>`).join('')+'</optgroup>':'');
- if(wahl)$('antrieb').value=wahl;antriebFelder();reiheHochladenZeigen();
+ // Eine Wetterwahl (Teil 2): die Liste geht an das Fallformular, gewählt wird dort
+ $('fallformular')?.dispatchEvent(new CustomEvent('kc-wetterliste',{detail:{antriebe:ANTRIEBE,messreihen:REIHEN,wahl}}));
+ wetterZuletzt=null;wetterGeaendert();reiheHochladenZeigen();
 }
 function antriebFelder(){
- const r=reiheWahl();reiheZuordnenZeigen();bodenZeigen();
+ const r=reiheWahl();reiheZuordnenZeigen();
  document.querySelectorAll('.nurideal').forEach(e=>e.style.display=r?'none':'');
  $('reiheinfo').style.display=r?'block':'none';
  if(r){$('reiheinfo').textContent=[
@@ -2139,18 +2080,15 @@ function antriebFelder(){
    !r.gesamt&&r.richtung!=null?seitentext("ui.display.palm_direction","Mittlere Windrichtung der Reihe: {angle}° (Übersicht). Die Richtung im Fall bestimmt der Fallbau: bei LES je Stunde, bei Oberfläche und RANS als Mittel des Falltags, außer die Reihe gibt eine feste Richtung vor.",{angle:r.richtung}):'',
    seitentext("ui.display.series_source","Herkunft: {source}. Der Tag muss in der Reihe liegen.",{source:r.herkunft||seitentext("ui.display.source_missing","HERKUNFT.md fehlt")})
   ].filter(Boolean).join(' ');
-  $('tag').min=r.tage[0];$('tag').max=r.tage[r.tage.length-1];if(!r.tage.includes($('tag').value))$('tag').value=r.tage[r.tage.length-1];
-  $('kalenderzeigen').style.display='';windminText();
+  $('kalenderzeigen').style.display='';   // Datumsgrenzen der Reihe setzt das Formular
   if($('kalenderbox').style.display!=='none')kalenderLaden();
   if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();return}
- $('kalenderzeigen').style.display='none';$('kalenderbox').style.display='none';$('windminzeile').style.display='none';
- $('tag').removeAttribute('min');$('tag').removeAttribute('max');
- const a=ANTRIEBE.find(x=>x.name===$('antrieb').value);if(!a)return;
+ $('kalenderzeigen').style.display='none';$('kalenderbox').style.display='none';
+ const a=ANTRIEBE.find(x=>x.name===wetterWert());if(!a)return;
  $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${besc(seitentext('ui.display.forcing.'+k,t))} <input id="af_${k}" type="number" step="any" value="${a.werte[k]??''}" style="width:4em"${k==='richtung'?` placeholder="${besc(seitentext("ui.forcing.calm_no_direction","Windstille"))}"`:''}${k==='wasser_t'?` placeholder="${besc(seitentext("ui.display.site_default","Standortwert"))}" title="${besc(seitentext("ui.display.water_hint","Wassertemperatur. Leer lassen für Standortwert oder Messreihe."))}"`:''}></label>`).join(' ');
  AFELD.forEach(([k])=>$('af_'+k).oninput=()=>{if($('tagesgangbox').style.display!=='none')tagesgang()});
  if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();parameterHilfe();
 }
-$('antrieb').onchange=antriebFelder;
 // Nachträgliche Zuordnung einer eigenen Messreihe (Projektleiter 22.12.2026): Standort, Stationslage, Messhöhen,
 // Angaben; Prüfung im Server (POST /api/messreihe/zuordnen, Recht wetter_bearbeiten). Danach im Fall wählbar.
 function reiheZuordnenZeigen(){const r=reiheWahl();
@@ -2244,28 +2182,7 @@ $('reihehochladen').onclick=()=>{const f=$('reihehochladungform');f.reset();reih
   catch(err){$('reihehochladungfehler').textContent=err.message}finally{knopf.disabled=false}};
  $('reihehochladung').showModal()};
 $('reihehochladungabbrechen').onclick=()=>$('reihehochladung').close();
-// Mindestwind des Falls (DECISIONS W1): leer = null = Vorgabe der Rechenart (fallrezept.MINDESTWIND_VORGABE, aus
-// /api/fall/formular), sonst die Zahl; die Reihe speichert nur den gemessenen Wind
-// Bodenstart auf der Hauptseite (Projektleiter 22.12.2026, B5): dieselben Regeln wie im Simulationsassistenten.
-// Messreihe: Quelle mit Vorauswahl nach Präferenz (/api/fall/formular boden_praeferenz), Handwert mit tiefster
-// Temperatur und Begründung; Idealtag: keine Wahl, boden_* bleiben null (Potsdam automatisch).
-let BODEN_PRAEFERENZ=null,bodenPraeferenzLaden=null,bodenGewaehlt=false,MINDESTWIND=null;
-function bodenZeigen(){const r=!!reiheWahl(),hand=r&&$('bodenquelle').value==='handwert';
- $('bodenwahl').hidden=!r;$('bodenquelle').disabled=!r;$('bodenhand').hidden=!hand;$('bodenideal').hidden=r;
- if(r&&BODEN_PRAEFERENZ===null&&!bodenPraeferenzLaden)bodenPraeferenzLaden=api('/api/fall/formular')
-  .then(m=>{BODEN_PRAEFERENZ=m.boden_praeferenz||[];MINDESTWIND=m.mindestwind_vorgabe||null;bodenZeigen();windminText()}).catch(()=>{bodenPraeferenzLaden=null});
- if(r&&!bodenGewaehlt&&BODEN_PRAEFERENZ?.length)$('bodenquelle').value=BODEN_PRAEFERENZ[0]}
-function bodenstartWerte(){if(!reiheWahl())return {boden_quelle:null,boden_tief_c:null,boden_begruendung:null};
- const q=$('bodenquelle').value,hand=q==='handwert',t=$('bodentief').value;
- return {boden_quelle:q,boden_tief_c:hand&&t!==''?+t:null,boden_begruendung:hand?($('bodengrund').value.trim()||null):null}}
-$('bodenquelle').onchange=()=>{bodenGewaehlt=true;bodenZeigen()};
-// Ende Bodenstart der Hauptseite
-function windminWert(){const v=$('windmin').value;return reiheWahl()&&$('modus').value!=='les'&&v!==''?+v:null}
-// Zeile nur bei Messreihe und Oberflächenrechnung oder RANS (DECISIONS W1, F2: LES rechnet mit dem gemessenen Wind)
-function windminText(){const v=MINDESTWIND?.[$('modus').value];$('windmin').placeholder=v??'';
- $('windminzeile').style.display=reiheWahl()&&$('modus').value!=='les'?'flex':'none';
- $('windmintext').textContent=reiheWahl()&&v!=null?(windminWert()!==null?seitentext("ui.display.wind_differs","eigener Wert; Vorgabe der Rechenart {speed} m/s",{speed:v}):seitentext("ui.display.wind_matches","Vorgabe der Rechenart: {speed} m/s",{speed:v})):''}
-$('windmin').oninput=windminText;$('modus').addEventListener('change',windminText);
+// Mindestwind und Bodenstart der Hauptseite entfallen: beide stehen im Fallformular (Teil 2, creu 25.12.2026)
 // Kalender (wie ENVI-met): Tage nach Herkunft gefärbt, grau = für einen Fall nicht nutzbar (Vortag oder Folgetag fehlt)
 const KFARBE={TRY:'#c9c43a',Station:'#57b85a',Messung:'#57b85a',CSV:'#57b85a',ERA5:'#a9a6e8'};
 let KAL=null,PERIODE=null;
@@ -2282,7 +2199,7 @@ function periodenZeichnen(){const box=$('kalenderperioden'),admin=istAdmin();
  if(admin&&KAL.gesamt)knoepfe.push(`<button type="button" id="periodeneu">${besc(seitentext('ui.series_period.add','Merker anlegen'))}</button>`);
  box.innerHTML=(KAL.perioden_fehler?`<span class="warn">${besc(KAL.perioden_fehler.text||KAL.perioden_fehler.code)}</span> `:'')+knoepfe.join(' ');
  box.querySelectorAll('[data-periode]').forEach(b=>b.onclick=()=>{const m=KAL.perioden.find(x=>x.name===b.dataset.periode);
-  PERIODE=m.name;$('tag').value=m.von;$('tag').dispatchEvent(new Event('change'));kalenderZeichnen();rechenHinweis()});
+  PERIODE=m.name;tagSetzen(m.von);kalenderZeichnen();rechenHinweis()});
  box.querySelectorAll('[data-periodeweg]').forEach(b=>b.onclick=async()=>{const name=b.dataset.periodeweg;
   if(!confirm(seitentext('ui.series_period.delete_confirm','Merker {name} löschen? Die Reihe bleibt unverändert.',{name})))return;
   try{await post('/api/admin/messreihe/periode/entfernen',{id:reiheWahl().id,name});$('periodenfehler').textContent='';await kalenderLaden()}
@@ -2296,7 +2213,7 @@ $('periodenform').onsubmit=async ev=>{ev.preventDefault();const f=$('periodenfor
   f.hidden=true;$('periodenfehler').textContent='';await kalenderLaden()}
  catch(err){$('periodenfehler').textContent=err.message}};
 $('periodenabbrechen').onclick=()=>{$('periodenform').hidden=true;$('periodenfehler').textContent=''};
-function kalenderZeichnen(){if(!KAL)return;const monate={},gew=$('tag').value;periodenZeichnen();
+function kalenderZeichnen(){if(!KAL)return;const monate={},gew=tagWert();periodenZeichnen();
  KAL.tage.forEach(d=>(monate[d.tag.slice(0,7)]=monate[d.tag.slice(0,7)]||[]).push(d));
  const monat=new Intl.DateTimeFormat(globalThis.KCSprache?.sprache()||'de',{month:'long',year:'numeric'});
  $('kalender').innerHTML=Object.entries(monate).map(([m,ds])=>{const erst=new Date(m+'-01T12:00:00').getDay(),leer=(erst+6)%7;
@@ -2305,9 +2222,8 @@ function kalenderZeichnen(){if(!KAL)return;const monate={},gew=$('tag').value;pe
    return `<span data-tag="${d.tag}" class="${d.nutzbar?'':'aus'}${d.tag===gew?' gewaehlt':''}${d.t_max>=30?' heiss':''}${imPeriode(d.tag)?' periode':''}" style="background:${f}" title="${d.tag}: ${d.quelle}, ${d.stunden} h, Tmax ${d.t_max??'–'} °C, Wind ${d.wind} m/s${d.nutzbar?'':seitentext("ui.display.missing_neighbour_day"," – nicht nutzbar (Vortag oder Folgetag fehlt)")}">${+d.tag.slice(8)}</span>`}).join('')+'</div></div>'}).join('');
  const arten=[...new Set(KAL.tage.map(d=>d.quelle))];
  $('kalenderlegende').innerHTML=arten.map(a=>`<span><i style="background:${KFARBE[a.split('/')[0]]||'#57b85a'}"></i>${a}</span>`).join('')+`<span><i style="background:#cfd6d8"></i>${besc(seitentext("ui.weather.day_unusable","nicht nutzbar"))}</span><span style="color:#8a1c14;font-weight:700">${besc(seitentext("ui.weather.hot_day_legend","fett rot: Tmax ≥ 30 °C"))}</span>`;
- $('kalender').querySelectorAll('span[data-tag]:not(.aus)').forEach(e=>e.onclick=()=>{$('tag').value=e.dataset.tag;$('tag').dispatchEvent(new Event('change'));kalenderZeichnen();rechenHinweis()})}
+ $('kalender').querySelectorAll('span[data-tag]:not(.aus)').forEach(e=>e.onclick=()=>{tagSetzen(e.dataset.tag);kalenderZeichnen();rechenHinweis()})}
 $('kalenderzeigen').onclick=()=>{const b=$('kalenderbox');b.style.display=b.style.display==='none'?'block':'none';if(b.style.display==='block')kalenderLaden()};
-$('tag').addEventListener('change',()=>{if($('kalenderbox').style.display!=='none')kalenderZeichnen()});
 $('tagesgangzeigen').onclick=()=>{const b=$('tagesgangbox');b.style.display=b.style.display==='none'?'block':'none';if(b.style.display==='block')tagesgang()};
 async function tagesgang(){
  const r=reiheWahl();if(r)return tagesgangReihe(r);
@@ -2325,7 +2241,7 @@ async function tagesgang(){
 }
 // Tagesgang einer Messreihe am gewählten Tag: T (rot), rH (blau), Globalstrahlung (gelb, eigene Skala)
 async function tagesgangReihe(r){
- let d;try{d=await api(`/api/messreihe/tag?id=${encodeURIComponent(r.id)}&tag=${$('tag').value}`)}catch(e){$('tagesganginfo').textContent=e.message;return}
+ let d;try{d=await api(`/api/messreihe/tag?id=${encodeURIComponent(r.id)}&tag=${tagWert()}`)}catch(e){$('tagesganginfo').textContent=e.message;return}
  const c=$('tagesgang'),g=c.getContext('2d'),W=c.width,H=c.height,L=34,R=34,O=8,U=20;g.clearRect(0,0,W,H);
  const ok=a=>a.filter(v=>v!=null),x=h=>L+(W-L-R)*h/23,tmin=Math.floor(Math.min(...ok(d.t_c))-1),tmax=Math.ceil(Math.max(...ok(d.t_c))+1),smax=Math.max(100,...ok(d.sw_global));
  const yt=v=>O+(H-O-U)*(1-(v-tmin)/(tmax-tmin)),yr=v=>O+(H-O-U)*(1-v/100),ys=v=>O+(H-O-U)*(1-v/smax);
@@ -2335,15 +2251,15 @@ async function tagesgangReihe(r){
  g.fillStyle='#50666b';g.font='10px system-ui';[0,6,12,18,23].forEach(h=>g.fillText(h+' h',x(h)-8,H-6));
  g.fillStyle='#c0392b';g.fillText(tmax+' °C',2,O+8);g.fillText(tmin+' °C',2,H-U);g.fillStyle='#2e6fb5';g.fillText('100 %',W-R+3,O+8);g.fillText('0 %',W-R+3,H-U);
  const w=ok(d.wind);
- $('tagesganginfo').textContent=seitentext("ui.weather.measured_series_summary","Gemessen am {date}: rot T {t_min}–{t_max} °C · blau rH {rh_min}–{rh_max} % · gelb Globalstrahlung bis {radiation} W/m² · Wind für PALM {wind_min}–{wind_max} m/s",{date:$('tag').value,t_min:Math.min(...ok(d.t_c)),t_max:Math.max(...ok(d.t_c)),rh_min:Math.min(...ok(d.rh)),rh_max:Math.max(...ok(d.rh)),radiation:Math.round(Math.max(...ok(d.sw_global))),wind_min:Math.min(...w),wind_max:Math.max(...w)});
+ $('tagesganginfo').textContent=seitentext("ui.weather.measured_series_summary","Gemessen am {date}: rot T {t_min}–{t_max} °C · blau rH {rh_min}–{rh_max} % · gelb Globalstrahlung bis {radiation} W/m² · Wind für PALM {wind_min}–{wind_max} m/s",{date:tagWert(),t_min:Math.min(...ok(d.t_c)),t_max:Math.max(...ok(d.t_c)),rh_min:Math.min(...ok(d.rh)),rh_max:Math.max(...ok(d.rh)),radiation:Math.round(Math.max(...ok(d.sw_global))),wind_min:Math.min(...w),wind_max:Math.max(...w)});
 }
-$('tag').addEventListener('change',()=>{if(reiheWahl()&&$('tagesgangbox').style.display!=='none')tagesgang()});
 $('antriebspeichern').onclick=async()=>{const werte=antriebWerte();
  try{const a=await post('/api/antrieb',{name:$('antriebname').value.trim(),werte});await antriebeLaden(a.name);meldung(seitentext("ui.weather.profile_saved","Wetterprofil {name} gespeichert.",{name:a.name}))}catch(e){meldung(e.message,1)}};
 function rechenHinweis(){
- const ofl=$('modus').value==='oberflaeche',reihe=reiheWahl(),date=$('tag').value;
- const weather=reihe?seitentext('ui.simulation.summary.measured',`Messreihe ${reihe.name}, ${date}`,{name:reihe.name,date}):$('antrieb').value;
- $('rechenhinweis').textContent=$('erweitert').checked?'':ofl
+ // liest Rechenart, Wetter und Tag aus dem Fallformular; ohne Formular kein Hinweis (Teil 2, creu 25.12.2026)
+ const ofl=modusWert()==='oberflaeche',reihe=reiheWahl(),date=tagWert();
+ const weather=reihe?seitentext('ui.simulation.summary.measured',`Messreihe ${reihe.name}, ${date}`,{name:reihe.name,date}):wetterWert();
+ $('rechenhinweis').textContent=$('erweitert').checked||!$('fallformular')?'':ofl
   ?seitentext('ui.simulation.summary.surface',`Oberflächenrechnung: Luft und Wind vorgegeben. Für relative Variantenvergleiche. Wetter: ${weather}.`,{weather})
   :seitentext('ui.simulation.summary.les',`LES: Luftströmung aufgelöst. Höhere Rechenanforderungen. Wetter: ${weather}.`,{weather});
 }
@@ -2432,113 +2348,14 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
 })();
 
 // ---------- Rechnen ----------
-// Pufferanzeige (Punkt 8, creu 24.12.2026): LES rechnet den Puffer je Seite aus dem Wind der Rechenstunden (stetig,
-// DECISIONS W3), die Breiten stehen erst nach dem Bau im Fall; Oberfläche und RANS: Luv/Lee/Seite wie bisher.
-// Echte Zahlen vor dem Bau folgen mit Block B2.
-// Pufferart (creu 25.12.2026): nur bei LES wählbar; „gleichmäßig“ = N · h_max auf allen Seiten, winddamp immer ein.
-function pufferartWert(){return $('modus').value==='les'?$('pufferart').value:'wind'}
-// FFT-Anpassung (creu 25.12.2026): nur bei LES; Vorschau ohne Fallbau über /api/fall/fft_vorschau
-// (klimacheck_core.fft_vorschau); fftUnten: gewählte weitere günstige Größe nach unten je Achse (nur „kleiner“)
-let fftUnten={};
-function fftWerte(){if($('modus').value!=='les')return {};const a=$('fft_anpassung').value,u=a==='kleiner'?Object.fromEntries(Object.entries(fftUnten).filter(([,k])=>k>0)):{};
- return {fft_anpassung:a,...(Object.keys(u).length?{fft_unten:u}:{})}}
-function fftZahl(x,n){return Number(x).toLocaleString(document.documentElement.lang||'de',{maximumFractionDigits:n})}
-function fftLaenge(f){return `${f.laenge} = ${f.faktoren.join(' · ')}`+(f.guenstig?'':' '+seitentext('ui.simulation.fft_preview.unfavourable','(ungünstig)'))}
-function fftSchaetzung(s){return s?seitentext('ui.simulation.fft_preview.estimate','etwa {seconds} s (Schätzung)',{seconds:fftZahl(s.s_je_zeitschritt,2)})
- :seitentext('ui.simulation.fft_preview.no_estimate','keine Schätzung (FFT-Zeiten fehlen)')}
-let fftAnfrage=0;
-async function fftVorschauZeigen(){const z=$('fftvorschauzeile'),les=$('modus').value==='les';z.hidden=!les||!Z;if(z.hidden)return;
- const nr=++fftAnfrage,box=$('fftvorschau');box.textContent=seitentext('ui.simulation.fft_preview.loading','Wird berechnet …');
- let d;try{d=await api('/api/fall/fft_vorschau',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fallEinstellungen())})}
- catch(e){if(nr===fftAnfrage)box.textContent=e.message;return}
- if(nr!==fftAnfrage)return;
- const seite={west:seitentext('ui.simulation.fft_preview.west','West'),ost:seitentext('ui.simulation.fft_preview.east','Ost'),
-  sued:seitentext('ui.simulation.fft_preview.south','Süd'),nord:seitentext('ui.simulation.fft_preview.north','Nord')};
- const arten=['kleiner','groesser','keine'],name={kleiner:seitentext('ui.simulation.fft_adjustment.smaller','kleiner'),
-  groesser:seitentext('ui.simulation.fft_adjustment.larger','größer'),keine:seitentext('ui.simulation.fft_adjustment.none','keine')};
- const zeilen=[[seitentext('ui.simulation.fft_preview.points','Punkte x × y × z'),v=>`${v.punkte.x} × ${v.punkte.y} × ${v.punkte.z}`],
-  [seitentext('ui.simulation.fft_preview.length_x','FFT-Länge x'),v=>fftLaenge(v.fft.x)],[seitentext('ui.simulation.fft_preview.length_y','FFT-Länge y'),v=>fftLaenge(v.fft.y)],
-  ...['west','ost','sued','nord'].map(k=>[seite[k],v=>seitentext('ui.simulation.fft_preview.side','{m} m, {h} h_max',{m:fftZahl(v.seiten[k].m,0),h:fftZahl(v.seiten[k].haushoehen,2)})]),
-  [seitentext('ui.simulation.fft_preview.cells','Zellen'),v=>fftZahl(v.zellen,0)],[seitentext('ui.simulation.fft_preview.time','Zeit je Zeitschritt'),v=>fftSchaetzung(v.schaetzung)]];
- const tab=document.createElement('table'),kopf=tab.insertRow();kopf.insertCell().textContent='';
- for(const a of arten){const c=kopf.insertCell();c.textContent=name[a];if(a===$('fft_anpassung').value)c.style.fontWeight='bold'}
- for(const [t,f] of zeilen){const r=tab.insertRow();r.insertCell().textContent=t;for(const a of arten)r.insertCell().textContent=f(d.varianten[a])}
- const hinweis=document.createElement('p');hinweis.textContent=seitentext('ui.simulation.fft_preview.estimate_note','Geschätzt für PALM mit der Korrektur des Turbulenzgenerators, die jede neue LES erhält; der Generator ist dann vernachlässigbar. Ohne diese Korrektur gilt die Schätzung tagsüber nicht, denn dort braucht der Generator einen großen Teil der Zeit.');
- box.replaceChildren(tab,hinweis);
- const warn=d.varianten[$('fft_anpassung').value].warnung_unter_haushoehe;
- if(warn.length){const p=document.createElement('p');p.textContent=seitentext('ui.simulation.fft_preview.narrow','Puffer unter 1 h_max: {sides}. Die LES kann am Rand gestört werden oder abbrechen.',{sides:warn.map(k=>seite[k]).join(', ')});box.append(p)}
- if($('fft_anpassung').value!=='kleiner')return;
- for(const achse of ['x','y']){const liste=d.unten[achse];if(!liste.length)continue;
-  const l=document.createElement('label');l.append(seitentext('ui.simulation.fft_preview.down','Weiter nach unten, Achse {axis}:',{axis:achse})+' ');
-  const sel=document.createElement('select');sel.dataset.achse=achse;const ib=document.createElement('button');ib.type='button';ib.className='ibtn';ib.dataset.erkl='?fft_anpassung';ib.textContent='i';ib.title=seitentext('field.simulation.fft_adjustment.title','FFT-Anpassung');ib.onclick=e=>{e.preventDefault();e.stopPropagation();erklaeren(ib.dataset.erkl)};
-  sel.append(new Option(`${d.varianten.kleiner.punkte[achse]} (${fftLaenge(d.varianten.kleiner.fft[achse])})`,0));
-  for(const u of liste)sel.append(new Option(`${u.punkte} (${fftLaenge(u.fft)}) · ${fftSchaetzung(u.schaetzung)}`,u.schritt));
-  sel.value=String(fftUnten[achse]||0);sel.onchange=()=>{fftUnten[achse]=+sel.value;fftVorschauZeigen();rezeptAuswahlAktualisieren()};
-  l.append(sel);const p=document.createElement('p');p.append(l,' ',ib);box.append(p)}}
-let fftTakt=null;function fftVorschauSpaeter(){clearTimeout(fftTakt);fftTakt=setTimeout(fftVorschauZeigen,400)}
-$('fft_anpassung').addEventListener('change',()=>{if($('fft_anpassung').value!=='kleiner')fftUnten={};fftVorschauSpaeter()});
-$('fftvorschauzeile').addEventListener('toggle',()=>{if($('fftvorschauzeile').open)fftVorschauZeigen()});
-let winddampVorher=null;
-function pufferSchieber(gleich){const p=$('puffer'),[mn,st]=gleich?['0.25','0.25']:['1','0.5'];if(p.min===mn&&p.step===st)return;
- p.min=mn;p.step=st;if(!gleich){const v=Math.max(1,Math.round(+p.value*2)/2);p.value=String(v)}}
-function pufferText(){pufferSchieber($('modus').value==='les'&&$('pufferart').value==='gleichmaessig');const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0,les=$('modus').value==='les',l=$('pufferlabel'),gleich=pufferartWert()==='gleichmaessig';
- $('pufferartzeile').hidden=!les;$('winddampfest').hidden=!gleich;
- if(gleich){if(winddampVorher===null)winddampVorher=$('winddamp').checked;$('winddamp').checked=true;$('winddamp').disabled=true}
- else if(winddampVorher!==null){$('winddamp').checked=winddampVorher;winddampVorher=null;$('winddamp').disabled=globalThis.KCProfil?.frei?!KCProfil.frei('winddamp'):false}
- $('puffertext').textContent=`${f} · h_max`+(gleich?(h?seitentext("ui.display.buffer_uniform",": {width} m auf jeder Seite",{width:(f*h).toFixed(0)}):'')
-  :les?seitentext("ui.display.buffer_les",": Breite je Seite aus dem Wind der Rechenstunden; steht nach dem Bau im Fall")
-  :h?seitentext("ui.display.buffer_sides",": luv {upwind} m, lee {downwind} m, seitlich {sides} m",{upwind:(f*h).toFixed(0),downwind:(2*f*h).toFixed(0),sides:(f*h/2).toFixed(0)}):'');
- const key=les?'ui.page.buffer_les_title':'ui.page.t_homogener_rasenpuffer_um_das_gebiet';
- l.dataset.i18nTitle=key;l.title=seitentext(key,les?'Homogener Rasenpuffer um das Gebiet; bei LES ergibt sich die Breite je Seite aus dem Wind der Rechenstunden (Faktor · h_max nach Ein- und Abstrom) und steht nach dem Bau im Fall. Zu klein: LES bricht im ersten Schritt ab. Größer = langsamer.'
-  :'Homogener Rasenpuffer um das Gebiet, bei Oberfläche und RANS: anströmseitig Faktor · h_max, abströmseitig das Doppelte, seitlich die Hälfte. Vorgabe 2. Größer = mehr Rechenzellen und längere Rechenzeit.')}
-$('puffer').oninput=pufferText;$('modus').addEventListener('change',pufferText);$('pufferart').addEventListener('change',pufferText);
-for(const [id,ev] of [['puffer','change'],['pufferart','change'],['modus','change'],['kontext','change'],['tag','change'],['antrieb','change'],['von','change'],['bis','change']])
- $(id).addEventListener(ev,()=>{if($('fftvorschauzeile').open)fftVorschauSpaeter();else $('fftvorschauzeile').hidden=$('modus').value!=='les'||!Z});
-// Ortszeit des Falls (creu 24.12.2026): bestimmt der Server aus der Zeitzone des Standortpakets und dem Tag
-// (/api/ortszeit, ortszeit.versatz_fuer_fall); die Seite zeigt sie nur an, etwa „MEZ, UTC+1“.
-let ORTSZEIT=null;
-async function ortszeitZeigen(){if(!Z)return;const tag=$('tag').value;
- try{const o=await api('/api/ortszeit?'+new URLSearchParams({standort:Z.standort,tag}));if($('tag').value!==tag)return;ORTSZEIT=o;
-  $('ortszeittext').textContent=seitentext('ui.simulation.local_time','Ortszeit: {local_time}',{local_time:o.anzeige})
-   +(o.umstellungstag?' '+seitentext('ui.simulation.local_time_changeover','(Umstellungstag: Versatz um 12 Uhr)'):'')}
- catch(e){ORTSZEIT=null;$('ortszeittext').textContent=e.message}}
-$('tag').addEventListener('change',ortszeitZeigen);
-document.addEventListener('kc-sprache',ortszeitZeigen);   // Kürzel in der neuen Sprache: MEZ/MESZ oder CET/CEST (creu 24.12.2026)
-// Feste Richtung des Falls nur, wenn die Reihe keine hat und der Rechenwind über 0 liegt (Grundsatz W2,
-// creu 24.12.2026); die Frage stellt der Server mit derselben Rechnung wie beim Anlegen.
-async function richtungBedarfPruefen(){const r=reiheWahl(),zeile=$('richtungfestzeile');
- if(!r||!Z){zeile.hidden=true;$('richtungfest').required=false;return}
- const q={id:r.id,standort:Z.standort,tag:$('tag').value,modus:$('modus').value},w=windminWert();if(w!==null)q.wind_min=w;
- try{const d=await api('/api/messreihe/richtung_bedarf?'+new URLSearchParams(q));zeile.hidden=!d.benoetigt}catch(e){zeile.hidden=true}
- $('richtungfest').required=!zeile.hidden;if(zeile.hidden)$('richtungfest').value=''}
-for(const [id,ev] of [['tag','change'],['modus','change'],['antrieb','change'],['windmin','input']])$(id).addEventListener(ev,richtungBedarfPruefen);
-function richtungFestWert(){return !$('richtungfestzeile').hidden&&$('richtungfest').value!==''?{richtung_fest:+$('richtungfest').value}:{}}
-function fallEinstellungen(){const e=KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,puffer:+$('puffer').value,pufferart:pufferartWert(),transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
- modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null,...bodenstartWerte(),...richtungFestWert(),...fftWerte()});
- if(e.pufferart==='gleichmaessig')e.winddamp=true;   // gleichmäßiger Puffer: winddamp immer ein (creu 25.12.2026)
- if(e.modus!=='les'){delete e.fft_anpassung;delete e.fft_unten}   // FFT-Anpassung nur bei LES (creu 25.12.2026)
- return e}
-function laufKennzeichnung(){return {zweck:$('laufzweck').value.trim()||null,tags:$('lauftags').value.trim()?$('lauftags').value.split(',').map(t=>t.trim()).filter(Boolean):null}}
-function rezeptAuswahlAktualisieren(){if(!Z)return;const e=fallEinstellungen();
- const model=e.modus==='oberflaeche'?seitentext('ui.recipe.preview_surface','Oberflächenrechnung'):'LES';
- const weather=e.antrieb_reihe?seitentext("ui.recipe.preview_series","Messreihe {name}",{name:e.antrieb_reihe}):e.antrieb||seitentext('ui.map.value_default','Vorgabe');
- const windowText=e.sonne_ab!=null
-  ?seitentext("ui.recipe.preview_sun_window","Sonne höher als {elevation}° (Stunden werden beim Bau bestimmt)",{elevation:e.sonne_ab})
-  :seitentext("ui.recipe.preview_clock_window","{start}–{end} Uhr Ortszeit",{start:e.von,end:e.bis});
- const buffer=seitentext("ui.recipe.preview_buffer","{factor} × Gebäudehöhe",{factor:e.puffer})+(e.pufferart==='gleichmaessig'?' '+seitentext("ui.recipe.preview_buffer_uniform","(gleichmäßig, winddamp ein)"):'')
-  +(e.fft_anpassung?' · '+seitentext("ui.recipe.preview_fft","FFT-Anpassung {choice}",{choice:seitentext('ui.simulation.fft_adjustment.'+({kleiner:'smaller',groesser:'larger',keine:'none'})[e.fft_anpassung],e.fft_anpassung)}):'');
- const transpiration=e.transpiration?seitentext("ui.recipe.preview_enabled","an"):seitentext("ui.recipe.preview_disabled","aus");
- $('rezeptauswahl').textContent=seitentext("ui.recipe.preview","Aktuelle Auswahl (noch kein gespeichertes Rezept):\n{site} / {scenario} · {model}\nWetter: {weather} · Datum: {date}\nFenster: {window}\nUmgebung: {context} m · Puffer: {buffer} · Transpiration: {transpiration}",{site:e.standort,scenario:e.szenario,model,weather,date:e.tag,window:windowText,context:e.kontext,buffer,transpiration});
-}
-['input','change'].forEach(art=>document.addEventListener(art,ev=>{
- if(['puffer','pufferart','fft_anpassung','transpiration','kontext','von','bis','tag','modus','antrieb','windmin','winddamp','weglassen','sonnefenster','sonneab','laufzweck','lauftags'].includes(ev.target.id)){rezeptAuswahlAktualisieren();rechenHinweis()}
-}));
+// Hauptseitenfelder der Rechnung, fallEinstellungen(), Auswahltext und Gittervorschau entfallen: Rechnung, Puffer,
+// FFT-Vorschau, Ortszeit und feste Richtung stehen im fest eingehängten Fallformular (Auftrag „Ein Formular“ Teil 2,
+// Umbau Simulationssteuerung (5), creu 25.12.2026).
 let rezeptPlan=null,rezeptProjekt=null,rezeptBeschaeftigt=false;
 let fallAblauf='unterricht',fallWegeProfil=null;
 function fallAblaufSetzen(id){const p=KCProfil.aktuell(),fest=p&&!p.admin?p.profil.darstellung.ablauf:null;
  fallAblauf=fest&&fest!=='wahl'?fest:id;document.body.classList.toggle('kc-entdecken',fallAblauf==='entdecken');
- const bisher=$('modus').value;$('modus').replaceChildren(new Option((globalThis.kcD??String)('Oberflächenmodus (nur Vorlauf)'),'oberflaeche'),...(fallAblauf==='entdecken'?[]:[new Option((globalThis.kcD??String)('LES (Strömung aufgelöst)'),'les')]));$('modus').value=fallAblauf==='entdecken'?'oberflaeche':bisher;
- rechenHinweis();
+ rechenHinweis();   // die Rechenarten je Ablauf zeigt das Fallformular (Teil 2, creu 25.12.2026)
 }
 async function fallKartenAktion(art,auswahl={}){try{
  if(art==='messen'){
@@ -2565,7 +2382,7 @@ async function fallKartenAktion(art,auswahl={}){try{
   Z=await post('/api/szenario',{standort:Z.standort,name,kopie_von:Z.szenario,typ:fallAblauf==='wissenschaft'?'forschung':'unterricht',tags:[Z.standort,art==='baum'?'bäume':'beläge']});zeigen()}
  flaechenWerkzeugOeffnen('s_massnahmen');werkzeugWahl(art);
  if(art==='rechteck')$('material').value='katalog:3';
- meldung(art==='baum'?seitentext('ui.learning.plant_tree',"Klicke auf den Hof, um einen Baum zu pflanzen."):seitentext('ui.learning.draw_surface',"Ziehe auf dem Hof eine Fläche für den ausgewählten Boden."));
+ meldung(art==='baum'?seitentext('ui.learning.plant_tree',"Klicke auf die Karte, um einen Baum zu pflanzen."):seitentext('ui.learning.draw_surface',"Ziehe auf der Karte eine Fläche für den ausgewählten Boden."));
  }catch(e){meldung(e.message,1);throw e}}
 function lernpfadRasen(){return [...$('material').options].some(o=>['rasen','katalog:3'].includes(o.value)&&!o.disabled)}
 const lernprofilWunsch=new URLSearchParams(location.hash.slice(1)).get('lernprofil')||'';
@@ -2575,7 +2392,17 @@ function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCPro
  if(fallWegeProfil!==fest){fallWegeProfil=fest;fallAblaufSetzen(fest==='wahl'?'unterricht':fest)}
 }
 function lernpfadVorschauOeffnen(id){return fallFormularOeffnen(null,true,false,null,id)}
-async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,startschritt=null,vorschauProfil='',pufferStufe=null){try{
+// Fallformular fest in „Simulation planen“ (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026). still: automatisches
+// Einhängen nach Projekt- oder Szenariowechsel, ohne Spalte zu öffnen; neu: neuer Fall mit den Vorgaben des Servers.
+// Vor dem Ersetzen wandern die Wetterwerkzeuge in die Ablage zurück, damit sie beim Entfernen nicht verloren gehen.
+function wetterWerkzeugeAblegen(){const w=$('wetterwerkzeuge');if(w&&w.parentElement!==$('wetterablage'))$('wetterablage').append(w)}
+async function fallFormularEinhaengen(){if(!Z||!globalThis.KCFallformular)return;
+ if($('falleinstellen').hidden){await KCFallformular.entfernen({still:true,ziel:Z.standort,bestaetigen:async t=>confirm(t),vorAustausch:wetterWerkzeugeAblegen});rechenHinweis();return}
+ const f=$('fallformular');
+ if(f&&f.dataset.vorlage)return;   // eine geöffnete Vorlage bleibt, bis „Neuer Fall“ gewählt wird
+ if(f&&f.dataset.projekt===Z.standort){f.dispatchEvent(new Event('kc-modellstand'));return}   // Szenario nachziehen, Eingaben bleiben
+ await fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{still:true})}
+async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,startschritt=null,vorschauProfil='',pufferStufe=null,art={}){try{
  let profil=KCProfil.aktuell();
  const vorschau=!!vorschauProfil;
  if(vorschau){
@@ -2614,8 +2441,13 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
  if(expertenrezept&&!palmExperteAktiv()){
   meldung(seitentext('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.'),1);return;
  }
- await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil?.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
- gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
+ const form=await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:{standort:Z.standort,szenario:Z.szenario},ort:$('fallformularort'),still:!!art.still,neu:!!art.neu,
+  neuerFall:()=>fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{neu:true}),
+  bestaetigen:async t=>confirm(t),wetterAnhang:$('wetterwerkzeuge'),wetterGeaendert,vorAustausch:wetterWerkzeugeAblegen,aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil?.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),
+ gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})
+ // Ausdrückliche Einstiege öffnen die Spalte und zeigen das Formular; das automatische Einhängen nicht
+ if(form&&!art.still&&!lernpfad){spalteOeffnen('mitte');simulationSeite('simulation-planung');form.scrollIntoView?.({block:'start'})}
+ rechenHinweis()}catch(e){meldung(e.message,1)}}
 $('lernpfadstart').onclick=()=>fallFormularOeffnen(null,true);
 $('schulhoflernpfad').onclick=async()=>{
  if(!Z?.leerprojekt)return;
@@ -2679,12 +2511,6 @@ async function rezepteLaden(wahl=null){const sid=Z.standort,alt=wahl||(rezeptPro
 $('rezeptwahl').onchange=async()=>{try{const fall=$('rezeptwahl').value,sid=Z.standort;
  const d=fall?await api('/api/fall/rezept?fall='+encodeURIComponent(fall)):null;
  if(Z.standort===sid&&$('rezeptwahl').value===fall)rezeptAnzeigen(d)}catch(e){rezeptAnzeigen(null);meldung(e.message,1)}};
-$('rezeptneu').onclick=async()=>{const sid=Z.standort;$('rezeptneu').disabled=true;
- meldung((globalThis.kcD??String)('Erstelle das Fallrezept aus der aktuellen Auswahl. Es wird noch keine Simulation gestartet.'));
- try{const d=await post('/api/fall/vorbereiten',{...fallEinstellungen(),...laufKennzeichnung()});
- if(Z.standort!==sid)return;await rezepteLaden(d.fall);if(Z.standort!==sid)return;rezeptAnzeigen(d);$('rezeptansicht').open=true;
- meldung((globalThis.kcD??String)('Fallrezept gespeichert. Prüfen oder herunterladen; anschließend Eingaben bauen oder starten.'));
- }catch(e){meldung(e.message,1)}finally{$('rezeptneu').disabled=false}};
 async function modellHerunterladen(art,b){const d=rezeptPlan;if(!d||rezeptProjekt!==Z.standort||!d.gebaut)return;b.disabled=true;
  meldung(seitentext("ui.recipe.export_in_progress","Export von {run} wird erstellt …",{run:d.fall}));
  try{const r=await fetch('/api/modell/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fall:d.fall,art})});
@@ -2845,7 +2671,7 @@ async function notizZeigen(fall){let d;try{d=await api(`/api/lauf/notiz?fall=${e
 $('laufansicht').onchange=falltabelleZeigen;$('laufsuche').oninput=falltabelleZeigen;
 async function faelleAktualisieren(sid){
  fallWegeEinrichten();
- rezeptAuswahlAktualisieren();
+ void fallFormularEinhaengen();
  if(rezeptProjekt!==sid)rezeptAnzeigen(null);
  try{await rezepteLaden()}catch(e){meldung(seitentext("ui.display.message.recipe_load","Fallrezepte nicht geladen: {value}",{value:e.message}),1)}
  let neu;try{neu=await api(sprachPfad('/api/faelle',{standort:sid}))}catch(e){if(Z.standort===sid)meldung(seitentext("ui.display.message.run_update","Laufstatus nicht aktualisiert: {value}",{value:e.message}),1);return}
@@ -2880,72 +2706,8 @@ async function faelleAktualisieren(sid){
 }
 
 // ---------- Batch ----------
-let batchEintraege=[],batchOffen=null,batchUhr=null;
-function einstText(e){
- const s=e.einstellungen, t=(key,deutsch,werte)=>seitentext('ui.batch.'+key,deutsch,werte);
- const reihe=s.antrieb_reihe&&String(s.antrieb_reihe).split('/').pop().replace('_protokoll.json','');
- const wind=s.wind_min!=null?t('minimum_wind','Mindestwind {speed} m/s',{speed:s.wind_min}):'';
- const zeit=s.sonne_ab!=null?t('sun_elevation','Sonne > {elevation}°',{elevation:s.sonne_ab})
-  :seitentext('ui.recipe.preview_clock_window','{start}–{end} Uhr Ortszeit',{start:s.von,end:s.bis});
- return [s.modus==='oberflaeche'?t('surface_mode','Oberfläche'):'LES',
-  reihe?seitentext('ui.recipe.preview_series','Messreihe {name}',{name:reihe}):s.antrieb,
-  zeit,wind,t('buffer','Puffer {factor}',{factor:s.puffer??seitentext('ui.map.value_default','Vorgabe')}),
-  s.pufferart==='gleichmaessig'?t('buffer_uniform','gleichmäßig'):'',
-  s.transpiration?'':t('no_transpiration','ohne Transpiration'),
-  s.kontext?t('surroundings','Umgebung {metres} m',{metres:s.kontext}):'',s.winddamp?'winddamp':'',s.tag
- ].filter(Boolean).join(' · ');
-}
-function batchSzenarien(){const alt=new Set([...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value));
- $('batchszen').innerHTML=Z.szenarien.map(n=>`<label><input type="checkbox" value="${n}" ${alt.has(n)||(!alt.size&&n===Z.szenario)?'checked':''}> ${n}</label>`).join(' ')}
-function batchListe(){
- $('batchliste').innerHTML=batchEintraege.length?`<tr><th>#</th><th>${besc(seitentext('ui.results.control_scenario','Szenario'))}</th><th>${besc(seitentext('ui.batch.settings','Einstellungen'))}</th><th></th></tr>`+batchEintraege.map((e,i)=>
-  `<tr><td>${i+1}</td><td><b>${besc(e.szenario)}</b></td><td class="hint">${besc(einstText(e))}${e.zweck?'<br>'+besc(seitentext('ui.simulation.purpose','Zweck'))+': '+besc(e.zweck):''}${e.tags?.length?'<br>Tags: '+besc(e.tags.join(', ')):''}</td><td><button data-bweg="${i}" title="${besc(seitentext('ui.batch.remove_entry','Eintrag entfernen'))}">✕</button></td></tr>`).join(''):
-  `<tr><td class="hint">${besc(seitentext('ui.batch.no_entries','Noch keine Einträge.'))}</td></tr>`;
- $('batchliste').querySelectorAll('[data-bweg]').forEach(b=>b.onclick=()=>{batchEintraege.splice(+b.dataset.bweg,1);batchListe()});
- const h=batchEintraege.reduce((s,e)=>s+(e.einstellungen.modus==='oberflaeche'?8:8+2.1*60*(e.einstellungen.sonne_ab!=null?(e.einstellungen.sonne_ab<30?22:19):Math.max(0,e.einstellungen.bis-e.einstellungen.von))),0)/60;
- $('batchdauer').textContent=batchEintraege.length?seitentext("ui.batch.estimate","{count} Simulationen. Summe grober Einzelzeiten: {hours} h. Parallele Starts nach freien Kernen und Arbeitsspeicher.",{count:batchEintraege.length,hours:h.toFixed(1)}):''}
-$('batchbox').addEventListener('toggle',()=>{if($('batchbox').open){batchSzenarien();batchListe();batchesLaden()}});
-$('batchdazu').onclick=()=>{const sz=[...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value);
- if(!sz.length){meldung((globalThis.kcD??String)('Mindestens ein Szenario ankreuzen.'),1);return}
- const {standort,szenario,...einst}=fallEinstellungen();
- sz.forEach(n=>batchEintraege.push({szenario:n,einstellungen:{...einst},...laufKennzeichnung()}));batchListe();meldung(seitentext("ui.batch.entries_added","{count} Einträge hinzugefügt.",{count:sz.length}))};
-$('batchanlegen').onclick=async()=>{const name=$('batchname').value.trim();
- if(!batchEintraege.length){meldung(seitentext('msg.batch.no_entries','Batch ohne Einträge.'),1);return}
- try{const d=await post('/api/batch',{name,standort:Z.standort,eintraege:batchEintraege});batchEintraege=[];batchListe();
-  meldung(seitentext('ui.batch.saved','Batch {batch_id} mit {count} Simulationen angelegt und eingereiht.',{batch_id:d.name,count:d.eintraege.length}));
-  await batchesLaden();batchZeigen(d.name)}catch(e){meldung(e.message,1)}};
-function batchStatus(batch){
- return batch.laeuft?seitentext('ui.runs.state.laeuft','läuft')
-  :batch.beendet?seitentext("ui.batch.finished","beendet"):seitentext("ui.batch.created","angelegt");
-}
-async function batchesLaden(){let l=[];try{l=await api(`/api/batches?standort=${Z.standort}`)}catch(e){}
- const sprache=globalThis.KCSprache?.sprache()||'de';
- const t=(key,deutsch,werte)=>besc(seitentext(key,deutsch,werte));
- $('batches').innerHTML=l.length?`<tr><th>Batch</th><th>${t('ui.batch.simulations','Simulationen')}</th><th>${t('ui.runs.status','Status')}</th></tr>`+l.map(b=>
-  `<tr><td><a href="#" data-bz="${besc(b.name)}"><b>${besc(b.name)}</b></a><br><span class="hint">${new Date(b.erstellt).toLocaleString(sprache,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></td>
-   <td>${b.faelle} · ${t('ui.batch.estimated_hours','grob {hours} h',{hours:(b.schaetzung_min/60).toFixed(1)})}</td><td>${besc(batchStatus(b))}</td></tr>`).join(''):`<tr><td class="hint">${t('ui.batch.empty','Keine Batches.')}</td></tr>`;
- $('batches').querySelectorAll('[data-bz]').forEach(a=>a.onclick=e=>{e.preventDefault();batchZeigen(a.dataset.bz)})}
-async function batchZeigen(name){clearTimeout(batchUhr);
- let d;try{d=await api(`/api/batch?name=${encodeURIComponent(name)}`)}catch(e){meldung(e.message,1);return}
- batchOffen=name;$('batchdetail').style.display='block';$('bdname').textContent=d.name;
- $('bdinfo').textContent=` · ${batchStatus(d)} · `+Object.entries(d.zaehler).map(([k,v])=>`${v} ${seitentext('ui.runs.state.'+k,ZUSTAND[k]||k)}`).join(', ');
- $('bdstart').disabled=d.laeuft||d.eintraege.some(e=>e.status.zustand!=='geplant');
- $('bdweg').disabled=d.laeuft;
- $('bdfaelle').innerHTML=`<tr><th>#</th><th>${besc(seitentext('ui.results.control_scenario','Szenario'))}</th><th>${besc(seitentext('ui.batch.settings','Einstellungen'))}</th><th>${besc(seitentext("ui.display.status","Status"))}</th></tr>`+d.eintraege.map(e=>{const st=e.status,fs=st.fortschritt;
-  const t=st.zustand==='laeuft'&&fs?laufText(fs):st.zustand==='laeuft'?seitentext("ui.batch.building","wird gebaut / pmeteo"):seitentext('ui.runs.state.'+st.zustand,ZUSTAND[st.zustand]||st.zustand);
-  const hinweis=laufStatusHinweis(st),bau=hinweis?`<div style="white-space:pre-line">${besc(hinweis)}</div>`:'';
-  return `<tr><td>${e.nr}</td><td><b>${besc(e.szenario)}</b><br><span class="hint">${besc(e.fall)}</span></td><td class="hint">${besc(einstText({einstellungen:{antrieb:e.profil,...e.einstellungen}}))}</td><td class="${st.zustand==='abgebrochen'?'fehler':''}">${besc(t)}${bau}</td></tr>`}).join('');
- $('bdbefehl').textContent=d.start_befehl;
- $('bdlog').textContent=d.log_ende.join('\n')||seitentext("ui.batch.no_log","(noch nichts protokolliert)");$('bdlog').scrollTop=1e9;
- if(d.laeuft)batchUhr=setTimeout(()=>{if(batchOffen===name&&$('batchbox').open){batchZeigen(name);faelleLaden(false)}},15000)}
-$('bdneu').onclick=()=>batchOffen&&batchZeigen(batchOffen);
-$('bdbefehl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('bdbefehl').textContent).then(()=>meldung(seitentext('ui.js.startbefehl_kopiert','Befehl kopiert.')))};
-$('bdstart').onclick=async()=>{try{const d=await post('/api/batch/start',{name:batchOffen});
- const start=seitentext('ui.batch.started','Batch {batch_id} eingereiht.',{batch_id:d.name});
- meldung([start,d.message?.text||d.hinweis].filter(Boolean).join(' '));batchZeigen(batchOffen);batchesLaden();faelleLaden()}catch(e){meldung(e.message,1)}};
-$('bdweg').onclick=async()=>{if(!await frage(seitentext('ui.batch.delete_confirm','Batch {batch_id} löschen? Nie gebaute Fälle werden zurückgenommen. Gebaute Fälle bleiben in der Tabelle.',{batch_id:batchOffen})))return;
- try{const d=await api(`/api/batch?name=${encodeURIComponent(batchOffen)}`,{method:'DELETE'});meldung(seitentext('ui.batch.deleted','Batch {batch_id} gelöscht.',{batch_id:d.geloescht}));
-  $('batchdetail').style.display='none';batchOffen=null;batchesLaden()}catch(e){meldung(e.message,1)}};
+// Batch-Planung in der Oberfläche entfällt (Umbau Simulationssteuerung (3), Auftrag „Ein Formular“ Teil 2, creu
+// 25.12.2026); /api/batch*, batch.py, der Ordner der Warteschlange und das Projekt-CLI bleiben, solange eine LES rechnet.
 
 // ---------- Profile ----------
 async function profileLaden(fall){try{profil=await api(sprachPfad('/api/fall/profile',{fall}));$('profilbox').style.display='block';$('profilfall').textContent=fall;

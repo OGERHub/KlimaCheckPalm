@@ -1,6 +1,6 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: b4cf90324a883cd95205d7311f155a31543c27e6fda7e68e1cc68ca8fa96ab08 -->
+<!-- source-sha256: e4e591414a760b91f942ae81a65b29cb9c00a2257d12b559d2182127570500d3 -->
 
 Version 0.2.0. [User manual](anleitung.md).
 
@@ -32,8 +32,9 @@ Afternoon comparison | Select the same variable and local time. Record the findi
    intervention is saved when you place it. Check what went into the model under
    **Info** or **Interventions of this scenario**.
 3. **Select or prepare two comparable runs.** To start a new simulation, first
-   select the baseline or scenario. Open **Plan simulation**, check the weather
-   and simulation settings, and select **Create and check case recipe**. For an LES,
+   select the baseline or scenario. Open **Plan simulation**, where the case form
+   is shown. Check the weather and simulation settings and select **Save case recipe**
+   in the **Review** step; the form stays afterwards. For an LES,
    choose the margin around the study area in the case form under **Computation**:
    **Following the literature** (default) or **Reduced to the minimum** (fast, with a risk). The
    recipe records those settings. **Start with this recipe** submits the case

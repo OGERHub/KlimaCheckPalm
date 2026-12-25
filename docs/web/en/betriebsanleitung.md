@@ -1,6 +1,6 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 6c5e14add6d351d15e5d453ab7eda2d5b3c3b4b3ea3ba2c5c628e17f7284a16e -->
+<!-- source-sha256: 0799452164abc8c4eb27ccce8b20cbfd9c2d62273c1f82b857fe092d65a78bd0 -->
 
 This guide covers use with an account consisting of a username and password
 (access model 3 since 14 December 2026: project lead, members, sharing).
@@ -61,9 +61,10 @@ starts new runs in that project.
 ## Compare several weather conditions reproducibly
 
 Use the same scenario state and change the weather selection or date for
-each case. Record the purpose in **Classification of the run** and create a
-recipe for every set of settings. With suitable permissions you can
-assemble these under **Batch**.
+each case. Record the purpose in the case form in the **Review** step and create a
+recipe for every set of settings; the form stays after saving. Several cases at
+once are created as a batch on the command line
+(`python3 -m klimacheck_web.batch anlegen`).
 
 Check the saved recipes before starting. Later changes in the current form
 leave an existing recipe as saved. Compare available outputs under
@@ -118,7 +119,7 @@ leave any running simulation in progress.
 Give the project a title that describes the question, such as “Schoolyard shade
 at the seating area”. Use short scenario names within the project, for example
 `tree_seating_area` or `lighter_paving`. Record assumptions and the question
-in the scenario description. Use **Classification of the run** to enter a purpose and
+in the scenario description. In the case form, **Review** step, enter a purpose and
 tags. Add a **Note** to your run later to identify the comparison you submitted
 or record why you discarded a trial.
 

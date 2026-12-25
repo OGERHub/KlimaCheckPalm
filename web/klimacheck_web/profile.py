@@ -714,7 +714,7 @@ WEGRECHTE = {
     ("POST", "/api/lauf/anhalten"): "rechnen",
     ("POST", "/api/lauf/sichern"): "rechnen", ("POST", "/api/lauf/weiterrechnen"): "rechnen",
     ("POST", "/api/lauf/notiz"): "rechnen",  # zusätzlich Laufzugriff: server.szenario_anfrage_pruefen
-    ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
+    ("POST", "/api/fall/ausfuehren"): "rechnen",
     ("POST", "/api/fall/formular"): "rechnen",
     ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",
     ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
@@ -781,7 +781,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
             raise Verbotenmeldung("msg.teaching_profile.weather_preview_selected_only", "Nur die freigegebene Wetterlage darf angezeigt werden")
     if pfad == "/api/szenario":
         szenario_pruefen(sp, p, sid, d.get("kopie_von", "ist"))
-    if pfad in ("/api/fall", "/api/berechnen", "/api/fall/vorbereiten"):
+    if pfad in ("/api/fall", "/api/berechnen"):
         einstellungen(p, {k: v for k, v in d.items() if k not in ("standort", "szenario", "zweck", "tags")})
         szenario_pruefen(sp, p, sid, d.get("szenario"))
     if pfad in ("/api/lauf", "/api/fall/ausfuehren"):

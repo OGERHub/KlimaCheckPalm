@@ -15,6 +15,8 @@ function ausschnitt(anfangMarke,endeMarke){const a=html.indexOf(anfangMarke),e=h
 const uploadCode=ausschnitt('// Reihe hochladen (DECISIONS W5',"$('reihehochladungabbrechen').onclick=()=>$('reihehochladung').close();");
 const periodenCode=ausschnitt('// Periodenmerker (DECISIONS W4',"$('periodenabbrechen').onclick=");
 const zeichnenCode=ausschnitt('function kalenderZeichnen(){',"kalenderZeichnen();rechenHinweis()})}");
+// Tag des fest eingehängten Fallformulars (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): Lesen und Setzen wie im Code
+const tagCode=ausschnitt("const wetterWert=()=>","bubbles:true}))}");
 
 function eingabe(name,wert=''){return{name,value:wert,required:false,min:'',max:'',files:[],focus(){},
  get valueAsNumber(){return this.value===''?NaN:Number(this.value)}}}
@@ -46,11 +48,11 @@ function umgebung({admin=false,recht=false,kal=null,standort='hof'}={}){
    if(sel==='input[name="art"]')return [];if(sel==='input[name="tryreihe"]:checked')return tryreihen.filter(r=>r.checked);return []}};
  const pform={hidden:true,elements:{namedItem:n=>pfelder[n]},reset(){for(const f of Object.values(pfelder))f.value=''}};
  const pfelder={name:eingabe('name'),von:eingabe('von'),bis:eingabe('bis'),bemerkung:eingabe('bemerkung')};
- const tag=eingabe('tag');tag.ereignisse=[];tag.dispatchEvent=ev=>tag.ereignisse.push(ev.type);tag.addEventListener=()=>{};
+ const tag=eingabe('ff-feld-tag');tag.ereignisse=[];tag.dispatchEvent=ev=>tag.ereignisse.push(ev.type+(ev.bubbles?':bubbles':''));tag.addEventListener=()=>{};
  const el={reihehochladen:{hidden:true},reihehochladungform:form,reihehochladungtrywahl:{hidden:false},
   reihehochladungfehler:{textContent:''},reihehochladung:{offen:false,showModal(){this.offen=true},close(){this.offen=false}},
   reihehochladungabbrechen:{},kalenderperioden:behaelter(),periodenform:pform,periodenfehler:{textContent:''},
-  periodenabbrechen:{},kalender:{innerHTML:'',querySelectorAll:()=>[]},kalenderlegende:{innerHTML:''},tag,
+  periodenabbrechen:{},kalender:{innerHTML:'',querySelectorAll:()=>[]},kalenderlegende:{innerHTML:''},'ff-feld-tag':tag,
   strahlungshinweis:{hidden:true,className:''},strahlungshinweistext:{textContent:''},strahlungshinweiszu:{},
   druckhinweis:{hidden:true},druckhinweistext:{textContent:''},druckhinweiszu:{},reihespalten:{hidden:true},
   reihespaltentext:{textContent:''},reihedruckvorab:{hidden:true}};
@@ -61,9 +63,9 @@ function umgebung({admin=false,recht=false,kal=null,standort='hof'}={}){
   TextDecoder,Uint8Array,
   post:async(p,b)=>{posts.push([p,b]);return{}},antriebeLaden:async w=>{geladen.push(w)},reiheWahl:()=>({id:'r'}),
   besc,seitentext,rechenHinweis(){},confirm:t=>{fragen.push(t);return ctx.zustimmen},zustimmen:true,
-  Event:class{constructor(t){this.type=t}},URLSearchParams,kalenderLaden:async()=>{ctx.neuGeladen=(ctx.neuGeladen||0)+1}};
+  Event:class{constructor(t,o={}){this.type=t;this.bubbles=!!o.bubbles}},URLSearchParams,kalenderLaden:async()=>{ctx.neuGeladen=(ctx.neuGeladen||0)+1}};
  vm.createContext(ctx);
- vm.runInContext("const KFARBE={TRY:'#c9c43a'};let KAL=null,PERIODE=null;"+uploadCode+periodenCode+"()=>{};"+zeichnenCode+
+ vm.runInContext("const KFARBE={TRY:'#c9c43a'};let KAL=null,PERIODE=null;"+tagCode+";"+uploadCode+periodenCode+"()=>{};"+zeichnenCode+
   ';this.reiheHochladenZeigen=reiheHochladenZeigen;this.kalenderZeichnen=kalenderZeichnen;'+
   'this.setzeKal=k=>{KAL=k};this.periode=()=>PERIODE;',ctx);
  if(kal)ctx.setzeKal(kal);
@@ -130,7 +132,7 @@ test('Merker: Klick hebt die Tage hervor und wählt den ersten Tag; ohne Verwalt
  assert.deepEqual(box.knoepfe.map(k=>k.text),['Hitze']);assert.equal(box.knoepfe[0].attr['aria-pressed'],'false');
  assert.ok(!box.html.includes('periodeweg')&&!box.html.includes('periodeneu'));
  box.knoepfe[0].onclick();
- assert.equal(u.tag.value,'2015-07-08');assert.deepEqual(u.tag.ereignisse,['change']);assert.equal(u.ctx.periode(),'Hitze');
+ assert.equal(u.tag.value,'2015-07-08');assert.deepEqual(u.tag.ereignisse,['change:bubbles']);assert.equal(u.ctx.periode(),'Hitze');
  assert.equal(u.el.kalenderperioden.knoepfe[0].attr['aria-pressed'],'true');
  const spans=[...u.el.kalender.innerHTML.matchAll(/data-tag="([^"]+)" class="([^"]*)"/g)].map(([,t,c])=>[t,c.includes('periode')]);
  assert.deepEqual(spans,[['2015-07-07',false],['2015-07-08',true],['2015-07-09',true],['2015-07-10',true],['2015-07-11',false]]);

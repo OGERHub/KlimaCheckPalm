@@ -154,7 +154,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    return kinder;
   };
   const klassen=new Set();
-  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},classList:{add(k){klassen.add(k)},toggle(k,an){if(an)klassen.add(k);else klassen.delete(k)},contains:k=>klassen.has(k)},hidden:false,isConnected:true,
+  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},classList:{add(k){klassen.add(k)},remove(k){klassen.delete(k)},toggle(k,an){if(an)klassen.add(k);else klassen.delete(k)},contains:k=>klassen.has(k)},hidden:false,isConnected:true,
    append(...kinder){this.children.push(...einfuegen(this,kinder.map(k=>typeof k==='string'?{textContent:k}:k)))},
    after(...kinder){const p=this.parentElement;p.children.splice(p.children.indexOf(this)+1,0,...einfuegen(p,kinder))},
    prepend(...kinder){this.children.unshift(...einfuegen(this,kinder))},
@@ -190,8 +190,8 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  const ctx=vm.createContext({document,setTimeout:fn=>zeitgeber.push(fn),clearTimeout:()=>{},Event:function(type){this.type=type},Option:function(text,value){this.textContent=text;this.value=value},
   KCSprache:{sprache:()=>sprache,auswahl:()=>el('select'),bereitstellen:async()=>{},t:(key,args={})=>
    (kataloge[sprache][key]??key).replace(/\{(\w+)\}/g,(_,name)=>args[name])}});
- vm.runInContext(code.replace('return {oeffnen,lernpfadOeffnen,karten,editor,',
-  'return {feld,beschriften,palmFelder,rechenarten,oeffnen,lernpfadOeffnen,karten,editor,'),ctx);
+ vm.runInContext(code.replace('return {oeffnen,entfernen,lernpfadOeffnen,karten,editor,',
+  'return {feld,beschriften,palmFelder,rechenarten,oeffnen,entfernen,lernpfadOeffnen,karten,editor,'),ctx);
  const formular=ctx.KCFallformular;
  const modi=(ablauf,erlaubt)=>Array.from(formular.rechenarten(ablauf,erlaubt),o=>o.value);
  assert.deepEqual(modi('wissenschaft',true),['oberflaeche','les','rans']);
@@ -341,7 +341,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   ohneFreigabe.remove();
   const dialog=await formular.oeffnen({...optionen,experte:true});
   assert.equal(dialog.querySelector('#ff-titel').textContent,kataloge.de['ui.palm.title']);
-  assert(dialog.open);assert(!dialog.querySelector('#ff-panel-rechnung').hidden);
+  // Fest eingehängt (Auftrag „Ein Formular“ Teil 2): Abschnitt statt Fenster, ohne Schließen und Verkleinern
+  assert.equal(dialog.tagName,'SECTION');assert(dialog.isConnected);assert(!dialog.querySelector('#ff-schliessen')&&!dialog.querySelector('#ff-minimieren'));
+  assert(!dialog.querySelector('#ff-panel-rechnung').hidden);
   assert(dialog.querySelector('#ff-palm-expertenmodus').open);
   const modus=dialog.querySelector('#ff-feld-modus');
   assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche','les','rans']);
@@ -427,6 +429,15 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.deepEqual([gesendet.pufferart,gesendet.winddamp,gesendet.puffer,gesendet.fft_unten],['gleichmaessig',true,0.5,null]);
   kA.checked=true;kA.dispatchEvent({type:'change'});
   assert.match(dialog.querySelector('#ff-kartentext-literatur').textContent,/factor 3\.5 is 70 %/);
+  // Korrektur creu 25.12.2026: „aus Zeitgründen … % davon“ nur unter Faktor 5; 5 = volle Breite, 6 = breiter (eigene Texte)
+  const kartentextA=w=>{sA.value=w;sA.dispatchEvent({type:'change'});return dialog.querySelector('#ff-kartentext-literatur').textContent};
+  assert.equal(kartentextA('2'),kataloge.en['ui.case_form.buffer_card.literature.text'].replace('{factor}','2').replace('{percent}','40'));
+  assert.match(kartentextA('2'),/To save time/);
+  assert.equal(kartentextA('5'),kataloge.en['ui.case_form.buffer_card.literature.text_full']);
+  assert.doesNotMatch(kartentextA('5'),/To save time|%/);
+  assert.equal(kartentextA('6'),kataloge.en['ui.case_form.buffer_card.literature.text_wider'].replace('{factor}','6').replace('{percent}','120'));
+  assert.doesNotMatch(kartentextA('6'),/To save time/);
+  kartentextA('3.5');
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   gesendet=requests.pop().daten.rechnung;
   assert.deepEqual([gesendet.pufferart,gesendet.winddamp,gesendet.puffer],['wind',true,3.5]);   // neue LES: winddamp ein
@@ -546,7 +557,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
   erweitert=false;
   const schule=await formular.oeffnen({...optionen,ablauf:'unterricht'});
-  assert.equal(schule.querySelector('#ff-aktion-ansehen').textContent,'View courtyard');
+  assert.equal(schule.querySelector('#ff-aktion-ansehen').textContent,'View study area');
   const wahl=schule.querySelector('#ff-standardfall');
   assert.deepEqual(Array.from(wahl.options,o=>o.value),['','school_lab','urban_adaptation']);
   wahl.value='school_lab';wahl.dispatchEvent({type:'change'});
@@ -589,6 +600,64 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
     [2.25,'wind',false,'kleiner',{x:1},{output_interval_s:1800}]);
    be.remove();
   }
+  /* Knopf „Mit größerem Puffer neu anlegen“ (Korrektur creu 25.12.2026): nächste Stufe, fft_unten der Vorlage geht nicht
+     mit, sonst verkleinert „Weiter nach unten“ den größeren Puffer wieder; „Rezept bearbeiten“ (oben) behält es. */
+  {const gr=await formular.oeffnen({...optionen,ablauf:'wissenschaft',vorlage,pufferStufe:2.5,api:vorlageApi(false)});
+   assert.equal(gr.querySelector('#ff-stufe-literatur').value,'2.5');
+   gr.querySelector('#ff-tab-pruefen').click();await new Promise(r=>setImmediate(r));
+   await gr.querySelector('form').onsubmit({preventDefault(){}});
+   const g=requests.pop().daten;
+   assert.deepEqual(JSON.parse(JSON.stringify([g.fall,g.rechnung.puffer,g.rechnung.fft_anpassung,g.rechnung.fft_unten])),['kc_alt',2.5,'kleiner',null]);
+   gr.remove();}
   console.log('Fallformular: Vorlage behält Faktor, winddamp und fft_unten; Abstand der Ausgaben; Stunden im Prüfen-Schritt');
+  /* Fest eingehängt (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): im Ort der Hauptseite, ohne Schließen; bleibt
+     nach dem Speichern stehen; Szenariowechsel der Hauptseite verwirft keine Eingaben; ein anderes Projekt verwirft
+     geänderte Eingaben nur nach Rückfrage (bei Ablehnung keine zweite Frage für dasselbe Ziel beim automatischen
+     Einhängen); neue Fälle mit dem Wetter des Servers; „Neuer Fall“ bei einer Vorlage; neue Wetterliste der Hauptseite;
+     Werkzeuge der Hauptseite im Schritt Wetter; Lernpfad-Fenster mit eigener id daneben. */
+  {const ort=el('div');document.body.append(ort);
+   let karteZ={standort:'hof',szenario:'ist',szenarien:['ist','plan']};
+   const fragen=[];let antwort=false,neuGerufen=0,wetterMeldungen=0;
+   const anhang=el('div');anhang.id='wetterwerkzeuge';
+   const fest={...optionen,ort,werte:{standort:'hof',szenario:'ist'},modell:karteZ,modellAktuell:()=>karteZ,still:true,
+    bestaetigen:async t=>{fragen.push(t);return antwort},wetterAnhang:anhang,wetterGeaendert:()=>{wetterMeldungen++},
+    antriebe:[{name:'heute'},{name:'heisser_tag'}],messreihen:[],
+    api:async url=>String(url).startsWith('/api/fall/formular')?{...await optionen.api(url),wetter_vorgabe:{antrieb:'heisser_tag',antrieb_reihe:null}}:optionen.api(url)};
+   const f1=await formular.oeffnen(fest);
+   assert.equal(f1.parentElement,ort);assert.equal(f1.tagName,'SECTION');assert(!f1.querySelector('#ff-schliessen')&&!f1.querySelector('#ff-neuerfall'));
+   assert.equal(f1.querySelector('#ff-wetter').value,'heisser_tag');                       // Entscheidung (9): Wetter vom Server
+   assert.equal(f1.querySelector('#ff-panel-wetter').children.includes(anhang),true);assert(wetterMeldungen>=1);
+   // Speichern: bleibt stehen, nicht mehr geändert
+   f1.querySelector('form').dispatchEvent({type:'input'});assert.equal(f1.dataset.geaendert,'true');
+   f1.querySelector('#ff-tab-pruefen').click();await new Promise(r=>setImmediate(r));
+   await f1.querySelector('form').onsubmit({preventDefault(){}});
+   assert.equal(requests.pop().daten.antrieb,'heisser_tag');
+   assert(f1.isConnected);assert.equal(f1.dataset.geaendert,'false');assert.equal(ort.children.includes(f1),true);
+   // Szenariowechsel der Hauptseite: dasselbe Formular, Eingabe bleibt
+   const kf=f1.querySelector('#ff-feld-kontext');kf.value='35';f1.querySelector('form').dispatchEvent({type:'input'});
+   karteZ={...karteZ,szenario:'plan'};
+   assert.equal(await formular.oeffnen(fest),f1);
+   assert.equal(f1.querySelector('#ff-szenario').value,'plan');assert.equal(kf.value,'35');assert.equal(fragen.length,0);
+   // Neue Wetterliste der Hauptseite: neue Option gewählt
+   f1.dispatchEvent({type:'kc-wetterliste',detail:{antriebe:[{name:'heute'},{name:'heisser_tag'},{name:'eigen'}],wahl:'eigen'}});
+   assert.equal(f1.querySelector('#ff-wetter').value,'eigen');
+   // Anderes Projekt mit geänderten Eingaben: Rückfrage; abgelehnt → bleibt, zweites automatisches Einhängen fragt nicht
+   const anderes={...fest,werte:{standort:'fremd',szenario:'ist'}};
+   assert.equal(await formular.oeffnen(anderes),f1);assert.equal(fragen.length,1);assert.match(fragen[0],/hof/);
+   assert.equal(await formular.oeffnen(anderes),f1);assert.equal(fragen.length,1);
+   assert.equal(f1.querySelector('.ff-status')?.textContent??f1.querySelector('form').children.find(k=>k.attrs?.role==='status').textContent,
+    kataloge[sprache]['ui.case_form.other_project'].replace('{project}','hof'));
+   // Ausdrücklicher Einstieg (nicht still): erneut fragen; zugestimmt → neues Formular für das andere Projekt
+   antwort=true;const f2=await formular.oeffnen({...anderes,still:false});
+   assert.notEqual(f2,f1);assert.equal(fragen.length,2);assert.equal(f1.isConnected,false);assert.equal(f2.dataset.projekt,'fremd');
+   // Ohne Änderungen kein Fragen; Vorlage zeigt „Neuer Fall“
+   const be=await formular.oeffnen({...fest,vorlage,neuerFall:()=>{neuGerufen++}});
+   assert.equal(fragen.length,2);assert.equal(be.querySelector('#ff-panel-wetter').children.includes(anhang),false);
+   const nf=be.querySelector('#ff-neuerfall');assert.equal(nf.textContent,kataloge[sprache]['ui.case_form.new_case']);nf.click();assert.equal(neuGerufen,1);
+   // Lernpfad-Fenster daneben: eigene id, das Formular bleibt
+   const lp=formular.lernpfadOeffnen({werte:{standort:'hof',szenario:'ist'},aktuell:()=>({standort:'hof',szenario:'ist'})},{titel:'Kurs',einleitung:'',schritte:[{baustein:'ueberblick',titel:'Start',text:''}],beschriftungen:{}});
+   assert.equal(lp.id,'lernpfadfenster');assert.equal(document.getElementById('fallformular'),be);assert(lp.querySelector('#ff-lp-titel'));
+   lp.remove();be.remove();ort.remove();}
+  console.log('Fallformular: fest eingehängt, bleibt nach dem Speichern, Szenario ohne Verlust, Rückfrage beim Projektwechsel, Neuer Fall, Lernpfad getrennt');
  })().catch(e=>{console.error(e);process.exitCode=1});
 }

@@ -63,9 +63,10 @@ Neue Rechenläufe in diesem Projekt veranlasst die Projektleitung oder ein Admin
 ## Mehrere Wetterlagen nachvollziehbar vergleichen
 
 Verwende denselben Szenariostand und ändere je Fall gezielt die Wetterwahl
-oder das Datum. Halte den Zweck in der **Einordnung des Laufs** fest und
-erstelle für jede Einstellung ein eigenes Rezept. Bei passenden Rechten
-kannst du die Einstellungen unter **Batch** zusammenstellen.
+oder das Datum. Halte den Zweck im Fallformular im Schritt **Prüfen** fest und
+erstelle für jede Einstellung ein eigenes Rezept; das Formular bleibt nach dem
+Speichern stehen. Mehrere Fälle auf einmal legt die Kommandozeile als Batch an
+(`python3 -m klimacheck_web.batch anlegen`).
 
 Prüfe die gespeicherten Rezepte vor dem Start. Spätere Änderungen an den
 aktuellen Formularfeldern ändern ein bereits gespeichertes Rezept nicht.
@@ -124,7 +125,7 @@ eigenen Szenariokopie anlegen. Diese Funktionen ändern keine laufende Simulatio
 Gib dem Projekt einen Titel zur Fragestellung, etwa „Schulhof – Schatten am
 Pausenplatz“. Verwende innerhalb des Projekts kurze Variantenkennungen wie
 `baum_pausenplatz` und `heller_belag`. Halte Annahmen und Fragestellung in der
-Szenariobeschreibung fest. In der **Einordnung des Laufs** kannst du Zweck und
+Szenariobeschreibung fest. Im Fallformular, Schritt **Prüfen**, kannst du Zweck und
 Tags erfassen. Eine **Notiz** am eigenen Lauf hält später beispielsweise fest,
 welcher Vergleich als Abgabe dient oder warum ein Probelauf verworfen wurde.
 

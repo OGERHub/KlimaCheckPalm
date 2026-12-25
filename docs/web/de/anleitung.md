@@ -30,8 +30,8 @@ erklärt, was du in der Projektauswahl siehst.
 ## 3. Aufbau der Oberfläche
 
 - Die Kopfzeile zeigt Zugang und Profil und öffnet **Meine Arbeit**, wenn
-  eine persönliche Arbeitsübersicht verfügbar ist. In der Werkzeugzeile öffnet
-  **Fall planen** das Fallformular, sofern du dort rechnen darfst.
+  eine persönliche Arbeitsübersicht verfügbar ist. In der Werkzeugzeile springt
+  **Fall planen** zum Fallformular in **Simulation planen**, sofern du dort rechnen darfst.
   **Lernpfad öffnen** führt zu deiner Aufgabe, wenn ein zugewiesener Lernpfad
   verfügbar ist. **Erweitert** erscheint, wenn das Profil das Umschalten erlaubt.
 - Links in **Untersuchungsgebiet** oder **Schulhof** wählst du Projekt und
@@ -619,9 +619,9 @@ LES sind auch bei Schwachwind die Antriebs- und Randbedingungen zu prüfen
 
 ## 8. Simulation vorbereiten
 
-**Fallrezept erstellen und prüfen** reserviert einen neuen Jobordner `KC_JOBS/<fall>`
-und friert die Auswahl ein. Das vollständige Rezept lässt sich aufklappen und als
-JSON herunterladen. **Nur Eingaben bauen** erzeugt daraus die Modelldateien;
+Neue Fälle entstehen im **Fallformular** unter **Simulation planen**. **Fallrezept speichern** im Schritt
+**Prüfen** reserviert einen neuen Jobordner `KC_JOBS/<fall>` und friert die Eingaben ein. Das vollständige Rezept
+lässt sich danach unter dem Formular aufklappen und als JSON herunterladen. **Nur Eingaben bauen** erzeugt daraus die Modelldateien;
 **Mit diesem Rezept starten** baut sie und reiht den Fall in die Warteschlange ein ([Laufverwaltung](../../laufverwaltung.md)).
 Bei belegtem Rechner wartet der Start auf freie Kerne und Arbeitsspeicher.
 Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist_ofl_v0_2_0_1`; ein bestehender Ordner wird nie
@@ -657,7 +657,7 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   [Bröde et al. 2012](../../literatur/literatur.md#broede2012) über pythermalcomfort
   ([Tartarini und Schiavon 2020](../../literatur/literatur.md#tartarini2020)), mit der vorgegebenen
   Luft (unterste Höhe), dem Mischungsverhältnis, T_mrt und dem **10-m-Wind des Meteo-Profils**
-  (fest). Weil Luft und Wind im Hof praktisch gleich sind, kommen die räumlichen Unterschiede fast
+  (fest). Weil Luft und Wind im Untersuchungsgebiet praktisch gleich sind, kommen die räumlichen Unterschiede fast
   nur aus T_mrt. Die Werte beschreiben die Modellbelastung unter der vorgegebenen
   Luft und dem vorgegebenen Wind; ihre Übereinstimmung mit einer realen Messsituation
   ist gesondert nachzuweisen. Auch Szenariodifferenzen sind nicht automatisch empirisch
@@ -689,14 +689,14 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   Oberflächenmodus ist ein Vorlauf von 24 h bis Sonnenuntergang. Köln, 20. Juli: 0–22 Uhr
   (Sonnenuntergang bei 1,5° um 21:10 Uhr Ortszeit). Sonst gelten „von–bis“.
 - **Ortszeit:** KlimaCheck bestimmt sie aus der Zeitzone des Standorts und dem gewählten Tag; es gibt kein
-  Eingabefeld. Formular und Hauptseite zeigen den Wert, etwa „MEZ, UTC+1“ im Winter und „MESZ, UTC+2“ im Sommer. An
+  Eingabefeld. Das Fallformular zeigt den Wert am Feld Tag, etwa „MEZ, UTC+1“ im Winter und „MESZ, UTC+2“ im Sommer. An
   den Tagen der Zeitumstellung gilt der Versatz um 12 Uhr; die Fallangaben vermerken das. Für das
   Testreferenzjahr 2045 gelten die heutigen Umstellungsregeln (Annahme). Gespeicherte Rezepte behalten ihren Wert.
 
 ![Welche Stunden gerechnet werden: Vorlauf, Einschwingen und auswertbare Stunden je Rechenart](../../../web/klimacheck_web/static/groessen/ablauf.svg)
 
-- **Puffer:** homogener Rasen um das Modellgebiet. Der Schieber setzt den
-  Faktor in Schritten von 0,5 zwischen 1 und 6, Vorgabe 2. In der LES ergibt sich die Breite je Seite aus dem Wind
+- **Puffer:** homogener Rasen um das Modellgebiet. Der Faktor liegt in Schritten von 0,5 zwischen 1 und 6,
+  Vorgabe 2; bei LES wählst du ihn auf der Karte „Nach Literatur“, sonst im Feld Puffer. In der LES ergibt sich die Breite je Seite aus dem Wind
   der Rechenstunden; sie steht nach dem Bau in den Fallangaben. In Oberflächenmodus und RANS erhält die
   Anströmseite Faktor · h_max, die Abströmseite das Doppelte und die
   Seiten die Hälfte. Die Windrichtung bestimmt die Zuordnung. Der Fallbau
@@ -707,8 +707,9 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   Anströmseite, Abströmseite und Seiten stammt aus der LES-Richtlinie von Zheng et al. (2021): Luv 5 H,
   Lee 10 H, Seite 2,5 H ([Methode](../../palm/methode-les-tagesgang.md)); KlimaCheck nimmt einen kleineren
   Faktor. **gleichmäßig** ist eine Projektwahl: Auf allen vier Seiten liegt dieselbe Breite N × h_max,
-  unabhängig von Windrichtung und Windgeschwindigkeit. N ist der Faktor des Schiebers, von 0,25 bis 6 in
-  Schritten von 0,25, Vorgabe 2; unter 1 warnt der Fallbau. Dabei ist **winddamp** immer eingeschaltet. Den
+  unabhängig von Windrichtung und Windgeschwindigkeit. Das Rezept erlaubt N von 0,25 bis 6 in Schritten von
+  0,25; das Fallformular bietet auf der Karte „Maximal verkleinert“ 0,25 bis 2 an, Vorgabe 1. Unter 1 warnt der
+  Fallbau. Dabei ist **winddamp** immer eingeschaltet. Den
   Zuschlag für den FFT-Löser verteilt der Fallbau je zur Hälfte auf beide Seiten. Ein schmaler Puffer kann den Rand der
   Auswertung stören oder die LES abbrechen lassen. Vergleiche nur Läufe mit derselben Pufferart; sonst
   zeigt der Vergleich einen Hinweis.
@@ -717,8 +718,8 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   Gitterpunkte je Richtung minus 1 nur aus den Faktoren 2, 3, 5 und 7 und höchstens je einmal 11 und 13
   besteht. **kleiner** (Vorgabe) nimmt die nächste solche Größe darunter, der Puffer wird etwas schmaler.
   **größer** nimmt die nächste darüber, **keine** rechnet mit der gewünschten Größe. Der Unterschied
-  verteilt sich gleichmäßig auf gegenüberliegende Seiten. Eingeklappt unter „Gittergröße und geschätzte
-  Rechenzeit“ stehen die drei Wahlen nebeneinander: Punkte, FFT-Länge mit Faktoren, Puffer je Seite in m und
+  verteilt sich gleichmäßig auf gegenüberliegende Seiten. Im Fallformular stehen unter **Genauer einstellen**
+  die drei Wahlen nebeneinander: Punkte, FFT-Länge mit Faktoren, Puffer je Seite in m und
   in h_max, Zellen und eine geschätzte Zeit je Zeitschritt. Bei „kleiner“ lassen sich dort je Richtung bis zu
   drei weitere günstige Größen nach unten wählen. Die Fallangaben und der Bericht nennen Wahl, gewünschte und
   gerechnete Punktzahl.
@@ -739,10 +740,10 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   (`init_atmosphere_u`, `_v`, `_w`), nicht den Wind am Rand während der Rechnung. Mit den Werten von
   KlimaCheck ist der Startwind in der ersten Zelle neben einem Hindernis 0, in der zweiten die Hälfte,
   weiter weg unverändert. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden
-  (`palmmeteo_stdplugins/winddamp.py`). Im Hof ohne nachweisbare Wirkung, daher sonst standardmäßig aus;
+  (`palmmeteo_stdplugins/winddamp.py`). Im Untersuchungsgebiet ohne nachweisbare Wirkung, daher sonst standardmäßig aus;
   beim gleichmäßigen Puffer immer ein.
-- **Umgebung m:** Ring echter Umgebung um den Hof (Nachbargebäude, Flächen), den PALM mitrechnet,
-  damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur der Hof. Nur so weit, wie das
+- **Umgebung m:** Ring echter Umgebung um das Untersuchungsgebiet (Nachbargebäude, Flächen), den PALM mitrechnet,
+  damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur das Untersuchungsgebiet. Nur so weit, wie das
   Standortpaket reicht. Faustregel für Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd
   0,6 ×, Nord fast nichts ([Schattenkontext](../../palm/schattenkontext.md)). Größer = langsamer.
   Tabelle und Faustregel gelten für das frühere Auswertefenster „Sonnenhöhe über 30°“ (Stand 11.11.).
@@ -884,21 +885,42 @@ stehen in der [Laufverwaltung](../../laufverwaltung.md).
 
 Die anklickbaren Einstiegskarten bieten **Forschung**, **Unterricht** und
 **Entdecken** an, soweit das Lehrprofil die Wahl erlaubt. Sie erscheinen im Simulationsassistenten mit den vorhandenen Erklärgrafiken
-und führen zu Karte, Maßnahmen und Vergleich. Auch Entdecken öffnet ein eigenes
-Fenster; der Beispielhof und seine Aktionen sind dort erreichbar.
+und führen zu Karte, Maßnahmen und Vergleich. Auch bei Entdecken steht das Formular
+fest unter **Simulation planen**; das Beispiel-Untersuchungsgebiet und seine Aktionen sind dort erreichbar.
 **Baum pflanzen** oder **Boden verändern** legt bei Bedarf eine eigene Variante
 an. Ein Temperaturvergleich braucht tatsächlich berechnete Ergebnisse.
 
-**Fall planen** in der oberen Werkzeugzeile öffnet die zentrale Fallseite mit Untertabs:
-Überblick → Modell → Wetter → Rechnung → Prüfen. Projekt und Szenario, ideale
-Wettertage oder Messreihen, Datum und Rechenparameter werden über Felder und
-Auswahllisten eingestellt. Weitere Parameter stehen unter Details. Festgelegte
-Werte sind sichtbar gesperrt. Bei Entdecken bleiben Wetter und Rechentechnik im
-Hintergrund; die Lehrkraft gibt sie vor. **Weiter/Zurück** und die Tabs behalten
-Eingaben. Vor dem Speichern erscheint eine verständliche Zusammenfassung.
+#### Ein Formular für alle Fälle
+
+Das **Fallformular** steht fest unter **Simulation planen**, oberhalb der gespeicherten Rezepte und der Laufliste.
+Es hat keinen Knopf zum Schließen. **Fall planen** in der oberen Werkzeugzeile, **Simulation planen** im
+Modellfluss, die Lernpfadaktion **Fall planen**, **Dieses Rezept im Assistenten bearbeiten** und **Mit größerem
+Puffer neu anlegen** führen alle zu diesem Formular. Untertabs: Überblick → Modell → Wetter → Rechnung → Prüfen.
+Projekt und Szenario, ideale Wettertage oder Messreihen, Datum und Rechenparameter werden über Felder und
+Auswahllisten eingestellt. Weitere Parameter stehen unter Details. Festgelegte Werte sind sichtbar gesperrt. Bei
+Entdecken bleiben Wetter und Rechentechnik im Hintergrund; die Lehrkraft gibt sie vor. **Weiter/Zurück** und die
+Tabs behalten Eingaben. Vor dem Speichern erscheint eine verständliche Zusammenfassung.
+
+- **Startwerte:** Ein neuer Fall beginnt mit den Vorgaben des Servers. Sie kommen aus dem Rechenprofil und dem
+  Lehrprofil deines Zugangs, auch das Wetter (ohne Profil der Idealtag `heisser_tag`).
+- **Eine Wetterwahl:** Wetter und Tag wählst du nur im Schritt **Wetter**. Dort stehen auch Tagesgang,
+  Kalender mit Merkern, Reihe hochladen, Standort und Stationslage zuordnen, die Angaben zur Reihe, die Hinweise zu
+  Strahlung und Druck und die Wetterprofile. Ein Klick in den Kalender setzt den Tag im Formular.
+- **Welches Wetter wählbar ist:** Ohne feste Vorgaben im Lehrprofil sind Idealtage und Messreihen wählbar. Ein
+  festes Profil kann das Wetter festlegen oder nur Idealtage oder nur Messreihen freigeben; die anderen Einträge
+  sind dann gesperrt. Beim Bearbeiten eines Rezepts bleibt das Wetter der Vorlage eingefroren.
+- **Nach dem Speichern** bleibt das Formular mit deinen Eingaben stehen. Erneutes Speichern legt ein weiteres Rezept
+  an; ein gespeichertes Rezept ändert sich nie.
+- **Szenario wechseln:** Wählst du links ein anderes Szenario desselben Projekts, übernimmt das Formular das Szenario.
+  Deine anderen Eingaben bleiben.
+- **Projekt wechseln:** Hast du schon etwas eingegeben, fragt die Seite, ob die Eingaben verworfen werden sollen.
+  Sagst du nein, bleibt das Formular für das bisherige Projekt stehen; ein Hinweis nennt das Projekt, in dem
+  gespeichert wird. Ohne Eingaben baut sich das Formular für das neue Projekt neu auf.
+- Ohne das Recht, im Projekt zu rechnen, fehlt das Formular; gespeicherte Rezepte und Läufe bleiben sichtbar.
 
 Ein gespeichertes Rezept lässt sich über **Dieses Rezept im Assistenten bearbeiten**
-öffnen und **als neues Rezept speichern**. Dabei bleiben eingefrorene Geometrie,
+öffnen und **als neues Rezept speichern**. Das Formular zeigt dann die Vorlage; **Neuer Fall** oben im Formular
+verlässt sie und beginnt mit den Vorgaben. Dabei bleiben eingefrorene Geometrie,
 Quelldateien und das Originalrezept erhalten. Ideale Wetterwerte dürfen nur mit
 entsprechender Freigabe geändert werden. Für einen anderen Tag/Mindestwind einer
 eingefrorenen Messreihe einen neuen Fall aus der Reihe anlegen.
@@ -911,8 +933,9 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
 - **Rand wählen (nur LES):** Im Schritt **Rechnung** stehen unter der Rechenart zwei Karten. Die Stufe wählst du
   direkt auf der Karte.
   - **Nach Literatur** (Vorgabe): Puffer nach dem Wind, Faktor 1; 1,5; 2; 2,5; 3; 4; 5 oder 6, Vorgabe 2. Das
-    Verhältnis von Luv, Lee und Seite folgt der LES-Richtlinie von Zheng et al. (2021); bei Faktor 2 beträgt die
-    Breite 40 % davon, bei Faktor 5 die volle Breite.
+    Verhältnis von Luv, Lee und Seite folgt der LES-Richtlinie von Zheng et al. (2021). Unter Faktor 5 ist der Rand
+    aus Zeitgründen schmaler, bei Faktor 2 etwa 40 % davon. Bei Faktor 5 hat er die volle Breite der Richtlinie,
+    bei Faktor 6 ist er 120 % so breit, also breiter.
   - **Maximal verkleinert**: auf allen Seiten dieselbe Breite von 0,25 bis 2 Haushöhen in Schritten von 0,25,
     Vorgabe 1. Schnell, aber mit Risiko: Am äußeren Rand der Modelldomain ist der Wind fest vorgegeben. Liegt dieser
     Rand nah an den Häusern, kann er den Wind im Untersuchungsgebiet verfälschen. Wie stark, ist noch nicht untersucht.
@@ -940,7 +963,9 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
 - **Mit größerem Puffer neu anlegen:** Bei einer abgebrochenen LES öffnet dieser Knopf in der Laufliste das
   Rezept im Fallformular, mit der nächsten Stufe derselben Karte. Vorher sagt die Oberfläche: Der neue Fall rechnet
   von vorn, die alte Sicherung passt nicht zum neuen Gitter, und das hilft nur, wenn der Rand die Ursache war.
-  Gespeichert wird ein neuer Fall, gestartet wird nichts. Auf der größten Stufe fehlt der Knopf.
+  Gespeichert wird ein neuer Fall, gestartet wird nichts. Eine Wahl unter „Weiter nach unten“ übernimmt der Knopf
+  nicht, sonst würde sie den größeren Puffer wieder verkleinern; **Dieses Rezept im Assistenten bearbeiten** behält
+  sie. Auf der größten Stufe fehlt der Knopf.
 
 Einrichtung der drei Zielgruppen: [Unterrichtsprofile](unterrichtsprofile.md#drei-arbeitsabläufe).
 Eigene Lernpfade und ihre Zuordnung zu Zugängen verwaltet die Administration.
@@ -962,18 +987,16 @@ Ein Szenario ist noch kein Rechenlauf. Aus dieser Auswahl entsteht vor dem Fallb
 sind Vorgaben für diese Auswahl; beim Bau wird nicht erneut ein inzwischen geändertes
 Profil eingelesen. Der Fallbauer liest das vollständige Rezept.
 
-**Simulation → Fallrezept erstellen und prüfen** zeigt das Rezept vor dem Modellbau.
-Die **aktuelle Auswahl** zeigt bereits vorher Projekt/Szenario, Wetter, Datum,
-Rechenfenster und räumliche Einstellungen. Sie ist eine Vorschau der Bedienelemente;
-erst der Knopf friert daraus das verbindliche Rezept ein. Ohne gespeicherten Plan
-erscheinen keine leeren Rezeptdetails oder Bauaktionen. Exporte werden erst für
+Nach dem Speichern im Fallformular zeigt **Simulation planen** das Rezept vor dem Modellbau. Den Überblick vor
+dem Speichern gibt der Schritt **Prüfen** des Formulars; erst **Fallrezept speichern** friert daraus das
+verbindliche Rezept ein. Ohne gespeicherten Plan erscheinen keine leeren Rezeptdetails oder Bauaktionen. Exporte werden erst für
 einen gebauten Fall angeboten.
 Das Dropdown öffnet frühere Rezepte desselben Projekts, der Link lädt die JSON-Datei
 herunter. **Nur Eingaben bauen** und **Mit diesem Rezept starten** verwenden genau
-das angezeigte Rezept einschließlich Prüfsumme. Änderungen oben im Formular
+das angezeigte Rezept einschließlich Prüfsumme. Änderungen im Formular
 benötigen ein neues Rezept. In der Simulationstabelle öffnet **Rezept** den
 gespeicherten Stand eines gebauten Falls; Altfälle ohne Rezept bleiben unverändert.
-Batches erhalten ihr Rezept
+Batches (nur noch über die Kommandozeile, siehe unten) erhalten ihr Rezept
 bereits beim Anlegen, auch wenn der Fall erst später gebaut wird. Die Projektplanung
 `projekt.json` erzeugt über denselben Batchweg diese Fallrezepte.
 Für eine reine Rezeptvorbereitung ohne Modellbau gibt es den CLI-Aufruf
@@ -1020,11 +1043,11 @@ QGIS-Änderungen werden nicht automatisch in Fälle übernommen. Struktur und Gr
 
 ### Lauf kennzeichnen
 
-Unter **Simulation → Einordnung des Laufs** lassen sich ein freier Zweck und mehrere
+Im Fallformular, Schritt **Prüfen**, lassen sich ein freier Zweck und mehrere
 kommagetrennte Tags angeben. Leer gelassene Felder werden aus Szenario,
 Maßnahmentypen und Ensemble automatisch belegt. Eine Belagsänderung bedeutet dabei
-nicht automatisch Entsiegelung. Beim Hinzufügen zum Batch wird die Eingabe je Eintrag
-übernommen; beim Vorbereiten werden Domain (Basismodell des Projekts), Zweck, Tags
+nicht automatisch Entsiegelung. Ein Batcheintrag übernimmt seine eigene Angabe;
+beim Speichern werden Domain (Basismodell des Projekts), Zweck, Tags
 und Herkunft in `<fall>_kennzeichnung.json` eingefroren. Batch und späterer Fallbau
 übernehmen dieselbe Kennzeichnung in `laufkennzeichnung`. Sie verändert keine
 Rechenparameter. Die API akzeptiert `zweck` und `tags` am Fall bzw. Batcheintrag;
@@ -1038,31 +1061,19 @@ Die projektübergreifende Übersicht und die Eingriffe in die Warteschlange steh
 
 ### Batch: mehrere Simulationen planen
 
-Mit den passenden Rechen- und Batchrechten kannst du unter **Simulation planen → Batch**
-mehrere Szenarien oder Recheneinstellungen gemeinsam einreihen.
-
-1. Szenarien ankreuzen, Einstellungen oben wählen, **Mit aktuellen Einstellungen hinzufügen**.
-   Je Szenario entsteht ein Eintrag. Für Varianten die Einstellungen ändern und erneut hinzufügen.
-2. Namen vergeben, **Batch anlegen**. Dabei werden die Fallnamen reserviert und Szenario und
-   Wetterprofil je Fall eingefroren: spätere Änderungen in der Oberfläche ändern den Batch nicht.
-   Gebaut wird noch nichts.
-
-Anlegen heißt einreihen: Die Fälle stehen danach in der Warteschlange, ein eigener
-Startschritt entfällt. Der Abarbeiter im Webserver rechnet sie der Reihe nach, mehrere
-gleichzeitig, wenn Kerne und RAM reichen. Bricht ein Fall ab (Fallbau, pmeteo oder PALM),
-folgt der nächste. Die Summe grober Einzelzeiten ist keine Vorhersage der Wandzeit.
-Ältere, nie gestartete Batches reiht **Batch starten** ein.
+Die Weboberfläche plant keine Batches mehr; neue Fälle entstehen einzeln im Fallformular. Batches legt die
+Kommandozeile an: `python3 -m klimacheck_web.batch anlegen datei.json` (Aufbau wie `batch.json`). Dabei werden die
+Fallnamen reserviert und Szenario und Wetterprofil je Fall eingefroren; gebaut wird noch nichts. Anlegen heißt
+einreihen: Die Fälle stehen danach in der Warteschlange. Der Abarbeiter im Webserver rechnet sie der Reihe nach,
+mehrere gleichzeitig, wenn Kerne und RAM reichen. Bricht ein Fall ab (Fallbau, pmeteo oder PALM), folgt der nächste.
+`status`, `liste`, `starten` (ältere, nie gestartete Batches) und `loeschen` stehen im selben Aufruf; Löschen entfernt
+den Batchordner und nie gebaute Fälle, gebaute Simulationen bleiben.
 
 Jeder Schritt mit vollständigem Befehl steht im **Protokoll der Warteschlange**
 (`KC_DATEN/warteschlange/protokoll.jsonl`), ebenso Ende mit „fertig“ oder „abgebrochen“ und
-dem Absturzort aus dem PALM-Log. Der Batchstatus zeigt die Zeilen seiner Fälle; ältere Batches
-zeigen davor ihr `batch.log`. Nachsehen, herausnehmen, abbrechen, vorziehen ohne Oberfläche:
-[Laufverwaltung](../../laufverwaltung.md). `batch.json` beschreibt den Batch maschinenlesbar. Dieselbe Datei kann man ohne Oberfläche schreiben und mit
-`python3 -m klimacheck_web.batch anlegen datei.json` anlegen (Felder wie in der Oberfläche).
-
-Die Fälle erscheinen in „Simulationen dieses Standorts“ mit Status, Profilen, Logs und Ergebnissen
-wie Einzelläufe. **Löschen** eines Batchs entfernt den Batchordner und nie gebaute Fälle; gebaute
-Simulationen bleiben. Die angezeigte Laufzeit ist eine Schätzung.
+dem Absturzort aus dem PALM-Log. Nachsehen, herausnehmen, abbrechen, vorziehen:
+[Laufverwaltung](../../laufverwaltung.md). Die Fälle eines Batchs erscheinen in „Simulationen dieses Standorts“ mit
+Status, Profilen, Logs und Ergebnissen wie Einzelläufe.
 
 ## 10. Ergebnisse
 
@@ -1107,17 +1118,17 @@ unzulässig macht, bleibt sichtbar. **Was zeigen die Karten?** steht eingeklappt
 
 ### Werte in Karten und Schnitten ablesen
 
-Der Schalter **Werte am Zeiger** bei den Hof-Kartenwerkzeugen und **Werte**
+Der Schalter **Werte am Zeiger** bei den Kartenwerkzeugen und **Werte**
 neben den Zoomknöpfen der Ergebnis-/Schnittkarten schaltet Tooltip und
 Zeigermarkierung für alle Karten ein oder aus. Die Schalter sind synchron. Die Auswahl bleibt in diesem
 Browser erhalten. Beim Zeichnen von Maßnahmen bleibt die schwebende Anzeige
-auf der Hofkarte zusätzlich automatisch aus; mit dem Infowerkzeug ist sie
+auf der Karte zusätzlich automatisch aus; mit dem Infowerkzeug ist sie
 wieder verfügbar. **Rechtsklick** kopiert die Ablesung auch bei ausgeschalteter
 Anzeige. Dabei werden weder Maßnahmen noch Messpunkte gesetzt.
 
 Eingeschaltet erscheinen Position und Werte sofort neben dem Zeiger und unter
 der Karte. Die Textkopie enthält Größe/Einheit, Fall und vorhandene Ausgabezeit.
-Das gilt für Hofkarten, Einzel- und Zusatzkarten, Varianten-/
+Das gilt für die Karte, Einzel- und Zusatzkarten, Varianten-/
 Simulationsvergleiche und alle Schnittachsen.
 
 In der Materialkarte zeigt die Ablesung die Eingaben der Zelle im geöffneten Szenario.
@@ -1126,7 +1137,7 @@ und gegebenenfalls Vegetation oder Gebäudedetails. Ein Klick mit dem Infowerkze
 diese Angaben unter der Karte fest.
 
 Die Ablesung unterscheidet **projizierte Ost-/Nordkoordinaten mit EPSG-Code**
-von **Modell-X/Y** in Metern. Die Hofkarte verwendet den Raumbezug des aktuellen
+von **Modell-X/Y** in Metern. Die Karte verwendet den Raumbezug des aktuellen
 Standorts. Ergebnis- und Schnittkarten verwenden den gespeicherten INPUT-Static
 und die Kernmaske ihres Falls: Randpuffer und Gitterdrehung werden berücksichtigt.
 Ein fehlender Fallraumbezug wird ausdrücklich genannt; die Koordinaten eines
@@ -1188,7 +1199,7 @@ Die Achsen verwenden die tatsächlichen Koordinaten und Höhenabstände. Farben 
 Es gibt keine räumliche Interpolation. U/V/W bleiben auf den jeweils versetzten Originalgittern;
 ihre auswählbaren Positionen können sich deshalb unterscheiden. Zellgrenzen zur Darstellung
 liegen zwischen den gespeicherten Koordinaten; außerhalb der Daten wird nicht ergänzt.
-Bei XZ/YZ erscheint im Hof eine gestrichelte Schnittlinie, sofern Zellweite, Rasterform und
+Bei XZ/YZ erscheint auf der Karte eine gestrichelte Schnittlinie, sofern Zellweite, Rasterform und
 Drehung mit dem aktuellen Standort übereinstimmen. Die Linie ersetzt keine Prüfung, ob sich
 das Basismodell seit der Simulation verändert hat.
 
@@ -1357,7 +1368,7 @@ gewählte Simulation noch, wachsen die Tagesgänge mit jeder neuen Ausgabe (alle
 
 Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uhr Ortszeit.
 „Mittelwerte“ wählt die Mittel über das Ausgabeintervall statt der Momentanwerte. Die Werte sind auf den Kern
-(Hof) beschränkt.
+(Untersuchungsgebiet) beschränkt.
 
 | Größe | Verwendete Eingänge und Grenzen |
 | --- | --- |
@@ -1456,7 +1467,7 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Untersuchungsgebiet | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
 | Meine Arbeit | Als eigenes Projekt kopieren | Projekt aus einer erlaubten Vorlage anlegen |
 | Werkzeugzeile | Lernpfad öffnen | Zugewiesene Aufgabe öffnen |
-| Kopf | Fall planen | Fallformular öffnen |
+| Kopf | Fall planen | zum Fallformular in Simulation planen springen |
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
 | Jede Spalte | einklappen / Griff am Rand | Spalte an den Rand klappen bzw. wieder aufklappen |
 | Kopf | Hilfe | diese Seite |
@@ -1469,7 +1480,6 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Szenario | Eigene Versionen laden | gespeicherte Stände der Variante zur Auswahl laden, um einen davon zu kopieren |
 | Simulation | Planen, Logs | Reiter der Simulationsplanung bzw. der Logs |
 | Wetter | Als Profil speichern | Wetterfelder als eigenes Profil speichern (`heisser_tag` bleibt fest) |
-| Batch | Älteren Batch einreihen, Löschen | nie gestarteten Batch aus der Zeit vor der Warteschlange einreihen; Batch löschen, gebaute Simulationen bleiben |
 | Logs | Im Editor öffnen | Log im Standardeditor öffnen, wenn der Browser auf dem Serverrechner läuft; sonst heißt der Knopf Herunterladen |
 | Lernpfad | Ort auf der Karte ansehen, Baum als Maßnahme setzen, Fläche entsiegeln, Vorhandene Ergebnisse vergleichen, Fall planen, Messung und Modell öffnen | Kartenaktionen eines Lernpfadschritts (Abschnitt 9) |
 | Untersuchungsgebiet | Ansicht | Material, Bodenprofile, Herkunft, offene Belagszuweisungen oder Gebäudehöhe (nur Eingaben) |
@@ -1487,9 +1497,8 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |
 | Maßnahmen | Baum / Baum entfernen | Ellipsoidbaum setzen bzw. nächsten entfernen (Stufe 2) |
 | Maßnahmen | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Stufe 3) |
-| Simulation | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
-| Simulation (erweitert) | Modus, Puffer, Fenster, Tag, winddamp, unvollständige Bäume | Einstellungen der Simulation |
-| Simulation | Fallrezept erstellen und prüfen | Auswahl einfrieren, Rezept anzeigen und herunterladen |
+| Fallformular, Schritt Wetter | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
+| Fallformular | Neuer Fall | Vorlage verlassen und einen neuen Fall mit den Vorgaben beginnen |
 | Simulation | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional in die Warteschlange einreihen |
 | Tabelle | Ab Sicherung weiterrechnen | gesicherte oder abgebrochene LES ab der letzten Sicherung wieder einreihen |
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation von vorn starten; mit Sicherung erst nach Rückfrage |
@@ -1510,7 +1519,7 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Ergebnis | Direkte Sonnenstrahlung, Direkte Sonne, Sonnenstunden | Verfügbare PALM-Ausgaben für Strahlung und Schatten anzeigen |
-| Simulation (erweitert) | Puffer (Schieber), Umgebung m, Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
+| Fallformular, Schritt Rechnung | Puffer, Umgebung m, Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
 | Spalten | Trennlinie ziehen, Doppelklick | Spaltenbreite ändern bzw. zurücksetzen |
 | Ergebniskarten | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
 | Ergebniskarten | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |

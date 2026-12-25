@@ -177,28 +177,20 @@ class Rechenprofile(unittest.TestCase):
     """site/gemeinsam/rechenprofile.json und die Vorgaben der Weboberfläche müssen gleich sein
     (am 13.11.2026 hatten die Profile Puffer-Stufe 1 und winddamp an, die Oberfläche Faktor 5 und aus)."""
     def test_les_standard_wie_oberflaeche(self):
-        import re
+        # Startwerte neuer Fälle kommen seit Auftrag „Ein Formular“ Teil 2 (creu 25.12.2026) nur noch vom Server
+        # (fallrezept.VORGABEN über GET /api/fall/formular); die Hauptseite hat keine eigenen Rechenfelder mehr
+        from klimacheck_core.fallrezept import VORGABEN
         html = (WEB / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
         prof = json.loads((WEB.parent / "site" / "gemeinsam" / "rechenprofile.json").read_text(encoding="utf-8"))
-
-        def eingabe(i):
-            m = re.search(r'<input id="%s"[^>]*>' % i, html)
-            self.assertIsNotNone(m, i)
-            return m.group(0)
-
-        def wert(i):
-            return float(re.search(r'value="([^"]+)"', eingabe(i)).group(1))
-
-        def an(i):
-            return " checked" in eingabe(i)
-
-        oberflaeche = {"puffer": wert("puffer"), "sonne_ab": wert("sonneab") if an("sonnefenster") else None,
-                       "winddamp": an("winddamp"), "transpiration": an("transpiration"),
-                       "kontext": wert("kontext"), "baeume_weglassen": an("weglassen")}
+        for alt in ("puffer", "sonneab", "sonnefenster", "winddamp", "transpiration", "kontext", "weglassen"):
+            self.assertNotIn(f'<input id="{alt}"', html)
+        oberflaeche = {k: VORGABEN[k] for k in ("puffer", "sonne_ab", "winddamp", "transpiration", "kontext", "baeume_weglassen")}
+        self.assertEqual(oberflaeche, {"puffer": 2.0, "sonne_ab": 1.5, "winddamp": False, "transpiration": True,
+                                       "kontext": 0.0, "baeume_weglassen": True})
         for name in ("les_standard", "oberflaeche_standard"):
             p = prof[name]
             for k, v in oberflaeche.items():
-                self.assertEqual(p.get(k), v, f"{name}.{k}: Profil {p.get(k)!r}, Oberfläche {v!r}")
+                self.assertEqual(p.get(k), v, f"{name}.{k}: Profil {p.get(k)!r}, Vorgabe {v!r}")
 
 
 class Gelaende(unittest.TestCase):
@@ -1410,8 +1402,19 @@ class Parameterhilfe(unittest.TestCase):
         html = (WEB / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
         ids = set(re.findall(r'id="([A-Za-z0-9_]+)"', html))
         ids |= {"af_" + k for k in re.findall(r"\['([a-z_0-9]+)','", html.split("const AFELD=", 1)[1].split(";", 1)[0])}
+        # Rechenfelder stehen seit Auftrag „Ein Formular“ Teil 2 (creu 25.12.2026) nur im Fallformular
+        # (fallformular.js, Schlüssel des Fallrezepts); die Erklärungen bleiben unter dem bisherigen Namen
+        im_formular = {"windmin": "wind_min", "modus": "modus", "puffer": "puffer", "pufferart": "pufferart",
+                       "fft_anpassung": "fft_anpassung", "kontext": "kontext", "sonnefenster": "sonne_ab",
+                       "sonneab": "sonne_ab", "von": "von", "bis": "bis", "tag": "tag", "winddamp": "winddamp",
+                       "transpiration": "transpiration", "weglassen": "baeume_weglassen", "ortszeittext": "ff-ortszeit",
+                       "richtungfest": "richtung_fest", "bodenquelle": "boden_quelle"}
+        js = (WEB / "klimacheck_web" / "static" / "fallformular.js").read_text(encoding="utf-8")
         for k, e in d["felder"].items():
-            self.assertIn(k, ids, f"parameter.json: Feld {k} fehlt in index.html")
+            if k in im_formular and k not in ids:
+                self.assertIn(im_formular[k], js, f"parameter.json: Feld {k} fehlt im Fallformular")
+            else:
+                self.assertIn(k, ids, f"parameter.json: Feld {k} fehlt in index.html")
             for f in ("titel", "kurz", "text", "quelle"):
                 self.assertTrue(e.get(f), f"{k}: {f} leer")
 

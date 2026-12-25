@@ -28,7 +28,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  O["Oberfläche: Starten oder Batch anlegen"] --> E["einreihen()"]
+  O["Oberfläche: Starten; Kommandozeile: Batch anlegen"] --> E["einreihen()"]
   C["Kommandozeile: einreihen &lt;fall&gt;"] --> E
   E --> Q[("KC_DATEN/warteschlange/<br/>&lt;nr&gt;_&lt;fall&gt;.json")]
   Q --> A["Abarbeiter alle 5 s:<br/>erster Eintrag zuerst"]

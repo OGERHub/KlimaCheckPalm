@@ -117,10 +117,10 @@ Sie werden weder serverseitig gespeichert noch nach dem Neuladen wiederhergestel
 **Lernnotiz herunterladen** sichert Aufträge, Notizen, Selbstprüfung und letzte
 Kartenhinweise lokal als Text. Häkchen sind keine fachliche Bewertung.
 
-Auch der normale Rezeptassistent ist schwebend und verschiebbar. Seine
-Kartenaktionen halten das Fenster und die Eingaben offen; eine neu angelegte
-Szenariokopie wird in der Auswahl übernommen. **Verkleinern/Fortsetzen** und
-der erneute Klick auf **Fall planen** erhalten die laufende Bearbeitung.
+Der normale Rezeptassistent (das Fallformular) steht dagegen fest unter **Simulation planen** und hat kein
+Schließen. Seine Kartenaktionen halten die Eingaben; eine neu angelegte Szenariokopie wird in der Auswahl
+übernommen. Der erneute Klick auf **Fall planen** erhält die laufende Bearbeitung. Lernpfad und Fallformular
+haben getrennte Fenster und stören sich nicht.
 
 **Als Admin testen.** Unter **Admin → Lernpfade → Lernpfad-Vorschau** ein Profil
 mit gespeichertem Lernpfad auswählen und **Vorschau öffnen** anklicken. Im Profileditor
@@ -161,7 +161,7 @@ zur Wahl anbieten oder einen festlegen:
 | Ablauf | Bedienung | Vorbereitung durch Lehrkraft / Administration |
 | --- | --- | --- |
 | Forschung | vollständige Fall-GUI, Details geöffnet; Modell, Wetter, Rechnung und Ausgabe prüfen | geeignete Projekte/Daten und freigegebene Parameter festlegen |
-| Unterricht – Lehrkräfte und SuS | geführte Tabs, verständliche Vorgaben, weitere Parameter unter Details; Hof ansehen, Maßnahmen erproben und Ist/Plan vergleichen | Profil kopieren, Fragestellung, Vorlagen, Wetter und veränderbare Parameter auswählen |
+| Unterricht – Lehrkräfte und SuS | geführte Tabs, verständliche Vorgaben, weitere Parameter unter Details; Untersuchungsgebiet ansehen, Maßnahmen erproben und Ist/Plan vergleichen | Profil kopieren, Fragestellung, Vorlagen, Wetter und veränderbare Parameter auswählen |
 | Entdecken | Beispielhof, wenige große Aktionen, Bäume pflanzen und Boden verändern; Wetter und Rechendetails im Hintergrund | genau einen Beispielhof/Projektzugang zuweisen, wenige Werkzeuge und Materialien freigeben, Wetter und Rechnung festlegen |
 
 Die mitgelieferte Konfiguration enthält zusätzlich die Muster `wissenschaft`

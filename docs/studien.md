@@ -175,7 +175,7 @@ Die Profile entstehen beim ersten Aufruf; der zweite trägt sie nur noch ins Pro
 ```bash
 site/projekt.sh steinmuehle faelle --szenario ist --rechnung oberflaeche_standard --trocken
 site/projekt.sh steinmuehle faelle --szenario ist --rechnung oberflaeche_standard
-# Batch starten: Weboberfläche, Rechnen → Batch, oder der angezeigte Startbefehl
+# Batch starten: der angezeigte Startbefehl (die Weboberfläche plant keine Batches mehr, 25.12.2026)
 ```
 
 **Studie A1/B1 (Screening), nachdem die Szenarien angelegt und in `varianten` eingetragen sind:**

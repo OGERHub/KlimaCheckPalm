@@ -120,11 +120,12 @@ ein Eingang, der vor dem Bau in den gemeinsamen Vertrag übersetzt wird.
 
 Aufrufe und Beispiele: [Werkzeuge](../docs/werkzeuge.md#vorgelagertes-fallrezept).
 
-In der Weboberfläche: **Simulation → Fallrezept erstellen und prüfen**. Das Rezept
-wird angezeigt und als JSON zum Herunterladen angeboten; PALM-Eingabedateien
+In der Weboberfläche entstehen neue Rezepte nur im fest eingehängten Fallformular unter
+**Simulation planen** (**Fallrezept speichern**, `POST /api/fall/formular`); `POST /api/fall/vorbereiten`
+entfällt seit dem 25.12.2026. Das Rezept wird angezeigt und als JSON zum Herunterladen angeboten; PALM-Eingabedateien
 entstehen erst mit **Nur Eingaben bauen** oder **Mit diesem Rezept starten**.
 Beide Aktionen verwenden ausschließlich das ausgewählte Rezept samt Hash.
-Änderungen oben im Formular erfordern ein neues Rezept. Das Dropdown enthält
+Änderungen im Formular erfordern ein neues Rezept. Das Dropdown enthält
 auch frühere Pläne desselben Projekts; gebaute Fälle haben zusätzlich einen
 Rezeptknopf in der Simulationstabelle. Altfälle ohne Rezept werden nicht
 nachträglich rekonstruiert. Projekt- und Unterrichtsrechte gelten auf allen Wegen.

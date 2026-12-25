@@ -72,10 +72,10 @@ Zwischen B und C liegen die TRY-Läufe 2015 und 2045 auf 8011. Jeder Auftrag sch
 | W3 mit Ergänzung 23.12. | umgesetzt; Pufferstufe als Eingabe entfernt, einzige Stellschraube der Faktor (Vorgabe 2,0), alte Rezepte mit Stufe baubar; Anzeige vor dem Bau offen (Block B2) | Block B1: fallrezept puffer_regel, fallrezept.VORGABEN stufe None, domain.puffer_stetig, domain.puffer_zellen_stetig, domain.mit_puffer (zellen), fall_bauen.paket_static (stetig, zellen) und puffer_static, fall_bauen.referenz_puffer, profile.altschnappschuss, fall_ableiten.ableiten über fallrezept.vorbereiten (--puffer) | B |
 | W5 | umgesetzt | Block C: klimacheck_core.reihen_import, speicher.messreihe_hochladen und try_hochladen, server /api/messreihe/hochladen und /api/admin/try/hochladen, profile.WEGRECHTE, index.html reihehochladung | C |
 | W5, W2, W1 Korrekturen nach externer Prüfung (24.12.2026) | umgesetzt | Block C: reihen_import.csv_lesen, _druck_fuellen, _zeitbezug_umrechnen, richtung_pruefen, try_hochladen (Bestandsprüfung, Rücknahme); antrieb.richtung_des_falls, richtung_grundsatz_pruefen, wind_komponenten; fallrezept.reihenkopie, richtung_bedarf; fall_bauen.druck_fuellung, ortszeit_angabe, --richtung-fall | C |
-| Ortszeit (24.12.2026) | umgesetzt | Block C: klimacheck_core.ortszeit, fallrezept.vorbereiten, server /api/ortszeit, fallformular.js ortszeitZeigen, index.html ortszeitZeigen | C |
-| Simulationssteuerung (3), (7), (8) | offen | server.py /api/batch, index.html batchbox, projekt.py faelle, warteschlange.py ordner | D |
-| Simulationssteuerung (5) | offen | Formular noch schwebend | D |
-| Simulationssteuerung (9) | nicht geprüft | – | D |
+| Ortszeit (24.12.2026) | umgesetzt | Block C: klimacheck_core.ortszeit, fallrezept.vorbereiten, server /api/ortszeit, fallformular.js ortszeitZeigen (die Anzeige der Hauptseite entfällt mit Teil 2 „Ein Formular“) | C |
+| Simulationssteuerung (3), (7), (8) | Oberfläche umgesetzt 25.12.2026 (`#batchbox` entfernt); offen, solange eine LES rechnet: server.py /api/batch*, batch.py, Ordner der Warteschlange, projekt.py faelle, Recht `batch` | server.py /api/batch, projekt.py faelle, warteschlange.py ordner | D |
+| Simulationssteuerung (5) | umgesetzt 25.12.2026 (Teil 2 „Ein Formular“) | fallformular.js oeffnen, entfernen; index.html fallFormularEinhaengen; POST /api/fall/vorbereiten entfernt | D |
+| Simulationssteuerung (9) | umgesetzt 25.12.2026 | server.py fallformular wetter_vorgabe; fallformular.js wetterListe | D |
 | Simulationssteuerung (4), (10) Ensemble | offen | kein Code | D, falls Puffer bleibt; sonst nach dem Schuleinsatz |
 | Dokumentations-Update vollständig, Abnahme 8011, Wartungsfenster 8008 | offen | – | F |
 
@@ -121,10 +121,20 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
 - Teil 1 (Fallformular vollständig) umgesetzt: Pufferkarten nur LES, Knopf „Mit größerem Puffer neu anlegen“,
   Gittervorschau im Formular mit den PALM-Gitterwerten, `fft_unten` im Formular, Abstand der Ausgaben ohne
   Expertenmodus (Server prüft), Expertenabschnitt im selben Formular, Modellzeit beim Sonnenfenster aus dem Kern.
-  Die Hauptseite ist unverändert (eigene Rechenfelder, Gittervorschau, `#rezeptneu`).
-- Offen aus dem Pufferwahl-Auftrag, nicht Teil von Teil 1: Karte, Stufe und schmalste Seite in Ergebnissen und
-  Bericht samt Warnung beim Vergleich; Hinweis zur fehlenden Generatorkorrektur nur bei Fällen ohne sie.
-- Teil 2 (Formular einhängen, doppelte Wege entfernen) und Teil 3 (Tags für Zeitreihen) offen.
+  Korrekturen zu Teil 1 (Kartentext nach Faktor 2, 5, 6; Pufferknopf ohne `fft_unten`) mit Teil 2 umgesetzt.
+- Teil 2 umgesetzt: Formular fest in „Simulation planen“ (eigene id, getrennt vom Lernpfad-Fenster `lernpfadfenster`,
+  kein Schließen, bleibt nach dem Speichern, Rückfrage vor dem Verwerfen), eine Wetter- und Tageswahl mit den
+  Wetterwerkzeugen im Schritt Wetter, Startwerte und Wetter vom Server, alle Einstiege im selben Formular.
+  Entfernt: Rechenfelder der Hauptseite, `fallEinstellungen()`, `#rezeptneu`, `POST /api/fall/vorbereiten`,
+  `#batchbox`. Offen, solange die LES rechnet: `/api/batch*`, `batch.py`, Ordner der Warteschlange, Projekt-CLI.
+  Nachtrag mit Teil 2: Wetterwahl bei freiem Profil und Admin wieder wählbar (Server nimmt `antrieb` und
+  `antrieb_reihe` in `veraenderbar` auf); „Hof“ in Oberfläche, Anleitung und Hilfe durch Untersuchungsgebiet
+  und Karte ersetzt; Kacheln der Arbeitsabläufe kompakt. Offen zur Entscheidung: feste Windrichtung des Falls
+  (`richtung_fest`) ist auch im festen Profil eingebbar (Pflicht nach W2 bei Reihe ohne Richtung).
+- Teil 3 offen: Tags für Zeitreihen (`<name>_tags.json` neben dem Protokoll wie die Perioden, nur Verwaltung,
+  in Fälle eingefroren, Anzeige in Laufliste und Bericht). Dazu aus dem Pufferwahl-Auftrag: Karte, Stufe und
+  schmalste Seite in Ergebnissen und Bericht samt Warnung beim Vergleich; Hinweis zur fehlenden
+  Generatorkorrektur nur bei Fällen ohne sie.
 
 Risiken aus der Bestandsaufnahme:
 

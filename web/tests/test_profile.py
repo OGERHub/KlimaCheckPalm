@@ -94,6 +94,16 @@ async def asgi(app, methode, url, daten=None, cookie=None, headers=None, content
     return start["status"], dict(start["headers"]), antwort
 
 
+
+# POST /api/fall/vorbereiten entfällt (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): dieselben Werte gehen als
+# Rechnung an POST /api/fall/formular; Projekt, Wetter und Kennzeichnung stehen dort oben
+_OBEN = ("standort", "szenario", "antrieb", "antrieb_reihe", "zweck", "tags", "richtung_fest")
+
+
+def formular_koerper(werte, ablauf="wissenschaft"):
+    return {**{k: v for k, v in werte.items() if k in _OBEN},
+            "rechnung": {k: v for k, v in werte.items() if k not in _OBEN}, "ablauf": ablauf}
+
 class ProfilAPI(unittest.TestCase):
     def test_dom_kronenkreis_vorschau_und_uebernahme(self):
         import rasterio
@@ -388,7 +398,7 @@ class ProfilAPI(unittest.TestCase):
             self.assertNotIn(str(self.r), json.dumps(meldung))
 
         for sprache in ("de", "en"):
-            status, _, v = self.api("POST", "/api/fall/vorbereiten", basis, admin=True)
+            status, _, v = self.api("POST", "/api/fall/formular", formular_koerper(basis), admin=True)
             self.assertEqual(status, 200, v)
             cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2={sprache}"
             status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
@@ -422,7 +432,7 @@ class ProfilAPI(unittest.TestCase):
         import subprocess
         from klimacheck_core.meldungen import Laufzeitfehler, prozesszeile
 
-        status, _, v = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"}, admin=True)
+        status, _, v = self.api("POST", "/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist"}), admin=True)
         self.assertEqual(status, 200, v)
         intern = str(self.r / "interner_palm_pfad")
         fehler = Laufzeitfehler("msg.case_build.palm_csd_not_found", "palm_csd nicht gefunden",
@@ -1133,7 +1143,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.pfad.read_bytes(), profile.VORLAGE.read_bytes())    # abgelehnt: Datei unverändert
 
     def test_rezept_vor_bau_anzeigen_download_und_projektgrenze(self):
-        code, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
+        code, _, d = self.api("POST", "/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist"}))
         self.assertEqual(code, 200, d)
         fall = d["fall"]
         self.assertFalse(d["gebaut"])
@@ -1156,7 +1166,7 @@ class ProfilAPI(unittest.TestCase):
     def test_gespeichertes_rezept_strukturmeldungen_de_und_en(self):
         from klimacheck_core import fallrezept
 
-        status, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
+        status, _, d = self.api("POST", "/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist"}))
         self.assertEqual(status, 200, d)
         fall = d["fall"]
         job = self.sp.k.jobs / fall
@@ -1216,7 +1226,7 @@ class ProfilAPI(unittest.TestCase):
                 self.assertEqual(wetter.read_bytes(), original)
 
     def test_rezeptdatei_fehlend_oder_unlesbar_auf_allen_rezeptwegen(self):
-        status, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
+        status, _, d = self.api("POST", "/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist"}))
         self.assertEqual(status, 200, d)
         fall = d["fall"]
         job = self.sp.k.jobs / fall
@@ -1310,8 +1320,8 @@ class ProfilAPI(unittest.TestCase):
         for sprache, text in (("de", "Das Szenario im Fallrezept ist ungültig."),
                               ("en", "The scenario in the case recipe is invalid.")):
             with patch.object(fallrezept, "vorbereiten", side_effect=mit_szenario):
-                status, _, antwort = self.api("POST", "/api/fall/vorbereiten",
-                                               {"standort": "hof", "szenario": "ist"},
+                status, _, antwort = self.api("POST", "/api/fall/formular",
+                                               formular_koerper({"standort": "hof", "szenario": "ist"}),
                                                headers={"cookie": f"kc_sprache2={sprache}"})
             self._pruefe_rezept_dateimeldung(status, antwort, "scenario_invalid", {}, "Ungültiges Szenario", text)
 
@@ -1325,7 +1335,7 @@ class ProfilAPI(unittest.TestCase):
         for sprache in ("de", "en"):
             for ursache in ("eingabe_fehlt", "eingaben_veraendert", "rezept_veraendert"):
                 with self.subTest(sprache=sprache, ursache=ursache):
-                    status, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
+                    status, _, d = self.api("POST", "/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist"}))
                     self.assertEqual(status, 200, d)
                     wetter = Path(d["rezept"]["eingaben"]["antrieb"])
                     if ursache == "eingabe_fehlt":
@@ -1391,7 +1401,7 @@ class ProfilAPI(unittest.TestCase):
                     with patch.object(fr, "vorbereiten", side_effect=mit_eingabefehler), \
                             patch.object(fr, "speichern", side_effect=mit_rezeptkonflikt), \
                             patch.object(self.sp, "protokolliere") as protokoll:
-                        status, _, antwort = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"},
+                        status, _, antwort = self.api("POST", "/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist"}),
                                                       headers={"cookie": f"kc_sprache2={sprache}"})
                     protokolldaten = {}
                     if ursache == "basis_fehlt":
@@ -1526,7 +1536,7 @@ class ProfilAPI(unittest.TestCase):
                 fall = None if k == "winddamp" else v
                 self.assertEqual((VORGABEN[k], profile.RECHNUNG[k], self.server.Fall.model_fields[k].default,
                                   meta["vorgaben"][k]), (v, v, fall, v))
-        # Formular (Wert beim Abwählen der Automatik), Hauptseite und Rechenprofile mit derselben Sonnenschwelle
+        # Formular (Wert beim Abwählen der Automatik) und Rechenprofile mit derselben Sonnenschwelle
         static = Path(__file__).resolve().parents[1] / "klimacheck_web" / "static"
         self.assertIn("key==='sonne_ab'?'1.5'", (static / "fallformular.js").read_text(encoding="utf-8"))
         js = (static / "fallformular.js").read_text(encoding="utf-8")
@@ -1534,7 +1544,8 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(VORLAUF_VORGABE, {"messreihe": "wettergang", "idealtag": "extreme"})
         self.assertIn("ui.case_form.spinup_air.default_series','Vorgabe für Messreihen: Wettergang angleichen'", js)
         self.assertIn("ui.case_form.spinup_air.default_ideal','Vorgabe für Idealtage: Extreme treffen'", js)
-        self.assertIn('id="sonneab" type="number" value="1.5"', (static / "index.html").read_text(encoding="utf-8"))
+        # die Hauptseite hat kein eigenes Sonnenfeld mehr (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026)
+        self.assertNotIn('id="sonneab"', (static / "index.html").read_text(encoding="utf-8"))
         rp = json.loads((profile.REPO / "site/gemeinsam/rechenprofile.json").read_text(encoding="utf-8"))
         self.assertEqual({k: v["sonne_ab"] for k, v in rp.items() if isinstance(v, dict) and v.get("sonne_ab") is not None},
                          dict.fromkeys(("oberflaeche_standard", "les_standard", "les_gleichmaessig"), 1.5))
@@ -1702,7 +1713,7 @@ class ProfilAPI(unittest.TestCase):
     def test_windregel_b1_von_aussen_und_kopie_unter_festem_profil(self):
         """Block B1 mit Nachtrag (DECISIONS W2/W3, creu 23.12.2026), Falltabelle Zeilen 13, 16, 24, 25 und 27:
         Pufferstufe und richtung_regel/puffer_regel weder Vorgabe noch veränderbar; von außen auf allen Wegen
-        (Formular neu und Kopie, API vorbereiten, Hauptseite; mit und ohne Unterrichtsprofil) dieselbe Meldung mit
+        (Formular neu und Kopie, Formular mit Teilwerten, Hauptseite; mit und ohne Unterrichtsprofil) dieselbe Meldung mit
         demselben Statuscode; neues Rezept ohne Faktor: Meldung. Kopien unter festem Unterrichtsprofil bestimmen die
         Regel selbst, die Profilprüfung bleibt."""
         gesperrt = {"stufe", "richtung_regel", "puffer_regel"}
@@ -1727,10 +1738,10 @@ class ProfilAPI(unittest.TestCase):
                 for weg, (code, _, r) in (
                         ("formular", self.api("POST", "/api/fall/formular", dict(body, rechnung={**body["rechnung"], feld: wert}))),
                         ("kopie", self._kopie(body, d, **{feld: wert})),
-                        ("vorbereiten", self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist", feld: wert})),
+                        ("formular_teilwerte", self.api("POST", "/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist", feld: wert}))),
                         ("hauptseite", self.api("POST", "/api/fall", {"standort": "hof", "szenario": "ist", feld: wert})),
-                        ("vorbereiten_admin", self.api("POST", "/api/fall/vorbereiten",
-                                                       {"standort": "hof", "szenario": "ist", feld: wert}, admin=True)),
+                        ("formular_admin", self.api("POST", "/api/fall/formular",
+                                                    formular_koerper({"standort": "hof", "szenario": "ist", feld: wert}), admin=True)),
                         ("hauptseite_admin", self.api("POST", "/api/fall", {"standort": "hof", "szenario": "ist", feld: wert},
                                                       admin=True))):
                     self.assertEqual((weg, code, r["message"]["code"]), (weg, 400, erwartet), r)
@@ -1749,7 +1760,7 @@ class ProfilAPI(unittest.TestCase):
 
     def test_40_gesperrte_felder_mit_falschem_datentyp(self):
         """Falltabelle Zeile 40 (Vierter Nachtrag B1, Mangel M2, creu 23.12.2026): stufe, richtung_regel und
-        puffer_regel mit falschem Datentyp ergeben auf allen Wegen (API vorbereiten, Hauptseite, Formular, Batch; mit
+        puffer_regel mit falschem Datentyp ergeben auf allen Wegen (Formular mit Teilwerten, Hauptseite, Formular, Batch; mit
         und ohne Profil) 400 mit der Fachmeldung, keine Typmeldung der Anfrageprüfung; kein neuer Jobordner."""
         kennung = self._gesamtreihe(wind=0.1)
         self._profil_wind_min_fest(None)
@@ -1762,7 +1773,7 @@ class ProfilAPI(unittest.TestCase):
                 with self.subTest(feld=feld, admin=admin):
                     fall = {"standort": "hof", "szenario": "ist", feld: wert}
                     for weg, (code, _, r) in (
-                            ("vorbereiten", self.api("POST", "/api/fall/vorbereiten", fall, admin=admin)),
+                            ("formular_teilwerte", self.api("POST", "/api/fall/formular", formular_koerper(fall), admin=admin)),
                             ("hauptseite", self.api("POST", "/api/fall", fall, admin=admin)),
                             ("formular", self.api("POST", "/api/fall/formular",
                                                   dict(body, rechnung={**body["rechnung"], feld: wert}), admin=admin)),
@@ -1794,13 +1805,13 @@ class ProfilAPI(unittest.TestCase):
 
     def test_entfallene_reihe_auf_den_webwegen(self):
         """Korrekturauftrag S1 (Punkt 4, DECISIONS W6): eine mit dem Schnitt 0.2 entfallene Kennung meldet auf
-        /api/fall/vorbereiten, /api/fall/formular und /api/batch series_removed_0_2; unbekannte Kennungen und
+        /api/fall/formular (Teilwerte und volle Vorgaben) und /api/batch series_removed_0_2; unbekannte Kennungen und
         solche mit „..“ weiter series_not_found."""
         alt = "projekte/liebig/klima/try2015_hitze/try2015_hitze_protokoll.json"
         meta = self.api("GET", "/api/fall/formular")[2]
         anfragen = lambda k: (                                                     # noqa: E731
-            ("/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist", "antrieb_reihe": k, "tag": "2015-07-10",
-                                       "boden_quelle": "hostrada"}),
+            ("/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist", "antrieb_reihe": k, "tag": "2015-07-10",
+                                       "boden_quelle": "hostrada"})),
             ("/api/fall/formular", dict(standort="hof", szenario="ist", antrieb=None, antrieb_reihe=k,
                                         rechnung={**meta["vorgaben"], "tag": "2015-07-10", "boden_quelle": "hostrada"})),
             ("/api/batch", {"name": "w6", "standort": "hof", "eintraege": [
@@ -1855,11 +1866,69 @@ class ProfilAPI(unittest.TestCase):
         direkt = self.sp.rezept_kopieren(alt["fall"],alt["sha256"],rechnung)
         self.assertEqual(direkt["rezept"]["rechnung"]["wasser_temperatur"],12.5)
 
+    def test_wetter_veraenderbar_aus_echter_serverantwort(self):
+        """Nachtrag zu Teil 2 (creu 25.12.2026): antrieb und antrieb_reihe stehen nicht in fallrezept.VORGABEN; bei
+        Admin, freiem Profil und Expertenmodus sind sie trotzdem veränderbar, sonst sperrt das Formular die
+        Wetterwahl. Feste Profile nennen nur, was sie freigeben; ist nur eines frei, steht nur dieses in der Liste.
+        Geprüft an der Antwort von GET /api/fall/formular, VORGABEN bleibt unverändert."""
+        from klimacheck_core.fallrezept import VORGABEN
+        self.assertFalse({"antrieb", "antrieb_reihe"} & set(VORGABEN))
+        wetter = {"antrieb", "antrieb_reihe"}
+        faelle = []
+        code, _, meta = self.api("GET", "/api/fall/formular", admin=True)
+        faelle.append(("admin", code, meta, wetter))
+        self.testvorlage = "offen"
+        profile.Profile(self.pfad).speichern(self.d)
+        code, _, meta = self.api("GET", "/api/fall/formular")
+        faelle.append(("frei", code, meta, wetter))
+        self.testvorlage = "forschung"                         # Expertenmodus nur als Abweichung am Zugang
+        profile.Profile(self.pfad).speichern(self.d)
+        self.zugang_cookie()
+        from klimacheck_web import zugaenge as za
+        datei = self.r / "benutzer_profile.json"
+        z = json.loads(datei.read_text())
+        z["zugaenge"][self.TESTZUGANG]["abweichungen"] = {"rechte": {"palm_bearbeiten": True}}
+        datei.write_text(json.dumps(za.pruefe(z)))
+        self._testzugang_schluessel = None
+        code, _, meta = self.api("GET", "/api/fall/formular")
+        self.assertTrue(meta["palm_bearbeiten"], meta)
+        faelle.append(("experte", code, meta, wetter))
+        self.testvorlage = "unterricht"
+        profile.Profile(self.pfad).speichern(self.d)
+        code, _, meta = self.api("GET", "/api/fall/formular")
+        faelle.append(("fest", code, meta, set()))
+        self.d["profile"]["unterricht"]["rechnung"]["veraenderbar"] = ["antrieb_reihe", "tag"]
+        profile.Profile(self.pfad).speichern(self.d)
+        code, _, meta = self.api("GET", "/api/fall/formular")
+        faelle.append(("nur_reihe", code, meta, {"antrieb_reihe"}))
+        for name, code, meta, erwartet in faelle:
+            with self.subTest(zugang=name):
+                self.assertEqual(code, 200, meta)
+                self.assertEqual(wetter & set(meta["veraenderbar"]), erwartet)
+                if name in ("admin", "frei", "experte"):              # alle Rechenfelder der Vorgaben bleiben frei
+                    self.assertTrue(set(meta["vorgaben"]) <= set(meta["veraenderbar"]),
+                                    set(meta["vorgaben"]) - set(meta["veraenderbar"]))
+
+    def test_vorbereiten_entfaellt_und_wettervorgabe_vom_server(self):
+        """Auftrag „Ein Formular“ Teil 2 (creu 25.12.2026): POST /api/fall/vorbereiten gibt es nicht mehr, auch
+        nicht in der Rechtetabelle; neue Fälle entstehen über /api/fall/formular. Das Formular erhält das Wetter
+        eines neuen Falls vom Server (Entscheidung (9)): ohne Profil profile.RECHNUNG, mit Profil dessen Werte."""
+        jobs = lambda: sorted(self.sp.k.jobs.glob("*")) if self.sp.k.jobs.exists() else []  # noqa: E731
+        vorher = jobs()
+        for admin in (False, True):
+            code, _, _ = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"}, admin=admin)
+            # ohne Verwaltung lehnt die Rechteprüfung unbekannte Wege ab (403), in der Verwaltung fehlt der Weg (404/405)
+            self.assertIn(code, (404, 405) if admin else (403, 404, 405))
+        self.assertNotIn(("POST", "/api/fall/vorbereiten"), profile.WEGRECHTE)
+        meta = self.api("GET", "/api/fall/formular", admin=True)[2]
+        self.assertEqual(meta["wetter_vorgabe"], {"antrieb": profile.RECHNUNG["antrieb"],
+                                                   "antrieb_reihe": profile.RECHNUNG["antrieb_reihe"]})
+        self.assertEqual(jobs(), vorher)
+
     def test_neues_rezept_mit_wassertemperatur_abgelehnt(self):
         meta = self.api("GET","/api/fall/formular",admin=True)[2]
         rechnung = {**meta["vorgaben"],"wasser_temperatur":12.5}
         for url,q in (("/api/fall/formular",dict(standort="hof",szenario="ist",rechnung=rechnung,antrieb="heisser_tag")),
-                      ("/api/fall/vorbereiten",dict(standort="hof",szenario="ist",antrieb="heisser_tag",wasser_temperatur=12.5)),
                       ("/api/fall",dict(standort="hof",szenario="ist",antrieb="heisser_tag",wasser_temperatur=12.5))):
             with self.subTest(url=url):
                 code,_,d = self.api("POST",url,q,admin=True)
@@ -2512,10 +2581,17 @@ class ProfilAPI(unittest.TestCase):
           if(frei.hoehe!==16||frei.vorlage!=='laubbaum')throw Error('Parameterbaum nicht anpassbar');
           stand.profil.unterricht.baumvorlagen.unshift({id:'rieke',name:'RiekeBaum',massnahme:{typ:'baum',hoehe:14,kronenansatz:3,kronenradius:4,dichte:'mittel'}});werkzeugWahl('baum');
           if($('baumvorlage').options[1].textContent!=='RiekeBaum')throw Error('Eigener Baum in Auswahl nicht am Ende');
-          simulationSeite('simulation-planung');await rezepteLaden();rezeptAuswahlAktualisieren();
-          if(!$('rezeptauswahl').textContent.includes('Aktuelle Auswahl')||!$('rezeptauswahl').textContent.includes(Z.szenario))throw Error('Aktuelle Rezeptauswahl leer');
+          simulationSeite('simulation-planung');await rezepteLaden();
+          // Fallformular fest eingehängt (Auftrag „Ein Formular“ Teil 2): ohne Schließen, einziger Weg zu neuen Fällen
+          for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
+          let fest=document.getElementById('fallformular');
+          if(!fest||fest.parentElement!==$('fallformularort')||fest.tagName!=='SECTION'||fest.querySelector('#ff-schliessen')||fest.querySelector('#ff-minimieren'))throw Error('Fallformular nicht fest eingehängt');
+          if($('rezeptneu')||$('batchbox')||$('modus')||$('antrieb')||$('tag'))throw Error('Alte Rechenfelder, Rezeptknopf oder Batch noch auf der Hauptseite');
           if(getComputedStyle($('rezeptstart')).display!=='none'||!$('rezeptansicht').hidden||!$('modellexport').hidden)throw Error('Leere Rezeptaktionen sichtbar');
-          await $('rezeptneu').onclick();
+          fest.querySelector('#ff-tab-pruefen').click();fest.querySelector('#ff-speichern').click();
+          for(let i=0;i<150&&!rezeptPlan;i++)await new Promise(r=>setTimeout(r,20));
+          if(!rezeptPlan)throw Error('Speichern im festen Formular: '+fest.querySelector('.ff-status').textContent+' ungültig: '+[...fest.querySelectorAll('input,select')].filter(e=>!e.checkValidity()).map(e=>e.id+'='+e.value+' '+e.validationMessage).join('; ')+' Speichern sichtbar: '+!!fest.querySelector('#ff-speichern')?.offsetParent);
+          if(document.getElementById('fallformular')!==fest||fest.dataset.geaendert!=='false')throw Error('Formular bleibt nach dem Speichern nicht stehen: '+fest.querySelector('.ff-status').textContent);
           if(!rezeptPlan||!$('rezeptinhalt').textContent.includes('rechnung')||$('rezeptansicht').hidden)throw Error('Rezept wurde nicht sichtbar erstellt: '+$('status').textContent);
           if(getComputedStyle($('rezeptstart')).display==='none'||$('rechnen').disabled)throw Error('Bauaktion nach Vorbereitung fehlt');
           if(!$('modellexport').hidden)throw Error('Ungebauter Fall bietet leere Exporte an');
@@ -2527,8 +2603,8 @@ class ProfilAPI(unittest.TestCase):
           $('rezeptwahl').value=fall;await $('rezeptwahl').onchange();
           if(rezeptPlan?.sha256!==hash)throw Error('Gespeichertes Rezept nicht erneut auswählbar');
           const vorlage=rezeptPlan;await fallFormularOeffnen(vorlage);
-          let ff=document.getElementById('fallformular');if(!ff?.open)throw Error('Fallformular nicht geöffnet: '+$('status').textContent);
-          if(ff.matches(':modal')||!ff.classList.contains('ff-schwebend')||!ff.querySelector('#ff-minimieren'))throw Error('Normaler Assistent noch modal oder nicht verschiebbar');
+          let ff=document.getElementById('fallformular');if(!ff?.isConnected||ff===fest)throw Error('Fallformular nicht geöffnet: '+$('status').textContent);
+          if(ff.parentElement!==$('fallformularort')||ff.classList.contains('ff-schwebend')||ff.querySelector('#ff-minimieren')||!ff.querySelector('#ff-neuerfall'))throw Error('Vorlage nicht fest eingehängt oder ohne „Neuer Fall“');
           if(ff.querySelector('h2').textContent!=='Unser Schattenlabor'||!ff.querySelector('[data-fallfeld="tag"]').parentElement.textContent.includes('Unser Messtag'))throw Error('Eigene Beschriftungen fehlen');
           if(!ff.querySelector('[data-fallfeld="t_min"]').parentElement.textContent.includes('Wie kühl wird es? (°C)'))throw Error('Einheit bei eigener Beschriftung verloren');
           const abfolge=[...ff.querySelectorAll('[role="tab"]')].filter(b=>!b.hidden).map(b=>b.id);
@@ -2544,8 +2620,8 @@ class ProfilAPI(unittest.TestCase):
           ff.querySelector('[data-ablauf="unterricht"]').click();if(ff.querySelector('#ff-tab-rechnung').hidden)throw Error('Unterrichtsweg nicht wiederhergestellt');
           ff.querySelector('#ff-tab-pruefen').click();if(ff.querySelector('#ff-zweck').value!=='GUI-Fragestellung')throw Error('Tabwechsel verliert Eingabe');
           ff.querySelector('#ff-speichern').click();
-          for(let i=0;i<100&&document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
-          if(document.getElementById('fallformular'))throw Error('GUI-Speichern fehlgeschlagen: '+ff.querySelector('.ff-status').textContent);
+          for(let i=0;i<150&&rezeptPlan.fall===vorlage.fall;i++)await new Promise(r=>setTimeout(r,20));
+          if(document.getElementById('fallformular')!==ff||!ff.querySelector('.ff-status').textContent.includes('Das Formular bleibt stehen'))throw Error('GUI-Speichern fehlgeschlagen oder Formular weg: '+ff.querySelector('.ff-status').textContent);
           if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
           const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
@@ -2566,8 +2642,8 @@ class ProfilAPI(unittest.TestCase):
           $('simulation-planen').click();if(!$('s_protokoll').hidden||$('simulation-planung').hidden)throw Error('Planung nach Logs nicht wiederhergestellt');
           const vorVorschau=await api('/api/admin/profile'),profilVorVorschau=KCProfil.aktuell().profil;
           await lernpfadVorschauOeffnen('bachelor_modellieren_2026');
-          const preview=document.getElementById('fallformular');if(preview.dataset.vorschau!=='true'||preview.matches(':modal')||!preview.querySelector('.ff-vorschauhinweis'))throw Error('Kursvorschau nicht schwebend oder nicht gekennzeichnet');
-          preview.querySelector('nav button:nth-child(3)').click();if(preview.querySelector('#ff-aktion-baum')||preview.querySelector('#ff-aktion-rechteck'))throw Error('Vorschau erlaubt Kartenänderungen');
+          const preview=document.getElementById('lernpfadfenster');if(!document.getElementById('fallformular'))throw Error('Lernpfad verdrängt das Fallformular');if(preview.dataset.vorschau!=='true'||preview.matches(':modal')||!preview.querySelector('.ff-vorschauhinweis'))throw Error('Kursvorschau nicht schwebend oder nicht gekennzeichnet');
+          preview.querySelector('nav button:nth-child(3)').click();if(preview.querySelector('#ff-lp-aktion-baum')||preview.querySelector('#ff-lp-aktion-rechteck'))throw Error('Vorschau erlaubt Kartenänderungen');
           if(KCProfil.aktuell().profil!==profilVorVorschau||(await api('/api/admin/profile')).revision!==vorVorschau.revision)throw Error('Vorschau verändert Profilkonfiguration');
           preview.querySelector('#ff-schliessen').click();
           document.body.dataset.test='PASS';
@@ -2578,20 +2654,20 @@ class ProfilAPI(unittest.TestCase):
           if(!document.body.classList.contains('kc-entdecken'))throw Error('Entdecken nicht vorbelegt');
           $('falleinstellen').click();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
-          let einstieg=document.getElementById('fallformular');if(!einstieg?.open)throw Error('Entdecken öffnet kein eigenes Fenster');
+          let einstieg=document.getElementById('fallformular');if(!einstieg?.isConnected||einstieg.parentElement!==$('fallformularort'))throw Error('Entdecken zeigt kein Fallformular');
           if(einstieg.querySelectorAll('[data-ablauf]').length!==1)throw Error('Profil bietet andere Abläufe an');
           if($('falleinstellen').textContent.includes('Klasse'))throw Error('Alterszusatz noch im Einstieg');
           einstieg.querySelector('#ff-aktion-baum').click();
           for(let i=0;i<100&&(Z.szenario==='ist'||werkzeug!=='baum'||einstieg.querySelector('#ff-szenario').value!==Z.szenario);i++)await new Promise(r=>setTimeout(r,20));
           if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Eigene Hofidee fehlt');
-          if(document.getElementById('fallformular')!==einstieg||!einstieg.open||einstieg.querySelector('#ff-szenario').value!==Z.szenario)throw Error('Kartenaktion schließt Assistenten oder verliert neues Szenario');
-          await fallFormularOeffnen();const ff=document.getElementById('fallformular');if(!ff?.open)throw Error('Idee nicht vorbereitbar');
+          if(document.getElementById('fallformular')!==einstieg||!einstieg.isConnected||einstieg.querySelector('#ff-szenario').value!==Z.szenario)throw Error('Kartenaktion schließt Assistenten oder verliert neues Szenario');
+          await fallFormularOeffnen();const ff=document.getElementById('fallformular');if(ff!==einstieg)throw Error('Idee nicht vorbereitbar oder Eingaben verworfen');
           if(!ff.querySelector('#ff-tab-wetter').hidden||!ff.querySelector('#ff-tab-rechnung').hidden)throw Error('Rechentechnik bei Kindern sichtbar');
           if(ff.querySelector('[data-fallfeld="modus"] option[value="les"]')||document.querySelector('#modus option[value="les"]'))throw Error('LES in Entdecken vorhanden');
           if(!ff.querySelector('[data-fallfeld="tag"]').disabled||!ff.querySelector('#ff-szenario').disabled)throw Error('Lehrvorgaben nicht fest');
           ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-speichern').click();
-          for(let i=0;i<100&&document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
-          if(document.getElementById('fallformular'))throw Error('Idee speichern: '+ff.querySelector('.ff-status').textContent);
+          for(let i=0;i<150&&!rezeptPlan;i++)await new Promise(r=>setTimeout(r,20));
+          if(!rezeptPlan||document.getElementById('fallformular')!==ff)throw Error('Idee speichern: '+ff.querySelector('.ff-status').textContent);
           if(rezeptPlan?.rezept.notizen.arbeitsablauf!=='entdecken')throw Error('Falscher gespeicherter Ablauf');
           if(rezeptPlan.rezept.rechnung.modus!=='oberflaeche')throw Error('Entdecken speichert lange LES');
           document.body.dataset.test='PASS';
@@ -2601,25 +2677,25 @@ class ProfilAPI(unittest.TestCase):
           if(!Z)throw Error('Beispielort fehlt');
           const profil=KCProfil.aktuell().profil;if(!profil.darstellung.assistent.lernmodus)throw Error('Kursprofil fehlt');
           await lernpfadVorschauOeffnen('bachelor_modellieren_2026');
-          if(document.getElementById('fallformular'))throw Error('Admin-Vorschau für normalen Kurszugang geöffnet');
+          if(document.getElementById('lernpfadfenster'))throw Error('Admin-Vorschau für normalen Kurszugang geöffnet');
           if($('lernpfadstart').hidden)throw Error('Lernpfad für Zugang ohne Rechenrechte versteckt');$('lernpfadstart').click();
-          for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));const ff=document.getElementById('fallformular');
+          for(let i=0;i<100&&!document.getElementById('lernpfadfenster');i++)await new Promise(r=>setTimeout(r,20));const ff=document.getElementById('lernpfadfenster');
           if(!ff?.open||!ff.dataset.lernpfad||ff.matches(':modal'))throw Error('Lernpfad nicht schwebend');
           if(ff.querySelectorAll('nav button').length!==5||ff.querySelector('#ff-speichern'))throw Error('Lernpfad zeigt Fallbau statt Aufträge');
           let klicks=0;const extern=document.createElement('button');extern.textContent='Karte bedienen';extern.onclick=()=>klicks++;document.body.append(extern);extern.click();
           if(klicks!==1||extern.inert||document.body.inert)throw Error('Hintergrund nicht bedienbar');
           const notiz=ff.querySelector('#ff-lernnotiz');notiz.value='Asphalt-Hotspot; LST ist keine Lufttemperatur';notiz.dispatchEvent(new Event('input'));
-          ff.querySelector('#ff-erledigt').click();ff.querySelector('#ff-aktion-ansehen').click();
-          if(document.getElementById('fallformular')!==ff||!ff.open)throw Error('Kartenaktion verliert Lernpfad');
+          ff.querySelector('#ff-erledigt').click();ff.querySelector('#ff-lp-aktion-ansehen').click();
+          if(document.getElementById('lernpfadfenster')!==ff||!ff.open)throw Error('Kartenaktion verliert Lernpfad');
           if(ff.querySelector('#ff-fortschritt').textContent!=='1 von 5 Aufträgen selbst geprüft')throw Error('Fortschritt fehlt');
           ff.querySelector('nav button:nth-child(3)').click();
-          if(!ff.querySelector('#ff-aktion-baum')||!ff.querySelector('#ff-aktion-rechteck'))throw Error('Maßnahmenaktionen fehlen');
-          ff.querySelector('#ff-aktion-baum').click();for(let i=0;i<100&&werkzeug!=='baum';i++)await new Promise(r=>setTimeout(r,20));
+          if(!ff.querySelector('#ff-lp-aktion-baum')||!ff.querySelector('#ff-lp-aktion-rechteck'))throw Error('Maßnahmenaktionen fehlen');
+          ff.querySelector('#ff-lp-aktion-baum').click();for(let i=0;i<100&&werkzeug!=='baum';i++)await new Promise(r=>setTimeout(r,20));
           if(werkzeug!=='baum'||!ff.open)throw Error('Digitalisieren verliert Orientierung');
-          ff.querySelector('nav button:nth-child(4)').click();ff.querySelector('#ff-aktion-vergleichen').click();await new Promise(r=>setTimeout(r,10));
+          ff.querySelector('nav button:nth-child(4)').click();ff.querySelector('#ff-lp-aktion-vergleichen').click();await new Promise(r=>setTimeout(r,10));
           if(!ff.querySelector('#ff-aktionshinweis').textContent.includes('Noch kein Ist-/Maßnahmenpaar'))throw Error('Fehlende Ergebnisse nicht ehrlich angezeigt');
           ff.querySelector('#ff-minimieren').click();if(!ff.querySelector('.ff-lerninhalt').hidden)throw Error('Verkleinern fehlt');
-          await fallFormularOeffnen(null,true);if(document.getElementById('fallformular')!==ff||ff.querySelector('.ff-lerninhalt').hidden)throw Error('Erneuter Einstieg verliert Lernpfad');
+          await fallFormularOeffnen(null,true);if(document.getElementById('lernpfadfenster')!==ff||ff.querySelector('.ff-lerninhalt').hidden)throw Error('Erneuter Einstieg verliert Lernpfad');
           ff.querySelector('nav button').click();if(ff.querySelector('#ff-lernnotiz').value!==notiz.value||!ff.querySelector('#ff-erledigt').checked)throw Error('Notiz oder Fortschritt verloren');
           const kopf=ff.querySelector('.ff-kopf'),r=kopf.getBoundingClientRect();kopf.setPointerCapture=()=>{};
           kopf.dispatchEvent(new PointerEvent('pointerdown',{button:0,pointerId:1,clientX:r.x+5,clientY:r.y+5}));
@@ -2629,8 +2705,8 @@ class ProfilAPI(unittest.TestCase):
           ff.querySelector('#ff-lernnotiz-download').click();await new Promise(r=>setTimeout(r,20));
           if(!exporttext.includes(notiz.value)||!exporttext.includes('kein Simulations- oder Validierungsnachweis'))throw Error('Lernnotiz exportiert falschen Inhalt');
           ff.querySelector('#ff-schliessen').click();await fallFormularOeffnen(null,true);
-          const neu=document.getElementById('fallformular');if(neu.querySelector('#ff-lernnotiz').value!==notiz.value)throw Error('Wiederöffnen verliert Notiz');
-          const projekt=Z.standort;Z.standort='anderes_projekt';neu.querySelector('#ff-aktion-ansehen').click();await new Promise(r=>setTimeout(r,10));
+          const neu=document.getElementById('lernpfadfenster');if(neu.querySelector('#ff-lernnotiz').value!==notiz.value)throw Error('Wiederöffnen verliert Notiz');
+          const projekt=Z.standort;Z.standort='anderes_projekt';neu.querySelector('#ff-lp-aktion-ansehen').click();await new Promise(r=>setTimeout(r,10));
           if(!neu.querySelector('#ff-aktionshinweis').textContent.includes('Projekt wurde gewechselt'))throw Error('Alte Aufgabe wirkt unbemerkt auf neues Projekt');Z.standort=projekt;
           const cfg=profil.darstellung.assistent,editor=KCFallformular.editor(document.createElement('div'),cfg),zurueck=editor.lesen();
           if(!zurueck.lernmodus||JSON.stringify(zurueck.schritte)!==JSON.stringify(cfg.schritte.map(s=>({baustein:s.baustein,titel:s.titel,text:s.text,grafik:s.grafik,abschluss:s.abschluss,aktionen:s.aktionen}))))throw Error('Admineditor verliert Kursaufträge');
@@ -2641,8 +2717,8 @@ class ProfilAPI(unittest.TestCase):
           await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
           if(KCProfil.aktuell().profil!==null)throw Error('Admin ohne Ansicht hat ein Profil');
           const vorher=await api('/api/admin/profile');fallWegeEinrichten();
-          for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
-          const ff=document.getElementById('fallformular');if(!ff?.open||ff.dataset.vorschau!=='true'||ff.matches(':modal'))throw Error('Direktlink öffnet kein schwebendes Vorschaufenster');
+          for(let i=0;i<100&&!document.getElementById('lernpfadfenster');i++)await new Promise(r=>setTimeout(r,20));
+          const ff=document.getElementById('lernpfadfenster');if(!ff?.open||ff.dataset.vorschau!=='true'||ff.matches(':modal'))throw Error('Direktlink öffnet kein schwebendes Vorschaufenster');
           if(!document.querySelector('.mitte').classList.contains('zu'))throw Error('Vorschau öffnet zusätzlich Simulation');
           if(!ff.textContent.includes('bachelor_modellieren_2026')||!ff.textContent.includes('Admin-Vorschau'))throw Error('Falscher Vorschaupfad');
           if((await api('/api/admin/profile')).revision!==vorher.revision)throw Error('Direktvorschau verändert Profile');
