@@ -92,6 +92,21 @@ def lauftitel(projekt, szenario, modus, ensemble=None, titel=None, *, sprache="d
     return " · ".join(teile)
 
 
+def _zeitfenster(d: dict, rezept: dict, einstellungen: dict) -> list | None:
+    """Modellstunden in Ortszeit: gebaut aus fall.json (les_ortszeit); vor dem Bau beim Sonnenfenster die Stunden, die
+    der Fallbau rechnet (fallrezept.rezept_rechenfenster), nie die eingegebenen von und bis, die dann nicht wirken
+    (Teil 4a A1, creu 25.12.2026); ohne bestimmbares Fenster keine Stunden (die Laufliste nennt die Sonnenhöhe)."""
+    if d.get("les_ortszeit"):
+        return d["les_ortszeit"]
+    if einstellungen.get("sonne_ab") is not None:
+        if not rezept:
+            return None
+        from klimacheck_core.fallrezept import rezept_rechenfenster
+        f = rezept_rechenfenster(rezept)
+        return [f["von"], f["bis"]] if f else None
+    return [einstellungen["von"], einstellungen["bis"]] if "von" in einstellungen and "bis" in einstellungen else None
+
+
 def _objekt(pfad, warnung, item, kind, *, listenschluessel=None):
     try:
         d = json.loads(pfad.read_text(encoding="utf-8"))
@@ -299,8 +314,7 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                        and pufferangabe.generator_korrektur_fehlt(d),
                        # eingefrorene Tags der Messreihe (Teil 3 A): aus fall.json, vor dem Bau aus dem Rezept
                        "reihe_tags": reihe_tags.aus_notiz(d.get("reihe_tags") or rezept.get("notizen", {}).get("reihe_tags")),
-                       "zeitfenster": d.get("les_ortszeit") or ([einstellungen["von"], einstellungen["bis"]]
-                                                                 if "von" in einstellungen and "bis" in einstellungen else None),
+                       "zeitfenster": _zeitfenster(d, rezept, einstellungen),
                        "sonne_ab": einstellungen.get("sonne_ab"),
                        "ensemble": ensemble,
                        "teilausgabe": status == "abgebrochen" and (

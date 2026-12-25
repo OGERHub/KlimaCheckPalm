@@ -147,7 +147,7 @@ globalThis.KCFallformular=(()=>{
   let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,' ',F('span','auto.'+key,automatik));l.append(a);auto.disabled=gesperrt;
    auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'1.5':lo??'0'}}
   input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(F('small','fixed_input',"Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt."));
-  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(['vorlauf_verfahren','boden_quelle','fft_anpassung'].includes(key)&&input.value===''?null:input.value):['boden_tief_c','puffer','richtung'].includes(key)&&input.value===''?null:Number(input.value)};
+  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,auto,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(['vorlauf_verfahren','boden_quelle','fft_anpassung'].includes(key)&&input.value===''?null:input.value):['boden_tief_c','puffer','richtung'].includes(key)&&input.value===''?null:Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
  const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();
@@ -638,6 +638,9 @@ globalThis.KCFallformular=(()=>{
   // Tag: Ortszeit neu; Tag, Rechenart und Mindestwind: Bedarf einer festen Richtung neu (ein Listener je Ereignis)
   const nachAenderung=(k,ev)=>()=>{bodenZeigen();if(ev!=='change')return;if(k==='tag')ortszeitZeigen();if(k==='tag'||k==='modus')richtungBedarf()};
   for(const k of ['tag','modus','von','bis','sonne_ab'])for(const ev of ['change','input'])controls[k]?.input.addEventListener(ev,nachAenderung(k,ev));
+  // Sonnenfenster (Teil 4a A1, creu 25.12.2026): von und bis wirken dann nicht (antrieb.rechenbeginn) und sind ausgeblendet
+  const fensterZeigen=()=>{const sonne=!!controls.sonne_ab&&controls.sonne_ab.lesen()!=null;for(const k of ['von','bis'])if(controls[k])controls[k].hilfe.rahmen.hidden=sonne};
+  controls.sonne_ab?.auto?.addEventListener('change',fensterZeigen);controls.sonne_ab?.input.addEventListener('input',fensterZeigen);fensterZeigen();
   controls.wind_min?.input.addEventListener('change',richtungBedarf);
   bodenZeigen();ortszeitZeigen();richtungBedarf();
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});palmRef=palm;panels.rechnung.addEventListener('change',bodenZeigen);
@@ -715,7 +718,9 @@ globalThis.KCFallformular=(()=>{
   function pufferTexte(){if(!KARTEN.length)return;
    pwTitel.textContent=U('ui.case_form.buffer_card.heading','Rand um das Untersuchungsgebiet');
    pwText.textContent=U('ui.case_form.buffer_card.intro','Die Modelldomain ist das Untersuchungsgebiet plus ein Rand (Puffer) auf allen Seiten. Ausgewertet wird nur das Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen. Punkte und Zellen auf den Karten gelten für die ganze Modelldomain.');
+   // aus: aus der Vorlage (Rezept bearbeiten) oder aus einem festen Profil (winddamp nicht veränderbar; Teil 4a A2)
    pwWind.textContent=controls.winddamp.lesen()?U('ui.case_form.buffer_card.winddamp_on','Randwind dämpfen: ein.')
+    :wdFest&&!d?U('ui.case_form.buffer_card.winddamp_off_profile','Randwind dämpfen: aus (aus dem Profil).')
     :U('ui.case_form.buffer_card.winddamp_off_template','Randwind dämpfen: aus (aus der Vorlage).');
    genauerKopf.textContent=U('ui.case_form.buffer_card.details','Genauer einstellen');
    for(const id of KARTEN){const c=kk[id],s=stufen[id];

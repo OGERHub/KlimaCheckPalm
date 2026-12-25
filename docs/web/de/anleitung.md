@@ -723,7 +723,8 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   zeigt der Vergleich einen Hinweis.
   Nach dem Lauf nennen Ergebnisse, Laufliste und Bericht den Puffer: Karte, Stufe und die schmalste Seite in m und
   Haushöhen, mit ⚠ bei Risiko (unter 1 Haushöhe). Haben zwei Läufe dieselbe Pufferart, aber eine andere Stufe oder
-  eine andere schmalste Seite, warnt der Vergleich ebenfalls. Fälle von vor der Pufferwahl heißen „nach Wind (vor der
+  eine andere schmalste Seite, warnt der Vergleich ebenfalls. Er warnt auch, wenn zwei LES mit verschiedenem winddamp
+  (Randwind dämpfen) gerechnet haben. Legt ein festes Profil winddamp fest, sagt die Karte „aus dem Profil“. Fälle von vor der Pufferwahl heißen „nach Wind (vor der
   Pufferwahl)“. Eine LES, die ohne die Korrektur des Turbulenzgenerators gerechnet hat, trägt dort einen Hinweis:
   Ihre Rechenzeit ist nicht mit neuen LES vergleichbar. Neue LES bekommen die Korrektur beim Anlegen und vor dem
   Start ([Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)).
@@ -973,7 +974,9 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
   unter **PALM-Parameter im Detail**. Ein Lehrprofil mit festen Rechenwerten sperrt das Feld.
 - **Modellzeit im Schritt Prüfen:** Beim Sonnenfenster nennt der Schritt die Stunden, die der Fallbau rechnet, etwa
   „0–22 Uhr“ für Liebig am 10.07.2015 bei Sonne über 1,5°. Die Stunden kommen vom Server, nicht aus einer eigenen
-  Rechnung im Browser. Ebenso zeigt die Rezeptansicht diese Stunden.
+  Rechnung im Browser. Ebenso zeigen die Rezeptansicht und die Laufliste diese Stunden, auch vor dem Bau. Die Felder
+  „Fenster von“ und „Fenster bis“ wirken beim Sonnenfenster nicht und sind dann ausgeblendet; sie erscheinen mit
+  dem Häkchen „Festes Uhrzeitfenster“.
 - **Mit größerem Puffer neu anlegen:** Bei einer abgebrochenen LES öffnet dieser Knopf in der Laufliste das
   Rezept im Fallformular, mit der nächsten Stufe derselben Karte. Vorher sagt die Oberfläche: Der neue Fall rechnet
   von vorn, die alte Sicherung passt nicht zum neuen Gitter, und das hilft nur, wenn der Rand die Ursache war.

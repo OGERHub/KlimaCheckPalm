@@ -457,6 +457,31 @@ class SingleRunReport(unittest.TestCase):
         self.assertEqual([x["code"] for x in ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=a, regel_b=anders)],
                          ["wind_rule_differs"])
 
+    def test_teil4a_winddamp_verschieden_bei_zwei_les(self):
+        """Teil 4a A2 (creu 25.12.2026): Vergleich zweier LES warnt bei verschiedenem winddamp; ohne Angabe, bei
+        Oberfläche oder RANS kein Hinweis; Text in de und en, auch für den Vergleichsbericht."""
+        from klimacheck_web import ergebnisse
+        self.prepare()
+        fall = json.loads(self.build_record.read_text())
+        raum = {"epsg": 25832, "x0": 0.0, "y0": 0.0, "dx_m": 1.0, "drehung_grad": 0.0}
+        regeln = []
+        for wd in (True, False, None):
+            fall.update(modus="les", winddamp=wd)
+            self.build_record.write_text(json.dumps(fall))
+            regeln.append(ergebnisse.windregel(self.job, "demo"))
+        ein, aus, ohne = regeln
+        self.assertEqual((ein["winddamp"], aus["winddamp"], ohne["winddamp"]), (True, False, None))
+        h = ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=ein, regel_b=aus)
+        self.assertEqual(h, [{"code": "winddamp_differs", "a": True, "b": False}])
+        self.assertEqual(ergebnisse.hinweistext(h[0], "de"),
+                         "Randwind dämpfen (winddamp) ist bei den Läufen verschieden: ein gegenüber aus. Der Unterschied kann auch daher kommen.")
+        self.assertIn("on versus off", ergebnisse.hinweistext(h[0], "en"))
+        self.assertIn("Basis ein; Szenario aus", ergebnisse.hinweistext(h[0], "de", "comparison_report"))
+        self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=ein, regel_b=ohne), [])
+        for modus in ("oberflaeche", "rans"):
+            self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a={**ein, "modus": modus},
+                                                                regel_b={**aus, "modus": modus}), [])
+
     def test_schema_6_radiation_limit_and_schema_5_remains_readable(self):
         """Nachtrag Block C (creu 24.12.2026): begrenzte Strahlung der an PALM übergebenen Stunden ab Schema 6, nur wenn
         begrenzt; Berichte mit Schema 5 und fall.json ohne Angabe bleiben lesbar."""

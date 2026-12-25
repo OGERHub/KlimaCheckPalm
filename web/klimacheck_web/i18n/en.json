@@ -4959,5 +4959,10 @@
  "report.buffer.side.north": "north",
  "report.series_tags": "Series tags",
  "report.generator_missing": "Turbulence generator",
- "report.generator_missing.value": "Computed without the turbulence generator correction: during the day the generator took a large part of the run time. The run time is not comparable with new LES runs."
+ "report.generator_missing.value": "Computed without the turbulence generator correction: during the day the generator took a large part of the run time. The run time is not comparable with new LES runs.",
+ "ui.comparison.winddamp_differs": "Boundary wind damping (winddamp) differs between the runs: {a} versus {b}. The difference can also come from this.",
+ "comparison_report.winddamp_differs": "Boundary wind damping (winddamp) differs: baseline {a}; scenario {b}. The difference can also come from this.",
+ "ui.comparison.winddamp_on": "on",
+ "ui.comparison.winddamp_off": "off",
+ "ui.case_form.buffer_card.winddamp_off_profile": "Damp wind at the boundary: off (from the profile)."
 }

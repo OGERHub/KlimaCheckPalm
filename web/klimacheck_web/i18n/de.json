@@ -4959,5 +4959,10 @@
  "report.buffer.side.north": "Nord",
  "report.series_tags": "Tags der Messreihe",
  "report.generator_missing": "Turbulenzgenerator",
- "report.generator_missing.value": "Ohne die Korrektur des Turbulenzgenerators gerechnet: Tagsüber brauchte der Generator einen großen Teil der Rechenzeit. Die Rechenzeit ist nicht mit neuen LES vergleichbar."
+ "report.generator_missing.value": "Ohne die Korrektur des Turbulenzgenerators gerechnet: Tagsüber brauchte der Generator einen großen Teil der Rechenzeit. Die Rechenzeit ist nicht mit neuen LES vergleichbar.",
+ "ui.comparison.winddamp_differs": "Randwind dämpfen (winddamp) ist bei den Läufen verschieden: {a} gegenüber {b}. Der Unterschied kann auch daher kommen.",
+ "comparison_report.winddamp_differs": "Randwind dämpfen (winddamp) verschieden: Basis {a}; Szenario {b}. Der Unterschied kann auch daher kommen.",
+ "ui.comparison.winddamp_on": "ein",
+ "ui.comparison.winddamp_off": "aus",
+ "ui.case_form.buffer_card.winddamp_off_profile": "Randwind dämpfen: aus (aus dem Profil)."
 }

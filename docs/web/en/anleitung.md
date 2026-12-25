@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: a85ad4f8f33313eb0d339391bf07d74bd8bb9d5e3ccfcc53360c8c2a2c99eff4 -->
+<!-- source-sha256: d4f886380e1bfd1135579bd45bdc853a95a2a4c9bd927f989bd0fea627577ce1 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -707,7 +707,8 @@ generates the model files. **Start with this recipe** builds them and adds the c
   the comparison shows a note.
   After the run, results, run list and report name the buffer: card, level and the narrowest side in m and
   building heights, with ⚠ for a risk (below 1 building height). If two runs have the same buffer type but a
-  different level or a different narrowest side, the comparison warns as well. Cases from before the buffer choice
+  different level or a different narrowest side, the comparison warns as well. It also warns when two LES runs used
+  different winddamp (boundary wind damping). If a fixed profile sets winddamp, the card says “from the profile”. Cases from before the buffer choice
   are called “by wind (before the buffer choice)”. An LES that ran without the turbulence generator correction
   carries a note there: its run time is not comparable with new LES runs. New LES runs get the correction when they
   are prepared and before the start ([run management](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)).
@@ -944,7 +945,9 @@ needs the margin to settle.
   teaching profile with fixed calculation values locks the field.
 - **Model time in the Review step:** With a sun window the step shows the hours the case build computes, for example
   “0–22” for Liebig on 10 July 2015 with sun above 1.5°. The hours come from the server, not from a separate
-  calculation in the browser. The recipe view shows the same hours.
+  calculation in the browser. The recipe view and the run list show the same hours, also before the build. The fields
+  “Window start” and “Window end” have no effect with a sun window and are then hidden; they appear with the box
+  “Fixed time window”.
 - **Create again with a larger buffer:** For an aborted LES this button in the run list opens the recipe in the case
   form with the next level of the same card. Before that, the interface explains: the new case runs from the start,
   the old restart data do not fit the new grid, and this only helps if the boundary caused the abort. A new case is

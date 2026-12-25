@@ -699,7 +699,9 @@ def windregel(job: Path, fall: str) -> dict:
         fj = {}
     fj = fj if isinstance(fj, dict) else {}
     # Puffer des Laufs (Karte, Stufe, schmalste Seite) für die Warnung beim Vergleich (Teil 3 B)
-    return {**windregel_aus_fall(fj), "puffer_angabe": angabe(fj)}
+    # dazu Rechenart und winddamp für die Warnung bei verschiedenem winddamp zweier LES (Teil 4a A2); ohne Angabe None
+    return {**windregel_aus_fall(fj), "puffer_angabe": angabe(fj), "modus": fj.get("modus"),
+            "winddamp": fj.get("winddamp") if isinstance(fj.get("winddamp"), bool) else None}
 
 
 def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, form_b: tuple | None, *,
@@ -735,6 +737,11 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
         pa, pb = regel_a.get("puffer_angabe"), regel_b.get("puffer_angabe")
         if verschieden(pa, pb):
             hinweise.append({"code": "buffer_differs", "a": dict(pa), "b": dict(pb)})
+    # zwei LES mit verschiedenem winddamp (Randwind dämpfen; Teil 4a A2, creu 25.12.2026); ohne Angabe kein Hinweis
+    if (regel_a is not None and regel_b is not None and regel_a.get("modus") == regel_b.get("modus") == "les"
+            and isinstance(regel_a.get("winddamp"), bool) and isinstance(regel_b.get("winddamp"), bool)
+            and regel_a["winddamp"] != regel_b["winddamp"]):
+        hinweise.append({"code": "winddamp_differs", "a": regel_a["winddamp"], "b": regel_b["winddamp"]})
     return hinweise
 
 
@@ -742,6 +749,9 @@ def hinweistext(h: dict, sprache: str = "de", praefix: str = "ui.comparison") ->
     """Hinweis aus pruefe_vergleichsgitter ausgeschrieben (Karte, Tagesgang, Vergleichsbericht)."""
     from . import sprachmodul
     from .laufmappe import windregel_text
+    if h["code"] == "winddamp_differs":
+        wort = lambda v: sprachmodul.text("ui.comparison.winddamp_" + ("on" if v else "off"), {}, sprache)
+        return sprachmodul.text(f"{praefix}.winddamp_differs", {"a": wort(h["a"]), "b": wort(h["b"])}, sprache)
     if h["code"] == "buffer_differs":
         return sprachmodul.text(f"{praefix}.buffer_differs", {"a": puffertext(h["a"], sprache),
                                                               "b": puffertext(h["b"], sprache)}, sprache)

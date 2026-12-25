@@ -165,11 +165,13 @@ button.vorrang{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:60
 pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;padding:6px;border-radius:6px;white-space:pre-wrap;cursor:pointer}
 .ergmeldung{font-size:.8rem;color:#8a4b00;min-height:16px}
 .kartengitter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+/* 360 px (Teil 4a A3): lange Überschriften wie „Oberflächentemperatur“ brechen um; schmal eine Karte je Zeile */
+.kartengitter h3{min-width:0;overflow-wrap:anywhere;hyphens:auto}
 #grosskarte canvas{width:100%;height:auto;image-rendering:pixelated}#grosskarte{position:relative}
 .panelgriff{float:right;display:flex;gap:2px;margin-left:6px}.panelgriff button{padding:0 5px;font-size:.8rem;line-height:1.4}.panelgriff .griff{cursor:grab}.rechts section.ziehziel{outline:2px dashed #3b7d8a;outline-offset:2px}
 #wertetab table{border-collapse:collapse;width:100%;font-size:.85rem}#wertetab td,#wertetab th{padding:2px 6px;border-bottom:1px solid #e3eaeb;text-align:left;vertical-align:top}#wertetab td.zahl{text-align:right;font-variant-numeric:tabular-nums}#wertetab tr.abschnitt th{background:#eef4f4;font-weight:600}#wertetab .wertekopf{margin:4px 0}#grosskarte h3{margin:4px 0}.panel.kompakt{padding:8px 10px}
 .kartengitter .legende{font-size:.68rem;gap:1px 6px;margin:3px 0}.kartengitter .hover{min-height:14px;font-size:.7rem;margin:0}
-.kartengitter .skala{height:7px}.kartengitter.vg2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kartengitter .skala{height:7px}.kartengitter.vg2{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:560px){.kartengitter,.kartengitter.vg2{grid-template-columns:minmax(0,1fr)}}
 body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle th{white-space:nowrap}#ergebnisinfo{margin:4px 0 6px}#ergebnisinfo details.palmhinweise{margin-top:3px}#ergebnisinfo details.palmhinweise ul{margin:2px 0 2px 1.2em;padding:0}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px;min-height:1.9em;display:flex;align-items:flex-end}
 .kartengitter h3 select{font-weight:600;max-width:100%}.laie{font-size:.74rem;color:#50666b;min-height:2.8em;margin-bottom:4px}
 #karte_utci,#karte_mrt,#karte_ofl{cursor:crosshair;touch-action:none}#mpliste button{min-height:18px;padding:0 5px;margin-left:3px}

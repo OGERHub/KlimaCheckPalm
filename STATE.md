@@ -139,11 +139,12 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   360 px ohne Überlauf). `richtung_fest` bleibt im festen Profil eingebbar (creu 25.12.2026). Mit behoben: der
   Wettlauf aus Teil 2 (zwei Formulare beim Expertenmodus während des Einhängens); `oeffnen` und `entfernen` laufen
   nacheinander.
-  Offen: keine Befehlszeile für Tags; bei 360 px steht die Überschrift der Ergebniskarte Oberflächentemperatur
-  (`#ergebniskarte_ofl`) außerhalb des Formulars um etwa 50 px über; festes Profil Unterricht rechnet LES mit
-  winddamp aus (Profilwert), der Vergleich warnt bei verschiedenem winddamp nicht; Laufliste zeigt bei noch
-  nicht gebauten Fällen mit Sonnenfenster die eingegebenen Stunden von/bis.
-- Teil 4 (Stufen und Lernpfade) kommt als eigener Auftrag.
+  Offen: keine Befehlszeile für Tags.
+- Teil 4 (Stufen und Lernpfade, creu 25.12.2026) in Schritten 4a-A, 4a-B, 4a-C, 4b. 4a-A umgesetzt: von/bis beim
+  Sonnenfenster ausgeblendet, Laufliste mit den gerechneten Stunden auch vor dem Bau, winddamp „aus dem Profil“ und
+  Vergleichswarnung bei verschiedenem winddamp zweier LES, Ergebniskarten bei 360 px ohne Überlauf. Festes Profil
+  Unterricht rechnet LES weiter mit winddamp aus (Profilwert); mit 4a-C rechnen Unterricht und Einfach nur Oberfläche.
+  Offen: 4a-B (Oberfläche ohne Windpuffer), 4a-C (Stufenschalter, Rollen), 4b (Lernpfade).
 
 Risiken aus der Bestandsaufnahme:
 

@@ -119,4 +119,25 @@ class Pipeline(unittest.TestCase):
             self.assertIn(str(b/'batch.json'), protokoll[0]['nur_protokoll']['diagnostic_detail'])
 
 
+
+class Zeitfenster(unittest.TestCase):
+    """Teil 4a A1 (creu 25.12.2026): Die Laufliste zeigt bei nicht gebauten Fällen mit Sonnenfenster die Stunden, die
+    der Fallbau rechnet (fallrezept.rezept_rechenfenster), nie die eingegebenen von und bis."""
+    def test_gebaut_sonnenfenster_fest_und_unbestimmbar(self):
+        from klimacheck_web.pipeline import _zeitfenster
+        sonne = {"von": 9, "bis": 18, "sonne_ab": 1.5}
+        rezept = {"rechnung": sonne, "eingaben": {}}
+        self.assertEqual(_zeitfenster({"les_ortszeit": [0, 21]}, rezept, sonne), [0, 21])          # gebaut: fall.json
+        with patch("klimacheck_core.fallrezept.rezept_rechenfenster",
+                   return_value={"von": 0, "bis": 22, "sonnenfenster": True, "dauer_s": 79200.0}) as rf:
+            self.assertEqual(_zeitfenster({}, rezept, sonne), [0, 22])
+        rf.assert_called_once_with(rezept)
+        with patch("klimacheck_core.fallrezept.rezept_rechenfenster", return_value=None):
+            self.assertIsNone(_zeitfenster({}, rezept, sonne))                                  # nicht bestimmbar
+        self.assertIsNone(_zeitfenster({}, {}, sonne))                                         # ohne Rezept: keine 9–18
+        fest = {"von": 10, "bis": 14, "sonne_ab": None}
+        self.assertEqual(_zeitfenster({}, {"rechnung": fest}, fest), [10, 14])
+        self.assertIsNone(_zeitfenster({}, {}, {}))
+
+
 if __name__=='__main__':unittest.main()

@@ -684,9 +684,11 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
      assert.equal(input.value,'hitze, dach')}
     f.remove()}
    const vorher=requests.length;
-   const festProfil=await formular.oeffnen({...optionen,api:async url=>{const m=await optionen.api(url);
-    return String(url).startsWith('/api/fall/formular')?{...m,veraenderbar:Object.keys(formular.felder).filter(k=>!['pufferart','puffer','modus'].includes(k))}:m}});
+   const festProfil=await formular.oeffnen({...optionen,werte:{...optionen.werte,winddamp:false},api:async url=>{const m=await optionen.api(url);
+    return String(url).startsWith('/api/fall/formular')?{...m,veraenderbar:Object.keys(formular.felder).filter(k=>!['pufferart','puffer','modus','winddamp'].includes(k))}:m}});
    const kA=festProfil.querySelector('#ff-karte-literatur'),kB=festProfil.querySelector('#ff-karte-verkleinert');
+   // Teil 4a A2: winddamp aus einem festen Profil heißt „aus dem Profil“, nicht „aus der Vorlage“
+   assert.equal(festProfil.querySelector('#ff-puffer-winddamp').textContent,kataloge[sprache]['ui.case_form.buffer_card.winddamp_off_profile']);
    assert.deepEqual([kA.checked,kA.disabled,kB.checked,kB.disabled],[true,true,false,true]);
    assert(festProfil.querySelector('#ff-stufe-literatur').disabled);
    assert.equal(requests.length,vorher);festProfil.remove();}
@@ -735,5 +737,19 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    assert.equal(formulare().length,1);assert.equal(await wieder,formulare()[0]);
    formulare()[0].remove();ort.remove();ablage.remove();}
   console.log('Fallformular: nacheinander, höchstens ein Formular, letzter ausdrücklicher Einstieg gilt, Fehler ohne Rest');
+  /* Teil 4a A1 (creu 25.12.2026): Beim Sonnenfenster wirken von und bis nicht und sind ausgeblendet; beim festen
+     Uhrzeitfenster sichtbar; Umschalten über das Kästchen „Festes Uhrzeitfenster“ und eine Vorlage mit Sonnenfenster. */
+  {const f=await formular.oeffnen({...optionen,werte:{...optionen.werte,sonne_ab:null}});
+   const von=f.querySelector('#ff-feld-von'),bis=f.querySelector('#ff-feld-bis'),sonne=f.querySelector('#ff-feld-sonne_ab');
+   const rahmen=x=>x.parentElement;
+   assert.deepEqual([rahmen(von).hidden,rahmen(bis).hidden],[false,false]);
+   const auto=rahmen(sonne).querySelectorAll('input').find(x=>x.type==='checkbox');
+   auto.checked=false;auto.onchange();auto.dispatchEvent({type:'change'});
+   assert.deepEqual([rahmen(von).hidden,rahmen(bis).hidden],[true,true]);
+   auto.checked=true;auto.onchange();auto.dispatchEvent({type:'change'});
+   assert.deepEqual([rahmen(von).hidden,rahmen(bis).hidden],[false,false]);f.remove();
+   const v=await formular.oeffnen({...optionen,vorlage});   // Vorlage mit sonne_ab 1.5
+   assert.deepEqual([rahmen(v.querySelector('#ff-feld-von')).hidden,rahmen(v.querySelector('#ff-feld-bis')).hidden],[true,true]);v.remove()}
+  console.log('Fallformular: von und bis beim Sonnenfenster ausgeblendet');
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
