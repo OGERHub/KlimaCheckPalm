@@ -132,6 +132,9 @@ body:not(.erweitert) #erklaertext,body:not(.erweitert) #erklaernotiz,body:not(.e
 ol#massnahmen{font-size:.76rem;padding-left:20px;margin:4px 0;max-height:130px;overflow:auto}
 table{border-collapse:collapse;font-size:.74rem;width:100%}td,th{border-bottom:1px solid #e5ecec;padding:3px 3px;text-align:left;vertical-align:top}
 td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
+#faelle td{overflow-wrap:anywhere}#faelle tr.laufzeile td{border-bottom:none}#faelle tr.laufknoepfe td{padding-top:0}
+.knopfreihe{display:flex;flex-wrap:wrap;gap:2px}.knopfreihe .knopf{font-size:.72rem;padding:1px 6px;min-height:22px;margin:1px}
+button.vorrang{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600}
 .skala{height:10px;border-radius:3px;border:1px solid #9caaae}
 #status{position:sticky;bottom:0;z-index:5;padding:6px 16px;font-size:.8rem;white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;background:#e7f0f1;border-top:1px solid #d0dfe1}
 #status.fehler{background:#fbe9e7;color:#8a1c14}
@@ -2659,7 +2662,7 @@ function falltabelleZeigen(){
  const art=$('laufansicht').value||'aktiv',suche=$('laufsuche').value.trim().toLocaleLowerCase('de');
  const sichtbar=faelle.filter(f=>{const o=f.organisation||{};return(art==='alle'||art==='archiv'?art==='alle'||o.archiviert:!o.archiviert&&(art==='aktiv'||art==='eigene'&&o.eigen||art==='referenzen'&&o.freigegeben))&&(!suche||[f.fall,f.titel,f.szenario_name,o.ersteller,f.notiz?.kurz,f.notiz?.zweck,...(f.notiz?.tags||[])].join(' ').toLocaleLowerCase('de').includes(suche))});
  const t=(key,deutsch,params)=>besc(seitentext('ui.runs.'+key,deutsch,params));
- $('faelle').innerHTML=`<tr><th>${t('run_creator','Lauf / Ersteller')}</th><th>${t('model_weather','Modell und Wetter')}</th><th>${t('status','Status')}</th><th></th></tr>`+sichtbar.map(f=>{
+ $('faelle').innerHTML=`<tr><th>${t('run_creator','Lauf / Ersteller')}</th><th>${t('model_weather','Modell und Wetter')}</th><th>${t('status','Status')}</th></tr>`+sichtbar.map(f=>{
   const st=f.status.zustand,fs=f.status.fortschritt,fall=besc(f.fall);
   const alt=(Math.abs(f.h_max_m-hm)>0.05?` <span class="warn" title="${t('other_grid','anderes h_max: anderes Gitter')}">≠h_max</span>`:'')+anpassungMarke(f);
   const stt=(st==='laeuft'&&fs?besc(laufText(fs)):t('state.'+st,ZUSTAND[st]||st))
@@ -2673,25 +2676,31 @@ function falltabelleZeigen(){
   const verfahren=f.modus==='oberflaeche'?t('surface_mode','Oberflächenrechnung'):f.modus==='les'?'LES':f.modus==='rans'?'RANS':t('unknown_mode','Verfahren unbekannt');
   const wetter=f.antrieb_name?besc(f.antrieb_name):t('weather_missing','Wetter nicht angegeben');
   const zeit=f.les_ortszeit?.join('–');
-  return `<tr><td><b>${besc(f.titel||f.szenario_name||f.fall)}</b>${alt}<br><span class="hint">${fall}${gebaut?' · '+besc(gebaut):''}<br>${f.organisation?.ersteller?besc(f.organisation.ersteller):t('legacy','Altbestand')}</span>${notizZeile(f)}</td>
+  // Knöpfe in einer eigenen Zeile unter dem Lauf über die ganze Breite (creu 24.12.2026): brechen um, kein
+  // waagerechtes Scrollen in der schmalen Spalte; die Gruppe trägt den Fallnamen für Tastatur und Vorleseprogramm.
+  // Reihenfolge: Weiterrechnen/Starten, Anhalten/Abbrechen, Bericht, Notiz, Rezept, Profile, Log, Warum?, Archivieren.
+  const eigen=f.organisation?.eigen||KCProfil.aktuell?.()?.admin;
+  const knoepfe=[
+   weiter?`<button data-weiter="${fall}" class="vorrang" title="${t('continue_help','Ab der letzten Sicherung weiterrechnen; der Lauf kommt wieder in die Warteschlange')}">${t('continue','Ab Sicherung weiterrechnen')}</button>`:'',
+   startbar?`<button data-start="${fall}" title="${t('start_help','Simulation starten')}">${st==='abgebrochen'?t('restart','Neu starten'):t('start','Starten')}</button>`:'',
+   !f.status.auftrag&&st==='laeuft'&&eigen?`<button data-anhalten="${fall}" data-wert="${f.status.angehalten?'0':'1'}" title="${f.status.angehalten?t('resume_help','Angehaltenen Lauf weiterrechnen lassen'):t('suspend_help','Lauf schlafen legen: rechnet nicht weiter, Arbeitsspeicher und Reservierung bleiben belegt')}">${f.status.angehalten?t('resume','Fortsetzen'):t('suspend','Pausieren')}</button>`:'',
+   darf&&st==='laeuft'&&f.modus==='les'&&f.status.teile&&!f.status.sichern_angefordert?`<button data-sichern="${fall}" title="${t('save_help','Lauf nach einer Sicherung beenden: Kerne und Arbeitsspeicher werden frei, später ab der Sicherung weiterrechnen')}">${t('save','Anhalten und sichern')}</button>`:'',
+   !f.status.auftrag&&['laeuft','wartet'].includes(st)&&eigen?`<button data-abbruch="${fall}" title="${t('cancel_help','Wartenden Lauf aus der Warteschlange nehmen oder laufenden Lauf beenden')}">${t('cancel','Abbrechen')}</button>`:'',
+   f.bericht?`<a class="knopf" href="/api/lauf/bericht?fall=${encodeURIComponent(f.fall)}" target="_blank" rel="noopener" title="${t('report_help','Laufbericht: Steckbrief, Herkunft, Szenario, Wetter, PALM-Einstellungen, Kennzahlen, Prüfsummen')}">${besc(laufberichtTitel(f.bericht_sprachen,seitentext('ui.runs.report','Bericht')))}</a>`:'',
+   `<button data-notiz="${fall}" title="${t('note_help','Eigene Notiz zum Lauf (Zweck, Tags, Text); jederzeit änderbar')}">${t('note','Notiz')}</button>`,
+   f.fallrezept?`<button data-rezept="${fall}">${t('recipe','Rezept')}</button>`:'',
+   `<button data-profil="${fall}" title="${t('profiles_help','Randprofile (Θ, q, Wind) als Grafik oder Tabelle')}">${t('profiles','Profile')}</button>`,
+   `<button data-log="${fall}" class="adv" title="${t('logs_help','Logs anzeigen')}">Log</button>`,
+   st==='abgebrochen'?`<button data-grund="${fall}" title="${t('abort_help','Ende des PALM-Logs anzeigen')}">${t('why','Warum?')}</button>`:'',
+   !['laeuft','wartet'].includes(st)&&eigen?`<button data-archiv="${fall}">${f.organisation?.archiviert?t('restore','Wiederherstellen'):t('archive','Archivieren')}</button>`:''
+  ].filter(Boolean).join('');
+  return `<tr class="laufzeile"><td><b>${besc(f.titel||f.szenario_name||f.fall)}</b>${alt}<br><span class="hint">${fall}${gebaut?' · '+besc(gebaut):''}<br>${f.organisation?.ersteller?besc(f.organisation.ersteller):t('legacy','Altbestand')}</span>${notizZeile(f)}</td>
    <td>${verfahren}<br><span class="hint">${wetter}${zeit?', '+t('model_time',`Modellzeit ${zeit} Uhr`,{range:zeit}):''}</span></td>
-   <td class="${st==='abgebrochen'?'fehler':''}">${stt}${laufStatusHinweis(f.status)?`<br><small>${besc(laufStatusHinweis(f.status))}</small>`:''}</td><td>
-   ${!f.status.auftrag&&['laeuft','wartet'].includes(st)&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin)?`<button data-abbruch="${fall}" title="${t('cancel_help','Wartenden Lauf aus der Warteschlange nehmen oder laufenden Lauf beenden')}">${t('cancel','Abbrechen')}</button>`:''}
-   ${!f.status.auftrag&&st==='laeuft'&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin)?`<button data-anhalten="${fall}" data-wert="${f.status.angehalten?'0':'1'}" title="${f.status.angehalten?t('resume_help','Angehaltenen Lauf weiterrechnen lassen'):t('suspend_help','Lauf schlafen legen: rechnet nicht weiter, Arbeitsspeicher und Reservierung bleiben belegt')}">${f.status.angehalten?t('resume','Fortsetzen'):t('suspend','Pausieren')}</button>`:''}
-   ${darf&&st==='laeuft'&&f.modus==='les'&&f.status.teile&&!f.status.sichern_angefordert?`<button data-sichern="${fall}" title="${t('save_help','Lauf nach einer Sicherung beenden: Kerne und Arbeitsspeicher werden frei, später ab der Sicherung weiterrechnen')}">${t('save','Anhalten und sichern')}</button>`:''}
-   ${weiter?`<button data-weiter="${fall}" title="${t('continue_help','Ab der letzten Sicherung weiterrechnen; der Lauf kommt wieder in die Warteschlange')}">${t('continue','Ab Sicherung weiterrechnen')}</button>`:''}
-   ${startbar?`<button data-start="${fall}" title="${t('start_help','Simulation starten')}">${st==='abgebrochen'?t('restart','Neu starten'):t('start','Starten')}</button>`:''}
-   ${f.bericht?`<a class="knopf" href="/api/lauf/bericht?fall=${encodeURIComponent(f.fall)}" target="_blank" rel="noopener" title="${t('report_help','Laufbericht: Steckbrief, Herkunft, Szenario, Wetter, PALM-Einstellungen, Kennzahlen, Prüfsummen')}">${besc(laufberichtTitel(f.bericht_sprachen,seitentext('ui.runs.report','Bericht')))}</a>`:''}
-   <button data-notiz="${fall}" title="${t('note_help','Eigene Notiz zum Lauf (Zweck, Tags, Text); jederzeit änderbar')}">${t('note','Notiz')}</button>
-   ${f.fallrezept?`<button data-rezept="${fall}">${t('recipe','Rezept')}</button>`:''}
-   <button data-profil="${fall}" title="${t('profiles_help','Randprofile (Θ, q, Wind) als Grafik oder Tabelle')}">${t('profiles','Profile')}</button>
-   <button data-log="${fall}" class="adv" title="${t('logs_help','Logs anzeigen')}">Log</button>
-   ${st==='abgebrochen'?`<button data-grund="${fall}" title="${t('abort_help','Ende des PALM-Logs anzeigen')}">${t('why','Warum?')}</button>`:''}
-   ${!['laeuft','wartet'].includes(st)&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin)?`<button data-archiv="${fall}">${f.organisation?.archiviert?t('restore','Wiederherstellen'):t('archive','Archivieren')}</button>`:''}
-   </td></tr>`}).join('');
+   <td class="${st==='abgebrochen'?'fehler':''}">${stt}${laufStatusHinweis(f.status)?`<br><small>${besc(laufStatusHinweis(f.status))}</small>`:''}</td></tr>
+   <tr class="laufknoepfe"><td colspan="3"><div class="knopfreihe" role="group" aria-label="${t('actions','Aktionen für {run}',{run:f.fall})}">${knoepfe}</div></td></tr>`}).join('');
  $('faelle').querySelectorAll('[data-rezept]').forEach(b=>b.onclick=async()=>{try{await rezepteLaden(b.dataset.rezept);await $('rezeptwahl').onchange();$('rezeptansicht').open=true;$('rezeptansicht').scrollIntoView({block:'nearest'})}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-archiv]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.archiv;try{await post('/api/fall/archiv',{fall:fl,archiviert:!faelle.find(f=>f.fall===fl)?.organisation?.archiviert});meldung((globalThis.kcD??String)('Übersicht aktualisiert; alle Modelldateien bleiben erhalten.'));faelleLaden()}catch(e){meldung(e.message,1)}});
- $('faelle').querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{try{await post('/api/lauf',{fall:b.dataset.start});meldung(seitentext("ui.runs.started","Simulation {run} gestartet.",{run:b.dataset.start}));faelleLaden()}catch(e){meldung(e.message,1)}});
+ $('faelle').querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>laufNeuStarten(b.dataset.start));
  $('faelle').querySelectorAll('[data-abbruch]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.abbruch;
   if(!await frage(seitentext('ui.runs.cancel_confirm','{run} abbrechen? Ein laufender PALM-Lauf wird beendet; bereits geschriebene Ausgaben bleiben erhalten.',{run:fl})))return;
   try{await post('/api/lauf/abbrechen',{fall:fl});meldung(seitentext('ui.runs.cancelled','{run} abgebrochen.',{run:fl}));faelleLaden()}catch(e){meldung(e.message,1)}});
@@ -2709,6 +2718,21 @@ function falltabelleZeigen(){
  $('faelle').querySelectorAll('[data-profil]').forEach(b=>b.onclick=()=>profileLaden(b.dataset.profil));
  $('faelle').querySelectorAll('[data-notiz]').forEach(b=>b.onclick=()=>notizZeigen(b.dataset.notiz));
 }
+// „Neu starten“ verwirft keine Sicherung stillschweigend (creu 24.12.2026): mit Sicherung erst nachfragen und
+// nennen, was verloren geht; der Server lehnt einen Start von vorn ohne sicherung_verwerfen ab.
+const modellstunden=s=>{const m=Math.round(s/60);return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`};
+async function laufNeuStarten(fl){
+ const s=faelle.find(f=>f.fall===fl)?.status?.sicherung;let verwerfen=false;
+ if(s){if(!await frage(s.modellzeit_s!=null&&s.endzeit_s!=null
+   ?seitentext('ui.runs.restart_confirm','{run} von vorn rechnen? Die Sicherung bei {done} von {total} Modellstunden wird gelöscht; diese Rechnung geht verloren. Weiterrechnen ab der Sicherung ist danach nicht mehr möglich.',{run:fl,done:modellstunden(s.modellzeit_s),total:modellstunden(s.endzeit_s)})
+   :seitentext('ui.runs.restart_confirm_unknown','{run} von vorn rechnen? Die Sicherungsdaten werden gelöscht; die bisherige Rechnung geht verloren.',{run:fl})))return;verwerfen=true}
+ try{await post('/api/lauf',verwerfen?{fall:fl,sicherung_verwerfen:true}:{fall:fl})}
+ catch(e){const code=e.daten?.message?.code||'';
+  if(verwerfen||!code.startsWith('msg.run.restart_discards_backup')){meldung(e.message,1);return}
+  meldung(e.message,1);
+  if(!await frage(seitentext('ui.runs.restart_confirm_unknown','{run} von vorn rechnen? Die Sicherungsdaten werden gelöscht; die bisherige Rechnung geht verloren.',{run:fl})))return;
+  try{await post('/api/lauf',{fall:fl,sicherung_verwerfen:true})}catch(e2){meldung(e2.message,1);return}}
+ meldung(seitentext("ui.runs.started","Simulation {run} gestartet.",{run:fl}));faelleLaden()}
 // Notiz zum Lauf (<fall>_notiz.md, laufnotiz.py): Zweck, Tags und freier Text, nachträglich änderbar
 function notizZeile(f){const n=f.notiz;if(!n||!(n.kurz||n.zweck||n.tags?.length))return'';
  return `<div class="notizzeile">${n.zweck?`<b>${besc(n.zweck)}</b>`:''}${n.tags?.length?` <span class="hint">${n.tags.map(besc).join(', ')}</span>`:''}${n.kurz?`<br>${besc(n.kurz)}`:''}</div>`}

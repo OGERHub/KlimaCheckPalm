@@ -375,7 +375,26 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
 3. **Beide Fehler** stehen unverändert auch in PALM-meteo 2.8.2 (PyPI). Ein
    Entwurf für die Meldung an die Entwickler liegt unter
    `~/dev/_palm_runs/patches/ISSUE_palmmeteo_entwurf.md` und ist noch nicht eingereicht.
-4. **Nicht genutzt:**
+4. **PALM `synthetic_turbulence_generator_mod.f90`, `calc_coeff_matrix` (creu 24.12.2026):**
+   - Fehler: Die LES `kc_palm_liebig_ist_ist_v0_2_0_1` brach beim Start von Teil 7 (Modellzeit 3:00) mit
+     SIGFPE in Zeile 2383 ab, dritte Schleife von `calc_coeff_matrix` (Zeilen 2380–2387). Die Wurzel
+     `SQRT( a33(k) )` steht dort im Zweig `IF ( a33(k) > 10E-6_wp )`. GCC 13.3 vektorisiert die
+     Schleife mit `-O3` und rechnet die Wurzel vor der Abfrage (`sqrtpd` im Objektcode); bei negativem
+     `a33` löst `-ffpe-trap=invalid` aus, obwohl das Ergebnis verworfen würde. Negativ wird `a33` bei
+     bestimmten Windrichtungen im Modellgitter, etwa um 21° oder −68° zur x-Achse (atan(v/u)).
+     Befund des Projektleiters vom 24.12.2026.
+   - Korrektur: genau eine Zeile `!GCC$ NOVECTOR` direkt vor `DO  k = nzb+1, nzt+1` dieser Schleife. Sie
+     schaltet nur die Vektorisierung dieser Schleife ab; die Formeln bleiben gleich. Mit der Zeile rechnete
+     derselbe Lauf ab der Sicherung weiter.
+   - Umsetzung: kein Patch am installierten PALM. Jede LES bekommt die korrigierte Datei in
+     `<job>/USER_CODE/`; palmrun übersetzt sie über `%user_source_path` mit
+     (`core/klimacheck_core/palm_quelltext.py`, [Laufverwaltung](../laufverwaltung.md#palm-quelltextkorrektur-je-les),
+     [DECISIONS](../../DECISIONS.md)). Gegenprobe am 24.12.2026 mit gfortran 13.3 und den Optionen aus
+     `.palm.config.gfortran_parallel`: eine Testschleife mit negativem `a33` brach ohne die Zeile mit
+     SIGFPE ab und lieferte mit ihr `10E-8`. Der Test `core/tests/test_palm_quelltext.py` prüft die
+     korrigierte Fassung. Fundstellen: PALM 25.10.1, Commit `d0c15822`
+     ([PALM-Quelltext und -Doku](../literatur/literatur.md#palm_src_docs_25_10)).
+5. **Nicht genutzt:**
    - `winddamp` (PALM-meteo) dämpft auch am Rand die unterste Zelle bis auf
      null, obwohl die Beschreibung von Wänden im Anfangsfeld spricht.
      Ob wir es brauchen, entscheidet ein Lauf mit und einer ohne.

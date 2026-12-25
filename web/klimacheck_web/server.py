@@ -2961,15 +2961,21 @@ def fall_archiv(q: LaufArchiv):
     return _fehler(ordnen)
 
 
+class LaufStart(Lauf):
+    # Start von vorn trotz Sicherungsdaten nur mit ausdrücklicher Bestätigung (speicher.sicherung_pruefen)
+    sicherung_verwerfen: StrictBool = False
+
+
 @app.post("/api/lauf")
-def lauf_starten(q: Lauf, request: Request):
+def lauf_starten(q: LaufStart, request: Request):
     def starten():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
-        return _statusmeldung(sp.lauf_starten(q.fall), _sprache_aus_cookie(request))
+        return _statusmeldung(sp.lauf_starten(q.fall, sicherung_verwerfen=getattr(q, "sicherung_verwerfen", False)),
+                              _sprache_aus_cookie(request))
     return _fehler(starten)
 
 
-class WarteschlangenAktion(Lauf):
+class WarteschlangenAktion(LaufStart):
     aktion: Literal["override", "pausieren", "fortsetzen", "entfernen", "vorn", "hinten"]
 
 
@@ -2984,7 +2990,7 @@ def admin_warteschlange(q: WarteschlangenAktion, request: Request):
             raise nicht_verfuegbar()
         fall = sp._fall(q.fall)
         if q.aktion == "override":
-            return sp.lauf_starten(fall, ressourcen_override=True)
+            return sp.lauf_starten(fall, ressourcen_override=True, sicherung_verwerfen=q.sicherung_verwerfen)
         if q.aktion == "entfernen":
             ws.entfernen(sp.k, fall)
         elif q.aktion in ("pausieren", "fortsetzen"):

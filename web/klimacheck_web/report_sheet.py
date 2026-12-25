@@ -12,7 +12,7 @@ from klimacheck_core import ablage, materialbestand, standort
 
 from . import laufmappe, wertelisten
 from .report_data import (
-    ArchiveItem, JobSources, MaterialLayer, PackageBasis, PackageField, PackageSheet, Run,
+    ArchiveItem, JobSources, MaterialLayer, ModelAdjustment, PackageBasis, PackageField, PackageSheet, Run,
     RunSheet, SheetContext, SheetMaterial, WeatherField, WeatherSheet,
 )
 
@@ -45,6 +45,7 @@ ARCHIVE_PATHS = {
     "scenario_package": "szenario_paket/", "analysis": "analyse/", "manifest": "ablage.json",
     "note": "notiz.md", "raw_package": ".tar",
 }
+MODEL_ADJUSTMENT_REASONS = ("stg_a33_sqrt_vectorized",)   # fall.json palm_quelltext grund (palm_quelltext.GRUND)
 TEXT_KEYS = (
     {f"report.sheet.basis.{key}" for key in get_args(PackageBasis)}
     | {f"report.sheet.package.{key}" for key in get_args(PackageField)}
@@ -54,6 +55,9 @@ TEXT_KEYS = (
     | {f"report.sheet.pressure.{key}" for key in PRESSURE.values()}
     | {f"report.sheet.spinup_air.{key}" for key in SPINUP_AIR.values()}
     | {"report.sheet.wind_direction.calm"}
+    | {f"report.sheet.model_adjustment.{key}" for key in (
+        "file", "reason", "config", "source_sha256", "sha256", *(f"reason.{r}" for r in MODEL_ADJUSTMENT_REASONS))}
+    | {"report.sheet.model_adjustments"}
     | {f"report.sheet.{key}" for key in (
         "inputs", "package", "weather", "materials", "outputs", "output_files", "archive_guide",
         "field", "value", "name", "code", "origin", "palm_type", "palm_ids", "albedo", "emissivity",
@@ -255,10 +259,22 @@ def collect_sheet(sources: JobSources, run: Run) -> RunSheet:
         catalogue = standort.lade_katalog()
         values = materialbestand.oberflaechen(catalogue)
         materials += _catalogue_materials(catalogue, values, names or None)
+    adjustments = []
+    for entry in build.get("palm_quelltext") or []:   # PALM-Quelltextkorrektur (creu 24.12.2026)
+        if not isinstance(entry, dict) or entry.get("grund") not in MODEL_ADJUSTMENT_REASONS:
+            continue
+        path = job / str(entry.get("datei"))
+        if path.is_file() and path.resolve().is_relative_to(job):
+            if sources.reference(path, "job", job).sha256 != entry.get("sha256"):
+                raise ValueError(f"SHA-256 does not match the recorded model adjustment: {entry.get('datei')}")
+        adjustments.append(ModelAdjustment(file=str(entry["datei"]), reason=entry["grund"],
+                                           config=_text(entry.get("palm_konfiguration")),
+                                           source_sha256=entry["quelle_sha256"], sha256=entry["sha256"]))
     files = [p.relative_to(job).as_posix() for p in sorted((job / "OUTPUT").glob(f"{case_id}_*.nc"))
              if p.is_file() and p.resolve().is_relative_to(job)]
     return RunSheet(package=package, weather=weather, materials=materials, output_files=files,
-                    archive_contents=list(ARCHIVE_PATHS), sources=[source for _, _, source in sources.references.values()])
+                    archive_contents=list(ARCHIVE_PATHS), sources=[source for _, _, source in sources.references.values()],
+                    model_adjustments=adjustments)
 
 
 def render_sheet(sheet: RunSheet, language: str, text, number) -> str:
@@ -329,6 +345,13 @@ def render_sheet(sheet: RunSheet, language: str, text, number) -> str:
                      + escape(weather.origin_text) + "</pre></details>")
     elif weather.kind == "measured_series":
         parts.append(f'<p>{label("origin_document_missing")}</p>')
+    if sheet.model_adjustments:                      # Modellanpassung, kein Warnhinweis (creu 24.12.2026)
+        parts.extend((f'<h3>{label("model_adjustments")}</h3>',
+                      table(("model_adjustment.file", "model_adjustment.reason", "model_adjustment.config",
+                             "model_adjustment.source_sha256", "model_adjustment.sha256"),
+                            ((f"<code>{escape(a.file)}</code>", label(f"model_adjustment.reason.{a.reason}"),
+                              escape(a.config or "–"), f"<code>{a.source_sha256}</code>", f"<code>{a.sha256}</code>")
+                             for a in sheet.model_adjustments))))
     parts.append(f'</section><section id="run-sheet-materials"><h2>{label("materials")}</h2>')
     if not sheet.materials:
         parts.append(f'<p>{label("material_missing")}</p>')

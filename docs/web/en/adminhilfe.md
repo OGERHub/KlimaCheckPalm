@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 773ab574618d1d133c2dd90bf3a147a712af11e1e17d8bfb88eabd277b9e334f -->
+<!-- source-sha256: e05a7b4430b39cbb445be9ffe4f9b1efc55ffbfcb6621fa8949d46e9ad3cd82a -->
 
 ## Everyday admin recipes
 
@@ -175,7 +175,10 @@ To build the inputs first, send this request to `POST /api/fall/ausfuehren`.
 Set `starten` to `true` to submit the case for execution. To queue a case
 whose inputs have already been built, send `{"fall":"CASE_ID"}` to
 `POST /api/lauf`. `POST /api/lauf/sichern` and
-`POST /api/lauf/weiterrechnen` also take `fall`.
+`POST /api/lauf/weiterrechnen` also take `fall`. If the case has saved restart
+data, `POST /api/lauf` refuses a start from the beginning unless you send
+`"sicherung_verwerfen": true`; this also applies to `override` under
+`POST /api/admin/warteschlange`.
 
 </details>
 
@@ -344,7 +347,7 @@ The **Input** column lists query parameters for `GET` and body fields for
 | `POST /api/admin/try/hochladen` | Query `datei`, `abruf` (YYYY-MM-DD), `reihen` (comma-separated, e.g. `2015_somm,2045_somm`); body ZIP or `.dat` | File or extend the DWD test reference year of a tile and build full series |
 | `POST /api/admin/messreihe/periode` | `id`, `name`, `von`, `bis`, `bemerkung` (optional) | Add a period marker to a full series |
 | `POST /api/admin/messreihe/periode/entfernen` | `id`, `name` | Delete a period marker of a full series |
-| `POST /api/admin/warteschlange` | `fall`, `aktion` | Manage the queue on a single computer. See the actions below. |
+| `POST /api/admin/warteschlange` | `fall`, `aktion`, `sicherung_verwerfen` (optional) | Manage the queue on a single computer. See the actions below. |
 | `GET /api/admin/neuigkeiten` | – | Read the draft, published announcement and revision |
 | `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | Save a draft (`entwurf`), publish (`veroeffentlichen`) or withdraw (`zurueckziehen`) |
 | `POST /api/admin/beobachtungen` | `standort`, `dateiname`, `csv`, `quelle`, `lizenz`, `methode`, `erfasst_am`, `synthetisch` | Import an observation series with its provenance |

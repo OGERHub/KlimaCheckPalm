@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 1ddf29ea9c92c03daec8787fe1ebd1722384d8762a474e4661269d007aba79a2 -->
+<!-- source-sha256: 2342505b1d6cdbe5fad9b574ee2f612bcef0bd59f68272ceaa31b03cc3c2e8ec -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -126,6 +126,46 @@ flowchart LR
   current part.
 - Runs on the compute node (split operation) are also computed in parts; saving and continuing are not yet
   available there.
+- **Restart does not silently discard a save point** (creu 24.12.2026): a start without `--fortsetzen` makes
+  `palmteile` delete the save point, the output and `MONITORING` of the run (`_altlasten_bereinigen`; `SVF/` stays).
+  If a case has saved restart data (`palmteile.sicherungen`), `speicher.sicherung_pruefen` therefore refuses every
+  start from the beginning unless the call sets `sicherung_verwerfen` (`POST /api/lauf`, admin start `override`). The
+  message names the saved model time from `status.json` (`msg.run.restart_discards_backup`, without a time
+  `msg.run.restart_discards_backup_time_unknown`) and points to “Continue from save point”. This also applies to
+  `batch starten` and, in split operation, already on the web node. The interface asks before “Restart” and names
+  what is lost. Open: `warteschlange einreihen <case>` on the command line does not check this.
+
+## PALM source correction for each LES
+
+Finding of 24 December 2026 (project lead): PALM 25.10.1 aborted the LES `kc_palm_liebig_ist_ist_v0_2_0_1` at the start
+of part 7 (model time 3:00) with SIGFPE in `synthetic_turbulence_generator_mod.f90` line 2383, third loop of
+`calc_coeff_matrix`. The square root there sits in the branch `IF ( a33(k) > 10E-6_wp )`. GCC 13.3 vectorises the loop
+with `-O3` and computes the root before the test; with a negative `a33`, `-ffpe-trap=invalid` fires although the result
+would be discarded. `a33` becomes negative for certain wind directions in the model grid. Details:
+[method, section 8](palm/methode-les-tagesgang.md#8-eingriffe-in-werkzeuge); PALM location PALM 25.10.1, commit
+`d0c15822` ([PALM source and documentation](literatur/literatur.md#palm_src_docs_25_10)).
+
+Correction: `core/klimacheck_core/palm_quelltext.py` reads the file from `MAKE_DEPOSITORY_<conf>` of the palmrun
+configuration (`-c` in the palmrun options, in the PALM work folder `KC_PALM_ARBEIT`), inserts exactly one line
+`!GCC$ NOVECTOR` before `DO  k = nzb+1, nzt+1` with `a33(k) = r33(k) - a31(k)**2 - a32(k)**2` and writes the result to
+`<job>/USER_CODE/`. palmrun compiles it through `%user_source_path`. The installed PALM stays unchanged.
+`fall.json` `palm_quelltext` records file, reason, palmrun configuration and the SHA-256 of the source and of the
+corrected file; the report shows this under “Model adjustments”. “All model inputs” includes `USER_CODE`.
+
+| Path | When | Configuration |
+|---|---|---|
+| Web (single computer), batch, `projekt.py` | case build (`fall_bauen.py --rezept`) | start configuration of the recipe (`ausfuehrung`) |
+| Split operation | case build on the compute node; before the start (`rechenknoten`) | configuration of the compute node (`--palm-arbeit`, `--palmrun-optionen`) |
+| Command line `fall_bauen.py` | case build, only with `--palm-arbeit` and `--palmrun-optionen` | as given |
+| Start and “Continue from save point” in the interface | before queueing, for built LES without the file | start configuration of the case |
+
+A source or target file that is already corrected counts as done. If the location is missing or occurs more than once,
+the source is missing or `%user_source_path` does not point to `<job>/USER_CODE`, the path stops with a message
+(`msg.palm_source.*`). If the palmrun configuration is unknown at build time or its file is missing (no PALM at this
+place, tests), the case is built and `fall.json` gives the reason in `palm_quelltext_offen`; the correction follows
+before the start. Open: `warteschlange einreihen` and `warteschlange weiterrechnen` on the command line do not add it;
+run `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> --optionen "<KC_PALMRUN_OPTIONEN>"`
+first. RANS and surface runs stay unchanged. Reasons: [DECISIONS](../DECISIONS.md).
 
 ## Messages and log
 
@@ -149,6 +189,7 @@ In `web/`, with `$PY = ~/dev/klimacheck/.venv/bin/python`. The queue commands ac
 | Pause or resume a running case | `$PY -m klimacheck_web.warteschlange anhalten\|fortsetzen <case>` |
 | End an LES run after a save point (frees cores) | `$PY -m klimacheck_web.warteschlange sichern <case>` |
 | Continue from the last save point | `$PY -m klimacheck_web.warteschlange weiterrechnen <case>` |
+| Add the PALM source correction to a built LES | `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext $KC_JOBS/<case> --palm-arbeit $KC_PALM_ARBEIT --optionen "$KC_PALMRUN_OPTIONEN"` |
 | Last save point of a run | `ls -l $KC_JOBS/<case>/RESTART/`, field `sicherung` in `status.json` |
 | Process the queue without the web server | `$PY -m klimacheck_web.warteschlange abarbeiten` |
 | Create a batch (this queues it) | `$PY -m klimacheck_web.batch anlegen batch.json` |

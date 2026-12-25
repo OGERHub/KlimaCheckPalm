@@ -145,6 +145,46 @@ flowchart LR
   Laufs zeigt nur den laufenden Teil.
 - Läufe über den Rechenknoten (getrennter Betrieb) rechnen ebenfalls in Teilen; Sichern und Weiterrechnen gibt
   es dort noch nicht.
+- **Neu starten verwirft keine Sicherung stillschweigend** (creu 24.12.2026): Ein Start ohne `--fortsetzen` löscht
+  in `palmteile` Sicherung, Ausgaben und `MONITORING` des Laufs (`_altlasten_bereinigen`; `SVF/` bleibt). Hat ein
+  Fall Sicherungsdaten (`palmteile.sicherungen`), lehnt `speicher.sicherung_pruefen` deshalb jeden Start von vorn
+  ab, außer der Aufruf setzt `sicherung_verwerfen` (`POST /api/lauf`, Admin-Start `override`). Die Meldung nennt die
+  gesicherte Modellzeit aus `status.json` (`msg.run.restart_discards_backup`, ohne Zeitangabe
+  `msg.run.restart_discards_backup_time_unknown`) und verweist auf „Ab Sicherung weiterrechnen“. Das gilt auch
+  für `batch starten` und im getrennten Betrieb schon auf dem Webknoten. Die Oberfläche fragt vor „Neu starten“ nach
+  und nennt, was verloren geht. Offen: `warteschlange einreihen <fall>` auf der Kommandozeile prüft das nicht.
+
+## PALM-Quelltextkorrektur je LES
+
+Befund vom 24.12.2026 (Projektleiter): PALM 25.10.1 brach in der LES `kc_palm_liebig_ist_ist_v0_2_0_1` beim Start von
+Teil 7 (Modellzeit 3:00) mit SIGFPE ab, in `synthetic_turbulence_generator_mod.f90` Zeile 2383, dritte Schleife von
+`calc_coeff_matrix`. Die Wurzel steht dort im Zweig `IF ( a33(k) > 10E-6_wp )`. GCC 13.3 vektorisiert die Schleife mit
+`-O3` und rechnet die Wurzel vor der Abfrage; bei negativem `a33` löst `-ffpe-trap=invalid` aus, obwohl das Ergebnis
+verworfen würde. Negativ wird `a33` bei bestimmten Windrichtungen im Modellgitter. Einzelheiten:
+[Methode, Abschnitt 8](palm/methode-les-tagesgang.md#8-eingriffe-in-werkzeuge); PALM-Fundstelle PALM 25.10.1, Commit
+`d0c15822` ([PALM-Quelltext und -Doku](literatur/literatur.md#palm_src_docs_25_10)).
+
+Korrektur: `core/klimacheck_core/palm_quelltext.py` liest die Datei aus `MAKE_DEPOSITORY_<konf>` der palmrun-Konfiguration
+(`-c` in den palmrun-Optionen, im PALM-Arbeitsordner `KC_PALM_ARBEIT`), setzt genau eine Zeile `!GCC$ NOVECTOR` vor
+`DO  k = nzb+1, nzt+1` mit `a33(k) = r33(k) - a31(k)**2 - a32(k)**2` und schreibt das Ergebnis nach
+`<job>/USER_CODE/`. palmrun übersetzt es über `%user_source_path` mit. Das installierte PALM bleibt unverändert.
+`fall.json` `palm_quelltext` belegt Datei, Grund, palmrun-Konfiguration und SHA-256 der Quelle und der korrigierten
+Datei; der Bericht zeigt das unter „Modellanpassungen“. „Alle Modelleingaben“ enthält `USER_CODE`.
+
+| Weg | Wann | Konfiguration |
+|---|---|---|
+| Web (Einzelrechner), Batch, `projekt.py` | Fallbau (`fall_bauen.py --rezept`) | Startkonfiguration des Rezepts (`ausfuehrung`) |
+| Getrennter Betrieb | Fallbau auf dem Rechenknoten; vor dem Start (`rechenknoten`) | Konfiguration des Rechenknotens (`--palm-arbeit`, `--palmrun-optionen`) |
+| Kommandozeile `fall_bauen.py` | Fallbau, nur mit `--palm-arbeit` und `--palmrun-optionen` | wie angegeben |
+| Start und „Ab Sicherung weiterrechnen“ in der Oberfläche | vor dem Einreihen, für gebaute LES ohne die Datei | Startkonfiguration des Falls |
+
+Eine schon korrigierte Quelle oder Zieldatei gilt als erledigt. Fehlt die Fundstelle oder steht sie mehrfach, fehlt die
+Quelle oder zeigt `%user_source_path` nicht auf `<job>/USER_CODE`, bricht der Weg mit Meldung ab
+(`msg.palm_source.*`). Ist die palmrun-Konfiguration beim Bau unbekannt oder fehlt ihre Datei (kein PALM an diesem
+Ort, Tests), baut der Fall weiter und `fall.json` nennt den Grund in `palm_quelltext_offen`; die Korrektur folgt vor
+dem Start. Offen: `warteschlange einreihen` und `warteschlange weiterrechnen` auf der Kommandozeile tragen sie nicht
+nach; dafür vorher `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> --optionen "<KC_PALMRUN_OPTIONEN>"`.
+RANS und Oberfläche bleiben unverändert. Begründung: [DECISIONS](../DECISIONS.md).
 
 ## Meldungen und Protokoll
 
@@ -175,6 +215,7 @@ Englische Fassung dieser Seite: [Run management](laufverwaltung.en.md).
 | Laufenden Lauf schlafen legen, fortsetzen | `$PY -m klimacheck_web.warteschlange anhalten\|fortsetzen <fall>` |
 | LES nach einer Sicherung beenden (Kerne frei) | `$PY -m klimacheck_web.warteschlange sichern <fall>` |
 | Ab der letzten Sicherung weiterrechnen | `$PY -m klimacheck_web.warteschlange weiterrechnen <fall>` |
+| PALM-Quelltextkorrektur einer gebauten LES nachtragen | `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext $KC_JOBS/<fall> --palm-arbeit $KC_PALM_ARBEIT --optionen "$KC_PALMRUN_OPTIONEN"` |
 | Letzte Sicherung eines Laufs | `ls -l $KC_JOBS/<fall>/RESTART/`, Feld `sicherung` in `status.json` |
 | Ohne Webserver abarbeiten | `$PY -m klimacheck_web.warteschlange abarbeiten` |
 | Batch anlegen (heißt: einreihen) | `$PY -m klimacheck_web.batch anlegen batch.json` |

@@ -37,6 +37,9 @@ Richtung auf ein Vielfaches von 8, und in einen neuen PALM-Job-Ordner:
   <fall>_kern.npy       Kernmaske (True = Hof), PALM-Orientierung (Zeile 0 = Süden)
   <fall>_paketstand/    Kopie der Textdateien des Standortpakets (paket, rezept, bericht, materialien, pflanzen)
   <fall>_fall.json      Zusammenfassung (Quelle, Puffer, Gitter, Treiberbericht)
+  USER_CODE/            nur LES: synthetic_turbulence_generator_mod.f90 mit !GCC$ NOVECTOR
+                        (klimacheck_core.palm_quelltext; braucht --palm-arbeit und --palmrun-optionen
+                        oder die Startkonfiguration im Rezept, sonst palm_quelltext_offen in fall.json)
 
 Aufruf (in einer Umgebung mit netCDF4 und pyproj, z. B. der PALM-meteo-venv;
 für --paket zusätzlich rasterio und geopandas):
@@ -722,6 +725,32 @@ def antrieb_laden(pfad: str | None) -> SimpleForcing:
     return SimpleForcing(**d)
 
 
+def palm_konfig_argumente(ap) -> None:
+    """palmrun-Konfiguration für die PALM-Quelltextkorrektur, wenn das Rezept keine Startkonfiguration hat
+    (Kommandozeile, getrennter Rechenknoten)."""
+    ap.add_argument("--palm-arbeit", help=T("cli.case_build.help.palm_work"))
+    ap.add_argument("--palmrun-optionen", help=T("cli.case_build.help.palmrun_options"))
+
+
+def palm_konfig_lesen(ap, a):
+    if (a.palm_arbeit is None) != (a.palmrun_optionen is None):
+        ap.error(T("cli.case_build.help.err_palm_config"))
+    return (a.palm_arbeit, a.palmrun_optionen) if a.palm_arbeit is not None else None
+
+
+def palm_quelltext_anwenden(job: Path, konfig) -> tuple[list, str | None]:
+    """(Nachweise, offen). Ohne bekannte Konfiguration oder ohne palmrun-Konfigurationsdatei (PALM hier nicht
+    installiert, Tests) folgt die Korrektur vor dem Start (speicher, rechenknoten); fall.json nennt den Grund.
+    Ist die Konfiguration da, gilt jede Abweichung als Meldung (Fundstelle, Quelle, %user_source_path)."""
+    from klimacheck_core import palm_quelltext
+    if konfig is None:
+        return [], "konfiguration_unbekannt"
+    arbeit, optionen = konfig
+    if not palm_quelltext.konfigdatei(arbeit, optionen).is_file():
+        return [], "konfiguration_fehlt"
+    return [palm_quelltext.anwenden(job, arbeit, optionen)], None
+
+
 def _entwurf(argv):
     ap = argparse.ArgumentParser(description=T("cli.case_build.help.description"))
     q = ap.add_mutually_exclusive_group(required=True)
@@ -771,6 +800,7 @@ def _entwurf(argv):
                     help=T("cli.case_build.help.skip_trees"))
     ap.add_argument("--nur-rezept", action="store_true", help=T("cli.case_build.help.recipe_only"))
     ap.add_argument("--palm-parameter", type=Path, help=T("cli.case_build.help.palm_parameters"))
+    palm_konfig_argumente(ap)
     ap.epilog = T("cli.case_build.help.epilog")
     from klimacheck_core.fallrezept import VORGABEN
     ap.set_defaults(**{k: v for k, v in VORGABEN.items() if k in {x.dest for x in ap._actions}})
@@ -779,6 +809,7 @@ def _entwurf(argv):
     # bestimmt fallrezept.vorbereiten wie für die Oberfläche (DECISIONS W2/W3, creu 23.12.2026).
     ap.set_defaults(von=8, sonne_ab=None)
     a = ap.parse_args(argv)
+    palm_konfig_lesen(ap, a)
     if a.szenario and not a.paket:
         ap.error(T("cli.case_build.help.err_scenario"))
     notizen = {}
@@ -827,11 +858,14 @@ def main(argv=None) -> dict:
         ap.add_argument("--rezept", required=True)
         ap.add_argument("--rezept-sha256")
         ap.add_argument("--nur-rezept", action="store_true")
+        palm_konfig_argumente(ap)
         q = ap.parse_args(raw)
+        palm_konfig = palm_konfig_lesen(ap, q)
         rezept = fallrezept.laden(q.rezept, erwartet=q.rezept_sha256)
         nur_rezept = q.nur_rezept
     else:
         a, notizen, kennzeichnung = _entwurf(raw)
+        palm_konfig = (a.palm_arbeit, a.palmrun_optionen) if a.palm_arbeit is not None else None
         werte = fallrezept.cli_werte(a)
         if not a.nur_rezept and (Path(a.jobs).expanduser() / a.fall / f"{a.fall}_fall.json").exists():
             raise ValueError("Fall bereits gebaut; neue Fallkennung verwenden")
@@ -860,6 +894,12 @@ def main(argv=None) -> dict:
         return dict(fall=rezept["fall"], fallrezept=rezeptinfo)
     a = fallrezept.argumente(rezept)
     notizen, kennzeichnung = rezept["notizen"], rezept["laufkennzeichnung"]
+    # PALM-Quelltextkorrektur je LES-Fall (DECISIONS, creu 24.12.2026) vor dem eigentlichen Bau: eine Meldung bricht
+    # früh ab. Die Startkonfiguration des Rezepts gilt vor --palm-arbeit/--palmrun-optionen.
+    if rezept.get("ausfuehrung"):
+        palm_konfig = (rezept["ausfuehrung"]["palm_arbeit"], rezept["ausfuehrung"]["palmrun_optionen"])
+    quelltext, quelltext_offen = ([], None) if a.modus != "les" else \
+        palm_quelltext_anwenden(Path(a.jobs).expanduser() / a.fall, palm_konfig)
     sz = {}
     f = antrieb_laden(a.antrieb)                          # Vorgabe heißer Tag
     tag = datetime.fromisoformat(a.tag)
@@ -1229,6 +1269,9 @@ def main(argv=None) -> dict:
         "ortszeit": ortszeit_angabe(a.paket, tag, a.utc_versatz),
         "origin_lat": lat, "origin_lon": lon,
         "palm_anpassungen": [anpassung.objekt() for anpassung in anpassungen],
+        # Nachweis der PALM-Quelltextkorrektur (USER_CODE); offen: Grund, warum sie erst vor dem Start folgt
+        "palm_quelltext": quelltext,
+        **({"palm_quelltext_offen": quelltext_offen} if quelltext_offen else {}),
     }
     if a.modus == "rans":
         zusammen["rans"] = {"closure": "tke-l", "end_time_s": dauer_s,
@@ -1257,6 +1300,10 @@ def main(argv=None) -> dict:
     print(T("cli.case_build.case_in", case_id=a.fall, path=str(job)))
     for anpassung in anpassungen:
         print(T("cli.case_build.model_adjustment", text=_meldungstext(anpassung)))
+    for n in quelltext:
+        print(T("cli.case_build.palm_source", file=n["datei"], reason=T(f"report.sheet.model_adjustment.reason.{n['grund']}")))
+    if quelltext_offen:
+        print(T("cli.case_build.palm_source_open", reason=T(f"cli.case_build.palm_source_open.{quelltext_offen}")))
     if stetig is not None:
         print(T("cli.case_build.buffer_continuous", h_max=f"{hm:.1f}",
                 **{s: f"{stetig['breite_m'][s]:.0f}" for s in SEITEN}))

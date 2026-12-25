@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 0b7ced6514619f4d902af894f7e1bfce082c0ee5183fddeec752634759d2f6fc -->
+<!-- source-sha256: 89faa53094905ce0630476498e8cfe859f6d2d1018baff2b95c07437d0de283a -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -774,6 +774,10 @@ profiles, and **Report** opens an existing run report. Use **Note** to add a
 purpose, tags and observations to a run you can manage; this needs the permission to run simulations.
 [Your runs and the archive](betriebsanleitung.md#keep-your-work-organised)
 
+The buttons of a run sit in a row of their own below it and wrap in a narrow
+column. Their order is fixed: continue or start, stop or cancel, **Report**,
+**Note**, **Recipe**, **Profiles**, Log, **Why?**, **Archive**.
+
 - **Start and queue.** **Start** submits a built case to the queue. **Restart**
   is available for an aborted case if a start is permitted. The worker starts
   runs when cores and memory are available. You can close the browser.
@@ -786,9 +790,25 @@ purpose, tags and observations to a run you can manage; this needs the permissio
 - **Cancel or pause.** **Cancel** removes a queued request or stops the
   simulation. **Pause** suspends a run while keeping its memory allocated.
   **Resume** continues the run.
-- **Save points.** In an LES run set up for save points, **Stop and save**
-  stops the run at a save point and releases the resources. **Continue from
-  save point** queues the case again when a usable save point exists.
+- **Save points.** A save point is a stored intermediate state from which
+  PALM can continue (restart data). In an LES run set up for save points,
+  **Stop and save** stops the run at a save point and releases the resources.
+  **Continue from save point** queues the case again when a usable save point
+  exists.
+- **After an abort.** **Why?** shows the message about the abort, otherwise
+  the error lines at the end of the PALM log. If there is a save point,
+  **Continue from save point** is the first button and highlighted. The run
+  then continues from the saved state, and the time already computed is kept.
+  **Restart**, in contrast, computes from the beginning. For an LES it deletes
+  the save point, the output so far and the PALM logs of the run. The page
+  therefore asks first and names what is lost, for example “3:00 of 22:00
+  model hours”. Without this confirmation the server refuses a start from
+  the beginning.
+- **Model adjustment for LES.** Every LES gets a copy of one PALM file with
+  one extra line. It prevents an abort that the compiler triggers for certain
+  wind directions; the formulas stay the same. The report lists it under
+  **Model adjustments**.
+  [Run management](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)
 - **Output.** Partial output may become available under **Results** during
   a run. **Reload** updates the available fields while keeping your selection.
 
@@ -883,7 +903,8 @@ Under **Simulation**, select a saved recipe for a built case and open **Download
 - **Domain (.nc).** Saved site after applying the interventions, with all rasters, material
   definitions, plant parameters and georeferencing.
 - **All model inputs (.nc).** Case recipe, build log, all PALM inputs and meteorological data,
-  including byte-for-byte originals and readable NetCDF groups. For LES, the dynamic driver must
+  for LES also the corrected PALM file from `USER_CODE`, including byte-for-byte originals and
+  readable NetCDF groups. For LES, the dynamic driver must
   already exist. This full export is unavailable while the case is running or waiting. Domain
   export remains available.
 
@@ -1347,7 +1368,8 @@ cross-project logs and queue management.
 | Simulation (advanced) | Mode, Buffer, Window, Day, winddamp, Incomplete trees | Configure a simulation |
 | Simulation | Create and check case recipe | Freeze the selection, display and download the recipe |
 | Simulation | Build inputs only / Start with this recipe | Build the displayed recipe and optionally add it to the queue |
-| Table | Start / Restart | Start a prepared or aborted simulation |
+| Table | Continue from save point | Queue a saved or aborted LES again from the last save point |
+| Table | Start / Restart | Start a prepared or aborted simulation from the beginning; with a save point only after confirmation |
 | Results | Download | Download archived results as ZIP. Pack all run files on the server and download the raw tar archive with its checksum |
 | Table | Profiles | Show hourly boundary profiles for Θ, q and wind as chart or table |
 | Table | Report | Open an available run report in a new tab |

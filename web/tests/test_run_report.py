@@ -514,6 +514,41 @@ class SingleRunReport(unittest.TestCase):
         earlier = report_data.RunReport.model_validate_json(json.dumps(data))
         self.assertNotIn("run-sheet-materials", run_report.render(earlier, "en"))
 
+    def test_palm_source_correction_is_a_model_adjustment_not_a_warning(self):
+        """fall.json palm_quelltext (creu 24.12.2026) erscheint in der Laufmappe unter „Modellanpassungen“ mit
+        Datei, Grund und Prüfsummen, ohne Warnstil; ältere fall.json ohne den Eintrag bleiben lesbar."""
+        self.prepare()
+        report = self.read_report(run_report.create_report(self.job, "demo", self.output / "alt"))
+        self.assertEqual(report.run_sheet.model_adjustments, [])
+        self.assertNotIn("Modellanpassungen", run_report.render(report, "de"))
+        user = self.job / "USER_CODE"
+        user.mkdir()
+        datei = user / "synthetic_turbulence_generator_mod.f90"
+        datei.write_text("    !GCC$ NOVECTOR\n")
+        build = json.loads(self.build_record.read_text())
+        build["palm_quelltext"] = [{"datei": "USER_CODE/synthetic_turbulence_generator_mod.f90",
+                                    "grund": "stg_a33_sqrt_vectorized", "palm_konfiguration": "gfortran_parallel",
+                                    "quelle": "/x/MAKE_DEPOSITORY_gfortran_parallel/synthetic_turbulence_generator_mod.f90",
+                                    "quelle_sha256": "a" * 64, "sha256": checksum(datei), "zustand": "geschrieben"}]
+        self.build_record.write_text(json.dumps(build))
+        target = run_report.create_report(self.job, "demo", self.output / "neu")
+        report = self.read_report(target)
+        (a,) = report.run_sheet.model_adjustments
+        self.assertEqual((a.file, a.reason, a.config, a.source_sha256, a.sha256),
+                         ("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_a33_sqrt_vectorized",
+                          "gfortran_parallel", "a" * 64, checksum(datei)))
+        self.assertIn("USER_CODE/synthetic_turbulence_generator_mod.f90",
+                      {s.path for s in report.run_sheet.sources if s.context == "job"})
+        for lang, heading, text in (("de", "Modellanpassungen", "!GCC$ NOVECTOR"), ("en", "Model adjustments", "!GCC$ NOVECTOR")):
+            html = run_report.render(report, lang)
+            teil = html[html.index(f"<h3>{heading}</h3>"):html.index("run-sheet-materials")]
+            self.assertIn(text, teil)
+            self.assertIn(checksum(datei), teil)
+            self.assertNotIn("warn", teil)
+        datei.write_text("geändert\n")                          # Prüfsumme passt nicht mehr: kein Bericht
+        with self.assertRaisesRegex(ValueError, "model adjustment"):
+            run_report.create_report(self.job, "demo", self.output / "geaendert")
+
     def add_air(self, path, names, values, heights=(0.5, 1.5)):
         """theta and wind inputs; the result map reader needs a rectangular core."""
         np.save(self.job / "demo_kern.npy", np.ones((2, 2), dtype=bool))

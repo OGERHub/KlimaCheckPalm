@@ -179,7 +179,9 @@ Zum Vorab-Bau diesen Request an `POST /api/fall/ausfuehren` senden.
 Mit `starten: true` wird der Fall zum Start vorgesehen. Einen bereits gebauten
 Fall kannst du mit `POST /api/lauf` und `{"fall":"FALLKENNUNG"}` einreihen.
 Die Endpunkte `POST /api/lauf/sichern` und `POST /api/lauf/weiterrechnen`
-erwarten ebenfalls `fall`.
+erwarten ebenfalls `fall`. Hat der Fall Sicherungsdaten, lehnt `POST /api/lauf`
+einen Start von vorn ab, außer mit `"sicherung_verwerfen": true`; das gilt auch für
+`override` unter `POST /api/admin/warteschlange`.
 
 </details>
 
@@ -348,7 +350,7 @@ bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte
 | `POST /api/admin/try/hochladen` | Abfrage `datei`, `abruf` (JJJJ-MM-TT), `reihen` (kommagetrennt, etwa `2015_somm,2045_somm`); Körper ZIP oder `.dat` | DWD-Testreferenzjahr einer Kachel ablegen oder ergänzen und Gesamtreihen bauen |
 | `POST /api/admin/messreihe/periode` | `id`, `name`, `von`, `bis`, `bemerkung` (optional) | Periodenmerker einer Gesamtreihe anlegen |
 | `POST /api/admin/messreihe/periode/entfernen` | `id`, `name` | Periodenmerker einer Gesamtreihe löschen |
-| `POST /api/admin/warteschlange` | `fall`, `aktion` | Warteschlange im Einzelrechnerbetrieb verwalten. Aktionen stehen unten. |
+| `POST /api/admin/warteschlange` | `fall`, `aktion`, `sicherung_verwerfen` (optional) | Warteschlange im Einzelrechnerbetrieb verwalten. Aktionen stehen unten. |
 | `GET /api/admin/neuigkeiten` | – | Entwurf, Veröffentlichung und Revision lesen |
 | `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | `entwurf` speichern, `veroeffentlichen` oder `zurueckziehen` |
 | `POST /api/admin/beobachtungen` | `standort`, `dateiname`, `csv`, `quelle`, `lizenz`, `methode`, `erfasst_am`, `synthetisch` | Beobachtungsreihe mit Herkunft importieren |

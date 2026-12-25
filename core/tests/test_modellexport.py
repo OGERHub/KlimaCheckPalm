@@ -72,6 +72,9 @@ class Modellexport(unittest.TestCase):
         (job/"fall_strahlung.json").write_text('{"rad_sw_in":[1,2]}')
         (inp/"fall_p3d").write_bytes(b"&initialization_parameters\n/\n")
         (job/"fall_domain.nc").write_bytes(self.nc.read_bytes())
+        if modus=="les":                               # PALM-Quelltextkorrektur gehört ins Vollarchiv (creu 24.12.2026)
+            (job/"USER_CODE").mkdir()
+            (job/"USER_CODE"/"synthetic_turbulence_generator_mod.f90").write_bytes(b"    !GCC$ NOVECTOR\n")
         for name in ("static","dynamic"):
             with Dataset(inp/f"fall_{name}","w",format="NETCDF3_64BIT_OFFSET" if name=="static" else "NETCDF4") as out:
                 out.createDimension("time",None)
@@ -89,6 +92,7 @@ class Modellexport(unittest.TestCase):
         with Dataset(p) as out:
             manifest = json.loads(out.manifest_json)
             self.assertEqual({r["pfad"] for r in manifest},set(sources))
+            self.assertIn("USER_CODE/synthetic_turbulence_generator_mod.f90",{r["pfad"] for r in manifest})
             for group in out.groups["dateien"].groups.values():
                 raw = group["inhalt"][:].tobytes()
                 self.assertEqual(raw,sources[group.pfad])

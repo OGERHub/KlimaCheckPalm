@@ -791,6 +791,11 @@ zeigt verfügbare Randprofile, **Bericht** öffnet einen vorhandenen Einzelberic
 Mit **Notiz** kannst du bei einem bearbeitbaren Lauf Zweck, Tags und Beobachtungen
 ergänzen; dafür brauchst du das Recht, Simulationen zu starten. [Eigene Läufe und Archiv](betriebsanleitung.md#ordnung-halten)
 
+Die Knöpfe eines Laufs stehen in einer eigenen Zeile unter ihm und brechen bei
+schmaler Spalte um. Die Reihenfolge ist fest: Weiterrechnen oder Starten,
+Anhalten oder Abbrechen, **Bericht**, **Notiz**, **Rezept**, **Profile**, Log,
+**Warum?**, **Archivieren**.
+
 - **Start und Warteschlange:** **Starten** reiht einen gebauten Fall ein.
   **Neu starten** steht bei einem abgebrochenen Fall zur Verfügung, wenn der
   Start zulässig ist. Der Abarbeiter startet Rechnungen, wenn Kerne und
@@ -805,10 +810,25 @@ ergänzen; dafür brauchst du das Recht, Simulationen zu starten. [Eigene Läufe
 - **Abbrechen oder pausieren:** **Abbrechen** entfernt einen wartenden Auftrag
   oder beendet die Rechnung. **Pausieren** unterbricht einen laufenden Fall
   bei belegtem Arbeitsspeicher. **Fortsetzen** lässt ihn weiterrechnen.
-- **Sicherungspunkte:** Bei dafür eingerichteten LES-Läufen beendet
-  **Anhalten und sichern** die Rechnung an einem Sicherungspunkt und gibt die
-  Ressourcen frei. **Ab Sicherung weiterrechnen** reiht den Fall erneut ein,
-  wenn ein verwendbarer Sicherungsstand vorliegt.
+- **Sicherungspunkte:** Eine Sicherung ist ein gespeicherter Zwischenstand,
+  ab dem PALM weiterrechnen kann (Restart-Daten). Bei dafür eingerichteten
+  LES-Läufen beendet **Anhalten und sichern** die Rechnung an einem
+  Sicherungspunkt und gibt die Ressourcen frei. **Ab Sicherung weiterrechnen**
+  reiht den Fall erneut ein, wenn ein verwendbarer Sicherungsstand vorliegt.
+- **Nach einem Abbruch:** **Warum?** zeigt die Meldung zum Abbruch, sonst die
+  Fehlerzeilen am Ende des PALM-Protokolls. Gibt es eine Sicherung, steht
+  **Ab Sicherung weiterrechnen** als erster Knopf und hervorgehoben. Der Lauf
+  rechnet dann ab dem gesicherten Stand weiter; die schon gerechnete Zeit
+  bleibt erhalten. **Neu starten** rechnet dagegen von vorn. Bei einer LES
+  löscht es dabei die Sicherung, die bisherigen Ausgaben und die
+  PALM-Protokolle des Laufs. Deshalb fragt die Oberfläche vorher nach und
+  nennt, was verloren geht, etwa „3:00 von 22:00 Modellstunden“. Ohne diese
+  Bestätigung lehnt der Server einen Start von vorn ab.
+- **Modellanpassung bei LES:** Jede LES bekommt eine Kopie einer PALM-Datei
+  mit einer zusätzlichen Zeile. Sie verhindert einen Abbruch, den der
+  Übersetzer bei bestimmten Windrichtungen auslöst; die Formeln bleiben gleich.
+  Der Bericht nennt sie unter **Modellanpassungen**.
+  [Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)
 - **Ausgaben:** Vorhandene Teilausgaben können schon während des Laufs in
   **Ergebnisse** zur Auswahl stehen. **Neu laden** übernimmt die seither
   verfügbaren Felder, ohne deine Auswahl zu wechseln.
@@ -916,7 +936,8 @@ Unter **Simulation** ein gespeichertes Rezept eines gebauten Falls auswählen un
 - **Domain (.nc)**: gespeicherter Standort nach Maßnahmen, mit allen Rastern,
   Materialdefinitionen, Pflanzenparametern und Raumbezug.
 - **Alle Modelleingaben (.nc)**: Fallrezept, Bauprotokoll, gesamte PALM-Eingaben und
-  Meteo, als bytegetreue Originaldateien und zusätzlich lesbare NetCDF-Gruppen.
+  Meteo, bei LES auch die korrigierte PALM-Datei aus `USER_CODE`, als bytegetreue
+  Originaldateien und zusätzlich lesbare NetCDF-Gruppen.
   Bei LES muss der dynamische Meteotreiber bereits erzeugt sein. Während der Fall
   läuft oder wartet, ist dieser Gesamtexport gesperrt; Domainexport bleibt möglich.
 
@@ -1400,7 +1421,8 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Simulation (erweitert) | Modus, Puffer, Fenster, Tag, winddamp, unvollständige Bäume | Einstellungen der Simulation |
 | Simulation | Fallrezept erstellen und prüfen | Auswahl einfrieren, Rezept anzeigen und herunterladen |
 | Simulation | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional in die Warteschlange einreihen |
-| Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation starten |
+| Tabelle | Ab Sicherung weiterrechnen | gesicherte oder abgebrochene LES ab der letzten Sicherung wieder einreihen |
+| Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation von vorn starten; mit Sicherung erst nach Rückfrage |
 | Ergebnisse | Herunterladen | abgelegte Ergebnisse als ZIP; Rohpaket (alle Lauf-Dateien) auf dem Server packen und als tar laden, mit Prüfsumme |
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |
 | Tabelle | Bericht | Vorhandenen Laufbericht in einem neuen Tab öffnen |

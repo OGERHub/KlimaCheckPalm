@@ -488,6 +488,51 @@
       "title": "Metrics",
       "type": "object"
     },
+    "ModelAdjustment": {
+      "additionalProperties": false,
+      "description": "PALM-Quelltextkorrektur des Falls (fall.json palm_quelltext, creu 24.12.2026): Datei im Jobordner, Grund,\nPrüfsummen der PALM-Quelle und der korrigierten Datei. Modellanpassung, keine Warnung.",
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "reason": {
+          "const": "stg_a33_sqrt_vectorized",
+          "title": "Reason",
+          "type": "string"
+        },
+        "config": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "reason",
+        "source_sha256",
+        "sha256"
+      ],
+      "title": "ModelAdjustment",
+      "type": "object"
+    },
     "OutputTime": {
       "additionalProperties": false,
       "properties": {
@@ -1082,6 +1127,13 @@
             "$ref": "#/$defs/SheetSource"
           },
           "title": "Sources",
+          "type": "array"
+        },
+        "model_adjustments": {
+          "items": {
+            "$ref": "#/$defs/ModelAdjustment"
+          },
+          "title": "Model Adjustments",
           "type": "array"
         }
       },

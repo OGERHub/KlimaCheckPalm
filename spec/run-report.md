@@ -141,6 +141,12 @@ Eingaben, die Materialgrundlagen und eine Übersicht der Ausgaben.
   steht im Ablagemanifest.
 - `sources` belegt die zusätzlich gelesenen Dateien mit SHA-256 und relativem
   Pfad. `context` bestimmt den Bezugspunkt (`job`, `project_data` oder `repository`).
+- `model_adjustments` nennt Modellanpassungen am PALM-Quelltext aus `fall.json`
+  `palm_quelltext`: Datei im Jobordner, Grund (`stg_a33_sqrt_vectorized`), palmrun-Konfiguration
+  und die SHA-256 der PALM-Quelle und der korrigierten Datei. Die HTML-Fassungen zeigen sie unter
+  „Modellanpassungen“ bei den Eingaben, nicht als Warnhinweis. Das Feld ist optional und fehlt in
+  älteren Berichten; die Schemaversion bleibt 6 (creu 24.12.2026,
+  [DECISIONS](../DECISIONS.md)).
 
 Beide HTML-Fassungen lesen die Laufmappe aus dem gespeicherten JSON. Die
 Überschriften, Feldnamen, Einheitenanzeigen und Einordnungen stammen aus den

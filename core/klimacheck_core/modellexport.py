@@ -238,7 +238,7 @@ def _nc_kopie(src, dst, wurzel=None):
 
 
 def eingaben_schreiben(pfad, job, fall):
-    """Alle INPUT-Dateien plus eingefrorene Fallsteuerung; keine Ergebnisfelder."""
+    """Alle INPUT-Dateien, USER_CODE plus eingefrorene Fallsteuerung; keine Ergebnisfelder."""
     from netCDF4 import Dataset
     job = Path(job)
     required = [job/f"{fall}_rezept.json",job/f"{fall}_fall.json",job/"INPUT"/f"{fall}_static",job/"INPUT"/f"{fall}_p3d"]
@@ -253,6 +253,8 @@ def eingaben_schreiben(pfad, job, fall):
     if (job/f"{fall}.yaml").is_file():
         sources.append(job/f"{fall}.yaml")
     sources += sorted(p for p in (job/"INPUT").rglob("*") if p.is_file())
+    # PALM-Quelltextkorrektur der LES (USER_CODE, palmrun %user_source_path; creu 24.12.2026)
+    sources += sorted(p for p in (job/"USER_CODE").rglob("*") if p.is_file())
     for p in sources:
         if not p.resolve().is_relative_to(job.resolve()):
             raise Meldung("msg.export.input_outside_jobs", "Eingabeverweis außerhalb des Jobordners; kein Export",

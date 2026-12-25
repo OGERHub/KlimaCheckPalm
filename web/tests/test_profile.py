@@ -174,6 +174,11 @@ class ProfilAPI(unittest.TestCase):
 
     def test_admin_warteschlange_override_und_aenderungen(self):
         job = self.job("startkandidat")
+        # LES: vor dem Start die PALM-Quelltextkorrektur; Attrappe des PALM-Arbeitsordners statt installiertem PALM
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core" / "tests"))
+        from test_palm_quelltext import arbeitsordner
+        from klimacheck_core.palm_quelltext import konfigname
+        self.sp.k.palm_arbeit = arbeitsordner(self.r, konf=konfigname(self.sp.k.palmrun_optionen))
         del self.sp.lauf_status
         url = "/api/admin/warteschlange"
         def aktion(name, admin=True):
@@ -562,6 +567,10 @@ class ProfilAPI(unittest.TestCase):
             self.assertTrue(worker.einmal(rechner, "knoten", schluessel))
             self.assertEqual(len(gestartete_befehle), 2)
             self.assertIn(sha, gestartete_befehle[0])
+            # Rezept vom Webknoten ohne Startkonfiguration: PALM-Quelltextkorrektur mit der Konfiguration des Rechners
+            i = gestartete_befehle[0].index("--palm-arbeit")
+            self.assertEqual(gestartete_befehle[0][i:i + 4], ["--palm-arbeit", str(rechner.k.palm_arbeit),
+                                                             "--palmrun-optionen", rechner.k.palmrun_optionen])
             self.assertEqual(gestartete_befehle[1][-3:-1], ["bash", "-c"])
             st = self.server.lauf_status(fall, request, bau=True)
             self.assertEqual(st["zustand"], "fertig")
@@ -623,8 +632,15 @@ class ProfilAPI(unittest.TestCase):
         self.sp.lauf_status = lambda fall: {"zustand": "laeuft" if fall == "laufend" else "gebaut"}
         self.sp.k.palmrun = ""
         ready = self.job("bereit")
+        gesichert = self.job("gesichert")                     # Sicherungsdaten: Neustart nur mit Bestätigung
+        (gesichert / "RESTART").mkdir()
+        (gesichert / "RESTART" / "gesichert_d3d.000").write_text("x")
         self.sp.lauf_status = lambda fall: {"zustand": "laeuft" if fall == "laufend" else "gebaut"}
         cases = [
+            ("POST", "/api/lauf", {"fall": "gesichert"}, 400, "msg.run.restart_discards_backup_time_unknown",
+             {"case_id": "gesichert"}),
+            ("POST", "/api/lauf", {"fall": "gesichert", "sicherung_verwerfen": True}, 400, "msg.run.palmrun_not_found",
+             {"env_var": "KC_PALMRUN"}),
             ("POST", "/api/lauf", {"fall": "unbekannt"}, 400, "msg.run.case_unknown", {"case_id": "unbekannt"}),
             ("POST", "/api/lauf", {"fall": "roh"}, 400, "msg.run.case_not_built", {"case_id": "roh"}),
             ("POST", "/api/lauf", {"fall": "laufend"}, 400, "msg.run.case_running_or_done", {"case_id": "laufend"}),
@@ -1888,7 +1904,7 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(antwort["message"]["code"], "msg.teaching_profile.legacy_case_start_restricted")
             starten.assert_not_called()
             self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"}, admin=True)[0], 200)
-            starten.assert_called_once_with("alt")
+            starten.assert_called_once_with("alt", sicherung_verwerfen=False)
         def bauen_neu(*a, **kw):
             (self.sp.k.jobs / "neu").mkdir()
             return {"fall": "neu"}

@@ -348,6 +348,7 @@ class Batches:
                 fall_pruefen(e["fall"])
         for e in offen:
             self.sp.palmrun_pruefen(fall_konfig(self.sp.k, e["fall"], self.sp.k.jobs / e["fall"], e.get("fallrezept")))
+            self.sp.sicherung_pruefen(e["fall"])         # ein Batch verwirft keine Sicherung (creu 24.12.2026)
         for e in offen:
             ws.einreihen(self.sp.k, e["fall"], batch=name, bauen=e.get("befehl"))
         self.sp.protokolliere("batch_eingereiht", standort=d["standort"], batch=name, faelle=[e["fall"] for e in offen])

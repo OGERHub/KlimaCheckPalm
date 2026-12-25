@@ -370,6 +370,16 @@ class SheetMaterial(Record):
     layers: list[MaterialLayer] = Field(default_factory=list)
 
 
+class ModelAdjustment(Record):
+    """PALM-Quelltextkorrektur des Falls (fall.json palm_quelltext, creu 24.12.2026): Datei im Jobordner, Grund,
+    Prüfsummen der PALM-Quelle und der korrigierten Datei. Modellanpassung, keine Warnung."""
+    file: str
+    reason: Literal["stg_a33_sqrt_vectorized"]
+    config: str | None = None
+    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class RunSheet(Record):
     package: PackageSheet
     weather: WeatherSheet
@@ -377,6 +387,8 @@ class RunSheet(Record):
     output_files: list[str]
     archive_contents: list[ArchiveItem]
     sources: list[SheetSource]
+    # fehlt in älteren Berichten und Fällen ohne Korrektur (RANS, Oberfläche, Bau vor dem 24.12.2026)
+    model_adjustments: list[ModelAdjustment] = Field(default_factory=list)
 
 
 class RunReport(Record):

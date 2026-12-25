@@ -383,6 +383,89 @@ class Batch(unittest.TestCase):
         with self.assertRaises(ValueError):                                  # fertig bleibt fertig
             self.sp.lauf_starten(fall)
 
+    def test_neu_starten_verwirft_keine_sicherung(self):
+        """Mit Sicherungsdaten lehnen Einzelstart, Admin-Start mit Ressourcenfreigabe und Batch einen Start von vorn
+        ab; nur die ausdrückliche Bestätigung startet von vorn (creu 24.12.2026)."""
+        from klimacheck_web import sprachmodul
+        fall = "kc_gesichert_1"
+        job = self.r / "jobs" / fall
+        job.mkdir()
+        (job / f"{fall}_fall.json").write_text(json.dumps({"pmeteo_noetig": False, "modus": "rans"}))
+        (job / "RESTART").mkdir()
+        (job / "RESTART" / f"{fall}_d3d.000").write_text("x")
+        ws.status_setzen(job, zustand="saved", sicherung={"modellzeit_s": 10800.0, "endzeit_s": 79200.0})
+        for override in (False, True):
+            with self.subTest(override=override), self.assertRaises(ws.Meldung) as m:
+                self.sp.lauf_starten(fall, ressourcen_override=override)
+            self.assertEqual(m.exception.code, "msg.run.restart_discards_backup")
+            self.assertEqual((m.exception.params["model_time"], m.exception.params["end_time"]), ("3:00", "22:00"))
+            self.assertIsNone(ws.eintrag(self.sp.k, fall))
+        de = sprachmodul.meldungstext(m.exception.code, m.exception.params, "de")
+        en = sprachmodul.meldungstext(m.exception.code, m.exception.params, "en")
+        self.assertIn("3:00 von 22:00 Modellstunden", de)
+        self.assertIn("Ab Sicherung weiterrechnen", de)
+        self.assertIn("3:00 of 22:00 model hours", en)
+        self.assertIn("Continue from save point", en)
+        self.assertTrue((job / "RESTART" / f"{fall}_d3d.000").exists())
+        rolle, self.sp.k.rolle = self.sp.k.rolle, "web"           # getrennte Rolle: Ablehnung schon auf dem Webknoten
+        try:
+            with self.assertRaises(ws.Meldung) as m:
+                self.sp.lauf_starten(fall)
+            self.assertEqual(m.exception.code, "msg.run.restart_discards_backup")
+        finally:
+            self.sp.k.rolle = rolle
+        self.assertEqual(self.sp.lauf_starten(fall, sicherung_verwerfen=True)["zustand"], "wartet")
+        eintrag = [json.loads(z) for z in self.sp.k.protokoll.read_text().splitlines()][-1]
+        self.assertEqual((eintrag["aktion"], eintrag["sicherung_verworfen"]), ("lauf_eingereiht", True))
+        # Batch (ältere, nie gestartete Batches): ein geplanter Fall mit Sicherungsdaten wird nicht eingereiht
+        alt = "kc_batchalt_1"
+        (self.r / "jobs" / alt / "RESTART").mkdir(parents=True)
+        (self.r / "jobs" / alt / "RESTART" / f"{alt}_d3d.000").write_text("x")
+        (self.r / "jobs" / alt / "BATCH").write_text("altbatch")
+        (self.r / "batches" / "altbatch").mkdir(parents=True)
+        (self.r / "batches" / "altbatch" / "batch.json").write_text(json.dumps(
+            {"name": "altbatch", "standort": "hof", "erstellt": "2026-12-01T00:00:00Z",
+             "eintraege": [{"fall": alt, "befehl": ["true"]}]}))
+        with self.assertRaises(ws.Meldung) as m:
+            self.bt.starten("altbatch")
+        self.assertEqual(m.exception.code, "msg.run.restart_discards_backup_time_unknown")
+        self.assertIsNone(ws.eintrag(self.sp.k, alt))
+
+    def test_start_und_weiterrechnen_tragen_palm_quelltext_nach(self):
+        """Gebaute LES ohne USER_CODE-Datei bekommen die PALM-Quelltextkorrektur vor Start und Weiterrechnen, mit der
+        Startkonfiguration (palmrun_optionen -c test); RANS bleibt unverändert, ein Fehler reiht nicht ein."""
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core" / "tests"))
+        from test_palm_quelltext import arbeitsordner
+        from klimacheck_core import palm_quelltext as pq
+        self.sp.k.palm_arbeit = arbeitsordner(self.r, konf="test")
+        for fall, modus in (("kc_les_1", "les"), ("kc_rans_1", "rans"), ("kc_les_2", "les")):
+            job = self.r / "jobs" / fall
+            job.mkdir()
+            (job / f"{fall}_fall.json").write_text(json.dumps({"pmeteo_noetig": False, "modus": modus}))
+        self.sp.lauf_starten("kc_les_1")
+        self.sp.lauf_starten("kc_rans_1")
+        fj = json.loads((self.r / "jobs" / "kc_les_1" / "kc_les_1_fall.json").read_text())
+        self.assertTrue((self.r / "jobs" / "kc_les_1" / "USER_CODE" / pq.DATEI).is_file())
+        self.assertEqual((fj["palm_quelltext"][0]["palm_konfiguration"], fj["palm_quelltext"][0]["nachgetragen"]),
+                         ("test", True))
+        self.assertFalse((self.r / "jobs" / "kc_rans_1" / "USER_CODE").exists())
+        # Weiterrechnen eines Altfalls ohne Datei
+        job = self.r / "jobs" / "kc_les_2"
+        (job / "RESTART").mkdir()
+        (job / "RESTART" / "kc_les_2_d3d.000").write_text("x")
+        ws.status_setzen(job, zustand="saved", sicherung={"modellzeit_s": 1800.0, "endzeit_s": 3600.0})
+        self.sp.lauf_weiterrechnen("kc_les_2")
+        self.assertTrue((job / "USER_CODE" / pq.DATEI).is_file())
+        # Fehlende Quelle: Meldung, nicht eingereiht
+        fall = "kc_les_3"
+        (self.r / "jobs" / fall).mkdir()
+        (self.r / "jobs" / fall / f"{fall}_fall.json").write_text(json.dumps({"pmeteo_noetig": False, "modus": "les"}))
+        (self.sp.k.palm_arbeit / "MAKE_DEPOSITORY_test" / pq.DATEI).unlink()
+        with self.assertRaises(ws.Meldung) as m:
+            self.sp.lauf_starten(fall)
+        self.assertEqual(m.exception.code, "msg.palm_source.source_missing")
+        self.assertIsNone(ws.eintrag(self.sp.k, fall))
+
     def test_warteschlange_pid_ohne_startzeit_gilt_nicht_als_lebend(self):
         with mock.patch.object(ws.rs, "prozesskennung", return_value=None):
             self.assertFalse(ws.lebt({"pid": 78654, "pid_start": None}))

@@ -227,7 +227,7 @@ class Zugangsmodell(unittest.TestCase):
             einreihen.assert_not_called()
             self.assertEqual(self.req("GET", f"/api/fall/rezept?fall={fall}", cookie=eigner)[0], 200)
             self.assertEqual(self.req("POST", "/api/lauf", {"fall": normal["fall"]}, cookie=eigner)[0], 200)
-            starten.assert_called_once_with(normal["fall"])
+            starten.assert_called_once_with(normal["fall"], sicherung_verwerfen=False)
             setzen("eigner", True)
             for rezept in (experte, rans):
                 rezeptbau = {"fall": rezept["fall"], "sha256": rezept["sha256"]}

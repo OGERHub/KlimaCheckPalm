@@ -48,6 +48,12 @@ LEERPROJEKT_MIN_M = 10
 LEERPROJEKT_MAX_M = 500
 
 
+def modellstunden(sekunden: float) -> str:
+    """Modellzeit als Stunden:Minuten, z. B. 10800 → 3:00 (Meldung zur Sicherung, creu 24.12.2026)."""
+    minuten = int(round(sekunden / 60))
+    return f"{minuten // 60}:{minuten % 60:02d}"
+
+
 def wartedatei(job: Path) -> Path:
     neu = job / WAITING
     return neu if neu.is_file() else job / "WARTET"
@@ -1669,6 +1675,10 @@ class Speicher:
         sid, name = rezept["projekt"]["kennung"], rezept["projekt"]["szenario"]
         from . import sprachmodul                                  # Baulog in der Sprache der Anfrage
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(pfad), "--rezept-sha256", sha256]
+        if rezept["ausfuehrung"] is None and self.k.palmrun:
+            # Rezept ohne Startkonfiguration (getrennte Rolle: angelegt auf dem Webknoten): die PALM-Quelltextkorrektur
+            # nimmt die Konfiguration dieses Rechners, mit der er den Lauf auch startet (DECISIONS, creu 24.12.2026)
+            cmd += ["--palm-arbeit", str(self.k.palm_arbeit), "--palmrun-optionen", self.k.palmrun_optionen]
         if self.k.rolle == "rechner":
             from .rechenknoten import ressourcen_befehl
             start = ressourcen_befehl(self.k, fall, job, cmd)
@@ -1705,7 +1715,8 @@ class Speicher:
                           "oder bash install/04_klimacheck.sh ausführen und web/starten.sh neu starten",
                           env_var="KC_PALMRUN", nur_protokoll={"path": k.palmrun})
 
-    def lauf_starten(self, fall: str, *, ressourcen_override: bool = False) -> dict:
+    def lauf_starten(self, fall: str, *, ressourcen_override: bool = False, sicherung_verwerfen: bool = False) -> dict:
+        """Start von vorn. Hat der Fall Sicherungsdaten, nur mit sicherung_verwerfen (ausdrücklich bestätigt)."""
         with self._sperre:
             if ressourcen_override and self.k.rolle != "gesamt":
                 from .rechenknoten import nicht_verfuegbar
@@ -1714,8 +1725,39 @@ class Speicher:
                 from . import profile
                 from .rechenknoten import Laufauftraege
                 erteiler = (profile.AKTEUR.get() or {}).get("id", "admin")
-                return Laufauftraege(self.k).start(self._fall(fall), erteiler)
-            return self._lauf_starten(fall, ressourcen_override=ressourcen_override)
+                fall = self._fall(fall)
+                self.sicherung_pruefen(fall, sicherung_verwerfen)
+                return Laufauftraege(self.k).start(fall, erteiler)
+            return self._lauf_starten(fall, ressourcen_override=ressourcen_override,
+                                      sicherung_verwerfen=sicherung_verwerfen)
+
+    def sicherung_pruefen(self, fall: str, verwerfen: bool = False) -> None:
+        """Ein Start von vorn löscht die Sicherungsdaten (palmteile, RESTART/). Ohne ausdrückliche Bestätigung
+        lehnen alle Startwege ab und nennen die gesicherte Modellzeit (creu 24.12.2026)."""
+        from . import palmteile
+        from . import warteschlange as ws
+        job = self.k.jobs / fall
+        if verwerfen or not palmteile.sicherungen(job, fall):
+            return
+        stand = (ws.status(job) or {}).get("sicherung") or {}
+        zeit, ende = stand.get("modellzeit_s"), stand.get("endzeit_s")
+        if isinstance(zeit, (int, float)) and isinstance(ende, (int, float)):
+            raise Meldung("msg.run.restart_discards_backup",
+                          f"{fall}: Sicherung bei {modellstunden(zeit)} von {modellstunden(ende)} Modellstunden; "
+                          "„Neu starten“ würde sie löschen. Weiter mit „Ab Sicherung weiterrechnen“",
+                          case_id=fall, model_time=modellstunden(zeit), end_time=modellstunden(ende))
+        raise Meldung("msg.run.restart_discards_backup_time_unknown",
+                      f"{fall}: Sicherungsdaten vorhanden; „Neu starten“ würde sie löschen. Weiter mit „Ab Sicherung "
+                      "weiterrechnen“", case_id=fall)
+
+    def palm_quelltext_nachtragen(self, fall: str, k) -> None:
+        """PALM-Quelltextkorrektur vor Start und Weiterrechnen für gebaute LES ohne USER_CODE-Datei (Altfälle, Bau ohne
+        bekannte palmrun-Konfiguration); mit der Konfiguration, mit der der Lauf startet."""
+        from klimacheck_core import palm_quelltext
+        n = palm_quelltext.nachtragen(self.k.jobs / fall, fall, k.palm_arbeit, k.palmrun_optionen)
+        if n is not None:
+            self.protokolliere("palm_quelltext_nachgetragen", fall=fall, datei=n["datei"], grund=n["grund"],
+                               quelle_sha256=n["quelle_sha256"], sha256=n["sha256"])
 
     def lauf_abbrechen(self, fall: str) -> dict:
         """Wartenden Lauf aus der Warteschlange nehmen oder laufenden beenden (docs/laufverwaltung.md)."""
@@ -1759,15 +1801,17 @@ class Speicher:
         job = self.k.jobs / fall
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         from .batch import fall_konfig
-        self.palmrun_pruefen(fall_konfig(self.k, fall, job, fj.get("fallrezept")))
+        k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
+        self.palmrun_pruefen(k)
         with self._sperre:
+            self.palm_quelltext_nachtragen(fall, k)
             ws.weiterrechnen(self.k, fall)
         self._tempo.pop(fall, None)
         self.protokolliere("lauf_weiterrechnen", fall=fall,
                            befehle=[f"python3 -m klimacheck_web.warteschlange weiterrechnen {fall}"])
         return self.lauf_status(fall)
 
-    def _lauf_starten(self, fall: str, *, ressourcen_override: bool = False) -> dict:
+    def _lauf_starten(self, fall: str, *, ressourcen_override: bool = False, sicherung_verwerfen: bool = False) -> dict:
         from . import warteschlange as ws
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
@@ -1782,15 +1826,20 @@ class Speicher:
         if self.lauf_status(fall)["zustand"] in ("laeuft", "wartet", "fertig") or fall in self.aktive_laeufe():
             raise Meldung("msg.run.case_running_or_done",
                           f"Fall {fall!r} läuft bereits oder ist fertig", case_id=fall)
+        from . import palmteile
+        verworfen = bool(palmteile.sicherungen(job, fall))
+        self.sicherung_pruefen(fall, sicherung_verwerfen)
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         from .batch import lauf_befehle, fall_konfig
         k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
         self.palmrun_pruefen(k)
+        self.palm_quelltext_nachtragen(fall, k)
         ws.einreihen(self.k, fall, ressourcen_override=ressourcen_override)
         innen = lauf_befehle(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,
                              fj.get("pmeteo_noetig", True), palmrun=k.palmrun)
         self.protokolliere("lauf_eingereiht", standort=fj.get("standort_id"), fall=fall,
-                           befehle=list(innen))       # nur Befehle, kein Text (Sprachmodul)
+                           befehle=list(innen),       # nur Befehle, kein Text (Sprachmodul)
+                           **({"sicherung_verworfen": True} if verworfen else {}))
         return self.lauf_status(fall)
 
     def _ende_protokollieren(self, job: Path, fall: str, aktion: str) -> None:

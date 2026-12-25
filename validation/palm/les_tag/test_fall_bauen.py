@@ -1411,6 +1411,70 @@ class OrtszeitFall(unittest.TestCase):
         self.assertFalse((self.jobs / "kc_quelle").exists())
 
 
+class PalmQuelltextFall(unittest.TestCase):
+    """PALM-Quelltextkorrektur je LES-Fall (creu 24.12.2026): mit bekannter palmrun-Konfiguration schreibt der Bau
+    USER_CODE/synthetic_turbulence_generator_mod.f90 und den Nachweis in fall.json, nur bei LES. Ohne Konfiguration
+    oder ohne Konfigurationsdatei (kein PALM, wie in diesen Tests) baut er weiter und nennt den Grund; die Korrektur
+    folgt vor dem Start. Eine Quelle ohne die Fundstelle bricht mit Meldung ab, ohne fall.json."""
+
+    def setUp(self):
+        sys.path.insert(0, str(HIER.parents[2] / "core" / "tests"))
+        from test_palm_quelltext import QUELLE, arbeitsordner
+        from klimacheck_core.standort import schreibe_paket
+        self.tmp = tempfile.TemporaryDirectory()
+        self.r = Path(self.tmp.name)
+        schreibe_paket(ausschneiden(hof(), 0, 30, 0, 40), self.r / "paket")
+        self.jobs = self.r / "jobs"
+        self.quelle, self.arbeitsordner = QUELLE, arbeitsordner
+        self.arbeit = arbeitsordner(self.r)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def bauen(self, fall, modus, *extra):
+        return fb.main(["--paket", str(self.r / "paket"), "--jobs", str(self.jobs), "--fall", fall, "--modus", modus,
+                        "--tag", "2026-07-20", "--von", "8", "--bis", "18", *extra])
+
+    def test_les_hat_die_datei_rans_und_oberflaeche_nicht(self):
+        from klimacheck_core import palm_quelltext as pq
+        konfig = ["--palm-arbeit", str(self.arbeit), "--palmrun-optionen", '-c gfortran_test -a "d3#" -X 8']
+        for modus in ("les", "rans", "oberflaeche"):
+            with self.subTest(modus=modus):
+                f = self.bauen(f"kc_pq_{modus}", modus, *konfig)
+                job = self.jobs / f"kc_pq_{modus}"
+                fj = json.loads((job / f"kc_pq_{modus}_fall.json").read_text())
+                self.assertEqual(fj["palm_quelltext"], f["palm_quelltext"])
+                self.assertNotIn("palm_quelltext_offen", fj)
+                if modus == "les":
+                    ziel = job / "USER_CODE" / pq.DATEI
+                    self.assertEqual(ziel.read_text(), pq.korrigieren(self.quelle)[0])
+                    self.assertEqual(len(fj["palm_quelltext"]), 1)
+                    n = fj["palm_quelltext"][0]
+                    self.assertEqual((n["datei"], n["grund"], n["sha256"], n["quelle_sha256"]),
+                                     (f"USER_CODE/{pq.DATEI}", pq.GRUND, pq.sha256(ziel.read_bytes()),
+                                      pq.sha256(self.quelle.encode())))
+                else:
+                    self.assertEqual(fj["palm_quelltext"], [])
+                    self.assertFalse((job / "USER_CODE").exists())
+
+    def test_ohne_konfiguration_baut_weiter_und_nennt_den_grund(self):
+        f = self.bauen("kc_pq_ohne", "les")
+        self.assertEqual((f["palm_quelltext"], f["palm_quelltext_offen"]), ([], "konfiguration_unbekannt"))
+        f = self.bauen("kc_pq_fehlt", "les", "--palm-arbeit", str(self.r / "kein_palm"), "--palmrun-optionen", "-c x")
+        self.assertEqual((f["palm_quelltext"], f["palm_quelltext_offen"]), ([], "konfiguration_fehlt"))
+        self.assertFalse((self.jobs / "kc_pq_fehlt" / "USER_CODE").exists())
+        with self.assertRaises(SystemExit):                       # nur beide Angaben zusammen
+            self.bauen("kc_pq_halb", "les", "--palm-arbeit", str(self.arbeit))
+
+    def test_quelle_ohne_fundstelle_bricht_ab(self):
+        from klimacheck_core.meldungen import Meldung
+        self.arbeitsordner(self.r, quelle=self.quelle.replace("a33(k) = r33(k)", "a33(k) = 2*r33(k)"))
+        with self.assertRaises(Meldung) as m:
+            self.bauen("kc_pq_alt", "les", "--palm-arbeit", str(self.arbeit), "--palmrun-optionen", "-c gfortran_test")
+        self.assertEqual(m.exception.code, "msg.palm_source.location_not_unique")
+        self.assertFalse((self.jobs / "kc_pq_alt" / "kc_pq_alt_fall.json").exists())
+
+
 class WindstilleUndDruckFall(unittest.TestCase):
     """Punkt 4 und 2 (creu 24.12.2026) im Bau: Windstille ohne Richtung, feste Richtung im Fall, Druck gefüllt oder
     angenommen in fall.json."""

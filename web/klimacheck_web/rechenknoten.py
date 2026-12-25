@@ -244,6 +244,8 @@ class Laufauftraege:
         fall = job.name
         k = self.k
         speicher.palmrun_pruefen(k)
+        # PALM-Quelltextkorrektur mit der Konfiguration dieses Rechners, falls der Bau sie nicht schreiben konnte
+        speicher.palm_quelltext_nachtragen(fall, k)
         skript = lauf_block(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, pmeteo, palmrun=k.palmrun)
         cmd = ressourcen_befehl(k, fall, job, ["bash", "-c", skript])
         # Der Auftragsstatus bleibt auch während der Ressourcenprüfung verfügbar.
