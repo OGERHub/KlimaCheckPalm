@@ -323,22 +323,7 @@
   },
   {
    "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: batchSzenarien: input Vorlage",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: gleich: input Vorlage",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: input#bodengrund",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: input#bodentief",
    "text": "Eingabe ohne i-Knopf"
   },
   {
@@ -349,16 +334,6 @@
   {
    "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: input#gruenanteil",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: input#lauftags",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: input#laufzweck",
    "text": "Eingabe ohne i-Knopf"
   },
   {
@@ -639,11 +614,6 @@
   {
    "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: ot: select Vorlage [name=land]",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: select#antrieb",
    "text": "Eingabe ohne i-Knopf"
   },
   {
