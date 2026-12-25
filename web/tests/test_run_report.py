@@ -407,6 +407,56 @@ class SingleRunReport(unittest.TestCase):
         self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=alt, regel_b=dict(wind)), [])
         self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=gleich, regel_b=dict(gleich)), [])
 
+    def test_teil3_puffer_tags_generatorhinweis_und_vergleichswarnung(self):
+        """Ein Formular Teil 3 B (creu 25.12.2026): Karte, Stufe und schmalste Seite im Bericht; Tags der Reihe (beim
+        Anlegen eingefroren); Generatorhinweis nur bei LES ohne die Korrektur; Warnung beim Vergleich verschiedener
+        Puffer bei gleicher Regel. Alte fall.json ohne Angaben: keine Zeilen."""
+        from klimacheck_web import ergebnisse
+        self.prepare()
+        alt = self.read_report(run_report.create_report(self.job, "demo", self.output))
+        # Vorlage: LES ohne Puffer- und Quelltextangabe (vor der Korrektur gerechnet): nur der Generatorhinweis
+        self.assertEqual((alt.run.case.buffer_choice, alt.run.case.series_tags, alt.run.case.generator_correction_missing),
+                         (None, None, True))
+        self.assertNotIn("<dt>Puffer</dt>", run_report.render(alt, "de"))
+        self.assertNotIn("<dt>Tags der Messreihe</dt>", run_report.render(alt, "de"))
+        nachweis = lambda grund: {"datei": "USER_CODE/fehlt.f90", "grund": grund, "quelle_sha256": "0" * 64, "sha256": "1" * 64}
+        fall = json.loads(self.build_record.read_text())
+        fall.update({"modus": "les", "pufferart": "gleichmaessig", "puffer_faktor": 0.5, "dx_m": 1.0, "h_max_m": 25.0,
+                     "puffer": {"zellen": {"west": 13, "sued": 13, "ost": 10, "nord": 13}}, "reihe_tags": "hitze, schule",
+                     "palm_quelltext": [nachweis("stg_a33_sqrt_vectorized")]})
+        self.build_record.write_text(json.dumps(fall))
+        r = self.read_report(run_report.create_report(self.job, "demo", self.output, report_version=2))
+        b = r.run.case.buffer_choice
+        self.assertEqual((b.card, b.level, b.narrowest_side, b.narrowest_m, b.narrowest_building_heights, b.risk),
+                         ("reduced", 0.5, "east", 10.0, 0.4, True))
+        self.assertEqual((r.run.case.series_tags, r.run.case.generator_correction_missing), (["hitze", "schule"], True))
+        de, en = run_report.render(r, "de"), run_report.render(r, "en")
+        for html, teile in ((de, ("Maximal verkleinert, Stufe 0,5, schmalste Seite Ost 10 m (0,4 Haushöhen)", "Risiko:",
+                                  "hitze, schule", "Ohne die Korrektur des Turbulenzgenerators")),
+                            (en, ("Reduced to the minimum, level 0.5, narrowest side east 10 m (0.4 building heights)",
+                                  "Risk:", "hitze, schule", "without the turbulence generator correction"))):
+            for teil in teile:
+                self.assertIn(teil, html)
+        fall["palm_quelltext"].append(nachweis("stg_seed_separable_filter"))
+        self.build_record.write_text(json.dumps(fall))
+        r = self.read_report(run_report.create_report(self.job, "demo", self.output, report_version=3))
+        self.assertIsNone(r.run.case.generator_correction_missing)
+        self.assertNotIn("Turbulenzgenerators gerechnet", run_report.render(r, "de"))
+        # Vergleich: gleiche Regel, andere Stufe → buffer_differs mit Text in de und en
+        a = ergebnisse.windregel(self.job, "demo")
+        self.assertEqual(a["puffer_angabe"]["stufe"], 0.5)
+        b2 = {**a, "puffer_angabe": {**a["puffer_angabe"], "stufe": 1, "schmalste_seite": {"seite": "ost", "m": 24.0, "haushoehen": 0.96}}}
+        raum = {"epsg": 25832, "x0": 0.0, "y0": 0.0, "dx_m": 1.0, "drehung_grad": 0.0}
+        h = ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=a, regel_b=b2)
+        self.assertEqual([x["code"] for x in h], ["buffer_differs"])
+        self.assertIn("Maximal verkleinert, Stufe 0,5, schmalste Seite Ost 10 m (0,4 Haushöhen)", ergebnisse.hinweistext(h[0], "de"))
+        self.assertIn("level 1, narrowest side east 24 m (0.96 building heights)", ergebnisse.hinweistext(h[0], "en"))
+        self.assertTrue(ergebnisse.hinweistext(h[0], "de", "comparison_report"))
+        self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=a, regel_b=dict(a)), [])
+        anders = {**a, "pufferart": "wind" if a.get("pufferart") == "gleichmaessig" else "gleichmaessig"}   # andere Regel: nur der bisherige Hinweis
+        self.assertEqual([x["code"] for x in ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=a, regel_b=anders)],
+                         ["wind_rule_differs"])
+
     def test_schema_6_radiation_limit_and_schema_5_remains_readable(self):
         """Nachtrag Block C (creu 24.12.2026): begrenzte Strahlung der an PALM übergebenen Stunden ab Schema 6, nur wenn
         begrenzt; Berichte mit Schema 5 und fall.json ohne Angabe bleiben lesbar."""

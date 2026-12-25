@@ -106,6 +106,12 @@
    <small>${ort?esc(uebersetzen('model_time',`Modellzeit: ${ort}`,{time:ort}))+' · ':''}${esc(letzter)}</small></div>`;
  }
  // Pufferart aus fall.json (creu 25.12.2026): gleichmäßig mit Breite je Seite, ältere Fälle ohne Angabe nach Wind
+ // Puffer des gebauten Laufs (Teil 3 B, pufferangabe.angabe): Karte, Stufe, schmalste Seite, Risiko unter 1 h_max
+ function pufferAngabe(f){const p=f.puffer_angabe;if(!p)return null;const s=p.schmalste_seite,de=sprache()!=='en',z=v=>v==null?'–':de?String(v).replace('.',','):String(v);
+  const karte={literatur:['ui.case_form.buffer_card.literature.title','Nach Literatur'],verkleinert:['ui.case_form.buffer_card.reduced.title','Maximal verkleinert'],vorher:['ui.buffer_info.card.vorher','nach Wind (vor der Pufferwahl)']}[p.karte];
+  const seite={west:'West',ost:'Ost',sued:'Süd',nord:'Nord'}[s.seite];
+  return text('ui.buffer_info.summary','Puffer: {card}, Stufe {stage}, schmalste Seite {side} {m} m ({h} Haushöhen)',{card:text(...karte),stage:z(p.stufe),side:text('ui.buffer_info.side.'+s.seite,seite),m:z(Math.round(s.m*10)/10),h:z(s.haushoehen==null?null:Math.round(s.haushoehen*100)/100)})
+   +(p.risiko?' ⚠ '+text('ui.buffer_info.risk','Risiko: Unter 1 Haushöhe kann der Rand den Wind verfälschen.'):'')}
  function pufferart(m){if(!m.modus&&!m.pufferart)return null;
   if(m.pufferart!=='gleichmaessig')return m.modus==='les'?uebersetzen('buffer_type.wind',"nach Wind"):null;
   const s=m.windregel?.puffer_seiten||{},b=k=>s[k]?Math.round(s[k].breite_m):'–';
@@ -120,12 +126,15 @@
   return [
    [uebersetzen('project',"Projekt"),f.standort],[uebersetzen('scenario',"Szenario"),f.szenario==='ist'?text('ui.runs.baseline','Ist-Zustand'):f.szenario],
    [uebersetzen('mode',"Verfahren"),verfahren(f)],[uebersetzen('weather',"Wetter"),f.wetter],
+   [uebersetzen('series_tags',"Tags der Reihe (eingefroren)"),f.reihe_tags?.length?f.reihe_tags.join(', '):null],
    [uebersetzen('date',"Simulationsdatum laut Rezept"),r.tag],[uebersetzen('time_window',"Modellzeitfenster"),zeit(f)],
    [uebersetzen('origin',"Startzeit des Modells in UTC"),m.origin_utc],
    [uebersetzen('les_duration',"LES-Dauer"),m.les_minuten!=null?uebersetzen("minutes","{count} Minuten",{count:m.les_minuten}):r.minuten!=null?uebersetzen("minutes","{count} Minuten",{count:r.minuten}):null],
    [uebersetzen('grid',"Rechengitter"),gitter(f)],[uebersetzen('cell_size',"Horizontale Zellweite"),zelle(f)],
    [uebersetzen('buffer_factor',"Pufferfaktor"),m.puffer_faktor??r.puffer],
    [uebersetzen('buffer_type',"Pufferart"),pufferart(m)],
+   [uebersetzen('buffer_choice',"Puffer im Lauf"),pufferAngabe(f)],
+   [uebersetzen('generator_note',"Turbulenzgenerator"),f.generator_korrektur_fehlt?text('ui.buffer_info.generator_missing','Ohne die Korrektur des Turbulenzgenerators gerechnet: Tagsüber brauchte der Generator einen großen Teil der Rechenzeit. Die Rechenzeit ist nicht mit neuen LES vergleichbar.'):null],
    [uebersetzen('fft_adjustment',"FFT-Anpassung"),fftAnpassung(m)],
    [uebersetzen('random_sequence',"Zufallsfolge"),Number.isInteger(f.ensemble)?(f.ensemble===0?uebersetzen('default_sequence',"0 · Standard"):String(f.ensemble)):null],
    [uebersetzen('output_profile',"Ausgabeprofil"),typeof ausgabe==='string'?ausgabe:null],
@@ -137,8 +146,8 @@
   const b=batch(f),m=modell(f),k=f.laufkennzeichnung,details=steckbrief(f);
   return `<details><summary>${esc(uebersetzen('details',"Laufdetails"))}</summary>
    ${detailgruppe(uebersetzen('classification',"Zuordnung"),[...details.slice(0,2),[uebersetzen('purpose',"Zweck"),zweckTitel(f)],[uebersetzen('purpose_origin',"Herkunft des Zwecks"),herkunft(f,'zweck')],[uebersetzen('tags_origin',"Herkunft der Tags"),herkunft(f,'tags')],[uebersetzen('batch',"Batch"),b.join(', ')||f.batches.join(', ')]])}
-   ${detailgruppe(uebersetzen('model_weather',"Modell und Wetter"),details.slice(2,8))}
-   ${detailgruppe(uebersetzen('grid_outputs',"Gitter und Ausgaben"),[...details.slice(8),[uebersetzen('grid_stage',"Stand des Gitters"),f.gitter_hinweis]])}
+   ${detailgruppe(uebersetzen('model_weather',"Modell und Wetter"),details.slice(2,9))}
+   ${detailgruppe(uebersetzen('grid_outputs',"Gitter und Ausgaben"),[...details.slice(9),[uebersetzen('grid_stage',"Stand des Gitters"),f.gitter_hinweis]])}
    ${detailgruppe(uebersetzen('execution_provenance',"Ausführung und Herkunft"),[[uebersetzen('status_label',"Status"),status(f)],[uebersetzen('wait_reason',"Wartegrund"),wartegrund(f.wartegrund)],[uebersetzen('palm_processes',"PALM-Prozesse"),f.palm_pids.length||null],[uebersetzen('case_id',"Fallkennung"),f.fall],[uebersetzen('recipe_version',"Rezeptversion"),rezept(f).version],[uebersetzen('recipe_checksum',"Rezeptprüfsumme"),m.fallrezept?.sha256]])}
    <details><summary>${esc(uebersetzen('technical_data',"Technische Rohdaten (JSON)"))}</summary><pre>${esc(JSON.stringify({[uebersetzen("classification","Einordnung")]:k??null,...(f.metadaten||{})},null,2))}</pre></details></details>`;
  }

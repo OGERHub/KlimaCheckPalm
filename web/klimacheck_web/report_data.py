@@ -131,6 +131,17 @@ class PalmBuild(Record):
     build_cpu: str | None = None
 
 
+class BufferChoice(Record):
+    """Puffer des gebauten Laufs (Teil 3 B, creu 25.12.2026; pufferangabe.angabe): Karte, Stufe (Faktor), schmalste
+    gerechnete Seite in m und Haushöhen, Risiko unter 1 Haushöhe wie in der Vorschau."""
+    card: Literal["literature", "reduced", "before"]
+    level: FiniteFloat | None = None
+    narrowest_side: Literal["west", "south", "east", "north"]
+    narrowest_m: FiniteFloat
+    narrowest_building_heights: FiniteFloat | None = None
+    risk: bool
+
+
 class Case(Record):
     source: Source
     mode: Literal["les", "surface", "rans"]
@@ -143,6 +154,9 @@ class Case(Record):
     radiation_limit: RadiationLimit | None = None
     palm_build: PalmBuild | None = None
     fft_adjustment: FftAdjustment | None = None
+    buffer_choice: BufferChoice | None = None
+    series_tags: list[str] | None = None
+    generator_correction_missing: Literal[True] | None = None
 
 
 class Recipe(Record):
@@ -513,6 +527,30 @@ def fft_adjustment(build: dict) -> FftAdjustment | None:
                          fft_length={k: a[k]["laenge"] for k in ("x", "y")})
 
 
+def buffer_choice(build: dict) -> BufferChoice | None:
+    """Puffer aus fall.json (pufferangabe.angabe); None ohne LES oder ohne Pufferangabe."""
+    from klimacheck_core.pufferangabe import angabe
+    p = angabe(build)
+    if p is None:
+        return None
+    s = p["schmalste_seite"]
+    return BufferChoice(card={"literatur": "literature", "verkleinert": "reduced", "vorher": "before"}[p["karte"]],
+                        level=p["stufe"], narrowest_side={"west": "west", "sued": "south", "ost": "east", "nord": "north"}[s["seite"]],
+                        narrowest_m=s["m"], narrowest_building_heights=s["haushoehen"], risk=p["risiko"])
+
+
+def series_tags(build: dict) -> list[str] | None:
+    """Beim Anlegen eingefrorene Tags der Messreihe (fall.json reihe_tags, Teil 3 A); None bei Fällen ohne."""
+    from klimacheck_core.reihe_tags import aus_notiz
+    return aus_notiz(build.get("reihe_tags")) or None
+
+
+def generator_correction_missing(build: dict) -> Literal[True] | None:
+    """LES ohne die Korrektur des Turbulenzgenerators (pufferangabe.generator_korrektur_fehlt); sonst None."""
+    from klimacheck_core.pufferangabe import generator_korrektur_fehlt
+    return True if generator_korrektur_fehlt(build) else None
+
+
 def palm_build(build: dict) -> PalmBuild | None:
     """PALM-Fassung aus fall.json (palm_fassung, beim Start geschrieben); None bei Fällen vor dem 25.12.2026."""
     f = build.get("palm_fassung")
@@ -567,6 +605,9 @@ def read_run(sources: JobSources, case_id: str) -> Run:
         radiation_limit=radiation_limit(old),
         palm_build=palm_build(old),
         fft_adjustment=fft_adjustment(old),
+        buffer_choice=buffer_choice(old),
+        series_tags=series_tags(old),
+        generator_correction_missing=generator_correction_missing(old),
     )
     recipe_path = sources.job / f"{case_id}_rezept.json"
     if not recipe_path.exists():

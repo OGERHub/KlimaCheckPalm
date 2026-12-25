@@ -570,8 +570,9 @@ def zusammenfassung(name: str, prot: dict) -> str:
 
 
 def eigene_dateien(name: str) -> set[str]:
-    """Dateien im Ordner einer Reihe, die zu ihr gehören: Protokoll, HERKUNFT.md, Periodenmerker (perioden.py)."""
-    return {f"{name}_protokoll.json", "HERKUNFT.md", f"{name}_perioden.json"}
+    """Dateien im Ordner einer Reihe, die zu ihr gehören: Protokoll, HERKUNFT.md, Periodenmerker (perioden.py) und
+    Tags (reihe_tags.py)."""
+    return {f"{name}_protokoll.json", "HERKUNFT.md", f"{name}_perioden.json", f"{name}_tags.json"}
 
 
 def protokoll_text(prot: dict) -> str:
@@ -580,7 +581,7 @@ def protokoll_text(prot: dict) -> str:
 
 def schreiben(ziel: Path, name: str, prot: dict, herkunft: str, ersetzen: bool = False) -> list[Path]:
     """Protokoll und HERKUNFT.md in den Ordner ziel; mit ersetzen nur, wenn dort nichts Fremdes liegt. Periodenmerker
-    (<name>_perioden.json) bleiben dabei erhalten."""
+    (<name>_perioden.json) und Tags (<name>_tags.json) bleiben dabei erhalten."""
     vorhanden = {f.name for f in ziel.iterdir()} if ziel.exists() else set()
     if vorhanden and not (ersetzen and vorhanden <= eigene_dateien(name)):
         if ersetzen:

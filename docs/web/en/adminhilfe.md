@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 2527e1d9c3087a0cd0e298f2f655b1bf234396f342c6b5ca3e2a98b8168de106 -->
+<!-- source-sha256: 37d2de166bfd4738e503247ae747398523728278ec1f03903c603b1d37425ecd -->
 
 ## Everyday admin recipes
 
@@ -347,6 +347,7 @@ The **Input** column lists query parameters for `GET` and body fields for
 | `POST /api/admin/try/hochladen` | Query `datei`, `abruf` (YYYY-MM-DD), `reihen` (comma-separated, e.g. `2015_somm,2045_somm`); body ZIP or `.dat` | File or extend the DWD test reference year of a tile and build full series |
 | `POST /api/admin/messreihe/periode` | `id`, `name`, `von`, `bis`, `bemerkung` (optional) | Add a period marker to a full series |
 | `POST /api/admin/messreihe/periode/entfernen` | `id`, `name` | Delete a period marker of a full series |
+| `POST /api/admin/messreihe/tags` | `id`, `tags` (text with commas or a list; empty deletes) | Set, change or delete the tags of a measurement series; own file `<name>_tags.json`, protocol unchanged |
 | `POST /api/admin/warteschlange` | `fall`, `aktion`, `sicherung_verwerfen` (optional) | Manage the queue on a single computer. See the actions below. |
 | `GET /api/admin/neuigkeiten` | – | Read the draft, published announcement and revision |
 | `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | Save a draft (`entwurf`), publish (`veroeffentlichen`) or withdraw (`zurueckziehen`) |

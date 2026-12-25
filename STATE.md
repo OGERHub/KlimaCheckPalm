@@ -131,10 +131,19 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   `antrieb_reihe` in `veraenderbar` auf); „Hof“ in Oberfläche, Anleitung und Hilfe durch Untersuchungsgebiet
   und Karte ersetzt; Kacheln der Arbeitsabläufe kompakt. Offen zur Entscheidung: feste Windrichtung des Falls
   (`richtung_fest`) ist auch im festen Profil eingebbar (Pflicht nach W2 bei Reihe ohne Richtung).
-- Teil 3 offen: Tags für Zeitreihen (`<name>_tags.json` neben dem Protokoll wie die Perioden, nur Verwaltung,
-  in Fälle eingefroren, Anzeige in Laufliste und Bericht). Dazu aus dem Pufferwahl-Auftrag: Karte, Stufe und
-  schmalste Seite in Ergebnissen und Bericht samt Warnung beim Vergleich; Hinweis zur fehlenden
-  Generatorkorrektur nur bei Fällen ohne sie.
+- Teil 3 umgesetzt: Tags für Zeitreihen (`<name>_tags.json` neben dem Protokoll, nur die Verwaltung ändert sie,
+  alle sehen sie, beim Anlegen als `notizen.reihe_tags` eingefroren, Anzeige in Laufliste und Bericht); Karte,
+  Stufe und schmalste Seite in Ergebnissen, Laufliste und Bericht, Hinweis `buffer_differs` beim Vergleich;
+  Hinweis zur fehlenden Generatorkorrektur nur bei gerechneten LES ohne sie; Kleinigkeiten (CSS-Rest,
+  `KCProfil.einstellungen()`, „Unser Beispielgebiet“, gesperrte Pufferkarte im festen Profil, Formular bei
+  360 px ohne Überlauf). `richtung_fest` bleibt im festen Profil eingebbar (creu 25.12.2026). Mit behoben: der
+  Wettlauf aus Teil 2 (zwei Formulare beim Expertenmodus während des Einhängens); `oeffnen` und `entfernen` laufen
+  nacheinander.
+  Offen: keine Befehlszeile für Tags; bei 360 px steht die Überschrift der Ergebniskarte Oberflächentemperatur
+  (`#ergebniskarte_ofl`) außerhalb des Formulars um etwa 50 px über; festes Profil Unterricht rechnet LES mit
+  winddamp aus (Profilwert), der Vergleich warnt bei verschiedenem winddamp nicht; Laufliste zeigt bei noch
+  nicht gebauten Fällen mit Sonnenfenster die eingegebenen Stunden von/bis.
+- Teil 4 (Stufen und Lernpfade) kommt als eigener Auftrag.
 
 Risiken aus der Bestandsaufnahme:
 

@@ -602,6 +602,14 @@ Richtung für diesen Fall**; ohne sie wird kein Fall angelegt. Ist es durchgehen
 Richtung.
 Über den Monaten stehen die Periodenmerker der Reihe, etwa „Hitze“: Ein Klick hebt ihre Tage hervor und wählt den
 ersten Tag. Ein Merker legt keinen Fall an; jeder Fall bleibt ein Tag. Merker legt die Verwaltung an.
+
+**Tags der Reihe.** Eine Reihe kann Tags haben, also Stichwörter wie „hitze, dach“. Sie stehen in der Auswahl vor dem
+Namen, etwa „hitze, dach · schule_2026-06“; eine Reihe ohne Tag zeigt nur ihren Namen. Wer die Reihe sieht, sieht auch
+ihre Tags unter der Auswahl. Anlegen, ändern und löschen kann nur die Verwaltung: im Schritt Wetter, Feld „Tags der
+Reihe“, mehrere durch Komma, dann „Tags speichern“ oder Enter. Ein leeres Feld löscht die Tags. Es gelten dieselben
+Regeln wie bei den Tags eines Laufs: je Tag 1 bis 80 Zeichen, höchstens 20, klein geschrieben, doppelte entfallen. Die
+Messwerte der Reihe ändern sich dabei nicht. Beim Anlegen eines Falls werden die Tags mit eingefroren: Sie stehen in
+der Laufliste und im Bericht und bleiben, auch wenn die Verwaltung sie später an der Reihe ändert.
 **Mindestwind m/s** gilt nur für den Fall. Die Quelldatei der Reihe bleibt erhalten.
 
 **Schwacher Wind.** Messreihen speichern nur den gemessenen Wind. LES rechnet immer mit dem gemessenen Wind; dort
@@ -713,6 +721,12 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   Zuschlag für den FFT-Löser verteilt der Fallbau je zur Hälfte auf beide Seiten. Ein schmaler Puffer kann den Rand der
   Auswertung stören oder die LES abbrechen lassen. Vergleiche nur Läufe mit derselben Pufferart; sonst
   zeigt der Vergleich einen Hinweis.
+  Nach dem Lauf nennen Ergebnisse, Laufliste und Bericht den Puffer: Karte, Stufe und die schmalste Seite in m und
+  Haushöhen, mit ⚠ bei Risiko (unter 1 Haushöhe). Haben zwei Läufe dieselbe Pufferart, aber eine andere Stufe oder
+  eine andere schmalste Seite, warnt der Vergleich ebenfalls. Fälle von vor der Pufferwahl heißen „nach Wind (vor der
+  Pufferwahl)“. Eine LES, die ohne die Korrektur des Turbulenzgenerators gerechnet hat, trägt dort einen Hinweis:
+  Ihre Rechenzeit ist nicht mit neuen LES vergleichbar. Neue LES bekommen die Korrektur beim Anlegen und vor dem
+  Start ([Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)).
 - **FFT-Anpassung (nur LES):** PALM berechnet den Druck in jedem Zeitschritt mit einer schnellen
   Fourier-Transformation (FFT, ein Rechenverfahren für Wellenanteile). Sie ist schnell, wenn die Zahl der
   Gitterpunkte je Richtung minus 1 nur aus den Faktoren 2, 3, 5 und 7 und höchstens je einmal 11 und 13

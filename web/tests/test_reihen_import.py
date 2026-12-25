@@ -429,6 +429,39 @@ class UploadAPI(unittest.TestCase):
             self.assertEqual((status, r["message"]["code"]), (401, "msg.access.admin_login_required"), pfad)
         self.assertFalse(perioden.pfad(protokoll).exists())
 
+    def test_teil3_reihe_tags_nur_verwaltung_alle_sehen_protokoll_bytegleich(self):
+        """Ein Formular Teil 3 A (creu 25.12.2026): Tags je Reihe; anlegen, ändern, löschen nur die Verwaltung; sehen
+        alle, die die Reihe sehen; eigene Datei, Protokoll bytegleich."""
+        from klimacheck_core import reihe_tags
+        status, r = self.hochladen()
+        kennung = r["id"]
+        protokoll = self.sp.messreihe_pfad(kennung)
+        vorher = protokoll.read_bytes()
+        status, _, liste = self.api("GET", "/api/messreihen")
+        self.assertEqual(next(x for x in liste if x["id"] == kennung)["tags"], [])          # ohne Tag wie bisher
+        status, _, m = self.api("POST", "/api/admin/messreihe/tags", {"id": kennung, "tags": "x"})
+        self.assertEqual((status, m["message"]["code"]), (401, "msg.access.admin_login_required"))
+        self.assertFalse(reihe_tags.pfad(protokoll).exists())
+        status, _, m = self.api("POST", "/api/admin/messreihe/tags", {"id": kennung, "tags": "Hitze, Schule,hitze"}, admin=True)
+        self.assertEqual((status, m), (200, {"id": kennung, "tags": ["hitze", "schule"]}))
+        status, _, liste = self.api("GET", "/api/messreihen")                 # Projektleitung sieht die Tags
+        self.assertEqual(next(x for x in liste if x["id"] == kennung)["tags"], ["hitze", "schule"])
+        status, _, m = self.api("POST", "/api/admin/messreihe/tags", {"id": kennung, "tags": ["<b>"]}, admin=True)
+        self.assertEqual((status, m["message"]["code"]), (400, "msg.case_recipe.run_label_text_invalid"))
+        status, _, m = self.api("POST", "/api/admin/messreihe/tags", {"id": "projekte/hof/klima/x/x_protokoll.json", "tags": "a"}, admin=True)
+        self.assertEqual((status, m["message"]["code"]), (400, "msg.forcing.series_not_found"))   # wie bei den Merkern
+        reihe_tags.pfad(protokoll).write_text("kaputt")                           # beschädigte Datei: Liste bleibt nutzbar
+        status, _, liste = self.api("GET", "/api/messreihen")
+        e = next(x for x in liste if x["id"] == kennung)
+        self.assertEqual((status, e["tags"], e["tags_fehler"]["code"]), (200, [], "msg.series_tags.file_invalid"))
+        self.assertTrue(e["tags_fehler"]["text"])
+        status, _, m = self.api("POST", "/api/admin/messreihe/tags", {"id": kennung, "tags": ""}, admin=True)
+        self.assertEqual((status, m["tags"]), (200, []))
+        self.assertFalse(reihe_tags.pfad(protokoll).exists())
+        self.assertEqual(protokoll.read_bytes(), vorher)
+        log = [json.loads(z) for z in (self.r / "web.jsonl").read_text().splitlines()]
+        self.assertTrue(any(z.get("aktion") == "messreihe_tags" and z.get("anzahl") == 2 for z in log))
+
     def test_zeile9_merker_anlegen_lesen_loeschen_protokoll_bytegleich(self):
         somm = try_dat("Somm")
         status, r = self.try_hochladen(zip_bytes(dict([somm])))
@@ -685,6 +718,32 @@ class FallAusUpload(unittest.TestCase):
         del gebaut["antrieb_reihe"]["strahlung_begrenzt"]              # alte fall.json ohne Angabe
         self.assertIsNone(report_data.radiation_limit(gebaut))
         self.assertIsNone(report_data.radiation_limit({"antrieb_reihe": None}))
+
+    def test_teil3_tags_beim_anlegen_eingefroren_alte_faelle_unveraendert(self):
+        """Teil 3 A 3: Tags werden beim Anlegen eines Falls in die Notizen eingefroren (notizen.reihe_tags, kein
+        neuer Schlüssel in VORGABEN); spätere Änderungen an der Reihe ändern den Fall nicht; ohne Tags keine Notiz."""
+        from klimacheck_core import reihe_tags
+        from klimacheck_web import report_data
+        r = self.sp.messreihe_hochladen("hof", angaben(), csv_text().encode(), "export.csv")
+        bw = {"boden_quelle": "handwert", "boden_tief_c": 12.0, "boden_begruendung": "Test"}
+        v0, datei0, fj0 = self.bauen(r["id"], "2026-06-28", modus="oberflaeche", **bw)
+        self.assertNotIn("reihe_tags", fallrezept.laden(datei0)["notizen"])
+        self.assertNotIn("reihe_tags", fj0)
+        self.assertIsNone(report_data.series_tags(fj0))
+        self.sp.messreihe_tags_setzen(r["id"], "Hitze, Schule")
+        v, datei, fj = self.bauen(r["id"], "2026-06-28", modus="oberflaeche", **bw)
+        self.assertNotIn("reihe_tags", fallrezept.VORGABEN)
+        self.assertEqual(fallrezept.laden(datei)["notizen"]["reihe_tags"], "hitze, schule")
+        self.assertEqual(fj["reihe_tags"], "hitze, schule")
+        self.assertEqual(report_data.series_tags(fj), ["hitze", "schule"])
+        vorher = datei.read_bytes()
+        self.sp.messreihe_tags_setzen(r["id"], "")
+        self.assertEqual(datei.read_bytes(), vorher)
+        self.assertEqual(reihe_tags.lesen(self.sp.messreihe_pfad(r["id"])), [])
+        f = next(x for x in self.sp.faelle() if x["fall"] == v["fall"])
+        self.assertIn("puffer_angabe", f)
+        self.assertIsNone(f["puffer_angabe"])                                       # Oberfläche: kein Puffer
+        self.assertFalse(f["generator_korrektur_fehlt"])
 
     def test_zeile7_und_9_try_upload_bodenquelle_try_merker_altes_rezept(self):
         r = self.sp.try_hochladen("TRY.zip", zip_bytes(dict([try_dat("Somm")])), "2026-12-20", ["2015_somm"])

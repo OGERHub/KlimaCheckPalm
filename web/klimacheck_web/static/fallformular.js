@@ -3,7 +3,7 @@
 globalThis.KCFallformular=(()=>{
  const WEGE={wissenschaft:{titel:'Forschung',bild:'bilanz',text:'Modell, Antrieb und Rechenparameter vollständig prüfen.'},
   unterricht:{titel:'Unterricht',bild:'mrt',text:'Schritt für Schritt ein Untersuchungsgebiet erkunden und Varianten vergleichen.'},
-  entdecken:{titel:'Entdecken',bild:'baum',text:'Unser Beispiel-Untersuchungsgebiet: Bäume, Boden und Schatten entdecken.'}};
+  entdecken:{titel:'Entdecken',bild:'baum',text:'Unser Beispielgebiet: Bäume, Boden und Schatten entdecken.'}};
  // Vorlaufbeginn wie fall_bauen.py (antrieb.rechenbeginn, Projektleiter 22.12.2026, B4): Rechenbeginn = Lauftag +
  // (Oberflächenmodus: Fensterende, sonst Fensteranfang) − UTC-Versatz; mit Sonnenfenster beginnen LES und RANS um
  // 00:00 Ortszeit, der Oberflächenmodus endet zur aufgerundeten Stunde des Sonnenuntergangs (Sonne über sonne_ab,
@@ -120,6 +120,8 @@ globalThis.KCFallformular=(()=>{
    if(zeichnung){const im=bild(zeichnung);im.alt=U('figure.'+zeichnung+'.label_1',name);im.className='ff-feldbild';hilfe.append(im)}
   }};
  }
+ // Name einer Messreihe in Auswahllisten: Tags vorn, die technische Kennung dahinter; ohne Tag wie bisher (Teil 3 A)
+ function reiheName(a){return (a.tags?.length?a.tags.join(', ')+' · ':'')+a.name}
  function bild(name){const im=el('img'),sprache=globalThis.KCSprache?.sprache?.();
   im.src='/groessen/'+name+'.svg'+(sprache&&sprache!=='de'?'?sprache='+encodeURIComponent(sprache):'');im.alt='';im.loading='lazy';return im}
  function karten(ziel,vorgabe,waehlen){ziel.replaceChildren();for(const [id,w] of Object.entries(WEGE)){
@@ -377,10 +379,25 @@ globalThis.KCFallformular=(()=>{
   return !!ja;
  }
  // Fest eingehängtes Formular entfernen (Projekt ohne Recht zum Planen); mit Rückfrage bei geänderten Eingaben
- async function entfernen(ctx={}){const f=document.getElementById('fallformular');if(!f)return true;if(!(await verwerfenErlaubt(ctx,ctx.ziel??'')))return false;ctx.vorAustausch?.();f.remove();return true}
- async function oeffnen(ctx){
+ // Nacheinander (Teil 3, Wettlauf aus Teil 2, creu 25.12.2026): oeffnen und entfernen laufen nie gleichzeitig. Kommt
+ // während eines Aufbaus ein weiterer Aufruf, gilt danach der letzte ausdrückliche Einstieg; ein automatisches
+ // Einhängen (still) verdrängt ihn nicht. Ein überholter Aufruf baut nichts; ein fehlgeschlagener lässt keinen Rest.
+ let kette=Promise.resolve(),aufrufNr=0,ausdruecklichNr=0;
+ const ueberholt=(ctx,nr)=>ausdruecklichNr>nr||(!!ctx.still&&aufrufNr>nr);
+ function nacheinander(ctx,fn){const nr=++aufrufNr;if(!ctx.still)ausdruecklichNr=nr;
+  const p=kette.then(()=>fn(nr));kette=p.catch(()=>{});return p}
+ // Nach einem Fehler: halb gebaute Formulare entfernen, die Wetterwerkzeuge zurück an ihren Platz
+ function aufraeumen(ctx){for(const f of new Set([...(document.querySelectorAll?.('[id=fallformular]')??[]),document.getElementById('fallformular')]))if(f&&f.dataset.fertig!=='true')f.remove();
+  const w=ctx.wetterAnhang;if(w&&!w.closest?.('#fallformular'))ctx.vorAustausch?.()}
+ function entfernen(ctx={}){return nacheinander(ctx,async nr=>{if(ueberholt(ctx,nr))return false;
+  const f=document.getElementById('fallformular');if(!f)return true;if(!(await verwerfenErlaubt(ctx,ctx.ziel??'')))return false;
+  if(ueberholt(ctx,nr))return false;ctx.vorAustausch?.();f.remove();return true})}
+ function oeffnen(ctx){
   const lerncfg=ctx.profil?.profil?.darstellung.assistent;
   if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage&&!ctx.experte)return lernpfadOeffnen(ctx,lerncfg);
+  return nacheinander(ctx,nr=>ueberholt(ctx,nr)?document.getElementById('fallformular'):aufbauen(ctx,nr,lerncfg).catch(e=>{aufraeumen(ctx);throw e}));
+ }
+ async function aufbauen(ctx,nr,lerncfg){
   // Fest eingehängt (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): ein Formular in „Simulation planen“, ohne
   // Schließen. Gleiches Projekt und gleiche Vorlage: dasselbe Formular weiterverwenden, das Szenario der Hauptseite
   // übernehmen, Eingaben behalten. Ein anderes Projekt, eine andere Vorlage, „Neuer Fall“ oder der Pufferknopf bauen
@@ -388,6 +405,10 @@ globalThis.KCFallformular=(()=>{
   // Ausdrücklich mitgegebene Startwerte (außer dem Szenario) zählen wie eine andere Vorlage
   const startwerte=v=>{const {szenario,...rest}=v||{};return JSON.stringify(rest)};
   const bisher=document.getElementById('fallformular'),sidNeu=ctx.vorlage?ctx.vorlage.rezept.projekt.kennung:ctx.werte.standort;
+  // Automatisches Einhängen zur Laufzeit erneut geprüft: eine Vorlage und ein Formular desselben Projekts bleiben
+  // (ein vorher eingereihter ausdrücklicher Einstieg wird nicht verdrängt); nur das Szenario wird nachgezogen
+  if(ctx.still&&bisher?.dataset.formular==='true'&&(bisher.dataset.vorlage||bisher.dataset.projekt===sidNeu)){
+   if(bisher.dataset.projekt===sidNeu)bisher.dispatchEvent(new Event('kc-modellstand'));return bisher}
   if(bisher?.dataset.formular==='true'&&!ctx.neu&&ctx.pufferStufe==null&&bisher.dataset.projekt===sidNeu&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')
    &&(ctx.vorlage||bisher.dataset.werte===startwerte(ctx.werte))){
    bisher.dispatchEvent(new Event('kc-modellstand'));
@@ -401,9 +422,12 @@ globalThis.KCFallformular=(()=>{
    return bisher;
   }
   if(!(await verwerfenErlaubt(ctx,sidNeu)))return bisher;
-  if(bisher){ctx.vorAustausch?.();bisher.remove()}
   await globalThis.KCSprache?.bereitstellen().catch(()=>null);
-  const meta=await ctx.api('/api/fall/formular'),d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
+  const meta=await ctx.api('/api/fall/formular');
+  // Nach dem Warten: überholt (neuerer Einstieg) oder Projekt der Hauptseite inzwischen ein anderes → nichts einhängen
+  if(ueberholt(ctx,nr)||(!ctx.vorlage&&ctx.aktuell&&ctx.aktuell()?.standort!==sidNeu))return document.getElementById('fallformular');
+  const alt=document.getElementById('fallformular');if(alt){ctx.vorAustausch?.();alt.remove()}
+  const d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
   const dialog=el('section',undefined,'ff-dialog ff-formular ff-fest');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.dataset.werte=d?'':startwerte(ctx.werte);dialog.dataset.geaendert='false';dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
   const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');lokalisieren(nav,'ui.case_form.nav','Fall einstellen',{},'aria-label');
@@ -493,9 +517,9 @@ globalThis.KCFallformular=(()=>{
    ?['ui.case_form.frozen_series','Eingefrorene Messreihe']:['ui.case_form.frozen_weather','Eingefrorenes Fallwetter'])));
   // Nur die vom Profil freigegebene Art ist wählbar: Idealtage über antrieb, Messreihen über antrieb_reihe
   const idealFrei=meta.veraenderbar.includes('antrieb'),reiheFrei=meta.veraenderbar.includes('antrieb_reihe');
-  function wetterListe(wahl){weather.replaceChildren();for(const a of ctx.antriebe){const o=new Option(a.name,a.name);o.disabled=!idealFrei&&reiheFrei;weather.append(o)}for(const a of ctx.messreihen){const o=new Option(a.name,'reihe:'+a.id);o.disabled=!reiheFrei&&idealFrei;
+  function wetterListe(wahl){weather.replaceChildren();for(const a of ctx.antriebe){const o=new Option(a.name,a.name);o.disabled=!idealFrei&&reiheFrei;weather.append(o)}for(const a of ctx.messreihen){const o=new Option(reiheName(a),'reihe:'+a.id);o.disabled=!reiheFrei&&idealFrei;
    // eigene Messreihe ohne Standort und Stationslage: im Fall nicht verwendbar (Festlegung 6, 22.12.2026)
-   if(a.zuordnung_fehlt){o.disabled=true;o.textContent=a.name+' – '+U('ui.case_form.series_assignment_missing','Standort und Stationslage fehlen')}weather.append(o)}
+   if(a.zuordnung_fehlt){o.disabled=true;o.textContent=reiheName(a)+' – '+U('ui.case_form.series_assignment_missing','Standort und Stationslage fehlen')}weather.append(o)}
    weather.value=wahl??'';if(!weather.value||weather.selectedOptions?.[0]?.disabled)weather.value=[...weather.options].find(o=>!o.disabled)?.value??''}
   // Neuer Fall: Wetter wie vom Server vorgegeben (meta.wetter_vorgabe, Entscheidung (9)); Werte des Aufrufers nur,
   // wenn er sie ausdrücklich mitgibt
@@ -503,6 +527,21 @@ globalThis.KCFallformular=(()=>{
   if(!d)wetterListe(wv.antrieb_reihe?'reihe:'+wv.antrieb_reihe:wv.antrieb);
   weather.disabled=!!d||(!meta.veraenderbar.includes('antrieb')&&!meta.veraenderbar.includes('antrieb_reihe'));
   const wl=el('label');wl.append(F('span','choose_weather',"Wetter auswählen"),' ',weather);panels.wetter.append(wl,F('p','ideal_day',"Ein Idealtag beschreibt einen vereinfachten Tagesgang. Eine Messreihe verwendet vorbereitete Messdaten."));
+  // Tags der Messreihe (Teil 3 A, creu 25.12.2026): vorn in der Auswahl und hier zu lesen; ändern nur die Verwaltung
+  // (ctx.reiheTagsSpeichern, POST /api/admin/messreihe/tags). Beim Anlegen friert der Server sie im Fall ein.
+  const tagBox=el('div',undefined,'ff-reihetags');tagBox.id='ff-reihetags';panels.wetter.append(tagBox);
+  function reiheTagsZeigen(){tagBox.replaceChildren();const reihe=d?null:ctx.messreihen.find(a=>'reihe:'+a.id===weather.value);tagBox.hidden=!reihe;if(!reihe)return;
+   if(reihe.tags_fehler)tagBox.append(el('p',reihe.tags_fehler.text||reihe.tags_fehler.code,'warn'));
+   if(!ctx.reiheTagsSpeichern){if(reihe.tags?.length)tagBox.append(F('p','series_tags.show',"Tags der Reihe: {tags}",{tags:reihe.tags.join(', ')}));return}
+   const input=el('input');input.type='text';input.maxLength=2000;input.value=(reihe.tags||[]).join(', ');
+   const h=feldRahmen(input,'ff-reihe-tags'),meldung=el('p',undefined,'hint');meldung.setAttribute('aria-live','polite');
+   h.beschriften(U('ui.case_form.series_tags.label','Tags der Reihe'),[U('ui.case_form.series_tags.help',"Stichwörter zur Reihe, mehrere durch Komma, je höchstens 80 Zeichen, höchstens 20. Sie stehen in der Auswahl vor dem Namen und werden beim Anlegen eines Falls eingefroren. Leer entfernt sie. Ändern darf nur die Verwaltung; die Messwerte bleiben unverändert.")]);
+   const speichern=async()=>{meldung.textContent='';try{const r=await ctx.reiheTagsSpeichern(reihe.id,input.value);reihe.tags=r.tags;input.value=r.tags.join(', ');
+     const o=[...weather.options].find(x=>x.value==='reihe:'+reihe.id);if(o)o.textContent=reiheName(reihe)+(reihe.zuordnung_fehlt?' – '+U('ui.case_form.series_assignment_missing','Standort und Stationslage fehlen'):'');
+     meldung.textContent=U('ui.case_form.series_tags.saved','Tags gespeichert.')}catch(err){meldung.textContent=err.message}};
+   input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();speichern()}});   // Enter speichert die Tags, nicht den Fall
+   const b=knopf(U('ui.case_form.series_tags.save','Tags speichern'),speichern);b.id='ff-reihe-tags-speichern';
+   h.rahmen.append(input,b,meldung,h.inhalt);tagBox.append(h.rahmen)}
   const wf=el('details'),ws=F('summary','weather_values',"Wetterwerte ansehen / bearbeiten"),wg=el('div',undefined,'ff-felder');wf.append(ws,wg);panels.wetter.append(wf);details.push(wf);
   function wetterZeigen(){wg.replaceChildren();for(const k in weatherControls)delete weatherControls[k];const vals=d?d.wetter:ctx.antriebe.find(a=>a.name===weather.value)?.werte;wetterOriginal={...(vals||{})};
    if(!vals){const reihe=ctx.messreihen.find(a=>'reihe:'+a.id===weather.value),datum=controls.tag?.input;
@@ -511,10 +550,10 @@ globalThis.KCFallformular=(()=>{
    if(controls.tag){controls.tag.input.removeAttribute('min');controls.tag.input.removeAttribute('max')}
    for(const [key,schema] of Object.entries(WETTER))weatherControls[key]=feld(wg,key,feldschema(key,schema,cfg),vals[key]??null,!meta.wetter_bearbeiten);
    beschriften(weatherControls,cfg);wg.oninput=()=>{wetterDirty=true};wg.onchange=()=>{wetterDirty=true};
-  }weather.onchange=()=>{wetterDirty=false;wetterZeigen();ctx.wetterGeaendert?.()};wetterZeigen();
+  }weather.onchange=()=>{wetterDirty=false;wetterZeigen();reiheTagsZeigen();ctx.wetterGeaendert?.()};wetterZeigen();reiheTagsZeigen();
   // Neue Wetterliste der Hauptseite (Wetterprofil gespeichert, Reihe hochgeladen oder zugeordnet): Auswahl setzen
   dialog.addEventListener('kc-wetterliste',e=>{if(d)return;const x=e.detail||{};if(x.antriebe)ctx.antriebe=x.antriebe;if(x.messreihen)ctx.messreihen=x.messreihen;
-   const alt=weather.value;wetterListe(x.wahl??alt);if(weather.value!==alt){wetterDirty=false;dialog.dataset.geaendert='true'}wetterZeigen();ctx.wetterGeaendert?.()});
+   const alt=weather.value;wetterListe(x.wahl??alt);if(weather.value!==alt){wetterDirty=false;dialog.dataset.geaendert='true'}wetterZeigen();reiheTagsZeigen();ctx.wetterGeaendert?.()});
   // Werkzeuge der Hauptseite zum gewählten Wetter (Tagesgang, Kalender mit Merkern, Reihe hochladen, Zuordnung,
   // Reiheninfo, Strahlungs- und Druckhinweis, Wetterprofile): nur beim neuen Fall, im Schritt Wetter
   if(!d&&ctx.wetterAnhang)panels.wetter.append(ctx.wetterAnhang);
@@ -661,7 +700,8 @@ globalThis.KCFallformular=(()=>{
    warLes=true;
    const fest=!meta.veraenderbar.includes('pufferart'),festStufe=!meta.veraenderbar.includes('puffer');
    for(const id of KARTEN){const c=kk[id],wert=stufen[id];
-    c.radio.checked=id===karte;c.radio.disabled=fest&&id!==karte;c.box.classList.toggle('ff-gewaehlt',id===karte);
+    c.radio.checked=id===karte;c.radio.disabled=fest;   // festes Profil: keine Karte anwählbar, auch die gewählte nicht (Teil 3 C)
+    c.box.classList.toggle('ff-gewaehlt',id===karte);
     c.stufe.replaceChildren(...stufenListe(id).map(s=>{const o=new Option(stufeText(id,s),String(s));
      if(!PK[id].stufen.some(x=>Math.abs(x-s)<1e-9))o.textContent+=' '+(d?U('ui.case_form.buffer_card.from_template','(aus der Vorlage)'):U('ui.case_form.buffer_card.own_value','(eigener Wert)'));return o}));
     c.stufe.value=String(wert);c.stufe.disabled=festStufe||(fest&&id!==karte);
@@ -721,7 +761,7 @@ globalThis.KCFallformular=(()=>{
    const tab=el('table'),kopf=el('tr');kopf.append(el('td'));tab.append(kopf);
    for(const a of arten){const c=el(a===fftArt()?'th':'td',U(...FFT_NAME[a]));kopf.append(c)}
    for(const [t,f] of zeilen){const z=el('tr');z.append(el('td',t),...arten.map(a=>el('td',f(v.varianten[a]))));tab.append(z)}
-   fftBox.replaceChildren(tab,el('p',U('ui.simulation.fft_preview.estimate_note','Geschätzt für PALM mit der Korrektur des Turbulenzgenerators, die jede neue LES erhält; der Generator ist dann vernachlässigbar. Ohne diese Korrektur gilt die Schätzung tagsüber nicht, denn dort braucht der Generator einen großen Teil der Zeit.')));
+   fftBox.replaceChildren(tab,el('p',U('ui.simulation.fft_preview.estimate_note','Geschätzt für PALM mit der Korrektur des Turbulenzgenerators, die jede neue LES erhält; der Generator ist dann vernachlässigbar.')));
    const warn=v.varianten[fftArt()].warnung_unter_haushoehe;
    if(warn.length)fftBox.append(el('p',U('ui.simulation.fft_preview.narrow','Puffer unter 1 h_max: {sides}. Die LES kann am Rand gestört werden oder abbrechen.',{sides:warn.map(k=>U(...SEITE[k])).join(', ')})));
    if(fftArt()!=='kleiner')return;
@@ -778,7 +818,7 @@ globalThis.KCFallformular=(()=>{
    return abstandFrei?Math.round(Number(v.replace(',','.'))*60):Number(v)}
   function abstandZeigen(){abstandH.rahmen.hidden=controls.modus.lesen()!=='les';abstandTexte()}
   // Eingaben in den Werkzeugen der Hauptseite (eigene Formulare, etwa Merker) gehören nicht zum Fall (Teil 2)
-  function eigen(e){return !(e?.target?.form&&e.target.form!==form)&&!e?.target?.closest?.('#wetterwerkzeuge')}
+  function eigen(e){return !(e?.target?.form&&e.target.form!==form)&&!e?.target?.closest?.('#wetterwerkzeuge')&&!e?.target?.closest?.('#ff-reihetags')}
   function rechenartZeigen(){
    const modell=controls.modus.lesen(),rans=modell==='rans';
    auswahlTitel.textContent=U('ui.palm.mode.heading','Rechenart');
@@ -879,6 +919,7 @@ globalThis.KCFallformular=(()=>{
     status.textContent=U('ui.case_form.saved_stays','Gespeichert als {case}. Das Formular bleibt stehen; erneutes Speichern legt ein weiteres Rezept an.',{case:result.fall});
    }catch(e){status.textContent=e.message;status.classList.add('fehler')}finally{save.disabled=!meta.rechnen}
   };
+  dialog.dataset.fertig='true';   // vollständig aufgebaut (aufraeumen entfernt nur halb gebaute)
   return dialog;
  }
  function editor(ziel,gespeichert,{simulation=false}={}){const cfg=JSON.parse(JSON.stringify(gespeichert||vorgabe())),standard=vorgabe(),felder={...FELDER,...WETTER};ziel.replaceChildren();
@@ -908,5 +949,5 @@ globalThis.KCFallformular=(()=>{
   }body.append(labels);rahmen.append(body);ziel.append(rahmen);
   return {lesen:()=>{if(!eigen.checked)return null;merken();return {titel:titel.value.trim(),einleitung:intro.value,...(lernmodus.checked?{lernmodus:true}:{}),schritte:schritte.filter(s=>s.aktiv).map(({baustein,titel,text,grafik,abschluss,aktionen})=>({baustein,titel,text,grafik,...(lernmodus.checked?{abschluss:abschluss||'',aktionen:aktionen||[]}: {})})),beschriftungen:Object.fromEntries(Object.entries(beschriftungen).filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.value.trim()]))}}};
  }
- return {oeffnen,entfernen,lernpfadOeffnen,karten,editor,palmEingabetabelle,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER},vorlaufBeginn,bodenMonat};
+ return {oeffnen,entfernen,lernpfadOeffnen,karten,editor,palmEingabetabelle,reiheName,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER},vorlaufBeginn,bodenMonat};
 })();

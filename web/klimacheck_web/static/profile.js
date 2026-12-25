@@ -58,10 +58,7 @@ var KCProfil = (() => {
    o.textContent=anzeige+(o.dataset.zusatz||'')+(o.dataset.bibliothek==='1'?' · '+textKey('library_values',"Bibliothekswerte"):'')}
  }
  function baumkatalog(g){bibliothek=new Set(g.filter(v=>v.projektwerte).map(v=>v.gattung));namen=new Map(g.map(v=>[v.gattung,v.bezeichnung??v.deutsch]));baumnamenSetzen();const s=elem('part');bibliotheksfarbe(s);s.addEventListener('change',()=>bibliotheksfarbe(s))}
- function einstellungen(b){
-  if(!aktiv())return b;
-  const aus={...b};Object.entries(stand.rechnung).forEach(([k,v])=>{if(!frei(k))aus[k]=v});return aus;
- }
+ // einstellungen() entfällt (Teil 3 C, creu 25.12.2026): feste Rechenwerte setzt das Fallformular, der Server prüft
  // rechenfelder() entfällt: feste Profilwerte setzt und sperrt das Fallformular (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026)
  function kurztexte(){
   const lang=document.body.classList.contains('erweitert');
@@ -173,7 +170,7 @@ var KCProfil = (() => {
   const link=elem('adminlink');if(link)link.title=stand?.admin?textKey('admin_signed_in','Admin angemeldet'):textKey('admin_panel','Profilverwaltung');
   if(elem('part')&&elem('baumvorlage'))baumnamenSetzen();
  });
- return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,frei,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
+ return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,frei,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,materialErlaubt,_setzen:d=>{stand=d}};
 })();

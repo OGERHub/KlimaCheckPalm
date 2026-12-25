@@ -2691,8 +2691,26 @@ def rezept_ausfuehren(q: RezeptBau, request: Request):
 
 
 @app.get("/api/messreihen")
-def messreihen():
-    return _sichtbar(_fehler(sp.messreihen), "wetter", "id")
+def messreihen(request: Request):
+    """Sichtbare Reihen mit ihren Tags (Teil 3 A); eine defekte Tagdatei meldet tags_fehler mit Text."""
+    aus = _sichtbar(_fehler(sp.messreihen), "wetter", "id")
+    for r in aus if isinstance(aus, list) else ():
+        if r.get("tags_fehler"):
+            f = r["tags_fehler"]
+            f["text"] = sprachmodul.meldungstext(f["code"], f["params"], _sprache_aus_cookie(request))
+    return aus
+
+
+class ReiheTags(BaseModel):
+    id: str
+    tags: str | list[str]
+
+
+@app.post("/api/admin/messreihe/tags")
+def messreihe_tags(q: ReiheTags):
+    """Tags einer Reihe anlegen, ändern oder löschen (nur Verwaltung, Teil 3 A, creu 25.12.2026; Schutz aller
+    /api/admin/-Wege in der Anfrageprüfung). Mehrere durch Komma; leer entfernt sie. Das Protokoll bleibt bytegleich."""
+    return _fehler(lambda: sp.messreihe_tags_setzen(q.id, q.tags))
 
 
 class Zuordnung(BaseModel):

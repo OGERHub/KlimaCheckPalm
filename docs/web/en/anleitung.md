@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: f9568fa1c4000e5202254306ae139aad73fc36aa967e87b00075f0c5bdd03b94 -->
+<!-- source-sha256: a85ad4f8f33313eb0d339391bf07d74bd8bb9d5e3ccfcc53360c8c2a2c99eff4 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -588,6 +588,14 @@ a direction.
 The period markers of the series, such as “Hitze”, appear above the months: clicking one highlights its days and
 selects the first day. A marker does not prepare a case; each case remains one day. Markers are added by the
 administration.
+
+**Series tags.** A series can have tags, that is keywords such as “hitze, dach”. They come before the name in the
+selection, for example “hitze, dach · schule_2026-06”; a series without tags shows only its name. Anyone who sees the
+series also sees its tags below the selection. Only the administration can add, change and delete them: in the
+Weather step, field “Series tags”, several separated by commas, then “Save tags” or Enter. An empty field deletes the
+tags. The same rules apply as for the tags of a run: 1 to 80 characters per tag, at most 20, lower case, duplicates
+are dropped. The measured values of the series do not change. When a case is prepared, the tags are frozen with it:
+they appear in the run list and in the report and stay, even if the administration later changes them on the series.
 **Minimum wind m/s** applies to the case only and preserves the series.
 
 **Light wind.** Measurement series store only the measured wind. LES always uses the measured wind; there is no
@@ -697,6 +705,12 @@ generates the model files. **Start with this recipe** builds them and adds the c
   points for the FFT solver equally between both sides. A narrow buffer can disturb the edge of
   the evaluated area or make the LES abort. Compare only runs with the same buffer type; otherwise
   the comparison shows a note.
+  After the run, results, run list and report name the buffer: card, level and the narrowest side in m and
+  building heights, with ⚠ for a risk (below 1 building height). If two runs have the same buffer type but a
+  different level or a different narrowest side, the comparison warns as well. Cases from before the buffer choice
+  are called “by wind (before the buffer choice)”. An LES that ran without the turbulence generator correction
+  carries a note there: its run time is not comparable with new LES runs. New LES runs get the correction when they
+  are prepared and before the start ([run management](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)).
 - **FFT adjustment (LES only).** PALM computes the pressure in every time step with a fast Fourier
   transform (FFT, a method for wave components). It is fast if the number of grid points per direction
   minus 1 consists only of the factors 2, 3, 5 and 7 and at most once each of 11 and 13. **smaller**

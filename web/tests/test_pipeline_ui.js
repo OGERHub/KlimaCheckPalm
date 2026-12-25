@@ -94,6 +94,20 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klim
  assert.equal(anfragen.length,7);
  assert.equal(anfragen[6].url,'/api/admin/pipeline');
  assert(el('pipeline_faelle').innerHTML.includes('Pausiert'));
+ // Ein Formular Teil 3 (creu 25.12.2026): eingefrorene Tags der Reihe, Puffer und Generatorhinweis im Steckbrief
+ const les=fall('les_tags','hof','ist');les.modus='les';les.pufferart='gleichmaessig';les.reihe_tags=['hitze','schule'];
+ les.puffer_angabe={karte:'verkleinert',stufe:0.5,schmalste_seite:{seite:'ost',m:10,haushoehen:0.4},risiko:true};les.generator_korrektur_fehlt=true;
+ const ohne=fall('les_ohne','hof','ist');ohne.modus='les';ohne.reihe_tags=[];ohne.puffer_angabe=null;ohne.generator_korrektur_fehlt=false;
+ daten.faelle.push(les,ohne);await c.KCPipeline.laden();t=el('pipeline_faelle').innerHTML;
+ const teil=name=>t.split('class="pipeline-fall').find(k=>k.includes('>'+name+'<')||k.includes(name));
+ const a1=teil('les_tags');
+ assert(a1.includes('hitze, schule'),'Tags der Reihe im Steckbrief');
+ assert(a1.includes('Puffer: Maximal verkleinert, Stufe 0,5, schmalste Seite Ost 10 m (0,4 Haushöhen)'),'Puffer im Steckbrief');
+ assert(a1.includes('⚠')&&a1.includes('Ohne die Korrektur des Turbulenzgenerators gerechnet'),'Risiko und Generatorhinweis');
+ const a2=teil('les_ohne');assert(a2&&!a2.includes('les_tags'));
+ for(const k of ['series_tags','buffer_choice','generator_note'])                  // ohne Angaben wie die übrigen Zeilen: Keine Angabe
+  assert(a2.includes(de['ui.pipeline.'+k]+'</dt><dd>Keine Angabe</dd>'),k);
+ assert(!a2.includes('Ohne die Korrektur'));
  fehler=true;await c.KCPipeline.laden();assert.equal(el('pipeline_fehler').textContent,'Testausfall');assert.equal(el('pipeline_laden').disabled,false);
  console.log('Pipeline-UI: Aufnahme, Filter, Archiv und bestätigte Warteschlangenaktion geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});

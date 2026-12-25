@@ -122,8 +122,12 @@ class TRY(unittest.TestCase):
                 reihe_bauen.main(["periode", str(prot), "--name", "Hitze", "--von", "2015-07-01", "--bis", "2015-07-02"])
             with self.assertRaises(SystemExit):                             # nur nutzbare Tage
                 reihe_bauen.main(["periode", str(prot), "--name", "Neujahr", "--von", "2015-01-01", "--bis", "2015-01-02"])
+            from klimacheck_core import reihe_tags                          # Tags (Teil 3 A) bleiben ebenso
+            reihe_tags.setzen(prot, "TRY, Hitze", t)
+            tags = reihe_tags.pfad(prot).read_bytes()
             reihe_bauen.main(["try", str(f), "--ganz", "--ziel", str(ziel), "--ersetzen"])
             self.assertEqual(perioden.pfad(prot).read_bytes(), merker)      # Merker bleiben
+            self.assertEqual(reihe_tags.pfad(prot).read_bytes(), tags)
             self.assertEqual(prot.read_bytes(), vorher)
             reihe_bauen.main(["periode", str(prot), "--entfernen", "Hitze"])
             self.assertEqual([m["name"] for m in perioden.lesen(prot)], ["Spitze"])

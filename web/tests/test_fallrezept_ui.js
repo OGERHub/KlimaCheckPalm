@@ -659,5 +659,81 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    assert.equal(lp.id,'lernpfadfenster');assert.equal(document.getElementById('fallformular'),be);assert(lp.querySelector('#ff-lp-titel'));
    lp.remove();be.remove();ort.remove();}
   console.log('Fallformular: fest eingehängt, bleibt nach dem Speichern, Szenario ohne Verlust, Rückfrage beim Projektwechsel, Neuer Fall, Lernpfad getrennt');
+  /* Ein Formular Teil 3 A und C (creu 25.12.2026): Tags der Reihe vorn in der Auswahl, ohne Tag wie bisher; nur die
+     Verwaltung ändert sie (ctx.reiheTagsSpeichern), alle anderen sehen sie; Enter speichert nur die Tags. Im festen
+     Profil (pufferart nicht veränderbar) ist keine Pufferkarte anwählbar, auch die gewählte nicht. */
+  {assert.equal(formular.reiheName({name:'dach',tags:[]}),'dach');assert.equal(formular.reiheName({name:'dach'}),'dach');
+   assert.equal(formular.reiheName({name:'dach',tags:['hitze','schule']}),'hitze, schule · dach');
+   const reihen=()=>[{id:'r1',name:'dach',tags:['hitze'],tage:['2026-07-20'],station:'S',zuordnung_fehlt:false},
+    {id:'r2',name:'hof2',tags:[],tage:['2026-07-20'],station:'S',zuordnung_fehlt:true}];
+   const gespeichert=[];
+   for(const admin of [false,true]){
+    const f=await formular.oeffnen({...optionen,messreihen:reihen(),
+     reiheTagsSpeichern:admin?async(id,tags)=>{gespeichert.push([id,tags]);return {id,tags:tags.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean)}}:null});
+    const w=f.querySelector('#ff-wetter'),box=f.querySelector('#ff-reihetags');
+    assert.deepEqual(Array.from(w.options.slice(-2),o=>o.textContent),
+     ['hitze · dach','hof2 – '+kataloge[sprache]['ui.case_form.series_assignment_missing']]);
+    assert(box.hidden);w.value='reihe:r1';w.onchange();assert(!box.hidden);
+    if(!admin){assert(!f.querySelector('#ff-reihe-tags'));
+     assert.equal(box.children[0].textContent,kataloge[sprache]['ui.case_form.series_tags.show'].replace('{tags}','hitze'))}
+    else{const input=f.querySelector('#ff-reihe-tags');assert.equal(input.value,'hitze');
+     input.value='Hitze, Dach';let verhindert=false;const n=requests.length;input.dispatchEvent({type:'keydown',key:'Enter',preventDefault(){verhindert=true}});
+     await new Promise(r=>setImmediate(r));
+     assert(verhindert);assert.deepEqual(gespeichert,[['r1','Hitze, Dach']]);assert.equal(requests.length,n);   // kein Fall gespeichert
+     assert.equal(w.options.find(o=>o.value==='reihe:r1').textContent,'hitze, dach · dach');
+     assert.equal(input.value,'hitze, dach')}
+    f.remove()}
+   const vorher=requests.length;
+   const festProfil=await formular.oeffnen({...optionen,api:async url=>{const m=await optionen.api(url);
+    return String(url).startsWith('/api/fall/formular')?{...m,veraenderbar:Object.keys(formular.felder).filter(k=>!['pufferart','puffer','modus'].includes(k))}:m}});
+   const kA=festProfil.querySelector('#ff-karte-literatur'),kB=festProfil.querySelector('#ff-karte-verkleinert');
+   assert.deepEqual([kA.checked,kA.disabled,kB.checked,kB.disabled],[true,true,false,true]);
+   assert(festProfil.querySelector('#ff-stufe-literatur').disabled);
+   assert.equal(requests.length,vorher);festProfil.remove();}
+  console.log('Fallformular: Tags der Reihe vorn in der Auswahl, nur die Verwaltung ändert sie; festes Profil ohne anwählbare Pufferkarte');
+  /* Wettlauf (Teil 3, aus Teil 2; creu 25.12.2026): oeffnen und entfernen nacheinander, mit verzögerter Antwort von
+     /api/fall/formular. Höchstens ein #fallformular; der letzte ausdrückliche Einstieg gilt, ein automatisches
+     Einhängen verdrängt ihn nicht; überholte Aufbauten hängen nichts ein; nach einem Fehler kein Rest, die
+     Wetterwerkzeuge zurück in der Ablage, der nächste Aufruf funktioniert. */
+  {const ort=el('div'),ablage=el('div');document.body.append(ort,ablage);const anhang=el('div');anhang.id='wetterwerkzeuge';ablage.append(anhang);
+   let projekt='hof',warten=[],fehlerBeimLaden=false;
+   const api=url=>String(url).startsWith('/api/fall/formular')?new Promise((ok,nein)=>warten.push(()=>fehlerBeimLaden?nein(Error('Testausfall')):optionen.api(url).then(ok)))
+    :optionen.api(url);
+   const freigeben=async()=>{for(let i=0;i<20;i++){await new Promise(r=>setImmediate(r));const w=warten;warten=[];w.forEach(f=>f())}};
+   const basis={...optionen,api,ort,wetterAnhang:anhang,vorAustausch:()=>ablage.append(anhang),aktuell:()=>({standort:projekt,szenario:'ist'}),bestaetigen:async()=>true};
+   const formulare=()=>ort.children.filter(k=>k.id==='fallformular');
+   const wissenschaft=f=>f.querySelectorAll('[data-ablauf]').find(k=>k.dataset.ablauf==='wissenschaft')?.attrs['aria-pressed']==='true';
+   // 1. Expertenmodus während des automatischen Einhängens: ein Formular, das des Expertenmodus
+   const still1=formular.oeffnen({...basis,still:true,werte:{standort:'hof',szenario:'ist'}});
+   const experte=formular.oeffnen({...basis,experte:true,werte:{standort:'hof',szenario:'ist'}});
+   await freigeben();const [r1,r2]=await Promise.all([still1,experte]);
+   assert.equal(formulare().length,1);assert.equal(r2,formulare()[0]);assert(wissenschaft(r2));assert.equal(r1,null);   // überholt: baut nichts
+   assert.equal(anhang.parentElement,r2.querySelector('#ff-panel-wetter'));
+   // ein späteres automatisches Einhängen desselben Projekts behält es
+   const still2=formular.oeffnen({...basis,still:true,werte:{standort:'hof',szenario:'plan'}});await freigeben();
+   assert.equal(await still2,r2);assert.equal(formulare().length,1);assert(wissenschaft(r2));
+   // 2. Schneller Projektwechsel: hof wird überholt, nur fremd wird eingehängt
+   const aufHof=formular.oeffnen({...basis,still:true,neu:true,werte:{standort:'zweit',szenario:'ist'}});
+   projekt='fremd';const aufFremd=formular.oeffnen({...basis,still:true,werte:{standort:'fremd',szenario:'ist'}});
+   await freigeben();await Promise.all([aufHof,aufFremd]);
+   assert.equal(formulare().length,1);assert.equal(formulare()[0].dataset.projekt,'fremd');
+   assert.equal(anhang.parentElement,formulare()[0].querySelector('#ff-panel-wetter'));
+   // 3. Rezept bearbeiten während des Einhängens: die Vorlage bleibt, auch gegen ein späteres automatisches Einhängen
+   projekt='hof';
+   const still3=formular.oeffnen({...basis,still:true,werte:{standort:'hof',szenario:'ist'}});
+   const bearbeiten=formular.oeffnen({...basis,vorlage,werte:{standort:'hof',szenario:'ist'}});
+   const still4=formular.oeffnen({...basis,still:true,werte:{standort:'hof',szenario:'ist'}});
+   await freigeben();await Promise.all([still3,bearbeiten,still4]);
+   assert.equal(formulare().length,1);assert.equal(formulare()[0].dataset.vorlage,'kc_alt');
+   // entfernen und oeffnen nacheinander: kein Formular übrig, Werkzeuge in der Ablage
+   const weg=formular.entfernen({...basis,still:true});assert.equal(await weg,true);
+   assert.equal(formulare().length,0);assert.equal(anhang.parentElement,ablage);
+   // 4. Fehler beim Laden: kein Rest, Werkzeuge in der Ablage, der nächste Aufruf funktioniert
+   fehlerBeimLaden=true;const kaputt=formular.oeffnen({...basis,werte:{standort:'hof',szenario:'ist'}});await freigeben();
+   await assert.rejects(kaputt,/Testausfall/);assert.equal(formulare().length,0);assert.equal(anhang.parentElement,ablage);
+   fehlerBeimLaden=false;const wieder=formular.oeffnen({...basis,werte:{standort:'hof',szenario:'ist'}});await freigeben();
+   assert.equal(formulare().length,1);assert.equal(await wieder,formulare()[0]);
+   formulare()[0].remove();ort.remove();ablage.remove();}
+  console.log('Fallformular: nacheinander, höchstens ein Formular, letzter ausdrücklicher Einstieg gilt, Fehler ohne Rest');
  })().catch(e=>{console.error(e);process.exitCode=1});
 }

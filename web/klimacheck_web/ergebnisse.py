@@ -692,11 +692,14 @@ def windregel(job: Path, fall: str) -> dict:
     (Altfälle, auch ohne Rezept) feste Richtung, Puffer stufig."""
     import json
     from klimacheck_core.fallrezept import windregel_aus_fall
+    from klimacheck_core.pufferangabe import angabe
     try:
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         fj = {}
-    return windregel_aus_fall(fj if isinstance(fj, dict) else {})
+    fj = fj if isinstance(fj, dict) else {}
+    # Puffer des Laufs (Karte, Stufe, schmalste Seite) für die Warnung beim Vergleich (Teil 3 B)
+    return {**windregel_aus_fall(fj), "puffer_angabe": angabe(fj)}
 
 
 def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, form_b: tuple | None, *,
@@ -726,6 +729,12 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
             (regel_a.get(k) or d) != (regel_b.get(k) or d)
             for k, d in (("richtung_regel", None), ("puffer_regel", None), ("pufferart", "wind"))):
         hinweise.append({"code": "wind_rule_differs", "a": dict(regel_a), "b": dict(regel_b)})
+    elif regel_a is not None and regel_b is not None:
+        # gleiche Regel, aber anderer Puffer: andere Stufe oder schmalste Seite (Teil 3 B, creu 25.12.2026)
+        from klimacheck_core.pufferangabe import verschieden
+        pa, pb = regel_a.get("puffer_angabe"), regel_b.get("puffer_angabe")
+        if verschieden(pa, pb):
+            hinweise.append({"code": "buffer_differs", "a": dict(pa), "b": dict(pb)})
     return hinweise
 
 
@@ -733,9 +742,23 @@ def hinweistext(h: dict, sprache: str = "de", praefix: str = "ui.comparison") ->
     """Hinweis aus pruefe_vergleichsgitter ausgeschrieben (Karte, Tagesgang, Vergleichsbericht)."""
     from . import sprachmodul
     from .laufmappe import windregel_text
+    if h["code"] == "buffer_differs":
+        return sprachmodul.text(f"{praefix}.buffer_differs", {"a": puffertext(h["a"], sprache),
+                                                              "b": puffertext(h["b"], sprache)}, sprache)
     return sprachmodul.text(f"{praefix}.{h['code']}",
                             {"a": windregel_text({"windregel": h["a"]}, sprache, html_text=False),
                              "b": windregel_text({"windregel": h["b"]}, sprache, html_text=False)}, sprache)
+
+
+def puffertext(p: dict, sprache: str = "de") -> str:
+    """Puffer eines Laufs ausgeschrieben: Karte, Stufe, schmalste Seite in m und Haushöhen (Teil 3 B)."""
+    from . import sprachmodul
+    t = lambda k, **w: sprachmodul.text(k, w, sprache)
+    zahl = (lambda v: f"{v:g}".replace(".", ",")) if sprache == "de" else (lambda v: f"{v:g}")
+    s = p["schmalste_seite"]
+    return t("ui.buffer_info.summary", card=t(f"ui.buffer_info.card.{p['karte']}"),
+             stage="–" if p.get("stufe") is None else zahl(p["stufe"]), side=t(f"ui.buffer_info.side.{s['seite']}"),
+             m=zahl(round(s["m"], 1)), h="–" if s["haushoehen"] is None else zahl(round(s["haushoehen"], 2)))
 
 
 def mrt_spalten(a: np.ndarray) -> np.ndarray:

@@ -47,6 +47,10 @@ TEXT_KEYS = {
     "report.radiation_limit.more", "report.radiation_limit.no_location", "report.radiation_limit.location.station",
     "report.radiation_limit.location.case", "report.fft_adjustment", "report.fft_adjustment.value",
     "report.fft_adjustment.smaller", "report.fft_adjustment.larger", "report.fft_adjustment.none",
+    "report.buffer", "report.buffer.value", "report.buffer.risk", "report.buffer.card.literature",
+    "report.buffer.card.reduced", "report.buffer.card.before", "report.buffer.side.west", "report.buffer.side.south",
+    "report.buffer.side.east", "report.buffer.side.north", "report.series_tags", "report.generator_missing",
+    "report.generator_missing.value",
 } | {f"report.method.{key}" for key in METHODS} | set(QUANTITY_TITLE_KEYS.values()) | {f"report.column.{key}" for key in COLUMNS} | {
     f"report.reason.{key}" for issue in (TimeIssue, AveragingIssue, QuantityIssue) for key in get_args(issue)
 } | SHEET_TEXT_KEYS
@@ -82,6 +86,15 @@ def fft_adjustment_text(f, text) -> str:
                 requested=f"{f.requested_points['x']} × {f.requested_points['y']}",
                 computed=f"{f.computed_points['x']} × {f.computed_points['y']}",
                 length=f"{f.fft_length['x']} × {f.fft_length['y']}")
+
+
+def buffer_text(b, text, number) -> str:
+    """Puffer des Laufs: Karte, Stufe, schmalste Seite in m und Haushöhen, Risiko (Teil 3 B, creu 25.12.2026)."""
+    wert = text("report.buffer.value", card=text(f"report.buffer.card.{b.card}"),
+                level=number(b.level, 2) if b.level is not None else "–", side=text(f"report.buffer.side.{b.narrowest_side}"),
+                m=number(b.narrowest_m, 1),
+                heights=number(b.narrowest_building_heights, 2) if b.narrowest_building_heights is not None else "–")
+    return wert + (" " + text("report.buffer.risk") if b.risk else "")
 
 
 def radiation_limit_text(r, text, number) -> str:
@@ -140,6 +153,10 @@ def render(report: RunReport, language: str) -> str:
           if run.case.palm_build else []),
         *([term("report.fft_adjustment", fft_adjustment_text(run.case.fft_adjustment, text))]
           if run.case.fft_adjustment else []),
+        *([term("report.buffer", buffer_text(run.case.buffer_choice, text, number))] if run.case.buffer_choice else []),
+        *([term("report.series_tags", escape(", ".join(run.case.series_tags)))] if run.case.series_tags else []),
+        *([term("report.generator_missing", text("report.generator_missing.value"))]
+          if run.case.generator_correction_missing else []),
         "</dl>",
     ]
     if report.run_sheet is not None:

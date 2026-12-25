@@ -87,11 +87,12 @@ assert.equal(P.groesse('bio_perct'),true);
 assert.equal(P.groesse('bio_mrt_av'),true);
 assert.equal(P.groesse('tsurf'),false);
 assert.equal(P.groesse('roh|xy|theta'),false);
-assert.deepEqual(P.einstellungen({transpiration:false,puffer:9,standort:'hof'}),{transpiration:true,puffer:2,standort:'hof'});
+// feste Rechenwerte: frei() sperrt sie (einstellungen() entfällt, Teil 3 C; das Fallformular setzt die Werte)
+assert.equal(P.frei('transpiration'),false);assert.equal(P.frei('puffer'),false);
 // Ohne Sonderfall „offen“: Rechenwerte kommen vom Server, frei veränderbar bleiben sie trotzdem.
 P._setzen({profil:d.profile.offen,admin:false,rechnung:{transpiration:true,puffer:2}});
 assert.equal(P.darstellung(true),true);
-assert.deepEqual(P.einstellungen({transpiration:false,puffer:9}),{transpiration:false,puffer:9});
+assert.equal(P.frei('transpiration'),true);assert.equal(P.frei('puffer'),true);
 // Admin ohne „Ansicht als“: kein Profil (Schritt B, „aktiv“ entfällt); Start in „einfach“, Umschalter frei.
 P._setzen({szenarioschutz:1,profil:null,admin:true,rechnung:{transpiration:true,puffer:2}});
 assert.equal(P.darstellung(null),false,'Admin startet in einfach');
@@ -102,7 +103,7 @@ assert.equal(P.hatLernpfad(),false);
 assert.equal(P.recht('laeufe_loeschen'),true);
 assert.equal(P.werkzeug('vzelle'),true);
 assert.equal(P.groesse('tsurf'),true);
-assert.deepEqual(P.einstellungen({transpiration:false,puffer:9}),{transpiration:false,puffer:9});
+assert.equal(P.frei('transpiration'),true);assert.equal(P.frei('puffer'),true);
 console.log('Profil-UI: Darstellung, Auswahl, feste Werte und Admin geprüft.');
 P._setzen({profil:d.profile.offen,admin:false,start:{projekt:'gruppe',szenario:'plan'}});
 assert.deepEqual(P.startzuordnung(),{projekt:'gruppe',szenario:'plan'});

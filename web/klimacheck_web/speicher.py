@@ -1062,6 +1062,12 @@ class Speicher:
                     pass
             f["gebaut_utc"] = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
             f["wetter_art"] = self._wetter_art(f, p.parent / f"{p.parent.name}_antrieb_reihe.json")
+            # Puffer (Karte, Stufe, schmalste Seite) und fehlende Generatorkorrektur für die Ergebnisangabe (Teil 3 B)
+            from klimacheck_core import pufferangabe
+            f["puffer_angabe"] = pufferangabe.angabe(f)
+            # nur bei gerechneten Läufen: vor dem Start trägt palm_quelltext.nachtragen die Korrektur nach
+            f["generator_korrektur_fehlt"] = (pufferangabe.generator_korrektur_fehlt(f) and f["status"].get("zustand")
+                                              in ("laeuft", "fertig", "abgebrochen", "ausgabe_vorhanden"))
             nd = p.parent / f"{p.parent.name}_notiz.md"
             if nd.exists():                                                     # Notiz (laufnotiz.py) für die Liste
                 from . import laufnotiz as ln
@@ -1160,8 +1166,28 @@ class Speicher:
                         "standort": p.get("standort"), "zelle_3034": p.get("zelle_3034"),
                         "messhoehen_m": p.get("messhoehen_m") or {},
                         "zuordnung_fehlt": (p.get("quelle") or {}).get("art") not in ("TRY", "HOSTRADA")
-                        and not (p.get("standort") and p.get("zelle_3034"))})
+                        and not (p.get("standort") and p.get("zelle_3034")),
+                        # Tags der Reihe (reihe_tags.py, Teil 3 A): sehen alle, die die Reihe sehen
+                        **self._reihe_tags_lesen(d)})
         return aus
+
+    @staticmethod
+    def _reihe_tags_lesen(protokoll: Path) -> dict:
+        """Tags der Reihe für Listen; eine defekte Tagdatei: keine Tags und die Meldung (wie die Periodenmerker)."""
+        from klimacheck_core import reihe_tags
+        try:
+            return {"tags": reihe_tags.lesen(protokoll), "tags_fehler": None}
+        except Meldung as e:
+            if e.code != "msg.series_tags.file_invalid":
+                raise
+            return {"tags": [], "tags_fehler": e.objekt()}
+
+    def messreihe_tags_setzen(self, kennung: str, tags) -> dict:
+        """Tags einer Reihe ersetzen (nur Verwaltung, POST /api/admin/messreihe/tags); leer entfernt sie."""
+        from klimacheck_core import reihe_tags
+        neu = reihe_tags.setzen(self.messreihe_pfad(kennung), tags, self.daten)
+        self.protokolliere("messreihe_tags", reihe=kennung, anzahl=len(neu))
+        return {"id": kennung, "tags": neu}
 
     def messreihe_zuordnen(self, kennung: str, standort: str, lage: dict, messhoehen_m: dict | None, angaben: str) -> dict:
         """Standort, Stationslage und Messhöhen einer eigenen Messreihe nachtragen (wie reihe_bauen.py zuordnen)."""
@@ -1578,6 +1604,13 @@ class Speicher:
             kopie.write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
             eingaben["antrieb"] = str(kopie)
         notizen = {"standort_id": sid, "szenario_name": name, "antrieb_name": profil["name"], **(notizen or {})}
+        if reihe is not None:
+            # Tags der Reihe einfrieren (Teil 3 A, creu 25.12.2026): Stand beim Anlegen, als Text in den Notizen;
+            # ohne Tags kein Eintrag, alte Fälle bleiben unverändert. Eine defekte Tagdatei hält den Fall nicht auf.
+            tags = self._reihe_tags_lesen(reihe)["tags"]
+            if tags:
+                from klimacheck_core import reihe_tags
+                notizen["reihe_tags"] = reihe_tags.notiz(tags)
         rezept = fallrezept.vorbereiten(fall=fall, jobs=self.k.jobs, eingaben=eingaben,
             werte={**rechnung, "hmax": (rechenwerte or {}).get("hmax", round(self.hmax(sid), 2))},
             notizen=notizen, kennzeichnung=kennzeichnung,

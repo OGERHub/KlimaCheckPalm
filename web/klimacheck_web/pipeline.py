@@ -10,6 +10,8 @@ from pathlib import Path
 
 from klimacheck_core.meldungen import Meldung
 
+from klimacheck_core import pufferangabe, reihe_tags
+
 from . import sprachmodul
 
 OFFEN = {"laeuft", "wartet", "vorbereitung", "geplant", "vorbereitet"}
@@ -290,6 +292,13 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                        "szenario": sz, "modus": modus,
                        "wetter": d.get("antrieb_name") or rezept.get("notizen", {}).get("antrieb_name")
                                  or einstellungen.get("antrieb") or einstellungen.get("antrieb_reihe"),
+                       # Puffer und fehlende Generatorkorrektur eines gebauten Laufs (Teil 3 B, pufferangabe)
+                       "puffer_angabe": pufferangabe.angabe(d) if d else None,
+                       # nur gerechnete Läufe: vor dem Start trägt palm_quelltext.nachtragen die Korrektur nach
+                       "generator_korrektur_fehlt": bool(d) and status in ("laeuft", "fertig", "abgebrochen")
+                       and pufferangabe.generator_korrektur_fehlt(d),
+                       # eingefrorene Tags der Messreihe (Teil 3 A): aus fall.json, vor dem Bau aus dem Rezept
+                       "reihe_tags": reihe_tags.aus_notiz(d.get("reihe_tags") or rezept.get("notizen", {}).get("reihe_tags")),
                        "zeitfenster": d.get("les_ortszeit") or ([einstellungen["von"], einstellungen["bis"]]
                                                                  if "von" in einstellungen and "bis" in einstellungen else None),
                        "sonne_ab": einstellungen.get("sonne_ab"),

@@ -107,6 +107,71 @@
       "title": "AveragingWindow",
       "type": "object"
     },
+    "BufferChoice": {
+      "additionalProperties": false,
+      "description": "Puffer des gebauten Laufs (Teil 3 B, creu 25.12.2026; pufferangabe.angabe): Karte, Stufe (Faktor), schmalste\ngerechnete Seite in m und Haushöhen, Risiko unter 1 Haushöhe wie in der Vorschau.",
+      "properties": {
+        "card": {
+          "enum": [
+            "literature",
+            "reduced",
+            "before"
+          ],
+          "title": "Card",
+          "type": "string"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "narrowest_side": {
+          "enum": [
+            "west",
+            "south",
+            "east",
+            "north"
+          ],
+          "title": "Narrowest Side",
+          "type": "string"
+        },
+        "narrowest_m": {
+          "title": "Narrowest M",
+          "type": "number"
+        },
+        "narrowest_building_heights": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Narrowest Building Heights"
+        },
+        "risk": {
+          "title": "Risk",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "card",
+        "narrowest_side",
+        "narrowest_m",
+        "risk"
+      ],
+      "title": "BufferChoice",
+      "type": "object"
+    },
     "Case": {
       "additionalProperties": false,
       "properties": {
@@ -221,6 +286,45 @@
             }
           ],
           "default": null
+        },
+        "buffer_choice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BufferChoice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "series_tags": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Series Tags"
+        },
+        "generator_correction_missing": {
+          "anyOf": [
+            {
+              "const": true,
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generator Correction Missing"
         }
       },
       "required": [

@@ -350,6 +350,7 @@ bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte
 | `POST /api/admin/try/hochladen` | Abfrage `datei`, `abruf` (JJJJ-MM-TT), `reihen` (kommagetrennt, etwa `2015_somm,2045_somm`); Körper ZIP oder `.dat` | DWD-Testreferenzjahr einer Kachel ablegen oder ergänzen und Gesamtreihen bauen |
 | `POST /api/admin/messreihe/periode` | `id`, `name`, `von`, `bis`, `bemerkung` (optional) | Periodenmerker einer Gesamtreihe anlegen |
 | `POST /api/admin/messreihe/periode/entfernen` | `id`, `name` | Periodenmerker einer Gesamtreihe löschen |
+| `POST /api/admin/messreihe/tags` | `id`, `tags` (Text mit Kommas oder Liste; leer löscht) | Tags einer Messreihe setzen, ändern oder löschen; eigene Datei `<name>_tags.json`, Protokoll unverändert |
 | `POST /api/admin/warteschlange` | `fall`, `aktion`, `sicherung_verwerfen` (optional) | Warteschlange im Einzelrechnerbetrieb verwalten. Aktionen stehen unten. |
 | `GET /api/admin/neuigkeiten` | – | Entwurf, Veröffentlichung und Revision lesen |
 | `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | `entwurf` speichern, `veroeffentlichen` oder `zurueckziehen` |
