@@ -290,6 +290,12 @@ def vor_start(job, fall: str, palm_arbeit, palmrun_optionen: str, *, fortsetzen:
                           "Sicherung stammt aus einer anderen PALM-Fassung; nur mit derselben fortsetzen",
                           level=vorher["stufe"], options=vorher["optionen"], current_level=f["stufe"],
                           current_options=f["optionen"], config=f["konfiguration"])
+        # Compiler (Prüfbericht C4, creu 25.12.2026): nur wenn beide Seiten eine Angabe haben; ältere Fälle wie bisher
+        if vorher.get("compiler_version") and f["compiler_version"] and vorher["compiler_version"] != f["compiler_version"]:
+            raise Meldung("msg.palm_level.backup_other_compiler",
+                          "Sicherung stammt aus einer PALM-Fassung mit anderem Compiler; nur mit demselben fortsetzen",
+                          compiler=vorher["compiler_version"], current_compiler=f["compiler_version"],
+                          config=f["konfiguration"])
         return eintrag
     if schreiben and alt != eintrag:
         daten["palm_fassung"] = eintrag

@@ -568,6 +568,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <h3 data-i18n="ui.page.t_simulationen_dieses_standorts">Simulationen dieses Standorts</h3>
   <div class="row"><label><span data-i18n="ui.runs.overview">Übersicht</span> <select id="laufansicht"><option value="aktiv" data-i18n="ui.page.t_aktive_ubersicht">Aktive Übersicht</option><option value="eigene" data-i18n="ui.page.t_eigene_arbeiten">Eigene Arbeiten</option><option value="referenzen" data-i18n="ui.page.t_freigegebene_ergebnisse">Freigegebene Ergebnisse</option><option value="archiv" data-i18n="ui.page.t_archiv">Archiv</option><option value="alle" data-i18n="ui.page.t_alle_sichtbaren">Alle sichtbaren</option></select></label><label><span data-i18n="ui.runs.search">Suchen</span> <input id="laufsuche" type="search" placeholder="Fall, Szenario oder Ersteller" data-i18n-placeholder="ui.runs.search_example"></label></div>
   <table id="faelle"></table>
+  <p class="hint" data-i18n="ui.runs.unbuilt_recipes_first">Noch nicht gebaute Rezepte stehen oben im Auswahlfeld „Gespeichertes Fallrezept“.</p>
   <div id="profilbox" class="schwebend" style="display:none" role="dialog" aria-label="Randprofile" data-i18n-aria-label="ui.runs.profile_dialog">
    <div id="profilkopf" class="schwebkopf"><b data-i18n="ui.page.t_randprofile">Randprofile</b> <span id="profilfall" class="hint"></span><span style="flex:1"></span><button id="profilzu" title="Schließen (Esc)" data-i18n-title="ui.page.profilzu_title">✕</button></div>
    <div class="row"><label><span data-i18n="ui.simulation.hour">Stunde</span> <select id="profilstunde"></select></label><label><span data-i18n="ui.map.view">Ansicht</span> <select id="profilart"><option value="grafik" data-i18n="ui.page.t_grafik">Grafik</option><option value="tabelle" data-i18n="ui.page.t_tabelle">Tabelle</option></select></label></div>
@@ -2409,7 +2410,11 @@ async function fallFormularEinhaengen(){if(!Z||!globalThis.KCFallformular)return
  if(f&&f.dataset.vorlage)return;   // eine geöffnete Vorlage bleibt, bis „Neuer Fall“ gewählt wird
  if(f&&f.dataset.projekt===Z.standort){f.dispatchEvent(new Event('kc-modellstand'));return}   // Szenario nachziehen, Eingaben bleiben
  await fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{still:true})}
+// Prüfbericht C11b (creu 25.12.2026): „Bearbeiten“ eines Rezepts, das den Expertenmodus braucht, merkt sich das Rezept;
+// schaltet der Nutzer den Expertenmodus ein, öffnet sich dieses Rezept. Jeder andere ausdrückliche Einstieg vergisst es.
+let expertenrezeptWartet=null;
 async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,startschritt=null,vorschauProfil='',pufferStufe=null,art={}){try{
+ if(!art.still)expertenrezeptWartet=null;
  let profil=KCProfil.aktuell();
  const vorschau=!!vorschauProfil;
  if(vorschau){
@@ -2446,7 +2451,8 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
  // Rezept); der Abstand der Ausgaben von 60 oder 30 Minuten bei LES braucht keine Freigabe (creu 25.12.2026)
  const expertenrezept=!!vorlage?.palm_freigabe;
  if(expertenrezept&&!palmExperteAktiv()){
-  meldung(seitentext('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.'),1);return;
+  expertenrezeptWartet={vorlage,startschritt,pufferStufe,standort:Z?.standort};
+  meldung(seitentext('ui.palm.enable_advanced_remembered','Dieses Rezept braucht den PALM-Expertenmodus. Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“; dann öffnet es sich hier.'),1);return;
  }
  const form=await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:{standort:Z.standort,szenario:Z.szenario},ort:$('fallformularort'),still:!!art.still,neu:!!art.neu,
   neuerFall:()=>fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{neu:true}),
@@ -2472,7 +2478,11 @@ function palmExperteAendern(){
  // Schritt 2: Nur der Admin gibt den Expertenmodus frei; der Nutzer blendet ihn aus oder nach einer Warnung ein.
  if($('palmexperte').checked&&!confirm(seitentext('ui.palm.expert_warning','Der PALM-Expertenmodus ist experimentell. Einstellungen hier können Läufe verlängern oder fehlschlagen lassen und sind nicht für den Unterricht geprüft. Trotzdem einblenden?'))){$('palmexperte').checked=false;return}
  // Ein offenes Formular blendet den Expertenabschnitt selbst ein oder aus: kein zweites Fenster, keine verworfenen
- // Eingaben (Auftrag „Ein Formular“ Teil 1 Punkt 6, creu 25.12.2026); ohne offenes Formular öffnet es sich wie bisher
+ // Eingaben (Auftrag „Ein Formular“ Teil 1 Punkt 6, creu 25.12.2026); ohne offenes Formular öffnet es sich wie bisher.
+ // Gemerktes Expertenrezept (C11b): dieses Rezept öffnen, kein leerer neuer Fall; ungespeicherte Eingaben im offenen
+ // Formular verwirft KCFallformular.oeffnen nur nach seiner Rückfrage
+ const w=expertenrezeptWartet;
+ if(w&&palmExperteAktiv()&&Z&&w.standort===Z.standort){expertenrezeptWartet=null;return fallFormularOeffnen(w.vorlage,false,true,w.startschritt,'',w.pufferStufe)}
  const offen=$('fallformular');
  if(offen?.dataset.formular==='true'){offen.dispatchEvent(new Event('kc-palmexperte'));return}
  if(palmExperteAktiv()&&Z)return fallFormularOeffnen(null,false,true);
@@ -2874,8 +2884,11 @@ function pufferText(f){const p=f.puffer_angabe,teile=[];const z=v=>v==null?'–'
  if(p){const s=p.schmalste_seite;teile.push(seitentext('ui.buffer_info.summary',`Puffer: {card}, Stufe {stage}, schmalste Seite {side} {m} m ({h} Haushöhen)`,
    {card:seitentext(...PUFFERKARTE[p.karte]),stage:z(p.stufe),side:seitentext('ui.buffer_info.side.'+s.seite,PUFFERSEITE[s.seite]),m:z(Math.round(s.m*10)/10),h:z(s.haushoehen==null?null:Math.round(s.haushoehen*100)/100)}));
   if(p.risiko)teile.push('⚠ '+seitentext('ui.buffer_info.risk','Risiko: Unter 1 Haushöhe kann der Rand den Wind verfälschen.'))}
+ // schmaler Rand der Oberflächenrechnung wie Laufliste und Bericht (Prüfbericht C9, creu 25.12.2026)
+ const r=f.rand_angabe;if(r){const w={};for(const k of ['west','sued','ost','nord']){w[k]=z(Math.round(r.rasen_m[k]*10)/10);w[k+'_context']=z(Math.round(r.umgebung_m[k]*10)/10)}
+  teile.push(seitentext('ui.edge_strip.summary','Schmaler Rand, nötig für die Strahlung: Rasen West {west} m, Süd {sued} m, Ost {ost} m, Nord {nord} m; Umgebung {west_context}/{sued_context}/{ost_context}/{nord_context} m',w))}
  if(f.generator_korrektur_fehlt)teile.push(seitentext('ui.buffer_info.generator_missing','Ohne die Korrektur des Turbulenzgenerators gerechnet: Tagsüber brauchte der Generator einen großen Teil der Rechenzeit. Die Rechenzeit ist nicht mit neuen LES vergleichbar.'));
- if(f.randkorrektur_fehlt)teile.push(seitentext('ui.buffer_info.boundary_correction_missing','Ohne die Korrekturen an den Modellrändern gerechnet: Der Wind am Westrand und die Feuchte am Südrand waren verfälscht. Werte nahe diesen Rändern nicht mit neuen LES vergleichen.'));
+ if(f.randkorrektur_fehlt)teile.push(seitentext('ui.buffer_info.boundary_correction_missing','Ohne die Korrekturen an den Modellrändern gerechnet: Der Wind am Westrand war verfälscht, wenn er von Westen einströmte. Die Feuchte am Südrand war falsch gesetzt; wie stark das wirkt, ist nicht beziffert. Werte nahe diesen Rändern nicht mit neuen LES vergleichen.'));
  return teile.length?'<br><span class="hint">'+teile.map(besc).join(' ')+'</span>':''}
 // Art des Wetters und der Rechnung aus dem gewählten Lauf (creu 24.12.2026, Stufe 2a), statt fester Sätze
 const WETTERART={ideal:'Idealtag: Wetter synthetisch, keine Messung',try:'Testreferenzjahr (TRY) des Deutschen Wetterdienstes: ein künstliches Jahr aus Stundenwerten, kein gemessener Kalendertag',

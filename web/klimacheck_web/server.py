@@ -2451,7 +2451,7 @@ def fft_vorschau(q: FftVorschau):
             e["minuten"] = q.minuten
         if q.hmax:
             e["_hmax"] = q.hmax
-        return sp.fft_vorschau(q.standort, vorlage=q.fall, **e)
+        return sp.fft_vorschau(q.standort, vorlage=q.fall, szenario=q.szenario, **e)
     return _fehler(rechnen)
 
 

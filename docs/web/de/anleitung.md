@@ -720,10 +720,11 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   100 × 100 m ohne Umgebung bekommt also 10 m Rasen je Seite. Laufliste und Bericht nennen Rasen und Umgebung je
   Seite. Ältere Oberflächenrechnungen mit Windpuffer bleiben gültig; vergleichst du eine solche mit einer neuen,
   meldet der Vergleich, dass der Ist-Lauf neu gerechnet werden muss.
-- **Pufferart (nur LES):** **nach Wind** ist die Vorgabe und folgt der Regel oben. Ihr Verhältnis von
-  Anströmseite, Abströmseite und Seiten stammt aus der LES-Richtlinie von Zheng et al. (2021): Luv 5 H,
-  Lee 10 H, Seite 2,5 H ([Methode](../../palm/methode-les-tagesgang.md)); KlimaCheck nimmt einen kleineren
-  Faktor. **gleichmäßig** ist eine Projektwahl: Auf allen vier Seiten liegt dieselbe Breite N × h_max,
+- **Pufferart (nur LES):** **nach Wind** ist die Vorgabe und folgt der Regel oben. Anströmseite und
+  Abströmseite stammen aus der LES-Richtlinie von Zheng et al. (2021): Luv 5 H, Lee 10 H
+  ([Methode](../../palm/methode-les-tagesgang.md)); KlimaCheck nimmt einen kleineren Faktor. Die Seiten mit dem halben
+  Faktor sind eine eigene Annahme: Bei Zheng ist 2,5 H die gesamte Breite der quer periodischen Straßenschlucht, kein
+  Seitenabstand. **gleichmäßig** ist eine Projektwahl: Auf allen vier Seiten liegt dieselbe Breite N × h_max,
   unabhängig von Windrichtung und Windgeschwindigkeit. Das Rezept erlaubt N von 0,25 bis 6 in Schritten von
   0,25; das Fallformular bietet auf der Karte „Maximal verkleinert“ 0,25 bis 2 an, Vorgabe 1. Unter 1 warnt der
   Fallbau. Dabei ist **winddamp** immer eingeschaltet. Den
@@ -737,8 +738,9 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   Pufferwahl)“. Eine LES, die ohne die Korrektur des Turbulenzgenerators gerechnet hat, trägt dort einen Hinweis:
   Ihre Rechenzeit ist nicht mit neuen LES vergleichbar. Neue LES bekommen die Korrektur beim Anlegen und vor dem
   Start ([Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)). Ebenso trägt eine LES ohne die
-  Korrekturen an den Modellrändern einen Hinweis: Dort waren der Wind v am Westrand und die Feuchte am Südrand
-  verfälscht (Fehler in PALM, von den PALM-Entwicklern nicht bestätigt). Vergleichst du sie mit einer neuen LES,
+  Korrekturen an den Modellrändern einen Hinweis: Dort war der Wind v am Westrand verfälscht, wenn der Wind von
+  Westen einströmte, und die Feuchte am Südrand falsch gesetzt; wie stark das wirkt, ist nicht beziffert (Fehler in
+  PALM, von den PALM-Entwicklern nicht bestätigt, [Korrekturen](../../palm/palm-source-corrections.md)). Vergleichst du sie mit einer neuen LES,
   warnt der Vergleich; Werte nahe diesen Rändern nicht vergleichen.
 - **FFT-Anpassung (nur LES):** PALM berechnet den Druck in jedem Zeitschritt mit einer schnellen
   Fourier-Transformation (FFT, ein Rechenverfahren für Wellenanteile). Sie ist schnell, wenn die Zahl der
@@ -771,7 +773,10 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   beim gleichmäßigen Puffer immer ein.
 - **Umgebung m:** Ring echter Umgebung um das Untersuchungsgebiet (Nachbargebäude, Flächen), den PALM mitrechnet,
   damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur das Untersuchungsgebiet. Nur so weit, wie das
-  Standortpaket reicht. Faustregel für Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd
+  Standortpaket reicht. Das Feld steht nur in den erweiterten Einstellungen (Oberfläche und LES), Vorgabe 0. Daneben
+  steht, wie viele Meter Umgebung das Paket je Seite hat; mehr als die kleinste Seite lässt das Formular nicht zu.
+  Hat das Paket keine Umgebung, ist das Feld aus. Bei der Oberflächenrechnung kommt außen der schmale Rand aus Rasen
+  dazu (mindestens 2 m je Seite). Faustregel für Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd
   0,6 ×, Nord fast nichts ([Schattenkontext](../../palm/schattenkontext.md)). Größer = langsamer.
   Tabelle und Faustregel gelten für das frühere Auswertefenster „Sonnenhöhe über 30°“ (Stand 11.11.).
   Den Ring wählst du weiter selbst (Entscheidung 11.11.); Schatten und Sonnenstunden kommen aus der
@@ -952,6 +957,13 @@ Quelldateien und das Originalrezept erhalten. Ideale Wetterwerte dürfen nur mit
 entsprechender Freigabe geändert werden. Für einen anderen Tag/Mindestwind einer
 eingefrorenen Messreihe einen neuen Fall aus der Reihe anlegen.
 
+Im Auswahlfeld **Gespeichertes Fallrezept** stehen die noch nicht gebauten Rezepte oben, das neueste zuerst; darunter
+folgen die gebauten. Öffnest du ein Rezept, das den PALM-Expertenmodus braucht, während er aus ist (etwa über **Dieses
+Rezept im Assistenten bearbeiten**), merkt sich KlimaCheck das Rezept.
+Schaltest du den Expertenmodus danach ein, öffnet sich dieses Rezept, kein leerer neuer Fall. Ungespeicherte Eingaben
+im offenen Formular verwirft das erst nach der üblichen Rückfrage. Ein Rezept, dessen Mittelungsfenster gleich dem
+Abstand der Ausgaben ist (etwa beide 30 Minuten), braucht keinen Expertenmodus; ein anderes Mittelungsfenster schon.
+
 #### Rand, Ausgaben und Modellzeit im Fallformular
 
 Die **Modelldomain** ist das Untersuchungsgebiet plus ein Rand (Puffer) auf allen Seiten. Ausgewertet wird nur das
@@ -961,9 +973,9 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
   hinter dem i-Knopf; einstellen lässt sich nichts.
 - **Rand wählen (nur LES):** Im Schritt **Rechnung** stehen unter der Rechenart zwei Karten. Die Stufe wählst du
   direkt auf der Karte.
-  - **Nach Literatur** (Vorgabe): Puffer nach dem Wind, Faktor 1; 1,5; 2; 2,5; 3; 4; 5 oder 6, Vorgabe 2. Das
-    Verhältnis von Luv, Lee und Seite folgt der LES-Richtlinie von Zheng et al. (2021). Unter Faktor 5 ist der Rand
-    aus Zeitgründen schmaler, bei Faktor 2 etwa 40 % davon. Bei Faktor 5 hat er die volle Breite der Richtlinie,
+  - **Nach Literatur** (Vorgabe): Puffer nach dem Wind, Faktor 1; 1,5; 2; 2,5; 3; 4; 5 oder 6, Vorgabe 2. Luv und
+    Lee folgen der LES-Richtlinie von Zheng et al. (2021), die Seiten sind eine eigene Annahme. Unter Faktor 5 ist der Rand
+    aus Zeitgründen schmaler, bei Faktor 2 etwa 40 % davon. Bei Faktor 5 haben Luv und Lee die volle Breite der Richtlinie,
     bei Faktor 6 ist er 120 % so breit, also breiter.
   - **Maximal verkleinert**: auf allen Seiten dieselbe Breite von 0,25 bis 2 Haushöhen in Schritten von 0,25,
     Vorgabe 1. Schnell, aber mit Risiko: Am äußeren Rand der Modelldomain ist der Wind fest vorgegeben. Liegt dieser

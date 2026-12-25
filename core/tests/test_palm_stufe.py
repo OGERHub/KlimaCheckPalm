@@ -171,6 +171,37 @@ class Fassung(unittest.TestCase):
         ps.vor_start(alt, "kc_alt", self.arbeit, "-c basis_v3 -X 8", fortsetzen=False, schreiben=False, cpu=self.avx2)
         self.assertEqual((alt / "kc_alt_fall.json").read_bytes(), vorher)
 
+    def test_vor_start_fortsetzen_vergleicht_compiler(self):
+        """Prüfbericht C4 (creu 25.12.2026): Sicherung nur mit derselben Compilerversion fortsetzen; fehlt die Angabe
+        auf einer Seite (ältere Fälle, ältere Builds), wie bisher nur Stufe und Optionen."""
+        self.depository("basis_v3", "v3")
+        meta = ps.metadatei(self.arbeit, "basis_v3")
+        meta.write_text(json.dumps(dict(json.loads(meta.read_text()), compiler_version="GNU Fortran 13.3.0")))
+        job = self.arbeit / "jobs" / "kc_c"
+        job.mkdir(parents=True)
+        bau = job / "kc_c_fall.json"
+        bau.write_text(json.dumps({"modus": "les"}))
+        ps.vor_start(job, "kc_c", self.arbeit, "-c basis_v3 -X 8", fortsetzen=False, cpu=self.avx2)
+        version = json.loads(bau.read_text())["palm_fassung"]["compiler_version"]
+        self.assertEqual(version, "GNU Fortran 13.3.0")
+        ps.vor_start(job, "kc_c", self.arbeit, "-c basis_v3 -X 8", fortsetzen=True, cpu=self.avx2)   # gleich: geht
+        d = json.loads(meta.read_text())
+        meta.write_text(json.dumps(dict(d, compiler_version="GNU Fortran 99.0")))          # neu gebaut, anderer Compiler
+        with self.assertRaises(Meldung) as e:
+            ps.vor_start(job, "kc_c", self.arbeit, "-c basis_v3 -X 8", fortsetzen=True, cpu=self.avx2)
+        self.assertEqual(e.exception.code, "msg.palm_level.backup_other_compiler")
+        self.assertEqual(e.exception.params["compiler"], version)
+        # Fall ohne Angabe: wie bisher fortsetzbar
+        f = json.loads(bau.read_text())
+        f["palm_fassung"]["compiler_version"] = None
+        bau.write_text(json.dumps(f))
+        ps.vor_start(job, "kc_c", self.arbeit, "-c basis_v3 -X 8", fortsetzen=True, cpu=self.avx2)
+        # Build ohne Angabe: ebenso
+        meta.write_text(json.dumps(dict(d, compiler_version=None)))
+        f["palm_fassung"]["compiler_version"] = version
+        bau.write_text(json.dumps(f))
+        ps.vor_start(job, "kc_c", self.arbeit, "-c basis_v3 -X 8", fortsetzen=True, cpu=self.avx2)
+
     def test_kommandozeile_waehlen_ohne_terminal_konservativ(self):
         import contextlib
         import io

@@ -251,7 +251,7 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 | COST 732 (Franke et al. 2007), wiedergegeben in [FAIRMODE WG4](../literatur/literatur.md#fairmode_wg4) | mindestens 5 H_max über dem höchsten Gebäude | Stadtströmung, vorwiegend RANS |
 | AIJ ([Tominaga et al. 2008](../literatur/literatur.md#tominaga2008aij)) | 5H oder mehr; mit Umgebung so hoch wie die Grenzschicht; Blockierung < 3 % | Fußgängerwind, RANS |
 | ENVI-met ([KB05](../literatur/literatur.md#envimet_kb05)) | mindestens 2 H_max und mindestens 30 m | ENVI-met mit 1D-Randmodell |
-| LES-Richtlinie ([Zheng et al. 2021](../literatur/literatur.md#zheng2021les)) | Gesamthöhe 7,5H; luv 5H, lee 10H, Breite ≥ 2,5H | LES einer Straßenschlucht |
+| LES-Richtlinie ([Zheng et al. 2021](../literatur/literatur.md#zheng2021les)) | Gesamthöhe 7,5H; luv 5H, lee 10H; 2,5H ist die gesamte Breite der quer periodischen Straßenschlucht, kein Seitenabstand | LES einer Straßenschlucht |
 
 - PALM nennt keine Zahl.
 - Der Sinn aller Regeln ist der Blockierungseffekt eines festen Oberrands. Der
@@ -372,7 +372,7 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 
 ## 8. Eingriffe in Werkzeuge
 
-Der PALM-Code bleibt außerhalb des Repos (GPL). Beide Korrekturen an PALM-meteo stehen als ein Patch in
+Der PALM-Code bleibt außerhalb des Repos (GPL); im Repo stehen nur die Korrekturen als Patches. Beide Korrekturen an PALM-meteo stehen als ein Patch in
 `install/patches/palm_meteo_25.10.1_klimacheck.patch` (GPL-3.0-or-later) und werden von
 `install/03_palm_meteo.sh` angewendet, die Originale als `.orig` neben den Dateien. Die ersten
 Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
@@ -437,6 +437,11 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
    - Der Test `core/tests/test_palm_quelltext.py` übersetzt die Routinen im Wortlaut von PALM 25.10.1 alt und
      korrigiert mit den Optionen der palmrun-Konfiguration und vergleicht für Wirbelgrößen 3, 30 und 90 Punkte:
      höchstens 1E-12 relative Abweichung (Vorlage des Projektleiters `stg_vergleich.f90`).
+   - Die drei PALM-Korrekturen der Punkte 4 bis 6 und die beiden Randfehler (v am Westrand in `stg_main`,
+     Feuchte `q_p` am Südrand in `nesting_offl_bc`, [DECISIONS](../../DECISIONS.md) 25.12.2026), stehen mit Datei,
+     Routine, Zeile, Folge und Beleg auf einer englischen Seite:
+     [PALM source corrections](palm-source-corrections.md). Dort liegt auch der Patch
+     `install/patches/palm_25.10.1_klimacheck.patch` gegen das unveränderte PALM 25.10.1.
 7. **`winddamp` (PALM-meteo, berichtigt 25.12.2026):**
    - Das Plugin wirkt nur auf den Startwind der LES, die Variablen `init_atmosphere_u`, `_v` und `_w` im
      dynamischen Treiber (`palmmeteo_stdplugins/winddamp.py`, `write_data`), nicht auf die Randwerte während

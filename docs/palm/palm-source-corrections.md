@@ -1,0 +1,113 @@
+# PALM source corrections in KlimaCheck
+
+Status 25.12.2026. KlimaCheck changes two source files of PALM 25.10.1 (commit
+`d0c15822d0c60a665445286b3036ac04eef7a3d6`) for every LES. These corrections are **not confirmed by the PALM
+developers**.
+
+How it works: each LES gets corrected copies of the two files in `<job>/USER_CODE/`, and palmrun compiles them via
+`%user_source_path` (`core/klimacheck_core/palm_quelltext.py`, list `KORREKTUREN`). The installed PALM stays
+unchanged. Each correction must find its location exactly once, otherwise KlimaCheck stops with a message. The case
+file `fall.json` records each correction (`palm_quelltext`: file, reason, SHA-256 of the source and of the corrected
+file). The run report lists them under model adjustments.
+
+Line numbers refer to `packages/palm/model/src/` of PALM 25.10.1.
+
+## Patch
+
+[`install/patches/palm_25.10.1_klimacheck.patch`](../../install/patches/palm_25.10.1_klimacheck.patch) contains all
+five corrections against the unchanged files. It is generated from `palm_quelltext.KORREKTUREN` by
+`scripts/palm_patch_erzeugen.py`; the test `core/tests/test_palm_quelltext.py` (`PatchDatei`) checks that the patch
+matches the code. To apply it in a PALM 25.10.1 source tree:
+
+```bash
+cd palm_model_system-d0c15822d0c60a665445286b3036ac04eef7a3d6
+patch -p1 --dry-run < <klimacheck>/install/patches/palm_25.10.1_klimacheck.patch   # check first
+patch -p1 < <klimacheck>/install/patches/palm_25.10.1_klimacheck.patch
+```
+
+Then rebuild PALM (`palmbuild`). KlimaCheck itself does not need this; it uses `USER_CODE` per case. PALM is free
+software under the GNU General Public License, version 3 or later. The patch contains PALM code and is under the same
+licence.
+
+## 1. Boundary errors
+
+These two change results. All earlier KlimaCheck LES use offline nesting and the synthetic turbulence generator and
+are affected; the results, the run list and the report mark LES computed without them.
+
+**1a. v at the left (west) boundary** — `synthetic_turbulence_generator_mod.f90`, `stg_main`, line 1526, branch for
+offline nesting and child domains. Reason in `fall.json`: `stg_west_boundary_v`.
+
+- In PALM: `v(k,j,-1) = ( v(k,j,nxr+1) + dist_yz(k,j,2) ) * …`. The boundary value of v is replaced by the value at
+  `nxr+1`. For u and w at the same boundary, PALM uses the boundary value itself.
+- Change: `v(k,j,-1) = ( v(k,j,-1) + dist_yz(k,j,2) ) * …`. The similar line at the right boundary (line 1563,
+  `nxr+1` on both sides) is correct and stays.
+- Consequence: `nxr` is the last local index of the left-most process. With more than one process along x, `nxr+1`
+  lies inside the model domain, so v at the left boundary comes from the interior, and the place depends on the domain
+  decomposition. With inflow from the west, this distorted v enters the domain.
+- Evidence: LES `kc_palm_liebig_ist_ist_v0_2_0_3` (211 × 379 × 88 grid points, dx = 1 m, 8 processes, 2 × 4, offline
+  nesting, buildings). The left subdomain has 106 columns, so `nxr+1` is x index 106. 30-min means of v at 14.5 m:
+  during inflow from the west, v at x = 0 correlates with v at x = 106 with 0.99, and the correlation over x = 40 to
+  204 is highest exactly at x = 106; u and w show no such maximum. Mean v 1:30 to 2:00 h: prescribed about
+  −0.56 m/s, right boundary −0.60 m/s, left boundary −0.33 m/s, x = 106 −0.29 m/s.
+
+**1b. q_p at the south boundary** — `nesting_offl_mod.f90`, `nesting_offl_bc`, line 2172. Reason:
+`nesting_offl_south_q_p`.
+
+- In PALM: `IF ( humidity )  q_p(:,nys+1,:) = q(:,nys-1,:)`. u, w and pt use `nys-1` in the same block.
+- Change: `q_p(:,nys-1,:) = q(:,nys-1,:)`.
+- Consequence: the second time level of humidity is written into the first row inside the domain instead of the ghost
+  row. The effect on the results is not quantified.
+- Evidence: found by reading the code; the other three boundaries are consistent.
+
+**1c. Corner ghost points of u and v** — `nesting_offl_mod.f90`, `nesting_offl_bc`, inserted before line 2141
+(`!-- Finally, set second time level.`). Reason: `nesting_offl_corner_ghost_points`.
+
+- In PALM: `nesting_offl_bc` sets u and v on the four sides, but not at the corner points outside the domain (for
+  example `u(:,nys-1,nxl)` or `v(:,nyn+1,nxr+1)`). These keep their initial value.
+- Change: one block that sets, for each corner with Dirichlet boundaries on both sides, the u and v corner points to
+  the current boundary value of the neighbouring cell. Nothing else changes.
+- Consequence: with turning wind, the old corner value creates artificial shear in the corner cell, the subgrid
+  turbulent kinetic energy grows, and the diffusion criterion lowers the time step of the whole domain.
+- Evidence: finding of the project lead, time step 0.23 s instead of 0.35 s. The test
+  `core/tests/test_palm_quelltext.py` compiles the block with gfortran on a small field: all eight corner regions get
+  the boundary value, the interior stays unchanged.
+
+## 2. Compiler
+
+**a33 with GCC vectorisation** — `synthetic_turbulence_generator_mod.f90`, `calc_coeff_matrix`, loop at line 2380.
+Reason: `stg_a33_sqrt_vectorized`.
+
+- In PALM: `SQRT( a33(k) )` (line 2383) stands inside `IF ( a33(k) > 10E-6_wp )`. GCC 13.3 with `-O3` vectorises the
+  loop and computes the square root before the test (`sqrtpd`). With negative `a33`, `-ffpe-trap=invalid` stops the
+  run, although the result would be discarded.
+- Change: one line `!GCC$ NOVECTOR` directly before `DO  k = nzb+1, nzt+1`. The formulas stay the same.
+- Consequence: without it, the run stops with SIGFPE. Results do not change.
+- Evidence: LES `kc_palm_liebig_ist_ist_v0_2_0_1` stopped with SIGFPE at the start of part 7 (model time 3:00) and
+  continued from the restart with the line. A test loop with negative `a33`, compiled with gfortran 13.3 and the
+  options of the palmrun configuration, stopped without the line and gave `10E-8` with it.
+
+## 3. Speed only
+
+**Separable filter of the seeds** — `synthetic_turbulence_generator_mod.f90`, `stg_generate_seed_yz` (lines 1920,
+1933) and `stg_generate_seed_xz` (lines 2094, 2107). Reason: `stg_seed_separable_filter`.
+
+- In PALM: for each boundary point, the seed sums over a rectangle of eddy size, `b_y(jj,k) * b_z(kk,k) *
+  rand_it(k+kk,j+jj)`.
+- Change: the filter is separable per height. The four loops (local and distributed, in both routines) first sum along
+  z into a helper array `seed_z`, then along the horizontal direction; one declaration of `seed_z` per routine.
+- Consequence: same result except rounding; less computing time, most of all when the eddies are large.
+- Evidence: in a test run at 14 h local time, `synthetic_turbulence_gen` took 87.6 of 254 s, of which 85.2 s were
+  `STG f_n factors`. The test `core/tests/test_palm_quelltext.py` compiles the old and the new routines with the
+  options of the palmrun configuration and compares them for eddy sizes of 3, 30 and 90 points: at most 1E-12 relative
+  difference.
+
+## Notes
+
+- The evidence run for the boundary errors, `kc_palm_liebig_ist_ist_v0_2_0_3`, already contained the three older
+  corrections (1c, 2 and 3). The lines of 1a and 1b were unchanged there, as in PALM.
+- The effect of 1b on the results is not quantified.
+- Each correction is recorded per case. A LES started without one of the boundary corrections is marked; comparing it
+  with a LES that has them gives a warning.
+- The same decisions in German: [DECISIONS](../../DECISIONS.md) (24.12. and 25.12.2026),
+  [Method, section 8](methode-les-tagesgang.md#8-eingriffe-in-werkzeuge),
+  [Run management](../laufverwaltung.md#palm-quelltextkorrektur-je-les).

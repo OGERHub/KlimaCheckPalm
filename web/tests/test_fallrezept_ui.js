@@ -637,6 +637,12 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    await f1.querySelector('form').onsubmit({preventDefault(){}});
    assert.equal(requests.pop().daten.antrieb,'heisser_tag');
    assert(f1.isConnected);assert.equal(f1.dataset.geaendert,'false');assert.equal(ort.children.includes(f1),true);
+   // Prüfbericht C3 (creu 25.12.2026): Eingabe während des Speicherns bleibt ungespeichert; ohne neue Eingabe sauber
+   {const laufend=f1.querySelector('form').onsubmit({preventDefault(){}});
+    f1.querySelector('form').dispatchEvent({type:'input'});await laufend;requests.pop();
+    assert.equal(f1.dataset.geaendert,'true');
+    await f1.querySelector('form').onsubmit({preventDefault(){}});requests.pop();assert.equal(f1.dataset.geaendert,'false');
+    console.log('Fallformular: Eingabe während des Speicherns bleibt ungespeichert')}
    // Szenariowechsel der Hauptseite: dasselbe Formular, Eingabe bleibt
    const kf=f1.querySelector('#ff-feld-kontext');kf.value='35';f1.querySelector('form').dispatchEvent({type:'input'});
    karteZ={...karteZ,szenario:'plan'};
@@ -687,6 +693,31 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
      assert.equal(w.options.find(o=>o.value==='reihe:r1').textContent,'hitze, dach · dach');
      assert.equal(input.value,'hitze, dach')}
     f.remove()}
+   // Prüfbericht C6 (creu 25.12.2026): ändert die Wetterwahl das Datum, wird die Ortszeit zum neuen Tag neu bestimmt,
+   // auch über kc-wetterliste
+   {const tage=[];
+    const f=await formular.oeffnen({...optionen,messreihen:[{id:'r3',name:'winter',tags:[],tage:['2015-01-10','2015-01-12'],station:'S',zuordnung_fehlt:false}],
+     api:async url=>{const u=String(url);if(u.startsWith('/api/ortszeit')&&!u.includes('modus='))tage.push(new URLSearchParams(u.split('?')[1]).get('tag'));return optionen.api(url)}});
+    const w=f.querySelector('#ff-wetter'),tag=f.querySelector('#ff-feld-tag');
+    w.value='reihe:r3';w.onchange();await new Promise(r=>setImmediate(r));
+    assert.equal(tag.value,'2015-01-12');assert.equal(tage.at(-1),'2015-01-12');
+    f.dispatchEvent({type:'kc-wetterliste',detail:{messreihen:[{id:'r3',name:'winter',tags:[],tage:['2015-01-10','2015-01-12'],station:'S',zuordnung_fehlt:false},
+     {id:'r4',name:'sommer',tags:[],tage:['2016-08-01'],station:'S',zuordnung_fehlt:false}],wahl:'reihe:r4'}});
+    await new Promise(r=>setImmediate(r));
+    assert.equal(tag.value,'2016-08-01');assert.equal(tage.at(-1),'2016-08-01');
+    f.remove();console.log('Fallformular: Datum aus der Wetterwahl bestimmt die Ortszeit neu')}
+   // Prüfbericht C10 (creu 25.12.2026): Umgebung nur in der erweiterten Ansicht (Klasse adv), Umgebung je Seite aus
+   // dem Paket, höchstens die schmalste Seite; Paket ohne Umgebung: Feld aus mit einem Satz
+   {const f=await formular.oeffnen({...optionen,modell:{...optionen.modell,umgebung_m:{west:30,sued:30,ost:30,nord:20}}});
+    const k=f.querySelector('#ff-feld-kontext'),r=f.querySelector('#ff-feld-kontext-rahmen')||k.parentElement;
+    assert(r.classList.contains('adv'));assert.equal(k.max,'20');assert.equal(k.disabled,false);
+    assert.equal(f.querySelector('#ff-umgebung-info').textContent,kataloge[sprache]['ui.case_form.context.available']
+     .replace('{west}','30').replace('{sued}','30').replace('{ost}','30').replace('{nord}','20').replace('{max}','20'));
+    f.remove();
+    const g=await formular.oeffnen({...optionen,modell:{...optionen.modell,umgebung_m:{west:0,sued:0,ost:0,nord:0}}});
+    const k2=g.querySelector('#ff-feld-kontext');assert.equal(k2.disabled,true);
+    assert.equal(g.querySelector('#ff-umgebung-info').textContent,kataloge[sprache]['ui.case_form.context.none']);
+    g.remove();console.log('Fallformular: Umgebung nur erweitert, höchstens im Paket vorhanden')}
    const vorher=requests.length;
    const festProfil=await formular.oeffnen({...optionen,werte:{...optionen.werte,winddamp:false},api:async url=>{const m=await optionen.api(url);
     return String(url).startsWith('/api/fall/formular')?{...m,veraenderbar:Object.keys(formular.felder).filter(k=>!['pufferart','puffer','modus','winddamp'].includes(k))}:m}});

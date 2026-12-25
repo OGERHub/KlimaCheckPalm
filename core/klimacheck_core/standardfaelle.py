@@ -51,10 +51,14 @@ AUSGABE_ABSTAND_FREI_S = (3600, 1800)
 
 
 def ohne_freien_abstand(werte: dict | None, modus: str) -> dict:
-    """PALM-Parameter ohne einen frei wählbaren Ausgabeabstand (nur LES, AUSGABE_ABSTAND_FREI_S)."""
+    """PALM-Parameter ohne einen frei wählbaren Ausgabeabstand (nur LES, AUSGABE_ABSTAND_FREI_S). Ein Mittelungsfenster
+    gleich diesem Abstand ist kein eigener Wert und entfällt mit ihm (Prüfbericht C11a, creu 25.12.2026); ein
+    abweichendes bleibt und braucht weiter die Expertenfreigabe."""
     w = dict(werte or {})
     if modus == "les" and w.get("output_interval_s") in AUSGABE_ABSTAND_FREI_S:
-        del w["output_interval_s"]
+        abstand = w.pop("output_interval_s")
+        if w.get("averaging_interval_s") == abstand:
+            del w["averaging_interval_s"]
     return w
 
 

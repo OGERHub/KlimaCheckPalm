@@ -140,7 +140,7 @@
    [uebersetzen('buffer_type',"Pufferart"),pufferart(m)],
    [uebersetzen('buffer_choice',"Puffer im Lauf"),pufferAngabe(f)],
    [uebersetzen('generator_note',"Turbulenzgenerator"),f.generator_korrektur_fehlt?text('ui.buffer_info.generator_missing','Ohne die Korrektur des Turbulenzgenerators gerechnet: Tagsüber brauchte der Generator einen großen Teil der Rechenzeit. Die Rechenzeit ist nicht mit neuen LES vergleichbar.'):null],
-   [uebersetzen('boundary_correction_note',"Modellränder"),f.randkorrektur_fehlt?text('ui.buffer_info.boundary_correction_missing','Ohne die Korrekturen an den Modellrändern gerechnet: Der Wind am Westrand und die Feuchte am Südrand waren verfälscht. Werte nahe diesen Rändern nicht mit neuen LES vergleichen.'):null],
+   [uebersetzen('boundary_correction_note',"Modellränder"),f.randkorrektur_fehlt?text('ui.buffer_info.boundary_correction_missing','Ohne die Korrekturen an den Modellrändern gerechnet: Der Wind am Westrand war verfälscht, wenn er von Westen einströmte. Die Feuchte am Südrand war falsch gesetzt; wie stark das wirkt, ist nicht beziffert. Werte nahe diesen Rändern nicht mit neuen LES vergleichen.'):null],
    [uebersetzen('fft_adjustment',"FFT-Anpassung"),fftAnpassung(m)],
    [uebersetzen('random_sequence',"Zufallsfolge"),Number.isInteger(f.ensemble)?(f.ensemble===0?uebersetzen('default_sequence',"0 · Standard"):String(f.ensemble)):null],
    [uebersetzen('output_profile',"Ausgabeprofil"),typeof ausgabe==='string'?ausgabe:null],

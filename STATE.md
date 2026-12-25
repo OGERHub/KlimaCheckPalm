@@ -21,24 +21,22 @@ Browser-Abnahme 3b bestanden).
   bleibt, sonst nach dem Schuleinsatz. Bis dahin von Hand über „Rezept im Assistenten bearbeiten“ →
   Streuungsvariante ändern → „Als neues Rezept speichern“. Streuungsansicht: eigene, spätere Entscheidung.
   Literatur zur Ensemblegröße: `keskinen2025`.
-- Eigene Patches melden, erst wenn Zeit ist (creu 25.12.2026). Vorher je Patch prüfen, ob die aktuelle Version ihn
-  noch braucht. a) PALM a33 (GCC-Direktive vor der a33-Schleife im Turbulenzgenerator) und b) PALM Eckpunkte
-  (`nesting_offl_bc`) über https://www.palm-model.org/report-a-bug, Bedingungen in `Guide/Trouble-shooting.md`;
-  c) PALM Randwirbel (trennbarer Filter der Seeds) getrennt als Vorschlag; d) PALM-meteo stündlicher Antrieb und
-  Gitterstreckung, e) PALM-meteo Kronenhöhe: GitHub PALM-tools/palmmeteo (bisheriger Issue-Entwurf in
-  `_palm_runs/patches`, nicht eingereicht). Belege aufheben: INPUT, MONITORING, `palmrun.log` und die 3D-Ausgaben der
-  Teile 6 bis 8 von `kc_palm_liebig_ist_ist_v0_2_0_1`. Die drei PALM-Korrekturen sind von den PALM-Entwicklern nicht
-  bestätigt ([DECISIONS](DECISIONS.md)). Dazu (creu 25.12.2026, externe Prüfung): f) PALM Westrand v (`stg_main`,
-  `v(k,j,-1)` aus `v(k,j,nxr+1)`), g) PALM Feuchte am Südrand (`nesting_offl_bc`, `q_p(:,nys+1,:)`), h) Frage zu a33:
-  nicht realisierbare Kovarianzmatrix hinter negativem a33 (`parametrize_turbulence`), ohne eigenen Patch. f und g
-  sind korrigiert (`palm_quelltext`, Gründe `stg_west_boundary_v`, `nesting_offl_south_q_p`), von den
-  PALM-Entwicklern nicht bestätigt. Vor dem Melden: neueste PALM-Version prüfen, kleiner Beispielfall ohne eigene
-  Patches. Belege: `kc_palm_liebig_ist_ist_v0_2_0_3` mit INPUT, OUTPUT, MONITORING, USER_CODE (Jobordner unverändert
-  lassen). Der lokale Entwurf `docs/intern/palm-meldung-randwerte.md` lag am 25.12.2026 nicht im Arbeitsbaum.
+- Eigene Patches (creu 25.12.2026). PALM: die fünf Korrekturen werden nicht an die Entwickler gemeldet, sondern im
+  Repo offen dokumentiert: [PALM source corrections](docs/palm/palm-source-corrections.md) mit Patch
+  `install/patches/palm_25.10.1_klimacheck.patch` (DECISIONS 25.12.2026). Offen bleiben d) PALM-meteo stündlicher
+  Antrieb und Gitterstreckung, e) PALM-meteo Kronenhöhe: GitHub PALM-tools/palmmeteo (bisheriger Issue-Entwurf in
+  `_palm_runs/patches`, nicht eingereicht); vorher prüfen, ob die aktuelle Version den Patch noch braucht. Belege
+  aufheben: `kc_palm_liebig_ist_ist_v0_2_0_1` (INPUT, MONITORING, `palmrun.log`, 3D-Ausgaben der Teile 6 bis 8) und
+  `kc_palm_liebig_ist_ist_v0_2_0_3` (INPUT, OUTPUT, MONITORING, USER_CODE; Jobordner unverändert lassen).
 - Wenn keine LES rechnet: Ein Direktaufruf von `klimacheck_web.palmteile` ohne `--fortsetzen` löscht vorhandene
   Sicherungen ohne Bestätigung (Prüfbericht C1).
-- Gebaute, noch nicht gestartete LES mit vorhandenen Dateien in `USER_CODE` erhalten die Randkorrekturen f und g
-  nicht; `palm_quelltext.nachtragen` ergänzt nur fehlende Dateien (Prüfbericht C8). Solche Fälle neu anlegen.
+- Wenn keine LES rechnet (creu 25.12.2026, zurückgestellt): mehrere Logzeilen je korrigierter Datei
+  zusammenfassen. Die Laufzeitschätzung im Batch bleibt, der Serverteil des Batch entfällt ohnehin.
+- Vorhandene Dateien in `USER_CODE` ohne Nachweis prüft `palm_quelltext.nachtragen` seit Prüfbericht C7 (25.12.2026):
+  passen sie zu allen Korrekturen, kommt der Nachweis dazu; sonst Meldung `msg.palm_source.user_code_mismatch`, nichts
+  wird überschrieben. Ältere LES ohne die Randkorrekturen bleiben so beim Weiterrechnen stehen (gelesen 25.12.2026):
+  `kc_palm_liebig_ist_ist_v0_2_0_1`, `_v0_2_0_3`, `kc_test_lesschnell_t1` bis `t3`, `kc_test_rz_r1` bis `r7`.
+  Solche Fälle neu anlegen; `kc_palm_liebig_ist_ist_v0_2_0_3` bleibt Beleg und wird nicht fortgesetzt.
 - Eine getrennt gestartete Warteschlange mit altem Programmstand wird nicht erkannt; am 25.12.2026 brach daran
   `kc_palm_liebig_ist_ist_v0_2_0_3` beim ersten Start ab. Beheben, wenn keine LES rechnet.
 
@@ -157,9 +155,16 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   4a-B umgesetzt: Oberflächenrechnung mit schmalem Rand statt Windpuffer (Rasen = max(2 m, 10 m − Umgebung) je Seite,
   `domain.rand_oberflaeche`), kein Pufferfeld, Breiten in `fall.json`, Laufliste und Bericht, Vergleichsmeldung
   „Ist-Lauf neu rechnen“. Skript `scripts/legacy_hof_randvergleich.py` (Windpuffer 2 gegen schmalen Rand) nur im
-  Trockenlauf; Anlegen, Rechnen und Auswerten durch creu. Offen aus 4a-B: Umgebung beim Anlegen eines
-  OpenData-Projekts mit Faustregel anbieten (Auftragspunkt 3, nicht umgesetzt, Rückfrage). Offen: 4a-C (Stufenschalter,
-  Rollen), 4b (Lernpfade).
+  Trockenlauf; das Skript ist freigegeben, creu legt die Fälle nach der LES an und rechnet sie. Umgebung bei
+  OpenData-Projekten: in den erweiterten Einstellungen (Prüfbericht C10, kein Angebot beim Anlegen). Offen: 4a-C
+  (Stufenschalter, Rollen), 4b (Lernpfade).
+- Prüfbericht C und D umgesetzt (creu 25.12.2026): h_max der FFT-Vorschau wie im Fallbau; ungültige FFT-Variante
+  einzeln mit Grund; Eingaben während des Speicherns bleiben ungespeichert markiert; Compiler beim Weiterrechnen
+  verglichen; Zheng et al. 2021 berichtigt (2,5 H ist die Breite der Straßenschlucht); Ortszeit nach Tageswechsel aus
+  der Wetterwahl; Nachweis für vorhandene korrigierte Dateien; Texte der Randkorrektur; schmaler Rand in den
+  Ergebnissen; Feld Umgebung in den erweiterten Einstellungen; Rezepte mit Mittelung gleich Ausgabeabstand ohne
+  Expertenfreigabe, gemerktes Rezept beim Einschalten des Expertenmodus, nicht gebaute Rezepte oben. PALM-Korrekturen
+  offen dokumentiert (Teil D).
 - Offen vor 8008 (Prüfbericht, creu 25.12.2026): Rechteprüfung über echtes HTTP; JS-Tests mit einfachem DOM.
 
 Risiken aus der Bestandsaufnahme:

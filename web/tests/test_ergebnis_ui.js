@@ -447,6 +447,13 @@ async function testen(){
   assert.equal(c.reiheSchluessel,'');assert.equal($('ergebnisneu').disabled,true);
   fertig();await a;assert.equal($('ergebnisneu').disabled,false);assert.equal($('svladen').disabled,false);
  }
+ // Prüfbericht C9 (creu 25.12.2026): schmaler Rand der Oberflächenrechnung in der Ergebnisangabe; ohne Angabe nichts
+ {const c={besc:x=>String(x),seitentext:(k,t,w)=>t.replace(/\{(\w+)\}/g,(_,n)=>w?.[n]??'{'+n+'}')};vm.createContext(c);
+  vm.runInContext(abschnitt('const PUFFERKARTE=','// Art des Wetters'),c);
+  const t=c.pufferText({rand_angabe:{rasen_m:{west:10,sued:2,ost:10.5,nord:12},umgebung_m:{west:0,sued:30,ost:0,nord:0}}});
+  assert.match(t,/Schmaler Rand, nötig für die Strahlung: Rasen West 10 m, Süd 2 m, Ost 10,5 m, Nord 12 m; Umgebung 0\/30\/0\/0 m/);
+  assert.equal(c.pufferText({rand_angabe:null}),'');
+  console.log('Ergebnis-UI: schmaler Rand in der Ergebnisangabe geprüft.')}
  console.log('Ergebnis-UI: Status ohne Datenreload, ein Timer, Fehlererhalt, aktive Wechsel und manuelles Aktualisieren geprüft.');
 }
 testen().catch(e=>{console.error(e);process.exitCode=1});

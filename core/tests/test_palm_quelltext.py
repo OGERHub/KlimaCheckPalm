@@ -404,7 +404,9 @@ class Nachtragen(unittest.TestCase):
                     self.assertFalse((job / "USER_CODE").exists())
                     self.assertNotIn("palm_quelltext", fj)
 
-    def test_vorhandene_datei_laesst_fall_json_unveraendert(self):
+    def test_vorhandene_datei_ohne_nachweis_falscher_inhalt_meldung(self):
+        """Prüfbericht C7 (creu 25.12.2026): vorhandene Datei ohne Nachweis wird geprüft, nicht überschrieben; ohne die
+        Korrekturen Meldung, fall.json und Dateien bleiben unverändert (früher: stillschweigend übernommen)."""
         with tempfile.TemporaryDirectory() as t:
             r = Path(t)
             arbeit, job = arbeitsordner(r), fall(r)
@@ -412,9 +414,53 @@ class Nachtragen(unittest.TestCase):
             (job / "USER_CODE" / pq.DATEI).write_text("von Hand\n")
             (job / "USER_CODE" / pq.DATEI_ECKEN).write_text("von Hand\n")
             vorher = (job / "kc_t_fall.json").read_bytes()
-            self.assertIsNone(pq.nachtragen(job, "kc_t", arbeit, OPTIONEN))
+            with self.assertRaises(Meldung) as m:
+                pq.nachtragen(job, "kc_t", arbeit, OPTIONEN)
+            self.assertIn(m.exception.code, ("msg.palm_source.location_not_unique", "msg.palm_source.user_code_mismatch"))
             self.assertEqual((job / "kc_t_fall.json").read_bytes(), vorher)
             self.assertEqual((job / "USER_CODE" / pq.DATEI).read_text(), "von Hand\n")
+
+    def test_vorhandene_korrigierte_dateien_bekommen_nachweis(self):
+        """Prüfbericht C7: Dateien mit allen Korrekturen, aber ohne Nachweis in fall.json: Inhalt geprüft, Nachweis je
+        Korrektur ergänzt (zustand vorhanden, nachweis_ergaenzt), Dateien unverändert; danach nichts mehr zu tun."""
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t)
+            arbeit, job = arbeitsordner(r), fall(r)
+            pq.alle_anwenden(job, arbeit, OPTIONEN)
+            dateien = {d: (job / "USER_CODE" / d).read_bytes() for d in pq.DATEIEN}
+            zeiten = {d: (job / "USER_CODE" / d).stat().st_mtime_ns for d in pq.DATEIEN}
+            n = pq.nachtragen(job, "kc_t", arbeit, OPTIONEN)
+            self.assertEqual([e["grund"] for e in n], list(pq.GRUENDE))
+            self.assertTrue(all(e["zustand"] == "vorhanden" and e["nachweis_ergaenzt"] for e in n))
+            self.assertEqual({e["sha256"] for e in n if e["datei"] == f"USER_CODE/{pq.DATEI}"}, {pq.sha256(dateien[pq.DATEI])})
+            self.assertEqual({d: (job / "USER_CODE" / d).read_bytes() for d in pq.DATEIEN}, dateien)
+            self.assertEqual({d: (job / "USER_CODE" / d).stat().st_mtime_ns for d in pq.DATEIEN}, zeiten)
+            fj = json.loads((job / "kc_t_fall.json").read_text())
+            self.assertEqual(fj["palm_quelltext"], [{**e, "nachgetragen": True} for e in n])
+            self.assertIsNone(pq.nachtragen(job, "kc_t", arbeit, OPTIONEN))
+
+    def test_alte_datei_ohne_neue_korrektur_meldung(self):
+        """Prüfbericht C7: Fall mit den drei älteren Korrekturen (Nachweise vorhanden), Datei ohne die Randkorrektur:
+        Meldung mit den fehlenden Gründen, nichts überschrieben, fall.json unverändert."""
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t)
+            arbeit, job = arbeitsordner(r), fall(r)
+            (job / "USER_CODE").mkdir()
+            alt, _ = pq.korrigieren(QUELLE, pq.DATEI)
+            alt, _ = pq.korrigieren_seed(alt, pq.DATEI)
+            (job / "USER_CODE" / pq.DATEI).write_text(alt, encoding="utf-8")
+            ecken, _ = pq.korrigieren_ecken(QUELLE_ECKEN, pq.DATEI_ECKEN)
+            (job / "USER_CODE" / pq.DATEI_ECKEN).write_text(ecken, encoding="utf-8")
+            alte = [{"datei": f"USER_CODE/{d}", "grund": g, "zustand": "geschrieben"}
+                    for d, g in ((pq.DATEI, pq.GRUND), (pq.DATEI, pq.GRUND_SEED), (pq.DATEI_ECKEN, pq.GRUND_ECKEN))]
+            (job / "kc_t_fall.json").write_text(json.dumps({"fall": "kc_t", "modus": "les", "palm_quelltext": alte}))
+            vorher = (job / "kc_t_fall.json").read_bytes()
+            with self.assertRaises(Meldung) as m:
+                pq.nachtragen(job, "kc_t", arbeit, OPTIONEN)
+            self.assertEqual(m.exception.code, "msg.palm_source.user_code_mismatch")
+            self.assertEqual(m.exception.params["reasons"], pq.GRUND_WEST_V)
+            self.assertEqual((job / "kc_t_fall.json").read_bytes(), vorher)
+            self.assertEqual((job / "USER_CODE" / pq.DATEI).read_text(encoding="utf-8"), alt)
 
     def test_fehlende_datei_wird_je_datei_nachgetragen(self):
         """Ein Fall vom 24.12. hat nur die erste Korrektur: nur die Eckenkorrektur kommt dazu, der alte Eintrag bleibt."""
@@ -427,7 +473,9 @@ class Nachtragen(unittest.TestCase):
             fj.write_text(json.dumps({"fall": "kc_t", "modus": "les", "palm_quelltext": [alt]}), encoding="utf-8")
             erste = (job / "USER_CODE" / pq.DATEI).stat().st_mtime_ns
             n = pq.nachtragen(job, "kc_t", arbeit, OPTIONEN)
-            self.assertEqual([e["datei"] for e in n], ["USER_CODE/nesting_offl_mod.f90"] * 2)
+            # Ecken neu; für die vorhandene Generatordatei die fehlenden Nachweise nach Prüfung (C7)
+            self.assertEqual([e["datei"] for e in n], ["USER_CODE/nesting_offl_mod.f90"] * 2 + [f"USER_CODE/{pq.DATEI}"] * 2)
+            self.assertEqual([e["grund"] for e in n[2:]], [pq.GRUND_SEED, pq.GRUND_WEST_V])
             self.assertEqual(json.loads(fj.read_text())["palm_quelltext"], [alt, *({**e, "nachgetragen": True} for e in n)])
             self.assertEqual((job / "USER_CODE" / pq.DATEI).stat().st_mtime_ns, erste)
             self.assertIsNone(pq.nachtragen(job, "kc_t", arbeit, OPTIONEN))
@@ -699,6 +747,26 @@ class GfortranEcken(unittest.TestCase):
                 for j, i in punkte if f == feld else ():
                     maske[i + 1, j + 1, :] = False
             self.assertTrue((nachher[maske] == vorher[maske]).all(), feld)
+
+
+class PatchDatei(unittest.TestCase):
+    """Teil D1 (creu 25.12.2026): install/patches/palm_25.10.1_klimacheck.patch entspricht palm_quelltext.KORREKTUREN,
+    erzeugt mit scripts/palm_patch_erzeugen.py gegen die unveränderten Quellen von PALM 25.10.1."""
+
+    def test_patch_entspricht_dem_code(self):
+        import importlib.util
+        repo = Path(__file__).resolve().parents[2]
+        spec = importlib.util.spec_from_file_location("palm_patch_erzeugen", repo / "scripts" / "palm_patch_erzeugen.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        datei = repo / "install" / "patches" / "palm_25.10.1_klimacheck.patch"
+        text = datei.read_text(encoding="utf-8", errors="surrogateescape")
+        for k in pq.KORREKTUREN:                                   # alle fünf Korrekturen sind genannt
+            self.assertIn(f"  {k['grund']} ({k['datei']})", text)
+        self.assertEqual(len(pq.KORREKTUREN), 5)
+        if not (mod.QUELLBAUM / mod.UNTERORDNER).is_dir():
+            self.skipTest(f"PALM-Quelltext 25.10.1 fehlt ({mod.QUELLBAUM}); Patch nicht gegen den Code geprüft")
+        self.assertEqual(text, mod.patch_text(mod.QUELLBAUM))
 
 
 if __name__ == "__main__":

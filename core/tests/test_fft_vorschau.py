@@ -63,6 +63,31 @@ class Vorschau(unittest.TestCase):
 
 
 @unittest.skipUnless(rechenzeit.ZEITEN.is_file() and rechenzeit.EICHUNG.is_file(), "FFT-Zeiten oder Eichung fehlen")
+class UngueltigeVariante(unittest.TestCase):
+    def test_ungueltige_variante_einzeln_mit_grund(self):
+        """Prüfbericht C2 (creu 25.12.2026): Kern 101 × 103 ohne Puffer: „kleiner“ müsste den Puffer unter null
+        verkleinern; diese Variante steht mit Grund da, „größer“ und „keine“ werden angezeigt, nichts bricht ab."""
+        v = fft_vorschau.vorschau((101, 103), 1.0, {s: 0.0 for s in SEITEN}, 10.0, 48)
+        k = v["varianten"]["kleiner"]
+        self.assertEqual((k["ungueltig"], k["grund"], k["anpassung"]), (True, "puffer_unter_null", "kleiner"))
+        self.assertIn("unter 0 Zellen", k["text"])
+        self.assertEqual(v["varianten"]["groesser"]["punkte"]["x"], 105)
+        self.assertEqual(v["varianten"]["keine"]["punkte"]["x"], 103)
+        self.assertIs(v["gewaehlt"], k)                                   # Wahl „kleiner“: mit Grund
+        self.assertEqual(v["groessen_unten"], {"x": [], "y": []})
+        self.assertEqual(v["unten"], {"x": [], "y": []})
+        g = fft_vorschau.vorschau((101, 103), 1.0, {s: 0.0 for s in SEITEN}, 10.0, 48, anpassung="groesser")
+        self.assertFalse(g["gewaehlt"].get("ungueltig"))
+
+
+class UmgebungUndSzene(unittest.TestCase):
+    def test_umgebung_je_seite_aus_dem_paketkopf(self):
+        """Prüfbericht C10: Umgebung je Seite in m aus dynamik_ausdehnung (Zeile 0 Nord) und Paketgröße."""
+        kopf = {"zelle_m": 0.5, "zeilen": 100, "spalten": 120, "dynamik_ausdehnung": [10, 80, 20, 110]}
+        self.assertEqual(fft_vorschau.umgebung_m(kopf), {"west": 10.0, "sued": 10.0, "ost": 5.0, "nord": 5.0})
+        self.assertEqual(set(fft_vorschau.umgebung_m({"zelle_m": 1, "zeilen": 5, "spalten": 5}).values()), {0.0})
+
+
 class Risiko(unittest.TestCase):
     """Pufferkarten (creu 25.12.2026): Risiko, wenn die schmalste Seite der gerechneten Modelldomain unter 1 h_max liegt;
     FFT-Verkleinerungen bis 0,1 h_max unter einen gewünschten Puffer ab 1 h_max zählen nicht. Dauer als Spanne aus dem

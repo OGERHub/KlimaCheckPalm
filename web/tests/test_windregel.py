@@ -424,6 +424,70 @@ class Zeile18Laufmappe(unittest.TestCase):
                          "fixed direction (surface mode/RANS); stepped buffer from one direction (rule until 23.12.2026)")
 
 
+class HmaxVorschau(Basis):
+    def test_hmax_wie_fallbau_anker_und_szene(self):
+        """Prüfbericht C1 (creu 25.12.2026): Die FFT-Vorschau nimmt h_max wie fall_bauen: max(Anker, h_max der Szene).
+        Ein zu kleiner Anker (Formular oder Vorlage) ergibt das h_max der Szene (Baum 10 m), ein größerer bleibt."""
+        e = dict(tag=TAG, modus="les", puffer=1.0, pufferart="gleichmaessig", kontext=0.0, von=10, bis=13, sonne_ab=None)
+        self.assertEqual(self.sp.fft_vorschau("hof", szenario="ist", _hmax=1.0, **e)["h_max_m"], 10.0)
+        self.assertEqual(self.sp.fft_vorschau("hof", szenario="ist", _hmax=25.0, **e)["h_max_m"], 25.0)
+        self.assertEqual(self.sp.fft_vorschau("hof", szenario="ist", **e)["h_max_m"], 10.0)
+        v = self.neu(reihe=False, rechenwerte={"hmax": 1.0})                     # Vorlage mit zu kleinem Anker
+        self.assertEqual(self.rechnung(v)["hmax"], 1.0)
+        self.assertEqual(self.sp.fft_vorschau("hof", vorlage=v["fall"], **e)["h_max_m"], 10.0)
+
+
+class UmgebungOpenData(Basis):
+    """Prüfbericht C10 (creu 25.12.2026): Paket wie der OpenData-Import mit Umgebung um das Untersuchungsgebiet
+    (dynamik_ausdehnung, hier 30 m je Seite). Umgebung 30 m bei der Oberflächenrechnung: 30 m Umgebung und mindestens
+    2 m Rasen je Seite, ausgewertet wird nur das Untersuchungsgebiet; mehr als im Paket abgelehnt."""
+
+    def setUp(self):
+        from klimacheck_core.standort import Baum, Standort
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        r = self.r = Path(self.tmp.name)
+        (r / "pakete" / "hof").mkdir(parents=True)
+        ny, nx = 80, 90
+        geb = np.zeros((ny, nx)); geb[5:10, 5:12] = 8.0; geb[40:44, 40:46] = 9.0   # Haus in Umgebung und Gebiet
+        boden = np.full((ny, nx), 4); boden[geb > 0] = 0
+        her = np.full((ny, nx), 3); her[geb > 0] = 2
+        s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 1.0, geb, boden, her,
+                     [Baum(1045.5, 2035.5, 10.0, 3.0, 2.5, "mittel", "ist")])
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r,
+                                  protokoll=r / "web.jsonl", batches=r / "batches"),
+                           lader=lambda _o=None: (s, self.kopf))
+        ordner = self.sp.paket_ordner("hof")
+        schreibe_paket(s, ordner)
+        kopf = json.loads((ordner / "paket.json").read_text(encoding="utf-8"))
+        kopf["dynamik_ausdehnung"] = [30, 50, 30, 60]          # Untersuchungsgebiet 20 × 30 m, 30 m Umgebung je Seite
+        (ordner / "paket.json").write_text(json.dumps(kopf), encoding="utf-8")
+        self.kopf = kopf
+        self.zelle = lage_aus_paket(ordner)["zelle_3034"]
+
+    def test_umgebung_30_m_oberflaeche(self):
+        self.assertEqual(self.sp.zustand("hof", "ist")["umgebung_m"], {"west": 30.0, "sued": 30.0, "ost": 30.0, "nord": 30.0})
+        with self.assertRaises(Meldung) as m:
+            self.neu(reihe=False, modus="oberflaeche", kontext=31.0)
+        self.assertEqual(m.exception.code, "msg.case_recipe.context_too_large")
+        v = self.neu(reihe=False, modus="oberflaeche", kontext=30.0)
+        self.assertEqual(self.rechnung(v)["kontext"], 30.0)
+        fj = self.bauen(v)
+        rand = fj["rand_oberflaeche"]
+        self.assertEqual(rand["umgebung_m"], {"west": 30.0, "sued": 30.0, "ost": 30.0, "nord": 30.0})
+        self.assertTrue(all(w >= 2.0 for w in rand["rasen_m"].values()), rand)
+        kern = np.load(self.sp.k.jobs / v["fall"] / f"{v['fall']}_kern.npy")
+        self.assertEqual(int(kern.sum()), 20 * 30)                     # ausgewertet nur das Untersuchungsgebiet
+        zeilen, spalten = np.where(kern)
+        self.assertEqual((zeilen.max() - zeilen.min() + 1, spalten.max() - spalten.min() + 1), (20, 30))
+        # Paket ohne Umgebung: 0 je Seite, jede Umgebung abgelehnt
+        del self.kopf["dynamik_ausdehnung"]
+        (self.sp.paket_ordner("hof") / "paket.json").write_text(json.dumps(self.kopf), encoding="utf-8")
+        self.assertEqual(set(self.sp.zustand("hof", "ist")["umgebung_m"].values()), {0.0})
+        with self.assertRaises(Meldung):
+            self.neu(reihe=False, modus="oberflaeche", kontext=5.0)
+
+
 class Zeile31VorbereiteteAltfaelle(Basis):
     """Zweiter Nachtrag B1, Punkt 3: vor dem 23.12.2026 vorbereitete, ungebaute Fälle (Rezept und Schnappschuss mit
     stufe, mit und ohne puffer) starten mit und ohne Unterrichtsprofil und bauen aus dem vorhandenen Rezept nach dem

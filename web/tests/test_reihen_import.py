@@ -744,6 +744,10 @@ class FallAusUpload(unittest.TestCase):
         self.assertIn("puffer_angabe", f)
         self.assertIsNone(f["puffer_angabe"])                                       # Oberfläche: kein Puffer
         self.assertFalse(f["generator_korrektur_fehlt"])
+        # Prüfbericht C9 (creu 25.12.2026): schmaler Rand für die Ergebnisseite, wie fall.json rand_oberflaeche
+        self.assertEqual(set(f["rand_angabe"]), {"rasen_m", "umgebung_m"})
+        self.assertEqual(f["rand_angabe"]["rasen_m"], {k: float(v) for k, v in fj["rand_oberflaeche"]["rasen_m"].items()})
+        self.assertTrue(all(v >= 2.0 for v in f["rand_angabe"]["rasen_m"].values()))
 
     def test_zeile7_und_9_try_upload_bodenquelle_try_merker_altes_rezept(self):
         r = self.sp.try_hochladen("TRY.zip", zip_bytes(dict([try_dat("Somm")])), "2026-12-20", ["2015_somm"])

@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 65d82cd48413a654ce745c85b710923cc80031dde04b7eb05e0c615b2d124ecc -->
+<!-- source-sha256: 601624d32f80e8e75d7ec6fcd389a15d68c1b85da94e1745abb7aabc201d5b6e -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -155,7 +155,12 @@ Third finding of 25 December 2026 (project lead): the turbulence generator at th
 of eddy size for every boundary point. During the day the eddies are large: in test run R1 (14:00) the generator took
 0.80 s per time step, at midnight 0.03 s. The filter is separable per height. The correction first sums over height,
 then horizontally; this gives the same result except for rounding. It is in the same file as the a33 correction, and
-both work together. A case whose `USER_CODE` already has the file keeps it unchanged, also when it continues.
+both work together. A case whose `USER_CODE` already has the file keeps it unchanged, also when it continues. If the
+record in `fall.json` is missing, `palm_quelltext.nachtragen` checks the content (review C7, 25 Dec 2026): if the file
+contains all corrections, the record is added (`zustand` “vorhanden”); if one is missing, the start reports
+`msg.palm_source.user_code_mismatch` and nothing is overwritten. Older LES without the boundary corrections thus do
+not continue silently; create them again. All corrections in English with a patch:
+[PALM source corrections](palm/palm-source-corrections.md).
 
 Correction: `core/klimacheck_core/palm_quelltext.py` reads the file from `MAKE_DEPOSITORY_<conf>` of the palmrun
 configuration (`-c` in the palmrun options, in the PALM work folder `KC_PALM_ARBEIT`), inserts exactly one line

@@ -143,6 +143,15 @@ class Konfig:
             self.palmrun = ""
 
 
+def umgebung_im_paket(kopf: dict) -> dict | None:
+    """Umgebung je Seite in m (klimacheck_core.fft_vorschau.umgebung_m); None bei unvollständigem Paketkopf."""
+    from klimacheck_core.fft_vorschau import umgebung_m
+    try:
+        return umgebung_m(kopf)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def lade_standort_datei(ordner: Path):
     """Standortpaket lesen (rasterio/geopandas) und auf dynamik_ausdehnung zuschneiden."""
     from klimacheck_core.standort import lade_paket
@@ -881,11 +890,27 @@ class Speicher:
         s, _ = self.standort(sid)
         return anwenden(s, self.szenario(sid, name)["massnahmen"], self.katalog)
 
-    def fft_vorschau(self, sid: str, vorlage: str | None = None, **e) -> dict:
+    def kontext_pruefen(self, sid: str, kontext: float | None) -> None:
+        """Umgebung nicht mehr als im Paket (Prüfbericht C10, creu 25.12.2026): höchstens die schmalste vorhandene
+        Seite (umgebung_im_paket), damit auf allen Seiten so viel Umgebung liegt wie gewählt."""
+        if not kontext:
+            return
+        kopf = json.loads((self.paket_ordner(sid) / "paket.json").read_text(encoding="utf-8"))
+        seiten = umgebung_im_paket(kopf) or {}
+        verfuegbar = min(seiten.values()) if seiten else 0.0
+        if float(kontext) > verfuegbar + 1e-9:
+            raise Meldung("msg.case_recipe.context_too_large",
+                          f"Umgebung {kontext:g} m: das Paket enthält je Seite höchstens {verfuegbar:g} m",
+                          field="simulation.context_m", value=f"{float(kontext):g}", available=f"{verfuegbar:g}")
+
+    def fft_vorschau(self, sid: str, vorlage: str | None = None, szenario: str | None = None, **e) -> dict:
         """Vorschau der FFT-Anpassung ohne Fallbau (klimacheck_core.fft_vorschau, creu 25.12.2026): Kern aus dem
         Paket, gewünschter Puffer gleichmäßig oder nach Wind (Reihenkopie wie fall_vorbereiten, Idealtag mit seinem
         Wind), h_max über die Szenarien des Projekts (hmax) wie der Fallbau. vorlage: Rezept bearbeiten, dann Paket,
-        Reihenkopie oder Fallwetter und h_max-Anker der eingefrorenen Vorlage (Auftrag „Ein Formular“)."""
+        Reihenkopie oder Fallwetter und h_max-Anker der eingefrorenen Vorlage (Auftrag „Ein Formular“).
+        h_max wie fall_bauen (Prüfbericht C1, creu 25.12.2026): max(Anker, h_max der Szene); Szene aus Paket, Umgebung
+        und Szenario (szenario: Name im Projekt; Vorlage: ihre eingefrorene Szenariodatei)."""
+        massnahmen = None
         if vorlage:
             d = self.fall_rezept(vorlage)
             ein, rv = d["rezept"]["eingaben"], d["rezept"]["rechnung"]
@@ -895,6 +920,10 @@ class Speicher:
                 e = dict(e, antrieb_reihe=None, _ideal=d["wetter"] or {})
             e["_paket"] = ein.get("paket")
             e.setdefault("_hmax", rv.get("hmax"))
+            if ein.get("szenario"):
+                massnahmen = json.loads(Path(ein["szenario"]).read_text(encoding="utf-8")).get("massnahmen")
+        elif szenario:
+            massnahmen = self.szenario(sid, szenario)["massnahmen"]
         from klimacheck_core import fallrezept, fft_vorschau
         from klimacheck_core.ortszeit import versatz_fuer_fall
         if e.get("modus", "les") != "les":
@@ -906,7 +935,8 @@ class Speicher:
                                         if k in e and e[k] is not None}
                                        | ({"winddamp": True} if e.get("pufferart") == "gleichmaessig" else {}))
         rechnung["utc_versatz"] = versatz_fuer_fall(paket, rechnung["tag"], rechnung["utc_versatz"])["utc_versatz"]
-        hm = round(e.get("_hmax") or self.hmax(sid), 2)
+        hm = round(max(e.get("_hmax") or self.hmax(sid),
+                       fft_vorschau.szene_hmax(paket, float(rechnung["kontext"] or 0.0), massnahmen)), 2)
         prot = ideal = None
         if e.get("antrieb_reihe"):
             prot = json.loads(Path(e["antrieb_reihe"]).read_text(encoding="utf-8"))
@@ -997,6 +1027,8 @@ class Speicher:
             "lage_synthetisch": lage_synthetisch(kopf),
             # Gebietsmitte wie im Fallbau (Sonnenfenster, Vorlaufbeginn im Formular; Projektleiter 22.12.2026, B4)
             "gebietsmitte": self._gebietsmitte(sid),
+            # Umgebung je Seite im Paket für das Feld Umgebung des Fallformulars (Prüfbericht C10, creu 25.12.2026)
+            "umgebung_m": umgebung_im_paket(kopf),
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {
                 "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),
@@ -1065,6 +1097,7 @@ class Speicher:
             # Puffer (Karte, Stufe, schmalste Seite) und fehlende Generatorkorrektur für die Ergebnisangabe (Teil 3 B)
             from klimacheck_core import pufferangabe
             f["puffer_angabe"] = pufferangabe.angabe(f)
+            f["rand_angabe"] = pufferangabe.rand(f)     # schmaler Rand der Oberflächenrechnung (Prüfbericht C9)
             # nur bei gerechneten Läufen: vor dem Start trägt palm_quelltext.nachtragen die Korrektur nach
             f["generator_korrektur_fehlt"] = (pufferangabe.generator_korrektur_fehlt(f) and f["status"].get("zustand")
                                               in ("laeuft", "fertig", "abgebrochen", "ausgabe_vorhanden"))
@@ -1550,6 +1583,7 @@ class Speicher:
             transpiration=transpiration, kontext=kontext, ensemble=ensemble, wind_min=wind_min,
             vorlauf_verfahren=vorlauf_verfahren, boden_quelle=boden_quelle, boden_tief_c=boden_tief_c,
             boden_begruendung=boden_begruendung, **(rechenwerte or {})))
+        self.kontext_pruefen(sid, rechnung["kontext"])
         if wetter_werte is not None:
             wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
             if antrieb_reihe:
@@ -1737,13 +1771,18 @@ class Speicher:
     def fall_rezepte(self, sid: str) -> list[dict]:
         from klimacheck_core import fallrezept
 
+        # Reihenfolge (Prüfbericht C11c, creu 25.12.2026): nicht gebaute zuerst, darin das neueste oben (Zeitpunkt des
+        # Rezepts: Änderungszeit der Rezeptdatei, die nach dem Anlegen unverändert bleibt), dann die gebauten ebenso
         aus = []
         for p in self.k.jobs.glob("*/*_rezept.json"):
             r = fallrezept.rezept_json_lesen(p)
             if r.get("projekt", {}).get("kennung") == sid:
-                aus.append(dict(fall=r["fall"], szenario=r["projekt"]["szenario"],
-                                gebaut=(p.parent / f'{r["fall"]}_fall.json').exists()))
-        return sorted(aus, key=lambda r: r["fall"], reverse=True)
+                aus.append((p.stat().st_mtime_ns, dict(fall=r["fall"], szenario=r["projekt"]["szenario"],
+                                                       gebaut=(p.parent / f'{r["fall"]}_fall.json').exists())))
+        aus.sort(key=lambda e: (e[1]["fall"]), reverse=True)
+        aus.sort(key=lambda e: e[0], reverse=True)
+        aus.sort(key=lambda e: e[1]["gebaut"])
+        return [r for _, r in aus]
 
     def rezept_bauen(self, fall: str, sha256: str, *, starten=False, prozess_starten=None) -> dict:
         """Genau den angezeigten Plan bauen; keine aktuellen Formularwerte übernehmen."""

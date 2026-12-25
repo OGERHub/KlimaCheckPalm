@@ -911,6 +911,44 @@ class ProfilAPI(unittest.TestCase):
                               {**q, "ablauf": "unterricht", "rechnung": {"modus": "les", "palm": {"output_interval_s": 1800}}})
         self.assertEqual((code, b["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), b)
 
+    def test_rezept_mit_mittelung_gleich_abstand_ohne_expertenmodus(self):
+        """Prüfbericht C11a (creu 25.12.2026): Das Rezept von kc_palm_liebig_ist_ist_v0_2_0_3 (Ausgabe und Mittelung
+        1800 s) lässt sich ohne Expertenmodus öffnen (palm_freigabe aus) und als neues Rezept speichern; ein
+        abweichendes Mittelungsfenster braucht weiter die Freigabe. Geprüft mit einer Kopie des Rezepts (nur gelesen)."""
+        import shutil
+        from klimacheck_core import fallrezept
+        echt = Path("/datadisk/klimacheck_daten/0.2/jobs/kc_palm_liebig_ist_ist_v0_2_0_3/"
+                    "kc_palm_liebig_ist_ist_v0_2_0_3_rezept.json")
+        if not echt.is_file():
+            self.skipTest("Rezept von kc_palm_liebig_ist_ist_v0_2_0_3 fehlt auf diesem Rechner")
+        kopie = self.r / "rezept_kopie.json"
+        shutil.copyfile(echt, kopie)
+        palm = fallrezept.rezept_json_lesen(kopie)["rechnung"]["palm"]
+        self.assertEqual(palm, {"output_interval_s": 1800, "averaging_interval_s": 1800})
+        self.testvorlage = "offen"
+        profile.Profile(self.pfad).speichern(self.d)
+        q = {"standort": "hof", "szenario": "ist"}
+        b = self.sp.fall_vorbereiten("hof", "ist", modus="les", rechenwerte={"palm": palm})   # wie vom Admin angelegt
+        self.assertEqual(self.sp.fall_rezept(b["fall"])["rezept"]["rechnung"]["palm"], palm)
+        code, _, meta = self.api("GET", "/api/fall/formular")
+        self.assertEqual(code, 200, meta)
+        self.assertFalse(meta["palm_bearbeiten"])                                       # ohne Expertenmodus
+        code, _, rz = self.api("GET", f"/api/fall/rezept?fall={b['fall']}")
+        self.assertEqual(code, 200, rz)
+        self.assertFalse(rz["palm_freigabe"])                                            # öffnen ohne Freigabe
+        for ablauf in ("wissenschaft", "unterricht"):
+            with self.subTest(ablauf=ablauf):
+                code, _, neu = self.api("POST", "/api/fall/formular", dict(
+                    q, ablauf=ablauf, fall=b["fall"], sha256=rz["sha256"],
+                    rechnung=_formularrechnung(rz["rezept"]["rechnung"])))
+                self.assertEqual(code, 200, neu)                                      # als neues Rezept gespeichert
+                self.assertEqual(neu["rezept"]["rechnung"]["palm"], palm)
+        code, _, b2 = self.api("POST", "/api/fall/formular", dict(
+            q, ablauf="wissenschaft", fall=b["fall"], sha256=rz["sha256"],
+            rechnung={**_formularrechnung(rz["rezept"]["rechnung"]),
+                      "palm": {"output_interval_s": 1800, "averaging_interval_s": 900}}))
+        self.assertEqual(code, 403, b2)                                                 # eigenes Mittelungsfenster
+
     def test_standardfall_im_unterricht(self):
         """Ein Standardfall allein ist im Unterricht wählbar; der Wald und weitere Parameter nur in der Forschung."""
         self.schule()

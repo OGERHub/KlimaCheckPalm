@@ -393,25 +393,63 @@ def fehlende(job) -> list[str]:
     return [d for d in DATEIEN if not (Path(job) / ORDNER / d).exists()]
 
 
+def ohne_nachweis(job, daten: dict) -> list[str]:
+    """Vorhandene Korrekturdateien in <job>/USER_CODE/, zu denen in fall.json mindestens ein Nachweis fehlt (etwa nach
+    einer neuen Korrektur in KORREKTUREN)."""
+    belegt = {(e.get("datei"), e.get("grund")) for e in daten.get("palm_quelltext") or []}
+    return [d for d in DATEIEN if (Path(job) / ORDNER / d).is_file()
+            and any((f"{ORDNER}/{d}", k["grund"]) not in belegt for k in _korrekturen(d))]
+
+
+def _vorhandene_pruefen(job, datei: str, palm_arbeit, palmrun_optionen: str) -> list[dict]:
+    """Prüfbericht C7 (creu 25.12.2026): vorhandene Datei ohne vollständigen Nachweis nicht überschreiben, nur prüfen.
+    Enthält sie alle Korrekturen ihrer Datei, je Korrektur der Nachweis (zustand vorhanden, nachweis_ergaenzt); sonst
+    Meldung: der Lauf startet nicht mit einer Datei ohne alle Korrekturen."""
+    ziel = Path(job) / ORDNER / datei
+    if ziel.is_symlink():
+        raise Meldung("msg.palm_source.target_is_link", f"PALM-Quelltextkorrektur: {ziel} ist ein symbolischer Link",
+                      path=str(ziel))
+    vorhanden = ziel.read_bytes()
+    _, schon = datei_korrigieren(vorhanden.decode("utf-8", errors="surrogateescape"), datei)
+    fehlt = [g for g, s in schon.items() if not s]
+    if fehlt:
+        raise Meldung("msg.palm_source.user_code_mismatch",
+                      f"PALM-Quelltextkorrektur: {ORDNER}/{datei} ist vorhanden, enthält aber nicht alle Korrekturen",
+                      file=f"{ORDNER}/{datei}", reasons=", ".join(fehlt))
+    q = quelle(Path(job), palm_arbeit, palmrun_optionen, datei)
+    roh, fertig = q.read_bytes(), sha256(vorhanden)
+    return [{"datei": f"{ORDNER}/{datei}", "grund": g, "palm_konfiguration": konfigname(palmrun_optionen),
+             "quelle": str(q), "quelle_sha256": sha256(roh), "sha256": fertig, "zustand": "vorhanden",
+             "nachweis_ergaenzt": True} for g in schon]
+
+
 def nachtragen(job, fall: str, palm_arbeit, palmrun_optionen: str) -> list[dict] | None:
     """Vor Start und Weiterrechnen: bei einer gebauten LES jede fehlende Datei in <job>/USER_CODE/ korrigiert anlegen
-    und den Nachweis in fall.json ergänzen. Vorhandene Dateien bleiben unverändert, ebenso ihre Einträge in fall.json.
-    None, wenn nichts zu tun ist (keine LES, nicht gebaut, alle Dateien vorhanden)."""
+    und den Nachweis in fall.json ergänzen. Vorhandene Dateien werden nie überschrieben: fehlt ihr Nachweis (ganz oder
+    für eine neuere Korrektur), wird ihr Inhalt geprüft und der Nachweis ergänzt; enthält sie nicht alle Korrekturen,
+    Meldung (Prüfbericht C7, creu 25.12.2026). Vorhandene Einträge in fall.json bleiben. None, wenn nichts zu tun ist
+    (keine LES, nicht gebaut, alle Dateien mit Nachweis vorhanden)."""
     job = Path(job)
     bau = job / f"{fall}_fall.json"
-    offen = fehlende(job)
-    if not bau.is_file() or not offen:
+    if not bau.is_file():
         return None
+    offen = fehlende(job)
     daten = json.loads(bau.read_text(encoding="utf-8"))
     if daten.get("modus") != "les":
+        return None
+    pruefen = ohne_nachweis(job, daten)
+    if not offen and not pruefen:
         return None
     for d in offen:          # erst prüfen, dann schreiben
         datei_korrigieren(
             quelle(job, palm_arbeit, palmrun_optionen, d).read_bytes().decode("utf-8", errors="surrogateescape"), d)
+    geprueft = [n for d in pruefen for n in _vorhandene_pruefen(job, d, palm_arbeit, palmrun_optionen)]
+    belegt = {(e.get("datei"), e.get("grund")) for e in daten.get("palm_quelltext") or []}
+    geprueft = [n for n in geprueft if (n["datei"], n["grund"]) not in belegt]
     nachweise = [n for d in offen for n in anwenden(job, palm_arbeit, palmrun_optionen, d)]
     neu = {n["datei"] for n in nachweise}
     daten["palm_quelltext"] = [e for e in daten.get("palm_quelltext") or [] if e.get("datei") not in neu]
-    daten["palm_quelltext"].extend({**n, "nachgetragen": True} for n in nachweise)
+    daten["palm_quelltext"].extend({**n, "nachgetragen": True} for n in nachweise + geprueft)
     daten.pop("palm_quelltext_offen", None)
     fd, name = tempfile.mkstemp(prefix=".fallbau-", dir=job)
     try:
@@ -422,7 +460,7 @@ def nachtragen(job, fall: str, palm_arbeit, palmrun_optionen: str) -> list[dict]
     except BaseException:
         Path(name).unlink(missing_ok=True)
         raise
-    return nachweise
+    return nachweise + geprueft
 
 
 def main(argv=None) -> int:

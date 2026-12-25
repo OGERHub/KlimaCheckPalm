@@ -45,6 +45,37 @@ def kern_form(paket: str | Path, kontext_m: float = 0.0, verfeinerung: int = 1) 
     return {"form": (ny * f, nx * f), "zelle": zelle / f, "drehung_grad": float(kopf.get("drehung_grad") or 0.0)}
 
 
+def umgebung_m(kopf: dict) -> dict:
+    """Umgebung, die das Paket je Seite um das Untersuchungsgebiet enthält, in m (Prüfbericht C10, creu 25.12.2026):
+    aus dynamik_ausdehnung [z0, z1, s0, s1] und der Paketgröße, wie fall_bauen.paket_laden den Ring schneidet (Zeile 0
+    ist Nord). Ohne dynamik_ausdehnung ist das ganze Paket Untersuchungsgebiet: 0 auf allen Seiten."""
+    zelle = float(kopf["zelle_m"])
+    if "dynamik_ausdehnung" not in kopf:
+        return {s: 0.0 for s in ("west", "sued", "ost", "nord")}
+    z0, z1, s0, s1 = kopf["dynamik_ausdehnung"]
+    ny, nx = int(kopf["zeilen"]), int(kopf["spalten"])
+    return {"west": round(s0 * zelle, 3), "sued": round((ny - z1) * zelle, 3), "ost": round((nx - s1) * zelle, 3),
+            "nord": round(z0 * zelle, 3)}
+
+
+def szene_hmax(paket: str | Path, kontext_m: float = 0.0, massnahmen: list | None = None) -> float:
+    """h_max der gebauten Szene wie fall_bauen (paket_laden, dann szenario.anwenden, h_max): Ausschnitt nach
+    dynamik_ausdehnung mit dem Umgebungsring kontext_m, Maßnahmen des Szenarios. Die Verfeinerung ändert keine Höhe."""
+    from .domain import ausschneiden, h_max
+    from .standort import lade_katalog, lade_paket
+    s = lade_paket(str(paket))
+    kopf = json.loads((Path(paket) / "paket.json").read_text(encoding="utf-8"))
+    if "dynamik_ausdehnung" in kopf:
+        z0, z1, s0, s1 = kopf["dynamik_ausdehnung"]
+        k = int(round(kontext_m / s.zelle))
+        ny, nx = s.form
+        s = ausschneiden(s, max(0, z0 - k), min(ny, z1 + k), max(0, s0 - k), min(nx, s1 + k))
+    if massnahmen:
+        from .szenario import anwenden
+        s, _ = anwenden(s, massnahmen, lade_katalog())
+    return h_max([s])
+
+
 def relief(paket: str | Path) -> float:
     """Geländeunterschied im ganzen Paket (gelaende_m.tif), 0 ohne Gelände (nanmax − nanmin). Der Fallbau nimmt den
     Ausschnitt nach dynamik_ausdehnung; im Ausschnitt ist der Unterschied höchstens so groß, nz also höchstens so hoch.
@@ -132,30 +163,47 @@ def _variante(form, zelle, gewuenscht, art, hm, nz, unten=None, dauer_s=None, dz
             "hinweis_abweichung": [k for k, v in achsen.items() if abs(v["abweichung"]) > FFT_HINWEIS_ABWEICHUNG]}
 
 
+def _ungueltig(art: str, fehler: ValueError) -> dict:
+    """Variante, die der Fallbau ablehnen würde (Prüfbericht C2, creu 25.12.2026): einzeln mit Grund statt Abbruch der
+    ganzen Vorschau. grund: puffer_unter_null oder keine_fft_laenge (domain.fft_zellen), sonst ungueltig."""
+    t = str(fehler)
+    grund = ("puffer_unter_null" if "unter 0 Zellen" in t else "keine_fft_laenge" if "FFT-Länge" in t
+             else "ungueltig")
+    return {"anpassung": art, "ungueltig": True, "grund": grund, "text": t}
+
+
+def _variante_oder_grund(form, zelle, gewuenscht, art, hm, nz, dauer_s=None, dz=1.0) -> dict:
+    try:
+        return _variante(form, zelle, gewuenscht, art, hm, nz, dauer_s=dauer_s, dz=dz)
+    except ValueError as f:
+        return _ungueltig(art, f)
+
+
 def vorschau(form: tuple[int, int], zelle: float, breite_m: dict, hm: float, nz: int, dauer_s: float | None = None,
              dz: float = 1.0, anpassung: str | None = None, fft_unten: dict | None = None) -> dict:
     """Drei Varianten und je Achse die nächsten FFT_UNTEN_MAX günstigen Größen unter „kleiner“; mit dauer_s (Modelldauer)
     je Variante die geschätzte Rechendauer als Spanne (dauer_spanne). „gewaehlt“: die Variante der Wahl anpassung
     (None = „kleiner“) mit den weiteren Schritten nach unten (Rezeptfeld fft_unten), wie der Fallbau sie rechnet."""
     gewuenscht = {k: int(round(breite_m[k] / zelle)) for k in SEITEN}
-    varianten = {art: _variante(form, zelle, gewuenscht, art, hm, nz, dauer_s=dauer_s, dz=dz) for art in FFT_ANPASSUNGEN}
+    varianten = {art: _variante_oder_grund(form, zelle, gewuenscht, art, hm, nz, dauer_s=dauer_s, dz=dz)
+                 for art in FFT_ANPASSUNGEN}
     unten = {}
     for achse in ("x", "y"):
         unten[achse] = []
         for k in range(1, FFT_UNTEN_MAX + 1):
             try:
                 v = _variante(form, zelle, gewuenscht, "kleiner", hm, nz, {achse: k}, dauer_s=dauer_s, dz=dz)
-            except ValueError:                       # Puffer würde kleiner als null
+            except ValueError:                       # Puffer würde kleiner als null (auch: „kleiner“ selbst ungültig)
                 break
             unten[achse].append({"schritt": k, "punkte": v["punkte"][achse], "fft": v["fft"][achse],
                                  "seiten": {s: v["seiten"][s] for s in ({"x": ("west", "ost"), "y": ("sued", "nord")}[achse])},
                                  "zellen": v["zellen"], "schaetzung": v["schaetzung"], "risiko": v["risiko"],
                                  "dauer": v["dauer"]})
-    kleiner = varianten["kleiner"]["punkte"]
+    kleiner = None if varianten["kleiner"].get("ungueltig") else varianten["kleiner"]["punkte"]
     art = anpassung or "kleiner"
     unten_wahl = {a: int(k) for a, k in (fft_unten or {}).items() if k} if art == "kleiner" else {}
     gewaehlt = varianten[art]
-    if unten_wahl:
+    if unten_wahl and not gewaehlt.get("ungueltig"):
         try:
             gewaehlt = _variante(form, zelle, gewuenscht, art, hm, nz, unten_wahl, dauer_s=dauer_s, dz=dz)
         except ValueError:                           # Puffer würde kleiner als null: Fallbau lehnt ab, Vorschau ohne
@@ -163,7 +211,7 @@ def vorschau(form: tuple[int, int], zelle: float, breite_m: dict, hm: float, nz:
     return {"gewaehlt": gewaehlt,"kern": {"zeilen": form[0], "spalten": form[1], "zelle_m": zelle}, "h_max_m": hm,
             "gewuenscht_zellen": gewuenscht, "gewuenscht_m": {k: round(breite_m[k], 3) for k in SEITEN},
             "varianten": varianten, "unten": unten,
-            "groessen_unten": {a: fft_groessen_unten(kleiner[a]) for a in ("x", "y")},
+            "groessen_unten": {a: fft_groessen_unten(kleiner[a]) for a in ("x", "y")} if kleiner else {"x": [], "y": []},
             "hinweis_abweichung_ueber": FFT_HINWEIS_ABWEICHUNG}
 
 

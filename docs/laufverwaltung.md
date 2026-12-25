@@ -174,7 +174,12 @@ Dritter Befund vom 25.12.2026 (Projektleiter): Der Turbulenzgenerator am Einstr�
 Wirbelgröße. Tagsüber sind die Wirbel groß: Im Rechentest R1 (14 Uhr) brauchte der Generator 0,80 s je Zeitschritt,
 um Mitternacht 0,03 s. Der Filter ist je Höhe trennbar. Die Korrektur summiert erst über die Höhe, dann waagerecht;
 das ergibt dasselbe bis auf Rundung. Sie steht in derselben Datei wie die a33-Korrektur, beide wirken zusammen. Ein
-Fall, dessen `USER_CODE` die Datei schon hat, behält sie unverändert, auch beim Weiterrechnen.
+Fall, dessen `USER_CODE` die Datei schon hat, behält sie unverändert, auch beim Weiterrechnen. Fehlt dazu der Nachweis in
+`fall.json`, prüft `palm_quelltext.nachtragen` den Inhalt (Prüfbericht C7, 25.12.2026): Enthält die Datei alle
+Korrekturen, kommt der Nachweis dazu (`zustand` „vorhanden“); fehlt eine, meldet der Start
+`msg.palm_source.user_code_mismatch` und nichts wird überschrieben. Ältere LES ohne die Randkorrekturen rechnen so nicht
+still weiter; sie werden neu angelegt. Alle Korrekturen auf Englisch mit Patch:
+[PALM source corrections](palm/palm-source-corrections.md).
 
 Korrektur: `core/klimacheck_core/palm_quelltext.py` liest die Datei aus `MAKE_DEPOSITORY_<konf>` der palmrun-Konfiguration
 (`-c` in den palmrun-Optionen, im PALM-Arbeitsordner `KC_PALM_ARBEIT`), setzt genau eine Zeile `!GCC$ NOVECTOR` vor

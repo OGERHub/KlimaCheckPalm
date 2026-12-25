@@ -131,6 +131,23 @@ class Batch(unittest.TestCase):
         self.assertGreater(st["schaetzung_min"], 2 * 60)
         self.assertEqual(sorted(b["name"] for b in self.bt.liste("hof")), ["vergleich1", "vergleich2"])
 
+    def test_rezeptliste_ungebaute_zuerst_neueste_oben(self):
+        """Prüfbericht C11c (creu 25.12.2026): Auswahlfeld „Gespeichertes Fallrezept“: nicht gebaute zuerst, darin das
+        neueste oben, dann die gebauten ebenso (Zeitpunkt: Änderungszeit der Rezeptdatei)."""
+        import os
+        jobs = self.r / "jobs"
+        for i, (fall, gebaut) in enumerate((("kc_a", True), ("kc_b", False), ("kc_c", True), ("kc_d", False))):
+            (jobs / fall).mkdir(parents=True)
+            p = jobs / fall / f"{fall}_rezept.json"
+            p.write_text(json.dumps({"fall": fall, "projekt": {"kennung": "hof", "szenario": "ist"}}))
+            os.utime(p, ns=(10**18 + i * 10**9, 10**18 + i * 10**9))      # kc_a älteste, kc_d neueste
+            if gebaut:
+                (jobs / fall / f"{fall}_fall.json").write_text("{}")
+        self.assertEqual([(r["fall"], r["gebaut"]) for r in self.sp.fall_rezepte("hof")],
+                         [("kc_d", False), ("kc_b", False), ("kc_c", True), ("kc_a", True)])
+        html = (Path(__file__).resolve().parents[1] / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<table id="faelle"></table>\n  <p class="hint" data-i18n="ui.runs.unbuilt_recipes_first">', html)
+
     def test_sichtbares_rezept_und_bau_desselben_plans(self):
         v = self.sp.fall_vorbereiten("hof", "plan", von=11, bis=14, sonne_ab=None)
         d = self.sp.fall_rezept(v["fall"])

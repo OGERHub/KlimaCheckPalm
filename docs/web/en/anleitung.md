@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: b71eab2349244c08fb11bb1cbda3de5d051c351168c6418e272508c5b9d2af3e -->
+<!-- source-sha256: 97b6a2f212af460457035f58acdcf7dcfa8c7d5f47be72641077a9840066c0c1 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -705,10 +705,11 @@ generates the model files. **Start with this recipe** builds them and adds the c
   100 × 100 m without surroundings therefore gets 10 m of grass per side. Run list and report name grass and
   surroundings per side. Older surface runs with a wind buffer remain valid; if you compare one of them with a new
   one, the comparison says that the baseline run must be recomputed.
-- **Buffer type (LES only).** **from the wind** is the default and follows the rule above. Its ratio of
-  inflow side, outflow side and lateral sides comes from the LES guideline of Zheng et al. (2021):
-  windward 5 H, leeward 10 H, side 2.5 H ([method](../../palm/methode-les-tagesgang.md)); KlimaCheck uses a
-  smaller factor. **uniform** is a project choice: all four sides get the same width N × h_max,
+- **Buffer type (LES only).** **from the wind** is the default and follows the rule above. Inflow side and
+  outflow side come from the LES guideline of Zheng et al. (2021): windward 5 H, leeward 10 H
+  ([method](../../palm/methode-les-tagesgang.md)); KlimaCheck uses a smaller factor. The lateral sides with half the
+  factor are our own assumption: in Zheng, 2.5 H is the total width of the cross-periodic street canyon, not a
+  lateral distance. **uniform** is a project choice: all four sides get the same width N × h_max,
   independent of wind direction and wind speed. The recipe allows N from 0.25 to 6 in steps of 0.25; the case
   form offers 0.25 to 2 on the card “Reduced to the minimum”, default 1. Below 1 the builder warns. **winddamp** is then always on. The builder splits the extra
   points for the FFT solver equally between both sides. A narrow buffer can disturb the edge of
@@ -721,8 +722,10 @@ generates the model files. **Start with this recipe** builds them and adds the c
   are called “by wind (before the buffer choice)”. An LES that ran without the turbulence generator correction
   carries a note there: its run time is not comparable with new LES runs. New LES runs get the correction when they
   are prepared and before the start ([run management](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)).
-  Likewise an LES without the model boundary corrections carries a note: the wind v at the west boundary and the
-  humidity at the south boundary were distorted there (errors in PALM, not confirmed by the PALM developers). If you
+  Likewise an LES without the model boundary corrections carries a note: the wind v at the west boundary was
+  distorted when the wind flowed in from the west, and the humidity at the south boundary was set wrongly; its effect
+  has not been quantified (errors in PALM, not confirmed by the PALM developers,
+  [corrections](../../palm/palm-source-corrections.md)). If you
   compare it with a new LES, the comparison warns; do not compare values near these boundaries.
 - **FFT adjustment (LES only).** PALM computes the pressure in every time step with a fast Fourier
   transform (FFT, a method for wave components). It is fast if the number of grid points per direction
@@ -753,7 +756,10 @@ generates the model files. **Start with this recipe** builds them and adds the c
   off by default; with the uniform buffer it is always on.
 - **Surroundings m.** PALM includes a ring of the actual surroundings (neighbouring buildings and
   surfaces) to account for shade and redirected wind. Results cover the study area only. The ring
-  extends at most as far as the site package. Rule of thumb for sun above 30°: east and west up to
+  extends at most as far as the site package. The field is only in the advanced settings (surface and LES), default
+  0. Next to it, the form shows how many metres of surroundings the package has per side; it does not allow more than
+  the smallest side. If the package has no surroundings, the field is off. In the surface run, the narrow grass edge
+  is added outside (at least 2 m per side). Rule of thumb for sun above 30°: east and west up to
   1.7 × the height of neighbouring buildings, south 0.6 ×, north almost nothing.
   See [Shadow context](../../palm/schattenkontext.md). A larger ring takes longer to compute.
   Table and rule of thumb were computed for the former evaluation window “sun elevation above 30°”
@@ -924,6 +930,13 @@ defaults. Frozen geometry, source files and the original recipe are preserved. Y
 edit ideal-day weather values. For a different day or minimum wind from a frozen measurement series,
 create a new case from that series.
 
+In the list **Saved case recipe**, recipes not yet built are at the top, the newest first; the built ones follow.
+If you open a recipe that needs PALM expert mode while it is off (for example with **Edit this recipe in the
+assistant**), KlimaCheck remembers the recipe. When you then turn expert mode on,
+this recipe opens, not an empty new case. Unsaved input in the open form is discarded only after the usual question.
+A recipe whose averaging window equals the output interval (for example both 30 minutes) needs no expert mode; a
+different averaging window does.
+
 #### Margin, outputs and model time in the case form
 
 The **model domain** is the study area plus a margin (buffer) on all sides. Only the study area is evaluated; the flow
@@ -933,9 +946,9 @@ needs the margin to settle.
   i button; there is nothing to set.
 - **Choose the margin (LES only):** In the **Computation** step two cards appear below the calculation mode. You
   choose the level directly on the card.
-  - **Following the literature** (default): buffer by wind, factor 1, 1.5, 2, 2.5, 3, 4, 5 or 6, default 2. The ratio
-    of windward, leeward and lateral margins follows the LES guideline of Zheng et al. (2021). Below factor 5 the
-    margin is narrower to save time, at factor 2 about 40 % of that. At factor 5 it has the full width of the
+  - **Following the literature** (default): buffer by wind, factor 1, 1.5, 2, 2.5, 3, 4, 5 or 6, default 2. Windward
+    and leeward follow the LES guideline of Zheng et al. (2021), the lateral sides are our own assumption. Below factor 5 the
+    margin is narrower to save time, at factor 2 about 40 % of that. At factor 5 windward and leeward have the full width of the
     guideline, at factor 6 it is 120 % as wide, so wider.
   - **Reduced to the minimum**: the same width on all sides, 0.25 to 2 building heights in steps of 0.25, default 1.
     Fast, but with a risk: at the outer boundary of the model domain the wind is prescribed. If this boundary is close

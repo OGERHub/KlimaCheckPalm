@@ -429,6 +429,7 @@ globalThis.KCFallformular=(()=>{
   const alt=document.getElementById('fallformular');if(alt){ctx.vorAustausch?.();alt.remove()}
   const d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
   const dialog=el('section',undefined,'ff-dialog ff-formular ff-fest');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.dataset.werte=d?'':startwerte(ctx.werte);dialog.dataset.geaendert='false';dialog.setAttribute('aria-labelledby','ff-titel');
+  let aenderungen=0;const geaendert=()=>{aenderungen++;dialog.dataset.geaendert='true'};   // Zähler für das Speichern (C3)
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
   const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');lokalisieren(nav,'ui.case_form.nav','Fall einstellen',{},'aria-label');
   const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
@@ -543,17 +544,18 @@ globalThis.KCFallformular=(()=>{
    const b=knopf(U('ui.case_form.series_tags.save','Tags speichern'),speichern);b.id='ff-reihe-tags-speichern';
    h.rahmen.append(input,b,meldung,h.inhalt);tagBox.append(h.rahmen)}
   const wf=el('details'),ws=F('summary','weather_values',"Wetterwerte ansehen / bearbeiten"),wg=el('div',undefined,'ff-felder');wf.append(ws,wg);panels.wetter.append(wf);details.push(wf);
+  let nachTagwechsel=null;   // Datum durch die Wetterwahl geändert: Ortszeit, Boden und Richtung neu (Prüfbericht C6)
   function wetterZeigen(){wg.replaceChildren();for(const k in weatherControls)delete weatherControls[k];const vals=d?d.wetter:ctx.antriebe.find(a=>a.name===weather.value)?.werte;wetterOriginal={...(vals||{})};
    if(!vals){const reihe=ctx.messreihen.find(a=>'reihe:'+a.id===weather.value),datum=controls.tag?.input;
     wg.append(d?F('p','frozen_date_wind',"Die eingefrorene Messreihe bleibt unverändert. Datum und Mindestwind sind fest."):reihe?F('p','series_dates',"Messdaten: {station} · {first} bis {last}. Wähle ein Datum aus diesem Zeitraum.",{station:reihe.station||reihe.name,first:reihe.tage[0],last:reihe.tage.at(-1)}):F('p','no_series',"Keine Messreihe ausgewählt."));
-    if(datum&&reihe){datum.min=reihe.tage[0];datum.max=reihe.tage[reihe.tage.length-1];if(!datum.disabled&&!reihe.tage.includes(datum.value))datum.value=reihe.tage[reihe.tage.length-1]}return}
+    if(datum&&reihe){datum.min=reihe.tage[0];datum.max=reihe.tage[reihe.tage.length-1];if(!datum.disabled&&!reihe.tage.includes(datum.value)){datum.value=reihe.tage[reihe.tage.length-1];nachTagwechsel?.()}}return}
    if(controls.tag){controls.tag.input.removeAttribute('min');controls.tag.input.removeAttribute('max')}
    for(const [key,schema] of Object.entries(WETTER))weatherControls[key]=feld(wg,key,feldschema(key,schema,cfg),vals[key]??null,!meta.wetter_bearbeiten);
    beschriften(weatherControls,cfg);wg.oninput=()=>{wetterDirty=true};wg.onchange=()=>{wetterDirty=true};
   }weather.onchange=()=>{wetterDirty=false;wetterZeigen();reiheTagsZeigen();ctx.wetterGeaendert?.()};wetterZeigen();reiheTagsZeigen();
   // Neue Wetterliste der Hauptseite (Wetterprofil gespeichert, Reihe hochgeladen oder zugeordnet): Auswahl setzen
   dialog.addEventListener('kc-wetterliste',e=>{if(d)return;const x=e.detail||{};if(x.antriebe)ctx.antriebe=x.antriebe;if(x.messreihen)ctx.messreihen=x.messreihen;
-   const alt=weather.value;wetterListe(x.wahl??alt);if(weather.value!==alt){wetterDirty=false;dialog.dataset.geaendert='true'}wetterZeigen();reiheTagsZeigen();ctx.wetterGeaendert?.()});
+   const alt=weather.value;wetterListe(x.wahl??alt);if(weather.value!==alt){wetterDirty=false;geaendert()}wetterZeigen();reiheTagsZeigen();ctx.wetterGeaendert?.()});
   // Werkzeuge der Hauptseite zum gewählten Wetter (Tagesgang, Kalender mit Merkern, Reihe hochladen, Zuordnung,
   // Reiheninfo, Strahlungs- und Druckhinweis, Wetterprofile): nur beim neuen Fall, im Schritt Wetter
   if(!d&&ctx.wetterAnhang)panels.wetter.append(ctx.wetterAnhang);
@@ -589,6 +591,17 @@ globalThis.KCFallformular=(()=>{
      +(o.umstellungstag?' '+U('ui.case_form.local_time_changeover','(Umstellungstag: es gilt der Versatz um 12 Uhr)'):'')}
    catch(e){ortszeit=null;ortszeitHinweis.textContent=e.message}
    bodenZeigen()}
+  // Umgebung um das Untersuchungsgebiet (Prüfbericht C10, creu 25.12.2026): nur in der erweiterten Ansicht (CSS .adv),
+  // Vorgabe 0; daneben die Umgebung je Seite im Paket; höchstens die schmalste Seite (speicher.kontext_pruefen);
+  // ohne Umgebung im Paket gesperrt mit einem Satz
+  if(controls.kontext){const k=controls.kontext,karte=ctx.modellAktuell?.(),um=(karte?.standort===sid?karte:ctx.modell)?.umgebung_m;
+   k.hilfe.rahmen.classList.add('adv');
+   if(um){const info=el('small',undefined,'hint');info.id='ff-umgebung-info';k.hilfe.rahmen.append(info);
+    const zahl=v=>new Intl.NumberFormat(globalThis.KCSprache?.sprache()||'de',{maximumFractionDigits:1}).format(v),max=Math.min(...['west','sued','ost','nord'].map(x=>um[x]??0));
+    if(max>0){k.input.max=String(max);
+     info.textContent=U('ui.case_form.context.available','Im Paket: West {west} m, Süd {sued} m, Ost {ost} m, Nord {nord} m. Höchstens {max} m.',{west:zahl(um.west),sued:zahl(um.sued),ost:zahl(um.ost),nord:zahl(um.nord),max:zahl(max)})}
+    else{k.input.max='0';k.input.disabled=true;
+     info.textContent=U('ui.case_form.context.none','Aus: Das Paket enthält keine Umgebung um das Untersuchungsgebiet.')}}}
   // Feste Windrichtung des Falls (Grundsatz W2, creu 24.12.2026): nur bei einem neuen Fall aus einer Reihe ohne
   // Richtung mit Rechenwind über 0; die Frage stellt /api/messreihe/richtung_bedarf (dieselbe Rechnung wie das Anlegen)
   const richtungFest=feld(basis,'richtung_fest',['Feste Windrichtung des Falls (°)','number',0,360],null,false);
@@ -638,6 +651,7 @@ globalThis.KCFallformular=(()=>{
   // Tag: Ortszeit neu; Tag, Rechenart und Mindestwind: Bedarf einer festen Richtung neu (ein Listener je Ereignis)
   const nachAenderung=(k,ev)=>()=>{bodenZeigen();if(ev!=='change')return;if(k==='tag')ortszeitZeigen();if(k==='tag'||k==='modus')richtungBedarf()};
   for(const k of ['tag','modus','von','bis','sonne_ab'])for(const ev of ['change','input'])controls[k]?.input.addEventListener(ev,nachAenderung(k,ev));
+  nachTagwechsel=nachAenderung('tag','change');
   // Sonnenfenster (Teil 4a A1, creu 25.12.2026): von und bis wirken dann nicht (antrieb.rechenbeginn) und sind ausgeblendet
   const fensterZeigen=()=>{const sonne=!!controls.sonne_ab&&controls.sonne_ab.lesen()!=null;for(const k of ['von','bis'])if(controls[k])controls[k].hilfe.rahmen.hidden=sonne};
   controls.sonne_ab?.auto?.addEventListener('change',fensterZeigen);controls.sonne_ab?.input.addEventListener('input',fensterZeigen);fensterZeigen();
@@ -745,10 +759,10 @@ globalThis.KCFallformular=(()=>{
     c.sh.beschriften(U('ui.case_form.buffer_card.stage','Stufe'),[id==='verkleinert'?U('ui.case_form.buffer_card.stage_help_uniform','Breite des Randes auf jeder Seite in Haushöhen; die Haushöhe ist die höchste Oberkante von Gebäuden und Bäumen (h_max).')
      :U('ui.case_form.buffer_card.stage_help_factor','Faktor für den Rand nach dem Wind: vorn Faktor × h_max, hinten das Doppelte, an den Seiten die Hälfte; h_max ist die höchste Oberkante von Gebäuden und Bäumen.')],id==='verkleinert'?null:'puffer');
     c.text.textContent=id==='verkleinert'?U('ui.case_form.buffer_card.reduced.text','Schnell, aber mit Risiko. Um das Untersuchungsgebiet liegt nur ein schmaler Streifen. Die Rechnung ist dadurch viel kürzer. Was das bedeutet: Am äußeren Rand der Modelldomain ist der Wind fest vorgegeben. Liegt dieser Rand nah an den Häusern, kann er den Wind im Untersuchungsgebiet verfälschen, vor allem an den äußeren Gebäuden. Wie stark, ist noch nicht untersucht. Gut für: Ausprobieren und schnelle Vergleiche mit derselben Einstellung. Nicht für: Ergebnisse, die du als belastbar weitergibst. Stürzt die Rechnung ab, wähle die nächstgrößere Stufe.')
-     // Faktor 5 = volle Breite der Richtlinie (Zheng et al. 2021); darunter aus Zeitgründen schmaler, darüber breiter
-     :Math.abs(s-5)<1e-9?U('ui.case_form.buffer_card.literature.text_full','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Das Verhältnis von Luv, Lee und Seite folgt der LES-Richtlinie von Zheng et al. 2021. Bei Faktor 5 hat der Rand die volle Breite dieser Richtlinie.')
-     :s>5?U('ui.case_form.buffer_card.literature.text_wider','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Das Verhältnis von Luv, Lee und Seite folgt der LES-Richtlinie von Zheng et al. 2021. Bei Faktor {factor} ist der Rand {percent} % so breit wie in dieser Richtlinie, also breiter.',{factor:zahlFormat(s),percent:zahlFormat(s/5*100,0)})
-     :U('ui.case_form.buffer_card.literature.text','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Das Verhältnis von Luv, Lee und Seite folgt der LES-Richtlinie von Zheng et al. 2021. Die Breite beträgt bei Faktor {factor} aus Zeitgründen {percent} % davon.',{factor:zahlFormat(s),percent:zahlFormat(s/5*100,0)});
+     // Faktor 5 = Luv und Lee in voller Breite der Richtlinie (Zheng et al. 2021); Seiten eigene Annahme (C5)
+     :Math.abs(s-5)<1e-9?U('ui.case_form.buffer_card.literature.text_full','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Luv und Lee folgen der LES-Richtlinie von Zheng et al. 2021; die Seiten sind eine eigene Annahme. Bei Faktor 5 haben Luv und Lee die volle Breite dieser Richtlinie.')
+     :s>5?U('ui.case_form.buffer_card.literature.text_wider','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Luv und Lee folgen der LES-Richtlinie von Zheng et al. 2021; die Seiten sind eine eigene Annahme. Bei Faktor {factor} sind Luv und Lee {percent} % so breit wie in dieser Richtlinie, also breiter.',{factor:zahlFormat(s),percent:zahlFormat(s/5*100,0)})
+     :U('ui.case_form.buffer_card.literature.text','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Luv und Lee folgen der LES-Richtlinie von Zheng et al. 2021; die Seiten sind eine eigene Annahme. Die Breite beträgt bei Faktor {factor} aus Zeitgründen {percent} % davon.',{factor:zahlFormat(s),percent:zahlFormat(s/5*100,0)});
     c.zusatz.textContent=id!=='verkleinert'?'':Math.abs(s-.5)<1e-9?U('ui.case_form.buffer_card.reduced.test_0_5','Im Kurztest war der stärkste Aufwind 7 % höher als mit 2 Haushöhen.')
      :Math.abs(s-.25)<1e-9?U('ui.case_form.buffer_card.reduced.test_0_25','Bringt gegenüber 0,5 kaum Zeit. Im Kurztest war der stärkste Aufwind rund ein Drittel zu hoch.'):'';
     c.zusatz.hidden=!c.zusatz.textContent;
@@ -758,6 +772,11 @@ globalThis.KCFallformular=(()=>{
   const SEITE={west:['ui.simulation.fft_preview.west','Puffer West'],ost:['ui.simulation.fft_preview.east','Puffer Ost'],sued:['ui.simulation.fft_preview.south','Puffer Süd'],nord:['ui.simulation.fft_preview.north','Puffer Nord']};
   const FFT_NAME={kleiner:['ui.simulation.fft_adjustment.smaller','kleiner'],groesser:['ui.simulation.fft_adjustment.larger','größer'],keine:['ui.simulation.fft_adjustment.none','keine']};
   const fftArt=()=>controls.fft_anpassung.lesen()||'kleiner';
+  // ungültige Variante (Prüfbericht C2, creu 25.12.2026): einzeln mit Grund, die anderen bleiben sichtbar
+  const GRUND={puffer_unter_null:['ui.simulation.fft_preview.invalid.buffer_below_zero','der Puffer wäre auf einer Seite kleiner als null'],
+   keine_fft_laenge:['ui.simulation.fft_preview.invalid.no_fft_length','es gibt keine günstige FFT-Länge'],
+   ungueltig:['ui.simulation.fft_preview.invalid.other','der Fallbau würde diese Größe ablehnen']};
+  const ungueltigText=g=>U('ui.simulation.fft_preview.invalid','Nicht möglich: {reason}.',{reason:U(...(GRUND[g.grund]||GRUND.ungueltig))});
   const stunden=s=>zahlFormat(s/3600,1);
   function kartenwerte(id){const c=kk[id],v=c.vorschau;
    const g=v?.fehler?null:v&&(v.gewaehlt||v.varianten.kleiner);
@@ -765,6 +784,7 @@ globalThis.KCFallformular=(()=>{
    c.marke.textContent=g?.risiko?'⚠ '+U('ui.case_form.buffer_card.risk','Risiko')+': '+U('ui.case_form.buffer_card.risk_text','schmalste Seite {m} m, {h} Haushöhen; unter 1 Haushöhe kann der Rand den Wind verfälschen.',{m:zahlFormat(g.schmalste_seite.m,0),h:zahlFormat(g.schmalste_seite.haushoehen)}):'';
    if(!v){c.werte.textContent=U('ui.simulation.fft_preview.loading','Wird berechnet …');return}
    if(v.fehler){c.werte.textContent=v.fehler;return}
+   if(g.ungueltig){c.werte.replaceChildren(el('p',U(...FFT_NAME[g.anpassung])+': '+ungueltigText(g)));return}
    const zeilen=[U('ui.case_form.buffer_card.sides','Puffer je Seite: {sides}',{sides:['west','ost','sued','nord'].map(k=>U(...SEITE[k])+' '+U('ui.simulation.fft_preview.side','{m} m, {h} h_max',{m:zahlFormat(g.seiten[k].m,0),h:zahlFormat(g.seiten[k].haushoehen)})).join(' · ')}),
     U('ui.case_form.buffer_card.domain','Modelldomain: {x} × {y} × {z} Punkte, {cells} Zellen',{x:g.punkte.x,y:g.punkte.y,z:g.punkte.z,cells:zahlFormat(g.zellen,0)}),
     g.dauer?U('ui.case_form.buffer_card.duration','Geschätzte Rechendauer für {hours} Modellstunden: {low} bis {high} h (Schätzung)',{hours:stunden(g.dauer.modell_s),low:stunden(g.dauer.von_s),high:stunden(g.dauer.bis_s)})
@@ -781,11 +801,12 @@ globalThis.KCFallformular=(()=>{
     [U('ui.simulation.fft_preview.cells','Zellen'),g=>zahlFormat(g.zellen,0)],[U('ui.simulation.fft_preview.time','Zeit je Zeitschritt'),g=>fftSchaetzung(g.schaetzung)]];
    const tab=el('table'),kopf=el('tr');kopf.append(el('td'));tab.append(kopf);
    for(const a of arten){const c=el(a===fftArt()?'th':'td',U(...FFT_NAME[a]));kopf.append(c)}
-   for(const [t,f] of zeilen){const z=el('tr');z.append(el('td',t),...arten.map(a=>el('td',f(v.varianten[a]))));tab.append(z)}
+   for(const [n,[t,f]] of zeilen.entries()){const z=el('tr');
+    z.append(el('td',t),...arten.map(a=>{const g=v.varianten[a];return el('td',g.ungueltig?(n?'–':ungueltigText(g)):f(g))}));tab.append(z)}
    fftBox.replaceChildren(tab,el('p',U('ui.simulation.fft_preview.estimate_note','Geschätzt für PALM mit der Korrektur des Turbulenzgenerators, die jede neue LES erhält; der Generator ist dann vernachlässigbar.')));
-   const warn=v.varianten[fftArt()].warnung_unter_haushoehe;
+   const warn=v.varianten[fftArt()].warnung_unter_haushoehe||[];
    if(warn.length)fftBox.append(el('p',U('ui.simulation.fft_preview.narrow','Puffer unter 1 h_max: {sides}. Die LES kann am Rand gestört werden oder abbrechen.',{sides:warn.map(k=>U(...SEITE[k])).join(', ')})));
-   if(fftArt()!=='kleiner')return;
+   if(fftArt()!=='kleiner'||v.varianten.kleiner.ungueltig)return;
    for(const achse of ['x','y']){const liste=v.unten[achse];if(!liste.length)continue;
     const sel=el('select');sel.dataset.achse=achse;const h=feldRahmen(sel,'ff-fft-unten-'+achse);
     h.beschriften(U('ui.simulation.fft_preview.down','Weiter nach unten, Achse {axis}:',{axis:achse}),[T('field.simulation.fft_adjustment.short'),T('field.simulation.fft_adjustment.text')]);
@@ -864,8 +885,8 @@ globalThis.KCFallformular=(()=>{
   // Vorschau neu bei geänderten Eingaben (Wetter, Tag, Fenster, Umgebung, PALM-Gitterwerte), nicht bei der Pufferwahl selbst
   // Jede Eingabe merkt das Formular als geändert (Rückfrage vor dem Verwerfen, Teil 2); Wetter und Tag melden sich bei
   // den Werkzeugen der Hauptseite (Kalender, Tagesgang, Reiheninfo)
-  form.addEventListener('input',e=>{if(eigen(e))dialog.dataset.geaendert='true'});
-  form.addEventListener('change',e=>{if(!eigen(e))return;dialog.dataset.geaendert='true';
+  form.addEventListener('input',e=>{if(eigen(e))geaendert()});
+  form.addEventListener('change',e=>{if(!eigen(e))return;geaendert();
    if(e.target===controls.tag?.input||e.target===weather)ctx.wetterGeaendert?.();
    if(!e.target?.closest?.('#ff-pufferwahl')&&controls.modus.lesen()==='les')pufferVorschauSpaeter()});
   wetterZeigen();
@@ -926,9 +947,12 @@ globalThis.KCFallformular=(()=>{
    }
    if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=[...(form.elements??[])].find(x=>x.willValidate&&!x.checkValidity())??null;if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent=U('ui.case_form.saving','Prüfe und speichere das Fallrezept …');
+   const stand=aenderungen;   // Eingaben während des Speicherns bleiben ungespeichert (Prüfbericht C3)
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
     const parameter=palm.lesen();if(fallwahl.value&&!fallwahl.disabled)parameter.standard_case=fallwahl.value;
-    if(rechnung.modus==='les'){delete parameter.output_interval_s;const a=abstandLesen();if(a!=null)parameter.output_interval_s=a}
+    if(rechnung.modus==='les'){const vorher=parameter.output_interval_s??r.palm?.output_interval_s;delete parameter.output_interval_s;const a=abstandLesen();if(a!=null)parameter.output_interval_s=a;
+     // Mittelungsfenster gleich dem Abstand ist kein eigener Wert (Prüfbericht C11a): folgt dem Abstand ohne Expertenmodus
+     if(!expertenansicht()&&parameter.averaging_interval_s!=null&&parameter.averaging_interval_s===vorher){if(a!=null)parameter.averaging_interval_s=a;else delete parameter.averaging_interval_s}}
     if(Object.keys(parameter).length)rechnung.palm=parameter;
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
     if(!richtungFest.hilfe.rahmen.hidden&&richtungFest.lesen()!=null)body.richtung_fest=richtungFest.lesen();
@@ -936,7 +960,7 @@ globalThis.KCFallformular=(()=>{
      if(body.wetter.wasser_t==null)delete body.wetter.wasser_t}   // leer: Standort oder Jahreszeit
     const result=await ctx.post('/api/fall/formular',body);await ctx.gespeichert(result);
     // Das Formular bleibt stehen (Teil 2): gleiche Eingaben, ein weiteres Speichern ergibt ein neues Rezept
-    dialog.dataset.geaendert='false';delete dialog.dataset.behalten;status.classList.remove('fehler');
+    if(aenderungen===stand)dialog.dataset.geaendert='false';delete dialog.dataset.behalten;status.classList.remove('fehler');
     status.textContent=U('ui.case_form.saved_stays','Gespeichert als {case}. Das Formular bleibt stehen; erneutes Speichern legt ein weiteres Rezept an.',{case:result.fall});
    }catch(e){status.textContent=e.message;status.classList.add('fehler')}finally{save.disabled=!meta.rechnen}
   };
