@@ -329,8 +329,14 @@ class SingleRunReport(unittest.TestCase):
         data = json.loads((target / f"{target.name}.json").read_text())
         self.assertEqual(data["schema_version"], 6)
         self.assertEqual(data["run"]["case"]["wind_rule"], {"direction": "fixed", "direction_reason": "recipe_without_rule",
-                                                            "buffer": "stepped", "buffer_note": None})
+                                                            "buffer": "stepped", "buffer_note": None,
+                                                            "buffer_type": "from_wind", "buffer_factor": None,
+                                                            "buffer_widths_m": None})
         report = report_data.RunReport.model_validate_json(json.dumps(data))
+        ohne = json.loads(json.dumps(data))                   # Schema 6 vor der Pufferart (25.12.2026) bleibt lesbar
+        for k in ("buffer_type", "buffer_factor", "buffer_widths_m"):
+            del ohne["run"]["case"]["wind_rule"][k]
+        self.assertEqual(report_data.RunReport.model_validate_json(json.dumps(ohne)).run.case.wind_rule.buffer_type, "from_wind")
         self.assertIn("feste Richtung (Rezept ohne Angabe); Puffer stufig nach einer Richtung (Regel bis 23.12.2026)",
                       run_report.render(report, "de"))
         fall = json.loads(self.build_record.read_text())
@@ -371,6 +377,35 @@ class SingleRunReport(unittest.TestCase):
                 self.assertEqual((r.run.case.wind_rule.direction_reason, r.run.case.wind_rule.buffer_note), (reason, note))
                 self.assertIn(de, run_report.render(r, "de"))
                 self.assertIn(en.lower(), run_report.render(r, "en").lower())
+
+    def test_wind_rule_uniform_buffer_with_factor_and_widths(self):
+        """Pufferart gleichmäßig (creu 25.12.2026): Bericht nennt Pufferart, N und Breite je Seite in beiden Sprachen;
+        fall.json ohne Pufferart bleibt „from_wind“; Laufmappe ohne E und A; Vergleich mit anderer Pufferart weist hin."""
+        from klimacheck_core import fallrezept
+        from klimacheck_web import ergebnisse, laufmappe
+        self.prepare()
+        fall = json.loads(self.build_record.read_text())
+        seiten = {"nord": {"breite_m": 24.0, "zellen": 24}, "ost": {"breite_m": 24.0, "zellen": 25},
+                  "sued": {"breite_m": 24.0, "zellen": 24}, "west": {"breite_m": 24.0, "zellen": 24}}
+        fall["windregel"] = {"richtung_regel": "var", "richtung_grund": None, "puffer_regel": "stetig", "puffer_zusatz": None,
+                             "pufferart": "gleichmaessig", "puffer_faktor": 2.0, "puffer_seiten": seiten}
+        self.build_record.write_text(json.dumps(fall))
+        r = self.read_report(run_report.create_report(self.job, "demo", self.output))
+        w = r.run.case.wind_rule
+        self.assertEqual((w.buffer_type, w.buffer_factor, w.buffer_widths_m["ost"]), ("uniform", 2.0, 24.0))
+        self.assertIn("2 · h_max gleichmäßig auf allen Seiten (Nord 24.0 m", run_report.render(r, "de"))
+        self.assertIn("2 · h_max uniform on all sides (north 24.0 m", run_report.render(r, "en"))
+        html = laufmappe._windregel_html(fall)
+        self.assertIn("<th>Zellen</th>", html)
+        self.assertNotIn("<th>E</th>", html)
+        wind = {"richtung_regel": "var", "richtung_grund": None, "puffer_regel": "stetig", "puffer_zusatz": None}
+        gleich = fallrezept.windregel_aus_fall(fall)
+        alt = fallrezept.windregel_aus_fall({"windregel": wind})
+        raum = {"epsg": 25832, "x0": 0.0, "y0": 0.0, "dx_m": 1.0, "drehung_grad": 0.0}
+        self.assertEqual([h["code"] for h in ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=gleich, regel_b=alt)],
+                         ["wind_rule_differs"])
+        self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=alt, regel_b=dict(wind)), [])
+        self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=gleich, regel_b=dict(gleich)), [])
 
     def test_schema_6_radiation_limit_and_schema_5_remains_readable(self):
         """Nachtrag Block C (creu 24.12.2026): begrenzte Strahlung der an PALM übergebenen Stunden ab Schema 6, nur wenn
@@ -530,10 +565,20 @@ class SingleRunReport(unittest.TestCase):
                                     "grund": "stg_a33_sqrt_vectorized", "palm_konfiguration": "gfortran_parallel",
                                     "quelle": "/x/MAKE_DEPOSITORY_gfortran_parallel/synthetic_turbulence_generator_mod.f90",
                                     "quelle_sha256": "a" * 64, "sha256": checksum(datei), "zustand": "geschrieben"}]
+        ecken = user / "nesting_offl_mod.f90"                      # Eckenkorrektur (creu 25.12.2026)
+        ecken.write_text("!-- KlimaCheck: update the corner ghost points\n")
+        build["palm_quelltext"].append({"datei": "USER_CODE/nesting_offl_mod.f90",
+                                        "grund": "nesting_offl_corner_ghost_points", "palm_konfiguration": "gfortran_parallel",
+                                        "quelle": "/x/MAKE_DEPOSITORY_gfortran_parallel/nesting_offl_mod.f90",
+                                        "quelle_sha256": "b" * 64, "sha256": checksum(ecken), "zustand": "geschrieben"})
         self.build_record.write_text(json.dumps(build))
         target = run_report.create_report(self.job, "demo", self.output / "neu")
         report = self.read_report(target)
-        (a,) = report.run_sheet.model_adjustments
+        a, b = report.run_sheet.model_adjustments
+        self.assertEqual((b.file, b.reason, b.sha256),
+                         ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_corner_ghost_points", checksum(ecken)))
+        for lang, text in (("de", "Eckpunkte"), ("en", "corner points")):
+            self.assertIn(text, run_report.render(report, lang))
         self.assertEqual((a.file, a.reason, a.config, a.source_sha256, a.sha256),
                          ("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_a33_sqrt_vectorized",
                           "gfortran_parallel", "a" * 64, checksum(datei)))

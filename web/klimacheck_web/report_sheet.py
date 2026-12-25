@@ -45,7 +45,7 @@ ARCHIVE_PATHS = {
     "scenario_package": "szenario_paket/", "analysis": "analyse/", "manifest": "ablage.json",
     "note": "notiz.md", "raw_package": ".tar",
 }
-MODEL_ADJUSTMENT_REASONS = ("stg_a33_sqrt_vectorized",)   # fall.json palm_quelltext grund (palm_quelltext.GRUND)
+MODEL_ADJUSTMENT_REASONS = ("stg_a33_sqrt_vectorized", "stg_seed_separable_filter", "nesting_offl_corner_ghost_points")   # palm_quelltext.KORREKTUREN
 TEXT_KEYS = (
     {f"report.sheet.basis.{key}" for key in get_args(PackageBasis)}
     | {f"report.sheet.package.{key}" for key in get_args(PackageField)}

@@ -167,6 +167,25 @@ def _wartehinweis(override=False) -> dict:
     return Meldung("msg.run.waiting_for_check", "Warte auf Ressourcenprüfung").objekt()
 
 
+def sicherung_pruefen(k, fall: str, verwerfen: bool = False) -> None:
+    """Ein Start von vorn löscht die Sicherungsdaten (palmteile._altlasten_bereinigen). Hat der Fall Sicherungsdaten,
+    lehnen alle Startwege ohne ausdrückliche Bestätigung ab (creu 24.12.2026): Oberfläche, Batch, Kommandozeile."""
+    from .speicher import modellstunden
+    job = Path(k.jobs) / fall
+    if verwerfen or not palmteile.sicherungen(job, fall):
+        return
+    stand = (status(job) or {}).get("sicherung") or {}
+    zeit, ende = stand.get("modellzeit_s"), stand.get("endzeit_s")
+    if isinstance(zeit, (int, float)) and isinstance(ende, (int, float)):
+        raise Meldung("msg.run.restart_discards_backup",
+                      f"{fall}: Sicherung bei {modellstunden(zeit)} von {modellstunden(ende)} Modellstunden; "
+                      "„Neu starten“ würde sie löschen. Weiter mit „Ab Sicherung weiterrechnen“",
+                      case_id=fall, model_time=modellstunden(zeit), end_time=modellstunden(ende))
+    raise Meldung("msg.run.restart_discards_backup_time_unknown",
+                  f"{fall}: Sicherungsdaten vorhanden; „Neu starten“ würde sie löschen. Weiter mit „Ab Sicherung "
+                  "weiterrechnen“", case_id=fall)
+
+
 def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None = None,
               ressourcen_override: bool = False, fortsetzen: bool = False) -> dict:
     with _warteschlangensperre(k):
@@ -531,6 +550,15 @@ def lauf(k, fall: str) -> int:
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         fk = fall_konfig(k, fall, job, fj.get("fallrezept"))
         pmeteo = fj.get("pmeteo_noetig", True)
+        # PALM-Quelltextkorrekturen auf jedem Weg über die Warteschlange (Kommandozeile, Batch, Oberfläche), je
+        # fehlender Datei in USER_CODE; eine Meldung (Quelle, Konfiguration) beendet den Lauf vor PALM.
+        from klimacheck_core import palm_quelltext
+        for n in palm_quelltext.nachtragen(job, fall, fk.palm_arbeit, fk.palmrun_optionen) or []:
+            protokoll(k, fall, "log.queue.palm_source_added", case_id=fall, file=n["datei"])
+        # PALM-Fassung (creu 25.12.2026): CPU kann die Stufe (Meldung statt SIGILL), Sicherung nur mit derselben
+        # Fassung; beim Start von vorn steht sie danach in fall.json palm_fassung
+        from klimacheck_core import palm_stufe
+        palm_stufe.vor_start(job, fall, fk.palm_arbeit, fk.palmrun_optionen, fortsetzen=fortsetzen)
         with _warteschlangensperre(k):
             if (status(job) or {}).get("zustand") == "cancelled":
                 return 1
@@ -637,6 +665,7 @@ def main(argv=None) -> int:
     ap.add_argument("fall", nargs="?", help=T("cli.help.case"))
     ap.add_argument("--konfig", type=Path, help=T("cli.help.queue_config"))
     ap.add_argument("-n", type=int, default=30, help=T("cli.help.lines"))
+    ap.add_argument("--sicherung-verwerfen", action="store_true", help=T("cli.help.discard_backup"))
     ap.add_argument("--sprache", choices=("de", "en"), help=T("cli.help.language"))
     a = ap.parse_args(argv)
     from dataclasses import fields
@@ -676,6 +705,8 @@ def main(argv=None) -> int:
     if a.befehl == "lauf":
         return lauf(k, a.fall)
     try:
+        if a.befehl == "einreihen":     # Start von vorn: Sicherung nur mit --sicherung-verwerfen löschen
+            sicherung_pruefen(k, a.fall, a.sicherung_verwerfen)
         {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn,
          "anhalten": lambda k, f: anhalten(k, f, True),
          "fortsetzen": lambda k, f: anhalten(k, f, False),

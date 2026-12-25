@@ -18,6 +18,16 @@
   "kontext": 0.0,
   "baeume_weglassen": true
  },
+ "les_gleichmaessig": {
+  "modus": "les",
+  "pufferart": "gleichmaessig",
+  "puffer": 2.0,
+  "sonne_ab": 1.5,
+  "winddamp": true,
+  "transpiration": true,
+  "kontext": 0.0,
+  "baeume_weglassen": true
+ },
  "les_mittag": {
   "modus": "les",
   "puffer": 2.0,

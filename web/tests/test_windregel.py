@@ -97,9 +97,15 @@ class Basis(unittest.TestCase):
         return zeiten, np.degrees(np.arctan2(-u, -v)) % 360.0, y
 
     def stufig(self, fj, richtung_modell):
-        """Zellen nach der Regel bis 23.12.2026 (puffer_zellen) für den Kern des Pakets."""
+        """Zellen nach der Regel bis 23.12.2026 (puffer_zellen) für den Kern des Pakets. Mit FFT-Anpassung im Fall
+        (fall.json fft, neue LES ab 25.12.2026) dieselben Breiten ohne Rundung auf VIELFACHES, danach domain.fft_zellen
+        wie im Fallbau."""
         import fall_bauen as fb
+        from klimacheck_core.domain import fft_zellen
         hm, f = fj["h_max_m"], fj["puffer_faktor"]
+        if fj.get("fft"):
+            n, _ = puffer_zellen((20, 30), 1.0, richtung_modell, f * hm, 2 * f * hm, f / 2 * hm, 1, False)
+            return fft_zellen((20, 30), n, fj["fft"]["anpassung"], fj["fft"].get("unten"))[0]
         n, _ = puffer_zellen((20, 30), 1.0, richtung_modell, f * hm, 2 * f * hm, f / 2 * hm, fb.VIELFACHES,
                              fb.FFT_RUNDUNG)
         return n
@@ -704,3 +710,42 @@ class OrtszeitKopie(Basis):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Pufferart(Basis):
+    """Pufferart gleichmäßig (creu 25.12.2026) auf dem Webweg (Speicher), im Batch und über die API: N · h_max auf
+    allen Seiten, winddamp ein; Oberfläche und RANS lehnen die Wahl ab; Vorgabe „wind“ baut wie bisher."""
+
+    def test_webweg_und_batch(self):
+        from klimacheck_web.batch import Batches
+        v = self.neu(pufferart="gleichmaessig", puffer=2.0)
+        r = self.rechnung(v)
+        self.assertEqual((r["pufferart"], r["winddamp"], r["puffer_regel"]), ("gleichmaessig", True, "stetig"))
+        fj = self.bauen(v)
+        self.assertEqual(fj["pufferart"], "gleichmaessig")
+        self.assertEqual({s: w["breite_m"] for s, w in fj["windregel"]["puffer_seiten"].items()},
+                         {s: round(2.0 * fj["h_max_m"], 6) for s in ("nord", "ost", "sued", "west")})
+        self.assertEqual(self.rechnung(self.neu())["pufferart"], "wind")
+        for zusatz, code in (({"modus": "oberflaeche"}, "msg.case_recipe.buffer_type_les_only"),
+                             ({"winddamp": False}, "msg.case_recipe.uniform_buffer_requires_winddamp"),
+                             ({"puffer": 2.2}, "msg.case_recipe.uniform_buffer_factor_invalid")):
+            with self.subTest(zusatz=zusatz), self.assertRaises(Meldung) as e:
+                self.neu(**{"pufferart": "gleichmaessig", "puffer": 2.0, **zusatz})
+            self.assertEqual(e.exception.code, code)
+        b = Batches(self.sp, self.r / "batches")
+        eintrag = {"einstellungen": {"modus": "les", "tag": TAG, "antrieb_reihe": self.try_reihe, **BODEN, **FENSTER,
+                                     "pufferart": "gleichmaessig", "puffer": 1.5}}
+        with unittest.mock.patch.object(self.sp, "palmrun_pruefen"), \
+                unittest.mock.patch.object(self.sp, "lokaler_auftrag"):
+            with self.assertRaises(Meldung) as e:
+                b.anlegen("b_gl_ofl", "hof", [{"einstellungen": {**eintrag["einstellungen"], "modus": "oberflaeche"}}])
+            self.assertEqual(e.exception.code, "msg.case_recipe.buffer_type_les_only")
+            try:
+                b.anlegen("b_gl", "hof", [eintrag])
+            except Exception:                                           # noqa: BLE001 Startskript braucht palmrun
+                pass
+        rezepte = [p for p in (self.r / "jobs").glob("*/*_rezept.json")
+                   if fallrezept.laden(p)["notizen"].get("batch") == "b_gl"]
+        self.assertEqual(len(rezepte), 1)
+        rb = fallrezept.laden(rezepte[0])["rechnung"]
+        self.assertEqual((rb["pufferart"], rb["puffer"], rb["winddamp"]), ("gleichmaessig", 1.5, True))

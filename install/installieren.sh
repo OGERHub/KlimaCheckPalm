@@ -8,11 +8,15 @@ hilfe() {
   cat <<'HILFE'
 Aufruf: bash install/installieren.sh [--interaktiv] [--rolle web|rechner|gesamt]
                                      [--archiv DATEI] [--dienst nein|vorbereiten|starten]
+                                     [--palm-stufe STUFE --palm-stufe-bestaetigt [--palm-stufe-vorgabe]]
 Ohne Optionen am Terminal öffnet sich der textgrafische Installationsassistent.
 --assistent [Optionen] startet ihn ausdrücklich; --text wählt die Zeilenansicht.
 --interaktiv verwendet weiterhin den bisherigen Frage-Antwort-Dialog.
 Mit --rolle lässt er sich über Umgebungsvariablen steuern (siehe install/README.md).
 --ja installiert fehlende Systempakete über apt. Mit --interaktiv bleibt der Dialog aktiv.
+--palm-stufe baut zusätzlich PALM nach CPU-Stufe (v2, v3, v4, nativ), nur mit --palm-stufe-bestaetigt; ohne die
+Option fragt install/02b_palm_parallel.sh am Terminal, ohne Terminal bleibt es konservativ. --palm-stufe-vorgabe
+macht die gebaute Stufe zur Vorgabe (KC_PALMRUN_OPTIONEN -c gfortran_parallel_<stufe>); siehe install/README.md.
 HILFE
 }
 
@@ -27,6 +31,11 @@ while [ "$#" -gt 0 ]; do
     --hilfe|-h|--help) hilfe; exit 0;;
     --interaktiv) dialog=1; shift;;
     --ja) apt=(--ja); shift;;
+    --palm-stufe-bestaetigt) export KC_PALM_STUFE_BESTAETIGT=1; shift;;
+    --palm-stufe-vorgabe) export KC_PALM_STUFE_VORGABE=1; shift;;
+    --palm-stufe)
+      [ "$#" -ge 2 ] && [ -n "$2" ] && [[ "$2" != --* ]] || { hilfe >&2; exit 2; }
+      export KC_PALM_STUFE=$2; shift 2;;
     --rolle|--archiv|--dienst)
       [ "$#" -ge 2 ] && [ -n "$2" ] && [[ "$2" != --* ]] || { hilfe >&2; exit 2; }
       case "$1" in --rolle) rolle=$2;; --archiv) archiv=$2;; --dienst) dienst=$2;; esac

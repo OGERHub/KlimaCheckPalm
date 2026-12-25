@@ -11,13 +11,13 @@ const vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
 function stueck(anfang,ende){const a=html.indexOf(anfang),e=html.indexOf(ende,a);assert.ok(a>=0&&e>a,anfang);return html.slice(a,e+ende.length)}
 const boden=stueck('// Bodenstart auf der Hauptseite','// Ende Bodenstart der Hauptseite');
-const einstellungen=stueck('function fallEinstellungen(){',"...bodenstartWerte(),...richtungFestWert()})}");
+const einstellungen=stueck('function fallEinstellungen(){',"\n return e}");
 const richtungfest=stueck('function richtungFestWert(){','{}}');
 const windmin=stueck('function windminWert(){','}');
 const rezept=stueck("$('rezeptneu').onclick=","finally{$('rezeptneu').disabled=false}};");
 const batch=stueck("$('batchdazu').onclick=","{count:sz.length}))};");
 
-function umgebung({reihe,praeferenz=['try','hostrada','messung']}){
+function umgebung({reihe,praeferenz=['try','hostrada','messung'],pufferart='wind'}){
  const el={};
  const $=id=>el[id]||(el[id]={id,value:'',checked:false,hidden:false,disabled:false});
  Object.assign($('puffer'),{value:'2'});Object.assign($('kontext'),{value:'0'});Object.assign($('von'),{value:'9'});
@@ -25,7 +25,7 @@ function umgebung({reihe,praeferenz=['try','hostrada','messung']}){
  Object.assign($('antrieb'),{value:reihe?'reihe:'+reihe.id:'heisser_tag'});Object.assign($('bodenquelle'),{value:'hostrada'});
  const gesendet=[],eintraege=[],abrufe=[];
  const ctx={$,Z:{standort:'hof',szenario:'ist'},REIHEN:reihe?[reihe]:[],reiheWahl:()=>reihe||null,
-  KCProfil:{einstellungen:e=>e},laufKennzeichnung:()=>({zweck:null,tags:null}),meldung:()=>{},seitentext:(k,d)=>d,
+  KCProfil:{einstellungen:e=>e},pufferartWert:()=>pufferart,fftWerte:()=>({}),laufKennzeichnung:()=>({zweck:null,tags:null}),meldung:()=>{},seitentext:(k,d)=>d,
   api:async p=>{abrufe.push(p);return {boden_praeferenz:praeferenz}},
   post:async(p,b)=>{gesendet.push([p,b]);return {fall:'kc_x'}},rezepteLaden:async()=>{},rezeptAnzeigen:()=>{},
   batchEintraege:eintraege,batchListe:()=>{},
@@ -134,4 +134,13 @@ test('Feste Richtung nur aus der sichtbaren Zeile in den Einstellungen',()=>{
  u.el('richtungfestzeile').hidden=false;
  assert.equal(u.ctx.fallEinstellungen().richtung_fest,200);
  u.el('richtungfest').value='';assert.equal('richtung_fest' in u.ctx.fallEinstellungen(),false);
+});
+
+test('Pufferart gleichmäßig: Einstellungen mit winddamp ein (creu 25.12.2026)',()=>{
+ const u=umgebung({reihe:null,pufferart:'gleichmaessig'});
+ u.el('winddamp').checked=false;
+ const e=u.ctx.fallEinstellungen();
+ assert.deepEqual([e.pufferart,e.winddamp],['gleichmaessig',true]);
+ const w=umgebung({reihe:null}).ctx.fallEinstellungen();
+ assert.deepEqual([w.pufferart,w.winddamp],['wind',false]);
 });

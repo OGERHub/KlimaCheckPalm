@@ -207,13 +207,77 @@ im Installer für die bestehende Datenablage setzen.
 Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 `--archiv DATEI` verwenden. Der Quellstand und seine Prüfsumme sind festgelegt.
 
+## PALM-Übersetzung nach CPU-Stufe
+
+Vorgabe bleibt die konservative Übersetzung: gfortran ohne `-march`, also mit seiner Vorgabe
+`-march=x86-64 -mtune=generic`. Sie läuft auf jedem x86-64-Rechner. Zusätzlich kann `02b_palm_parallel.sh` eine
+Fassung für die CPU bauen (`core/klimacheck_core/palm_stufe.py`, creu 25.12.2026):
+
+| Stufe | Compileroption | Braucht |
+| --- | --- | --- |
+| `konservativ` | keine (gfortran-Vorgabe) | jede x86-64-CPU |
+| `v2` | `-march=x86-64-v2` | SSE4.2, POPCNT |
+| `v3` | `-march=x86-64-v3` | AVX2, FMA |
+| `v4` | `-march=x86-64-v4` | AVX-512 |
+| `nativ` | `-march=native` | alle Befehle der CPU, auf der übersetzt wird |
+
+- **Abfrage.** Vor dem Setzen der Compileroptionen liest das Skript `/proc/cpuinfo` und fragt gfortran ab. Angeboten
+  wird nur, was alle Kerne können (bei Hybrid-CPUs mit P- und E-Kernen die Schnittmenge) und wofür ein Probeprogramm
+  mit den Optionen übersetzt und läuft. `nativ` entfällt, wenn Kerne verschiedene Merkmale haben. Nur die Abfrage:
+  `PYTHONPATH=core python3 -m klimacheck_core.palm_stufe abfragen`.
+- **Bestätigung.** Am Terminal fragt das Skript nach der Stufe. Vor einer optimierten Stufe nennt es CPU, Optionen und
+  Folgen: Die Fassung läuft auf älteren CPUs nicht, Ergebnisse weichen in den letzten Stellen ab, die Vektorisierung
+  kann neue Abbrüche auslösen. Bestätigt wird mit dem Namen der Stufe. Ohne Terminal, ohne Antwort oder bei
+  unbekannter CPU bleibt es konservativ. Unbeaufsichtigt:
+  `bash install/installieren.sh --rolle gesamt --palm-stufe nativ --palm-stufe-bestaetigt` oder
+  `KC_PALM_STUFE=nativ KC_PALM_STUFE_BESTAETIGT=1 bash install/02b_palm_parallel.sh`. Im Assistenten:
+  **Konfiguration → PALM-Übersetzung nach CPU**.
+- **Eigene Fassung.** Die Stufe bekommt `.palm.config.gfortran_parallel_<stufe>` (die Optionen hängen an
+  `%compiler_options` und `%compiler_options_rrtmg`) und ein eigenes `MAKE_DEPOSITORY_gfortran_parallel_<stufe>`,
+  nie einen Link. Daneben liegt `MAKE_DEPOSITORY_gfortran_parallel_<stufe>.stufe.json` mit CPU, Stufe, Optionen und
+  Compilerversion. Die konservative Konfiguration und ihr Depository bleiben unverändert.
+- **Vorgabe.** Konservativ bleibt die Vorgabe, bis die Stufe zusätzlich bestätigt ist: `--palm-stufe-vorgabe` oder
+  `KC_PALM_STUFE_VORGABE=1`; dann schreibt `04_klimacheck.sh` `KC_PALMRUN_OPTIONEN` mit
+  `-c gfortran_parallel_<stufe>`. Zurück ohne Neuübersetzung: `KC_PALM_STUFE_VORGABE=0 bash install/04_klimacheck.sh`.
+- **Vor jedem Start** (Warteschlange, Rechenknoten, Rauchtest) prüft KlimaCheck, ob die CPU die Stufe kann; sonst
+  kommt die Meldung `msg.palm_level.cpu_unsupported` statt eines Abbruchs mit SIGILL. Eine Sicherung lässt sich nur
+  mit derselben Fassung fortsetzen (`msg.palm_level.backup_other_build`). `fall.json` (`palm_fassung`) und der Bericht
+  nennen Konfiguration, Stufe und Optionen. `pruefen.sh` prüft die Fassung der Stufe und die der Vorgabe,
+  `rauchtest.sh` rechnet mit `KC_PALM_STUFE` die Fassung der Stufe, `umgebung_ableiten.sh` mit `STUFE=<stufe>` eine
+  Instanz auf ihr. Die PALM-Quelltextkorrektur je LES liest die Quelle aus dem Depository der jeweiligen Konfiguration.
+
+### PALM compilation by CPU level (English)
+
+The conservative compilation remains the default: gfortran without `-march`, that is its default
+`-march=x86-64 -mtune=generic`, which runs on every x86-64 computer. In addition, `02b_palm_parallel.sh` can build a
+version for the CPU (`core/klimacheck_core/palm_stufe.py`): `v2` (`-march=x86-64-v2`, SSE4.2, POPCNT), `v3`
+(`-march=x86-64-v3`, AVX2, FMA), `v4` (`-march=x86-64-v4`, AVX-512) or `nativ` (`-march=native`).
+
+- **Query.** Before the compiler options are set, the script reads `/proc/cpuinfo` and queries gfortran. Only levels
+  that all cores support (on hybrid CPUs the intersection of P and E cores) and for which a test program compiles and
+  runs are offered. `nativ` is not offered when cores have different features.
+- **Confirmation.** At a terminal the script asks for the level. Before an optimised level it names the CPU, the
+  options and the consequences: the build does not run on older CPUs, results differ in the last digits, and
+  vectorisation can cause new aborts. You confirm by typing the name of the level. Without a terminal, without an
+  answer or with an unknown CPU the compilation stays conservative. Unattended:
+  `bash install/installieren.sh --rolle gesamt --palm-stufe nativ --palm-stufe-bestaetigt`. In the assistant:
+  **Configuration → PALM compilation by CPU**.
+- **Own build.** The level gets `.palm.config.gfortran_parallel_<level>` and its own
+  `MAKE_DEPOSITORY_gfortran_parallel_<level>`, never a link, with `MAKE_DEPOSITORY_gfortran_parallel_<level>.stufe.json`
+  (CPU, level, options, compiler version) next to it. The conservative configuration stays unchanged.
+- **Default.** Conservative remains the default until the level is confirmed again with `--palm-stufe-vorgabe` or
+  `KC_PALM_STUFE_VORGABE=1`. Switch back without recompiling: `KC_PALM_STUFE_VORGABE=0 bash install/04_klimacheck.sh`.
+- **Before every start** KlimaCheck checks that the CPU supports the level and reports `msg.palm_level.cpu_unsupported`
+  instead of aborting with SIGILL. A save point can only be continued with the same build. `fall.json`
+  (`palm_fassung`) and the report name configuration, level and options.
+
 ## Schritte
 
 | Skript | Was | Ergebnis |
 | --- | --- | --- |
 | `01_systempakete.sh` | Rollenabhängige apt-Pakete prüfen, mit `--ja` installieren (sudo) | Python mit venv, auf Rechen- und Einzelknoten zusätzlich Compiler, MPI, NetCDF (seriell und parallel: `libnetcdf-mpi-dev`, `libhdf5-mpi-dev`), FFTW, CMake und GDAL |
 | `02_palm.sh` | PALM-Archiv des festgelegten Commits holen, SHA-256 prüfen, mit dem PALM-Installer bauen und `palmbuild -c gfortran_default` ausführen. `--nur-csd` entpackt den Baumgenerator für den Webknoten. Vorhandenen Quelltext und Build mit bestandener `ldd`-Prüfung überspringt er („PALM vorhanden, übersprungen“). | Quelltext, `palmrun` und lokale PALM-Konfiguration oder `palm_csd` |
-| `02b_palm_parallel.sh` | Ab 0.2, von `installieren.sh` nach `02_palm.sh` aufgerufen: netcdf-fortran gegen paralleles NetCDF-C (`libnetcdf-mpi-dev`, `libhdf5-mpi-dev`) bauen, paralleles Schreiben prüfen, `.palm.config.gfortran_parallel` ableiten und `palmbuild -c gfortran_parallel`. Für die PALM-Flächenausgabe; Läufe, `pruefen.sh` und Rauchtest nutzen diese Konfiguration (`core/klimacheck_core/laufzeit.py`). | `~/dev/_palm_libs/netcdf-fortran-4.5.4-mpi`, `MAKE_DEPOSITORY_gfortran_parallel/palm` |
+| `02b_palm_parallel.sh` | Ab 0.2, von `installieren.sh` nach `02_palm.sh` aufgerufen: netcdf-fortran gegen paralleles NetCDF-C (`libnetcdf-mpi-dev`, `libhdf5-mpi-dev`) bauen, paralleles Schreiben prüfen, `.palm.config.gfortran_parallel` ableiten und `palmbuild -c gfortran_parallel`. Für die PALM-Flächenausgabe; Läufe, `pruefen.sh` und Rauchtest nutzen diese Konfiguration (`core/klimacheck_core/laufzeit.py`). Danach auf Wunsch eine zusätzliche Fassung nach CPU-Stufe (Abschnitt oben). | `~/dev/_palm_libs/netcdf-fortran-4.5.4-mpi`, `MAKE_DEPOSITORY_gfortran_parallel/palm`, optional `MAKE_DEPOSITORY_gfortran_parallel_<stufe>/palm` |
 | `03_palm_meteo.sh` | PALM-meteo aus dem PALM-Quelltext kopieren, KlimaCheck-Korrekturen anwenden, eigene venv ohne Systempakete (numpy, cftime, netCDF4 darin; pip mit Timeout 120 s, 10 Wiederholungen), Importtest; eine venv mit Systempaketen wird neu angelegt | `~/dev/_palm_meteo/.venv/bin/pmeteo` |
 | `04_klimacheck.sh` | KlimaCheck-venv (`scripts/venv_anlegen.sh`), Datenordner, Umgebungsdatei (`KC_HOST=127.0.0.1`; bricht ab, solange `KC_PUBLIC_MODE` oder `KC_ZUGANG` darin stehen) | `<repo>/.venv`, `~/.config/klimacheck/umgebung.sh` |
 | `pruefen.sh` | Werkzeuge und Datenpfade der eingerichteten Rolle prüfen; nach jedem Update des Repositorys ausführen, weil neue PALM-meteo-Patches erst `03_palm_meteo.sh` anwendet (fehlende meldet auch der Webserver beim Start und in der Admin-Pipeline). Bei `gesamt` ohne `--installation` zusätzlich Datenmanifest und Tests. `--installation` prüft Komponenten und Grundordner auch bei einer leeren Datenablage. `--rauchtest` rechnet ein Beispiel und erzeugt den Bericht. | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |

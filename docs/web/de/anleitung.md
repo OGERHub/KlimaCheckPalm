@@ -700,8 +700,28 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   der Rechenstunden; sie steht nach dem Bau in den Fallangaben. In Oberflächenmodus und RANS erhält die
   Anströmseite Faktor · h_max, die Abströmseite das Doppelte und die
   Seiten die Hälfte. Die Windrichtung bestimmt die Zuordnung. Der Fallbau
-  kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern.
+  kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern, in der LES auch verkleinern
+  (FFT-Anpassung).
   Wähle für den Vergleich denselben Faktor und dieselbe Windrichtung.
+- **Pufferart (nur LES):** **nach Wind** ist die Vorgabe und folgt der Regel oben. Ihr Verhältnis von
+  Anströmseite, Abströmseite und Seiten stammt aus der LES-Richtlinie von Zheng et al. (2021): Luv 5 H,
+  Lee 10 H, Seite 2,5 H ([Methode](../../palm/methode-les-tagesgang.md)); KlimaCheck nimmt einen kleineren
+  Faktor. **gleichmäßig** ist eine Projektwahl: Auf allen vier Seiten liegt dieselbe Breite N × h_max,
+  unabhängig von Windrichtung und Windgeschwindigkeit. N ist der Faktor des Schiebers, von 0,25 bis 6 in
+  Schritten von 0,25, Vorgabe 2; unter 1 warnt der Fallbau. Dabei ist **winddamp** immer eingeschaltet. Den
+  Zuschlag für den FFT-Löser verteilt der Fallbau je zur Hälfte auf beide Seiten. Ein schmaler Puffer kann den Rand der
+  Auswertung stören oder die LES abbrechen lassen. Vergleiche nur Läufe mit derselben Pufferart; sonst
+  zeigt der Vergleich einen Hinweis.
+- **FFT-Anpassung (nur LES):** PALM berechnet den Druck in jedem Zeitschritt mit einer schnellen
+  Fourier-Transformation (FFT, ein Rechenverfahren für Wellenanteile). Sie ist schnell, wenn die Zahl der
+  Gitterpunkte je Richtung minus 1 nur aus den Faktoren 2, 3, 5 und 7 und höchstens je einmal 11 und 13
+  besteht. **kleiner** (Vorgabe) nimmt die nächste solche Größe darunter, der Puffer wird etwas schmaler.
+  **größer** nimmt die nächste darüber, **keine** rechnet mit der gewünschten Größe. Der Unterschied
+  verteilt sich gleichmäßig auf gegenüberliegende Seiten. Eingeklappt unter „Gittergröße und geschätzte
+  Rechenzeit“ stehen die drei Wahlen nebeneinander: Punkte, FFT-Länge mit Faktoren, Puffer je Seite in m und
+  in h_max, Zellen und eine geschätzte Zeit je Zeitschritt. Bei „kleiner“ lassen sich dort je Richtung bis zu
+  drei weitere günstige Größen nach unten wählen. Die Fallangaben und der Bericht nennen Wahl, gewünschte und
+  gerechnete Punktzahl.
 
 ![Puffer um das Gebiet: Breite je Seite als Vielfaches der höchsten Oberkante h](../../../web/klimacheck_web/static/groessen/puffer.svg)
 
@@ -715,8 +735,12 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   ein anderes Gitter bekommen. Prüfe deshalb Gitter und Raumbezug beider
   Fälle und die Markierung **≠h_max** in der Laufliste.
 
-- **winddamp:** Dämpfung des Randwinds unter 7 m in PALM-meteo; im Hof ohne nachweisbare
-  Wirkung, daher standardmäßig aus.
+- **winddamp:** PALM-meteo verkleinert damit nur den Startwind der LES
+  (`init_atmosphere_u`, `_v`, `_w`), nicht den Wind am Rand während der Rechnung. Mit den Werten von
+  KlimaCheck ist der Startwind in der ersten Zelle neben einem Hindernis 0, in der zweiten die Hälfte,
+  weiter weg unverändert. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden
+  (`palmmeteo_stdplugins/winddamp.py`). Im Hof ohne nachweisbare Wirkung, daher sonst standardmäßig aus;
+  beim gleichmäßigen Puffer immer ein.
 - **Umgebung m:** Ring echter Umgebung um den Hof (Nachbargebäude, Flächen), den PALM mitrechnet,
   damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur der Hof. Nur so weit, wie das
   Standortpaket reicht. Faustregel für Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd
@@ -824,10 +848,15 @@ Anhalten oder Abbrechen, **Bericht**, **Notiz**, **Rezept**, **Profile**, Log,
   PALM-Protokolle des Laufs. Deshalb fragt die Oberfläche vorher nach und
   nennt, was verloren geht, etwa „3:00 von 22:00 Modellstunden“. Ohne diese
   Bestätigung lehnt der Server einen Start von vorn ab.
-- **Modellanpassung bei LES:** Jede LES bekommt eine Kopie einer PALM-Datei
-  mit einer zusätzlichen Zeile. Sie verhindert einen Abbruch, den der
-  Übersetzer bei bestimmten Windrichtungen auslöst; die Formeln bleiben gleich.
-  Der Bericht nennt sie unter **Modellanpassungen**.
+- **Modellanpassung bei LES:** Jede LES bekommt korrigierte Kopien zweier
+  PALM-Dateien. Die erste hat eine zusätzliche Zeile. Sie verhindert einen
+  Abbruch, den der Übersetzer bei bestimmten Windrichtungen auslöst; die Formeln
+  bleiben gleich. In derselben Datei rechnet der Turbulenzgenerator am
+  Einströmrand seine Zufallswirbel in anderer Reihenfolge, mit demselben Ergebnis
+  bis auf Rundung. Das spart tagsüber viel Rechenzeit. Die zweite Datei setzt den
+  Randwind auch an den Ecken des Gebiets. Sonst bleibt dort der Startwind stehen,
+  und die LES rechnet mit kleineren Zeitschritten. Der Bericht nennt alle unter
+  **Modellanpassungen**.
   [Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)
 - **Ausgaben:** Vorhandene Teilausgaben können schon während des Laufs in
   **Ergebnisse** zur Auswahl stehen. **Neu laden** übernimmt die seither
@@ -936,7 +965,7 @@ Unter **Simulation** ein gespeichertes Rezept eines gebauten Falls auswählen un
 - **Domain (.nc)**: gespeicherter Standort nach Maßnahmen, mit allen Rastern,
   Materialdefinitionen, Pflanzenparametern und Raumbezug.
 - **Alle Modelleingaben (.nc)**: Fallrezept, Bauprotokoll, gesamte PALM-Eingaben und
-  Meteo, bei LES auch die korrigierte PALM-Datei aus `USER_CODE`, als bytegetreue
+  Meteo, bei LES auch die korrigierten PALM-Dateien aus `USER_CODE`, als bytegetreue
   Originaldateien und zusätzlich lesbare NetCDF-Gruppen.
   Bei LES muss der dynamische Meteotreiber bereits erzeugt sein. Während der Fall
   läuft oder wartet, ist dieser Gesamtexport gesperrt; Domainexport bleibt möglich.

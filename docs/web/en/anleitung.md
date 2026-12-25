@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 89faa53094905ce0630476498e8cfe859f6d2d1018baff2b95c07437d0de283a -->
+<!-- source-sha256: 7ef60d8a71cac774fdd2b514e7788871dfd4f41b5e95ab7281248cef8e1f544a -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -685,8 +685,26 @@ generates the model files. **Start with this recipe** builds them and adds the c
   shown in the case details after the build. In surface mode and RANS the inflow side receives factor · h_max,
   the outflow side twice that distance, and the lateral sides half.
   Wind direction determines the sides. The builder can enlarge the grid
-  for domain decomposition and the FFT solver. Use the same factor and
+  for domain decomposition and the FFT solver, and in LES also reduce it (FFT adjustment). Use the same factor and
   wind direction for both runs in a comparison.
+- **Buffer type (LES only).** **from the wind** is the default and follows the rule above. Its ratio of
+  inflow side, outflow side and lateral sides comes from the LES guideline of Zheng et al. (2021):
+  windward 5 H, leeward 10 H, side 2.5 H ([method](../../palm/methode-les-tagesgang.md)); KlimaCheck uses a
+  smaller factor. **uniform** is a project choice: all four sides get the same width N × h_max,
+  independent of wind direction and wind speed. N is the slider factor, from 0.25 to 6 in steps of 0.25,
+  default 2; below 1 the builder warns. **winddamp** is then always on. The builder splits the extra
+  points for the FFT solver equally between both sides. A narrow buffer can disturb the edge of
+  the evaluated area or make the LES abort. Compare only runs with the same buffer type; otherwise
+  the comparison shows a note.
+- **FFT adjustment (LES only).** PALM computes the pressure in every time step with a fast Fourier
+  transform (FFT, a method for wave components). It is fast if the number of grid points per direction
+  minus 1 consists only of the factors 2, 3, 5 and 7 and at most once each of 11 and 13. **smaller**
+  (default) takes the next such size below; the buffer becomes slightly narrower. **larger** takes the next
+  one above, **none** computes with the requested size. The difference is shared evenly between opposite
+  sides. Collapsed under “Grid size and estimated run time” the three choices are shown side by side:
+  points, FFT length with factors, buffer per side in m and in h_max, cells and an estimated time per time
+  step. With “smaller” up to three further favourable sizes below can be chosen there for each direction.
+  The case details and the report name the choice and the requested and computed number of points.
 
 ![Buffer around the area: width per side as a multiple of the highest top h](../../../web/klimacheck_web/static/groessen/puffer.svg)
 
@@ -699,8 +717,12 @@ generates the model files. **Start with this recipe** builds them and adds the c
   can change the grid in new cases. Check both cases’ grids and spatial
   reference, including the **≠h_max** marker in the run list.
 
-- **winddamp.** Boundary wind damping below 7 m in PALM-meteo. No effect was detected in the
-  courtyard, so the option is off by default.
+- **winddamp.** PALM-meteo uses it to reduce only the initial wind of the LES
+  (`init_atmosphere_u`, `_v`, `_w`), not the wind at the boundary during the run. With KlimaCheck's
+  values the initial wind is 0 in the first cell next to an obstacle and half in the second, and
+  unchanged further away. This is meant to avoid instabilities of the pressure solver in the first time
+  step (`palmmeteo_stdplugins/winddamp.py`). No effect was detected in the courtyard, so it is otherwise
+  off by default; with the uniform buffer it is always on.
 - **Surroundings m.** PALM includes a ring of the actual surroundings (neighbouring buildings and
   surfaces) to account for shade and redirected wind. Results cover the courtyard only. The ring
   extends at most as far as the site package. Rule of thumb for sun above 30°: east and west up to
@@ -804,9 +826,14 @@ column. Their order is fixed: continue or start, stop or cancel, **Report**,
   therefore asks first and names what is lost, for example “3:00 of 22:00
   model hours”. Without this confirmation the server refuses a start from
   the beginning.
-- **Model adjustment for LES.** Every LES gets a copy of one PALM file with
-  one extra line. It prevents an abort that the compiler triggers for certain
-  wind directions; the formulas stay the same. The report lists it under
+- **Model adjustment for LES.** Every LES gets corrected copies of two PALM
+  files. The first has one extra line. It prevents an abort that the compiler
+  triggers for certain wind directions; the formulas stay the same. In the same
+  file the turbulence generator at the inflow boundary computes its random
+  eddies in a different order, with the same result except for rounding. This
+  saves much run time during the day. The second file also sets the boundary
+  wind at the corners of the domain. Otherwise the initial wind stays there and
+  the LES computes with smaller time steps. The report lists all of them under
   **Model adjustments**.
   [Run management](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)
 - **Output.** Partial output may become available under **Results** during
@@ -903,7 +930,7 @@ Under **Simulation**, select a saved recipe for a built case and open **Download
 - **Domain (.nc).** Saved site after applying the interventions, with all rasters, material
   definitions, plant parameters and georeferencing.
 - **All model inputs (.nc).** Case recipe, build log, all PALM inputs and meteorological data,
-  for LES also the corrected PALM file from `USER_CODE`, including byte-for-byte originals and
+  for LES also the corrected PALM files from `USER_CODE`, including byte-for-byte originals and
   readable NetCDF groups. For LES, the dynamic driver must
   already exist. This full export is unavailable while the case is running or waiting. Domain
   export remains available.

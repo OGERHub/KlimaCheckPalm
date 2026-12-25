@@ -1,0 +1,75 @@
+{
+ "beschreibung": "Eichung von rechenzeit.schaetzen: t = a · Px · Py · nz + b · nz · (Py · T(Px) + Px · T(Py)); Zeit je Schritt ohne Turbulenzgenerator; scripts/rechenzeit_eichen.py",
+ "a": 1.4432430852911165e-07,
+ "b": 0.5464580444126109,
+ "prozesse": 8,
+ "geeicht_utc": "2026-12-25T13:55:12+00:00",
+ "laeufe": [
+  {
+   "fall": "kc_test_rz_r1_n2_kons",
+   "px": 261,
+   "py": 421,
+   "nz": 88,
+   "prozesse": 8,
+   "s_je_zeitschritt": 1.526633027522936,
+   "fft_s": 0.08548623853211008,
+   "a": 1.4904e-07,
+   "b": 0.561205
+  },
+  {
+   "fall": "kc_test_rz_r3_n2_kons",
+   "px": 261,
+   "py": 421,
+   "nz": 88,
+   "prozesse": 8,
+   "s_je_zeitschritt": 1.5197889908256879,
+   "fft_s": 0.08606422018348624,
+   "a": 1.48272e-07,
+   "b": 0.565
+  },
+  {
+   "fall": "kc_test_rz_r4_n1",
+   "px": 211,
+   "py": 379,
+   "nz": 88,
+   "prozesse": 8,
+   "s_je_zeitschritt": 1.0840089285714287,
+   "fft_s": 0.06733928571428571,
+   "a": 1.44469e-07,
+   "b": 0.541003
+  },
+  {
+   "fall": "kc_test_rz_r5_n05",
+   "px": 183,
+   "py": 353,
+   "nz": 88,
+   "prozesse": 8,
+   "s_je_zeitschritt": 0.8529821428571429,
+   "fft_s": 0.05146428571428572,
+   "a": 1.40995e-07,
+   "b": 0.529304
+  },
+  {
+   "fall": "kc_test_rz_r6_n025",
+   "px": 169,
+   "py": 337,
+   "nz": 88,
+   "prozesse": 8,
+   "s_je_zeitschritt": 0.7324516129032258,
+   "fft_s": 0.03537096774193548,
+   "a": 1.39086e-07,
+   "b": 0.526452
+  },
+  {
+   "fall": "kc_test_rz_r7_n2_kons_stg",
+   "px": 261,
+   "py": 421,
+   "nz": 88,
+   "prozesse": 8,
+   "s_je_zeitschritt": 1.4778715596330274,
+   "fft_s": 0.08466055045871561,
+   "a": 1.44083e-07,
+   "b": 0.555785
+  }
+ ]
+}

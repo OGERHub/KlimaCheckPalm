@@ -13,6 +13,12 @@
 #   bash install/02b_palm_parallel.sh            # baut, prüft paralleles Schreiben, legt gfortran_parallel an
 #                                                  (Teil von install/installieren.sh für Rechen- und Einzelknoten)
 #   KC_MAKE_J=8 bash install/02b_palm_parallel.sh  # weniger gleichzeitige Übersetzer (Vorgabe 4)
+#   KC_PALM_STUFE=nativ KC_PALM_STUFE_BESTAETIGT=1 bash install/02b_palm_parallel.sh
+#                                                  # zusätzlich eine Fassung nach CPU-Stufe (unbeaufsichtigt)
+# CPU-Stufe (creu 25.12.2026, Schritt 5): Vor dem Setzen der Compileroptionen fragt das Skript CPU und Compiler ab
+# (klimacheck_core.palm_stufe). Am Terminal ohne KC_PALM_STUFE fragt es nach der Stufe und einer Bestätigung; ohne
+# Terminal, ohne Antwort oder bei unbekannter CPU bleibt es konservativ. Eine Stufe bekommt eine eigene Konfiguration
+# und ein eigenes MAKE_DEPOSITORY (gfortran_parallel_<stufe>); die konservative Fassung bleibt die Vorgabe.
 set -euo pipefail
 H="$(cd "$(dirname "$0")" && pwd)"
 source "$H/lib.sh"
@@ -156,3 +162,39 @@ grep -q "hdf5_serial" <<< "$bindung" && fehler "PALM ist noch gegen serielles HD
 grep -q "$PREFIX/lib/libnetcdff" <<< "$bindung" || fehler "PALM nutzt nicht das parallele netcdf-fortran"
 log "PALM parallel bereit: palmrun -c gfortran_parallel (Arbeitsordner $KC_PALM_ARBEIT)"
 if [ "$gebaut" -eq 0 ]; then log "PALM parallel vorhanden, übersprungen: netcdf-fortran $PREFIX, $palm geprüft"; fi
+
+# 5. Zusätzliche Fassung nach CPU-Stufe (creu 25.12.2026): CPU und Compiler abfragen, Probeprogramm je Stufe; eine
+#    optimierte Stufe nur nach ausdrücklicher Bestätigung (Terminal oder KC_PALM_STUFE_BESTAETIGT=1)
+stufe_py=(env PYTHONPATH="$H/../core" python3 -m klimacheck_core.palm_stufe)
+wahl=(waehlen --compiler gfortran)
+if [ -n "${KC_PALM_STUFE:-}" ]; then wahl+=(--stufe "$KC_PALM_STUFE"); fi
+if [ "${KC_PALM_STUFE_BESTAETIGT:-0}" = 1 ]; then wahl+=(--bestaetigt); fi
+if [ "${KC_PALM_STUFE:-}" = konservativ ] || { [ -z "${KC_PALM_STUFE:-}" ] && [ ! -t 0 ]; }; then
+  stufe=konservativ          # ohne Terminal und ohne Angabe: keine Abfrage, nichts übersetzt
+else
+  lauf "${stufe_py[@]}" abfragen --compiler gfortran        # Ergebnis der Abfrage ins Installationsprotokoll
+  # Abfrage und Rückfrage auf dem Terminal (stderr), gewählte Stufe auf stdout
+  stufe="$("${stufe_py[@]}" "${wahl[@]}")" \
+    || fehler "PALM-Stufe nicht gebaut (Meldung oben); die konservative Fassung ist bereit"
+fi
+log "PALM-Stufe gewählt: $stufe"
+if [ "$stufe" = konservativ ]; then
+  log "PALM-Stufe: konservativ (gfortran-Vorgabe -march=x86-64 -mtune=generic), keine zusätzliche Fassung"
+else
+  konf_s="gfortran_parallel_$stufe"
+  cfg_s="$KC_PALM_ARBEIT/.palm.config.$konf_s"
+  dep_s="$KC_PALM_ARBEIT/MAKE_DEPOSITORY_$konf_s"
+  [ ! -L "$dep_s" ] || fehler "$dep_s ist ein Link; eine Stufe braucht ein eigenes Depository"
+  lauf "${stufe_py[@]}" ableiten "$CFG_PAR" "$cfg_s" "$stufe"
+  if [ -x "$dep_s/palm" ]; then
+    log "MAKE_DEPOSITORY_$konf_s vorhanden (zum Neubau den Ordner entfernen)"
+  else
+    log "\$ cd $KC_PALM_ARBEIT && palmbuild -v -c $konf_s"
+    ( cd "$KC_PALM_ARBEIT" && palmbuild -v -c "$konf_s" < /dev/null ) >> "$KC_INSTALL_LOG" 2>&1 \
+      || fehler "palmbuild $konf_s fehlgeschlagen (siehe $KC_INSTALL_LOG); die konservative Fassung bleibt"
+  fi
+  [ -x "$dep_s/palm" ] || fehler "palmbuild hat für $konf_s kein ausführbares PALM erzeugt"
+  lauf "${stufe_py[@]}" metadaten "$KC_PALM_ARBEIT" "$konf_s" "$stufe" --compiler gfortran
+  lauf "${stufe_py[@]}" pruefen "$KC_PALM_ARBEIT" "$konf_s"
+  log "PALM-Stufe $stufe bereit: palmrun -c $konf_s; Vorgabe bleibt gfortran_parallel, bis KC_PALM_STUFE_VORGABE=1 bestätigt ist"
+fi

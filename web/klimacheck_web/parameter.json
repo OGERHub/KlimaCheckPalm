@@ -115,6 +115,20 @@
    "titel": "Puffer",
    "bild": "puffer.svg"
   },
+  "pufferart": {
+   "text_key": "field.simulation.buffer_type",
+   "kurz": "Nach Wind: Breite je Seite aus dem Wind (Vorgabe). Gleichmäßig: N × h_max auf allen Seiten, winddamp ein. Nur LES.",
+   "text": "„Nach Wind“ folgt dem Verhältnis Luv 5 H, Lee 10 H, Seite 2,5 H der LES-Richtlinie von Zheng et al. (2021) mit kleinerem Faktor. „Gleichmäßig“ ist eine Projektwahl: auf allen vier Seiten dieselbe Breite N × h_max, unabhängig von Windrichtung und Windgeschwindigkeit; N ist der Pufferfaktor von 0,25 bis 6 in Schritten von 0,25, Vorgabe 2, und winddamp ist immer ein. Unter 1 erscheint eine Warnung. Ein schmaler Puffer kann den Rand der Auswertung stören oder die LES abbrechen lassen. Vergleiche nur Läufe mit derselben Pufferart.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Pufferart"
+  },
+  "fft_anpassung": {
+   "text_key": "field.simulation.fft_adjustment",
+   "kurz": "Gittergröße der LES so wählen, dass PALM den Druck schnell berechnet. Kleiner (Vorgabe), größer oder keine. Nur LES.",
+   "text": "PALM berechnet den Druck in jedem Zeitschritt mit einer schnellen Fourier-Transformation (FFT, ein Rechenverfahren für Wellenanteile). Wie schnell sie ist, hängt von der Zahl der Gitterpunkte je Richtung ab: Die FFT-Länge ist die Punktzahl minus 1. Günstig ist eine Länge, die nur aus den Faktoren 2, 3, 5 und 7 und höchstens je einmal 11 und 13 besteht. „Kleiner“ nimmt die nächste günstige Länge unter der gewünschten, der Puffer wird etwas schmaler. „Größer“ nimmt die nächste darüber, der Puffer wird etwas breiter. „Keine“ rechnet mit der gewünschten Punktzahl. Der Unterschied verteilt sich gleichmäßig auf die beiden gegenüberliegenden Seiten. Unter „Gittergröße und geschätzte Rechenzeit“ stehen die drei Wahlen nebeneinander. Die Zeit je Zeitschritt ist eine Schätzung aus Zellenzahl und gemessener FFT-Zeit.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "FFT-Anpassung"
+  },
   "kontext": {
    "text_key": "field.simulation.context_m",
    "kurz": "Ring echter Umgebung um den Hof in Metern, der mitgerechnet wird.",
@@ -164,8 +178,8 @@
   },
   "winddamp": {
    "text_key": "field.simulation.winddamp",
-   "kurz": "Dämpfung des Randwinds unter 7 m in PALM-meteo; Vorgabe aus.",
-   "text": "Im Hof ohne nachweisbare Wirkung, daher standardmäßig aus.",
+   "kurz": "Dämpft nur den Startwind der LES neben Hindernissen (PALM-meteo); Vorgabe aus, beim gleichmäßigen Puffer immer ein.",
+   "text": "PALM-meteo verkleinert damit nur den Anfangswind der LES (init_atmosphere_u, _v, _w), nicht den Randwind während der Rechnung. Mit den Werten von KlimaCheck ist der Startwind in der ersten Zelle neben einem Hindernis 0, in der zweiten die Hälfte. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden. Im Hof ohne nachweisbare Wirkung, daher sonst standardmäßig aus.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "winddamp"
   },

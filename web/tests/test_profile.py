@@ -1475,8 +1475,10 @@ class ProfilAPI(unittest.TestCase):
         for k, v in dict(von=9, winddamp=False, baeume_weglassen=True, sonne_ab=1.5, puffer=2.0,
                          vorlauf_verfahren=None).items():
             with self.subTest(feld=k):
+                # winddamp im Fall-Modell None = Vorgabe der Pufferart (gleichmäßig ein, sonst aus; creu 25.12.2026)
+                fall = None if k == "winddamp" else v
                 self.assertEqual((VORGABEN[k], profile.RECHNUNG[k], self.server.Fall.model_fields[k].default,
-                                  meta["vorgaben"][k]), (v, v, v, v))
+                                  meta["vorgaben"][k]), (v, v, fall, v))
         # Formular (Wert beim Abwählen der Automatik), Hauptseite und Rechenprofile mit derselben Sonnenschwelle
         static = Path(__file__).resolve().parents[1] / "klimacheck_web" / "static"
         self.assertIn("key==='sonne_ab'?'1.5'", (static / "fallformular.js").read_text(encoding="utf-8"))
@@ -1488,7 +1490,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertIn('id="sonneab" type="number" value="1.5"', (static / "index.html").read_text(encoding="utf-8"))
         rp = json.loads((profile.REPO / "site/gemeinsam/rechenprofile.json").read_text(encoding="utf-8"))
         self.assertEqual({k: v["sonne_ab"] for k, v in rp.items() if isinstance(v, dict) and v.get("sonne_ab") is not None},
-                         dict.fromkeys(("oberflaeche_standard", "les_standard"), 1.5))
+                         dict.fromkeys(("oberflaeche_standard", "les_standard", "les_gleichmaessig"), 1.5))
         # Rauschprofile entfallen (Projektleiter 22.12.2026): Rauschen in die Ensemble-Rezeptserie (STATE.md)
         self.assertFalse({"les_rauschen_e1", "les_rauschen_e2"} & set(rp))
         # Vorlaufdauer: eine Vorgabe 24 h für alle Rechenarten (S0-8), keine Sonderzahl für RANS im Formular
@@ -2899,6 +2901,30 @@ class ProfilAPI(unittest.TestCase):
 
 
 class Schema(unittest.TestCase):
+    def test_pufferart_vorgabe_sperre_und_winddamp(self):
+        """Pufferart (creu 25.12.2026): Profilwert und Sperre wie jede Recheneinstellung; gleichmäßig nur bei LES,
+        winddamp dabei immer ein, eine abweichende Angabe wird abgelehnt."""
+        from klimacheck_core.meldungen import Meldung
+        d = profile.pruefe(json.loads(profile.VORLAGE.read_text()))
+        p = copy.deepcopy(d["profile"]["bachelor_modellieren_2026"])
+        self.assertEqual(profile.rechenwerte(p)["pufferart"], "wind")
+        p["rechnung"]["werte"] = {**p["rechnung"]["werte"], "pufferart": "gleichmaessig"}   # Oberfläche: abgelehnt
+        with self.assertRaises(Meldung) as e:
+            profile.pruefe({**d, "profile": {**d["profile"], "bachelor_modellieren_2026": p}})
+        self.assertEqual(e.exception.code, "msg.case_recipe.buffer_type_les_only")
+        p["rechnung"]["werte"].update(modus="les", puffer=2.0)
+        p["rechnung"]["veraenderbar"] = ["tag"]
+        self.assertTrue(profile.einstellungen(p, {"tag": "2026-07-01"})["winddamp"])
+        self.assertTrue(profile.einstellungen(p, {"winddamp": True})["winddamp"])
+        with self.assertRaises(Meldung) as e:
+            profile.einstellungen(p, {"winddamp": False})
+        self.assertEqual(e.exception.code, "msg.case_recipe.uniform_buffer_requires_winddamp")
+        with self.assertRaises(profile.Verbotenmeldung) as e:                     # Sperre der Pufferart
+            profile.einstellungen(p, {"pufferart": "wind"})
+        self.assertEqual(e.exception.code, "msg.teaching_profile.setting_fixed")
+        p["rechnung"]["veraenderbar"] = None
+        self.assertEqual(profile.einstellungen(p, {"pufferart": "wind"})["pufferart"], "wind")
+
     def test_bachelorkurs_ohne_laufstart_und_ohne_projektfreigabe(self):
         d = profile.pruefe(json.loads(profile.VORLAGE.read_text()))
         p = d["profile"]["bachelor_modellieren_2026"]

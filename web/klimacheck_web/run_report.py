@@ -45,7 +45,8 @@ TEXT_KEYS = {
     "report.height.diagnostics_2m_10m", "report.method", "report.inputs", "report.algorithm.klimacheck_komfort_utci",
     "report.radiation_limit", "report.radiation_limit.counts", "report.radiation_limit.large",
     "report.radiation_limit.more", "report.radiation_limit.no_location", "report.radiation_limit.location.station",
-    "report.radiation_limit.location.case",
+    "report.radiation_limit.location.case", "report.fft_adjustment", "report.fft_adjustment.value",
+    "report.fft_adjustment.smaller", "report.fft_adjustment.larger", "report.fft_adjustment.none",
 } | {f"report.method.{key}" for key in METHODS} | set(QUANTITY_TITLE_KEYS.values()) | {f"report.column.{key}" for key in COLUMNS} | {
     f"report.reason.{key}" for issue in (TimeIssue, AveragingIssue, QuantityIssue) for key in get_args(issue)
 } | SHEET_TEXT_KEYS
@@ -66,9 +67,21 @@ def wind_rule_text(rule, text) -> str:
     direction = (text("report.wind_rule.direction.hourly") if rule.direction == "hourly" else
                  text("report.wind_rule.direction.fixed", reason=text(f"report.wind_rule.reason.{rule.direction_reason}")))
     buffer = text(f"report.wind_rule.buffer.{rule.buffer}")
+    if rule.buffer_type == "uniform":     # Pufferart gleichmäßig (creu 25.12.2026): N und Breite je Seite
+        w = rule.buffer_widths_m
+        buffer = text("report.wind_rule.buffer.uniform", factor=f"{rule.buffer_factor:g}",
+                      **{s: f"{w[s]:.1f}" for s in ("nord", "ost", "sued", "west")})
     if rule.buffer_note is not None:
         buffer += " " + text(f"report.wind_rule.buffer.{rule.buffer_note}")
     return f"{direction}; {buffer}"
+
+
+def fft_adjustment_text(f, text) -> str:
+    """FFT-Anpassung des LES-Gitters: Wahl, gewünschte und gerechnete Punktzahl, FFT-Länge (creu 25.12.2026)."""
+    return text("report.fft_adjustment.value", choice=text(f"report.fft_adjustment.{f.choice}"),
+                requested=f"{f.requested_points['x']} × {f.requested_points['y']}",
+                computed=f"{f.computed_points['x']} × {f.computed_points['y']}",
+                length=f"{f.fft_length['x']} × {f.fft_length['y']}")
 
 
 def radiation_limit_text(r, text, number) -> str:
@@ -122,6 +135,11 @@ def render(report: RunReport, language: str) -> str:
         *([term("report.wind_rule", wind_rule_text(run.case.wind_rule, text))] if run.case.wind_rule else []),
         *([term("report.radiation_limit", radiation_limit_text(run.case.radiation_limit, text, number))]
           if run.case.radiation_limit else []),
+        *([term("report.palm_build", text("report.palm_build.value", configuration=run.case.palm_build.configuration,
+                                           level=run.case.palm_build.level, options=run.case.palm_build.options))]
+          if run.case.palm_build else []),
+        *([term("report.fft_adjustment", fft_adjustment_text(run.case.fft_adjustment, text))]
+          if run.case.fft_adjustment else []),
         "</dl>",
     ]
     if report.run_sheet is not None:

@@ -164,11 +164,28 @@ verworfen würde. Negativ wird `a33` bei bestimmten Windrichtungen im Modellgitt
 [Methode, Abschnitt 8](palm/methode-les-tagesgang.md#8-eingriffe-in-werkzeuge); PALM-Fundstelle PALM 25.10.1, Commit
 `d0c15822` ([PALM-Quelltext und -Doku](literatur/literatur.md#palm_src_docs_25_10)).
 
+Zweiter Befund vom 25.12.2026 (Projektleiter): `nesting_offl_bc` in `nesting_offl_mod.f90` setzt u und v nicht an den
+Eckpunkten außerhalb des Gebiets; dort bleibt der Startwind stehen. Folge: künstliche Scherung an den Ecken, wachsende
+SGS-TKE und ein kleinerer Zeitschritt ([Methode, Abschnitt 8](palm/methode-les-tagesgang.md#8-eingriffe-in-werkzeuge)).
+Seitdem gilt die Korrektur für zwei Dateien; jede wird für sich nachgetragen, wenn sie fehlt.
+
+Dritter Befund vom 25.12.2026 (Projektleiter): Der Turbulenzgenerator am Einströmrand (`stg_generate_seed_yz` und
+`stg_generate_seed_xz` in `synthetic_turbulence_generator_mod.f90`) summiert je Randpunkt über ein Rechteck in
+Wirbelgröße. Tagsüber sind die Wirbel groß: Im Rechentest R1 (14 Uhr) brauchte der Generator 0,80 s je Zeitschritt,
+um Mitternacht 0,03 s. Der Filter ist je Höhe trennbar. Die Korrektur summiert erst über die Höhe, dann waagerecht;
+das ergibt dasselbe bis auf Rundung. Sie steht in derselben Datei wie die a33-Korrektur, beide wirken zusammen. Ein
+Fall, dessen `USER_CODE` die Datei schon hat, behält sie unverändert, auch beim Weiterrechnen.
+
 Korrektur: `core/klimacheck_core/palm_quelltext.py` liest die Datei aus `MAKE_DEPOSITORY_<konf>` der palmrun-Konfiguration
 (`-c` in den palmrun-Optionen, im PALM-Arbeitsordner `KC_PALM_ARBEIT`), setzt genau eine Zeile `!GCC$ NOVECTOR` vor
 `DO  k = nzb+1, nzt+1` mit `a33(k) = r33(k) - a31(k)**2 - a32(k)**2` und schreibt das Ergebnis nach
-`<job>/USER_CODE/`. palmrun übersetzt es über `%user_source_path` mit. Das installierte PALM bleibt unverändert.
-`fall.json` `palm_quelltext` belegt Datei, Grund, palmrun-Konfiguration und SHA-256 der Quelle und der korrigierten
+`<job>/USER_CODE/`. Für `nesting_offl_mod.f90` setzt sie den Block „!-- KlimaCheck: update the corner ghost points“ vor
+„!-- Finally, set second time level.“ in `nesting_offl_bc`. In `synthetic_turbulence_generator_mod.f90` stellt sie
+zusätzlich die vier Seed-Schleifen um (Marke „!--    KlimaCheck: the filter is separable“, je Routine ein Hilfsfeld
+`seed_z`); genau vier Fundstellen, sonst Meldung `msg.palm_source.location_count`. palmrun übersetzt beide Dateien über
+`%user_source_path` mit. Das
+installierte PALM bleibt unverändert.
+`fall.json` `palm_quelltext` belegt je Korrektur Datei, Grund, palmrun-Konfiguration und SHA-256 der Quelle und der korrigierten
 Datei; der Bericht zeigt das unter „Modellanpassungen“. „Alle Modelleingaben“ enthält `USER_CODE`.
 
 | Weg | Wann | Konfiguration |
@@ -182,9 +199,27 @@ Eine schon korrigierte Quelle oder Zieldatei gilt als erledigt. Fehlt die Fundst
 Quelle oder zeigt `%user_source_path` nicht auf `<job>/USER_CODE`, bricht der Weg mit Meldung ab
 (`msg.palm_source.*`). Ist die palmrun-Konfiguration beim Bau unbekannt oder fehlt ihre Datei (kein PALM an diesem
 Ort, Tests), baut der Fall weiter und `fall.json` nennt den Grund in `palm_quelltext_offen`; die Korrektur folgt vor
-dem Start. Offen: `warteschlange einreihen` und `warteschlange weiterrechnen` auf der Kommandozeile tragen sie nicht
-nach; dafür vorher `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> --optionen "<KC_PALMRUN_OPTIONEN>"`.
+dem Start. Auch `warteschlange einreihen` und `warteschlange weiterrechnen` auf der Kommandozeile tragen fehlende
+Dateien vor dem Startskript nach (seit 25.12.2026); `einreihen` verlangt bei vorhandener Sicherung
+`--sicherung-verwerfen`. Von Hand: `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> --optionen "<KC_PALMRUN_OPTIONEN>"`.
 RANS und Oberfläche bleiben unverändert. Begründung: [DECISIONS](../DECISIONS.md).
+
+## PALM-Fassung prüfen
+
+PALM kann neben der konservativen Fassung in einer schnelleren Fassung für die CPU übersetzt sein
+([Installation](../install/README.md#palm-übersetzung-nach-cpu-stufe)). Welche Fassung ein Lauf nutzt, folgt aus
+`-c <konfiguration>` in den palmrun-Optionen; die Angaben dazu stehen in
+`MAKE_DEPOSITORY_<konfiguration>.stufe.json` (fehlt die Datei: konservativ). Vor jedem Start prüft
+`palm_stufe.vor_start` in der Warteschlange und auf dem Rechenknoten, schon vor dem Einreihen auch Start und
+„Ab Sicherung weiterrechnen“ in der Oberfläche:
+
+- Kann die CPU dieses Rechners die Stufe nicht, kommt `msg.palm_level.cpu_unsupported`, und der Lauf startet nicht.
+- Eine Sicherung wird nur mit derselben Stufe und denselben Optionen fortgesetzt, sonst `msg.palm_level.backup_other_build`.
+  Ältere Fälle ohne Angabe gelten als konservativ.
+- Beim Start von vorn steht die Fassung danach in `fall.json` unter `palm_fassung`; der Bericht nennt sie in
+  „PALM-Fassung“.
+
+Von Hand: `PYTHONPATH=../core $PY -m klimacheck_core.palm_stufe pruefen <KC_PALM_ARBEIT> <konfiguration>`.
 
 ## Meldungen und Protokoll
 

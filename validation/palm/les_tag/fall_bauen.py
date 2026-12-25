@@ -37,7 +37,8 @@ Richtung auf ein Vielfaches von 8, und in einen neuen PALM-Job-Ordner:
   <fall>_kern.npy       Kernmaske (True = Hof), PALM-Orientierung (Zeile 0 = Süden)
   <fall>_paketstand/    Kopie der Textdateien des Standortpakets (paket, rezept, bericht, materialien, pflanzen)
   <fall>_fall.json      Zusammenfassung (Quelle, Puffer, Gitter, Treiberbericht)
-  USER_CODE/            nur LES: synthetic_turbulence_generator_mod.f90 mit !GCC$ NOVECTOR
+  USER_CODE/            nur LES: synthetic_turbulence_generator_mod.f90 mit !GCC$ NOVECTOR und
+                        nesting_offl_mod.f90 mit Eckpunkten des Randwinds
                         (klimacheck_core.palm_quelltext; braucht --palm-arbeit und --palmrun-optionen
                         oder die Startkonfiguration im Rezept, sonst palm_quelltext_offen in fall.json)
 
@@ -70,7 +71,7 @@ from klimacheck_core.antrieb import (ANTRIEB_FELDER, P0, SimpleForcing, reihe_al
                                      vorlauf_stunden, linearer_tagesgang, windprofil_namelist, wind_in_10m,
                                      antrieb_angabe, rechenbeginn, richtung_modellrahmen, lage_wgs84, strahlung_pruefen,
                                      richtung_grundsatz_pruefen)
-from klimacheck_core.domain import SEITEN, puffer_stetig  # noqa: E402
+from klimacheck_core.domain import SEITEN, puffer_gleichmaessig, puffer_stetig  # noqa: E402
 from klimacheck_core.palm_treiber import gruendach_meldung, rauigkeit_meldung  # noqa: E402
 from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
@@ -142,14 +143,17 @@ def crs_variable(nc: Dataset, epsg: int = EPSG) -> None:
 
 
 def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: float, seite: float,
-                  stetig: dict | None = None):
+                  stetig: dict | None = None, zellen: dict | None = None):
     """Statischen Treiber mit homogenen Puffern umgeben (Zellen = Meter / dx).
 
-    stetig: Breiten je Seite aus dem Wind (domain.puffer_stetig, DECISIONS W3); sonst Luv/Lee/Seite nach richtung."""
+    stetig: Breiten je Seite aus dem Wind (domain.puffer_stetig, DECISIONS W3); zellen: schon bestimmte Zellen je Seite
+    (FFT-Anpassung, domain.fft_zellen); sonst Luv/Lee/Seite nach richtung."""
     src = Dataset(quelle)
     dx = float(src["x"][1] - src["x"][0])
     ny0, nx0 = len(src["y"]), len(src["x"])
-    if stetig is None:
+    if zellen is not None:
+        n, rolle = dict(zellen), None
+    elif stetig is None:
         n, rolle = puffer_zellen((ny0, nx0), dx, richtung, luv, lee, seite, VIELFACHES, FFT_RUNDUNG)
     else:
         from klimacheck_core.domain import puffer_zellen_stetig
@@ -748,7 +752,7 @@ def palm_quelltext_anwenden(job: Path, konfig) -> tuple[list, str | None]:
     arbeit, optionen = konfig
     if not palm_quelltext.konfigdatei(arbeit, optionen).is_file():
         return [], "konfiguration_fehlt"
-    return [palm_quelltext.anwenden(job, arbeit, optionen)], None
+    return palm_quelltext.alle_anwenden(job, arbeit, optionen), None
 
 
 def _entwurf(argv):
@@ -759,6 +763,17 @@ def _entwurf(argv):
     ap.add_argument("--jobs", required=True)
     ap.add_argument("--fall", required=True, help=T("cli.case_build.help.case"))
     ap.add_argument("--puffer", type=float, help=T("cli.case_build.help.buffer"))
+    ap.add_argument("--pufferart", choices=("wind", "gleichmaessig"), help=T("cli.case_build.help.buffer_type"))
+    ap.add_argument("--fft-anpassung", choices=("kleiner", "groesser", "keine"),
+                    help=T("cli.case_build.help.fft_adjustment"))
+
+    def _unten(wert):
+        try:
+            x, y = (int(t) for t in wert.split(","))
+        except ValueError:
+            raise argparse.ArgumentTypeError(T("cli.case_build.help.fft_steps_down")) from None
+        return {"x": x, "y": y}
+    ap.add_argument("--fft-unten", type=_unten, metavar="X,Y", help=T("cli.case_build.help.fft_steps_down"))
     ap.add_argument("--kontext", type=float, default=0.0,
                     help=T("cli.case_build.help.context"))
     ap.add_argument("--ohne-transpiration", action="store_true",
@@ -1031,7 +1046,12 @@ def main(argv=None) -> dict:
                                richtung_stunden if a.richtung_regel == "var" else None)
     windregel = windregel_angabe(a, reihenkopf)
     stetig = None
-    if a.puffer_regel == "stetig":
+    pufferart = getattr(a, "pufferart", "wind") or "wind"
+    if pufferart == "gleichmaessig":
+        # Pufferart „gleichmäßig“ (creu 25.12.2026): N × h_max auf allen Seiten, unabhängig vom Wind
+        stetig = puffer_gleichmaessig(a.puffer, hm)
+        windregel.update(pufferart="gleichmaessig", puffer_faktor=float(a.puffer))
+    elif a.puffer_regel == "stetig":
         if reihe is not None:
             i0 = reihe.index(von_utc)
             reihe.index(von_utc + timedelta(hours=a.bis - a.von))
@@ -1042,11 +1062,40 @@ def main(argv=None) -> dict:
         stetig = puffer_stetig(stunden, a.puffer, hm)
         if stetig is None:
             windregel.update(puffer_regel="stufig", puffer_zusatz="windstill")
-    if f.richtung is None:
+    if f.richtung is None and pufferart != "gleichmaessig":
         # Windstille ohne Richtung (creu 24.12.2026): kein Luv und Lee; jede Seite erhält die größte Stufenbreite
         # (Lee, 2 × Faktor × h_max), der Rundungsrest geht je zur Hälfte auf beide Seiten (domain._seiten(None))
         luv = seite = lee
         windregel["puffer_zusatz"] = "windstill_ohne_richtung"
+    # FFT-Anpassung (Nachtrag „LES schneller“, creu 25.12.2026, nur LES, beide Pufferarten): ausgehend vom gewünschten
+    # Puffer je Seite jede ganze Punktzahl je Achse, günstige FFT-Länge nach domain.fft_zellen. Ohne Angabe (alte
+    # Rezepte) bleibt alles wie bisher (VIELFACHES, FFT_ZUSCHLAG_MAX).
+    fft_art = getattr(a, "fft_anpassung", None) if a.modus == "les" else None
+    fft_zell, fft_angabe, _rollen0 = None, None, None
+    if fft_art is not None:
+        from klimacheck_core.domain import fft_zellen, FFT_HINWEIS_ABWEICHUNG
+        if a.paket:
+            form0, zelle0 = szene.form, szene.zelle
+        else:
+            with Dataset(a.quelle) as _src:
+                form0, zelle0 = (len(_src["y"]), len(_src["x"])), float(_src["x"][1] - _src["x"][0])
+        if stetig is not None:
+            gewuenscht = {k: int(round(stetig["breite_m"][k] / zelle0)) for k in SEITEN}
+        else:
+            gewuenscht, _rollen0 = puffer_zellen(form0, zelle0, f.richtung, luv, lee, seite, 1, False)
+        try:
+            fft_zell, fft_achsen = fft_zellen(form0, gewuenscht, fft_art, getattr(a, "fft_unten", None))
+        except ValueError:
+            raise Meldung("msg.case_build.fft_buffer_negative",
+                          "FFT-Anpassung: ein Puffer würde kleiner als null; weniger Größen nach unten wählen",
+                          field="simulation.fft_steps_down") from None
+        hinweise = [{"achse": k, "abweichung": v["abweichung"]} for k, v in fft_achsen.items()
+                    if abs(v["abweichung"]) > FFT_HINWEIS_ABWEICHUNG]
+        fft_angabe = {"anpassung": fft_art, "unten": getattr(a, "fft_unten", None), "gewuenscht_zellen": gewuenscht,
+                      "zellen": fft_zell, "achsen": fft_achsen, "hinweis_abweichung_ueber": FFT_HINWEIS_ABWEICHUNG,
+                      "hinweise": hinweise,
+                      "regel": "jede ganze Punktzahl je Achse; FFT-Länge Punkte − 1 günstig nach domain.fft_guenstig; "
+                               "Unterschied gleichmäßig auf beide Seiten, ungerader Rest Ost bzw. Nord"}
     job = Path(a.jobs).expanduser() / a.fall
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
     domain_export = None
@@ -1072,10 +1121,17 @@ def main(argv=None) -> dict:
         nx, ny, dx, kern, info, lat, lon = paket_static(szene, ziel, f.richtung, luv, lee, seite,
                                                         origin + " +00", dz=gitter["dz"], ring=ring,
                                                         wasser_t=wasser, wasser_quelle=quelle if wasser is not None else None,
-                                                        stetig=stetig)
+                                                        stetig=stetig if fft_zell is None else None, zellen=fft_zell)
     else:
-        nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite, stetig=stetig)
-    if stetig is not None:
+        nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite,
+                                                         stetig=stetig if fft_zell is None else None, zellen=fft_zell)
+    if fft_zell is not None and stetig is None:   # stufiger Puffer mit FFT-Anpassung: Rollen aus der Wunschbreite
+        info["rollen"] = _rollen0
+    if pufferart == "gleichmaessig":
+        windregel["puffer_seiten"] = {k: {"breite_m": round(stetig["breite_m"][k], 6), "zellen": info["zellen"][k]}
+                                      for k in SEITEN}
+        windregel["puffer_formel"] = "N · h_max auf allen Seiten; Rest einer Achse je zur Hälfte"
+    elif stetig is not None:
         windregel["puffer_seiten"] = {k: {"breite_m": round(stetig["breite_m"][k], 6), "zellen": info["zellen"][k],
                                           "E": stetig["E"][k], "A": stetig["A"][k]} for k in SEITEN}
         windregel["puffer_B"] = round(stetig["B"], 6)
@@ -1225,7 +1281,7 @@ def main(argv=None) -> dict:
         "domain_export": domain_export,
         "baeume_weggelassen": ([(b.x, b.y, b.herkunft) for b in weg]
                                if a.paket and a.unvollstaendige_baeume_weglassen else []),
-        "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer,
+        "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer, "pufferart": pufferart,
         "kontext_m": a.kontext, "kontext_zellen": ring if a.paket else None,
         "pcm_aktiv": pcm, "transpiration": pcm and not a.ohne_transpiration,
         "puffer_m": None if stetig is not None else {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
@@ -1291,6 +1347,8 @@ def main(argv=None) -> dict:
         raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")
     zusammen.update(notizen)
     fallrezept.eingaben_pruefen(rezept)  # Auch Änderungen während des Baus nicht als konsistent protokollieren.
+    if fft_angabe is not None:                 # nur neue Rezepte mit FFT-Anpassung (alte bauen bytegleich)
+        zusammen["fft"] = fft_angabe
     datei = job / f"{a.fall}_fall.json"
     with TemporaryDirectory(dir=job, prefix=".fallbau-") as tmp:
         entwurf = Path(tmp) / datei.name
@@ -1304,12 +1362,24 @@ def main(argv=None) -> dict:
         print(T("cli.case_build.palm_source", file=n["datei"], reason=T(f"report.sheet.model_adjustment.reason.{n['grund']}")))
     if quelltext_offen:
         print(T("cli.case_build.palm_source_open", reason=T(f"cli.case_build.palm_source_open.{quelltext_offen}")))
-    if stetig is not None:
+    if pufferart == "gleichmaessig":
+        print(T("cli.case_build.buffer_uniform", h_max=f"{hm:.1f}", factor=f"{a.puffer:g}",
+                **{s: f"{stetig['breite_m'][s]:.0f}" for s in SEITEN}))
+    elif stetig is not None:
         print(T("cli.case_build.buffer_continuous", h_max=f"{hm:.1f}",
                 **{s: f"{stetig['breite_m'][s]:.0f}" for s in SEITEN}))
     else:
         print(T("cli.case_build.buffer", h_max=f"{hm:.1f}", windward=f"{luv:.0f}", leeward=f"{lee:.0f}", side=f"{seite:.0f}",
                 roles=_rollen(info["rollen"])))
+    if fft_angabe is not None:
+        for k, v in fft_angabe["achsen"].items():
+            print(T("cli.case_build.fft_axis", axis=k, adjustment=T(f"cli.case_build.fft.{fft_art}"),
+                    requested=v["gewuenscht"], computed=v["gerechnet"], length=v["laenge"],
+                    factors="·".join(str(p) for p in v["faktoren"]) or "1"))
+        for h in fft_angabe["hinweise"]:
+            print(T("cli.case_build.fft_large_deviation", axis=h["achse"], percent=f"{100 * h['abweichung']:+.1f}"))
+    if pufferart == "gleichmaessig" and a.puffer < fallrezept.GLEICHMAESSIG_WARNUNG_N:
+        print(T("cli.case_build.uniform_buffer_small", factor=f"{a.puffer:g}"))
     gittertext = T("cli.case_build.grid", nx=nx, ny=ny, nz=gitter["nz"], fine_to=gitter["fein_bis"],
                    top=f"{gitter['oberrand']:.1f}")
     if gitter.get("relief"):

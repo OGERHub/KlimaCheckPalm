@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: e05a7b4430b39cbb445be9ffe4f9b1efc55ffbfcb6621fa8949d46e9ad3cd82a -->
+<!-- source-sha256: 2527e1d9c3087a0cd0e298f2f655b1bf234396f342c6b5ca3e2a98b8168de106 -->
 
 ## Everyday admin recipes
 
@@ -494,7 +494,10 @@ For initial setup on a new computer, use `bash install/installieren.sh` to set u
 virtual environment and check the installation. On a computer that already has PALM, use
 `bash install/04_klimacheck.sh`. See [Installation](../../../install/README.md). The setup installs the packages in
 `<repo>/.venv` and writes the paths to `~/.config/klimacheck/umgebung.sh`. The `web/starten.sh` script reads this
-file, so it can find `palmrun` even when the PALM environment has yet to be loaded.
+file, so it can find `palmrun` even when the PALM environment has yet to be loaded. PALM is compiled conservatively
+and so runs on every x86-64 computer. The installation builds a faster version for this computer’s CPU (`v2`, `v3`,
+`v4` or `nativ`) only after explicit confirmation; conservative stays the default until that is confirmed as well
+([PALM compilation by CPU level](../../../install/README.md#palm-compilation-by-cpu-level-english)).
 
 ```bash
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008

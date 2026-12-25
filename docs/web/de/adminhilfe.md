@@ -508,7 +508,10 @@ Einmalig einrichten: auf einem neuen Rechner `bash install/installieren.sh` (PAL
 venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
 ([Installation](../../../install/README.md)). Das legt `<repo>/.venv` mit allen Paketen an und schreibt
 `~/.config/klimacheck/umgebung.sh` mit allen Pfaden; `web/starten.sh` liest diese Datei, damit
-`palmrun` auch ohne geladene PALM-Umgebung gefunden wird. Dann:
+`palmrun` auch ohne geladene PALM-Umgebung gefunden wird. PALM wird konservativ übersetzt und läuft so auf jedem
+x86-64-Rechner. Eine schnellere Fassung für die CPU dieses Rechners (`v2`, `v3`, `v4` oder `nativ`) baut die
+Installation nur nach ausdrücklicher Bestätigung; konservativ bleibt Vorgabe, bis auch das bestätigt ist
+([PALM-Übersetzung nach CPU-Stufe](../../../install/README.md#palm-übersetzung-nach-cpu-stufe)). Dann:
 
 ```bash
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008

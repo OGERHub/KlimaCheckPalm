@@ -246,6 +246,9 @@ class Laufauftraege:
         speicher.palmrun_pruefen(k)
         # PALM-Quelltextkorrektur mit der Konfiguration dieses Rechners, falls der Bau sie nicht schreiben konnte
         speicher.palm_quelltext_nachtragen(fall, k)
+        # PALM-Fassung dieses Rechenknotens: CPU kann die Stufe, sonst Meldung statt SIGILL (creu 25.12.2026)
+        from klimacheck_core import palm_stufe
+        palm_stufe.vor_start(job, fall, k.palm_arbeit, k.palmrun_optionen, fortsetzen=False)
         skript = lauf_block(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, pmeteo, palmrun=k.palmrun)
         cmd = ressourcen_befehl(k, fall, job, ["bash", "-c", skript])
         # Der Auftragsstatus bleibt auch während der Ressourcenprüfung verfügbar.

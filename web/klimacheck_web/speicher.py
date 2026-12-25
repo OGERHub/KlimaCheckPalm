@@ -881,6 +881,32 @@ class Speicher:
         s, _ = self.standort(sid)
         return anwenden(s, self.szenario(sid, name)["massnahmen"], self.katalog)
 
+    def fft_vorschau(self, sid: str, **e) -> dict:
+        """Vorschau der FFT-Anpassung ohne Fallbau (klimacheck_core.fft_vorschau, creu 25.12.2026): Kern aus dem
+        Paket, gewünschter Puffer gleichmäßig oder nach Wind (Reihenkopie wie fall_vorbereiten, Idealtag mit seinem
+        Wind), h_max über die Szenarien des Projekts (hmax) wie der Fallbau."""
+        from klimacheck_core import fallrezept, fft_vorschau
+        from klimacheck_core.ortszeit import versatz_fuer_fall
+        if e.get("modus", "les") != "les":
+            raise Meldung("msg.case_recipe.fft_adjustment_les_only", "FFT-Anpassung nur bei LES",
+                          field="simulation.fft_adjustment", mode=str(e.get("modus")))
+        paket = self.paket_ordner(sid)
+        rechnung = fallrezept.rechnung({k: e[k] for k in ("von", "bis", "tag", "sonne_ab", "modus", "puffer", "kontext",
+                                                          "wind_min", "pufferart") if k in e and e[k] is not None}
+                                       | ({"winddamp": True} if e.get("pufferart") == "gleichmaessig" else {}))
+        rechnung["utc_versatz"] = versatz_fuer_fall(paket, rechnung["tag"], rechnung["utc_versatz"])["utc_versatz"]
+        hm = round(self.hmax(sid), 2)
+        prot = ideal = None
+        if e.get("antrieb_reihe"):
+            prot = json.loads(Path(e["antrieb_reihe"]).read_text(encoding="utf-8"))
+        else:
+            w = self.antrieb(e.get("antrieb") or self.ANTRIEB_VORGABE).get("werte") or {}
+            ideal = (float(w.get("wind_10m") or 0.0), w.get("richtung"))
+        return fft_vorschau.fuer_paket(paket, pufferart=rechnung["pufferart"], faktor=float(rechnung["puffer"]), hm=hm,
+                                       kontext_m=float(rechnung["kontext"] or 0.0),
+                                       verfeinerung=int((e.get("palm") or {}).get("horizontal_refinement", 1)),
+                                       palm=e.get("palm"), prot=prot, rechnung=rechnung if prot else None, ideal=ideal)
+
     def hmax(self, sid: str) -> float:
         basis = self.szenario(sid, "ist")["name"]
         namen = self.szenarien(sid)
@@ -1425,16 +1451,18 @@ class Speicher:
     # utc_versatz ist keine Einstellung: bestimmt aus der Paketzeitzone (ortszeit, creu 24.12.2026)
     EINSTELLUNGEN = ("von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
                      "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min", "vorlauf_verfahren",
-                     "boden_quelle", "boden_tief_c", "boden_begruendung")
+                     "boden_quelle", "boden_tief_c", "boden_begruendung", "pufferart", "fft_anpassung", "fft_unten")
 
     def fall_vorbereiten(self, sid: str, name: str,
                          von: int = FALLVORGABEN["von"],
                          bis: int = FALLVORGABEN["bis"], tag: str = FALLVORGABEN["tag"],
-                         winddamp: bool = FALLVORGABEN["winddamp"],
+                         winddamp: bool | None = None,
                          baeume_weglassen: bool = FALLVORGABEN["baeume_weglassen"],
                          sonne_ab: float | None = FALLVORGABEN["sonne_ab"],
                          modus: str = FALLVORGABEN["modus"], antrieb: str | None = None,
                          puffer: float | None = FALLVORGABEN["puffer"],
+                         pufferart: str = FALLVORGABEN["pufferart"],
+                         fft_anpassung: str | None = None, fft_unten: dict | None = None,
                          transpiration: bool = FALLVORGABEN["transpiration"],
                          kontext: float = FALLVORGABEN["kontext"], notizen: dict | None = None,
                          antrieb_reihe: str | None = None, ensemble: int = FALLVORGABEN["ensemble"],
@@ -1449,7 +1477,8 @@ class Speicher:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs.
         richtung_fest: feste Richtung des Falls (Grad), nur bei einer Reihe ohne Richtung mit Rechenwind über 0
-        (Grundsatz W2, creu 24.12.2026); steht in der Reihenkopie mit Herkunft „im Fall vorgegeben“."""
+        (Grundsatz W2, creu 24.12.2026); steht in der Reihenkopie mit Herkunft „im Fall vorgegeben“.
+        winddamp None: Vorgabe der Pufferart (gleichmäßig ein, sonst aus; creu 25.12.2026)."""
         from klimacheck_core import fallrezept
         from klimacheck_core.laufkennzeichnung import erstellen, pruefen
         from . import profile
@@ -1460,7 +1489,10 @@ class Speicher:
             tags = kennung.get("tags")
         zweck, tags = pruefen(zweck, tags)
         fallrezept.von_aussen_ablehnen(rechenwerte or {})   # Pufferstufe, Wind-/Pufferregel (DECISIONS W2/W3)
-        rechnung = fallrezept.rechnung(dict(von=von, bis=bis, tag=tag, winddamp=winddamp,
+        rechnung = fallrezept.rechnung(dict(von=von, bis=bis, tag=tag,
+            **({} if winddamp is None else {"winddamp": winddamp}), pufferart=pufferart,
+            # FFT-Anpassung (creu 25.12.2026): None bei LES = Vorgabe „kleiner“ (fallrezept.vorbereiten)
+            fft_anpassung=fft_anpassung, fft_unten=fft_unten,
             baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus, puffer=puffer,
             transpiration=transpiration, kontext=kontext, ensemble=ensemble, wind_min=wind_min,
             vorlauf_verfahren=vorlauf_verfahren, boden_quelle=boden_quelle, boden_tief_c=boden_tief_c,
@@ -1571,6 +1603,11 @@ class Speicher:
         # mitgegebene Werte (etwa die Rechnung der Vorlage) gelten nicht; von außen lehnt sie schon
         # server.formular_speichern ab. Eine Vorlage mit Pufferstufe braucht in der Kopie den Faktor.
         rechnung = {k: v for k, v in rechnung.items() if k not in fallrezept.GESPERRT}
+        # FFT-Anpassung nur bei LES (creu 25.12.2026): eine von der Vorlage geerbte Angabe entfällt bei einem anderen
+        # Ziel; eine andere mitgegebene Angabe lehnt fallrezept.fft_pruefen ab
+        if rechnung.get("modus", alt["rechnung"]["modus"]) != "les":
+            rechnung = {k: (None if k in ("fft_anpassung", "fft_unten") and v == alt["rechnung"].get(k) else v)
+                        for k, v in rechnung.items()}
         # Ortszeit (creu 24.12.2026): der geerbte Versatz der Vorlage gilt nicht als Angabe, die Kopie bestimmt ihn zu
         # ihrem Tag neu (fallrezept.vorbereiten); ein anderer mitgegebener Wert wird dort geprüft
         if alt["eingaben"]["paket"] and rechnung.get("utc_versatz") == alt["rechnung"]["utc_versatz"]:
@@ -1733,29 +1770,16 @@ class Speicher:
 
     def sicherung_pruefen(self, fall: str, verwerfen: bool = False) -> None:
         """Ein Start von vorn löscht die Sicherungsdaten (palmteile, RESTART/). Ohne ausdrückliche Bestätigung
-        lehnen alle Startwege ab und nennen die gesicherte Modellzeit (creu 24.12.2026)."""
-        from . import palmteile
+        lehnen alle Startwege ab und nennen die gesicherte Modellzeit (creu 24.12.2026; warteschlange.sicherung_pruefen,
+        dieselbe Prüfung auf der Kommandozeile)."""
         from . import warteschlange as ws
-        job = self.k.jobs / fall
-        if verwerfen or not palmteile.sicherungen(job, fall):
-            return
-        stand = (ws.status(job) or {}).get("sicherung") or {}
-        zeit, ende = stand.get("modellzeit_s"), stand.get("endzeit_s")
-        if isinstance(zeit, (int, float)) and isinstance(ende, (int, float)):
-            raise Meldung("msg.run.restart_discards_backup",
-                          f"{fall}: Sicherung bei {modellstunden(zeit)} von {modellstunden(ende)} Modellstunden; "
-                          "„Neu starten“ würde sie löschen. Weiter mit „Ab Sicherung weiterrechnen“",
-                          case_id=fall, model_time=modellstunden(zeit), end_time=modellstunden(ende))
-        raise Meldung("msg.run.restart_discards_backup_time_unknown",
-                      f"{fall}: Sicherungsdaten vorhanden; „Neu starten“ würde sie löschen. Weiter mit „Ab Sicherung "
-                      "weiterrechnen“", case_id=fall)
+        ws.sicherung_pruefen(self.k, fall, verwerfen)
 
     def palm_quelltext_nachtragen(self, fall: str, k) -> None:
-        """PALM-Quelltextkorrektur vor Start und Weiterrechnen für gebaute LES ohne USER_CODE-Datei (Altfälle, Bau ohne
-        bekannte palmrun-Konfiguration); mit der Konfiguration, mit der der Lauf startet."""
+        """PALM-Quelltextkorrekturen vor Start und Weiterrechnen für gebaute LES, je fehlender USER_CODE-Datei (Altfälle,
+        Bau ohne bekannte palmrun-Konfiguration); mit der Konfiguration, mit der der Lauf startet."""
         from klimacheck_core import palm_quelltext
-        n = palm_quelltext.nachtragen(self.k.jobs / fall, fall, k.palm_arbeit, k.palmrun_optionen)
-        if n is not None:
+        for n in palm_quelltext.nachtragen(self.k.jobs / fall, fall, k.palm_arbeit, k.palmrun_optionen) or []:
             self.protokolliere("palm_quelltext_nachgetragen", fall=fall, datei=n["datei"], grund=n["grund"],
                                quelle_sha256=n["quelle_sha256"], sha256=n["sha256"])
 
@@ -1803,6 +1827,8 @@ class Speicher:
         from .batch import fall_konfig
         k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
         self.palmrun_pruefen(k)
+        from klimacheck_core import palm_stufe     # Sicherung nur mit derselben PALM-Fassung (creu 25.12.2026)
+        palm_stufe.vor_start(job, fall, k.palm_arbeit, k.palmrun_optionen, fortsetzen=True, schreiben=False)
         with self._sperre:
             self.palm_quelltext_nachtragen(fall, k)
             ws.weiterrechnen(self.k, fall)
@@ -1833,6 +1859,8 @@ class Speicher:
         from .batch import lauf_befehle, fall_konfig
         k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
         self.palmrun_pruefen(k)
+        from klimacheck_core import palm_stufe     # CPU kann die PALM-Stufe (creu 25.12.2026); fall.json beim Lauf
+        palm_stufe.vor_start(job, fall, k.palm_arbeit, k.palmrun_optionen, fortsetzen=False, schreiben=False)
         self.palm_quelltext_nachtragen(fall, k)
         ws.einreihen(self.k, fall, ressourcen_override=ressourcen_override)
         innen = lauf_befehle(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,

@@ -396,6 +396,25 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   assert.equal(requests.pop().daten.rechnung.puffer,3.5);
   console.log('Fallformular: keine Pufferstufe, Faktor Pflicht und bleibt beim Wechsel der Rechenart');
+  /* Pufferart (creu 25.12.2026): nur bei LES angeboten; gleichmäßig: winddamp angehakt und gesperrt, N 0,25–6 in 0,25;
+     Oberfläche und RANS senden „wind“. */
+  const art=dialog.querySelector('#ff-feld-pufferart'),wd=dialog.querySelector('#ff-feld-winddamp');
+  assert.deepEqual(Array.from(art.options,o=>o.value),['wind','gleichmaessig']);
+  modus.value='rans';modus.dispatchEvent({type:'change'});assert(art.parentElement.hidden);
+  modus.value='les';modus.dispatchEvent({type:'change'});assert(!art.parentElement.hidden);
+  wd.checked=false;art.value='gleichmaessig';art.dispatchEvent({type:'change'});
+  assert.deepEqual([wd.checked,wd.disabled,pf.min,pf.max,pf.step],[true,true,0.25,6,'0.25']);
+  pf.value='2';
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  let gesendet=requests.pop().daten.rechnung;
+  assert.deepEqual([gesendet.pufferart,gesendet.winddamp,gesendet.puffer],['gleichmaessig',true,2]);
+  modus.value='oberflaeche';modus.dispatchEvent({type:'change'});
+  assert.deepEqual([art.value,wd.checked,wd.disabled],['wind',false,false]);   // vorheriger Wert zurück
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  assert.equal(requests.pop().daten.rechnung.pufferart,'wind');
+  modus.value='rans';modus.dispatchEvent({type:'change'});                   // Stand für die folgenden Prüfungen
+  assert.equal(kataloge.en['field.simulation.buffer_type.title'],'Buffer type');
+  console.log('Fallformular: Pufferart nur bei LES, gleichmäßig mit winddamp ein');
   /* Vorlauf-Luft (DECISIONS 21.12., S0-4; Projektleiter 21.12.2026): leere Auswahl = Vorgabe nach Antriebsart
      (null im Rezept), Text der Vorgabe wechselt mit dem Wetter (Messreihe wettergang, Idealtag extreme);
      Optionen über die Katalogschlüssel (der Prüfrahmen beschriftet gebundene Optionen nicht neu). */

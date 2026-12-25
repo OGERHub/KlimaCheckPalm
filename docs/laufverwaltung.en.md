@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 2342505b1d6cdbe5fad9b574ee2f612bcef0bd59f68272ceaa31b03cc3c2e8ec -->
+<!-- source-sha256: 23bc9b719b583a73cfc0aa0d312f024c52fa95683a7f989aa593ccefdb4d3dd1 -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -145,11 +145,28 @@ would be discarded. `a33` becomes negative for certain wind directions in the mo
 [method, section 8](palm/methode-les-tagesgang.md#8-eingriffe-in-werkzeuge); PALM location PALM 25.10.1, commit
 `d0c15822` ([PALM source and documentation](literatur/literatur.md#palm_src_docs_25_10)).
 
+Second finding of 25 December 2026 (project lead): `nesting_offl_bc` in `nesting_offl_mod.f90` does not set u and v at
+the corner points outside the domain; the initial wind stays there. Result: artificial shear at the corners, growing
+SGS TKE and a smaller time step ([method, section 8](palm/methode-les-tagesgang.md#8-eingriffe-in-werkzeuge)). Since
+then the correction covers two files; each one is added on its own if it is missing.
+
+Third finding of 25 December 2026 (project lead): the turbulence generator at the inflow boundary
+(`stg_generate_seed_yz` and `stg_generate_seed_xz` in `synthetic_turbulence_generator_mod.f90`) sums over a rectangle
+of eddy size for every boundary point. During the day the eddies are large: in test run R1 (14:00) the generator took
+0.80 s per time step, at midnight 0.03 s. The filter is separable per height. The correction first sums over height,
+then horizontally; this gives the same result except for rounding. It is in the same file as the a33 correction, and
+both work together. A case whose `USER_CODE` already has the file keeps it unchanged, also when it continues.
+
 Correction: `core/klimacheck_core/palm_quelltext.py` reads the file from `MAKE_DEPOSITORY_<conf>` of the palmrun
 configuration (`-c` in the palmrun options, in the PALM work folder `KC_PALM_ARBEIT`), inserts exactly one line
 `!GCC$ NOVECTOR` before `DO  k = nzb+1, nzt+1` with `a33(k) = r33(k) - a31(k)**2 - a32(k)**2` and writes the result to
-`<job>/USER_CODE/`. palmrun compiles it through `%user_source_path`. The installed PALM stays unchanged.
-`fall.json` `palm_quelltext` records file, reason, palmrun configuration and the SHA-256 of the source and of the
+`<job>/USER_CODE/`. For `nesting_offl_mod.f90` it inserts the block “!-- KlimaCheck: update the corner ghost points”
+before “!-- Finally, set second time level.” in `nesting_offl_bc`. In `synthetic_turbulence_generator_mod.f90` it also
+rearranges the four seed loops (mark “!--    KlimaCheck: the filter is separable”, one helper array `seed_z` per
+routine); exactly four locations, otherwise message `msg.palm_source.location_count`. palmrun compiles both files
+through `%user_source_path`.
+The installed PALM stays unchanged.
+`fall.json` `palm_quelltext` records for each correction file, reason, palmrun configuration and the SHA-256 of the source and of the
 corrected file; the report shows this under “Model adjustments”. “All model inputs” includes `USER_CODE`.
 
 | Path | When | Configuration |
@@ -163,9 +180,25 @@ A source or target file that is already corrected counts as done. If the locatio
 the source is missing or `%user_source_path` does not point to `<job>/USER_CODE`, the path stops with a message
 (`msg.palm_source.*`). If the palmrun configuration is unknown at build time or its file is missing (no PALM at this
 place, tests), the case is built and `fall.json` gives the reason in `palm_quelltext_offen`; the correction follows
-before the start. Open: `warteschlange einreihen` and `warteschlange weiterrechnen` on the command line do not add it;
-run `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> --optionen "<KC_PALMRUN_OPTIONEN>"`
-first. RANS and surface runs stay unchanged. Reasons: [DECISIONS](../DECISIONS.md).
+before the start. `warteschlange einreihen` and `warteschlange weiterrechnen` on the command line also add missing
+files before the start script (since 25 December 2026); with an existing save point `einreihen` requires
+`--sicherung-verwerfen`. By hand: `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> --optionen "<KC_PALMRUN_OPTIONEN>"`. RANS and surface runs stay unchanged. Reasons: [DECISIONS](../DECISIONS.md).
+
+## Checking the PALM build
+
+Besides the conservative build, PALM can be compiled in a faster build for the CPU
+([Installation](../install/README.md#palm-compilation-by-cpu-level-english)). The build a run uses follows from
+`-c <configuration>` in the palmrun options; its details are in `MAKE_DEPOSITORY_<configuration>.stufe.json`
+(no file: conservative). Before every start `palm_stufe.vor_start` checks in the queue and on the compute node; start
+and **Continue from save point** in the interface check before queueing:
+
+- If this computer’s CPU cannot run the level, `msg.palm_level.cpu_unsupported` appears and the run does not start.
+- A save point is only continued with the same level and options, otherwise `msg.palm_level.backup_other_build`.
+  Older cases without this information count as conservative.
+- On a start from the beginning, `fall.json` records the build in `palm_fassung`; the report names it as
+  “PALM build”.
+
+By hand: `PYTHONPATH=../core $PY -m klimacheck_core.palm_stufe pruefen <KC_PALM_ARBEIT> <configuration>`.
 
 ## Messages and log
 

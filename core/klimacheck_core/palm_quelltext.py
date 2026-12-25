@@ -1,13 +1,26 @@
-"""PALM-Quelltextkorrektur je LES-Fall (DECISIONS, creu 24.12.2026).
+"""PALM-Quelltextkorrekturen je LES-Fall (DECISIONS, creu 24.12.2026 und 25.12.2026).
 
-Befund: PALM 25.10.1 bricht mit SIGFPE in synthetic_turbulence_generator_mod.f90, calc_coeff_matrix, dritte Schleife
-(a33) ab. Die Wurzel steht dort im Zweig IF ( a33(k) > 10E-6_wp ). GCC 13.3 vektorisiert die Schleife mit -O3 und
-rechnet die Wurzel vor der Abfrage (sqrtpd); bei negativem a33 löst -ffpe-trap=invalid aus, obwohl das Ergebnis
-verworfen würde. Korrektur: genau eine Zeile "!GCC$ NOVECTOR" direkt vor diese Schleife. Formeln bleiben gleich.
+1. synthetic_turbulence_generator_mod.f90 (Grund stg_a33_sqrt_vectorized, 24.12.2026): PALM 25.10.1 bricht mit SIGFPE
+   in calc_coeff_matrix, dritte Schleife (a33), ab. Die Wurzel steht dort im Zweig IF ( a33(k) > 10E-6_wp ). GCC 13.3
+   vektorisiert die Schleife mit -O3 und rechnet die Wurzel vor der Abfrage (sqrtpd); bei negativem a33 löst
+   -ffpe-trap=invalid aus, obwohl das Ergebnis verworfen würde. Korrektur: genau eine Zeile "!GCC$ NOVECTOR" direkt
+   vor diese Schleife. Formeln bleiben gleich.
+2. nesting_offl_mod.f90 (Grund nesting_offl_corner_ghost_points, 25.12.2026): nesting_offl_bc setzt u und v an allen
+   Rändern, aber nicht an den Eckpunkten außerhalb des Gebiets; dort bleibt der Startwind stehen. Bei drehendem Wind
+   entsteht in der Eckzelle eine künstliche Scherung (production_e nutzt u(k,j+1,i+1), v(k,j+1,i+1)), die SGS-TKE
+   wächst und das Diffusionskriterium drückt den Zeitschritt des ganzen Gebiets. Korrektur: ein Block vor
+   "!-- Finally, set second time level.", der die Eckpunkte aus dem benachbarten Randwert belegt.
+3. synthetic_turbulence_generator_mod.f90, dieselbe Datei wie 1 (Grund stg_seed_separable_filter, 25.12.2026):
+   stg_generate_seed_yz und stg_generate_seed_xz summieren je Randpunkt über ein Rechteck in Wirbelgröße
+   (b_y(jj,k) · b_z(kk,k) · rand_it). Der Filter ist je Höhe trennbar: erst über z in ein Hilfsfeld seed_z, dann
+   waagerecht summieren gibt dasselbe bis auf Rundung. Korrektur: die vier Seed-Schleifen (je Routine lokal und
+   verteilt) umgestellt, je Routine eine Deklaration seed_z; genau vier Fundstellen, sonst Meldung. Vorlage des
+   Projektleiters: docs/intern/palm-stg/patch_stg.py. Beide Korrekturen dieser Datei wirken zusammen.
 
-Die Quelle kommt aus dem MAKE_DEPOSITORY der palmrun-Konfiguration (-c) im PALM-Arbeitsordner (KC_PALM_ARBEIT) und
-wird nur gelesen. Das Ergebnis liegt in <job>/USER_CODE/; palmrun übersetzt es über %user_source_path mit.
-Der Nachweis steht in fall.json unter palm_quelltext (Datei, Grund, SHA-256 der Quelle und der korrigierten Datei).
+Die Quellen kommen aus dem MAKE_DEPOSITORY der palmrun-Konfiguration (-c) im PALM-Arbeitsordner (KC_PALM_ARBEIT) und
+werden nur gelesen. Die Ergebnisse liegen in <job>/USER_CODE/; palmrun übersetzt sie über %user_source_path mit.
+Der Nachweis steht in fall.json unter palm_quelltext, je Datei ein Eintrag (Datei, Grund, SHA-256 der Quelle und der
+korrigierten Datei).
 
 Aufruf von Hand (Kommandozeile, nach einem Fallbau ohne bekannte Konfiguration):
   (in web/) PYTHONPATH=../core python -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> \
@@ -25,34 +38,198 @@ from pathlib import Path
 
 from .meldungen import Meldung
 
+ORDNER = "USER_CODE"
+
+# 1. Turbulenzgenerator
 DATEI = "synthetic_turbulence_generator_mod.f90"
 ZEILE = "!GCC$ NOVECTOR"
 GRUND = "stg_a33_sqrt_vectorized"     # Grund, Text im Sprachkatalog report.sheet.model_adjustment.reason.*
-ORDNER = "USER_CODE"
 SCHLEIFE = re.compile(r"^(\s*)DO\s+k\s*=\s*nzb\s*\+\s*1\s*,\s*nzt\s*\+\s*1\s*$", re.IGNORECASE)
 ZUWEISUNG = re.compile(r"^\s*a33\(k\)\s*=\s*r33\(k\)\s*-\s*a31\(k\)\*\*2\s*-\s*a32\(k\)\*\*2\s*$", re.IGNORECASE)
 MARKE = re.compile(r"^\s*!GCC\$\s*NOVECTOR\s*$", re.IGNORECASE)
+
+# 3. Trennbarer Filter der Seeds (Vorlage docs/intern/palm-stg/patch_stg.py, creu 25.12.2026)
+GRUND_SEED = "stg_seed_separable_filter"
+MARKE_SEED = "!--    KlimaCheck: the filter is separable. Sum along z first, then along the horizontal direction."
+SEED_SCHLEIFE = re.compile(r"""       DO  (?P<i>[ij]) = (?P<a>n[xy][sl]), (?P<e>n[xy][nr])
+          DO  k = (?P<k0>\w+), (?P<k1>[\w+]+)
+             DO  (?P<ii>ii|jj) = -(?P<n>n_[xy])\(k\), n_[xy]\(k\)
+                DO  kk = -n_z\(k\), n_z\(k\)
+                   (?P<f>f_n(?:_l)?)\(k,(?P=i)\) = (?P=f)\(k,(?P=i)\) \+ (?P<b>b_[xy])\((?P=ii),k\) \* b_z\(kk,k\) \* rand_it\(k\+kk,(?P=i)\+(?P=ii)\)
+                ENDDO
+             ENDDO
+          ENDDO
+       ENDDO
+""")
+SEED_NEU = """!
+{marke}
+       DO  k = {k0}, {k1}
+          DO  {ii} = {a} - {n}(k), {e} + {n}(k)
+             seed_z({ii}) = 0.0_wp
+             DO  kk = -n_z(k), n_z(k)
+                seed_z({ii}) = seed_z({ii}) + b_z(kk,k) * rand_it(k+kk,{ii})
+             ENDDO
+          ENDDO
+          DO  {i} = {a}, {e}
+             DO  {ii} = -{n}(k), {n}(k)
+                {f}(k,{i}) = {f}(k,{i}) + {b}({ii},k) * seed_z({i}+{ii})
+             ENDDO
+          ENDDO
+       ENDDO
+"""
+SEED_DEKLARATION = "    REAL(wp), DIMENSION(:,:), ALLOCATABLE ::  rand_it "
+SEED_ROUTINE = re.compile(r"^\s*SUBROUTINE\s+stg_generate_seed_(yz|xz)\s*\(", re.IGNORECASE | re.MULTILINE)
+# je Routine: Richtung der Schleife (j bzw. i), Filter b_y bzw. b_x, Deklaration von seed_z
+SEED_ROUTINEN = {
+    "yz": ("j", "b_y", "    REAL(wp), DIMENSION(-mergp_y+nys:nyn+mergp_y) ::  seed_z  !< random numbers filtered along z\n"),
+    "xz": ("i", "b_x", "    REAL(wp), DIMENSION(-mergp_x+nxl:nxr+mergp_x) ::  seed_z  !< random numbers filtered along z\n"),
+}
+SEED_STELLEN = 4
+
+# 2. Eckpunkte beim Offline-Nesting (Block wie in USER_CODE von kc_palm_liebig_ist_ist_v0_2_0_1, creu 25.12.2026)
+DATEI_ECKEN = "nesting_offl_mod.f90"
+GRUND_ECKEN = "nesting_offl_corner_ghost_points"
+ANKER_ECKEN = re.compile(r"^\s*!-- Finally, set second time level\.")
+MARKE_ECKEN = "!-- KlimaCheck: update the corner ghost points"
+SUB_ANFANG = re.compile(r"^\s*SUBROUTINE\s+nesting_offl_bc\s*$", re.IGNORECASE)
+SUB_ENDE = re.compile(r"^\s*END\s+SUBROUTINE\s+nesting_offl_bc\s*$", re.IGNORECASE)
+BLOCK_ECKEN = (
+    "!-- KlimaCheck: update the corner ghost points of u and v, which otherwise keep their initial values.",
+    "    IF ( bc_dirichlet_s  .AND.  bc_dirichlet_l )  THEN",
+    "       u(:,nys-1,nxl)   = u(:,nys-1,nxlu)",
+    "       u(:,nys-1,nxl-1) = u(:,nys-1,nxlu)",
+    "       v(:,nys,nxl-1)   = v(:,nysv,nxl-1)",
+    "       v(:,nys-1,nxl-1) = v(:,nysv,nxl-1)",
+    "    ENDIF",
+    "    IF ( bc_dirichlet_s  .AND.  bc_dirichlet_r )  THEN",
+    "       u(:,nys-1,nxr+1) = u(:,nys-1,nxr)",
+    "       v(:,nys,nxr+1)   = v(:,nysv,nxr+1)",
+    "       v(:,nys-1,nxr+1) = v(:,nysv,nxr+1)",
+    "    ENDIF",
+    "    IF ( bc_dirichlet_n  .AND.  bc_dirichlet_l )  THEN",
+    "       u(:,nyn+1,nxl)   = u(:,nyn+1,nxlu)",
+    "       u(:,nyn+1,nxl-1) = u(:,nyn+1,nxlu)",
+    "       v(:,nyn+1,nxl-1) = v(:,nyn+1,nxl)",
+    "    ENDIF",
+    "    IF ( bc_dirichlet_n  .AND.  bc_dirichlet_r )  THEN",
+    "       u(:,nyn+1,nxr+1) = u(:,nyn+1,nxr)",
+    "       v(:,nyn+1,nxr+1) = v(:,nyn+1,nxr)",
+    "    ENDIF",
+    "!",
+)
 
 
 def sha256(daten: bytes) -> str:
     return hashlib.sha256(daten).hexdigest()
 
 
+def _nicht_eindeutig(datei: str, anzahl: int) -> Meldung:
+    return Meldung("msg.palm_source.location_not_unique",
+                   f"PALM-Quelltextkorrektur: die Fundstelle steht {anzahl}-mal in {datei}, erwartet genau einmal",
+                   file=datei, count=anzahl)
+
+
 def korrigieren(text: str, datei: str = DATEI) -> tuple[str, bool]:
-    """(korrigierter Text, schon korrigiert). Genau eine Fundstelle, sonst Meldung."""
+    """Turbulenzgenerator: (korrigierter Text, schon korrigiert). Genau eine Fundstelle, sonst Meldung."""
     zeilen = text.splitlines(keepends=True)
     stellen = [i for i in range(len(zeilen) - 1)
                if SCHLEIFE.match(zeilen[i].rstrip("\r\n")) and ZUWEISUNG.match(zeilen[i + 1].rstrip("\r\n"))]
     if len(stellen) != 1:
-        raise Meldung("msg.palm_source.location_not_unique",
-                      f"PALM-Quelltextkorrektur: die a33-Schleife steht {len(stellen)}-mal in {datei}, erwartet genau einmal",
-                      file=datei, count=len(stellen))
+        raise _nicht_eindeutig(datei, len(stellen))
     i = stellen[0]
     if i > 0 and MARKE.match(zeilen[i - 1].rstrip("\r\n")):
         return text, True
     einzug = SCHLEIFE.match(zeilen[i].rstrip("\r\n")).group(1)
     ende = "\r\n" if zeilen[i].endswith("\r\n") else "\n"
     return "".join(zeilen[:i] + [f"{einzug}{ZEILE}{ende}"] + zeilen[i:]), False
+
+
+def _anzahl_falsch(datei: str, anzahl: int, erwartet: int) -> Meldung:
+    return Meldung("msg.palm_source.location_count",
+                   f"PALM-Quelltextkorrektur: die Fundstelle steht {anzahl}-mal in {datei}, erwartet genau {erwartet}-mal",
+                   file=datei, count=anzahl, expected=erwartet)
+
+
+def _routine(text: str, pos: int) -> str | None:
+    """Seed-Routine (yz oder xz), in der die Stelle pos liegt: die letzte Routinenkopfzeile davor."""
+    vorher = [m.group(1).lower() for m in SEED_ROUTINE.finditer(text, 0, pos)]
+    return vorher[-1] if vorher else None
+
+
+def korrigieren_seed(text: str, datei: str = DATEI) -> tuple[str, bool]:
+    """Turbulenzgenerator, Seeds: die vier Seed-Schleifen mit trennbarem Filter (erst über z, dann waagerecht) und je
+    Seed-Routine eine Deklaration seed_z. Genau vier Fundstellen, je Routine zwei mit passender Richtung, und genau zwei
+    Deklarationen von rand_it, je Routine eine; sonst Meldung. Schon korrigiert: genau vier Marken, keine alte Schleife."""
+    nl = "\r\n" if "\r\n" in text else "\n"
+    t = text.replace("\r\n", "\n")
+    alt = list(SEED_SCHLEIFE.finditer(t))
+    marken = t.count(MARKE_SEED)
+    if marken:
+        if marken != SEED_STELLEN or alt:
+            raise _anzahl_falsch(datei, marken + len(alt), SEED_STELLEN)
+        return text, True
+    if len(alt) != SEED_STELLEN:
+        raise _anzahl_falsch(datei, len(alt), SEED_STELLEN)
+    je = {"yz": 0, "xz": 0}
+    for m in alt:
+        r = _routine(t, m.start())
+        if r is None or m.group("i") != SEED_ROUTINEN[r][0] or m.group("b") != SEED_ROUTINEN[r][1]:
+            raise _anzahl_falsch(datei, 0, SEED_STELLEN)
+        je[r] += 1
+    deklarationen = [m.start() for m in re.finditer(re.escape(SEED_DEKLARATION), t)]
+    if je != {"yz": 2, "xz": 2} or len(deklarationen) != 2 or \
+            sorted(_routine(t, d) or "" for d in deklarationen) != ["xz", "yz"]:
+        raise _anzahl_falsch(datei, len(deklarationen), 2)
+    # von hinten einfügen, damit die Stellen davor gültig bleiben
+    teile = [(m.start(), m.end(), SEED_NEU.format(marke=MARKE_SEED, **m.groupdict())) for m in alt]
+    teile += [(d, d, SEED_ROUTINEN[_routine(t, d)][2]) for d in deklarationen]
+    for a, e, neu in sorted(teile, reverse=True):
+        t = t[:a] + neu + t[e:]
+    return t.replace("\n", nl), False
+
+
+def korrigieren_ecken(text: str, datei: str = DATEI_ECKEN) -> tuple[str, bool]:
+    """Offline-Nesting: Eckblock vor "!-- Finally, set second time level." in nesting_offl_bc. Die Einfügestelle muss
+    in der ganzen Datei genau einmal stehen, und zwar in nesting_offl_bc; sonst Meldung."""
+    zeilen = text.splitlines(keepends=True)
+    roh = [z.rstrip("\r\n") for z in zeilen]
+    marken = [i for i, z in enumerate(roh) if z.strip().startswith(MARKE_ECKEN)]
+    anker = [i for i, z in enumerate(roh) if ANKER_ECKEN.match(z)]
+    anfang = [i for i, z in enumerate(roh) if SUB_ANFANG.match(z)]
+    ende = [i for i, z in enumerate(roh) if SUB_ENDE.match(z)]
+    if len(anker) != 1 or len(anfang) != 1 or len(ende) != 1 or not anfang[0] < anker[0] < ende[0]:
+        raise _nicht_eindeutig(datei, len(anker) if len(anker) != 1 else 0)
+    if marken:
+        if len(marken) != 1 or not anfang[0] < marken[0] < anker[0]:
+            raise _nicht_eindeutig(datei, len(marken))
+        return text, True
+    zeilenende = "\r\n" if zeilen[anker[0]].endswith("\r\n") else "\n"
+    block = [z + zeilenende for z in BLOCK_ECKEN]
+    return "".join(zeilen[:anker[0]] + block + zeilen[anker[0]:]), False
+
+
+KORREKTUREN = (
+    {"datei": DATEI, "grund": GRUND, "korrigieren": korrigieren},
+    {"datei": DATEI, "grund": GRUND_SEED, "korrigieren": korrigieren_seed},
+    {"datei": DATEI_ECKEN, "grund": GRUND_ECKEN, "korrigieren": korrigieren_ecken},
+)
+DATEIEN = tuple(dict.fromkeys(k["datei"] for k in KORREKTUREN))
+GRUENDE = tuple(k["grund"] for k in KORREKTUREN)
+
+
+def _korrekturen(datei: str) -> list[dict]:
+    aus = [k for k in KORREKTUREN if k["datei"] == datei]
+    if not aus:
+        raise KeyError(datei)
+    return aus
+
+
+def datei_korrigieren(text: str, datei: str) -> tuple[str, dict]:
+    """Alle Korrekturen einer Datei nacheinander: (Text, {Grund: schon korrigiert}). Eine Meldung bricht alles ab."""
+    schon = {}
+    for k in _korrekturen(datei):
+        text, schon[k["grund"]] = k["korrigieren"](text, datei)
+    return text, schon
 
 
 def konfigname(palmrun_optionen: str) -> str:
@@ -73,7 +250,7 @@ def _user_source_path(cfg: Path) -> str | None:
     return None
 
 
-def quelle(job: Path, palm_arbeit, palmrun_optionen: str) -> Path:
+def quelle(job: Path, palm_arbeit, palmrun_optionen: str, datei: str = DATEI) -> Path:
     """Quelldatei im MAKE_DEPOSITORY der Konfiguration, nachdem %user_source_path geprüft ist."""
     job = Path(job)
     konf = konfigname(palmrun_optionen)
@@ -91,7 +268,7 @@ def quelle(job: Path, palm_arbeit, palmrun_optionen: str) -> Path:
         raise Meldung("msg.palm_source.user_source_path_unsuitable",
                       f"PALM-Quelltextkorrektur: %user_source_path in {cfg.name} zeigt nicht auf {ziel}",
                       config=konf, path=str(ziel), value=wert or "")
-    q = Path(palm_arbeit) / f"MAKE_DEPOSITORY_{konf}" / DATEI
+    q = Path(palm_arbeit) / f"MAKE_DEPOSITORY_{konf}" / datei
     if not q.is_file():
         raise Meldung("msg.palm_source.source_missing", f"PALM-Quelltextkorrektur: {q} fehlt",
                       config=konf, path=str(q))
@@ -111,46 +288,66 @@ def _schreiben(ziel: Path, daten: bytes) -> None:
         raise
 
 
-def anwenden(job, palm_arbeit, palmrun_optionen: str) -> dict:
-    """Korrektur für einen LES-Fall nach <job>/USER_CODE/ schreiben; gibt den Nachweis für fall.json zurück.
+def anwenden(job, palm_arbeit, palmrun_optionen: str, datei: str = DATEI) -> list[dict]:
+    """Die Korrekturen einer Datei für einen LES-Fall nach <job>/USER_CODE/ schreiben; gibt je Korrektur den Nachweis
+    für fall.json zurück (Reihenfolge wie KORREKTUREN).
 
     Eine schon korrigierte Zieldatei bleibt unverändert, eine schon korrigierte Quelle wird unverändert übernommen.
     Die Quelle im MAKE_DEPOSITORY wird nur gelesen."""
     job = Path(job)
-    q = quelle(job, palm_arbeit, palmrun_optionen)
+    q = quelle(job, palm_arbeit, palmrun_optionen, datei)
     roh = q.read_bytes()
-    ziel = job / ORDNER / DATEI
+    ziel = job / ORDNER / datei
     if ziel.is_symlink():
         raise Meldung("msg.palm_source.target_is_link", f"PALM-Quelltextkorrektur: {ziel} ist ein symbolischer Link",
                       path=str(ziel))
     if ziel.is_file():
         vorhanden = ziel.read_bytes()
-        neu, schon = korrigieren(vorhanden.decode("utf-8", errors="surrogateescape"), DATEI)
-        if not schon:
+        neu, schon = datei_korrigieren(vorhanden.decode("utf-8", errors="surrogateescape"), datei)
+        if not all(schon.values()):
             _schreiben(ziel, neu.encode("utf-8", errors="surrogateescape"))
-        zustand = "vorhanden" if schon else "geschrieben"
+        zustand = {g: "vorhanden" if s else "geschrieben" for g, s in schon.items()}
     else:
-        neu, schon = korrigieren(roh.decode("utf-8", errors="surrogateescape"), DATEI)
+        neu, schon = datei_korrigieren(roh.decode("utf-8", errors="surrogateescape"), datei)
         _schreiben(ziel, neu.encode("utf-8", errors="surrogateescape"))
-        zustand = "quelle_korrigiert" if schon else "geschrieben"
-    return {"datei": f"{ORDNER}/{DATEI}", "grund": GRUND, "palm_konfiguration": konfigname(palmrun_optionen),
-            "quelle": str(q), "quelle_sha256": sha256(roh), "sha256": sha256(ziel.read_bytes()), "zustand": zustand}
+        zustand = {g: "quelle_korrigiert" if s else "geschrieben" for g, s in schon.items()}
+    fertig = sha256(ziel.read_bytes())
+    return [{"datei": f"{ORDNER}/{datei}", "grund": g, "palm_konfiguration": konfigname(palmrun_optionen),
+             "quelle": str(q), "quelle_sha256": sha256(roh), "sha256": fertig, "zustand": z} for g, z in zustand.items()]
 
 
-def nachtragen(job, fall: str, palm_arbeit, palmrun_optionen: str) -> dict | None:
-    """Vor Start und Weiterrechnen: bei einer gebauten LES ohne <job>/USER_CODE/<DATEI> die Korrektur anwenden und den
-    Nachweis in fall.json ergänzen. Liegt die Datei schon vor, bleibt alles unverändert (auch fall.json). None, wenn
-    nichts zu tun ist (keine LES, nicht gebaut, Datei vorhanden)."""
+def alle_anwenden(job, palm_arbeit, palmrun_optionen: str) -> list[dict]:
+    """Alle Korrekturen; erst alle Quellen prüfen, dann schreiben, damit eine Meldung nichts halb zurücklässt."""
+    for d in DATEIEN:
+        q = quelle(Path(job), palm_arbeit, palmrun_optionen, d)
+        datei_korrigieren(q.read_bytes().decode("utf-8", errors="surrogateescape"), d)
+    return [n for d in DATEIEN for n in anwenden(job, palm_arbeit, palmrun_optionen, d)]
+
+
+def fehlende(job) -> list[str]:
+    """Korrekturdateien, die in <job>/USER_CODE/ noch fehlen."""
+    return [d for d in DATEIEN if not (Path(job) / ORDNER / d).exists()]
+
+
+def nachtragen(job, fall: str, palm_arbeit, palmrun_optionen: str) -> list[dict] | None:
+    """Vor Start und Weiterrechnen: bei einer gebauten LES jede fehlende Datei in <job>/USER_CODE/ korrigiert anlegen
+    und den Nachweis in fall.json ergänzen. Vorhandene Dateien bleiben unverändert, ebenso ihre Einträge in fall.json.
+    None, wenn nichts zu tun ist (keine LES, nicht gebaut, alle Dateien vorhanden)."""
     job = Path(job)
     bau = job / f"{fall}_fall.json"
-    if not bau.is_file() or (job / ORDNER / DATEI).exists():
+    offen = fehlende(job)
+    if not bau.is_file() or not offen:
         return None
     daten = json.loads(bau.read_text(encoding="utf-8"))
     if daten.get("modus") != "les":
         return None
-    nachweis = anwenden(job, palm_arbeit, palmrun_optionen)
-    daten["palm_quelltext"] = [e for e in daten.get("palm_quelltext") or [] if e.get("datei") != nachweis["datei"]]
-    daten["palm_quelltext"].append({**nachweis, "nachgetragen": True})
+    for d in offen:          # erst prüfen, dann schreiben
+        datei_korrigieren(
+            quelle(job, palm_arbeit, palmrun_optionen, d).read_bytes().decode("utf-8", errors="surrogateescape"), d)
+    nachweise = [n for d in offen for n in anwenden(job, palm_arbeit, palmrun_optionen, d)]
+    neu = {n["datei"] for n in nachweise}
+    daten["palm_quelltext"] = [e for e in daten.get("palm_quelltext") or [] if e.get("datei") not in neu]
+    daten["palm_quelltext"].extend({**n, "nachgetragen": True} for n in nachweise)
     daten.pop("palm_quelltext_offen", None)
     fd, name = tempfile.mkstemp(prefix=".fallbau-", dir=job)
     try:
@@ -161,7 +358,7 @@ def nachtragen(job, fall: str, palm_arbeit, palmrun_optionen: str) -> dict | Non
     except BaseException:
         Path(name).unlink(missing_ok=True)
         raise
-    return nachweis
+    return nachweise
 
 
 def main(argv=None) -> int:

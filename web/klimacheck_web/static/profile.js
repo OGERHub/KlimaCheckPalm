@@ -64,7 +64,7 @@ var KCProfil = (() => {
  }
  function rechenfelder(){
   if(!aktiv())return;
-  const ids={puffer:'puffer',transpiration:'transpiration',kontext:'kontext',von:'von',bis:'bis',tag:'tag',modus:'modus',winddamp:'winddamp',baeume_weglassen:'weglassen',sonne_ab:'sonneab'};
+  const ids={puffer:'puffer',pufferart:'pufferart',fft_anpassung:'fft_anpassung',transpiration:'transpiration',kontext:'kontext',von:'von',bis:'bis',tag:'tag',modus:'modus',winddamp:'winddamp',baeume_weglassen:'weglassen',sonne_ab:'sonneab'};
   Object.entries(ids).forEach(([k,id])=>{const e=elem(id),v=stand.rechnung[k];if(!e)return;
    if(e.type==='checkbox')e.checked=!!v;else if(v!==null)e.value=v;e.disabled=!frei(k)});
   elem('sonnefenster').checked=stand.rechnung.sonne_ab!==null;elem('sonnefenster').disabled=!frei('sonne_ab');
@@ -74,6 +74,7 @@ var KCProfil = (() => {
   if(!frei('tag'))elem('tag').value=stand.rechnung.tag;
   elem('antrieb').disabled=!frei('antrieb')&&!frei('antrieb_reihe');
   elem('windmin').disabled=!frei('wind_min');
+  if(typeof pufferText==='function')pufferText();   // Pufferart: winddamp beim gleichmäßigen Puffer fest ein
  }
  function kurztexte(){
   const lang=document.body.classList.contains('erweitert');
@@ -185,7 +186,7 @@ var KCProfil = (() => {
   const link=elem('adminlink');if(link)link.title=stand?.admin?textKey('admin_signed_in','Admin angemeldet'):textKey('admin_panel','Profilverwaltung');
   if(elem('part')&&elem('baumvorlage'))baumnamenSetzen();
  });
- return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
+ return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,frei,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,materialErlaubt,_setzen:d=>{stand=d}};
 })();

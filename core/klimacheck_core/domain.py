@@ -180,6 +180,13 @@ def puffer_stetig(stunden, faktor: float, hm: float) -> dict | None:
     return {"breite_m": breite, "E": e, "A": a, "B": b}
 
 
+def puffer_gleichmaessig(faktor: float, hm: float) -> dict:
+    """Pufferart „gleichmäßig“ (creu 25.12.2026, nur LES): auf allen vier Seiten dieselbe Breite N × h_max, unabhängig
+    von Windrichtung und -geschwindigkeit. Form wie puffer_stetig für puffer_zellen_stetig: A überall 0, damit der
+    Rest einer Achse (Zerlegung, günstige FFT-Länge) je zur Hälfte auf beide Seiten geht."""
+    return {"breite_m": {k: hm * faktor for k in SEITEN}, "A": dict.fromkeys(SEITEN, 0.0)}
+
+
 # Günstige FFT-Länge beim stetigen Puffer (creu 24.12.2026, PAC0203): höchstens so viel Zuschlag an Punkten je Achse.
 # Liebig, kc_liebig_ist_v0_2_0_3: fft_y mit 479 (Primzahl) rund 20,5 % der Rechenzeit; pauschales Aufrunden
 # (FFT_RUNDUNG) wäre zu teuer (296 → 344, +16 %).
@@ -198,6 +205,88 @@ def fft_punkte(punkte: int, vielfaches: int = 1, zuschlag_max: float = FFT_ZUSCH
             return q
         q += schritt
     return punkte
+
+
+# FFT-Anpassung (creu 25.12.2026, Nachtrag „LES schneller“, nur LES, beide Pufferarten): PALM 25.10.1 lässt ungleiche
+# Teilgebiete zu (init_pegrid.f90, check_subdomain_uniformity; gesperrt nur für den Mehrgitterlöser, PAC0239) und
+# verlangt gerade Punktzahlen nur bei zyklischen Rändern (check_parameters.f90, PAC0071/PAC0072). Bei nichtzyklischen
+# Rändern plant fft_xy_mod.f90 FFTW_REDFT00 über nx + 1 Punkte; PAC0203 prüft nx = Punkte − 1. Darum gilt hier jede ganze
+# Punktzahl je Achse; „kleiner“ nimmt die nächste günstige Länge nach unten, „groesser“ nach oben, „keine“ die
+# gewünschte Punktzahl. Der Unterschied geht gleichmäßig auf die gegenüberliegenden Seiten (ein ungerader Rest auf Ost
+# bzw. Nord). Keine Obergrenze für den Unterschied; über FFT_HINWEIS_ABWEICHUNG je Achse ein Hinweis.
+FFT_ANPASSUNGEN = ("kleiner", "groesser", "keine")
+FFT_HINWEIS_ABWEICHUNG = 0.10
+FFT_UNTEN_MAX = 3                              # weitere günstige Größen nach unten zur Auswahl (Schritte nach „kleiner“)
+ACHSEN = {"x": ("west", "ost"), "y": ("sued", "nord")}
+
+
+def primfaktoren(n: int) -> list[int]:
+    """Primfaktoren von n aufsteigend, mit Wiederholung (n ≥ 1; 1 ergibt [])."""
+    aus, p = [], 2
+    while p * p <= n:
+        while n % p == 0:
+            aus.append(p)
+            n //= p
+        p += 1
+    if n > 1:
+        aus.append(n)
+    return aus
+
+
+def fft_punkte_anpassen(gesamt: int, anpassung: str, unten: int = 0) -> int:
+    """Punktzahl einer Achse nach der FFT-Anpassung: „kleiner“ die größte Punktzahl ≤ gesamt mit günstiger Länge
+    (fft_guenstig(Punkte − 1)), mit unten > 0 so viele günstige Größen weiter nach unten; „groesser“ die kleinste
+    Punktzahl ≥ gesamt mit günstiger Länge; „keine“ gesamt."""
+    if anpassung not in FFT_ANPASSUNGEN:
+        raise ValueError(f"FFT-Anpassung {anpassung!r} unbekannt")
+    if anpassung == "keine":
+        return gesamt
+    if anpassung == "groesser":
+        p = gesamt
+        while not fft_guenstig(p - 1):
+            p += 1
+        return p
+    p, schritte = gesamt, 0
+    while p > 2:
+        if fft_guenstig(p - 1):
+            if schritte == unten:
+                return p
+            schritte += 1
+        p -= 1
+    raise ValueError(f"keine günstige FFT-Länge unter {gesamt}")
+
+
+def fft_groessen_unten(punkte: int, anzahl: int = FFT_UNTEN_MAX) -> list[int]:
+    """Die nächsten `anzahl` Punktzahlen mit günstiger Länge unterhalb von punkte (absteigend)."""
+    aus, p = [], punkte - 1
+    while len(aus) < anzahl and p > 2:
+        if fft_guenstig(p - 1):
+            aus.append(p)
+        p -= 1
+    return aus
+
+
+def fft_zellen(form: tuple[int, int], gewuenscht: dict, anpassung: str, unten: dict | None = None) -> tuple[dict, dict]:
+    """Zellen je Seite nach der FFT-Anpassung, ausgehend vom gewünschten Puffer (Zellen je Seite).
+
+    form = (Zeilen, Spalten) des Kerns; unten = {"x": k, "y": k}, k = 0 … FFT_UNTEN_MAX weitere günstige Größen nach
+    unten (nur „kleiner“). Rückgabe (Zellen je Seite, Angaben je Achse: gewünschte und gerechnete Punktzahl, FFT-Länge
+    mit Primfaktoren, Abweichung). Wird ein Puffer dabei kleiner als 0 Zellen: ValueError."""
+    n = {k: int(gewuenscht[k]) for k in SEITEN}
+    achsen = {}
+    for achse, (a, b), n0 in (("x", ACHSEN["x"], form[1]), ("y", ACHSEN["y"], form[0])):
+        gesamt = n0 + n[a] + n[b]
+        punkte = fft_punkte_anpassen(gesamt, anpassung, int((unten or {}).get(achse, 0)))
+        diff = punkte - gesamt
+        halb = int(diff / 2)                     # gegen null gerundet: ein ungerader Rest geht auf Ost bzw. Nord
+        n[a] += halb
+        n[b] += diff - halb
+        if n[a] < 0 or n[b] < 0:
+            raise ValueError(f"FFT-Anpassung {anpassung}: Puffer {achse} unter 0 Zellen")
+        achsen[achse] = {"gewuenscht": gesamt, "gerechnet": punkte, "laenge": punkte - 1,
+                         "faktoren": primfaktoren(punkte - 1), "guenstig": fft_guenstig(punkte - 1),
+                         "abweichung": round(diff / gesamt, 6)}
+    return n, achsen
 
 
 def puffer_zellen_stetig(form: tuple[int, int], zelle: float, breite: dict, abstrom: dict, vielfaches: int = 1,

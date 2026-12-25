@@ -50,6 +50,21 @@ if [ "$KC_ROLLE" != web ]; then
     fi
     pruef "PALM gebaut (MAKE_DEPOSITORY_$PALM_KONFIG/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_$PALM_KONFIG/palm"
   fi
+  # PALM-Fassung nach CPU-Stufe (creu 25.12.2026): eigene Konfiguration, eigenes Depository (kein Link), Metadaten,
+  # und diese CPU kann die Stufe; ebenso die Konfiguration aus KC_PALMRUN_OPTIONEN
+  stufe_py=(env PYTHONPATH="$H/../core" python3 -m klimacheck_core.palm_stufe)
+  if [ -n "${KC_PALM_STUFE:-}" ] && [ "$KC_PALM_STUFE" != konservativ ]; then
+    konf_s="${PALM_KONFIG}_$KC_PALM_STUFE"
+    pruef "PALM-Konfiguration .palm.config.$konf_s" test -f "$KC_PALM_ARBEIT/.palm.config.$konf_s"
+    pruef "Eigenes MAKE_DEPOSITORY_$konf_s (kein Link)" test ! -L "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_$konf_s"
+    pruef "PALM gebaut (MAKE_DEPOSITORY_$konf_s/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_$konf_s/palm"
+    pruef "Metadaten MAKE_DEPOSITORY_$konf_s.stufe.json" test -f "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_$konf_s.stufe.json"
+    pruef "CPU kann PALM-Stufe $KC_PALM_STUFE" "${stufe_py[@]}" pruefen "$KC_PALM_ARBEIT" "$konf_s"
+  fi
+  konf_o="$(python3 -c 'import shlex,sys; t=shlex.split(sys.argv[1]); print(t[t.index("-c")+1] if "-c" in t[:-1] else "")' "${KC_PALMRUN_OPTIONEN:-}")"
+  if [ -n "$konf_o" ]; then
+    pruef "CPU kann die PALM-Fassung der Vorgabe ($konf_o)" "${stufe_py[@]}" pruefen "$KC_PALM_ARBEIT" "$konf_o"
+  fi
   pruef "pmeteo in $KC_PMETEO_VENV" test -x "$KC_PMETEO_VENV/bin/pmeteo"
   pruef "PALM-meteo-Import (numpy, cftime, netCDF4 aus der venv)" "$KC_PMETEO_VENV/bin/python" -c "$PMETEO_IMPORTTEST"
   for name in "${PALM_METEO_PATCHES[@]}"; do

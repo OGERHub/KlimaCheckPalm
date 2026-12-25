@@ -47,7 +47,11 @@ RECHNUNG = {"von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": False,
             "baeume_weglassen": True, "sonne_ab": 1.5, "modus": "les", "antrieb": "heisser_tag",
             "puffer": 2.0, "transpiration": True, "kontext": 0.0, "antrieb_reihe": None,
             "ensemble": 0, "wind_min": None, "vorlauf_verfahren": None,
-            "boden_quelle": None, "boden_tief_c": None, "boden_begruendung": None}
+            "boden_quelle": None, "boden_tief_c": None, "boden_begruendung": None,
+            "pufferart": "wind",    # Pufferart (creu 25.12.2026): wind oder gleichmaessig (nur LES, winddamp immer ein)
+            # FFT-Anpassung (creu 25.12.2026, nur LES): None = Vorgabe der Rechenart (LES „kleiner“,
+            # fallrezept.vorbereiten; Oberfläche und RANS ohne), sonst kleiner, groesser oder keine
+            "fft_anpassung": None, "fft_unten": None}
 RECHTE = {
     "materialien_bearbeiten": "Eigene Materialien und Profile bearbeiten",
     "szenarien_bearbeiten": "Szenarien anlegen, gestalten und zurücknehmen",
@@ -326,6 +330,11 @@ def pruefe(d):
             raise Meldung("msg.teaching_profile.mode_invalid", "Rechnung: modus = les/oberflaeche", allowed=["les", "surface"])
         if werte["puffer"] is not None and not 0.25 <= werte["puffer"] <= 10:
             raise Meldung("msg.common.out_of_range", "Rechnung: Puffer 0,25 bis 10", field="simulation.buffer_factor", min=0.25, max=10)
+        from klimacheck_core.fallrezept import pufferart_pruefen   # gleichmäßig: nur LES, N 1–6 in 0,5, winddamp ein
+        pufferart_pruefen({**werte, "winddamp": True if werte["pufferart"] == "gleichmaessig" else werte["winddamp"]})
+        from klimacheck_core.fallrezept import fft_pruefen     # nur LES; die Vorgabe gilt bei Oberfläche als nicht gesetzt
+        fft_pruefen({**werte, "fft_anpassung": werte["fft_anpassung"] if werte["modus"] == "les" else None,
+                     "fft_unten": werte["fft_unten"] if werte["modus"] == "les" else None})
         for key, maximum in (("kontext", 300), ("ensemble", 99)):
             if not 0 <= werte[key] <= maximum:
                 raise Meldung("msg.common.out_of_range", "Rechnung: Umgebung 0 bis 300, Ensemble 0 bis 99",
@@ -584,6 +593,13 @@ def massnahmen_pruefen(p, massnahmen, *, materialauswahl=None):
                     raise Verbotenmeldung("msg.teaching_profile.tree_not_permitted", "Baum oder Parameter sind im Unterrichtsprofil nicht freigegeben")
 
 
+def _fft_gleich(k, v, fest, modus) -> bool:
+    """FFT-Anpassung: None (Vorgabe der Rechenart) und „kleiner“ sind bei LES dasselbe (creu 25.12.2026)."""
+    if k != "fft_anpassung" or modus != "les":
+        return False
+    return {v, fest} <= {None, "kleiner"}
+
+
 def einstellungen(p, geliefert, *, rans_erlaubt=False):
     from klimacheck_core.fallrezept import von_aussen_ablehnen
     von_aussen_ablehnen(geliefert)        # Pufferstufe, Wind-/Pufferregel: dieselbe Meldung wie ohne Profil
@@ -593,12 +609,28 @@ def einstellungen(p, geliefert, *, rans_erlaubt=False):
         return geliefert
     werte = rechenwerte(p)
     frei = p["rechnung"]["veraenderbar"]
+    gleich = geliefert.get("pufferart", werte.get("pufferart")) == "gleichmaessig"
     for k, v in geliefert.items():
+        if k == "winddamp" and gleich:      # beim gleichmäßigen Puffer immer ein (creu 25.12.2026)
+            if v is not True:
+                raise Meldung("msg.case_recipe.uniform_buffer_requires_winddamp",
+                              "Gleichmäßiger Puffer: winddamp ist immer eingeschaltet", field="simulation.winddamp")
+            continue
         if k not in werte:
             raise Verbotenmeldung("msg.teaching_profile.setting_unknown", f"Unbekannte Recheneinstellung {k}", setting=k)
+        if frei is not None and k not in frei and _fft_gleich(k, v, werte[k], geliefert.get("modus", werte["modus"])):
+            werte[k] = v
+            continue
         if frei is not None and k not in frei and v != werte[k]:
             raise Verbotenmeldung("msg.teaching_profile.setting_fixed", f"Recheneinstellung {k} ist durch das Unterrichtsprofil festgelegt", field=rechenfeld(k))
         werte[k] = v
+    if werte.get("pufferart") == "gleichmaessig":
+        werte["winddamp"] = True          # gleichmäßiger Puffer: winddamp immer ein (creu 25.12.2026)
+    if werte.get("modus") != "les":       # FFT-Anpassung nur bei LES: die Profilvorgabe entfällt, eine andere
+        vorgabe = rechenwerte(p)          # gelieferte Angabe lehnt fallrezept.fft_pruefen ab
+        for k in ("fft_anpassung", "fft_unten"):
+            if werte.get(k) == vorgabe.get(k):
+                werte[k] = None
     wetter = werte.get("antrieb_reihe") or werte.get("antrieb")
     if p["darstellung"].get("ablauf") == "entdecken" and (werte["modus"] != "oberflaeche" or werte["ensemble"]):
         raise Verbotenmeldung("msg.case_recipe.explore_surface_mode_only", "Entdecken verwendet ausschließlich die Oberflächenrechnung")
@@ -696,8 +728,8 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
     """Vor Nebenwirkungen prüfen; schreibende API-Wege ohne Eintrag in WEGRECHTE sind gesperrt."""
     if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
         return  # Die Endpunkte begrenzen Schreibzugriff auf ausdrücklich zugewiesene Kurse.
-    lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
-                  "/api/lauf/vergleichsbericht"}
+    lesen_post = {"/api/antrieb/vorschau", "/api/fall/fft_vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz",
+                  "/api/ergebnis/tiefe", "/api/lauf/vergleichsbericht"}
     if methode == "POST" and pfad == "/api/lauf/vergleichsbericht" and not (hat(p, "rechnen") or hat(p, "exportieren")):
         raise rechtmeldung("exportieren", f"Nicht freigegeben: {RECHTE['exportieren']}")
     recht = WEGRECHTE.get((methode, pfad))

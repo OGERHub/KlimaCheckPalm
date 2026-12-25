@@ -703,7 +703,8 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
                             regel_a: dict | None = None, regel_b: dict | None = None) -> list[dict]:
     """Gespeicherten Raumbezug und, sobald Felder vorliegen, deren Rasterform prüfen (Fehler: Meldung).
 
-    Zurück die Hinweise ohne Sperre: verschiedene Wind- oder Pufferregel (richtung_regel, puffer_regel wie
+    Zurück die Hinweise ohne Sperre: verschiedene Wind- oder Pufferregel oder Pufferart (richtung_regel, puffer_regel,
+    pufferart, ohne Angabe „wind“, creu 25.12.2026; wie
     angewandt, windregel; DECISIONS W2/W3, creu 23.12.2026). Gleiche Regeln oder ohne Angabe: keine Hinweise."""
     from klimacheck_core.meldungen import Meldung
 
@@ -722,7 +723,8 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
                       "Die Raster liegen auf unterschiedlichen Gittern. Ein zellweiser Vergleich ist nicht möglich.")
     hinweise = []
     if regel_a is not None and regel_b is not None and any(
-            regel_a.get(k) != regel_b.get(k) for k in ("richtung_regel", "puffer_regel")):
+            (regel_a.get(k) or d) != (regel_b.get(k) or d)
+            for k, d in (("richtung_regel", None), ("puffer_regel", None), ("pufferart", "wind"))):
         hinweise.append({"code": "wind_rule_differs", "a": dict(regel_a), "b": dict(regel_b)})
     return hinweise
 

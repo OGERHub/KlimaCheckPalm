@@ -15,6 +15,10 @@
 #   bash install/umgebung_ableiten.sh                       # ~/.config/klimacheck/umgebung.sh -> umgebung-0.2.sh
 #   INSTANZ=0.2 QUELLE=… ZIEL=… bash install/umgebung_ableiten.sh
 #   ERSETZEN=1 bash install/umgebung_ableiten.sh            # bestehende Zieldatei neu schreiben
+#   STUFE=nativ bash install/umgebung_ableiten.sh           # Instanz mit der PALM-Fassung einer CPU-Stufe
+#        (creu 25.12.2026): Basis <PALM_KONFIG>_<stufe> aus install/02b_palm_parallel.sh, Konfiguration
+#        <PALM_KONFIG>_<stufe>_<instanz>; das Depository der Instanz verweist auf das der Stufe, die Metadaten
+#        (MAKE_DEPOSITORY_<…>.stufe.json) gelten über den Verweis mit
 # Start der Instanz:  KC_UMGEBUNG=~/.config/klimacheck/umgebung-0.2.sh KC_PORT=<port> bash web/starten.sh
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -58,7 +62,14 @@ palm_tmp = Path(daten) / instanz / "palm_tmp"
 if not re.fullmatch(r"[\w./-]+", str(jobs)) or not re.fullmatch(r"[\w./-]+", str(palm_tmp)):
     sys.exit(f"KC_JOBS/palm_tmp enthält für PALM unzulässige Zeichen: {jobs}")
 
-basis_konf = laufzeit.PALM_KONFIG
+stufe = os.environ.get("STUFE") or "konservativ"
+if stufe not in ("konservativ", "v2", "v3", "v4", "nativ"):
+    sys.exit(f"STUFE {stufe!r} unbekannt (konservativ, v2, v3, v4, nativ)")
+basis_konf = laufzeit.PALM_KONFIG if stufe == "konservativ" else f"{laufzeit.PALM_KONFIG}_{stufe}"
+if stufe != "konservativ" and palm_arbeit:
+    dep = Path(palm_arbeit) / f"MAKE_DEPOSITORY_{basis_konf}"
+    if dep.is_symlink() or not (dep / "palm").is_file() or not (Path(palm_arbeit) / f"{dep.name}.stufe.json").is_file():
+        sys.exit(f"PALM-Stufe {stufe} ist nicht gebaut ({dep}); erst install/02b_palm_parallel.sh mit KC_PALM_STUFE")
 ziel_konf = basis_konf
 palm_cfg_geschrieben = None
 if palm_arbeit:

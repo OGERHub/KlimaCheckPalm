@@ -203,6 +203,31 @@ def profildatei_anlegen():
     return datei
 
 
+def palm_stufe_optionen(optionen: str, env) -> str:
+    """-c der palmrun-Optionen nach der bestätigten Vorgabe der CPU-Stufe (creu 25.12.2026): KC_PALM_STUFE_VORGABE=1
+    mit gebauter Stufe → <PALM_KONFIG>_<stufe>; =0 → zurück auf <PALM_KONFIG> ohne Neuübersetzung; ohne Angabe
+    unverändert. Die Stufe muss gebaut sein (MAKE_DEPOSITORY und Metadaten), sonst Abbruch."""
+    vorgabe = env.get("KC_PALM_STUFE_VORGABE")
+    if vorgabe not in ("0", "1"):
+        return optionen
+    teile = shlex.split(optionen)
+    if "-c" not in teile[:-1]:
+        raise SystemExit("KC_PALMRUN_OPTIONEN ohne -c")
+    stufe = env.get("KC_PALM_STUFE") or "konservativ"
+    konf = laufzeit.PALM_KONFIG
+    stufen_konf = {f"{laufzeit.PALM_KONFIG}_{x}" for x in ("v2", "v3", "v4", "nativ")}
+    if vorgabe == "0" and teile[teile.index("-c") + 1] not in stufen_konf:
+        return optionen                               # andere Konfiguration (Instanz): nicht anfassen
+    if vorgabe == "1" and stufe != "konservativ":
+        konf = f"{laufzeit.PALM_KONFIG}_{stufe}"
+        arbeit = Path(env["KC_PALM_ARBEIT"])
+        dep = arbeit / f"MAKE_DEPOSITORY_{konf}"
+        if dep.is_symlink() or not (dep / "palm").is_file() or not (arbeit / f"{dep.name}.stufe.json").is_file():
+            raise SystemExit(f"PALM-Stufe {stufe} ist nicht gebaut ({dep}); Vorgabe bleibt {laufzeit.PALM_KONFIG}")
+    teile[teile.index("-c") + 1] = konf
+    return shlex.join(teile)
+
+
 def umgebung_schreiben():
     altzeilen_pruefen()
     rolle = os.environ["KC_ROLLE"]
@@ -216,7 +241,11 @@ def umgebung_schreiben():
     werte["KC_SPRACHE"] = env.get("KC_SPRACHE") or "de"
     if rolle != "web":
         werte.update({name: env[name] for name in rechen_namen})
-        werte["KC_PALMRUN_OPTIONEN"] = env.get("KC_PALMRUN_OPTIONEN") or laufzeit.palmrun_optionen(int(env["KC_KERNE"]))
+        werte["KC_PALMRUN_OPTIONEN"] = palm_stufe_optionen(
+            env.get("KC_PALMRUN_OPTIONEN") or laufzeit.palmrun_optionen(int(env["KC_KERNE"])), env)
+        for name in ("KC_PALM_STUFE", "KC_PALM_STUFE_VORGABE"):
+            if env.get(name):
+                werte[name] = env[name]
     if rolle != "gesamt":
         werte["KC_KNOTENSCHLUESSEL"] = env["KC_KNOTENSCHLUESSEL"]
     if rolle != "rechner":
@@ -224,7 +253,7 @@ def umgebung_schreiben():
             if name in env:
                 werte[name] = env[name]
         werte["KC_SITZUNG_SCHLUESSEL"] = env.get("KC_SITZUNG_SCHLUESSEL") or secrets.token_urlsafe(36)
-    verwaltet = set(werte) | set(rechen_namen) | {"KC_PALMRUN_OPTIONEN"}
+    verwaltet = set(werte) | set(rechen_namen) | {"KC_PALMRUN_OPTIONEN", "KC_PALM_STUFE", "KC_PALM_STUFE_VORGABE"}
     altes = ziel.read_text(encoding="utf-8").splitlines() if ziel.exists() else []
     uebrig = []
     for zeile in altes:

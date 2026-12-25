@@ -199,6 +199,28 @@
             }
           ],
           "default": null
+        },
+        "palm_build": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PalmBuild"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fft_adjustment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FftAdjustment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -328,6 +350,89 @@
         "times"
       ],
       "title": "DerivedSeries",
+      "type": "object"
+    },
+    "FftAdjustment": {
+      "additionalProperties": false,
+      "description": "FFT-Anpassung des LES-Gitters (fall.json fft, creu 25.12.2026): Wahl, gewünschte und gerechnete Punktzahl je\nAchse und FFT-Länge (Punkte − 1); ältere Fälle ohne Angabe.",
+      "properties": {
+        "choice": {
+          "enum": [
+            "smaller",
+            "larger",
+            "none"
+          ],
+          "title": "Choice",
+          "type": "string"
+        },
+        "steps_down": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "propertyNames": {
+                "enum": [
+                  "x",
+                  "y"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Steps Down"
+        },
+        "requested_points": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "propertyNames": {
+            "enum": [
+              "x",
+              "y"
+            ]
+          },
+          "title": "Requested Points",
+          "type": "object"
+        },
+        "computed_points": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "propertyNames": {
+            "enum": [
+              "x",
+              "y"
+            ]
+          },
+          "title": "Computed Points",
+          "type": "object"
+        },
+        "fft_length": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "propertyNames": {
+            "enum": [
+              "x",
+              "y"
+            ]
+          },
+          "title": "Fft Length",
+          "type": "object"
+        }
+      },
+      "required": [
+        "choice",
+        "requested_points",
+        "computed_points",
+        "fft_length"
+      ],
+      "title": "FftAdjustment",
       "type": "object"
     },
     "FieldInput": {
@@ -497,7 +602,11 @@
           "type": "string"
         },
         "reason": {
-          "const": "stg_a33_sqrt_vectorized",
+          "enum": [
+            "stg_a33_sqrt_vectorized",
+            "stg_seed_separable_filter",
+            "nesting_offl_corner_ghost_points"
+          ],
           "title": "Reason",
           "type": "string"
         },
@@ -705,6 +814,62 @@
         "notes"
       ],
       "title": "PackageSheet",
+      "type": "object"
+    },
+    "PalmBuild": {
+      "additionalProperties": false,
+      "description": "PALM-Fassung des Laufs (fall.json palm_fassung, creu 25.12.2026): Konfiguration, CPU-Stufe, Compileroptionen.",
+      "properties": {
+        "configuration": {
+          "title": "Configuration",
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "konservativ",
+            "v2",
+            "v3",
+            "v4",
+            "nativ"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "options": {
+          "title": "Options",
+          "type": "string"
+        },
+        "compiler_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compiler Version"
+        },
+        "build_cpu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Build Cpu"
+        }
+      },
+      "required": [
+        "configuration",
+        "level",
+        "options"
+      ],
+      "title": "PalmBuild",
       "type": "object"
     },
     "Quantities": {
@@ -1667,6 +1832,50 @@
             }
           ],
           "title": "Buffer Note"
+        },
+        "buffer_type": {
+          "default": "from_wind",
+          "enum": [
+            "from_wind",
+            "uniform"
+          ],
+          "title": "Buffer Type",
+          "type": "string"
+        },
+        "buffer_factor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buffer Factor"
+        },
+        "buffer_widths_m": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "propertyNames": {
+                "enum": [
+                  "nord",
+                  "ost",
+                  "sued",
+                  "west"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buffer Widths M"
         }
       },
       "required": [

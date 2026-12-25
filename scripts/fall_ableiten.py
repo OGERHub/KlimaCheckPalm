@@ -46,6 +46,8 @@ def ableiten(rezept: dict, fall: str, *, modus: str | None = None, puffer: float
              if k not in fallrezept.GESPERRT and not (k in fallrezept.BESTIMMT and d["eingaben"]["paket"])}
     if modus is not None:
         werte["modus"] = modus
+    if werte.get("modus") != "les":             # FFT-Anpassung nur bei LES (creu 25.12.2026): geerbte Angabe entfällt
+        werte.update(fft_anpassung=None, fft_unten=None)
     notizen = {**d["notizen"], "abgeleitet_von": d["fall"]}
     for k in ("puffer_vorlage_stufe", "puffer_vermerk"):      # gilt nur für das Rezept, in dem er gesetzt wurde
         notizen.pop(k, None)

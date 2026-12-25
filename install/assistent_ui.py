@@ -195,10 +195,13 @@ def bedienen(k, ui):
                     feld = ui.waehlen(T('menu.konfiguration'),
                         [(name, T('field.'+code)+': '+k.werte.get(name, '')) for name, code in FELDER.items()]+
                         [('PALM_ARCHIV', T('archive_input')+': '+k.archiv),
-                         ('DIENST', T('service_mode')+': '+k.dienst)])
+                         ('DIENST', T('service_mode')+': '+k.dienst),
+                         ('PALM_STUFE', T('palm_level_dialog')+': '+(k.werte.get('KC_PALM_STUFE') or 'konservativ'))])
                     if feld is None:
                         break
-                    if feld == 'DIENST':
+                    if feld == 'PALM_STUFE':
+                        palm_stufe_dialog(k, ui)
+                    elif feld == 'DIENST':
                         wert = ui.waehlen(T('service_mode'), [(x, T('service.'+x)) for x in ('nein','vorbereiten','starten')])
                         if wert is not None:
                             k.dienst = wert
@@ -281,6 +284,34 @@ def starten(kontext, *, textmodus=False):
         raise ValueError(T('need_terminal'))
     import curses
     return curses.wrapper(lambda f: bedienen(kontext, Bildschirm(f)))
+
+
+def palm_stufe_dialog(k, ui, abfrage=None):
+    """PALM-Übersetzung nach CPU-Stufe (creu 25.12.2026): CPU und Compiler abfragen, nur Angebotenes wählen; eine
+    optimierte Stufe erst nach Nennung von CPU, Optionen und Folgen und Eingabe ihres Namens; Vorgabe extra."""
+    import sys as _sys
+    _sys.path.insert(0, str(k.repo/'core'))
+    from klimacheck_core import palm_stufe
+    a = abfrage() if abfrage else palm_stufe.abfrage()
+    from klimacheck_web import sprachmodul
+    text = lambda schluessel, **p: sprachmodul.text(schluessel, p, sprache=sprachmodul.kommandozeilensprache())
+    ui.zeigen(T('palm_level_dialog'), palm_stufe.bericht(a, text))
+    stufe = ui.waehlen(T('palm_level_dialog'), [(s, s+' ('+palm_stufe.OPTIONEN[s]+')' if palm_stufe.OPTIONEN[s] else s)
+                                                 for s in palm_stufe.angeboten(a)])
+    if stufe is None:
+        return
+    if stufe == 'konservativ':
+        for name, wert in (('KC_PALM_STUFE', 'konservativ'), ('KC_PALM_STUFE_BESTAETIGT', ''), ('KC_PALM_STUFE_VORGABE', '0')):
+            k.setzen(name, wert)
+        return
+    ui.zeigen(T('palm_level_dialog'), palm_stufe.bestaetigungstext(a, stufe, text))
+    if ui.eingabe(text('cli.palm_level.confirm_prompt', level=stufe)) != stufe:
+        ui.zeigen(T('palm_level_dialog'), text('cli.palm_level.kept_conservative'))
+        return
+    vorgabe = ui.waehlen(T('palm_level_default_question', level=stufe),
+                         [('0', T('palm_level_default.no')), ('1', T('palm_level_default.yes', level=stufe))])
+    for name, wert in (('KC_PALM_STUFE', stufe), ('KC_PALM_STUFE_BESTAETIGT', '1'), ('KC_PALM_STUFE_VORGABE', vorgabe or '0')):
+        k.setzen(name, wert)
 
 
 def netzablage_dialog(k,ui):

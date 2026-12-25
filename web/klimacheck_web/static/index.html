@@ -543,7 +543,18 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <div class="row"><label><span data-i18n="ui.simulation.mode">Modus</span> <select id="modus" title="Oberflächenrechnung: keine Strömung; Luft und ein fester, überall gleicher Wind sind vorgegeben, berechnet werden Strahlung und Oberflächen. LES: Strömung als zeitlicher Verlauf, große Wirbel direkt, deutlich aufwendiger." data-i18n-title="ui.page.modus_title">
     <option value="oberflaeche" data-i18n="ui.page.t_oberflachenmodus_nur_vorlauf">Oberflächenmodus (nur Vorlauf)</option><option value="les" data-i18n="ui.page.t_les_stromung_aufgelost">LES (Strömung aufgelöst)</option></select></label>
     <label id="pufferlabel" title="Homogener Rasenpuffer um das Gebiet, bei Oberfläche und RANS: anströmseitig Faktor · h_max, abströmseitig das Doppelte, seitlich die Hälfte. Vorgabe 2. Größer = mehr Rechenzellen und längere Rechenzeit." data-i18n-title="ui.page.t_homogener_rasenpuffer_um_das_gebiet"><span data-i18n="ui.simulation.buffer">Puffer</span>
-     <input id="puffer" type="range" min="1" max="6" step="0.5" value="2" style="width:8em"></label><span id="puffertext" class="hint"></span></div>
+     <input id="puffer" type="range" min="1" max="6" step="0.5" value="2" style="width:8em"></label><span id="puffertext" class="hint"></span>
+    <span id="pufferartzeile"><label><span data-i18n="field.simulation.buffer_type.title">Pufferart</span> <select id="pufferart">
+     <option value="wind" data-i18n="ui.simulation.buffer_type.wind">nach Wind</option>
+     <option value="gleichmaessig" data-i18n="ui.simulation.buffer_type.uniform">gleichmäßig</option></select></label>
+     <button class="ibtn" type="button" data-erkl="?pufferart" title="Pufferart" data-i18n-title="field.simulation.buffer_type.title">i</button>
+     <label><span data-i18n="field.simulation.fft_adjustment.title">FFT-Anpassung</span> <select id="fft_anpassung">
+     <option value="kleiner" data-i18n="ui.simulation.fft_adjustment.smaller">kleiner</option>
+     <option value="groesser" data-i18n="ui.simulation.fft_adjustment.larger">größer</option>
+     <option value="keine" data-i18n="ui.simulation.fft_adjustment.none">keine</option></select></label>
+     <button class="ibtn" type="button" data-erkl="?fft_anpassung" title="FFT-Anpassung" data-i18n-title="field.simulation.fft_adjustment.title">i</button></span></div>
+   <details id="fftvorschauzeile" hidden><summary data-i18n="ui.simulation.fft_preview.summary">Gittergröße und geschätzte Rechenzeit</summary>
+    <div id="fftvorschau" class="hint" aria-live="polite"></div></details>
    <div class="row"><label title="Echte Umgebung (Nachbargebäude, Flächen) um den Hof mitrechnen, damit sie Schatten werfen und den Wind umlenken. Nur so weit, wie das Standortpaket reicht; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts." data-i18n-title="ui.page.t_echte_umgebung_nachbargebaude_flachen_um"><span data-i18n="ui.simulation.surroundings_m">Umgebung m</span>
     <input id="kontext" type="number" value="0" min="0" max="300" step="5"></label><span class="hint" data-i18n="ui.page.t_0_nur_hof_z_b">0 = nur Hof; z. B. 35 m bei 20 m hohen Nachbarn</span></div>
   <div class="row"><label><input id="sonnefenster" type="checkbox" checked> <span data-i18n="ui.simulation.sun_window">Fenster Sonnenhöhe ></span></label><input id="sonneab" type="number" value="1.5" min="0" max="60" step="0.5">°
@@ -556,7 +567,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
     <button class="ibtn" type="button" data-erkl="?richtungfest" title="Feste Windrichtung des Falls" data-i18n-title="field.forcing.case_direction_deg.title">i</button>
     <span class="hint" data-i18n="ui.simulation.case_direction_hint">Die Messreihe hat keine Windrichtung, der Rechenwind ist über 0: ohne Angabe wird kein Fall angelegt.</span></div>
    <div class="row">
-    <label title="Randwinddämpfung in PALM-meteo; im Hof ohne nachweisbare Wirkung" data-i18n-title="ui.page.t_randwinddampfung_in_palm_meteo_im"><input id="winddamp" type="checkbox"> winddamp</label>
+    <label title="Startwind der LES neben Hindernissen dämpfen (PALM-meteo); im Hof ohne nachweisbare Wirkung" data-i18n-title="ui.page.t_randwinddampfung_in_palm_meteo_im"><input id="winddamp" type="checkbox"> winddamp</label>
+    <span id="winddampfest" class="hint" hidden data-i18n="ui.simulation.winddamp_uniform">beim gleichmäßigen Puffer immer ein</span>
     <label title="Verdunstungskühlung der Baumkronen (PALM plant_canopy_transpiration). Aus: Kronen geben nur fühlbare Wärme ab." data-i18n-title="ui.page.t_verdunstungskuhlung_der_baumkronen_palm_plant"><input id="transpiration" type="checkbox" checked> <span data-i18n="ui.simulation.transpiration">Transpiration</span></label>
     <label title="Sonst Abbruch bei Bäumen ohne vollständige Maße" data-i18n-title="ui.page.t_sonst_abbruch_bei_baumen_ohne"><input id="weglassen" type="checkbox" checked> <span data-i18n="ui.simulation.skip_incomplete_trees">unvollständige Bäume weglassen</span></label></div>
   </div>
@@ -2415,13 +2427,65 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
 // Pufferanzeige (Punkt 8, creu 24.12.2026): LES rechnet den Puffer je Seite aus dem Wind der Rechenstunden (stetig,
 // DECISIONS W3), die Breiten stehen erst nach dem Bau im Fall; Oberfläche und RANS: Luv/Lee/Seite wie bisher.
 // Echte Zahlen vor dem Bau folgen mit Block B2.
-function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0,les=$('modus').value==='les',l=$('pufferlabel');
- $('puffertext').textContent=`${f} · h_max`+(les?seitentext("ui.display.buffer_les",": Breite je Seite aus dem Wind der Rechenstunden; steht nach dem Bau im Fall")
+// Pufferart (creu 25.12.2026): nur bei LES wählbar; „gleichmäßig“ = N · h_max auf allen Seiten, winddamp immer ein.
+function pufferartWert(){return $('modus').value==='les'?$('pufferart').value:'wind'}
+// FFT-Anpassung (creu 25.12.2026): nur bei LES; Vorschau ohne Fallbau über /api/fall/fft_vorschau
+// (klimacheck_core.fft_vorschau); fftUnten: gewählte weitere günstige Größe nach unten je Achse (nur „kleiner“)
+let fftUnten={};
+function fftWerte(){if($('modus').value!=='les')return {};const a=$('fft_anpassung').value,u=a==='kleiner'?Object.fromEntries(Object.entries(fftUnten).filter(([,k])=>k>0)):{};
+ return {fft_anpassung:a,...(Object.keys(u).length?{fft_unten:u}:{})}}
+function fftZahl(x,n){return Number(x).toLocaleString(document.documentElement.lang||'de',{maximumFractionDigits:n})}
+function fftLaenge(f){return `${f.laenge} = ${f.faktoren.join(' · ')}`+(f.guenstig?'':' '+seitentext('ui.simulation.fft_preview.unfavourable','(ungünstig)'))}
+function fftSchaetzung(s){return s?seitentext('ui.simulation.fft_preview.estimate','etwa {seconds} s (Schätzung)',{seconds:fftZahl(s.s_je_zeitschritt,2)})
+ :seitentext('ui.simulation.fft_preview.no_estimate','keine Schätzung (FFT-Zeiten fehlen)')}
+let fftAnfrage=0;
+async function fftVorschauZeigen(){const z=$('fftvorschauzeile'),les=$('modus').value==='les';z.hidden=!les||!Z;if(z.hidden)return;
+ const nr=++fftAnfrage,box=$('fftvorschau');box.textContent=seitentext('ui.simulation.fft_preview.loading','Wird berechnet …');
+ let d;try{d=await api('/api/fall/fft_vorschau',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fallEinstellungen())})}
+ catch(e){if(nr===fftAnfrage)box.textContent=e.message;return}
+ if(nr!==fftAnfrage)return;
+ const seite={west:seitentext('ui.simulation.fft_preview.west','West'),ost:seitentext('ui.simulation.fft_preview.east','Ost'),
+  sued:seitentext('ui.simulation.fft_preview.south','Süd'),nord:seitentext('ui.simulation.fft_preview.north','Nord')};
+ const arten=['kleiner','groesser','keine'],name={kleiner:seitentext('ui.simulation.fft_adjustment.smaller','kleiner'),
+  groesser:seitentext('ui.simulation.fft_adjustment.larger','größer'),keine:seitentext('ui.simulation.fft_adjustment.none','keine')};
+ const zeilen=[[seitentext('ui.simulation.fft_preview.points','Punkte x × y × z'),v=>`${v.punkte.x} × ${v.punkte.y} × ${v.punkte.z}`],
+  [seitentext('ui.simulation.fft_preview.length_x','FFT-Länge x'),v=>fftLaenge(v.fft.x)],[seitentext('ui.simulation.fft_preview.length_y','FFT-Länge y'),v=>fftLaenge(v.fft.y)],
+  ...['west','ost','sued','nord'].map(k=>[seite[k],v=>seitentext('ui.simulation.fft_preview.side','{m} m, {h} h_max',{m:fftZahl(v.seiten[k].m,0),h:fftZahl(v.seiten[k].haushoehen,2)})]),
+  [seitentext('ui.simulation.fft_preview.cells','Zellen'),v=>fftZahl(v.zellen,0)],[seitentext('ui.simulation.fft_preview.time','Zeit je Zeitschritt'),v=>fftSchaetzung(v.schaetzung)]];
+ const tab=document.createElement('table'),kopf=tab.insertRow();kopf.insertCell().textContent='';
+ for(const a of arten){const c=kopf.insertCell();c.textContent=name[a];if(a===$('fft_anpassung').value)c.style.fontWeight='bold'}
+ for(const [t,f] of zeilen){const r=tab.insertRow();r.insertCell().textContent=t;for(const a of arten)r.insertCell().textContent=f(d.varianten[a])}
+ const hinweis=document.createElement('p');hinweis.textContent=seitentext('ui.simulation.fft_preview.estimate_note','Geschätzt für PALM mit der Korrektur des Turbulenzgenerators, die jede neue LES erhält; der Generator ist dann vernachlässigbar. Ohne diese Korrektur gilt die Schätzung tagsüber nicht, denn dort braucht der Generator einen großen Teil der Zeit.');
+ box.replaceChildren(tab,hinweis);
+ const warn=d.varianten[$('fft_anpassung').value].warnung_unter_haushoehe;
+ if(warn.length){const p=document.createElement('p');p.textContent=seitentext('ui.simulation.fft_preview.narrow','Puffer unter 1 h_max: {sides}. Die LES kann am Rand gestört werden oder abbrechen.',{sides:warn.map(k=>seite[k]).join(', ')});box.append(p)}
+ if($('fft_anpassung').value!=='kleiner')return;
+ for(const achse of ['x','y']){const liste=d.unten[achse];if(!liste.length)continue;
+  const l=document.createElement('label');l.append(seitentext('ui.simulation.fft_preview.down','Weiter nach unten, Achse {axis}:',{axis:achse})+' ');
+  const sel=document.createElement('select');sel.dataset.achse=achse;const ib=document.createElement('button');ib.type='button';ib.className='ibtn';ib.dataset.erkl='?fft_anpassung';ib.textContent='i';ib.title=seitentext('field.simulation.fft_adjustment.title','FFT-Anpassung');ib.onclick=e=>{e.preventDefault();e.stopPropagation();erklaeren(ib.dataset.erkl)};
+  sel.append(new Option(`${d.varianten.kleiner.punkte[achse]} (${fftLaenge(d.varianten.kleiner.fft[achse])})`,0));
+  for(const u of liste)sel.append(new Option(`${u.punkte} (${fftLaenge(u.fft)}) · ${fftSchaetzung(u.schaetzung)}`,u.schritt));
+  sel.value=String(fftUnten[achse]||0);sel.onchange=()=>{fftUnten[achse]=+sel.value;fftVorschauZeigen();rezeptAuswahlAktualisieren()};
+  l.append(sel);const p=document.createElement('p');p.append(l,' ',ib);box.append(p)}}
+let fftTakt=null;function fftVorschauSpaeter(){clearTimeout(fftTakt);fftTakt=setTimeout(fftVorschauZeigen,400)}
+$('fft_anpassung').addEventListener('change',()=>{if($('fft_anpassung').value!=='kleiner')fftUnten={};fftVorschauSpaeter()});
+$('fftvorschauzeile').addEventListener('toggle',()=>{if($('fftvorschauzeile').open)fftVorschauZeigen()});
+let winddampVorher=null;
+function pufferSchieber(gleich){const p=$('puffer'),[mn,st]=gleich?['0.25','0.25']:['1','0.5'];if(p.min===mn&&p.step===st)return;
+ p.min=mn;p.step=st;if(!gleich){const v=Math.max(1,Math.round(+p.value*2)/2);p.value=String(v)}}
+function pufferText(){pufferSchieber($('modus').value==='les'&&$('pufferart').value==='gleichmaessig');const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0,les=$('modus').value==='les',l=$('pufferlabel'),gleich=pufferartWert()==='gleichmaessig';
+ $('pufferartzeile').hidden=!les;$('winddampfest').hidden=!gleich;
+ if(gleich){if(winddampVorher===null)winddampVorher=$('winddamp').checked;$('winddamp').checked=true;$('winddamp').disabled=true}
+ else if(winddampVorher!==null){$('winddamp').checked=winddampVorher;winddampVorher=null;$('winddamp').disabled=globalThis.KCProfil?.frei?!KCProfil.frei('winddamp'):false}
+ $('puffertext').textContent=`${f} · h_max`+(gleich?(h?seitentext("ui.display.buffer_uniform",": {width} m auf jeder Seite",{width:(f*h).toFixed(0)}):'')
+  :les?seitentext("ui.display.buffer_les",": Breite je Seite aus dem Wind der Rechenstunden; steht nach dem Bau im Fall")
   :h?seitentext("ui.display.buffer_sides",": luv {upwind} m, lee {downwind} m, seitlich {sides} m",{upwind:(f*h).toFixed(0),downwind:(2*f*h).toFixed(0),sides:(f*h/2).toFixed(0)}):'');
  const key=les?'ui.page.buffer_les_title':'ui.page.t_homogener_rasenpuffer_um_das_gebiet';
  l.dataset.i18nTitle=key;l.title=seitentext(key,les?'Homogener Rasenpuffer um das Gebiet; bei LES ergibt sich die Breite je Seite aus dem Wind der Rechenstunden (Faktor · h_max nach Ein- und Abstrom) und steht nach dem Bau im Fall. Zu klein: LES bricht im ersten Schritt ab. Größer = langsamer.'
   :'Homogener Rasenpuffer um das Gebiet, bei Oberfläche und RANS: anströmseitig Faktor · h_max, abströmseitig das Doppelte, seitlich die Hälfte. Vorgabe 2. Größer = mehr Rechenzellen und längere Rechenzeit.')}
-$('puffer').oninput=pufferText;$('modus').addEventListener('change',pufferText);
+$('puffer').oninput=pufferText;$('modus').addEventListener('change',pufferText);$('pufferart').addEventListener('change',pufferText);
+for(const [id,ev] of [['puffer','change'],['pufferart','change'],['modus','change'],['kontext','change'],['tag','change'],['antrieb','change'],['von','change'],['bis','change']])
+ $(id).addEventListener(ev,()=>{if($('fftvorschauzeile').open)fftVorschauSpaeter();else $('fftvorschauzeile').hidden=$('modus').value!=='les'||!Z});
 // Ortszeit des Falls (creu 24.12.2026): bestimmt der Server aus der Zeitzone des Standortpakets und dem Tag
 // (/api/ortszeit, ortszeit.versatz_fuer_fall); die Seite zeigt sie nur an, etwa „MEZ, UTC+1“.
 let ORTSZEIT=null;
@@ -2441,8 +2505,11 @@ async function richtungBedarfPruefen(){const r=reiheWahl(),zeile=$('richtungfest
  $('richtungfest').required=!zeile.hidden;if(zeile.hidden)$('richtungfest').value=''}
 for(const [id,ev] of [['tag','change'],['modus','change'],['antrieb','change'],['windmin','input']])$(id).addEventListener(ev,richtungBedarfPruefen);
 function richtungFestWert(){return !$('richtungfestzeile').hidden&&$('richtungfest').value!==''?{richtung_fest:+$('richtungfest').value}:{}}
-function fallEinstellungen(){return KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
- modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null,...bodenstartWerte(),...richtungFestWert()})}
+function fallEinstellungen(){const e=KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,puffer:+$('puffer').value,pufferart:pufferartWert(),transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
+ modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null,...bodenstartWerte(),...richtungFestWert(),...fftWerte()});
+ if(e.pufferart==='gleichmaessig')e.winddamp=true;   // gleichmäßiger Puffer: winddamp immer ein (creu 25.12.2026)
+ if(e.modus!=='les'){delete e.fft_anpassung;delete e.fft_unten}   // FFT-Anpassung nur bei LES (creu 25.12.2026)
+ return e}
 function laufKennzeichnung(){return {zweck:$('laufzweck').value.trim()||null,tags:$('lauftags').value.trim()?$('lauftags').value.split(',').map(t=>t.trim()).filter(Boolean):null}}
 function rezeptAuswahlAktualisieren(){if(!Z)return;const e=fallEinstellungen();
  const model=e.modus==='oberflaeche'?seitentext('ui.recipe.preview_surface','Oberflächenrechnung'):'LES';
@@ -2450,12 +2517,13 @@ function rezeptAuswahlAktualisieren(){if(!Z)return;const e=fallEinstellungen();
  const windowText=e.sonne_ab!=null
   ?seitentext("ui.recipe.preview_sun_window","Sonne höher als {elevation}° (Stunden werden beim Bau bestimmt)",{elevation:e.sonne_ab})
   :seitentext("ui.recipe.preview_clock_window","{start}–{end} Uhr Ortszeit",{start:e.von,end:e.bis});
- const buffer=seitentext("ui.recipe.preview_buffer","{factor} × Gebäudehöhe",{factor:e.puffer});
+ const buffer=seitentext("ui.recipe.preview_buffer","{factor} × Gebäudehöhe",{factor:e.puffer})+(e.pufferart==='gleichmaessig'?' '+seitentext("ui.recipe.preview_buffer_uniform","(gleichmäßig, winddamp ein)"):'')
+  +(e.fft_anpassung?' · '+seitentext("ui.recipe.preview_fft","FFT-Anpassung {choice}",{choice:seitentext('ui.simulation.fft_adjustment.'+({kleiner:'smaller',groesser:'larger',keine:'none'})[e.fft_anpassung],e.fft_anpassung)}):'');
  const transpiration=e.transpiration?seitentext("ui.recipe.preview_enabled","an"):seitentext("ui.recipe.preview_disabled","aus");
  $('rezeptauswahl').textContent=seitentext("ui.recipe.preview","Aktuelle Auswahl (noch kein gespeichertes Rezept):\n{site} / {scenario} · {model}\nWetter: {weather} · Datum: {date}\nFenster: {window}\nUmgebung: {context} m · Puffer: {buffer} · Transpiration: {transpiration}",{site:e.standort,scenario:e.szenario,model,weather,date:e.tag,window:windowText,context:e.kontext,buffer,transpiration});
 }
 ['input','change'].forEach(art=>document.addEventListener(art,ev=>{
- if(['puffer','transpiration','kontext','von','bis','tag','modus','antrieb','windmin','winddamp','weglassen','sonnefenster','sonneab','laufzweck','lauftags'].includes(ev.target.id)){rezeptAuswahlAktualisieren();rechenHinweis()}
+ if(['puffer','pufferart','fft_anpassung','transpiration','kontext','von','bis','tag','modus','antrieb','windmin','winddamp','weglassen','sonnefenster','sonneab','laufzweck','lauftags'].includes(ev.target.id)){rezeptAuswahlAktualisieren();rechenHinweis()}
 }));
 let rezeptPlan=null,rezeptProjekt=null,rezeptBeschaeftigt=false;
 let fallAblauf='unterricht',fallWegeProfil=null;
@@ -2800,6 +2868,7 @@ function einstText(e){
  return [s.modus==='oberflaeche'?t('surface_mode','Oberfläche'):'LES',
   reihe?seitentext('ui.recipe.preview_series','Messreihe {name}',{name:reihe}):s.antrieb,
   zeit,wind,t('buffer','Puffer {factor}',{factor:s.puffer??seitentext('ui.map.value_default','Vorgabe')}),
+  s.pufferart==='gleichmaessig'?t('buffer_uniform','gleichmäßig'):'',
   s.transpiration?'':t('no_transpiration','ohne Transpiration'),
   s.kontext?t('surroundings','Umgebung {metres} m',{metres:s.kontext}):'',s.winddamp?'winddamp':'',s.tag
  ].filter(Boolean).join(' · ');

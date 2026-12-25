@@ -24,13 +24,26 @@ VORGABEN = dict(stufe=None, puffer=2.0, kontext=0.0, hmax=None, tag="2026-07-20"
                 utc_versatz=None, sonne_ab=1.5, winddamp=False, modus="les", wasser_temperatur=None,
                 ensemble=0, minuten=None, transpiration=True, baeume_weglassen=True, wind_min=None,
                 vorlauf_verfahren=None, boden_quelle=None, boden_tief_c=None, boden_begruendung=None,
-                richtung_regel="fix", puffer_regel="stufig")
+                richtung_regel="fix", puffer_regel="stufig", pufferart="wind", fft_anpassung=None, fft_unten=None)
 # Rechenfelder, die nach dem ersten Rezeptvertrag hinzukamen: gespeicherte Rezepte ohne sie bleiben lesbar und
 # erhalten beim Lesen die Vorgabe (vorlauf_verfahren: DECISIONS 21.12., S0-4; boden_*: Bodenquelle, 22.12.2026;
 # richtung_regel/puffer_regel: DECISIONS W2/W3, Block B1 23.12.2026, ohne Angabe genau die Regel, nach der sie
 # gebaut wurden: feste Richtung, Puffer stufig).
 NACHGETRAGEN = {"vorlauf_verfahren", "boden_quelle", "boden_tief_c", "boden_begruendung", "richtung_regel",
-                "puffer_regel"}
+                "puffer_regel", "pufferart", "fft_anpassung", "fft_unten"}
+# Pufferart (creu 25.12.2026, nur LES): „wind“ = Breiten nach dem Wind (puffer_regel stetig, alte Rezepte stufig),
+# Vorgabe; „gleichmaessig“ = auf allen vier Seiten N × h_max, N = puffer von 1 bis 6 in Schritten von 0,5, winddamp
+# immer eingeschaltet. Alte Rezepte ohne Angabe: „wind“ (NACHGETRAGEN), sie bauen unverändert.
+PUFFERARTEN = ("wind", "gleichmaessig")
+# N von 0,25 bis 6 in Schritten von 0,25 (Nachtrag „LES schneller“, creu 25.12.2026; vorher 1 bis 6 in 0,5); unter 1
+# eine Warnung im Fallbau und in der Vorschau, keine Sperre.
+GLEICHMAESSIG_N = (0.25, 6.0, 0.25)            # kleinster, größter Wert, Schritt
+GLEICHMAESSIG_WARNUNG_N = 1.0
+# FFT-Anpassung (Nachtrag „LES schneller“, creu 25.12.2026, nur LES): „kleiner“ (Vorgabe neuer LES-Rezepte),
+# „groesser“, „keine“ (domain.fft_zellen); fft_unten = {"x": k, "y": k} weitere günstige Größen nach unten (nur
+# „kleiner“, k ≤ domain.FFT_UNTEN_MAX). Alte Rezepte ohne Angabe: None = Regel bis 25.12.2026 (Vielfaches 8, beim
+# stetigen Puffer günstige Länge bis 6 %); sie bauen bytegleich.
+from .domain import FFT_ANPASSUNGEN, FFT_UNTEN_MAX  # noqa: E402
 # Wind- und Pufferregel (DECISIONS W2/W3, creu 23.12.2026). Nur intern gesetzt: fallrezept.vorbereiten bestimmt sie
 # auf allen Wegen (Oberfläche, Kopie, Batch, Direktaufruf) mit wind_regeln aus Rechenart und Reihenkopie; von außen
 # nicht setzbar (von_aussen_ablehnen).
@@ -111,7 +124,8 @@ RECHNUNGSFELDER = {
     "baeume_weglassen": "skip_incomplete_trees", "wind_min": "wind_min_ms",
     "vorlauf_verfahren": "spinup_air_method",
     "boden_quelle": "soil_source", "boden_tief_c": "soil_deep_temperature_c", "boden_begruendung": "soil_reason",
-    "richtung_regel": "direction_rule", "puffer_regel": "buffer_rule",
+    "richtung_regel": "direction_rule", "puffer_regel": "buffer_rule", "pufferart": "buffer_type",
+    "fft_anpassung": "fft_adjustment", "fft_unten": "fft_steps_down",
 }
 EINGABEN = {"paket", "quelle", "szenario", "antrieb", "antrieb_reihe"}
 AUSFUEHRUNG = {"palm_arbeit", "palmrun", "palmrun_optionen", "pmeteo_venv"}
@@ -161,6 +175,51 @@ def _regeln_pruefen(r) -> None:
         raise _regel_meldung("puffer_regel", "stetig", "buffer_factor_required")
 
 
+def pufferart_pruefen(r) -> None:
+    """Pufferart (creu 25.12.2026): „gleichmaessig“ nur bei LES, mit N = puffer von 1 bis 6 in Schritten von 0,5 und
+    winddamp eingeschaltet; eine abweichende Angabe wird abgelehnt."""
+    art = r["pufferart"]
+    if art not in PUFFERARTEN:
+        raise Meldung("msg.case_recipe.buffer_type_unknown", f"Pufferart {art!r} unbekannt",
+                      field="simulation.buffer_type", value=str(art), allowed=", ".join(PUFFERARTEN))
+    if art != "gleichmaessig":
+        return
+    if r["modus"] != "les":
+        raise Meldung("msg.case_recipe.buffer_type_les_only", "Pufferart gleichmäßig nur bei LES",
+                      field="simulation.buffer_type", mode=str(r["modus"]))
+    unten, oben, schritt = GLEICHMAESSIG_N
+    n = r["puffer"]
+    if n is None or not unten <= n <= oben or abs(n / schritt - round(n / schritt)) > 1e-9:
+        raise Meldung("msg.case_recipe.uniform_buffer_factor_invalid",
+                      f"Gleichmäßiger Puffer: N von {unten:g} bis {oben:g} in Schritten von {schritt:g}",
+                      field="simulation.buffer_factor", min=unten, max=oben, step=schritt,
+                      value=None if n is None else float(n))
+    if r["winddamp"] is not True:
+        raise Meldung("msg.case_recipe.uniform_buffer_requires_winddamp",
+                      "Gleichmäßiger Puffer: winddamp ist immer eingeschaltet", field="simulation.winddamp")
+
+
+def fft_pruefen(r) -> None:
+    """FFT-Anpassung (creu 25.12.2026): nur LES; fft_unten nur mit „kleiner“, je Achse 0 bis FFT_UNTEN_MAX."""
+    art, unten = r["fft_anpassung"], r["fft_unten"]
+    if art is not None and art not in FFT_ANPASSUNGEN:
+        raise Meldung("msg.case_recipe.fft_adjustment_unknown", f"FFT-Anpassung {art!r} unbekannt",
+                      field="simulation.fft_adjustment", value=str(art), allowed=", ".join(FFT_ANPASSUNGEN))
+    if art is not None and r["modus"] != "les":
+        raise Meldung("msg.case_recipe.fft_adjustment_les_only", "FFT-Anpassung nur bei LES",
+                      field="simulation.fft_adjustment", mode=str(r["modus"]))
+    if unten is None:
+        return
+    if (not isinstance(unten, dict) or not set(unten) <= {"x", "y"}
+            or any(type(v) is not int or not 0 <= v <= FFT_UNTEN_MAX for v in unten.values())):
+        raise Meldung("msg.case_recipe.fft_steps_invalid",
+                      f"FFT-Anpassung: weitere Größen nach unten je Achse x, y von 0 bis {FFT_UNTEN_MAX}",
+                      field="simulation.fft_steps_down", max=FFT_UNTEN_MAX)
+    if art != "kleiner" and any(unten.values()):
+        raise Meldung("msg.case_recipe.fft_steps_require_smaller",
+                      "Weitere Größen nach unten nur mit der FFT-Anpassung „kleiner“", field="simulation.fft_steps_down")
+
+
 def richtung_je_stunde(prot: dict) -> bool:
     """Reihenkopie mit Richtung je Stunde (antrieb.richtung_fall_anwenden): mindestens eine Stunde mit richtung_fall
     und keine vorgegebene Richtung (richtung_herkunft „--richtung“)."""
@@ -177,8 +236,12 @@ def windregel_aus_fall(fj: dict) -> dict:
     if w is None:
         return {"richtung_regel": "fix",
                 "richtung_grund": "rechenart" if fj.get("modus") in ("oberflaeche", "rans") else "rezept_ohne_angabe",
-                "puffer_regel": "stufig", "puffer_zusatz": None}
-    return {k: w.get(k) for k in ("richtung_regel", "richtung_grund", "puffer_regel", "puffer_zusatz")}
+                "puffer_regel": "stufig", "puffer_zusatz": None, "pufferart": "wind"}
+    aus = {k: w.get(k) for k in ("richtung_regel", "richtung_grund", "puffer_regel", "puffer_zusatz")}
+    aus["pufferart"] = w.get("pufferart") or "wind"   # Pufferart (creu 25.12.2026); ältere Fälle: nach Wind
+    if aus["pufferart"] == "gleichmaessig":
+        aus.update(puffer_faktor=w.get("puffer_faktor"), puffer_seiten=w.get("puffer_seiten"))
+    return aus
 
 
 def regeln_eingaben_pruefen(d, reihe: dict | None = None) -> None:
@@ -214,6 +277,8 @@ def rechnung(werte):
         raise Meldung("msg.case_recipe.simulation_unknown_fields", "Unbekannte Rechenparameter im Fallrezept",
                       fields=sorted(str(field) for field in unbekannt))
     r = {**VORGABEN, **werte}
+    if r["pufferart"] == "gleichmaessig" and "winddamp" not in werte:
+        r["winddamp"] = True                     # gleichmäßiger Puffer: winddamp immer ein (creu 25.12.2026)
     for k, v in r.items():
         if k == "palm":
             continue
@@ -224,7 +289,8 @@ def rechnung(werte):
         elif k in ("stufe", "von", "bis", "utc_versatz", "ensemble"):
             if type(v) is not int and not (k in ("stufe", "utc_versatz") and v is None):
                 raise Meldung("msg.common.integer_required", f"{k}: ganze Zahl erforderlich", field=feld)
-        elif k not in ("tag", "modus", "vorlauf_verfahren", "boden_quelle", "boden_begruendung", *REGELFELDER) and v is not None:
+        elif k not in ("tag", "modus", "vorlauf_verfahren", "boden_quelle", "boden_begruendung", "pufferart",
+                       "fft_anpassung", "fft_unten", *REGELFELDER) and v is not None:
             if type(v) not in (int, float) or not math.isfinite(v):
                 raise Meldung("msg.common.finite_number_required", f"{k}: endliche Zahl erforderlich", field=feld)
     try:
@@ -237,6 +303,8 @@ def rechnung(werte):
         raise Meldung("msg.case_recipe.spinup_air_method_invalid", "Vorlaufverfahren unbekannt",
                       method=str(r["vorlauf_verfahren"]), allowed=", ".join(VORLAUF_VERFAHREN))
     _regeln_pruefen(r)
+    pufferart_pruefen(r)
+    fft_pruefen(r)
     if r["boden_quelle"] is not None and r["boden_quelle"] not in BODEN_QUELLEN:
         raise Meldung("msg.case_recipe.soil_source_invalid", "Bodenquelle unbekannt",
                       source=str(r["boden_quelle"]), allowed=", ".join(BODEN_QUELLEN))
@@ -590,6 +658,9 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
     Pufferstufe, richtung_regel und puffer_regel: in werte nur die Vorgaben; die Regeln bestimmt wind_regeln aus
     Rechenart und Reihenkopie (DECISIONS W2/W3, creu 23.12.2026), der Faktor ist Pflicht."""
     regeln_von_aussen_ablehnen(werte)
+    werte = dict(werte)
+    if werte.get("modus", VORGABEN["modus"]) == "les" and werte.get("fft_anpassung") is None:
+        werte["fft_anpassung"] = "kleiner"       # Vorgabe neuer LES-Rezepte (creu 25.12.2026); alte bleiben ohne Angabe
     r = rechnung({**werte, "stufe": None, "richtung_regel": VORGABEN["richtung_regel"],
                   "puffer_regel": VORGABEN["puffer_regel"]})
     e = {k: _pfad(str(eingaben[k]), Path.cwd()) if eingaben.get(k) is not None else None for k in EINGABEN}

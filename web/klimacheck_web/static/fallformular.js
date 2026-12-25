@@ -26,7 +26,11 @@ globalThis.KCFallformular=(()=>{
   tag:['Datum','date'],modus:['Rechenart','select',{oberflaeche:'Oberflächenrechnung – Luft vorgeben',les:'LES – Luftströmung berechnen'}],
   sonne_ab:['Sonnenfenster ab Höhe (°)','optional',0,90,'Festes Uhrzeitfenster'],von:['Beginn (Ortszeit, h)','integer',0,23],bis:['Ende (Ortszeit, h)','integer',1,24],
   // Pufferfaktor Pflicht, Vorgabe 2,0; die Pufferstufe entfällt als Eingabe (DECISIONS W3, creu 23.12.2026)
-  puffer:['Zusätzlicher Rand (× Gebäudehöhe)','number',.25,10],kontext:['Umgebung um den Hof (m)','number',0,300],
+  puffer:['Zusätzlicher Rand (× Gebäudehöhe)','number',.25,10],
+  // Pufferart (creu 25.12.2026): nur LES; gleichmäßig = N · h_max auf allen Seiten (N 0,25–6 in 0,25), winddamp immer ein
+  pufferart:['Pufferart','select',{wind:'nach Wind',gleichmaessig:'gleichmäßig'}],
+  // FFT-Anpassung (creu 25.12.2026): nur LES; leer = null = Vorgabe „kleiner“ bei LES (fallrezept.vorbereiten)
+  fft_anpassung:['FFT-Anpassung','select',{'':'Vorgabe (kleiner)',kleiner:'kleiner',groesser:'größer',keine:'keine'}],kontext:['Umgebung um den Hof (m)','number',0,300],
   transpiration:['Verdunstung der Bäume berücksichtigen','bool'],baeume_weglassen:['Bäume ohne vollständige Maße weglassen','bool'],
   winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   // utc_versatz: kein Eingabefeld (creu 24.12.2026); der Server bestimmt ihn aus der Zeitzone des Pakets, das Formular zeigt ihn
@@ -48,8 +52,8 @@ globalThis.KCFallformular=(()=>{
  // Schicht 1: Feldtexte aus dem Sprachkatalog (field.<gruppe>.<feld>.title/short/text); Einheit und Feldcode bleiben gleich.
  // Weitere Felder: Eintrag hier ergänzen und Schlüssel in de.json und en.json anlegen (Test web.tests.test_sprachmodul).
  const KATALOG={tag:['field.simulation.date',''],modus:['field.simulation.mode',''],sonne_ab:['field.simulation.sun_elevation_min_deg','°'],
-  von:['field.simulation.start_local_h','h'],bis:['field.simulation.end_local_h','h'],puffer:['field.simulation.buffer_factor','× h_max'],
-  kontext:['field.simulation.context_m','m'],transpiration:['field.simulation.transpiration_enabled',''],baeume_weglassen:['field.simulation.skip_incomplete_trees',''],
+  von:['field.simulation.start_local_h','h'],bis:['field.simulation.end_local_h','h'],puffer:['field.simulation.buffer_factor','× h_max'],pufferart:['field.simulation.buffer_type',''],
+  fft_anpassung:['field.simulation.fft_adjustment',''],kontext:['field.simulation.context_m','m'],transpiration:['field.simulation.transpiration_enabled',''],baeume_weglassen:['field.simulation.skip_incomplete_trees',''],
   winddamp:['field.simulation.winddamp',''],wind_min:['field.simulation.wind_min_ms','m/s'],wasser_t:['field.forcing.water_temperature_c','°C'],
   t_min:['field.forcing.t_min_c','°C'],h_t_min:['field.forcing.t_min_time_h','h'],t_max:['field.forcing.t_max_c','°C'],h_t_max:['field.forcing.t_max_time_h','h'],
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
@@ -129,6 +133,8 @@ globalThis.KCFallformular=(()=>{
    const option=new Option(t,v);
    if(key==='vorlauf_verfahren')lokalisieren(option,VORLAUF_TEXTE[v],v?t:VORLAUF_VORGABE.ideal[1]);
    if(key==='boden_quelle')lokalisieren(option,BODEN_TEXTE[v],t);
+   if(key==='pufferart')lokalisieren(option,{wind:'ui.simulation.buffer_type.wind',gleichmaessig:'ui.simulation.buffer_type.uniform'}[v],t);
+   if(key==='fft_anpassung')lokalisieren(option,{'':'ui.simulation.fft_adjustment.default',kleiner:'ui.simulation.fft_adjustment.smaller',groesser:'ui.simulation.fft_adjustment.larger',keine:'ui.simulation.fft_adjustment.none'}[v],t);
    input.append(option)
   }input.value=value==null?'':String(value)}
   else if(art==='bool'){input.type='checkbox';input.checked=!!value}
@@ -138,7 +144,7 @@ globalThis.KCFallformular=(()=>{
   let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,' ',F('span','auto.'+key,automatik));l.append(a);auto.disabled=gesperrt;
    auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'1.5':lo??'0'}}
   input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(F('small','fixed_input',"Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt."));
-  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(['vorlauf_verfahren','boden_quelle'].includes(key)&&input.value===''?null:input.value):['boden_tief_c','puffer','richtung'].includes(key)&&input.value===''?null:Number(input.value)};
+  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(['vorlauf_verfahren','boden_quelle','fft_anpassung'].includes(key)&&input.value===''?null:input.value):['boden_tief_c','puffer','richtung'].includes(key)&&input.value===''?null:Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
  const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();
@@ -560,16 +566,29 @@ globalThis.KCFallformular=(()=>{
   bodenZeigen();ortszeitZeigen();richtungBedarf();
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});palmRef=palm;panels.rechnung.addEventListener('change',bodenZeigen);
   auswahl.append(auswahlText,auswahlUmfang);
+  // Pufferart (creu 25.12.2026): nur bei LES angeboten; gleichmäßig: winddamp fest ein, N 0,25 bis 6 in Schritten von 0,25
+  // (unter 1 Warnung beim Bau); FFT-Anpassung ebenfalls nur bei LES
+  function pufferartZeigen(){const art=controls.pufferart;if(!art)return;const les=controls.modus.lesen()==='les';
+   art.hilfe.rahmen.hidden=!les;if(!les)art.setzen('wind');
+   if(controls.fft_anpassung){controls.fft_anpassung.hilfe.rahmen.hidden=!les;if(!les)controls.fft_anpassung.setzen('')}
+   const gleich=les&&art.lesen()==='gleichmaessig',wd=controls.winddamp,pf=controls.puffer.input;
+   if(gleich){if(wd.vorher==null)wd.vorher=wd.lesen();wd.setzen(true);wd.input.disabled=true}   // Wert vor der Wahl merken
+   else if(wd.vorher!=null){wd.setzen(wd.vorher);wd.vorher=null;wd.input.disabled=!meta.veraenderbar.includes('winddamp')||!!d}
+   pf.min=.25;pf.max=gleich?6:10;pf.step=gleich?'0.25':'any';
+   wd.hilfe.rahmen.querySelector('.ff-fest-ein')?.remove();
+   if(gleich){const h=F('small','uniform_winddamp',"Beim gleichmäßigen Puffer immer ein.");h.className='ff-fest-ein';wd.hilfe.rahmen.append(h)}}
   function rechenartZeigen(){
    const modell=controls.modus.lesen(),rans=modell==='rans';
    auswahlTitel.textContent=U('ui.palm.mode.heading','Rechenart');
    auswahlText.textContent=T('ui.palm.mode.'+({les:'les',rans:'rans'}[modell]||'surface'));
    for(const key of ['ensemble','winddamp'])controls[key].hilfe.rahmen.hidden=rans;
+   pufferartZeigen();
    auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft'||!ctx.erweitert?.();
    palm.aktualisieren(expertenansicht()?modus:null,modell);
    standardfallZeigen();windminZeigen();
   }
   controls.modus.input.addEventListener('change',rechenartZeigen);
+  controls.pufferart?.input.addEventListener('change',pufferartZeigen);
   beschriften(controls,cfg);beschriften({richtung_fest:richtungFest},cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    sprachwechsel(dialog,()=>{
@@ -589,6 +608,8 @@ globalThis.KCFallformular=(()=>{
   function lesen(){
    const werte=Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.lesen()]));
    if(werte.modus==='rans')Object.assign(werte,{ensemble:0,winddamp:false});
+   if(werte.modus!=='les'){werte.pufferart='wind';werte.fft_anpassung=null}
+   if(werte.pufferart==='gleichmaessig')werte.winddamp=true;
    return werte;
   }
   function pruefen(){const v=lesen();summary.replaceChildren(F('h3','your_case',"Dein Fall"),el('p',sid+' / '+sz.value+' · '+v.tag),el('p',({les:'LES',rans:'RANS'}[v.modus]||U('ui.recipe.preview_surface','Oberflächenrechnung'))+' · '+(v.sonne_ab===null?U('ui.case_form.review_hours','{start}–{end} Uhr',{start:v.von,end:v.bis}):U('ui.case_form.review_sun','Sonne höher als {angle}°',{angle:v.sonne_ab}))),

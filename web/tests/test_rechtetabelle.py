@@ -19,7 +19,7 @@ SCHREIBEND = {"POST", "PUT", "PATCH", "DELETE"}
 ANMELDEWEGE = {("POST", "/api/registrieren"), ("POST", "/api/anmelden"), ("POST", "/api/abmelden"),
                ("DELETE", "/api/zugang")}
 # Lesende Auswertungen mit JSON-Körper.
-LESEND = {("POST", "/api/antrieb/vorschau"), ("POST", "/api/ergebnis/reihe"), ("POST", "/api/ergebnis/bilanz"),
+LESEND = {("POST", "/api/antrieb/vorschau"), ("POST", "/api/fall/fft_vorschau"), ("POST", "/api/ergebnis/reihe"), ("POST", "/api/ergebnis/bilanz"),
           ("POST", "/api/ergebnis/tiefe"), ("POST", "/api/lauf/vergleichsbericht")}
 # Kursleitung prüft der Endpunkt für die konkrete Profil- bzw. Projektkennung.
 EIGENE_PRUEFUNG = {("POST", "/api/unterricht"), ("POST", "/api/unterricht/beobachtungen")}

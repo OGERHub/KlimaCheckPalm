@@ -135,6 +135,8 @@ def _ablage_schreiben(sp, job: Path, fall: str, ziel: Path) -> dict:
         shutil.copytree(job / f"{fall}_paketstand", ziel / "lauf" / f"{fall}_paketstand")
     if (job / f"{fall}_szenario_paket").is_dir():
         shutil.copytree(job / f"{fall}_szenario_paket", ziel / "szenario_paket")
+    if (job / "USER_CODE").is_dir():          # PALM-Quelltextkorrekturen der LES (fall.json palm_quelltext)
+        shutil.copytree(job / "USER_CODE", ziel / "lauf" / "USER_CODE", symlinks=True)
     try:
         from .export import exportieren
         exportieren(sp, fall, ziel / "analyse")

@@ -24,8 +24,13 @@ fall="kc_${projekt}_rauchtest_$(date -u +%Y%m%d%H%M%S)_$$"
 job="$KC_JOBS/$fall"
 "$PY" "$KC_REPO/validation/palm/les_tag/fall_bauen.py" --paket "$paket" --jobs "$KC_JOBS" \
   --fall "$fall" --modus oberflaeche --puffer 1 --von 12 --bis 13 --notiz "standort_id=$projekt"
+# PALM-Fassung (creu 25.12.2026): mit KC_PALM_STUFE die Fassung dieser Stufe, sonst die konservative; vor dem Start
+# prüfen, ob die CPU sie kann (Meldung statt SIGILL)
+konf="$PALM_KONFIG"
+if [ -n "${KC_PALM_STUFE:-}" ] && [ "$KC_PALM_STUFE" != konservativ ]; then konf="${PALM_KONFIG}_$KC_PALM_STUFE"; fi
+"$PY" -m klimacheck_core.palm_stufe pruefen "$KC_PALM_ARBEIT" "$konf" || fehler "PALM-Fassung $konf passt nicht zu dieser CPU"
 cd "$KC_PALM_ARBEIT"
-if ! palmrun -r "$fall" -c "$PALM_KONFIG" -a 'd3#' -X "$KC_KERNE" -v -z < /dev/null > "$job/palmrun.log" 2>&1 ||
+if ! palmrun -r "$fall" -c "$konf" -a 'd3#' -X "$KC_KERNE" -v -z < /dev/null > "$job/palmrun.log" 2>&1 ||
    ! grep -q 'palmrun finished' "$job/palmrun.log"; then
   touch "$job/ABGEBROCHEN"
   tail -n 25 "$job/palmrun.log" >&2

@@ -102,6 +102,8 @@ class Ablegen(unittest.TestCase):
             j = fertig(jobs, "a")
             for name in ("a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc", "a_ausgabe.json"):
                 (j / name).write_text(json.dumps({"test": name}))   # a_ausgabe.json: Zuschnitt-Manifest
+            (j / "USER_CODE").mkdir()                                  # PALM-Quelltextkorrekturen der LES
+            (j / "USER_CODE" / "nesting_offl_mod.f90").write_text("! korrigiert\n")
             fallrezept.speichern(fallrezept.vorbereiten(
                 fall="a", jobs=jobs, eingaben={"quelle": str(j / "a_domain.nc")}, werte={"modus": "les", "utc_versatz": 2},
             ))
@@ -116,6 +118,8 @@ class Ablegen(unittest.TestCase):
                 self.assertEqual((ziel / "lauf" / name).read_bytes(), (j / name).read_bytes())
                 self.assertIn("lauf/"+name, m["dateien"])
             self.assertIn("analyse/utci.tif", m["dateien"])
+            self.assertEqual((ziel / "lauf" / "USER_CODE" / "nesting_offl_mod.f90").read_text(), "! korrigiert\n")
+            self.assertIn("lauf/USER_CODE/nesting_offl_mod.f90", m["dateien"])
             self.assertEqual(m["bericht_sha256"], ablegen.br.sha256(jobs / "a" / "a_bericht.json"))
             bundle = run_report.published_report(ziel / "berichte", "a")
             self.assertIsNotNone(bundle)

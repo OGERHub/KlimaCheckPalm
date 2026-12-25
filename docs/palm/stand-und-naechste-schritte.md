@@ -175,7 +175,7 @@ Optionen von `fall_bauen.py`:
 
 | Lauf | Zweck | Ergebnis |
 |---|---|---|
-| `kc_meteo_tag` | PALM-meteo `synthetic` mit stündlichem Tagesgang | nach Patch fehlerfrei; Θ, q und u am Rand geprüft (u unter 7 m durch `winddamp` gedämpft) |
+| `kc_meteo_tag` | PALM-meteo `synthetic` mit stündlichem Tagesgang | nach Patch fehlerfrei; Θ, q und u am Rand geprüft (u unter 7 m durch `winddamp` gedämpft; berichtigt 25.12.2026: `winddamp` wirkt nur auf den Startwind neben Hindernissen, `palmmeteo_stdplugins/winddamp.py`) |
 | `kc_tag_p1` (30 min LES ab 08 Uhr) | erster LES-Tagesfall, Puffer Stufe 1, 136 × 120 × 56 | lief; Vorlauf 24 h in rund 2 min, Zeitschritt 0,24–0,29 s |
 | `kc_tag_v1`, `kc_tag_v2` | Puffervergleich Stufe 1 gegen 2 (Legacy-Static-Driver) | Kernmittel unter den Schwellen (Abschnitt 6) |
 | `kc_legacyho_ist_les_1` … `_4` | LES aus dem Standortpaket, Puffer Stufe 1 | Abbruch mit SIGFPE im ersten LES-Schritt; Ursache: Puffer zu klein |

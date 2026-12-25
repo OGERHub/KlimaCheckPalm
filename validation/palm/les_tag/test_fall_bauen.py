@@ -1187,6 +1187,15 @@ class WindregelB1(unittest.TestCase):
                     if name == "ideal":
                         self.assertEqual(puffer_stetig([(4.0, 180.0)], 2.0, hm)["breite_m"],
                                          {k: v["breite_m"] for k, v in seiten.items()})
+                    # neue LES-Rezepte: FFT-Anpassung „kleiner“ ab dem gewünschten Puffer (creu 25.12.2026)
+                    self.assertEqual(rz["fft_anpassung"], "kleiner")
+                    from klimacheck_core.domain import fft_zellen
+                    gew = {k: int(round(v["breite_m"])) for k, v in seiten.items()}
+                    n = fft_zellen(self._form(), gew, "kleiner")[0]
+                    self.assertEqual(z["fft"]["gewuenscht_zellen"], gew)
+                if puffer == "stufig":
+                    self.assertIsNone(rz["fft_anpassung"])
+                    self.assertNotIn("fft", z)
                 self.assertEqual(z["puffer"]["zellen"], n)
                 kopf = self.jobs / fall / f"{fall}_antrieb_reihe.json"
                 if name == "mit":
@@ -1206,6 +1215,8 @@ class WindregelB1(unittest.TestCase):
                      "--bis", "10", "--modus", "les", "--fall", fall, "--nur-rezept"])
         pfad = Path(v["fallrezept"]["datei"])
         d = json.loads(pfad.read_text())
+        for k in ("fft_anpassung", "fft_unten"):      # vor dem 25.12.2026 gab es die FFT-Anpassung nicht
+            d["rechnung"].pop(k, None)
         rechnung_aendern(d["rechnung"])
         pfad.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
         z = fb.main(["--rezept", str(pfad), "--rezept-sha256", hashlib.sha256(pfad.read_bytes()).hexdigest()])
@@ -1213,6 +1224,88 @@ class WindregelB1(unittest.TestCase):
         return z, ((job / f"{fall}.yaml").read_text().replace(fall, "FALL"),
                    (job / "INPUT" / f"{fall}_p3d").read_text().replace(fall, "FALL"),
                    self._static_inhalt(job / "INPUT" / f"{fall}_static"))
+
+    def test_pufferart_gleichmaessig_direktaufruf(self):
+        """Pufferart gleichmäßig (creu 25.12.2026): N · h_max auf allen Seiten, Rest einer Achse je zur Hälfte,
+        winddamp ein, fall.json mit Pufferart, N und Breiten; Oberfläche lehnt die Wahl ab."""
+        from klimacheck_core.domain import puffer_zellen_stetig
+        z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_gleich",
+                     "--tag", "2026-06-27", "--von", "8", "--bis", "10", "--pufferart", "gleichmaessig", "--puffer", "1.5"])
+        rz = json.loads((self.jobs / "kc_gleich" / "kc_gleich_rezept.json").read_text())["rechnung"]
+        self.assertEqual((rz["pufferart"], rz["puffer"], rz["winddamp"]), ("gleichmaessig", 1.5, True))
+        hm, w = z["h_max_m"], z["windregel"]
+        self.assertEqual((z["pufferart"], w["pufferart"], w["puffer_faktor"], w["puffer_regel"]),
+                         ("gleichmaessig", "gleichmaessig", 1.5, "stetig"))
+        seiten = w["puffer_seiten"]
+        self.assertEqual({k: v["breite_m"] for k, v in seiten.items()}, {k: round(1.5 * hm, 6) for k in fb.SEITEN})
+        self.assertTrue(all("E" not in v and "A" not in v for v in seiten.values()))
+        from klimacheck_core.domain import fft_zellen       # neue Rezepte: FFT-Anpassung „kleiner“ (25.12.2026)
+        n = fft_zellen(self._form(), {k: int(round(1.5 * hm)) for k in fb.SEITEN}, "kleiner")[0]
+        self.assertEqual(z["puffer"]["zellen"], n)
+        self.assertLessEqual(abs(n["nord"] - n["sued"]), 1)
+        self.assertLessEqual(abs(n["ost"] - n["west"]), 1)
+        self.assertIn("winddamp", (self.jobs / "kc_gleich" / "kc_gleich.yaml").read_text())
+        import contextlib
+        import io
+        for extra, text in ((["--modus", "oberflaeche"], "nur bei LES"),
+                            (["--puffer", "7"], "N von 0.25 bis 6 in Schritten von 0.25"),
+                            (["--ohne-winddamp"], "winddamp ist immer eingeschaltet")):
+            fehler = io.StringIO()
+            with self.subTest(extra=extra), contextlib.redirect_stderr(fehler), self.assertRaises(SystemExit):
+                fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_gleich_x",
+                         "--tag", "2026-06-27", "--von", "8", "--bis", "10", "--pufferart", "gleichmaessig", *extra])
+            self.assertIn(text, fehler.getvalue())
+            self.assertFalse((self.jobs / "kc_gleich_x").exists())
+
+    def test_fft_ungerade_punktzahlen_durch_den_fallbau(self):
+        """FFT-Anpassung (creu 25.12.2026): ungerade Punktzahl je Achse durch Fallbau, Static-Treiber, p3d, Kernmaske,
+        Zuschnittfenster und Anzeige (Bericht, Laufmappe); fall.json fft mit Wahl, gewünschter und gerechneter Zahl."""
+        from klimacheck_core.domain import fft_zellen
+        from klimacheck_core import zuschnitt
+        from klimacheck_web.report_data import fft_adjustment
+        from klimacheck_web.run_report import fft_adjustment_text
+        from klimacheck_web.laufmappe import _windregel_html
+        form = self._form()
+        hm = fb.h_max_aus_quelle(self.static) if hasattr(fb, "h_max_aus_quelle") else None
+        z0 = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_ung0",
+                      "--tag", "2026-06-27", "--von", "8", "--bis", "10", "--pufferart", "gleichmaessig", "--puffer", "1"])
+        hm = z0["h_max_m"]
+        wahl = None
+        for art in ("kleiner", "keine", "groesser"):
+            for k in range(1, 25):
+                n = k * 0.25
+                zellen, achsen = fft_zellen(form, {s: int(round(n * hm)) for s in fb.SEITEN}, art)
+                if achsen["x"]["gerechnet"] % 2 and achsen["y"]["gerechnet"] % 2:
+                    wahl = art, n, zellen, achsen
+                    break
+            if wahl:
+                break
+        self.assertIsNotNone(wahl, "keine ungerade Punktzahl in beiden Achsen gefunden")
+        art, n, zellen, achsen = wahl
+        px, py = achsen["x"]["gerechnet"], achsen["y"]["gerechnet"]
+        fall = "kc_ungerade"
+        z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", fall,
+                     "--tag", "2026-06-27", "--von", "8", "--bis", "10", "--pufferart", "gleichmaessig",
+                     "--puffer", f"{n:g}", "--fft-anpassung", art])
+        job = self.jobs / fall
+        self.assertEqual(z["puffer"]["zellen"], zellen)
+        self.assertEqual((z["fft"]["anpassung"], z["fft"]["achsen"]["x"]["gerechnet"], z["fft"]["achsen"]["y"]["gerechnet"]),
+                         (art, px, py))
+        with Dataset(job / "INPUT" / f"{fall}_static") as nc:
+            self.assertEqual((len(nc["y"]), len(nc["x"])), (py, px))
+        p3d = (job / "INPUT" / f"{fall}_p3d").read_text()
+        self.assertIn(f"nx = {px - 1}, ny = {py - 1}", p3d)
+        kern = np.load(job / f"{fall}_kern.npy")
+        self.assertEqual(kern.shape, (py, px))
+        ys, xs = np.nonzero(kern)
+        self.assertEqual((int(ys.min()), int(xs.min())), (zellen["sued"], zellen["west"]))
+        self.assertEqual((py - 1 - int(ys.max()), px - 1 - int(xs.max())), (zellen["nord"], zellen["ost"]))
+        fenster = zuschnitt._horizontalfenster(kern, 1.0, False)
+        self.assertTrue(fenster)
+        bericht = fft_adjustment(z)
+        self.assertEqual((bericht.computed_points, bericht.fft_length), ({"x": px, "y": py}, {"x": px - 1, "y": py - 1}))
+        self.assertIn(f"{px} × {py}", fft_adjustment_text(bericht, lambda k, **p: k + str(p)))
+        self.assertIn(f"{px} × {py}", _windregel_html(z))
 
     def test_14_22_altes_rezept_ohne_felder_liest_fix_stufig(self):
         """Zeilen 14, 22: LES-Rezept ohne richtung_regel/puffer_regel (vor B1) liest fix/stufig und baut wie dasselbe
@@ -1412,20 +1505,21 @@ class OrtszeitFall(unittest.TestCase):
 
 
 class PalmQuelltextFall(unittest.TestCase):
-    """PALM-Quelltextkorrektur je LES-Fall (creu 24.12.2026): mit bekannter palmrun-Konfiguration schreibt der Bau
-    USER_CODE/synthetic_turbulence_generator_mod.f90 und den Nachweis in fall.json, nur bei LES. Ohne Konfiguration
+    """PALM-Quelltextkorrekturen je LES-Fall (creu 24.12.2026, 25.12.2026): mit bekannter palmrun-Konfiguration schreibt
+    der Bau USER_CODE/synthetic_turbulence_generator_mod.f90 und nesting_offl_mod.f90 und die Nachweise in fall.json,
+    nur bei LES. Ohne Konfiguration
     oder ohne Konfigurationsdatei (kein PALM, wie in diesen Tests) baut er weiter und nennt den Grund; die Korrektur
     folgt vor dem Start. Eine Quelle ohne die Fundstelle bricht mit Meldung ab, ohne fall.json."""
 
     def setUp(self):
         sys.path.insert(0, str(HIER.parents[2] / "core" / "tests"))
-        from test_palm_quelltext import QUELLE, arbeitsordner
+        from test_palm_quelltext import QUELLE, QUELLE_ECKEN, arbeitsordner
         from klimacheck_core.standort import schreibe_paket
         self.tmp = tempfile.TemporaryDirectory()
         self.r = Path(self.tmp.name)
         schreibe_paket(ausschneiden(hof(), 0, 30, 0, 40), self.r / "paket")
         self.jobs = self.r / "jobs"
-        self.quelle, self.arbeitsordner = QUELLE, arbeitsordner
+        self.quelle, self.quelle_ecken, self.arbeitsordner = QUELLE, QUELLE_ECKEN, arbeitsordner
         self.arbeit = arbeitsordner(self.r)
 
     def tearDown(self):
@@ -1447,12 +1541,18 @@ class PalmQuelltextFall(unittest.TestCase):
                 self.assertNotIn("palm_quelltext_offen", fj)
                 if modus == "les":
                     ziel = job / "USER_CODE" / pq.DATEI
-                    self.assertEqual(ziel.read_text(), pq.korrigieren(self.quelle)[0])
-                    self.assertEqual(len(fj["palm_quelltext"]), 1)
+                    self.assertEqual(ziel.read_text(), pq.datei_korrigieren(self.quelle, pq.DATEI)[0])
+                    self.assertEqual([e["grund"] for e in fj["palm_quelltext"]], list(pq.GRUENDE))
+                    self.assertEqual(fj["palm_quelltext"][1]["sha256"], pq.sha256(ziel.read_bytes()))
                     n = fj["palm_quelltext"][0]
                     self.assertEqual((n["datei"], n["grund"], n["sha256"], n["quelle_sha256"]),
                                      (f"USER_CODE/{pq.DATEI}", pq.GRUND, pq.sha256(ziel.read_bytes()),
                                       pq.sha256(self.quelle.encode())))
+                    ecken = job / "USER_CODE" / pq.DATEI_ECKEN            # Eckenkorrektur (creu 25.12.2026)
+                    self.assertEqual(ecken.read_text(), pq.korrigieren_ecken(self.quelle_ecken)[0])
+                    n = fj["palm_quelltext"][2]
+                    self.assertEqual((n["datei"], n["grund"], n["sha256"]),
+                                     (f"USER_CODE/{pq.DATEI_ECKEN}", pq.GRUND_ECKEN, pq.sha256(ecken.read_bytes())))
                 else:
                     self.assertEqual(fj["palm_quelltext"], [])
                     self.assertFalse((job / "USER_CODE").exists())

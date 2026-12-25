@@ -1,8 +1,9 @@
-"""PALM-Quelltextkorrektur je LES-Fall (klimacheck_core.palm_quelltext, creu 24.12.2026).
+"""PALM-Quelltextkorrekturen je LES-Fall (klimacheck_core.palm_quelltext, creu 24.12.2026 und 25.12.2026).
 
 Eine Attrappe des PALM-Arbeitsordners (.palm.config.<konf>, MAKE_DEPOSITORY_<konf>) ersetzt das installierte PALM;
-das echte PALM wird nie verändert. Der gfortran-Test übersetzt die korrigierte Schleife mit den Optionen aus der
-palmrun-Konfiguration dieses Rechners und läuft nur, wenn gfortran und diese Konfiguration vorhanden sind."""
+das echte PALM wird nie verändert. Die gfortran-Tests übersetzen die korrigierte Schleife und den Eckblock mit den
+Optionen aus der palmrun-Konfiguration dieses Rechners und laufen nur, wenn gfortran und diese Konfiguration vorhanden
+sind."""
 import io
 import json
 import os
@@ -20,6 +21,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "web"))
 from klimacheck_core import laufzeit, palm_quelltext as pq  # noqa: E402
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 
+
+def _seed_schleife(i, a, e, k0, k1, ii, n, f, b):
+    return (f"       DO  {i} = {a}, {e}\n          DO  k = {k0}, {k1}\n             DO  {ii} = -{n}(k), {n}(k)\n"
+            f"                DO  kk = -n_z(k), n_z(k)\n"
+            f"                   {f}(k,{i}) = {f}(k,{i}) + {b}({ii},k) * b_z(kk,k) * rand_it(k+kk,{i}+{ii})\n"
+            f"                ENDDO\n             ENDDO\n          ENDDO\n       ENDDO\n")
+
+
+def _seed_routine(r, i, a, e, ii, n, b):
+    return (f" SUBROUTINE stg_generate_seed_{r}( n_{i}, n_z, {b}, b_z, f_n )\n"
+            f"    REAL(wp), DIMENSION(:,:), ALLOCATABLE ::  rand_it  !< global array of random numbers\n"
+            f"    IF ( compute_velocity_seeds_local )  THEN\n       f_n  = 0.0_wp\n"
+            + _seed_schleife(i, a, e, "nzb", "nzt+1", ii, n, "f_n", b)
+            + "    ELSE\n       f_n_l  = 0.0_wp\n"
+            + _seed_schleife(i, a, e, "nzb_x_stg", "nzt_x_stg+1", ii, n, "f_n_l", b)
+            + f"    ENDIF\n END SUBROUTINE stg_generate_seed_{r}\n")
+
+
+# Auszug wie in PALM 25.10.1 stg_generate_seed_yz und _xz (Formatierung wie im Original, creu 25.12.2026)
+SEED_ROUTINEN = (_seed_routine("yz", "j", "nys", "nyn", "jj", "n_y", "b_y")
+                 + _seed_routine("xz", "i", "nxl", "nxr", "ii", "n_x", "b_x"))
 # Auszug wie in PALM 25.10.1 calc_coeff_matrix: davor eine andere Schleife mit demselben Kopf
 QUELLE = """MODULE synthetic_turbulence_generator_mod
  CONTAINS
@@ -37,16 +59,33 @@ QUELLE = """MODULE synthetic_turbulence_generator_mod
        ENDIF
     ENDDO
  END SUBROUTINE calc_coeff_matrix
-END MODULE synthetic_turbulence_generator_mod
+""" + SEED_ROUTINEN + """END MODULE synthetic_turbulence_generator_mod
+"""
+# Auszug wie in PALM 25.10.1 nesting_offl_bc: Einfügestelle vor dem zweiten Zeitniveau
+QUELLE_ECKEN = """MODULE nesting_offl_mod
+ CONTAINS
+ SUBROUTINE nesting_offl_bc
+    IF ( bc_dirichlet_l )  u(:,:,nxl) = 1.0_wp
+!
+!-- Finally, set second time level. This is required to have the same boundary values at
+!-- all following RK3 timesteps.
+    u_p = u
+ END SUBROUTINE nesting_offl_bc
+ SUBROUTINE nesting_offl_bc_modules
+!-- Finally, set second time level (anderer Text in einer anderen Routine)
+ END SUBROUTINE nesting_offl_bc_modules
+END MODULE nesting_offl_mod
 """
 OPTIONEN = '-c gfortran_test -a "d3#" -X 8 -v -z'
 
 
-def arbeitsordner(r: Path, quelle: str = QUELLE, user_source: str | None = None, konf: str = "gfortran_test") -> Path:
-    """Attrappe von KC_PALM_ARBEIT mit Konfiguration und MAKE_DEPOSITORY."""
-    arbeit = r / "palm"
+def arbeitsordner(r: Path, quelle: str = QUELLE, user_source: str | None = None, konf: str = "gfortran_test",
+                  quelle_ecken: str = QUELLE_ECKEN, arbeit: Path | None = None) -> Path:
+    """Attrappe von KC_PALM_ARBEIT (Vorgabe r/palm) mit Konfiguration und MAKE_DEPOSITORY (beide Dateien)."""
+    arbeit = arbeit or r / "palm"
     (arbeit / f"MAKE_DEPOSITORY_{konf}").mkdir(parents=True, exist_ok=True)
     (arbeit / f"MAKE_DEPOSITORY_{konf}" / pq.DATEI).write_text(quelle, encoding="utf-8")
+    (arbeit / f"MAKE_DEPOSITORY_{konf}" / pq.DATEI_ECKEN).write_text(quelle_ecken, encoding="utf-8")
     wert = user_source if user_source is not None else f"{r}/jobs/$run_identifier/USER_CODE"
     (arbeit / f".palm.config.{konf}").write_text(
         f"%base_data           {r}/jobs\n%user_source_path    {wert}\n%compiler_name_ser  gfortran\n", encoding="utf-8")
@@ -77,10 +116,12 @@ class Korrektur(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             r = Path(t)
             arbeit, job = arbeitsordner(r), fall(r)
-            n1 = pq.anwenden(job, arbeit, OPTIONEN)
+            n1, s1 = pq.anwenden(job, arbeit, OPTIONEN)
             ziel = job / "USER_CODE" / pq.DATEI
             inhalt, zeit = ziel.read_bytes(), ziel.stat().st_mtime_ns
-            n2 = pq.anwenden(job, arbeit, OPTIONEN)
+            n2, s2 = pq.anwenden(job, arbeit, OPTIONEN)
+            self.assertEqual((s1["grund"], s1["zustand"], s2["zustand"], s1["sha256"]),
+                             ("stg_seed_separable_filter", "geschrieben", "vorhanden", n1["sha256"]))
             self.assertEqual((ziel.read_bytes(), ziel.stat().st_mtime_ns), (inhalt, zeit))
             self.assertEqual((n1["zustand"], n2["zustand"]), ("geschrieben", "vorhanden"))
             self.assertEqual(n1["sha256"], n2["sha256"])
@@ -96,13 +137,17 @@ class Korrektur(unittest.TestCase):
             r = Path(t)
             neu, _ = pq.korrigieren(QUELLE)
             arbeit, job = arbeitsordner(r, quelle=neu), fall(r)
-            n = pq.anwenden(job, arbeit, OPTIONEN)
-            self.assertEqual(n["zustand"], "quelle_korrigiert")
-            self.assertEqual((job / "USER_CODE" / pq.DATEI).read_text(), neu)
+            n, seed = pq.anwenden(job, arbeit, OPTIONEN)
+            self.assertEqual((n["zustand"], seed["zustand"]), ("quelle_korrigiert", "geschrieben"))
+            self.assertEqual((job / "USER_CODE" / pq.DATEI).read_text(), pq.korrigieren_seed(neu)[0])
+            ganz = pq.datei_korrigieren(QUELLE, pq.DATEI)[0]
+            arbeit = arbeitsordner(r, quelle=ganz)
+            job2 = fall(r, "kc_t2")
+            self.assertEqual([e["zustand"] for e in pq.anwenden(job2, arbeit, OPTIONEN)], ["quelle_korrigiert"] * 2)
 
     def test_geaenderte_quelle_ergibt_meldung(self):
         doppelt = QUELLE.replace(" END SUBROUTINE", "    DO  k = nzb+1, nzt+1\n"
-                                 "       a33(k) = r33(k) - a31(k)**2 - a32(k)**2\n    ENDDO\n END SUBROUTINE")
+                                 "       a33(k) = r33(k) - a31(k)**2 - a32(k)**2\n    ENDDO\n END SUBROUTINE", 1)
         for text, anzahl in ((QUELLE.replace("a32(k)**2\n", "a32(k)**2 + eps\n"), 0), (doppelt, 2)):
             with self.subTest(anzahl=anzahl), tempfile.TemporaryDirectory() as t:
                 r = Path(t)
@@ -136,6 +181,92 @@ class Korrektur(unittest.TestCase):
                     self.assertNotIn("{", text)
                     self.assertIn("PALM", text)
 
+    def test_eckblock_vor_dem_zweiten_zeitniveau_sonst_unveraendert(self):
+        neu, schon = pq.korrigieren_ecken(QUELLE_ECKEN)
+        self.assertFalse(schon)
+        alt_z, neu_z = QUELLE_ECKEN.splitlines(), neu.splitlines()
+        i = neu_z.index(pq.BLOCK_ECKEN[0])
+        self.assertEqual(neu_z[i:i + len(pq.BLOCK_ECKEN)], list(pq.BLOCK_ECKEN))
+        self.assertEqual(neu_z[:i] + neu_z[i + len(pq.BLOCK_ECKEN):], alt_z)
+        self.assertTrue(neu_z[i + len(pq.BLOCK_ECKEN)].startswith("!-- Finally, set second time level."))
+        self.assertEqual(pq.korrigieren_ecken(neu), (neu, True))
+        self.assertEqual(pq.korrigieren_ecken(neu.replace("\n", "\r\n"))[1], True)
+        crlf, _ = pq.korrigieren_ecken(QUELLE_ECKEN.replace("\n", "\r\n"))
+        self.assertEqual(crlf, neu.replace("\n", "\r\n"))
+
+    def test_eckblock_geaenderte_quelle_ergibt_meldung(self):
+        anker = "!-- Finally, set second time level. This"
+        faelle = (QUELLE_ECKEN.replace(anker, "!-- Zuletzt. This"),                        # fehlt
+                  QUELLE_ECKEN.replace("    u_p = u\n", "    u_p = u\n" + anker + "\n"),   # doppelt
+                  QUELLE_ECKEN.replace(" SUBROUTINE nesting_offl_bc\n", " SUBROUTINE andere\n", 1))  # außerhalb
+        for text in faelle:
+            with self.subTest(text=text[:80]), tempfile.TemporaryDirectory() as t:
+                r = Path(t)
+                arbeit, job = arbeitsordner(r, quelle_ecken=text), fall(r)
+                with self.assertRaises(Meldung) as m:
+                    pq.alle_anwenden(job, arbeit, OPTIONEN)
+                self.assertEqual(m.exception.code, "msg.palm_source.location_not_unique")
+                self.assertEqual(m.exception.params["file"], pq.DATEI_ECKEN)
+                self.assertFalse((job / "USER_CODE").exists())          # auch die erste Datei nicht
+
+    def test_alle_dateien_mit_nachweis(self):
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t)
+            arbeit, job = arbeitsordner(r), fall(r)
+            n = pq.alle_anwenden(job, arbeit, OPTIONEN)
+            self.assertEqual([(e["datei"], e["grund"], e["zustand"]) for e in n],
+                             [("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_a33_sqrt_vectorized", "geschrieben"),
+                              ("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_seed_separable_filter", "geschrieben"),
+                              ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_corner_ghost_points", "geschrieben")])
+            self.assertEqual(pq.GRUENDE, tuple(e["grund"] for e in n))
+            for e, d, q in zip(n, (pq.DATEI, pq.DATEI, pq.DATEI_ECKEN), (QUELLE, QUELLE, QUELLE_ECKEN)):
+                self.assertEqual(e["quelle_sha256"], pq.sha256(q.encode()))
+                self.assertEqual(e["sha256"], pq.sha256((job / "USER_CODE" / d).read_bytes()))
+                self.assertEqual((arbeit / "MAKE_DEPOSITORY_gfortran_test" / d).read_text(), q)
+            self.assertEqual([e["zustand"] for e in pq.alle_anwenden(job, arbeit, OPTIONEN)], ["vorhanden"] * 3)
+
+    def test_seed_schleifen_getrennt_sonst_unveraendert(self):
+        """Dritte Korrektur (stg_seed_separable_filter, creu 25.12.2026): genau vier Seed-Schleifen umgestellt, je Routine
+        eine Deklaration seed_z mit der Richtung der Routine; sonst bytegleich; zweimal anwenden ändert nichts; CRLF."""
+        neu, schon = pq.korrigieren_seed(QUELLE)
+        self.assertFalse(schon)
+        self.assertEqual(neu.count(pq.MARKE_SEED), 4)
+        self.assertNotIn("b_z(kk,k) * rand_it(k+kk,j+jj)", neu)
+        self.assertEqual(neu.count("seed_z(jj) = seed_z(jj) + b_z(kk,k) * rand_it(k+kk,jj)"), 2)
+        self.assertEqual(neu.count("seed_z(ii) = seed_z(ii) + b_z(kk,k) * rand_it(k+kk,ii)"), 2)
+        self.assertEqual(neu.count("f_n_l(k,i) = f_n_l(k,i) + b_x(ii,k) * seed_z(i+ii)"), 1)
+        yz, xz = neu.split(" SUBROUTINE stg_generate_seed_xz(", 1)
+        self.assertIn("DIMENSION(-mergp_y+nys:nyn+mergp_y) ::  seed_z", yz)
+        self.assertIn("DIMENSION(-mergp_x+nxl:nxr+mergp_x) ::  seed_z", xz)
+        self.assertNotIn("mergp_x", yz)
+        self.assertTrue(neu.startswith(QUELLE.split(" SUBROUTINE stg_generate_seed_yz")[0]))
+        self.assertEqual(pq.korrigieren_seed(neu), (neu, True))
+        crlf, _ = pq.korrigieren_seed(QUELLE.replace("\n", "\r\n"))
+        self.assertEqual(crlf, neu.replace("\n", "\r\n"))
+        # beide Korrekturen der Datei wirken zusammen, in jeder Reihenfolge
+        self.assertEqual(pq.korrigieren(neu)[0], pq.korrigieren_seed(pq.korrigieren(QUELLE)[0])[0])
+
+    def test_seed_geaenderte_quelle_ergibt_meldung(self):
+        eine = "                   f_n(k,j) = f_n(k,j) + b_y(jj,k) * b_z(kk,k) * rand_it(k+kk,j+jj)\n"
+        faelle = ((QUELLE.replace(eine, eine.replace("b_z(kk,k)", "b_z(kk,k) * 2.0_wp")), 3),        # fehlt eine
+                  (QUELLE.replace(" END SUBROUTINE stg_generate_seed_xz\n",
+                                  _seed_schleife("i", "nxl", "nxr", "nzb", "nzt+1", "ii", "n_x", "f_n", "b_x")
+                                  + " END SUBROUTINE stg_generate_seed_xz\n"), 5),                   # eine zu viel
+                  (pq.korrigieren_seed(QUELLE)[0].replace(pq.MARKE_SEED, "!", 1), 3))                  # halb korrigiert
+        for text, anzahl in faelle:
+            with self.subTest(anzahl=anzahl), tempfile.TemporaryDirectory() as t:
+                r = Path(t)
+                arbeit, job = arbeitsordner(r, quelle=text), fall(r)
+                with self.assertRaises(Meldung) as m:
+                    pq.alle_anwenden(job, arbeit, OPTIONEN)
+                self.assertEqual(m.exception.code, "msg.palm_source.location_count")
+                self.assertEqual((m.exception.params["count"], m.exception.params["expected"]), (anzahl, 4))
+                self.assertFalse((job / "USER_CODE").exists())
+        from klimacheck_web import sprachmodul
+        for sprache in ("de", "en"):
+            self.assertNotIn("{", sprachmodul.meldungstext("msg.palm_source.location_count",
+                                                          {"count": 3, "file": pq.DATEI, "expected": 4}, sprache))
+
     def test_ohne_c_gilt_default_wie_palmteile(self):
         self.assertEqual(pq.konfigname("-X 8 -v"), "default")
         self.assertEqual(pq.konfigname(OPTIONEN), "gfortran_test")
@@ -152,7 +283,9 @@ class Nachtragen(unittest.TestCase):
                 fj = json.loads((job / f"{job.name}_fall.json").read_text())
                 if modus == "les":
                     self.assertTrue((job / "USER_CODE" / pq.DATEI).is_file())
-                    self.assertEqual(fj["palm_quelltext"], [{**n, "nachgetragen": True}])
+                    self.assertTrue((job / "USER_CODE" / pq.DATEI_ECKEN).is_file())
+                    self.assertEqual(fj["palm_quelltext"], [{**e, "nachgetragen": True} for e in n])
+                    self.assertEqual(len(n), 3)
                     self.assertNotIn("palm_quelltext_offen", fj)
                 else:
                     self.assertIsNone(n)
@@ -165,10 +298,27 @@ class Nachtragen(unittest.TestCase):
             arbeit, job = arbeitsordner(r), fall(r)
             (job / "USER_CODE").mkdir()
             (job / "USER_CODE" / pq.DATEI).write_text("von Hand\n")
+            (job / "USER_CODE" / pq.DATEI_ECKEN).write_text("von Hand\n")
             vorher = (job / "kc_t_fall.json").read_bytes()
             self.assertIsNone(pq.nachtragen(job, "kc_t", arbeit, OPTIONEN))
             self.assertEqual((job / "kc_t_fall.json").read_bytes(), vorher)
             self.assertEqual((job / "USER_CODE" / pq.DATEI).read_text(), "von Hand\n")
+
+    def test_fehlende_datei_wird_je_datei_nachgetragen(self):
+        """Ein Fall vom 24.12. hat nur die erste Korrektur: nur die Eckenkorrektur kommt dazu, der alte Eintrag bleibt."""
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t)
+            arbeit = arbeitsordner(r)
+            job = fall(r)
+            alt = pq.anwenden(job, arbeit, OPTIONEN)[0]
+            fj = job / "kc_t_fall.json"
+            fj.write_text(json.dumps({"fall": "kc_t", "modus": "les", "palm_quelltext": [alt]}), encoding="utf-8")
+            erste = (job / "USER_CODE" / pq.DATEI).stat().st_mtime_ns
+            n = pq.nachtragen(job, "kc_t", arbeit, OPTIONEN)
+            self.assertEqual([e["datei"] for e in n], ["USER_CODE/nesting_offl_mod.f90"])
+            self.assertEqual(json.loads(fj.read_text())["palm_quelltext"], [alt, {**n[0], "nachgetragen": True}])
+            self.assertEqual((job / "USER_CODE" / pq.DATEI).stat().st_mtime_ns, erste)
+            self.assertIsNone(pq.nachtragen(job, "kc_t", arbeit, OPTIONEN))
 
     def test_kommandozeile(self):
         with tempfile.TemporaryDirectory() as t:
@@ -176,7 +326,7 @@ class Nachtragen(unittest.TestCase):
             arbeit, job = arbeitsordner(r), fall(r)
             with redirect_stdout(io.StringIO()) as aus:
                 self.assertEqual(pq.main([str(job), "--palm-arbeit", str(arbeit), "--optionen", OPTIONEN, "--sprache", "en"]), 0)
-            self.assertEqual(json.loads(aus.getvalue())["zustand"], "geschrieben")
+            self.assertEqual([e["zustand"] for e in json.loads(aus.getvalue())], ["geschrieben"] * 3)
             self.assertTrue((job / "USER_CODE" / pq.DATEI).is_file())
             (arbeit / f"MAKE_DEPOSITORY_gfortran_test" / pq.DATEI).unlink()
             shutil.rmtree(job / "USER_CODE")
@@ -247,6 +397,196 @@ class Gfortran(unittest.TestCase):
             for k in (5, 11):                                    # a33 = 1 - a31² - 0,25 < 0
                 self.assertEqual(werte[k], 10E-8)
             self.assertAlmostEqual(werte[4], 0.5 ** 0.5, places=12)
+
+
+# Vergleich alt gegen neu für die Seed-Schleifen (stg_seed_separable_filter, Vorlage docs/intern/palm-stg/stg_vergleich.f90,
+# creu 25.12.2026): dieselben Routinen im Wortlaut von PALM 25.10.1, einmal unverändert (Modul seed_alt) und einmal mit
+# korrigieren_seed (Modul seed_neu), mit denselben Zufallszahlen und Filtern; Wirbelgrößen L = 3, 30 und 90 Punkte.
+SEED_GEMEINSAM = """MODULE gemeinsam
+   IMPLICIT NONE
+   INTEGER, PARAMETER :: wp = KIND( 1.0D0 ), iwp = KIND( 1 )
+   INTEGER(iwp) :: nzb = 0, nzt = 88, nys = 0, nyn = 104, nxl = 0, nxr = 70
+   INTEGER(iwp) :: nzb_x_stg = 0, nzt_x_stg = 88, mergp_x, mergp_y, mergp_z
+   LOGICAL :: compute_velocity_seeds_local = .TRUE.
+   REAL(wp), DIMENSION(:,:), ALLOCATABLE :: rand_yz, rand_xz
+END MODULE gemeinsam
+"""
+
+
+def _seed_modul(name: str) -> str:
+    def routine(r, i, n, b, mergp, lo, hi, rand):
+        kopf = (f" SUBROUTINE stg_generate_seed_{r}( {n}, n_z, {b}, b_z, f_n )\n"
+                f"    INTEGER(iwp) :: {i}, {i * 2}, k, kk\n"
+                f"    INTEGER(iwp), DIMENSION(nzb:nzt+1) :: {n}, n_z\n"
+                f"    REAL(wp), DIMENSION(-{mergp}:{mergp},nzb:nzt+1) :: {b}\n"
+                f"    REAL(wp), DIMENSION(-mergp_z:mergp_z,nzb:nzt+1) :: b_z\n"
+                f"    REAL(wp), DIMENSION(nzb_x_stg:nzt_x_stg+1,{lo}:{hi}) ::  f_n_l\n"
+                f"    REAL(wp), DIMENSION(nzb:nzt+1,{lo}:{hi}) ::  f_n\n"
+                f"    REAL(wp), DIMENSION(:,:), ALLOCATABLE ::  rand_it  !< global array of random numbers\n"
+                f"    ALLOCATE( rand_it(nzb-mergp_z:nzt+1+mergp_z,-{mergp}+{lo}:{hi}+{mergp}) )\n"
+                f"    rand_it = {rand}\n"
+                f"    IF ( compute_velocity_seeds_local )  THEN\n       f_n  = 0.0_wp\n")
+        return (kopf + _seed_schleife(i, lo, hi, "nzb", "nzt+1", i * 2, n, "f_n", b)
+                + "    ELSE\n       f_n_l  = 0.0_wp\n"
+                + _seed_schleife(i, lo, hi, "nzb_x_stg", "nzt_x_stg+1", i * 2, n, "f_n_l", b)
+                + f"       f_n = f_n_l\n    ENDIF\n    DEALLOCATE( rand_it )\n END SUBROUTINE stg_generate_seed_{r}\n")
+    return (f"MODULE {name}\n   USE gemeinsam\n   IMPLICIT NONE\nCONTAINS\n"
+            + routine("yz", "j", "n_y", "b_y", "mergp_y", "nys", "nyn", "rand_yz")
+            + routine("xz", "i", "n_x", "b_x", "mergp_x", "nxl", "nxr", "rand_xz") + f"END MODULE {name}\n")
+
+
+SEED_HAUPT = """PROGRAM seed_vergleich
+   USE gemeinsam
+   USE seed_alt, ONLY: alt_yz => stg_generate_seed_yz, alt_xz => stg_generate_seed_xz
+   USE seed_neu, ONLY: neu_yz => stg_generate_seed_yz, neu_xz => stg_generate_seed_xz
+   IMPLICIT NONE
+   INTEGER(iwp) :: r, l, k, lokal
+   INTEGER(iwp), ALLOCATABLE :: n_x(:), n_y(:), n_z(:)
+   REAL(wp), ALLOCATABLE :: b_x(:,:), b_y(:,:), b_z(:,:), ay(:,:), ny(:,:), ax(:,:), nx(:,:)
+   INTEGER(8) :: c0, c1, c2, cr
+   DO  r = 1, 3
+      l = MERGE( 3, MERGE( 30, 90, r == 2 ), r == 1 )
+      mergp_x = l;  mergp_y = l;  mergp_z = l
+      ALLOCATE( n_x(nzb:nzt+1), n_y(nzb:nzt+1), n_z(nzb:nzt+1), b_x(-l:l,nzb:nzt+1), b_y(-l:l,nzb:nzt+1),         &
+                b_z(-l:l,nzb:nzt+1), rand_yz(nzb-l:nzt+1+l,nys-l:nyn+l), rand_xz(nzb-l:nzt+1+l,nxl-l:nxr+l),       &
+                ay(nzb:nzt+1,nys:nyn), ny(nzb:nzt+1,nys:nyn), ax(nzb:nzt+1,nxl:nxr), nx(nzb:nzt+1,nxl:nxr) )
+      CALL RANDOM_NUMBER( rand_yz );  CALL RANDOM_NUMBER( rand_xz )
+      CALL RANDOM_NUMBER( b_x );  CALL RANDOM_NUMBER( b_y );  CALL RANDOM_NUMBER( b_z )
+      rand_yz = rand_yz - 0.5_wp;  rand_xz = rand_xz - 0.5_wp
+      DO  k = nzb, nzt+1
+         n_y(k) = MAX( 1, l - k / 9 );  n_x(k) = MAX( 1, l - k / 7 );  n_z(k) = MAX( 1, l - k / 5 )
+      ENDDO
+      DO  lokal = 0, 1
+         compute_velocity_seeds_local = lokal == 1
+         CALL SYSTEM_CLOCK( c0, cr )
+         CALL alt_yz( n_y, n_z, b_y, b_z, ay );  CALL alt_xz( n_x, n_z, b_x, b_z, ax )
+         CALL SYSTEM_CLOCK( c1 )
+         CALL neu_yz( n_y, n_z, b_y, b_z, ny );  CALL neu_xz( n_x, n_z, b_x, b_z, nx )
+         CALL SYSTEM_CLOCK( c2 )
+         WRITE( *, '(2I4,2ES12.4,2ES12.4)' )  l, lokal, MAXVAL( ABS( ay - ny ) ) / MAXVAL( ABS( ay ) ),             &
+                MAXVAL( ABS( ax - nx ) ) / MAXVAL( ABS( ax ) ), REAL( c1 - c0, wp ) / cr, REAL( c2 - c1, wp ) / cr
+      ENDDO
+      DEALLOCATE( n_x, n_y, n_z, b_x, b_y, b_z, rand_yz, rand_xz, ay, ny, ax, nx )
+   ENDDO
+END PROGRAM seed_vergleich
+"""
+
+
+@unittest.skipUnless(shutil.which("gfortran") and palm_optionen(), "gfortran oder palmrun-Konfiguration fehlt")
+class GfortranSeed(unittest.TestCase):
+    def test_seed_neu_gleich_alt_bis_auf_rundung(self):
+        alt = _seed_modul("seed_alt")
+        neu, schon = pq.korrigieren_seed(_seed_modul("seed_neu"), "seed.f90")
+        self.assertFalse(schon)
+        self.assertEqual(neu.count(pq.MARKE_SEED), 4)
+        with tempfile.TemporaryDirectory() as t:
+            quelle, programm = Path(t) / "seed.f90", Path(t) / "seed"
+            quelle.write_text(SEED_GEMEINSAM + alt + neu + SEED_HAUPT)
+            subprocess.run(["gfortran", *palm_optionen(), str(quelle), "-o", str(programm)], check=True,
+                           capture_output=True, text=True, cwd=t)
+            r = subprocess.run([str(programm)], capture_output=True, text=True, cwd=t, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        zeilen = [z.split() for z in r.stdout.splitlines() if z.strip()]
+        self.assertEqual(len(zeilen), 6)                          # L = 3, 30, 90, je lokal und verteilt
+        for l, lokal, dy, dx, t_alt, t_neu in zeilen:
+            with self.subTest(L=l, lokal=lokal):
+                self.assertLessEqual(float(dy), 1e-12)
+                self.assertLessEqual(float(dx), 1e-12)
+
+
+# Kleines Feld wie in PALM: Ränder nach nesting_offl_bc (links u(:,nys:nyn,nxlu-1), v(:,nysv:nyn,nxl-1), rechts
+# u und v bei nxr+1, Süden u(:,nys-1,nxlu:nxr), v(:,nysv-1,nxl:nxr), Norden bei nyn+1); Eckpunkte behalten den Startwert.
+PROGRAMM_ECKEN = """MODULE ecken
+   IMPLICIT NONE
+   INTEGER, PARAMETER :: wp = KIND( 1.0D0 )
+   INTEGER, PARAMETER :: nzb = 0, nzt = 3, nxl = 0, nxr = 3, nys = 0, nyn = 4
+   INTEGER, PARAMETER :: nxlu = nxl + 1, nysv = nys + 1
+   LOGICAL :: bc_dirichlet_l = .TRUE., bc_dirichlet_r = .TRUE., bc_dirichlet_s = .TRUE., bc_dirichlet_n = .TRUE.
+   REAL(wp), DIMENSION(nzb:nzt+1,nys-1:nyn+1,nxl-1:nxr+1) :: u, v, u_p
+CONTAINS
+ SUBROUTINE nesting_offl_bc
+    INTEGER :: k
+    DO  k = nzb, nzt+1
+       u(k,nys:nyn,nxlu-1)  = 1.0_wp + k
+       v(k,nysv:nyn,nxl-1)  = 2.0_wp + k
+       u(k,nys:nyn,nxr+1)   = 3.0_wp + k
+       v(k,nysv:nyn,nxr+1)  = 4.0_wp + k
+       u(k,nys-1,nxlu:nxr)  = 5.0_wp + k
+       v(k,nysv-1,nxl:nxr)  = 6.0_wp + k
+       u(k,nyn+1,nxlu:nxr)  = 7.0_wp + k
+       v(k,nyn+1,nxl:nxr)   = 8.0_wp + k
+    ENDDO
+!
+!-- Finally, set second time level. This is required to have the same boundary values at
+!-- all following RK3 timesteps.
+    u_p = u
+ END SUBROUTINE nesting_offl_bc
+END MODULE ecken
+PROGRAM ecken_test
+   USE ecken
+   IMPLICIT NONE
+   u = -99.0_wp
+   v = -99.0_wp
+   CALL nesting_offl_bc
+   WRITE( *, '(A)' )  'u'
+   WRITE( *, '(ES25.17)' )  u
+   WRITE( *, '(A)' )  'v'
+   WRITE( *, '(ES25.17)' )  v
+END PROGRAM ecken_test
+"""
+
+
+@unittest.skipUnless(shutil.which("gfortran") and palm_optionen(), "gfortran oder palmrun-Konfiguration fehlt")
+class GfortranEcken(unittest.TestCase):
+    """Alle acht u- und v-Eckbereiche tragen nach der Korrektur den aktuellen Randwind, nicht den Startwert."""
+
+    def lauf(self, text: str):
+        import numpy as np
+        with tempfile.TemporaryDirectory() as t:
+            quelle, programm = Path(t) / "ecken.f90", Path(t) / "ecken"
+            quelle.write_text(text)
+            subprocess.run(["gfortran", *palm_optionen(), str(quelle), "-o", str(programm)], check=True,
+                           capture_output=True, text=True, cwd=t)
+            r = subprocess.run([str(programm)], capture_output=True, text=True, cwd=t, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        teile = r.stdout.split("v\n")
+        form = (6, 7, 5)                                     # i, j, k (Fortran-Reihenfolge rückwärts)
+        u = np.array([float(x) for x in teile[0].split()[1:]]).reshape(form)
+        v = np.array([float(x) for x in teile[1].split()]).reshape(form)
+        return u, v      # Index [i+1, j+1, k]
+
+    def test_alle_eckbereiche_mit_randwind(self):
+        korr, schon = pq.korrigieren_ecken(PROGRAMM_ECKEN, "ecken.f90")
+        self.assertFalse(schon)
+        u0, v0 = self.lauf(PROGRAMM_ECKEN)
+        u, v = self.lauf(korr)
+        nxl, nxr, nys, nyn, nxlu, nysv = 0, 3, 0, 4, 1, 1
+        U = lambda f, j, i: f[i + 1, j + 1, :]                # noqa: E731
+        k = __import__("numpy").arange(5)
+        ecken = {   # Bereich: (Feld, Punkte, erwarteter Randwind je Höhe)
+            "u Südwest": ("u", [(nys - 1, nxl), (nys - 1, nxl - 1)], 5.0 + k),
+            "u Südost": ("u", [(nys - 1, nxr + 1)], 5.0 + k),
+            "u Nordwest": ("u", [(nyn + 1, nxl), (nyn + 1, nxl - 1)], 7.0 + k),
+            "u Nordost": ("u", [(nyn + 1, nxr + 1)], 7.0 + k),
+            "v Südwest": ("v", [(nys, nxl - 1), (nys - 1, nxl - 1)], 2.0 + k),
+            "v Südost": ("v", [(nys, nxr + 1), (nys - 1, nxr + 1)], 4.0 + k),
+            "v Nordwest": ("v", [(nyn + 1, nxl - 1)], 8.0 + k),
+            "v Nordost": ("v", [(nyn + 1, nxr + 1)], 8.0 + k),
+        }
+        self.assertEqual(len(ecken), 8)
+        for name, (feld, punkte, soll) in ecken.items():
+            vorher, nachher = (u0, u) if feld == "u" else (v0, v)
+            for j, i in punkte:
+                with self.subTest(bereich=name, j=j, i=i):
+                    self.assertTrue((U(vorher, j, i) == -99.0).all())          # ohne Korrektur Startwert
+                    self.assertEqual(list(U(nachher, j, i)), list(soll))
+        # Außerhalb der Eckpunkte ändert der Block nichts
+        for feld, nachher, vorher in (("u", u, u0), ("v", v, v0)):
+            maske = __import__("numpy").ones_like(nachher, dtype=bool)
+            for f, punkte, _ in ecken.values():
+                for j, i in punkte if f == feld else ():
+                    maske[i + 1, j + 1, :] = False
+            self.assertTrue((nachher[maske] == vorher[maske]).all(), feld)
 
 
 if __name__ == "__main__":

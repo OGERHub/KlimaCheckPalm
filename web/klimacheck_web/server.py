@@ -211,7 +211,7 @@ def zuordnung_v2(request, d):
 
 # Wege mit Binärkörper (Upload); die Angaben für die Anfrageprüfung (standort) stehen in der Abfrage
 BINAERKOERPER = {"/api/plan", "/api/messreihe/hochladen"}
-LESEN_POST = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
+LESEN_POST = {"/api/antrieb/vorschau", "/api/fall/fft_vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
               "/api/modell/export", "/api/export", "/api/lieferung/roh"}
 GAST_AUSWERTUNGEN = threading.BoundedSemaphore(4)
 GAST_MAX_AUSWERTUNGSORTE = 16
@@ -312,7 +312,7 @@ def lauf_erlaubt(fall, schreiben=False, akteur=None, ordnung=None, grenzen=None)
 
 def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=None):
     a = {**q, **d}
-    lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
+    lesen_post = {"/api/antrieb/vorschau", "/api/fall/fft_vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
                   "/api/export", "/api/modell/export", "/api/lieferung/roh", "/api/lauf/log/oeffnen",
                   "/api/lauf/vergleichsbericht"}
     schreiben = methode not in ("GET", "HEAD", "OPTIONS") and pfad not in lesen_post
@@ -2334,12 +2334,17 @@ class Fall(BaseModel):
     von: int = 9                           # Vorgaben wie fallrezept.VORGABEN (DECISIONS 21.12., Entscheidung 1)
     bis: int = 18
     tag: str = "2026-07-20"
-    winddamp: bool = False
+    winddamp: bool | None = None           # None: Vorgabe der Pufferart (gleichmäßig ein, sonst aus; creu 25.12.2026)
     baeume_weglassen: bool = True
     sonne_ab: float | None = 1.5
     modus: str = "les"
     antrieb: str | None = None
     puffer: float | None = 2.0
+    pufferart: str = "wind"                # wind oder gleichmaessig (nur LES); Prüfung fallrezept.pufferart_pruefen
+    # FFT-Anpassung (creu 25.12.2026, nur LES): kleiner, groesser oder keine; None = Vorgabe „kleiner“ bei LES.
+    # fft_unten = {"x": k, "y": k}: weitere günstige Größen nach unten (nur kleiner). Prüfung fallrezept.fft_pruefen
+    fft_anpassung: str | None = None
+    fft_unten: dict | None = None
     transpiration: bool = True
     kontext: float = 0.0
     antrieb_reihe: str | None = None
@@ -2422,6 +2427,15 @@ def fall_bauen(q: Fall):
     if sp.k.rolle == "web":
         return _fehler(lambda: _verteilter_fallbau(q, starten=False))
     return _fehler(lambda: _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
+
+
+@app.post("/api/fall/fft_vorschau")
+def fft_vorschau(q: Fall):
+    """Vorschau der FFT-Anpassung ohne Fallbau: kleiner, größer und keine nebeneinander (creu 25.12.2026)."""
+    def rechnen():
+        e = _einstellungen(q)
+        return sp.fft_vorschau(q.standort, **e)
+    return _fehler(rechnen)
 
 
 @app.post("/api/fall/vorbereiten")
@@ -2533,7 +2547,15 @@ def formular_speichern(q: RezeptFormular, request: Request):
         if not profile.hat(p,"rechnen"):
             raise profile.rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
         _regeln_ablehnen(q.rechnung)                 # Pufferstufe, Wind-/Pufferregel (creu 23.12.2026)
-        r = rechnung(q.rechnung)
+        eingabe = dict(q.rechnung)
+        if q.fall and eingabe.get("modus") not in (None, "les"):
+            # FFT-Anpassung nur bei LES (creu 25.12.2026): die von der Vorlage geerbte Angabe entfällt bei einer Kopie
+            # mit anderer Rechenart; eine andere Angabe lehnt fallrezept.fft_pruefen ab
+            vorlage = sp.fall_rezept(q.fall)["rezept"]["rechnung"]
+            for k in ("fft_anpassung", "fft_unten"):
+                if k in eingabe and eingabe[k] == vorlage.get(k):
+                    eingabe[k] = None
+        r = rechnung(eingabe)
         if r["modus"] == "rans" and ablauf != "wissenschaft":
             raise profile.Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
         from klimacheck_core.standardfaelle import nur_standardfall

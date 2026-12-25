@@ -264,3 +264,72 @@ class Assistent(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PalmStufe(unittest.TestCase):
+    """PALM-Übersetzung nach CPU-Stufe (creu 25.12.2026): Wahl nur bestätigt, Vorgabe extra, Rückweg ohne
+    Neuübersetzung; der Dialog bietet nur Angebotenes und verlangt den Namen der Stufe."""
+    setUp, kontext, schreiben = Assistent.setUp, Assistent.kontext, Assistent.schreiben
+
+    def abfrage(self):
+        sys.path.insert(0, str(REPO/'core'))
+        from klimacheck_core import palm_stufe
+        cpu = palm_stufe.cpu_lesen('processor : 0\nmodel name : Testprozessor\nflags : cx16 lahf_lm popcnt pni '
+                                   'sse4_1 sse4_2 ssse3 avx avx2 bmi1 bmi2 f16c fma abm movbe xsave\n', ['cpu_core'], 'x86_64')
+        return palm_stufe.abfrage(cpu, probe_fn=lambda c, o: (True, 'ok'))
+
+    def test_pruefung_verlangt_bestaetigung(self):
+        self.kontext(KC_PALM_STUFE='konservativ').pruefen()
+        self.kontext(KC_PALM_STUFE='v3', KC_PALM_STUFE_BESTAETIGT='1').pruefen()
+        for werte, text in (({'KC_PALM_STUFE': 'v3'}, 'nicht bestätigt'), ({'KC_PALM_STUFE': 'avx'}, 'unbekannt'),
+                            ({'KC_PALM_STUFE_VORGABE': 'ja'}, '0 oder 1')):
+            with self.subTest(werte=werte), self.assertRaises(ValueError) as e:
+                self.kontext(**werte).pruefen()
+            self.assertIn(text, str(e.exception))
+        k = self.kontext(KC_PALM_STUFE='nativ', KC_PALM_STUFE_BESTAETIGT='1')
+        env = k.umgebung_ausfuehren(self.ort/'log')
+        self.assertEqual((env['KC_PALM_STUFE'], env['KC_PALM_STUFE_BESTAETIGT']), ('nativ', '1'))
+
+    def test_dialog_bestaetigung_und_vorgabe(self):
+        class Ui:
+            def __init__(self, antworten):
+                self.antworten, self.gezeigt, self.auswahl = list(antworten), [], []
+            def zeigen(self, titel, text):
+                self.gezeigt.append(text)
+            def waehlen(self, titel, eintraege):
+                self.auswahl.append([e[0] for e in eintraege])
+                return self.antworten.pop(0)
+            def eingabe(self, titel, vorgabe=''):
+                return self.antworten.pop(0)
+        k = self.kontext()
+        u = Ui(['v3', 'falsch'])                                   # ohne richtige Bestätigung: konservativ bleibt
+        ui.palm_stufe_dialog(k, u, self.abfrage)
+        self.assertEqual(u.auswahl[0], ['konservativ', 'v2', 'v3', 'nativ'])   # v4 nicht angeboten
+        self.assertIn('nicht angeboten: v4', u.gezeigt[0])
+        self.assertTrue(any('älteren CPUs' in t and '-march=x86-64-v3' in t for t in u.gezeigt))
+        self.assertNotIn('KC_PALM_STUFE', k.overrides)
+        u = Ui(['nativ', 'nativ', '0'])
+        ui.palm_stufe_dialog(k, u, self.abfrage)
+        self.assertEqual((k.werte['KC_PALM_STUFE'], k.werte['KC_PALM_STUFE_BESTAETIGT'], k.werte['KC_PALM_STUFE_VORGABE']),
+                         ('nativ', '1', '0'))
+        k.pruefen()
+        ui.palm_stufe_dialog(k, Ui(['konservativ']), self.abfrage)
+        self.assertEqual((k.werte['KC_PALM_STUFE'], k.werte['KC_PALM_STUFE_VORGABE']), ('konservativ', '0'))
+
+    def test_vorgabe_und_rueckweg_der_palmrun_optionen(self):
+        import konfiguration
+        arbeit = self.ort/'arbeit'
+        basis = '-c gfortran_parallel -a "d3#" -X 8 -v -z'
+        env = {'KC_PALM_ARBEIT': str(arbeit), 'KC_PALM_STUFE': 'nativ'}
+        self.assertEqual(konfiguration.palm_stufe_optionen(basis, env), basis)                    # ohne Vorgabe
+        with self.assertRaises(SystemExit):                                                       # nicht gebaut
+            konfiguration.palm_stufe_optionen(basis, {**env, 'KC_PALM_STUFE_VORGABE': '1'})
+        dep = arbeit/'MAKE_DEPOSITORY_gfortran_parallel_nativ'
+        self.schreiben(dep/'palm')
+        self.schreiben(arbeit/'MAKE_DEPOSITORY_gfortran_parallel_nativ.stufe.json', '{}')
+        neu = konfiguration.palm_stufe_optionen(basis, {**env, 'KC_PALM_STUFE_VORGABE': '1'})
+        self.assertEqual(shlex.split(neu)[:2], ['-c', 'gfortran_parallel_nativ'])
+        self.assertEqual(shlex.split(konfiguration.palm_stufe_optionen(neu, {**env, 'KC_PALM_STUFE_VORGABE': '0'})),
+                         shlex.split(basis))
+        instanz = '-c gfortran_parallel_0_2 -X 8'                                                  # andere Konfiguration
+        self.assertEqual(konfiguration.palm_stufe_optionen(instanz, {**env, 'KC_PALM_STUFE_VORGABE': '0'}), instanz)

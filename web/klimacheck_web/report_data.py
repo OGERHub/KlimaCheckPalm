@@ -95,6 +95,10 @@ class WindRule(Record):
                               "recipe_without_rule", "direction_in_case", "calm_without_direction"] | None
     buffer: Literal["continuous", "stepped"]
     buffer_note: Literal["calm", "calm_without_direction"] | None
+    # Pufferart (creu 25.12.2026): „uniform“ = N · h_max auf allen Seiten, nur LES; ältere Berichte ohne Angabe
+    buffer_type: Literal["from_wind", "uniform"] = "from_wind"
+    buffer_factor: FiniteFloat | None = None
+    buffer_widths_m: dict[Literal["nord", "ost", "sued", "west"], FiniteFloat] | None = None
 
     @model_validator(mode="after")
     def check_reason(self):
@@ -102,7 +106,29 @@ class WindRule(Record):
             raise ValueError("A fixed direction needs a reason, an hourly direction none")
         if self.buffer_note is not None and self.buffer != "stepped":
             raise ValueError("Only the stepped fallback buffer carries a note")
+        if self.buffer_type == "uniform" and (self.buffer != "continuous" or self.buffer_factor is None
+                                              or self.buffer_widths_m is None):
+            raise ValueError("A uniform buffer needs the continuous rule, its factor and the widths per side")
         return self
+
+
+class FftAdjustment(Record):
+    """FFT-Anpassung des LES-Gitters (fall.json fft, creu 25.12.2026): Wahl, gewünschte und gerechnete Punktzahl je
+    Achse und FFT-Länge (Punkte − 1); ältere Fälle ohne Angabe."""
+    choice: Literal["smaller", "larger", "none"]
+    steps_down: dict[Literal["x", "y"], int] | None = None
+    requested_points: dict[Literal["x", "y"], int]
+    computed_points: dict[Literal["x", "y"], int]
+    fft_length: dict[Literal["x", "y"], int]
+
+
+class PalmBuild(Record):
+    """PALM-Fassung des Laufs (fall.json palm_fassung, creu 25.12.2026): Konfiguration, CPU-Stufe, Compileroptionen."""
+    configuration: str
+    level: Literal["konservativ", "v2", "v3", "v4", "nativ"]
+    options: str
+    compiler_version: str | None = None
+    build_cpu: str | None = None
 
 
 class Case(Record):
@@ -115,6 +141,8 @@ class Case(Record):
     time_zero_local_h: FiniteFloat | None
     wind_rule: WindRule | None = None
     radiation_limit: RadiationLimit | None = None
+    palm_build: PalmBuild | None = None
+    fft_adjustment: FftAdjustment | None = None
 
 
 class Recipe(Record):
@@ -374,7 +402,7 @@ class ModelAdjustment(Record):
     """PALM-Quelltextkorrektur des Falls (fall.json palm_quelltext, creu 24.12.2026): Datei im Jobordner, Grund,
     Prüfsummen der PALM-Quelle und der korrigierten Datei. Modellanpassung, keine Warnung."""
     file: str
-    reason: Literal["stg_a33_sqrt_vectorized"]
+    reason: Literal["stg_a33_sqrt_vectorized", "stg_seed_separable_filter", "nesting_offl_corner_ghost_points"]
     config: str | None = None
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -463,7 +491,35 @@ def wind_rule(build: dict) -> WindRule:
     return WindRule(direction=DIRECTION_RULES[w["richtung_regel"]],
                     direction_reason=DIRECTION_REASONS.get(w["richtung_grund"]) if w["richtung_regel"] == "fix" else None,
                     buffer=BUFFER_RULES[w["puffer_regel"]],
-                    buffer_note=BUFFER_NOTES.get(w.get("puffer_zusatz")))
+                    buffer_note=BUFFER_NOTES.get(w.get("puffer_zusatz")),
+                    **({"buffer_type": "uniform", "buffer_factor": w["puffer_faktor"],
+                        "buffer_widths_m": {s: v["breite_m"] for s, v in w["puffer_seiten"].items()}}
+                       if w.get("pufferart") == "gleichmaessig" else {}))
+
+
+FFT_CHOICES = {"kleiner": "smaller", "groesser": "larger", "keine": "none"}
+
+
+def fft_adjustment(build: dict) -> FftAdjustment | None:
+    """FFT-Anpassung aus fall.json (fft, fall_bauen.py); None ohne Anpassung (ältere Fälle, Oberfläche, RANS)."""
+    f = build.get("fft")
+    if not isinstance(f, dict):
+        return None
+    a = f["achsen"]
+    return FftAdjustment(choice=FFT_CHOICES[f["anpassung"]], steps_down={k: int(v) for k, v in f["unten"].items()}
+                         if f.get("unten") else None,
+                         requested_points={k: a[k]["gewuenscht"] for k in ("x", "y")},
+                         computed_points={k: a[k]["gerechnet"] for k in ("x", "y")},
+                         fft_length={k: a[k]["laenge"] for k in ("x", "y")})
+
+
+def palm_build(build: dict) -> PalmBuild | None:
+    """PALM-Fassung aus fall.json (palm_fassung, beim Start geschrieben); None bei Fällen vor dem 25.12.2026."""
+    f = build.get("palm_fassung")
+    if not isinstance(f, dict):
+        return None
+    return PalmBuild(configuration=f["konfiguration"], level=f["stufe"], options=f["optionen"],
+                     compiler_version=f.get("compiler_version"), build_cpu=f.get("cpu_bau"))
 
 
 def radiation_limit(build: dict) -> RadiationLimit | None:
@@ -509,6 +565,8 @@ def read_run(sources: JobSources, case_id: str) -> Run:
         time_zero_local_h=local_zero,
         wind_rule=wind_rule(old),
         radiation_limit=radiation_limit(old),
+        palm_build=palm_build(old),
+        fft_adjustment=fft_adjustment(old),
     )
     recipe_path = sources.job / f"{case_id}_rezept.json"
     if not recipe_path.exists():

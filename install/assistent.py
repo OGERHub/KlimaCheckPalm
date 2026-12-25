@@ -36,9 +36,14 @@ FELDER = {
     'KC_PALMRUN_OPTIONEN': 'palm_options', 'KC_SPRACHE': 'language',
     'KC_NC_MPI_INC': 'mpi_include', 'KC_NC_MPI_LIB': 'mpi_library',
     'KC_NETCDFF_MPI': 'fortran_mpi', 'KC_MAKE_J': 'build_jobs',
+    # PALM-Übersetzung nach CPU-Stufe (creu 25.12.2026): Wahl über den Dialog „PALM-Stufe“ mit Bestätigung
+    'KC_PALM_STUFE': 'palm_level', 'KC_PALM_STUFE_BESTAETIGT': 'palm_level_confirmed',
+    'KC_PALM_STUFE_VORGABE': 'palm_level_default',
 }
 PFADE = set(FELDER) - {'KC_ROLLE', 'KC_KERNE', 'KC_HOST', 'KC_PORT',
-    'KC_ABARBEITER', 'KC_PALMRUN_OPTIONEN', 'KC_SPRACHE', 'KC_MAKE_J'}
+    'KC_ABARBEITER', 'KC_PALMRUN_OPTIONEN', 'KC_SPRACHE', 'KC_MAKE_J',
+    'KC_PALM_STUFE', 'KC_PALM_STUFE_BESTAETIGT', 'KC_PALM_STUFE_VORGABE'}
+PALM_STUFEN = ('konservativ', 'v2', 'v3', 'v4', 'nativ')   # klimacheck_core.palm_stufe.STUFEN
 # Werte nie anzeigen; der entfallene LAN-Schlüssel bleibt hier, falls eine alte Datei ihn noch enthält (GEHEIM).
 GEHEIM = {'KC_ZUGANG', 'KC_ADMIN_PASSWORT', 'KC_ADMIN_PASSWORT_HASH', 'KC_SITZUNG_SCHLUESSEL'}
 AKTIONEN = ('installation', 'vorpruefung', 'systempakete', 'palm', 'palm_csd', 'parallel',
@@ -211,6 +216,13 @@ class Kontext:
             raise ValueError(T('cores'))
         if w.get('KC_SPRACHE') not in ('de', 'en'):
             raise ValueError(T('language'))
+        stufe = w.get('KC_PALM_STUFE') or 'konservativ'
+        if stufe not in PALM_STUFEN:
+            raise ValueError(T('palm_level_invalid', value=stufe))
+        if stufe != 'konservativ' and w.get('KC_PALM_STUFE_BESTAETIGT') != '1':
+            raise ValueError(T('palm_level_unconfirmed', level=stufe))
+        if w.get('KC_PALM_STUFE_VORGABE', '') not in ('', '0', '1'):
+            raise ValueError(T('switch'))
         for k in ('KC_DATEN', 'KC_JOBS', 'KC_BATCHES', 'KC_PAKETE', 'KC_SZENARIEN'):
             p = Path(w[k]).resolve()
             if p.is_relative_to(self.repo.resolve()) or self.repo.resolve().is_relative_to(p):

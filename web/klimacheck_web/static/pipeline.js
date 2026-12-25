@@ -105,6 +105,16 @@
    ${prozent==null?'':`<progress max="100" value="${prozent}" aria-label="${esc(phase)}"></progress>`}
    <small>${ort?esc(uebersetzen('model_time',`Modellzeit: ${ort}`,{time:ort}))+' · ':''}${esc(letzter)}</small></div>`;
  }
+ // Pufferart aus fall.json (creu 25.12.2026): gleichmäßig mit Breite je Seite, ältere Fälle ohne Angabe nach Wind
+ function pufferart(m){if(!m.modus&&!m.pufferart)return null;
+  if(m.pufferart!=='gleichmaessig')return m.modus==='les'?uebersetzen('buffer_type.wind',"nach Wind"):null;
+  const s=m.windregel?.puffer_seiten||{},b=k=>s[k]?Math.round(s[k].breite_m):'–';
+  return uebersetzen('buffer_type.uniform',"gleichmäßig, N = {factor}: Nord {nord} m, Ost {ost} m, Süd {sued} m, West {west} m",
+   {factor:m.puffer_faktor,nord:b('nord'),ost:b('ost'),sued:b('sued'),west:b('west')})}
+ // FFT-Anpassung aus fall.json (fft, creu 25.12.2026): Wahl, gewünschte und gerechnete Punktzahl; ältere Fälle ohne Angabe
+ function fftAnpassung(m){const f=m.fft;if(!f||!f.achsen)return null;const a=f.achsen;
+  return uebersetzen('fft_adjustment.value',"{choice}: Punkte x × y gewünscht {requested}, gerechnet {computed}",
+   {choice:uebersetzen('fft_adjustment.'+f.anpassung,f.anpassung),requested:`${a.x.gewuenscht} × ${a.y.gewuenscht}`,computed:`${a.x.gerechnet} × ${a.y.gerechnet}`})}
  function steckbrief(f){
   const r=rechnung(f),m=modell(f),ausgabe=rezept(f).ausgabe?.profil;
   return [
@@ -115,6 +125,8 @@
    [uebersetzen('les_duration',"LES-Dauer"),m.les_minuten!=null?uebersetzen("minutes","{count} Minuten",{count:m.les_minuten}):r.minuten!=null?uebersetzen("minutes","{count} Minuten",{count:r.minuten}):null],
    [uebersetzen('grid',"Rechengitter"),gitter(f)],[uebersetzen('cell_size',"Horizontale Zellweite"),zelle(f)],
    [uebersetzen('buffer_factor',"Pufferfaktor"),m.puffer_faktor??r.puffer],
+   [uebersetzen('buffer_type',"Pufferart"),pufferart(m)],
+   [uebersetzen('fft_adjustment',"FFT-Anpassung"),fftAnpassung(m)],
    [uebersetzen('random_sequence',"Zufallsfolge"),Number.isInteger(f.ensemble)?(f.ensemble===0?uebersetzen('default_sequence',"0 · Standard"):String(f.ensemble)):null],
    [uebersetzen('output_profile',"Ausgabeprofil"),typeof ausgabe==='string'?ausgabe:null],
    [uebersetzen('section_fields',"LES-Schnittfelder"),m.schnittausgabe?.felder?.join(', ')],

@@ -2,6 +2,7 @@
 
   python3 -m unittest discover web/tests
 """
+import io
 import json
 import os
 import stat
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import unittest
 import shlex
+from contextlib import redirect_stderr
 from unittest import mock
 from pathlib import Path
 
@@ -77,6 +79,9 @@ class Batch(unittest.TestCase):
                    palmrun_optionen="-c test -X 8", protokoll=r / "web.jsonl", batches=r / "batches", daten=r,
                    palmrun=str(werkzeug / "palmrun"))
         (r / "jobs").mkdir()
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core" / "tests"))
+        from test_palm_quelltext import arbeitsordner      # LES-Läufe brauchen die PALM-Quelltextkorrekturen
+        arbeitsordner(r, konf="test", arbeit=r)
         self.sp = Speicher(k, lader=hof)
         self.bt = Batches(self.sp, k.batches)
         self.sp.neues_szenario("hof", "plan")
@@ -465,6 +470,58 @@ class Batch(unittest.TestCase):
             self.sp.lauf_starten(fall)
         self.assertEqual(m.exception.code, "msg.palm_source.source_missing")
         self.assertIsNone(ws.eintrag(self.sp.k, fall))
+
+    def test_kommandozeile_einreihen_und_weiterrechnen(self):
+        """warteschlange einreihen auf der Kommandozeile verwirft keine Sicherung ohne --sicherung-verwerfen;
+        einreihen und weiterrechnen bekommen die PALM-Quelltextkorrekturen im Lauf vor dem Startskript (25.12.2026)."""
+        import dataclasses
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core" / "tests"))
+        from test_palm_quelltext import arbeitsordner
+        from klimacheck_core import palm_quelltext as pq
+        self.sp.k.palm_arbeit = arbeitsordner(self.r, konf="test")
+        konfig = self.r / "konfig.json"
+        konfig.write_text(json.dumps(dataclasses.asdict(self.sp.k), default=str))
+        fall = "kc_cli_1"
+        job = self.r / "jobs" / fall
+        job.mkdir()
+        (job / f"{fall}_fall.json").write_text(json.dumps({"pmeteo_noetig": False, "modus": "les"}))
+        (job / "RESTART").mkdir()
+        (job / "RESTART" / f"{fall}_d3d.000").write_text("x")
+        ws.status_setzen(job, zustand="saved", sicherung={"modellzeit_s": 16200.0, "endzeit_s": 79200.0})
+        for sprache, text in (("de", "4:30 von 22:00 Modellstunden"), ("en", "4:30 of 22:00 model hours")):
+            with self.subTest(sprache=sprache), redirect_stderr(io.StringIO()) as fehler:
+                self.assertEqual(ws.main(["einreihen", fall, "--konfig", str(konfig), "--sprache", sprache]), 1)
+            self.assertIn(text, fehler.getvalue())
+            self.assertIsNone(ws.eintrag(self.sp.k, fall))
+        # weiterrechnen reiht ein; der Lauf trägt beide Korrekturen nach, bevor PALM startet
+        self.assertEqual(ws.main(["weiterrechnen", fall, "--konfig", str(konfig)]), 0)
+        self.assertTrue(ws.eintrag(self.sp.k, fall)["fortsetzen"])
+        self.abarbeiten([fall])
+        for d in pq.DATEIEN:
+            self.assertTrue((job / "USER_CODE" / d).is_file(), d)
+        fj = json.loads((job / f"{fall}_fall.json").read_text())
+        self.assertEqual([e["datei"] for e in fj["palm_quelltext"]], [f"USER_CODE/{k['datei']}" for k in pq.KORREKTUREN])
+        log = [json.loads(z) for z in (ws.ordner(self.sp.k) / "protokoll.jsonl").read_text().splitlines()]
+        self.assertEqual([z["params"]["file"] for z in log if z["code"] == "log.queue.palm_source_added"],
+                         [f"USER_CODE/{k['datei']}" for k in pq.KORREKTUREN])
+        # mit ausdrücklicher Bestätigung reiht einreihen von vorn ein
+        fall2 = "kc_cli_2"
+        job2 = self.r / "jobs" / fall2
+        (job2 / "RESTART").mkdir(parents=True)
+        (job2 / f"{fall2}_fall.json").write_text(json.dumps({"pmeteo_noetig": False, "modus": "rans"}))
+        (job2 / "RESTART" / f"{fall2}_d3d.000").write_text("x")
+        self.assertEqual(ws.main(["einreihen", fall2, "--konfig", str(konfig), "--sicherung-verwerfen"]), 0)
+        self.assertIsNotNone(ws.eintrag(self.sp.k, fall2))
+        # fehlt die Quelle, endet der Lauf mit Meldung vor PALM
+        fall3 = "kc_cli_3"
+        (self.r / "jobs" / fall3).mkdir()
+        (self.r / "jobs" / fall3 / f"{fall3}_fall.json").write_text(json.dumps({"pmeteo_noetig": False, "modus": "les"}))
+        (self.sp.k.palm_arbeit / "MAKE_DEPOSITORY_test" / pq.DATEI_ECKEN).unlink()
+        self.assertEqual(ws.main(["einreihen", fall3, "--konfig", str(konfig)]), 0)
+        self.abarbeiten([fall3])
+        st = ws.status(self.r / "jobs" / fall3)
+        self.assertEqual((st["zustand"], st["message"]["code"]), ("failed", "msg.palm_source.source_missing"))
+        self.assertFalse((self.r / "jobs" / fall3 / "ausfuehren.sh").exists())
 
     def test_warteschlange_pid_ohne_startzeit_gilt_nicht_als_lebend(self):
         with mock.patch.object(ws.rs, "prozesskennung", return_value=None):

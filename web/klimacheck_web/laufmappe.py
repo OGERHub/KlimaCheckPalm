@@ -242,7 +242,15 @@ def _windregel_html(fj: dict) -> str:
     from . import sprachmodul
     w = fj.get("windregel") or {}
     zeilen = [f"<p>{_e(sprachmodul.text('report.wind_rule', {}, 'de'))}: {windregel_text(fj)}.</p>"]
-    if w.get("puffer_seiten"):
+    if isinstance(fj.get("fft"), dict):    # FFT-Anpassung des LES-Gitters (creu 25.12.2026)
+        from .report_data import fft_adjustment
+        from .run_report import fft_adjustment_text
+        zeilen.append(f"<p>{_e(sprachmodul.text('report.fft_adjustment', {}, 'de'))}: "
+                      f"{_e(fft_adjustment_text(fft_adjustment(fj), lambda k, **p: sprachmodul.text(k, p, 'de')))}.</p>")
+    if w.get("puffer_seiten") and w.get("pufferart") == "gleichmaessig":   # ohne E und A (creu 25.12.2026)
+        zeilen.append(_tab(["Seite", "Breite (m)", "Zellen"],
+                           [[_e(s), _e(f"{v['breite_m']:.1f}"), _e(v["zellen"])] for s, v in w["puffer_seiten"].items()]))
+    elif w.get("puffer_seiten"):
         zeilen.append(_tab(["Seite", "Breite (m)", "Zellen", "E", "A"],
                            [[_e(s), _e(f"{v['breite_m']:.1f}"), _e(v["zellen"]), _e(f"{v['E']:.3f}"), _e(f"{v['A']:.3f}")]
                             for s, v in w["puffer_seiten"].items()]))

@@ -359,3 +359,39 @@ class Bodenquelle(unittest.TestCase):
                     fr.vorbereiten(fall="kc_x", jobs=d, eingaben=eingaben, werte=werte)
                 self.assertEqual(e.exception.code, code)
         self.assertLessEqual({"boden_quelle", "boden_tief_c", "boden_begruendung"}, fr.NACHGETRAGEN)
+
+
+class Pufferart(unittest.TestCase):
+    """Pufferart (creu 25.12.2026): Vorgabe „wind“; „gleichmaessig“ nur bei LES, N 1 bis 6 in Schritten von 0,5,
+    winddamp immer ein; ältere Rezepte ohne Feld bauen nach Wind; fall.json nennt Pufferart und Breiten."""
+
+    def test_vorgabe_pruefung_und_alte_rezepte(self):
+        from klimacheck_core.meldungen import Meldung
+        self.assertEqual(fr.VORGABEN["pufferart"], "wind")
+        self.assertEqual(fr.rechnung({})["pufferart"], "wind")
+        self.assertIn("pufferart", fr.NACHGETRAGEN)
+        self.assertEqual(fr.RECHNUNGSFELDER["pufferart"], "buffer_type")
+        r = fr.rechnung({"pufferart": "gleichmaessig", "puffer": 2})
+        self.assertTrue(r["winddamp"])                       # ohne Angabe eingeschaltet
+        for n in (0.25, 0.5, 1, 1.5, 2.25, 6):              # N 0,25 bis 6 in 0,25 (Nachtrag creu 25.12.2026)
+            self.assertEqual(fr.rechnung({"pufferart": "gleichmaessig", "puffer": n})["puffer"], n)
+        for werte, code in (({"pufferart": "rund"}, "msg.case_recipe.buffer_type_unknown"),
+                            ({"pufferart": "gleichmaessig", "modus": "oberflaeche"}, "msg.case_recipe.buffer_type_les_only"),
+                            ({"pufferart": "gleichmaessig", "modus": "rans"}, "msg.case_recipe.buffer_type_les_only"),
+                            ({"pufferart": "gleichmaessig", "puffer": 6.25}, "msg.case_recipe.uniform_buffer_factor_invalid"),
+                            ({"pufferart": "gleichmaessig", "puffer": 2.1}, "msg.case_recipe.uniform_buffer_factor_invalid"),
+                            ({"pufferart": "gleichmaessig", "puffer": 2, "winddamp": False},
+                             "msg.case_recipe.uniform_buffer_requires_winddamp")):
+            with self.subTest(werte=werte), self.assertRaises(Meldung) as e:
+                fr.rechnung(werte)
+            self.assertEqual(e.exception.code, code)
+        for modus in ("oberflaeche", "rans"):                 # Vorgabe bleibt in allen Rechenarten gültig
+            self.assertEqual(fr.rechnung({"modus": modus, "pufferart": "wind"})["pufferart"], "wind")
+
+    def test_windregel_aus_fall(self):
+        self.assertEqual(fr.windregel_aus_fall({})["pufferart"], "wind")
+        self.assertEqual(fr.windregel_aus_fall({"windregel": {"richtung_regel": "fix", "puffer_regel": "stetig"}})["pufferart"], "wind")
+        seiten = {s: {"breite_m": 40.0, "zellen": 40} for s in ("nord", "ost", "sued", "west")}
+        w = fr.windregel_aus_fall({"windregel": {"richtung_regel": "var", "puffer_regel": "stetig", "pufferart": "gleichmaessig",
+                                                 "puffer_faktor": 2.0, "puffer_seiten": seiten}})
+        self.assertEqual((w["pufferart"], w["puffer_faktor"], w["puffer_seiten"]), ("gleichmaessig", 2.0, seiten))

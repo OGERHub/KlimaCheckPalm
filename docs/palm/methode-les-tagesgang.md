@@ -394,16 +394,50 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
      SIGFPE ab und lieferte mit ihr `10E-8`. Der Test `core/tests/test_palm_quelltext.py` prüft die
      korrigierte Fassung. Fundstellen: PALM 25.10.1, Commit `d0c15822`
      ([PALM-Quelltext und -Doku](../literatur/literatur.md#palm_src_docs_25_10)).
-5. **Nicht genutzt:**
-   - `winddamp` (PALM-meteo) dämpft auch am Rand die unterste Zelle bis auf
-     null, obwohl die Beschreibung von Wänden im Anfangsfeld spricht.
-     Ob wir es brauchen, entscheidet ein Lauf mit und einer ohne.
+5. **PALM `nesting_offl_mod.f90`, `nesting_offl_bc` (creu 25.12.2026):**
+   - Fehler: `nesting_offl_bc` setzt u und v an den Randwerten der vier Seiten aus dem dynamischen Treiber,
+     aber nicht an den Eckpunkten außerhalb des Gebiets (zum Beispiel `u(:,nys-1,nxl)` oder
+     `v(:,nyn+1,nxr+1)`). Dort bleibt der Startwind stehen. Befund des Projektleiters vom 25.12.2026: Daraus
+     entsteht an den Ecken eine künstliche Scherung, die subskalige turbulente kinetische Energie (SGS-TKE, der
+     nicht aufgelöste Teil der Turbulenz) wächst, und der Zeitschritt fällt (0,23 statt 0,35 s).
+   - Korrektur: ein Block „!-- KlimaCheck: update the corner ghost points“ direkt vor „!-- Finally, set second
+     time level.“ in `nesting_offl_bc`. Er belegt je Ecke mit Dirichlet-Rand auf beiden Seiten die u- und
+     v-Eckpunkte mit dem aktuellen Randwind der Nachbarzelle; sonst ändert er nichts.
+   - Umsetzung wie bei Punkt 4: korrigierte Datei in `<job>/USER_CODE/` (`palm_quelltext.korrigieren_ecken`,
+     Vorlage des Projektleiters `<job>/USER_CODE/nesting_offl_mod.f90`). Die Einfügestelle muss genau einmal und
+     innerhalb von `nesting_offl_bc` stehen, sonst Meldung. Der Test `core/tests/test_palm_quelltext.py`
+     übersetzt den Block mit gfortran an einem kleinen Feld: Alle acht u- und v-Eckbereiche tragen danach den
+     aktuellen Randwind, das Innere bleibt unverändert.
+6. **PALM `synthetic_turbulence_generator_mod.f90`, Seeds (creu 25.12.2026):**
+   - Befund des Projektleiters: `stg_generate_seed_yz` und `stg_generate_seed_xz` summieren je Randpunkt über ein
+     Rechteck aus (2 n_y + 1) × (2 n_z + 1) Punkten, n in Wirbelgröße. Im Rechentest R1 (14 Uhr Ortszeit) brauchte
+     `synthetic_turbulence_gen` 87,6 von 254 s (0,80 s je Zeitschritt), davon 85,2 s „STG f_n factors“; im Testlauf
+     T1 um Mitternacht 0,03 s je Schritt. In Teil 9 des gesicherten Laufs `kc_palm_liebig_ist_ist_v0_2_0_1`: 3895 von
+     16780 s.
+   - Korrektur: Der Filter ist je Höhe trennbar (b_y(jj,k) · b_z(kk,k)). Erst über z in ein Hilfsfeld `seed_z`
+     summieren, dann waagerecht, gibt dasselbe bis auf Rundung (`palm_quelltext.korrigieren_seed`, Vorlage des
+     Projektleiters `patch_stg.py`). Genau vier Fundstellen (je Routine lokal und verteilt),
+     sonst Meldung. Dieselbe Datei wie Punkt 4; beide Korrekturen wirken zusammen.
+   - Der Test `core/tests/test_palm_quelltext.py` übersetzt die Routinen im Wortlaut von PALM 25.10.1 alt und
+     korrigiert mit den Optionen der palmrun-Konfiguration und vergleicht für Wirbelgrößen 3, 30 und 90 Punkte:
+     höchstens 1E-12 relative Abweichung (Vorlage des Projektleiters `stg_vergleich.f90`).
+7. **`winddamp` (PALM-meteo, berichtigt 25.12.2026):**
+   - Das Plugin wirkt nur auf den Startwind der LES, die Variablen `init_atmosphere_u`, `_v` und `_w` im
+     dynamischen Treiber (`palmmeteo_stdplugins/winddamp.py`, `write_data`), nicht auf die Randwerte während
+     der Rechnung. Es soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden (Docstring der
+     Klasse `WindDampPlugin`).
+   - Mit den Werten von KlimaCheck (`damping_dist: 2`, `num_zeroed: 1`, `stagger_method: minimum`;
+     `core/klimacheck_core/antrieb.py`, `_synthetic_text`) ist der Faktor in Hindernissen und in der ersten
+     Zelle daneben 0, in der zweiten 0,5, weiter weg 1; auf den Zellflächen gilt das Minimum der beiden
+     Nachbarzellen.
+   - Vorgabe aus (Lauf mit und ohne, Abschnitt 11); bei der Pufferart „gleichmäßig“ immer ein
+     ([DECISIONS](../../DECISIONS.md), creu 25.12.2026).
 
 ## 9. Warnungen im ersten Lauf und ihr Umgang
 
 | Meldung | Bedeutung | Umgang |
 |---|---|---|
-| PAC0203 | FFT-Länge ny = 119 enthält den Primfaktor 17 | gemessen in `kc_tag_p1`: fft_y 51 s gegen fft_x 31 s, Nachteil etwa 20 s von 1144 s (2 %). Die Rundung auf 136 Punkte hätte 13 % mehr Zellen gekostet, zwischen 112 und 132 gibt es keine durch 4 teilbare Alternative. Die Warnung bleibt deshalb bewusst stehen, `FFT_RUNDUNG = False`. **Stetiger Puffer (creu 24.12.2026):** In `kc_liebig_ist_v0_2_0_3` ist die FFT-Länge Nord–Süd eine Primzahl (480 Zellen: 479, 488 Zellen: 487); gemessen in `MONITORING` (`_cpu.004`, `.006`, `.008`, `.009`) kostet fft_y mit 479 rund 20,5 % der Rechenzeit, fft_x mit 215 = 5 · 43 rund 5,8 %. Pauschales Aufrunden wäre zu teuer (296 → 344, +16 %). Deshalb nimmt der stetige Puffer je Achse nach dem Aufrunden auf `VIELFACHES` die nächste günstige Punktzahl, wenn sie höchstens 6 % größer ist (`domain.fft_punkte`, `FFT_ZUSCHLAG_MAX`; 480 → 496, 216 bleibt); der stufige Puffer bleibt unverändert |
+| PAC0203 | FFT-Länge ny = 119 enthält den Primfaktor 17 | gemessen in `kc_tag_p1`: fft_y 51 s gegen fft_x 31 s, Nachteil etwa 20 s von 1144 s (2 %). Die Rundung auf 136 Punkte hätte 13 % mehr Zellen gekostet, zwischen 112 und 132 gibt es keine durch 4 teilbare Alternative. Die Warnung bleibt deshalb bewusst stehen, `FFT_RUNDUNG = False`. **Stetiger Puffer (creu 24.12.2026):** In `kc_liebig_ist_v0_2_0_3` ist die FFT-Länge Nord–Süd eine Primzahl (480 Zellen: 479, 488 Zellen: 487); gemessen in `MONITORING` (`_cpu.004`, `.006`, `.008`, `.009`) kostet fft_y mit 479 rund 20,5 % der Rechenzeit, fft_x mit 215 = 5 · 43 rund 5,8 %. Pauschales Aufrunden wäre zu teuer (296 → 344, +16 %). Deshalb nimmt der stetige Puffer je Achse nach dem Aufrunden auf `VIELFACHES` die nächste günstige Punktzahl, wenn sie höchstens 6 % größer ist (`domain.fft_punkte`, `FFT_ZUSCHLAG_MAX`; 480 → 496, 216 bleibt); der stufige Puffer bleibt unverändert. **FFT-Anpassung als Wahl (creu 25.12.2026):** In neuen LES-Rezepten gilt statt der 6-%-Regel die Wahl `fft_anpassung` (Vorgabe „kleiner“: nächste günstige Länge nach unten), jede ganze Punktzahl je Achse, auch ungerade; der Unterschied geht gleichmäßig auf gegenüberliegende Seiten (`domain.fft_zellen`, DECISIONS 25.12.). Im Testlauf `kc_test_lesschnell_t1_n2_konservativ` (264 × 456, alte Regel) brauchte fft_x mit Länge 263 rund 28,4 % der Rechenzeit |
 | STG0012 | Die Grenzschicht aus dem Treiber reicht über den Oberrand; Störungen können aufschaukeln | Folge der flachen Domain (Abschnitte 5 und 6.1). UMAX, WMAX und Divergenz werden beobachtet. Wenn nötig, wird der Oberrand erhöht |
 | PAC0191 | DOM-Meldung beim Schreiben von DATA_TOPO_SURF | Laut Kommentar im Code (`data_output_topo_and_surface_setup_mod.f90`, Zeile 434) eine bekannte Fehlmeldung. In `kc_tag_p1` fehlt die Datei aber in der Ausgabe, die Meldung war also nicht folgenlos. Die Datei enthält nur Geometrie für die Darstellung und wird für die Auswertung nicht gebraucht. In `kc_ofl_v1` und `kc_tag_v1_ow` (11.11.2026) nennt die Meldung die NetCDF-Ursache: „Parallel operation on file opened for non-parallel access“. Die Datei wird also parallel beschrieben, aber nicht parallel geöffnet. Ob das an der Ausgabeeinstellung (`netcdf_data_format`) oder an der NetCDF-Bibliothek ohne Parallel-I/O liegt, ist noch zu prüfen |
 | LSM0048 (Abbruch) | z0 einer natürlichen Fläche ≥ 0,5 · z_mo; z_mo ist der Abstand der ersten Gitterebene zur Oberfläche, bei dz = 1 m also 0,5 m, die Grenze 0,25 m (`land_surface_model_mod.f90`, Zeile 3868–3913). Am 15.11.2026 brach so jeder Fall von `opendata_steinmuehle` nach Sekunden ab: Gehölz ist `vegetation_type` 16 mit z0 = 0,25 m, also genau auf der Grenze (PALM prüft mit ≥). Wald- und Hochgrastypen (4–8, 11, 14, 17, 18) lägen weit darüber | **Entscheidung Projektleiter 15.11.2026:** `allow_roughness_limitation = .T.` (PALM setzt z0 auf 0,5 · z_mo), aber nicht still. `fall_bauen.py` prüft vorab dieselbe Bedingung (`palm_treiber.rauigkeit_begrenzt`), schreibt jede Begrenzung mit Belag, Zellenzahl, altem und neuem z0 als `palm_anpassungen` in `<fall>_fall.json` und ins Log („ACHTUNG Modellanpassung“); die Oberfläche zeigt sie in der Fallliste („⚠ PALM-Anpassung“) und bei den Ergebnissen. Für Gehölz bei dz = 1 m bleibt der Wert gleich (0,25 m). Grenze: Auf 1 m Gitter lässt sich hohe Vegetation über z0 nicht abbilden; Bäume gehören in die Kronen (LAD), nicht in die Rauigkeit |
