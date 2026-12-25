@@ -881,31 +881,50 @@ class Speicher:
         s, _ = self.standort(sid)
         return anwenden(s, self.szenario(sid, name)["massnahmen"], self.katalog)
 
-    def fft_vorschau(self, sid: str, **e) -> dict:
+    def fft_vorschau(self, sid: str, vorlage: str | None = None, **e) -> dict:
         """Vorschau der FFT-Anpassung ohne Fallbau (klimacheck_core.fft_vorschau, creu 25.12.2026): Kern aus dem
         Paket, gewünschter Puffer gleichmäßig oder nach Wind (Reihenkopie wie fall_vorbereiten, Idealtag mit seinem
-        Wind), h_max über die Szenarien des Projekts (hmax) wie der Fallbau."""
+        Wind), h_max über die Szenarien des Projekts (hmax) wie der Fallbau. vorlage: Rezept bearbeiten, dann Paket,
+        Reihenkopie oder Fallwetter und h_max-Anker der eingefrorenen Vorlage (Auftrag „Ein Formular“)."""
+        if vorlage:
+            d = self.fall_rezept(vorlage)
+            ein, rv = d["rezept"]["eingaben"], d["rezept"]["rechnung"]
+            if ein.get("antrieb_reihe"):
+                e = dict(e, antrieb_reihe=ein["antrieb_reihe"], antrieb=None)
+            else:
+                e = dict(e, antrieb_reihe=None, _ideal=d["wetter"] or {})
+            e["_paket"] = ein.get("paket")
+            e.setdefault("_hmax", rv.get("hmax"))
         from klimacheck_core import fallrezept, fft_vorschau
         from klimacheck_core.ortszeit import versatz_fuer_fall
         if e.get("modus", "les") != "les":
             raise Meldung("msg.case_recipe.fft_adjustment_les_only", "FFT-Anpassung nur bei LES",
                           field="simulation.fft_adjustment", mode=str(e.get("modus")))
-        paket = self.paket_ordner(sid)
+        paket = e.get("_paket") or self.paket_ordner(sid)
         rechnung = fallrezept.rechnung({k: e[k] for k in ("von", "bis", "tag", "sonne_ab", "modus", "puffer", "kontext",
-                                                          "wind_min", "pufferart") if k in e and e[k] is not None}
+                                                          "wind_min", "pufferart", "minuten")
+                                        if k in e and e[k] is not None}
                                        | ({"winddamp": True} if e.get("pufferart") == "gleichmaessig" else {}))
         rechnung["utc_versatz"] = versatz_fuer_fall(paket, rechnung["tag"], rechnung["utc_versatz"])["utc_versatz"]
-        hm = round(self.hmax(sid), 2)
+        hm = round(e.get("_hmax") or self.hmax(sid), 2)
         prot = ideal = None
         if e.get("antrieb_reihe"):
             prot = json.loads(Path(e["antrieb_reihe"]).read_text(encoding="utf-8"))
         else:
-            w = self.antrieb(e.get("antrieb") or self.ANTRIEB_VORGABE).get("werte") or {}
+            w = e["_ideal"] if "_ideal" in e else self.antrieb(e.get("antrieb") or self.ANTRIEB_VORGABE).get("werte") or {}
             ideal = (float(w.get("wind_10m") or 0.0), w.get("richtung"))
-        return fft_vorschau.fuer_paket(paket, pufferart=rechnung["pufferart"], faktor=float(rechnung["puffer"]), hm=hm,
-                                       kontext_m=float(rechnung["kontext"] or 0.0),
-                                       verfeinerung=int((e.get("palm") or {}).get("horizontal_refinement", 1)),
-                                       palm=e.get("palm"), prot=prot, rechnung=rechnung if prot else None, ideal=ideal)
+        # Modelldauer für die Dauerspanne wie der Fallbau (fallrezept.rechenfenster, Gebietsmitte aus dem Paket)
+        from klimacheck_core.standort import lage_aus_paket
+        lage = lage_aus_paket(paket) if rechnung["sonne_ab"] is not None else {"breite": None, "laenge": None}
+        fenster = fallrezept.rechenfenster(rechnung, lage["breite"], lage["laenge"])
+        aus = fft_vorschau.fuer_paket(paket, pufferart=rechnung["pufferart"], faktor=float(rechnung["puffer"]), hm=hm,
+                                      kontext_m=float(rechnung["kontext"] or 0.0),
+                                      verfeinerung=int((e.get("palm") or {}).get("horizontal_refinement", 1)),
+                                      palm=e.get("palm"), prot=prot, rechnung=rechnung if prot else None, ideal=ideal,
+                                      dauer_s=fenster and fenster["dauer_s"], anpassung=e.get("fft_anpassung"),
+                                      unten=e.get("fft_unten"))
+        aus["rechenfenster"] = fenster
+        return aus
 
     def hmax(self, sid: str) -> float:
         basis = self.szenario(sid, "ist")["name"]
@@ -1666,8 +1685,13 @@ class Speicher:
             palm_eingaben = (bau.get("palm_parameter") or {}).get("eingabewerte")
         else:
             palm_eingaben = None
+        from klimacheck_core.standardfaelle import rezept_freigabe_noetig
+        # rechenfenster: Modellzeit wie im Fallbau (Anzeige statt „9–18 Uhr (Sonnenfenster)“); palm_freigabe: dieselbe
+        # Regel wie server._palm_rezeptfreigabe_pruefen (Auftrag „Ein Formular“, creu 25.12.2026)
         return dict(fall=fall, rezept=r, wetter=None if wetter is None else wetter.get("werte", wetter),
-                    sha256=fallrezept.sha256(pfad), gebaut=gebaut, palm_eingaben=palm_eingaben)
+                    sha256=fallrezept.sha256(pfad), gebaut=gebaut, palm_eingaben=palm_eingaben,
+                    rechenfenster=fallrezept.rezept_rechenfenster(r),
+                    palm_freigabe=rezept_freigabe_noetig(r["rechnung"]))
 
     def fall_rezepte(self, sid: str) -> list[dict]:
         from klimacheck_core import fallrezept

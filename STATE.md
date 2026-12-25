@@ -21,6 +21,16 @@ Browser-Abnahme 3b bestanden).
   bleibt, sonst nach dem Schuleinsatz. Bis dahin von Hand über „Rezept im Assistenten bearbeiten“ →
   Streuungsvariante ändern → „Als neues Rezept speichern“. Streuungsansicht: eigene, spätere Entscheidung.
   Literatur zur Ensemblegröße: `keskinen2025`.
+- Eigene Patches melden, erst wenn Zeit ist (creu 25.12.2026). Vorher je Patch prüfen, ob die aktuelle Version ihn
+  noch braucht. a) PALM a33 (GCC-Direktive vor der a33-Schleife im Turbulenzgenerator) und b) PALM Eckpunkte
+  (`nesting_offl_bc`) über https://www.palm-model.org/report-a-bug, Bedingungen in `Guide/Trouble-shooting.md`;
+  c) PALM Randwirbel (trennbarer Filter der Seeds) getrennt als Vorschlag; d) PALM-meteo stündlicher Antrieb und
+  Gitterstreckung, e) PALM-meteo Kronenhöhe: GitHub PALM-tools/palmmeteo (bisheriger Issue-Entwurf in
+  `_palm_runs/patches`, nicht eingereicht). Belege aufheben: INPUT, MONITORING, `palmrun.log` und die 3D-Ausgaben der
+  Teile 6 bis 8 von `kc_palm_liebig_ist_ist_v0_2_0_1`. Die drei PALM-Korrekturen sind von den PALM-Entwicklern nicht
+  bestätigt ([DECISIONS](DECISIONS.md)).
+- Eine getrennt gestartete Warteschlange mit altem Programmstand wird nicht erkannt; am 25.12.2026 brach daran
+  `kc_palm_liebig_ist_ist_v0_2_0_3` beim ersten Start ab. Beheben, wenn keine LES rechnet.
 
 ## Umbau Wind, Richtung, Puffer, Import (geplant, vor Woche 1b)
 
@@ -106,6 +116,15 @@ Regeln:
 | Woche 4 | Hilfe DE/EN (Formular und Batch), `web/hilfe_bauen.py`, restliche Tests; Archivierung der Batch-Einträge unter `<KC_DATEN>/batches` nur auf ausdrücklichen Auftrag; falls Puffer bleibt: Ensemble-Rezeptserie (Entscheidung (10)) | Dokumentation passt zum Stand; die Rezeptserie nutzt nur `rezept_kopieren` und den vorhandenen Lauf | mittel (+ klein) |
 | Woche 5 | Abnahme vor dem Schuleinsatz: Browser-Durchgang aller Wege und Profile auf 8011 | keine neuen Funktionen | klein |
 | E (nach dem Schuleinsatz, falls nicht in Woche 4) | Ensemble-Rezeptserie nach Entscheidung (10): Feld „Zufallsfolgen von … bis …“ und Knopf „Ensemble-Rezepte anlegen“ am eingefrorenen Rezept, Endpunkt über `rezept_kopieren`, Test; Streuungsansicht nicht enthalten | jedes Ensemble-Rezept ist ein gewöhnlicher Fall; Warteschlange und Ausführung unverändert | klein |
+
+Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Pufferwahl in der Oberfläche“):
+- Teil 1 (Fallformular vollständig) umgesetzt: Pufferkarten nur LES, Knopf „Mit größerem Puffer neu anlegen“,
+  Gittervorschau im Formular mit den PALM-Gitterwerten, `fft_unten` im Formular, Abstand der Ausgaben ohne
+  Expertenmodus (Server prüft), Expertenabschnitt im selben Formular, Modellzeit beim Sonnenfenster aus dem Kern.
+  Die Hauptseite ist unverändert (eigene Rechenfelder, Gittervorschau, `#rezeptneu`).
+- Offen aus dem Pufferwahl-Auftrag, nicht Teil von Teil 1: Karte, Stufe und schmalste Seite in Ergebnissen und
+  Bericht samt Warnung beim Vergleich; Hinweis zur fehlenden Generatorkorrektur nur bei Fällen ohne sie.
+- Teil 2 (Formular einhängen, doppelte Wege entfernen) und Teil 3 (Tags für Zeitreihen) offen.
 
 Risiken aus der Bestandsaufnahme:
 
@@ -1360,7 +1379,7 @@ Weiter offen, ohne feste Reihenfolge:
 - Literaturprüfung PALM–ENVI-met-Vergleiche (Übertragung von Materialien und Begrünung, Modellanpassungen).
 - Zugang von außen und Netzbetrieb mit mehreren Nutzern ([Netzbetrieb](docs/web/de/netzbetrieb.md)).
 - Verwaiste Sprachschlüssel: Familien dynamischer Schlüssel anmelden, dann Test (Abschnitt Schritt C oben).
-- PALM-meteo-Issue-Entwurf (`_palm_runs/patches`) nicht eingereicht.
+- PALM-meteo-Issue-Entwurf: zusammengeführt mit „Eigene Patches melden“ oben (25.12.2026).
 
 
 # Software

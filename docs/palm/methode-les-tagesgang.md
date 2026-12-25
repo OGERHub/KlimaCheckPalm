@@ -331,6 +331,22 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 - **Ausreichend** ist ein Puffer, wenn sich Θ, Wind, T_mrt und UTCI in 1,1 m
   im Kern gegenüber der vorigen Stufe weniger als eine vorher festgelegte
   Schwelle ändern.
+- **Kurztest gleichmäßiger Puffer (creu 25.12.2026, Rechentest „LES schneller“):** Liebig, Ist-Zustand, 14 Uhr
+  Ortszeit, Kaltstart, 30 Modellsekunden, Pufferart gleichmäßig, FFT-Anpassung „kleiner“. Stärkster Aufwind
+  (`wmax` aus `RUN_CONTROL`, Ort jeweils im Kern) am Ende der 30 Sekunden:
+
+  | Lauf | Puffer N × h_max | Punkte x × y | stärkster Aufwind (m/s) | gegenüber N = 2 |
+  | --- | --- | --- | --- | --- |
+  | R1 | 2 | 261 × 421 | 2,83 | – |
+  | R4 | 1 | 211 × 379 | 2,87 | +1 % |
+  | R5 | 0,5 | 183 × 353 | 3,02 | +7 % |
+  | R6 | 0,25 | 169 × 337 | 3,74 | +32 % |
+
+  30 Modellsekunden nach einem Kaltstart sagen nichts über den eingeschwungenen Tagesgang (Einschwingen 3 bis 6 h,
+  Abschnitt 14). Die Tabelle zeigt nur, dass ein schmaler Rand schon in den ersten Sekunden auf den Kern wirkt. Wie
+  stark ein schmaler Puffer den Wind im eingeschwungenen Zustand verfälscht, ist nicht untersucht. Daher trägt die
+  Karte „Maximal verkleinert“ im Fallformular den Hinweis „Risiko“, und die Vorgabe bleibt „Nach Literatur“
+  (DECISIONS 25.12.).
 
 ### 6.4 Punktzahlen
 

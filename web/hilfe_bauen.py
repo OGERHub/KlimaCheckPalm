@@ -54,6 +54,8 @@ ABSCHNITTSANKER = {
     "Testreferenzjahr hochladen und Periodenmerker setzen": "rezept-try-perioden",
     "Upload a test reference year and set period markers": "rezept-try-perioden",
     "12. Schaltflächen": "schaltflaechen", "12. Buttons": "schaltflaechen",
+    "Rand, Ausgaben und Modellzeit im Fallformular": "fallformular-rand",
+    "Margin, outputs and model time in the case form": "fallformular-rand",
     "Schulhof am Luftbild kartieren": "schulhofprojekt", "Map a schoolyard from aerial imagery": "schulhofprojekt",
     "Bezugsquellen für Geodaten": "geodatenquellen", "Geodata sources": "geodatenquellen",
     "Modellbau": "modellbau", "Build the model": "modellbau",

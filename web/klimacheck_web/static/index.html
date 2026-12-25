@@ -24,6 +24,14 @@
 .ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feldbild{display:block;width:100%;max-width:420px;height:auto;margin:2px 0 6px;border:1px solid #d5dfe0;border-radius:6px;background:#fff}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
 .ff-karten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ff-karte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px;font-weight:650}.ff-karte img{height:65px;width:100%;object-fit:contain}.ff-karte small{font-weight:400;line-height:1.4}.fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.fallwegstart .ff-karte img{height:48px}.fallwegstart .ff-karte small{font-size:.8rem}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken .adv{display:none!important}.kc-entdecken #batchbox{display:none!important}
 .kc-entdecken #rezeptansicht,.kc-entdecken #rezeptdownload,.kc-entdecken #rezeptneu,.kc-entdecken #rezeptauswahl,.kc-entdecken #rechenhinweis{display:none!important}
+/* Pufferkarten im Fallformular (Auftrag „Ein Formular“, creu 25.12.2026): Risiko orange mit Symbol und Wort, nie Farbe allein;
+   Text #7a3e00 auf #fff1e0 7,5 : 1, Rand #b35900 auf Weiß 4,8 : 1 (WCAG AA) */
+.ff-pufferwahl{border:1px solid #c9d6d8;border-radius:6px;padding:8px 10px;margin:12px 0}.ff-pufferkarten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ff-pufferkarte{border:1px solid #c9d6d8;border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:4px}.ff-pufferkarte p{margin:2px 0}.ff-kartenwerte p{font-size:.85rem}
+.ff-pufferkarte.ff-gewaehlt{box-shadow:0 0 0 2px #237747;background:#f2f9f4}.ff-pufferkarte.ff-risiko{border:2px solid #b35900;background:#fff1e0;color:#7a3e00}
+.ff-pufferkarte select.ff-risiko{border:2px solid #b35900}.ff-risiko-marke{font-weight:650;color:#7a3e00}.ff-kartenkopf{font-size:1rem}.ff-stufe select{min-height:34px}
+#ff-fftvorschau table{border-collapse:collapse;font-size:.8rem}#ff-fftvorschau td{border:1px solid #d5dfe0;padding:2px 4px}
+@media(max-width:620px){.ff-pufferkarten{grid-template-columns:1fr}}
 @media(max-width:620px){.ff-felder,.ff-karten{grid-template-columns:1fr}.fallwegstart .ff-karten{grid-template-columns:repeat(3,minmax(0,1fr))}.fallwegstart .ff-karte small{display:none}}
 .top{background:#173b46;color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 1px 3px #173b462e}
 .kopfzeile,.kopfwerkzeuge{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:7px 16px}
@@ -2567,7 +2575,7 @@ function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCPro
  if(fallWegeProfil!==fest){fallWegeProfil=fest;fallAblaufSetzen(fest==='wahl'?'unterricht':fest)}
 }
 function lernpfadVorschauOeffnen(id){return fallFormularOeffnen(null,true,false,null,id)}
-async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,startschritt=null,vorschauProfil=''){try{
+async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,startschritt=null,vorschauProfil='',pufferStufe=null){try{
  let profil=KCProfil.aktuell();
  const vorschau=!!vorschauProfil;
  if(vorschau){
@@ -2600,12 +2608,13 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
     }},KCLernpfade.dialog(kurs.inhalt));
   }
  }
- const rechnung=vorlage?.rezept.rechnung;
- const expertenrezept=rechnung?.modus==='rans'||Object.keys(rechnung?.palm||{}).length>0;
+ // Expertenrezept: dieselbe Regel wie der Server (standardfaelle.rezept_freigabe_noetig, als palm_freigabe am
+ // Rezept); der Abstand der Ausgaben von 60 oder 30 Minuten bei LES braucht keine Freigabe (creu 25.12.2026)
+ const expertenrezept=!!vorlage?.palm_freigabe;
  if(expertenrezept&&!palmExperteAktiv()){
   meldung(seitentext('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.'),1);return;
  }
- await KCFallformular.oeffnen({api,post,lernpfad,startschritt,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil?.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
+ await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil?.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
 $('lernpfadstart').onclick=()=>fallFormularOeffnen(null,true);
 $('schulhoflernpfad').onclick=async()=>{
@@ -2623,8 +2632,12 @@ function palmExperteAktiv(){return document.body.classList.contains('erweitert')
 function palmExperteAendern(){
  // Schritt 2: Nur der Admin gibt den Expertenmodus frei; der Nutzer blendet ihn aus oder nach einer Warnung ein.
  if($('palmexperte').checked&&!confirm(seitentext('ui.palm.expert_warning','Der PALM-Expertenmodus ist experimentell. Einstellungen hier können Läufe verlängern oder fehlschlagen lassen und sind nicht für den Unterricht geprüft. Trotzdem einblenden?'))){$('palmexperte').checked=false;return}
+ // Ein offenes Formular blendet den Expertenabschnitt selbst ein oder aus: kein zweites Fenster, keine verworfenen
+ // Eingaben (Auftrag „Ein Formular“ Teil 1 Punkt 6, creu 25.12.2026); ohne offenes Formular öffnet es sich wie bisher
+ const offen=$('fallformular');
+ if(offen?.dataset.formular==='true'){offen.dispatchEvent(new Event('kc-palmexperte'));return}
  if(palmExperteAktiv()&&Z)return fallFormularOeffnen(null,false,true);
- $('fallformular')?.dispatchEvent(new Event('kc-palmexperte'));
+ offen?.dispatchEvent(new Event('kc-palmexperte'));
 }
 $('palmexperte').onchange=palmExperteAendern;
 $('falleinstellen').onclick=()=>Z&&fallFormularOeffnen(null,false,palmExperteAktiv());
@@ -2641,9 +2654,12 @@ function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
  if(d)$('rezeptdownload').href='/api/fall/rezept/datei?fall='+encodeURIComponent(d.fall);
  const r=d&&d.rezept;
  if(r){
-  const {modus,von,bis,sonne_ab,tag}=r.rechnung,range=von+'–'+bis;
+  // Modellzeit wie im Fallbau (speicher.fall_rezept: rechenfenster, creu 25.12.2026): beim Sonnenfenster die
+  // berechneten Stunden, nie die Ersatzwerte von und bis; ohne bestimmbares Fenster nur die Sonnenhöhe
+  const {modus,von,bis,sonne_ab,tag}=r.rechnung,rf=d.rechenfenster,range=rf?rf.von+'–'+rf.bis:sonne_ab!=null?null:von+'–'+bis;
   const verfahren=modus==='oberflaeche'?seitentext('ui.runs.surface_mode','Oberflächenrechnung'):modus==='les'?'LES':modus;
-  const fenster=seitentext('ui.runs.model_time',`Modellzeit ${range} Uhr`,{range})+(sonne_ab!=null?' ('+seitentext('ui.recipe.sun_window','Sonnenfenster')+')':'');
+  const fenster=range==null?seitentext('ui.recipe.preview_sun_window','Sonne höher als {elevation}° (Stunden werden beim Bau bestimmt)',{elevation:sonne_ab})
+   :seitentext('ui.runs.model_time',`Modellzeit ${range} Uhr`,{range})+(sonne_ab!=null?' ('+seitentext('ui.recipe.sun_window','Sonnenfenster')+')':'');
   const stand=d.gebaut?seitentext('ui.recipe.built','Bereits gebaut; Start und Status in der Simulationstabelle.'):
    r.notizen?.batch?seitentext('ui.recipe.batch','Batch „'+r.notizen.batch+'“: Rezept hier einsehen; Bau und Start im Batch.',{batch:r.notizen.batch}):
    seitentext('ui.recipe.frozen','Die folgenden Aktionen verwenden dieses eingefrorene Rezept. Geänderte Einstellungen oben benötigen ein neues Rezept.');
@@ -2751,6 +2767,8 @@ function falltabelleZeigen(){
   const knoepfe=[
    weiter?`<button data-weiter="${fall}" class="vorrang" title="${t('continue_help','Ab der letzten Sicherung weiterrechnen; der Lauf kommt wieder in die Warteschlange')}">${t('continue','Ab Sicherung weiterrechnen')}</button>`:'',
    startbar?`<button data-start="${fall}" title="${t('start_help','Simulation starten')}">${st==='abgebrochen'?t('restart','Neu starten'):t('start','Starten')}</button>`:'',
+   // abgebrochene LES: Rezept mit der nächsten Stufe derselben Pufferkarte ins Fallformular, startet nichts (creu 25.12.2026)
+   st==='abgebrochen'&&f.modus==='les'&&f.fallrezept&&f.puffer_groesser!=null&&!$('falleinstellen').hidden?`<button data-groesser="${fall}" title="${t('larger_buffer_help','Neuen Fall mit der nächsten Stufe derselben Karte im Fallformular anlegen; startet nicht')}">${t('larger_buffer','Mit größerem Puffer neu anlegen')}</button>`:'',
    !f.status.auftrag&&st==='laeuft'&&eigen?`<button data-anhalten="${fall}" data-wert="${f.status.angehalten?'0':'1'}" title="${f.status.angehalten?t('resume_help','Angehaltenen Lauf weiterrechnen lassen'):t('suspend_help','Lauf schlafen legen: rechnet nicht weiter, Arbeitsspeicher und Reservierung bleiben belegt')}">${f.status.angehalten?t('resume','Fortsetzen'):t('suspend','Pausieren')}</button>`:'',
    darf&&st==='laeuft'&&f.modus==='les'&&f.status.teile&&!f.status.sichern_angefordert?`<button data-sichern="${fall}" title="${t('save_help','Lauf nach einer Sicherung beenden: Kerne und Arbeitsspeicher werden frei, später ab der Sicherung weiterrechnen')}">${t('save','Anhalten und sichern')}</button>`:'',
    !f.status.auftrag&&['laeuft','wartet'].includes(st)&&eigen?`<button data-abbruch="${fall}" title="${t('cancel_help','Wartenden Lauf aus der Warteschlange nehmen oder laufenden Lauf beenden')}">${t('cancel','Abbrechen')}</button>`:'',
@@ -2769,6 +2787,10 @@ function falltabelleZeigen(){
  $('faelle').querySelectorAll('[data-rezept]').forEach(b=>b.onclick=async()=>{try{await rezepteLaden(b.dataset.rezept);await $('rezeptwahl').onchange();$('rezeptansicht').open=true;$('rezeptansicht').scrollIntoView({block:'nearest'})}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-archiv]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.archiv;try{await post('/api/fall/archiv',{fall:fl,archiviert:!faelle.find(f=>f.fall===fl)?.organisation?.archiviert});meldung((globalThis.kcD??String)('Übersicht aktualisiert; alle Modelldateien bleiben erhalten.'));faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>laufNeuStarten(b.dataset.start));
+ $('faelle').querySelectorAll('[data-groesser]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.groesser,f=faelle.find(x=>x.fall===fl);if(!f)return;
+  const stufe=f.pufferkarte==='verkleinert'?seitentext('ui.case_form.buffer_card.stage_uniform','{factor} Haushöhen',{factor:fftZahl(f.puffer_groesser,2)}):seitentext('ui.case_form.buffer_card.stage_factor','Faktor {factor}',{factor:fftZahl(f.puffer_groesser,2)});
+  if(!await frage(seitentext('ui.runs.larger_buffer_confirm','{run}: neuen Fall mit größerem Puffer ({stage}) anlegen? Der neue Fall rechnet von vorn; die alte Sicherung passt nicht zum neuen Gitter. Das hilft nur, wenn der Rand die Ursache des Abbruchs war. Gestartet wird nichts.',{run:fl,stage})))return;
+  try{const plan=await api('/api/fall/rezept?fall='+encodeURIComponent(fl));await fallFormularOeffnen(plan,false,false,'rechnung','',f.puffer_groesser)}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-abbruch]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.abbruch;
   if(!await frage(seitentext('ui.runs.cancel_confirm','{run} abbrechen? Ein laufender PALM-Lauf wird beendet; bereits geschriebene Ausgaben bleiben erhalten.',{run:fl})))return;
   try{await post('/api/lauf/abbrechen',{fall:fl});meldung(seitentext('ui.runs.cancelled','{run} abgebrochen.',{run:fl}));faelleLaden()}catch(e){meldung(e.message,1)}});

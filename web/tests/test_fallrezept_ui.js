@@ -153,8 +153,10 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    for(const kind of kinder)kind.parentElement=parent;
    return kinder;
   };
-  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},classList:{add(){}},hidden:false,isConnected:true,
+  const klassen=new Set();
+  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},classList:{add(k){klassen.add(k)},toggle(k,an){if(an)klassen.add(k);else klassen.delete(k)},contains:k=>klassen.has(k)},hidden:false,isConnected:true,
    append(...kinder){this.children.push(...einfuegen(this,kinder.map(k=>typeof k==='string'?{textContent:k}:k)))},
+   after(...kinder){const p=this.parentElement;p.children.splice(p.children.indexOf(this)+1,0,...einfuegen(p,kinder))},
    prepend(...kinder){this.children.unshift(...einfuegen(this,kinder))},
    replaceChildren(...kinder){this.children=einfuegen(this,kinder)},
    add(option){this.append(option)},get options(){return this.children},
@@ -183,7 +185,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   addEventListener(key,fn){if(!seitenEvents.has(key))seitenEvents.set(key,new Set());seitenEvents.get(key).add(fn)},
   removeEventListener(key,fn){seitenEvents.get(key)?.delete(fn)},
   getElementById:id=>body.querySelector('#'+id)};
- const ctx=vm.createContext({document,Event:function(type){this.type=type},Option:function(text,value){this.textContent=text;this.value=value},
+ // Vorschau der Pufferkarten verzögert: Zeitgeber hier gesammelt und im Test von Hand ausgelöst
+ const zeitgeber=[];
+ const ctx=vm.createContext({document,setTimeout:fn=>zeitgeber.push(fn),clearTimeout:()=>{},Event:function(type){this.type=type},Option:function(text,value){this.textContent=text;this.value=value},
   KCSprache:{sprache:()=>sprache,auswahl:()=>el('select'),bereitstellen:async()=>{},t:(key,args={})=>
    (kataloge[sprache][key]??key).replace(/\{(\w+)\}/g,(_,name)=>args[name])}});
  vm.runInContext(code.replace('return {oeffnen,lernpfadOeffnen,karten,editor,',
@@ -293,7 +297,10 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
    api:async url=>String(url).startsWith('/api/ortszeit')?(sprache==='en'?{utc_versatz:2,kuerzel:'CEST',anzeige:'CEST, UTC+2',umstellungstag:false}:{utc_versatz:2,kuerzel:'MESZ',anzeige:'MESZ, UTC+2',umstellungstag:false}):({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null},
-    mindestwind_vorgabe:{les:0,oberflaeche:0.5,rans:2},boden_praeferenz:['hostrada','try','messung'],boden_vorschlaege:{'7':{monat:7,potsdam:{wert_c:15.93,quelle:'heissler2021, Tab. B-9, S. 193'},
+    mindestwind_vorgabe:{les:0,oberflaeche:0.5,rans:2},
+    // wie fallrezept.PUFFERKARTEN und standardfaelle.AUSGABE_ABSTAND_FREI_S (Prüfung in web/tests/test_fallformular_server.py)
+    pufferkarten:{literatur:{pufferart:'wind',stufen:[1,1.5,2,2.5,3,4,5,6],vorgabe:2},verkleinert:{pufferart:'gleichmaessig',stufen:[.25,.5,.75,1,1.25,1.5,1.75,2],vorgabe:1}},
+    ausgabe_abstaende_s:[3600,1800],ausgabe_abstand_frei:true,boden_praeferenz:['hostrada','try','messung'],boden_vorschlaege:{'7':{monat:7,potsdam:{wert_c:15.93,quelle:'heissler2021, Tab. B-9, S. 193'},
      glocke2025:{werte_c:{bare_soil:{sommer:21.665,winter:12.501}},tiefe_m:2}}}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
   const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
@@ -390,31 +397,47 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(pf.type,'number');assert.equal(pf.required,true);assert.equal(pf.disabled,false);
   assert(!pf.parentElement.querySelectorAll('input').some(x=>x.type==='checkbox'));
   assert(!('stufe' in requests[0].daten.rechnung));
-  assert.equal(requests[0].daten.rechnung.puffer,null);                    // leer gelassen: null, Meldung des Servers
+  // Start als LES: die Karte „Nach Literatur“ setzt ihre Vorgabe 2 (Pufferkarten, creu 25.12.2026); leer bleibt der Faktor
+  // nur außerhalb von LES (dann null, Meldung des Servers)
+  assert.equal(requests[0].daten.rechnung.puffer,2);
   pf.value='3.5';
   for(const m of ['oberflaeche','les','rans']){modus.value=m;modus.dispatchEvent({type:'change'});assert.equal(pf.value,'3.5',m)}
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   assert.equal(requests.pop().daten.rechnung.puffer,3.5);
   console.log('Fallformular: keine Pufferstufe, Faktor Pflicht und bleibt beim Wechsel der Rechenart');
-  /* Pufferart (creu 25.12.2026): nur bei LES angeboten; gleichmäßig: winddamp angehakt und gesperrt, N 0,25–6 in 0,25;
-     Oberfläche und RANS senden „wind“. */
+  /* Pufferkarten (Auftrag „Ein Formular“ Teil 1 Punkt 1, creu 25.12.2026): nur LES, im Schritt Rechnung; „Nach Literatur“ =
+     pufferart wind mit Stufen 1 bis 6 (Vorgabe 2), „Maximal verkleinert“ = gleichmäßig 0,25 bis 2 in 0,25 (Vorgabe 1);
+     neue LES: winddamp bei beiden Karten ein, kein eigener Schalter; ein Faktor aus der Oberflächenrechnung bleibt als
+     eigene Stufe stehen; Oberfläche und RANS: Faktorfeld nach heutiger Regel und pufferart „wind“. */
   const art=dialog.querySelector('#ff-feld-pufferart'),wd=dialog.querySelector('#ff-feld-winddamp');
-  assert.deepEqual(Array.from(art.options,o=>o.value),['wind','gleichmaessig']);
-  modus.value='rans';modus.dispatchEvent({type:'change'});assert(art.parentElement.hidden);
-  modus.value='les';modus.dispatchEvent({type:'change'});assert(!art.parentElement.hidden);
-  wd.checked=false;art.value='gleichmaessig';art.dispatchEvent({type:'change'});
-  assert.deepEqual([wd.checked,wd.disabled,pf.min,pf.max,pf.step],[true,true,0.25,6,'0.25']);
-  pf.value='2';
+  const pw=dialog.querySelector('#ff-pufferwahl'),kA=dialog.querySelector('#ff-karte-literatur'),kB=dialog.querySelector('#ff-karte-verkleinert');
+  const sA=dialog.querySelector('#ff-stufe-literatur'),sB=dialog.querySelector('#ff-stufe-verkleinert');
+  modus.value='rans';modus.dispatchEvent({type:'change'});assert(pw.hidden);assert(art.parentElement.hidden);assert(!pf.parentElement.hidden);
+  modus.value='les';modus.dispatchEvent({type:'change'});
+  assert(!pw.hidden);assert(art.parentElement.hidden);assert(pf.parentElement.hidden);assert(wd.parentElement.hidden);
+  assert.equal(dialog.querySelector('#ff-panel-rechnung').children.indexOf(pw),dialog.querySelector('#ff-panel-rechnung').children.indexOf(modus.parentElement.parentElement)+1);
+  assert.deepEqual(Array.from(sA.options,o=>+o.value),[1,1.5,2,2.5,3,3.5,4,5,6]);   // 3,5 aus der Oberflächenrechnung bleibt
+  assert.match(sA.options[5].textContent,/own value/);
+  assert.deepEqual(Array.from(sB.options,o=>+o.value),[.25,.5,.75,1,1.25,1.5,1.75,2]);
+  assert.deepEqual([kA.checked,sA.value,sB.value],[true,'3.5','1']);
+  kB.checked=true;kB.dispatchEvent({type:'change'});sB.value='0.5';sB.dispatchEvent({type:'change'});
+  assert.equal(dialog.querySelector('#ff-kartenzusatz-verkleinert').textContent,kataloge.en['ui.case_form.buffer_card.reduced.test_0_5']);
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   let gesendet=requests.pop().daten.rechnung;
-  assert.deepEqual([gesendet.pufferart,gesendet.winddamp,gesendet.puffer],['gleichmaessig',true,2]);
+  assert.deepEqual([gesendet.pufferart,gesendet.winddamp,gesendet.puffer,gesendet.fft_unten],['gleichmaessig',true,0.5,null]);
+  kA.checked=true;kA.dispatchEvent({type:'change'});
+  assert.match(dialog.querySelector('#ff-kartentext-literatur').textContent,/factor 3\.5 is 70 %/);
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  gesendet=requests.pop().daten.rechnung;
+  assert.deepEqual([gesendet.pufferart,gesendet.winddamp,gesendet.puffer],['wind',true,3.5]);   // neue LES: winddamp ein
+  assert.equal(dialog.querySelector('#ff-puffer-winddamp').textContent,kataloge.en['ui.case_form.buffer_card.winddamp_on']);
   modus.value='oberflaeche';modus.dispatchEvent({type:'change'});
-  assert.deepEqual([art.value,wd.checked,wd.disabled],['wind',false,false]);   // vorheriger Wert zurück
+  assert.deepEqual([art.value,pf.value,pw.hidden],['wind','3.5',true]);
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   assert.equal(requests.pop().daten.rechnung.pufferart,'wind');
   modus.value='rans';modus.dispatchEvent({type:'change'});                   // Stand für die folgenden Prüfungen
   assert.equal(kataloge.en['field.simulation.buffer_type.title'],'Buffer type');
-  console.log('Fallformular: Pufferart nur bei LES, gleichmäßig mit winddamp ein');
+  console.log('Fallformular: Pufferkarten nur bei LES, verkleinert mit winddamp ein, Faktor bleibt beim Wechsel');
   /* Vorlauf-Luft (DECISIONS 21.12., S0-4; Projektleiter 21.12.2026): leere Auswahl = Vorgabe nach Antriebsart
      (null im Rezept), Text der Vorgabe wechselt mit dem Wetter (Messreihe wettergang, Idealtag extreme);
      Optionen über die Katalogschlüssel (der Prüfrahmen beschriftet gebundene Optionen nicht neu). */
@@ -534,5 +557,38 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.deepEqual(JSON.parse(JSON.stringify(requests[1].daten.rechnung.palm)),{standard_case:'school_lab'});
   assert.equal(requests[1].daten.rechnung.modus,'oberflaeche');
   console.log('Fallformular: Standardfall im Unterricht gewählt und gespeichert');
+  /* Rezept bearbeiten (Auftrag „Ein Formular“ Teil 1 Punkte 1, 4, 5 und 7, creu 25.12.2026): ein Faktor außerhalb der
+     Stufen und winddamp aus bleiben stehen, fft_unten geht unverändert mit (fehlte bis 25.12. in FELDER und lesen()),
+     der Abstand der Ausgaben steht bei LES in den Grundeinstellungen (mit palm_bearbeiten in Minuten frei, ohne das
+     Recht 60 oder 30 Minuten), Prüfen zeigt beim Sonnenfenster die Stunden des Servers statt von–bis. */
+  const vorlage={fall:'kc_alt',sha256:'s1',palm_freigabe:false,wetter:null,
+   rezept:{projekt:{kennung:'hof',szenario:'ist',domain:'d'},eingaben:{antrieb_reihe:null},laufkennzeichnung:{zweck:null,tags:null},notizen:{},
+    rechnung:{tag:'2015-07-10',modus:'les',von:9,bis:18,sonne_ab:1.5,puffer:2.25,pufferart:'wind',winddamp:false,kontext:0,transpiration:true,
+     baeume_weglassen:true,fft_anpassung:'kleiner',fft_unten:{x:1},ensemble:0,minuten:null,hmax:null,wind_min:null,vorlauf_verfahren:null,
+     boden_quelle:null,boden_tief_c:null,boden_begruendung:null,palm:{output_interval_s:1800}}}};
+  const fensterAbruf=[];
+  const vorlageApi=frei=>async url=>{const u=String(url);
+   if(u.startsWith('/api/ortszeit')&&u.includes('modus=')){fensterAbruf.push(u);return {utc_versatz:2,kuerzel:'CEST',anzeige:'CEST, UTC+2',umstellungstag:false,rechenfenster:{von:0,bis:22,sonnenfenster:true,dauer_s:79200}}}
+   const m=await optionen.api(url);return u.startsWith('/api/fall/formular')?{...m,palm_bearbeiten:frei}:m};
+  for(const frei of [true,false]){
+   const be=await formular.oeffnen({...optionen,ablauf:'wissenschaft',vorlage,api:vorlageApi(frei)});
+   const sA=be.querySelector('#ff-stufe-literatur');
+   assert.equal(sA.value,'2.25');assert.match(sA.options.find(o=>o.value==='2.25').textContent,/from the template/);
+   assert.equal(be.querySelector('#ff-puffer-winddamp').textContent,kataloge.en['ui.case_form.buffer_card.winddamp_off_template']);
+   const ab=be.querySelector('#ff-ausgabeabstand');assert(!ab.parentElement.hidden);
+   if(frei){assert.equal(ab.type,'number');assert.equal(ab.value,'30')}
+   else{assert.deepEqual(Array.from(ab.options,o=>o.value),['','1800']);assert.equal(ab.value,'1800')}
+   be.querySelector('#ff-tab-pruefen').click();await new Promise(r=>setImmediate(r));
+   assert(fensterAbruf.at(-1).includes('modus=les')&&fensterAbruf.at(-1).includes('sonne_ab=1.5'),fensterAbruf.at(-1));
+   const zeit=be.querySelector('#ff-pruefen-zeit').textContent;
+   assert.match(zeit,/0–22/);assert.doesNotMatch(zeit,/9–18/);
+   await be.querySelector('form').onsubmit({preventDefault(){}});
+   const g=requests.pop().daten;
+   assert.equal(g.fall,'kc_alt');
+   assert.deepEqual(JSON.parse(JSON.stringify([g.rechnung.puffer,g.rechnung.pufferart,g.rechnung.winddamp,g.rechnung.fft_anpassung,g.rechnung.fft_unten,g.rechnung.palm])),
+    [2.25,'wind',false,'kleiner',{x:1},{output_interval_s:1800}]);
+   be.remove();
+  }
+  console.log('Fallformular: Vorlage behält Faktor, winddamp und fft_unten; Abstand der Ausgaben; Stunden im Prüfen-Schritt');
  })().catch(e=>{console.error(e);process.exitCode=1});
 }

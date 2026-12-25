@@ -39,6 +39,27 @@ PUFFERARTEN = ("wind", "gleichmaessig")
 # eine Warnung im Fallbau und in der Vorschau, keine Sperre.
 GLEICHMAESSIG_N = (0.25, 6.0, 0.25)            # kleinster, größter Wert, Schritt
 GLEICHMAESSIG_WARNUNG_N = 1.0
+# Pufferkarten im Fallformular (Auftrag „Ein Formular“, creu 25.12.2026; nur LES, kein Rezeptschlüssel): „literatur“ =
+# pufferart wind, „verkleinert“ = pufferart gleichmaessig, je mit den wählbaren Stufen (Faktor N × h_max) und der
+# Vorgabe. Die Prüfung des Rezepts bleibt unverändert (pufferart_pruefen, Pufferfaktor 0,25 bis 10): ältere Rezepte
+# mit anderen Werten bleiben gültig und behalten sie beim Bearbeiten.
+PUFFERKARTEN = {"literatur": {"pufferart": "wind", "stufen": (1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0), "vorgabe": 2.0},
+                "verkleinert": {"pufferart": "gleichmaessig",
+                                "stufen": tuple(k * 0.25 for k in range(1, 9)), "vorgabe": 1.0}}
+
+
+def pufferkarte(pufferart: str | None) -> str:
+    """Karte zur Pufferart eines Rezepts (ohne Angabe: wind, also „literatur“)."""
+    return "verkleinert" if pufferart == "gleichmaessig" else "literatur"
+
+
+def naechste_pufferstufe(pufferart: str | None, faktor) -> float | None:
+    """Nächstgrößere Stufe derselben Karte über dem Faktor, None auf oder über der größten Stufe (Knopf „Mit größerem
+    Puffer neu anlegen“ an einer abgebrochenen LES)."""
+    if faktor is None:
+        return None
+    groesser = [s for s in PUFFERKARTEN[pufferkarte(pufferart)]["stufen"] if s > float(faktor) + 1e-9]
+    return groesser[0] if groesser else None
 # FFT-Anpassung (Nachtrag „LES schneller“, creu 25.12.2026, nur LES): „kleiner“ (Vorgabe neuer LES-Rezepte),
 # „groesser“, „keine“ (domain.fft_zellen); fft_unten = {"x": k, "y": k} weitere günstige Größen nach unten (nur
 # „kleiner“, k ≤ domain.FFT_UNTEN_MAX). Alte Rezepte ohne Angabe: None = Regel bis 25.12.2026 (Vielfaches 8, beim
@@ -449,6 +470,38 @@ def _fallmitte(e) -> tuple[float, float]:
     from netCDF4 import Dataset
     with Dataset(e["quelle"]) as src:
         return float(getattr(src, "origin_lat", 50.94)), float(getattr(src, "origin_lon", 6.96))
+
+
+def rechenfenster(r: dict, breite=None, laenge=None) -> dict | None:
+    """Modellzeit in vollen Ortsstunden, wie der Fallbau sie rechnet (antrieb.rechenbeginn): mit sonne_ab das
+    Sonnenfenster (LES und RANS ab 00:00), sonst von und bis; dazu die Modelldauer wie fall_bauen (minuten, sonst
+    bis − von Stunden). Für Anzeigen in Rezept und Formular, damit der Browser nicht selbst rechnet. None, wenn
+    das Sonnenfenster nicht bestimmbar ist (ohne UTC-Versatz oder Lage, Sonne zu tief)."""
+    from datetime import datetime
+    from .antrieb import rechenbeginn
+    von, bis = r["von"], r["bis"]
+    if r.get("sonne_ab") is not None:
+        if r.get("utc_versatz") is None or breite is None or laenge is None:
+            return None
+        try:
+            von, bis, *_ = rechenbeginn(datetime.fromisoformat(r["tag"]), r["modus"], von, bis, r["sonne_ab"],
+                                        r["utc_versatz"], breite, laenge)
+        except Meldung:
+            return None
+    dauer = r["minuten"] * 60 if r.get("minuten") else (bis - von) * 3600
+    return {"von": von, "bis": bis, "sonnenfenster": r.get("sonne_ab") is not None, "dauer_s": float(dauer)}
+
+
+def rezept_rechenfenster(d: dict) -> dict | None:
+    """rechenfenster eines gespeicherten Rezepts mit der Gebietsmitte wie im Fallbau (_fallmitte)."""
+    r = d["rechnung"]
+    if r.get("sonne_ab") is None:
+        return rechenfenster(r)
+    try:
+        lage = _fallmitte(d["eingaben"])
+    except (OSError, KeyError, ValueError, Meldung):
+        return None
+    return rechenfenster(r, *lage)
 
 
 def _bodenquellen(d) -> dict:

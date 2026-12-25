@@ -31,7 +31,9 @@ Vergleich am Nachmittag | Wähle dieselbe Größe und Ortszeit. Halte den Befund
    **Info** oder in **Maßnahmen dieses Szenarios**, was ins Modell eingegangen ist.
 3. **Zwei vergleichbare Läufe auswählen oder vorbereiten.** Für eine neue Rechnung
    wähle zuerst Bestand oder Variante. Öffne **Simulation planen**, prüfe Wetter
-   und Recheneinstellungen und wähle **Fallrezept erstellen und prüfen**.
+   und Recheneinstellungen und wähle **Fallrezept erstellen und prüfen**. Bei einer LES
+   wählst du im Fallformular unter **Rechnung** den Rand um das Untersuchungsgebiet:
+   **Nach Literatur** (Vorgabe) oder **Maximal verkleinert** (schnell, mit Risiko).
    Das Rezept hält die Auswahl fest. **Mit diesem Rezept starten** übergibt den Fall
    an die Warteschlange. Wiederhole dies für das zweite Szenario. Bei einem
    vorhandenen Basislauf prüfe zuerst auch Gitter und Puffer. Plane die beiden

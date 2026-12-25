@@ -854,6 +854,53 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(code, 200, rezept)
         self.assertEqual(rezept["palm_eingaben"], werte)
 
+    def test_ausgabeabstand_ohne_expertenfreigabe(self):
+        """Abstand der Ausgaben (Auftrag „Ein Formular“ Teil 1 Punkt 5, creu 25.12.2026; ADR 0006 Punkt 4): bei LES 60 oder
+        30 Minuten ohne palm_bearbeiten, in Forschung und Unterricht, auch zu einem Standardfall; jeder andere Wert, ein
+        eigenes Mittelungsfenster und andere Rechenarten brauchen weiter die Freigabe. Gespeicherte Rezepte mit 30 Minuten
+        brauchen zum Bearbeiten keine Freigabe (palm_freigabe). Ein Profil mit festen Rechenwerten lehnt jeden PALM-Wert ab
+        und sperrt das Feld im Formular (ausgabe_abstand_frei)."""
+        from klimacheck_core.fallrezept import PUFFERKARTEN
+        from klimacheck_core.standardfaelle import AUSGABE_ABSTAND_FREI_S
+        self.testvorlage = "offen"
+        profile.Profile(self.pfad).speichern(self.d)
+        code, _, meta = self.api("GET", "/api/fall/formular")
+        self.assertEqual(code, 200, meta)
+        self.assertFalse(meta["palm_bearbeiten"])
+        self.assertTrue(meta["ausgabe_abstand_frei"])
+        self.assertEqual(meta["ausgabe_abstaende_s"], list(AUSGABE_ABSTAND_FREI_S))
+        self.assertEqual(meta["pufferkarten"], json.loads(json.dumps(PUFFERKARTEN)))
+        # dieselben Werte stehen im Prüfrahmen des Formulartests (web/tests/test_fallrezept_ui.js)
+        js = (Path(__file__).parent / "test_fallrezept_ui.js").read_text(encoding="utf-8")
+        self.assertIn("pufferkarten:{literatur:{pufferart:'wind',stufen:[1,1.5,2,2.5,3,4,5,6],vorgabe:2},"
+                      "verkleinert:{pufferart:'gleichmaessig',stufen:[.25,.5,.75,1,1.25,1.5,1.75,2],vorgabe:1}}", js)
+        self.assertEqual([list(PUFFERKARTEN[k]["stufen"]) for k in ("literatur", "verkleinert")],
+                         [[1, 1.5, 2, 2.5, 3, 4, 5, 6], [.25, .5, .75, 1, 1.25, 1.5, 1.75, 2]])
+        q = {"standort": "hof", "szenario": "ist"}
+        for ablauf in ("wissenschaft", "unterricht"):
+            for palm in ({"output_interval_s": 1800}, {"output_interval_s": 3600},
+                         {"standard_case": "urban_adaptation", "output_interval_s": 1800}):
+                with self.subTest(ablauf=ablauf, palm=palm):
+                    code, _, b = self.api("POST", "/api/fall/formular",
+                                          {**q, "ablauf": ablauf, "rechnung": {"modus": "les", "palm": palm}})
+                    self.assertEqual(code, 200, b)
+                    code, _, rz = self.api("GET", f"/api/fall/rezept?fall={b['fall']}", admin=True)
+                    self.assertFalse(rz["palm_freigabe"])
+                    self.assertEqual(rz["rezept"]["rechnung"]["palm"]["output_interval_s"], palm["output_interval_s"])
+            for rechnung in ({"modus": "les", "palm": {"output_interval_s": 600}},
+                             {"modus": "les", "palm": {"output_interval_s": 1800, "averaging_interval_s": 900}},
+                             {"modus": "oberflaeche", "palm": {"output_interval_s": 1800}}):
+                with self.subTest(ablauf=ablauf, rechnung=rechnung):
+                    code, _, b = self.api("POST", "/api/fall/formular", {**q, "ablauf": ablauf, "rechnung": rechnung})
+                    self.assertEqual(code, 403, b)
+        self.d["profile"]["offen"]["rechnung"]["veraenderbar"] = list(Speicher.EINSTELLUNGEN)
+        profile.Profile(self.pfad).speichern(self.d)
+        code, _, meta = self.api("GET", "/api/fall/formular")
+        self.assertFalse(meta["ausgabe_abstand_frei"])
+        code, _, b = self.api("POST", "/api/fall/formular",
+                              {**q, "ablauf": "unterricht", "rechnung": {"modus": "les", "palm": {"output_interval_s": 1800}}})
+        self.assertEqual((code, b["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), b)
+
     def test_standardfall_im_unterricht(self):
         """Ein Standardfall allein ist im Unterricht wählbar; der Wald und weitere Parameter nur in der Forschung."""
         self.schule()

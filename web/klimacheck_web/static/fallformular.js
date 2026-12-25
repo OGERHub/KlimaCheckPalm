@@ -284,7 +284,8 @@ globalThis.KCFallformular=(()=>{
    }
    const sichtbareGruppen=new Set(),zahl=new Intl.NumberFormat(globalThis.KCSprache?.sprache(),{maximumFractionDigits:5,useGrouping:false});
    for(const [key,{f,input,standard,hilfe}] of Object.entries(felder)){
-    const anwendbar=!f.les||modell==='les';
+    // Abstand der Ausgaben steht bei LES in den Grundeinstellungen (Auftrag „Ein Formular“ Teil 1 Punkt 5)
+    const anwendbar=(!f.les||modell==='les')&&!(key==='output_interval_s'&&modell==='les');
     if(anwendbar)sichtbareGruppen.add(f.gruppe);
     input.disabled=box.hidden||!anwendbar||!meta.palm_bearbeiten;
     hilfe.rahmen.hidden=!anwendbar;
@@ -388,10 +389,9 @@ globalThis.KCFallformular=(()=>{
   const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
   const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil?.darstellung.ablauf||'wahl';
   const expertenansicht=()=>ctx.erweitert?.()&&meta.palm_bearbeiten;
-  // Expertenrezept: RANS oder PALM-Parameter über den Standardfall und seine Vorgaben hinaus
-  const rezeptPalm=d?.rezept.rechnung.palm||{},rezeptFall=meta.standardfaelle?.[rezeptPalm.standard_case]?.palm||{};
-  const expertenrezept=d?.rezept.rechnung.modus==='rans'||rezeptPalm.standard_case==='expert'
-   ||Object.entries(rezeptPalm).some(([k,v])=>k!=='standard_case'&&rezeptFall[k]!==v);
+  // Expertenrezept: RANS oder PALM-Parameter über den Standardfall und den freien Abstand der Ausgaben hinaus; die Regel
+  // rechnet der Server (standardfaelle.rezept_freigabe_noetig, als palm_freigabe am Rezept; creu 25.12.2026)
+  const expertenrezept=!!d?.palm_freigabe;
   if(ablaufVorgabe!=='wahl')modus=ablaufVorgabe;
   const status=el('p','', 'ff-status');status.setAttribute('role','status');
   const summary=el('div'),choice=el('div',undefined,'ff-karten'),details=[];
@@ -566,23 +566,181 @@ globalThis.KCFallformular=(()=>{
   bodenZeigen();ortszeitZeigen();richtungBedarf();
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});palmRef=palm;panels.rechnung.addEventListener('change',bodenZeigen);
   auswahl.append(auswahlText,auswahlUmfang);
-  // Pufferart (creu 25.12.2026): nur bei LES angeboten; gleichmäßig: winddamp fest ein, N 0,25 bis 6 in Schritten von 0,25
-  // (unter 1 Warnung beim Bau); FFT-Anpassung ebenfalls nur bei LES
-  function pufferartZeigen(){const art=controls.pufferart;if(!art)return;const les=controls.modus.lesen()==='les';
-   art.hilfe.rahmen.hidden=!les;if(!les)art.setzen('wind');
-   if(controls.fft_anpassung){controls.fft_anpassung.hilfe.rahmen.hidden=!les;if(!les)controls.fft_anpassung.setzen('')}
-   const gleich=les&&art.lesen()==='gleichmaessig',wd=controls.winddamp,pf=controls.puffer.input;
-   if(gleich){if(wd.vorher==null)wd.vorher=wd.lesen();wd.setzen(true);wd.input.disabled=true}   // Wert vor der Wahl merken
-   else if(wd.vorher!=null){wd.setzen(wd.vorher);wd.vorher=null;wd.input.disabled=!meta.veraenderbar.includes('winddamp')||!!d}
-   pf.min=.25;pf.max=gleich?6:10;pf.step=gleich?'0.25':'any';
-   wd.hilfe.rahmen.querySelector('.ff-fest-ein')?.remove();
-   if(gleich){const h=F('small','uniform_winddamp',"Beim gleichmäßigen Puffer immer ein.");h.className='ff-fest-ein';wd.hilfe.rahmen.append(h)}}
+  // Pufferwahl (Auftrag „Ein Formular“ Teil 1 Punkt 1, creu 25.12.2026): nur LES, zwei Karten im Schritt Rechnung.
+  // „Nach Literatur“ = pufferart wind, „Maximal verkleinert“ = pufferart gleichmaessig; Stufen und Vorgaben vom Server
+  // (fallrezept.PUFFERKARTEN). Neue LES: winddamp bei beiden Karten ein, kein eigener Schalter. Rezept bearbeiten:
+  // andere Werte der Vorlage (Faktor außerhalb der Stufen, winddamp aus) bleiben stehen und gehen unverändert mit.
+  // Oberfläche und RANS behalten das Faktorfeld nach heutiger Regel. Risiko, Seiten, Punkte, Zellen und Dauer rechnet
+  // der Server (fft_vorschau: risiko, schmalste_seite, dauer), der Browser zeigt nur an.
+  const PK=meta.pufferkarten||{},KARTEN=Object.keys(PK),zahlFormat=(x,n=2)=>new Intl.NumberFormat(globalThis.KCSprache?.sprache()||'de',{maximumFractionDigits:n}).format(x);
+  const lesStart=r.modus==='les';
+  let karte=lesStart&&r.pufferart==='gleichmaessig'?'verkleinert':'literatur';
+  const stufen=Object.fromEntries(KARTEN.map(k=>[k,PK[k].vorgabe]));
+  if(lesStart&&r.puffer!=null&&KARTEN.includes(karte))stufen[karte]=r.puffer;
+  if(ctx.pufferStufe!=null&&KARTEN.includes(karte))stufen[karte]=ctx.pufferStufe;   // Knopf „Mit größerem Puffer neu anlegen“
+  const vorlageWert={karte:lesStart?karte:null,puffer:lesStart?r.puffer:null};          // Wert der Vorlage, auch außerhalb der Stufen
+  const wdVorlage=d?!!r.winddamp:null,wdFest=!meta.veraenderbar.includes('winddamp');let wdOhneLes=controls.winddamp.lesen();
+  controls.winddamp.input.addEventListener('change',()=>{if(controls.modus.lesen()!=='les')wdOhneLes=controls.winddamp.lesen()});
+  let fftUnten={...(r.fft_unten||{})};                                                   // Rezeptfeld fft_unten (Punkt 4)
+  const pw=el('fieldset',undefined,'ff-pufferwahl');pw.id='ff-pufferwahl';
+  const pwTitel=el('legend'),pwText=el('p',undefined,'hint'),pwKarten=el('div',undefined,'ff-pufferkarten'),pwWind=el('p',undefined,'hint');
+  pwWind.id='ff-puffer-winddamp';pw.append(pwTitel,pwText,pwKarten,pwWind);
+  const kk={};
+  for(const id of KARTEN){
+   const box=el('div',undefined,'ff-pufferkarte');box.dataset.karte=id;box.id='ff-pufferkarte-'+id;
+   // Kartenwahl und Stufe mit i-Knopf und Erklärung aus dem Katalog (feldRahmen)
+   const radio=el('input');radio.type='radio';radio.name='ff-pufferkarte';radio.value=id;
+   const kh=feldRahmen(radio,'ff-karte-'+id);kh.rahmen.className='ff-kartenkopf';kh.rahmen.children[0].prepend(radio);
+   const titelEl={set textContent(t){kh.wahlName=t},get textContent(){return kh.wahlName||''}};
+   const marke=el('span',undefined,'ff-risiko-marke');marke.hidden=true;marke.setAttribute('role','status');
+   const stufe=el('select');const sh=feldRahmen(stufe,'ff-stufe-'+id);sh.rahmen.classList.add('ff-stufe');sh.rahmen.append(stufe,sh.inhalt);
+   const text=el('p'),zusatz=el('p',undefined,'hint'),werte=el('div',undefined,'ff-kartenwerte');text.id='ff-kartentext-'+id;zusatz.id='ff-kartenzusatz-'+id;werte.setAttribute('aria-live','polite');
+   box.append(kh.rahmen,kh.inhalt,marke,sh.rahmen,text,zusatz,werte);pwKarten.append(box);
+   radio.addEventListener('change',()=>{if(radio.checked){karte=id;pufferZeigen();pufferVorschauSpaeter()}});
+   stufe.addEventListener('change',()=>{stufen[id]=Number(stufe.value);if(karte!==id){karte=id}pufferZeigen();pufferVorschauSpaeter()});
+   kk[id]={box,radio,titelEl,kh,sh,marke,stufe,text,zusatz,werte,vorschau:null};
+  }
+  // „Genauer einstellen“: FFT-Anpassung, Tabelle der Alternativen und „Weiter nach unten“ je Achse (Punkt 3)
+  const genauer=el('details');genauer.id='ff-puffer-genauer';const genauerKopf=el('summary'),fftBox=el('div',undefined,'hint');fftBox.id='ff-fftvorschau';fftBox.setAttribute('aria-live','polite');
+  genauer.append(genauerKopf,controls.fft_anpassung.hilfe.rahmen,fftBox);pw.append(genauer);
+  auswahl.after(pw);
+  const stufeText=(id,s)=>id==='verkleinert'?(Number(s)===1?U('ui.case_form.buffer_card.stage_uniform_one','1 Haushöhe'):U('ui.case_form.buffer_card.stage_uniform','{factor} Haushöhen',{factor:zahlFormat(s)})):U('ui.case_form.buffer_card.stage_factor','Faktor {factor}',{factor:zahlFormat(s)});
+  let warLes=lesStart;
+  function stufenListe(id){const s=[...PK[id].stufen];for(const w of [stufen[id],vorlageWert.karte===id?vorlageWert.puffer:null])if(w!=null&&!s.some(x=>Math.abs(x-w)<1e-9))s.push(w);return s.sort((a,b)=>a-b)}
+  function pufferZeigen(){
+   const les=controls.modus.lesen()==='les'&&KARTEN.length>0,art=controls.pufferart,pf=controls.puffer;   // ohne Karten vom Server: Faktorfeld
+   pw.hidden=!les;art.hilfe.rahmen.hidden=true;if(!les)warLes=false;
+   pf.hilfe.rahmen.hidden=les;controls.winddamp.hilfe.rahmen.hidden=les||controls.modus.lesen()==='rans';
+   if(!les){
+    if(art.lesen()==='gleichmaessig'){art.setzen('wind');pf.setzen(String(stufen.literatur))}   // Oberfläche und RANS: Faktor nach heutiger Regel
+    controls.fft_anpassung.setzen('');fftUnten={};
+    if(controls.winddamp.lesen()!==wdOhneLes&&!wdFest&&!d)controls.winddamp.setzen(wdOhneLes);
+    pf.input.min=.25;pf.input.max=10;pf.input.step='any';return}
+   if(!KARTEN.includes(karte))karte=KARTEN[0];
+   // Wechsel aus Oberfläche oder RANS: der dort eingestellte Faktor wird die Stufe der Karte „Nach Literatur“
+   if(!warLes&&karte==='literatur'&&pf.lesen()!=null)stufen.literatur=pf.lesen();
+   warLes=true;
+   const fest=!meta.veraenderbar.includes('pufferart'),festStufe=!meta.veraenderbar.includes('puffer');
+   for(const id of KARTEN){const c=kk[id],wert=stufen[id];
+    c.radio.checked=id===karte;c.radio.disabled=fest&&id!==karte;c.box.classList.toggle('ff-gewaehlt',id===karte);
+    c.stufe.replaceChildren(...stufenListe(id).map(s=>{const o=new Option(stufeText(id,s),String(s));
+     if(!PK[id].stufen.some(x=>Math.abs(x-s)<1e-9))o.textContent+=' '+(d?U('ui.case_form.buffer_card.from_template','(aus der Vorlage)'):U('ui.case_form.buffer_card.own_value','(eigener Wert)'));return o}));
+    c.stufe.value=String(wert);c.stufe.disabled=festStufe||(fest&&id!==karte);
+   }
+   art.setzen(PK[karte].pufferart);pf.setzen(String(stufen[karte]));
+   // winddamp: gleichmäßig immer ein (fallrezept.pufferart_pruefen); neue LES ein; Vorlage behält ihren Wert; Profilwert bleibt
+   const wd=controls.winddamp;
+   if(karte==='verkleinert')wd.setzen(true);else if(wdFest)wd.setzen(r.winddamp);else wd.setzen(d?wdVorlage:true);
+   pufferTexte();
+  }
+  function pufferTexte(){if(!KARTEN.length)return;
+   pwTitel.textContent=U('ui.case_form.buffer_card.heading','Rand um das Untersuchungsgebiet');
+   pwText.textContent=U('ui.case_form.buffer_card.intro','Die Modelldomain ist das Untersuchungsgebiet plus ein Rand (Puffer) auf allen Seiten. Ausgewertet wird nur das Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen. Punkte und Zellen auf den Karten gelten für die ganze Modelldomain.');
+   pwWind.textContent=controls.winddamp.lesen()?U('ui.case_form.buffer_card.winddamp_on','Randwind dämpfen: ein.')
+    :U('ui.case_form.buffer_card.winddamp_off_template','Randwind dämpfen: aus (aus der Vorlage).');
+   genauerKopf.textContent=U('ui.case_form.buffer_card.details','Genauer einstellen');
+   for(const id of KARTEN){const c=kk[id],s=stufen[id];
+    c.titelEl.textContent=id==='verkleinert'?U('ui.case_form.buffer_card.reduced.title','Maximal verkleinert'):U('ui.case_form.buffer_card.literature.title','Nach Literatur');
+    c.kh.beschriften(c.titelEl.textContent,[U('ui.case_form.buffer_card.choice_help','Die Karte legt fest, wie breit der Rand um das Untersuchungsgebiet ist: nach dem Wind (Nach Literatur) oder auf allen Seiten gleich (Maximal verkleinert). Eine Karte ist immer gewählt.')]);
+    c.sh.beschriften(U('ui.case_form.buffer_card.stage','Stufe'),[id==='verkleinert'?U('ui.case_form.buffer_card.stage_help_uniform','Breite des Randes auf jeder Seite in Haushöhen; die Haushöhe ist die höchste Oberkante von Gebäuden und Bäumen (h_max).')
+     :U('ui.case_form.buffer_card.stage_help_factor','Faktor für den Rand nach dem Wind: vorn Faktor × h_max, hinten das Doppelte, an den Seiten die Hälfte; h_max ist die höchste Oberkante von Gebäuden und Bäumen.')],id==='verkleinert'?null:'puffer');
+    c.text.textContent=id==='verkleinert'?U('ui.case_form.buffer_card.reduced.text','Schnell, aber mit Risiko. Um das Untersuchungsgebiet liegt nur ein schmaler Streifen. Die Rechnung ist dadurch viel kürzer. Was das bedeutet: Am äußeren Rand der Modelldomain ist der Wind fest vorgegeben. Liegt dieser Rand nah an den Häusern, kann er den Wind im Untersuchungsgebiet verfälschen, vor allem an den äußeren Gebäuden. Wie stark, ist noch nicht untersucht. Gut für: Ausprobieren und schnelle Vergleiche mit derselben Einstellung. Nicht für: Ergebnisse, die du als belastbar weitergibst. Stürzt die Rechnung ab, wähle die nächstgrößere Stufe.')
+     :U('ui.case_form.buffer_card.literature.text','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Das Verhältnis von Luv, Lee und Seite folgt der LES-Richtlinie von Zheng et al. 2021. Die Breite beträgt bei Faktor {factor} aus Zeitgründen {percent} % davon.',{factor:zahlFormat(s),percent:zahlFormat(s/5*100,0)});
+    c.zusatz.textContent=id!=='verkleinert'?'':Math.abs(s-.5)<1e-9?U('ui.case_form.buffer_card.reduced.test_0_5','Im Kurztest war der stärkste Aufwind 7 % höher als mit 2 Haushöhen.')
+     :Math.abs(s-.25)<1e-9?U('ui.case_form.buffer_card.reduced.test_0_25','Bringt gegenüber 0,5 kaum Zeit. Im Kurztest war der stärkste Aufwind rund ein Drittel zu hoch.'):'';
+    c.zusatz.hidden=!c.zusatz.textContent;
+    kartenwerte(id);
+   }
+  }
+  const SEITE={west:['ui.simulation.fft_preview.west','Puffer West'],ost:['ui.simulation.fft_preview.east','Puffer Ost'],sued:['ui.simulation.fft_preview.south','Puffer Süd'],nord:['ui.simulation.fft_preview.north','Puffer Nord']};
+  const FFT_NAME={kleiner:['ui.simulation.fft_adjustment.smaller','kleiner'],groesser:['ui.simulation.fft_adjustment.larger','größer'],keine:['ui.simulation.fft_adjustment.none','keine']};
+  const fftArt=()=>controls.fft_anpassung.lesen()||'kleiner';
+  const stunden=s=>zahlFormat(s/3600,1);
+  function kartenwerte(id){const c=kk[id],v=c.vorschau;
+   const g=v?.fehler?null:v&&(v.gewaehlt||v.varianten.kleiner);
+   c.box.classList.toggle('ff-risiko',!!g?.risiko);c.stufe.classList.toggle('ff-risiko',!!g?.risiko);c.marke.hidden=!g?.risiko;
+   c.marke.textContent=g?.risiko?'⚠ '+U('ui.case_form.buffer_card.risk','Risiko')+': '+U('ui.case_form.buffer_card.risk_text','schmalste Seite {m} m, {h} Haushöhen; unter 1 Haushöhe kann der Rand den Wind verfälschen.',{m:zahlFormat(g.schmalste_seite.m,0),h:zahlFormat(g.schmalste_seite.haushoehen)}):'';
+   if(!v){c.werte.textContent=U('ui.simulation.fft_preview.loading','Wird berechnet …');return}
+   if(v.fehler){c.werte.textContent=v.fehler;return}
+   const zeilen=[U('ui.case_form.buffer_card.sides','Puffer je Seite: {sides}',{sides:['west','ost','sued','nord'].map(k=>U(...SEITE[k])+' '+U('ui.simulation.fft_preview.side','{m} m, {h} h_max',{m:zahlFormat(g.seiten[k].m,0),h:zahlFormat(g.seiten[k].haushoehen)})).join(' · ')}),
+    U('ui.case_form.buffer_card.domain','Modelldomain: {x} × {y} × {z} Punkte, {cells} Zellen',{x:g.punkte.x,y:g.punkte.y,z:g.punkte.z,cells:zahlFormat(g.zellen,0)}),
+    g.dauer?U('ui.case_form.buffer_card.duration','Geschätzte Rechendauer für {hours} Modellstunden: {low} bis {high} h (Schätzung)',{hours:stunden(g.dauer.modell_s),low:stunden(g.dauer.von_s),high:stunden(g.dauer.bis_s)})
+     :U('ui.case_form.buffer_card.no_duration','Keine Dauerschätzung (nur für 1 m Gitter)'),
+    U('ui.case_form.buffer_card.fft','FFT-Anpassung: {choice}',{choice:U(...FFT_NAME[id===karte?fftArt():'kleiner'])})];
+   c.werte.replaceChildren(...zeilen.map(z=>el('p',z)));
+  }
+  const fftLaenge=f=>`${f.laenge} = ${f.faktoren.join(' · ')}`+(f.guenstig?'':' '+U('ui.simulation.fft_preview.unfavourable','(ungünstig)'));
+  const fftSchaetzung=s=>s?U('ui.simulation.fft_preview.estimate','etwa {seconds} s (Schätzung)',{seconds:zahlFormat(s.s_je_zeitschritt)}):U('ui.simulation.fft_preview.no_estimate','keine Schätzung (FFT-Zeiten fehlen)');
+  function fftTabelle(){const v=kk[karte]?.vorschau;if(!v||v.fehler){fftBox.textContent=v?.fehler||'';return}
+   const arten=['kleiner','groesser','keine'],zeilen=[[U('ui.simulation.fft_preview.points','Punkte x × y × z'),g=>`${g.punkte.x} × ${g.punkte.y} × ${g.punkte.z}`],
+    [U('ui.simulation.fft_preview.length_x','FFT-Länge x'),g=>fftLaenge(g.fft.x)],[U('ui.simulation.fft_preview.length_y','FFT-Länge y'),g=>fftLaenge(g.fft.y)],
+    ...['west','ost','sued','nord'].map(k=>[U(...SEITE[k]),g=>U('ui.simulation.fft_preview.side','{m} m, {h} h_max',{m:zahlFormat(g.seiten[k].m,0),h:zahlFormat(g.seiten[k].haushoehen)})]),
+    [U('ui.simulation.fft_preview.cells','Zellen'),g=>zahlFormat(g.zellen,0)],[U('ui.simulation.fft_preview.time','Zeit je Zeitschritt'),g=>fftSchaetzung(g.schaetzung)]];
+   const tab=el('table'),kopf=el('tr');kopf.append(el('td'));tab.append(kopf);
+   for(const a of arten){const c=el(a===fftArt()?'th':'td',U(...FFT_NAME[a]));kopf.append(c)}
+   for(const [t,f] of zeilen){const z=el('tr');z.append(el('td',t),...arten.map(a=>el('td',f(v.varianten[a]))));tab.append(z)}
+   fftBox.replaceChildren(tab,el('p',U('ui.simulation.fft_preview.estimate_note','Geschätzt für PALM mit der Korrektur des Turbulenzgenerators, die jede neue LES erhält; der Generator ist dann vernachlässigbar. Ohne diese Korrektur gilt die Schätzung tagsüber nicht, denn dort braucht der Generator einen großen Teil der Zeit.')));
+   const warn=v.varianten[fftArt()].warnung_unter_haushoehe;
+   if(warn.length)fftBox.append(el('p',U('ui.simulation.fft_preview.narrow','Puffer unter 1 h_max: {sides}. Die LES kann am Rand gestört werden oder abbrechen.',{sides:warn.map(k=>U(...SEITE[k])).join(', ')})));
+   if(fftArt()!=='kleiner')return;
+   for(const achse of ['x','y']){const liste=v.unten[achse];if(!liste.length)continue;
+    const sel=el('select');sel.dataset.achse=achse;const h=feldRahmen(sel,'ff-fft-unten-'+achse);
+    h.beschriften(U('ui.simulation.fft_preview.down','Weiter nach unten, Achse {axis}:',{axis:achse}),[T('field.simulation.fft_adjustment.short'),T('field.simulation.fft_adjustment.text')]);
+    sel.append(new Option(`${v.varianten.kleiner.punkte[achse]} (${fftLaenge(v.varianten.kleiner.fft[achse])})`,'0'));
+    for(const u of liste)sel.append(new Option(`${u.punkte} (${fftLaenge(u.fft)}) · ${fftSchaetzung(u.schaetzung)}`+(u.risiko?' · ⚠ '+U('ui.case_form.buffer_card.risk','Risiko'):''),String(u.schritt)));
+    sel.value=String(fftUnten[achse]||0);sel.disabled=!meta.veraenderbar.includes('fft_unten');
+    sel.onchange=()=>{if(+sel.value)fftUnten[achse]=+sel.value;else delete fftUnten[achse];pufferVorschau()};
+    h.rahmen.append(sel,h.inhalt);fftBox.append(h.rahmen)}
+  }
+  // Vorschau je Karte vom Server (/api/fall/fft_vorschau) mit den Formularwerten, den PALM-Gitterwerten (dz,
+  // Verfeinerung usw.) und bei einer Vorlage deren eingefrorenen Eingaben
+  let pufferAnfrage=0,pufferTakt=null;
+  function vorschauKoerper(id){let palmWerte={};try{palmWerte=palm.lesen()}catch(e){palmWerte={}}
+   const w=lesen(),a=String(weather.value),body={...w,standort:sid,szenario:sz.value,pufferart:PK[id].pufferart,puffer:stufen[id],
+    winddamp:id==='verkleinert'?true:w.winddamp,fft_anpassung:id===karte?w.fft_anpassung:null,fft_unten:id===karte?w.fft_unten:null};
+   delete body.richtung_fest;
+   if(d)body.fall=d.fall;else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
+   if(Object.keys(palmWerte).length)body.palm=palmWerte;
+   for(const k of Object.keys(body))if(body[k]===null&&!['antrieb','antrieb_reihe'].includes(k))delete body[k];
+   return body}
+  async function pufferVorschau(){if(controls.modus.lesen()!=='les'||!KARTEN.length)return;const nr=++pufferAnfrage;
+   for(const id of KARTEN){kk[id].vorschau=null;kartenwerte(id)}
+   await Promise.all(KARTEN.map(async id=>{let v;try{v=await ctx.post('/api/fall/fft_vorschau',vorschauKoerper(id))}catch(e){v={fehler:e.message}}
+    if(nr!==pufferAnfrage)return;kk[id].vorschau=v;kartenwerte(id)}));
+   if(nr===pufferAnfrage)fftTabelle()}
+  function pufferVorschauSpaeter(){clearTimeout(pufferTakt);pufferTakt=setTimeout(pufferVorschau,400)}
+  controls.fft_anpassung.input.addEventListener('change',()=>{if(fftArt()!=='kleiner')fftUnten={};pufferVorschau()});
+  function pufferartZeigen(){pufferZeigen()}
+  // Abstand der Ausgaben (Teil 1 Punkt 5; ADR 0006 Punkt 4): bei LES sichtbar in den Grundeinstellungen. Ohne das
+  // Recht palm_bearbeiten 60 Minuten (Vorgabe) oder 30 Minuten, mit dem Recht jeder Wert nach palm_parameter.FELDER
+  // (Eingabe in Minuten). Der Server prüft (standardfaelle.eingabe_ohne_freigabe); ein Profil mit festen Rechenwerten
+  // sperrt das Feld (meta.ausgabe_abstand_frei). Das Mittelungsfenster folgt dem Abstand (palm_parameter.ausgabe).
+  const abstandF=meta.palm_parameter?.output_interval_s||{min:30,max:7200},abstandStart=(r.palm||{}).output_interval_s??null;
+  const abstandFrei=!!meta.palm_bearbeiten,abstandWerte=meta.ausgabe_abstaende_s||[3600,1800];
+  const abstand=el(abstandFrei?'input':'select'),abstandH=feldRahmen(abstand,'ff-ausgabeabstand');
+  if(abstandFrei){abstand.type='number';abstand.min=String(abstandF.min/60);abstand.max=String(abstandF.max/60);abstand.step='any';
+   abstand.value=abstandStart==null?'':String(abstandStart/60)}
+  abstand.disabled=!meta.ausgabe_abstand_frei;
+  abstandH.rahmen.append(abstand,abstandH.inhalt);basis.append(abstandH.rahmen);
+  function abstandTexte(){
+   const minuten=s=>U('ui.case_form.output_interval.minutes','{minutes} Minuten',{minutes:zahlFormat(s/60)});
+   abstandH.beschriften(U('ui.case_form.output_interval.title','Abstand der Ausgaben'),[U('ui.case_form.output_interval.short','So oft schreibt PALM Karten, Schnitte und Mittelwerte.'),
+    U('ui.case_form.output_interval.help','Vorgabe 60 Minuten. 30 Minuten zeigt den Tagesgang feiner und ergibt doppelt so viele Ausgaben. Gemittelt wird jeweils über den Abstand. Einen anderen Abstand und ein eigenes Mittelungsfenster gibt es nur im PALM-Expertenmodus.')]);
+   if(abstandFrei){abstand.placeholder=U('ui.case_form.output_interval.default','60 Minuten (Vorgabe)');return}
+   const wert=abstand.options.length?abstand.value:abstandStart==null?'':String(abstandStart);
+   const werte=[...abstandWerte.slice(1),...(abstandStart!=null&&!abstandWerte.slice(1).includes(abstandStart)?[abstandStart]:[])];
+   abstand.replaceChildren(new Option(U('ui.case_form.output_interval.default','60 Minuten (Vorgabe)'),''),...werte.map(s=>{const o=new Option(minuten(s),String(s));
+    if(!abstandWerte.includes(s))o.textContent+=' '+U('ui.case_form.buffer_card.from_template','(aus der Vorlage)');return o}));
+   abstand.value=wert}
+  function abstandLesen(){if(abstandH.rahmen.hidden)return null;const v=abstand.value.trim();if(!v)return null;
+   return abstandFrei?Math.round(Number(v.replace(',','.'))*60):Number(v)}
+  function abstandZeigen(){abstandH.rahmen.hidden=controls.modus.lesen()!=='les';abstandTexte()}
   function rechenartZeigen(){
    const modell=controls.modus.lesen(),rans=modell==='rans';
    auswahlTitel.textContent=U('ui.palm.mode.heading','Rechenart');
    auswahlText.textContent=T('ui.palm.mode.'+({les:'les',rans:'rans'}[modell]||'surface'));
-   for(const key of ['ensemble','winddamp'])controls[key].hilfe.rahmen.hidden=rans;
-   pufferartZeigen();
+   controls.ensemble.hilfe.rahmen.hidden=rans;
+   pufferartZeigen();abstandZeigen();pufferVorschauSpaeter();
    auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft'||!ctx.erweitert?.();
    palm.aktualisieren(expertenansicht()?modus:null,modell);
    standardfallZeigen();windminZeigen();
@@ -593,11 +751,13 @@ globalThis.KCFallformular=(()=>{
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    sprachwechsel(dialog,()=>{
     beschriften(controls,cfg);beschriften({richtung_fest:richtungFest},cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
-    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();modellstandZeigen();vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();
+    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();pufferTexte();fftTabelle();modellstandZeigen();vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();
     ortszeitZeigen();   // Kürzel in der neuen Sprache (MEZ/MESZ, CET/CEST), vom Server zum Tag (creu 24.12.2026)
     if(!panels.pruefen.hidden)pruefen();
    })}
-  panels.rechnung.append(F('p','sun_note',"Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt."));
+  panels.rechnung.append(F('p','sun_note',"Sonnenfenster: Die passenden Stunden zeigt der Schritt Prüfen; sie werden beim Bau genauso bestimmt."));
+  // Vorschau neu bei geänderten Eingaben (Wetter, Tag, Fenster, Umgebung, PALM-Gitterwerte), nicht bei der Pufferwahl selbst
+  form.addEventListener('change',e=>{if(!e.target?.closest?.('#ff-pufferwahl')&&controls.modus.lesen()==='les')pufferVorschauSpaeter()});
   wetterZeigen();
   const zweck=el('input');zweck.id='ff-zweck';zweck.maxLength=80;zweck.value=d?.rezept.laufkennzeichnung.zweck||ctx.zweck||'';
   const tags=el('input');tags.id='ff-tags';tags.value=(d?.rezept.laufkennzeichnung.tags||ctx.tags||[]).join(', ');
@@ -610,13 +770,32 @@ globalThis.KCFallformular=(()=>{
    if(werte.modus==='rans')Object.assign(werte,{ensemble:0,winddamp:false});
    if(werte.modus!=='les'){werte.pufferart='wind';werte.fft_anpassung=null}
    if(werte.pufferart==='gleichmaessig')werte.winddamp=true;
+   // fft_unten (Teil 1 Punkt 4): Schritte nach unten je Achse nur mit „kleiner“; Vorgabe (leer) wird dann „kleiner“
+   const unten=Object.fromEntries(Object.entries(fftUnten).filter(([,k])=>k>0));
+   werte.fft_unten=werte.modus==='les'&&(werte.fft_anpassung??'kleiner')==='kleiner'&&Object.keys(unten).length?unten:null;
+   if(werte.fft_unten&&werte.fft_anpassung==null)werte.fft_anpassung='kleiner';
    return werte;
   }
-  function pruefen(){const v=lesen();summary.replaceChildren(F('h3','your_case',"Dein Fall"),el('p',sid+' / '+sz.value+' · '+v.tag),el('p',({les:'LES',rans:'RANS'}[v.modus]||U('ui.recipe.preview_surface','Oberflächenrechnung'))+' · '+(v.sonne_ab===null?U('ui.case_form.review_hours','{start}–{end} Uhr',{start:v.von,end:v.bis}):U('ui.case_form.review_sun','Sonne höher als {angle}°',{angle:v.sonne_ab}))),
+  // Prüfen (Teil 1 Punkt 7): beim Sonnenfenster die Stunden, die der Fallbau rechnet (/api/ortszeit mit
+  // fallrezept.rechenfenster), nie die Ersatzwerte von und bis; der Browser rechnet nicht selbst
+  let pruefNr=0;
+  function pruefen(){const v=lesen(),nr=++pruefNr,zeit=el('p');zeit.id='ff-pruefen-zeit';
+   const art=({les:'LES',rans:'RANS'}[v.modus]||U('ui.recipe.preview_surface','Oberflächenrechnung'));
+   const fenster=(von,bis)=>U('ui.case_form.review_hours','{start}–{end} Uhr',{start:von,end:bis})+(v.sonne_ab===null?'':' ('+U('ui.case_form.review_sun','Sonne höher als {angle}°',{angle:zahlFormat(v.sonne_ab)})+')');
+   zeit.textContent=art+' · '+(v.sonne_ab===null?fenster(v.von,v.bis):U('ui.case_form.review_sun','Sonne höher als {angle}°',{angle:zahlFormat(v.sonne_ab)}));
+   if(v.sonne_ab!==null)ctx.api('/api/ortszeit?'+abfrage({standort:sid,tag:v.tag,modus:v.modus,sonne_ab:v.sonne_ab,von:v.von,bis:v.bis,...(v.minuten?{minuten:v.minuten}:{})}))
+    .then(o=>{if(nr===pruefNr&&o.rechenfenster)zeit.textContent=art+' · '+fenster(o.rechenfenster.von,o.rechenfenster.bis)}).catch(()=>{});
+   const puffer=v.modus!=='les'||!KARTEN.length?null:el('p',U('ui.case_form.review_buffer','Puffer: {card}, {stage}',{card:kk[karte].titelEl.textContent,stage:stufeText(karte,stufen[karte])})
+    +((kk[karte].vorschau?.gewaehlt||kk[karte].vorschau?.varianten?.kleiner)?.risiko?' · ⚠ '+U('ui.case_form.buffer_card.risk','Risiko'):''));
+   summary.replaceChildren(F('h3','your_case',"Dein Fall"),el('p',sid+' / '+sz.value+' · '+v.tag),zeit,...(puffer?[puffer]:[]),
    d?F('p','review_template',"Vorlage: {case}. Geometrie und Quellen bleiben eingefroren.",{case:d.fall}):F('p','review_weather',"Wetter: {weather}",{weather:weather.selectedOptions[0]?.textContent||'–'}),F('p','review_save',"Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten."));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
   form.append(nav,...Object.values(panels),status,back,next,save);
-  dialog.addEventListener('kc-palmexperte',()=>weg(modus));
+  // Häkchen „PALM-Expertenmodus“ (Teil 1 Punkt 6): im selben Formular in den Forschungsablauf wechseln und den
+  // Abschnitt „PALM-Parameter im Detail“ öffnen; Eingaben bleiben stehen. Ausgeschaltet: Abschnitt ausgeblendet.
+  dialog.addEventListener('kc-palmexperte',()=>{
+   if(expertenansicht()&&['wahl','wissenschaft'].includes(ablaufVorgabe)&&modus!=='entdecken'){weg('wissenschaft');palm.oeffnen()}
+   else weg(modus)});
   weg(modus);
   const start=ctx.startschritt||(ctx.experte&&modus==='wissenschaft'?'rechnung':'ueberblick');
   tab(tabs[start]&&!tabs[start].hidden?start:Object.keys(tabs).find(k=>!tabs[k].hidden));
@@ -629,7 +808,9 @@ globalThis.KCFallformular=(()=>{
    if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent=U('ui.case_form.saving','Prüfe und speichere das Fallrezept …');
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
-    const parameter=palm.lesen();if(fallwahl.value&&!fallwahl.disabled)parameter.standard_case=fallwahl.value;if(Object.keys(parameter).length)rechnung.palm=parameter;
+    const parameter=palm.lesen();if(fallwahl.value&&!fallwahl.disabled)parameter.standard_case=fallwahl.value;
+    if(rechnung.modus==='les'){delete parameter.output_interval_s;const a=abstandLesen();if(a!=null)parameter.output_interval_s=a}
+    if(Object.keys(parameter).length)rechnung.palm=parameter;
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
     if(!richtungFest.hilfe.rahmen.hidden&&richtungFest.lesen()!=null)body.richtung_fest=richtungFest.lesen();
     if(wetterDirty){body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};

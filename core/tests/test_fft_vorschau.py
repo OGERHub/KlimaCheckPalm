@@ -63,6 +63,43 @@ class Vorschau(unittest.TestCase):
 
 
 @unittest.skipUnless(rechenzeit.ZEITEN.is_file() and rechenzeit.EICHUNG.is_file(), "FFT-Zeiten oder Eichung fehlen")
+class Risiko(unittest.TestCase):
+    """Pufferkarten (creu 25.12.2026): Risiko, wenn die schmalste Seite der gerechneten Modelldomain unter 1 h_max liegt;
+    FFT-Verkleinerungen bis 0,1 h_max unter einen gewünschten Puffer ab 1 h_max zählen nicht. Dauer als Spanne aus dem
+    Zeitschritt 0,22 bis 0,28 s, nur bei 1 m Gitter."""
+
+    def test_risiko_und_schmalste_seite(self):
+        form, hm = (329, 162), 25.0
+        for n, risiko in ((0.25, True), (0.5, True), (0.75, True), (1.0, False), (2.0, False)):
+            v = fft_vorschau.vorschau(form, 1.0, fft_vorschau.breiten_gleichmaessig(n, hm), hm, 88)
+            k = v["varianten"]["kleiner"]
+            self.assertEqual(k["risiko"], risiko, n)
+            self.assertEqual(k["schmalste_seite"]["zellen"], min(k["seiten"][s]["zellen"] for s in SEITEN))
+            self.assertIs(v["gewaehlt"], k)
+        seiten = {s: {"zellen": 23} for s in SEITEN}                  # 0,92 h_max statt gewünscht 1,0
+        self.assertFalse(fft_vorschau.risiko(seiten, {s: 25 for s in SEITEN}, 1.0, 25.0))
+        seiten = {s: {"zellen": 22} for s in SEITEN}                  # 0,88 h_max: mehr als 0,1 darunter
+        self.assertTrue(fft_vorschau.risiko(seiten, {s: 25 for s in SEITEN}, 1.0, 25.0))
+
+    def test_gewaehlt_mit_schritten_nach_unten(self):
+        form, hm = (329, 162), 25.0
+        v = fft_vorschau.vorschau(form, 1.0, fft_vorschau.breiten_gleichmaessig(2.0, hm), hm, 88,
+                                  anpassung="kleiner", fft_unten={"x": 1})
+        self.assertEqual(v["gewaehlt"]["punkte"]["x"], v["unten"]["x"][0]["punkte"])
+        self.assertEqual(v["gewaehlt"]["punkte"]["y"], v["varianten"]["kleiner"]["punkte"]["y"])
+        self.assertIs(fft_vorschau.vorschau(form, 1.0, fft_vorschau.breiten_gleichmaessig(2.0, hm), hm, 88,
+                                            anpassung="groesser", fft_unten={"x": 1})["gewaehlt"]["anpassung"], "groesser")
+
+    def test_dauer_spanne(self):
+        s = {"s_je_zeitschritt": 1.5}
+        d = fft_vorschau.dauer_spanne(s, 79200.0, 1.0)
+        self.assertEqual((d["von_s"], d["bis_s"]), (round(1.5 * 79200 / 0.28), round(1.5 * 79200 / 0.22)))
+        self.assertTrue(d["schaetzung"])
+        self.assertIsNone(fft_vorschau.dauer_spanne(s, 79200.0, 2.0))
+        self.assertIsNone(fft_vorschau.dauer_spanne(s, 79200.0, 1.0, dz=2.0))
+        self.assertIsNone(fft_vorschau.dauer_spanne(None, 79200.0, 1.0))
+
+
 class Schaetzung(unittest.TestCase):
     def test_eichlaeufe_innerhalb_von_zehn_prozent(self):
         e = json.loads(rechenzeit.EICHUNG.read_text())

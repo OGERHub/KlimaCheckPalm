@@ -788,7 +788,9 @@ Transpiration der Kronen mit fester Bodenfeuchte rechnet ([Eigene Physik](../../
 
 Wenn die Administration deinen Zugang freigegeben hat, setze oben **Erweitert**
 und dann das Häkchen **PALM-Expertenmodus (experimentell)**.
-Der Assistent öffnet die Recheneinstellungen. Admins sehen das Häkchen im eigenen Zugang.
+Der Assistent öffnet die Recheneinstellungen. Ist das Fallformular schon offen, blendet das Häkchen dort den Abschnitt
+**PALM-Parameter im Detail** ein; es öffnet kein zweites Fenster, und deine Eingaben bleiben stehen. Admins sehen das
+Häkchen im eigenen Zugang.
 Wähle zuerst die Rechenart. Die kleine **i**-Schaltfläche neben einer
 Feldbeschriftung öffnet die Erklärung. Sie steht bei Wetter- und Rechenfeldern
 sowie unter **PALM-Parameter im Detail** zur Verfügung.
@@ -900,6 +902,45 @@ Ein gespeichertes Rezept lässt sich über **Dieses Rezept im Assistenten bearbe
 Quelldateien und das Originalrezept erhalten. Ideale Wetterwerte dürfen nur mit
 entsprechender Freigabe geändert werden. Für einen anderen Tag/Mindestwind einer
 eingefrorenen Messreihe einen neuen Fall aus der Reihe anlegen.
+
+#### Rand, Ausgaben und Modellzeit im Fallformular
+
+Die **Modelldomain** ist das Untersuchungsgebiet plus ein Rand (Puffer) auf allen Seiten. Ausgewertet wird nur das
+Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
+
+- **Rand wählen (nur LES):** Im Schritt **Rechnung** stehen unter der Rechenart zwei Karten. Die Stufe wählst du
+  direkt auf der Karte.
+  - **Nach Literatur** (Vorgabe): Puffer nach dem Wind, Faktor 1; 1,5; 2; 2,5; 3; 4; 5 oder 6, Vorgabe 2. Das
+    Verhältnis von Luv, Lee und Seite folgt der LES-Richtlinie von Zheng et al. (2021); bei Faktor 2 beträgt die
+    Breite 40 % davon, bei Faktor 5 die volle Breite.
+  - **Maximal verkleinert**: auf allen Seiten dieselbe Breite von 0,25 bis 2 Haushöhen in Schritten von 0,25,
+    Vorgabe 1. Schnell, aber mit Risiko: Am äußeren Rand der Modelldomain ist der Wind fest vorgegeben. Liegt dieser
+    Rand nah an den Häusern, kann er den Wind im Untersuchungsgebiet verfälschen. Wie stark, ist noch nicht untersucht.
+    Gut zum Ausprobieren und für schnelle Vergleiche mit derselben Einstellung, nicht für belastbare Ergebnisse.
+  - **winddamp** ist bei neuen LES mit beiden Karten eingeschaltet; einen eigenen Schalter gibt es nicht.
+  - Jede Karte zeigt den Puffer je Seite in m und in Haushöhen, Punkte und Zellen der Modelldomain, eine geschätzte
+    Rechendauer als Spanne und die FFT-Anpassung. Die Dauer ist eine Schätzung: Zeit je Zeitschritt aus der
+    Zeitschätzung mal Modelldauer geteilt durch einen Zeitschritt von 0,22 bis 0,28 s; sie gilt nur für ein Gitter
+    von 1 m.
+  - **Risiko:** Liegt die schmalste Seite der gerechneten Modelldomain unter 1 Haushöhe, werden Karte und Stufe
+    orange und zeigen ⚠ mit dem Wort „Risiko“. Eine Verkleinerung durch die FFT-Anpassung um bis zu 0,1 Haushöhen
+    unter einen gewünschten Puffer von 1 Haushöhe zählt nicht. Die Stufe bleibt wählbar.
+  - **Genauer einstellen** enthält die FFT-Anpassung, die Tabelle der drei Wahlen und bei „kleiner“ je Richtung
+    „Weiter nach unten“. Diese Wahl wird im Rezept gespeichert und beim Bearbeiten des Rezepts übernommen.
+  - Ein Rezept mit Werten außerhalb der Stufen (etwa gleichmäßig 3 Haushöhen oder winddamp aus) zeigt diese Werte
+    beim Bearbeiten mit dem Zusatz „aus der Vorlage“ und speichert sie unverändert. Oberflächenrechnung und RANS
+    behalten das Faktorfeld.
+- **Abstand der Ausgaben (nur LES):** in den Grundeinstellungen. Vorgabe 60 Minuten, wählbar sind auch 30 Minuten;
+  das ergibt doppelt so viele Ausgaben. Gemittelt wird jeweils über den Abstand. Mit freigegebenem
+  PALM-Expertenmodus ist jeder Abstand von 0,5 bis 120 Minuten möglich; ein eigenes Mittelungsfenster gibt es nur
+  unter **PALM-Parameter im Detail**. Ein Lehrprofil mit festen Rechenwerten sperrt das Feld.
+- **Modellzeit im Schritt Prüfen:** Beim Sonnenfenster nennt der Schritt die Stunden, die der Fallbau rechnet, etwa
+  „0–22 Uhr“ für Liebig am 10.07.2015 bei Sonne über 1,5°. Die Stunden kommen vom Server, nicht aus einer eigenen
+  Rechnung im Browser. Ebenso zeigt die Rezeptansicht diese Stunden.
+- **Mit größerem Puffer neu anlegen:** Bei einer abgebrochenen LES öffnet dieser Knopf in der Laufliste das
+  Rezept im Fallformular, mit der nächsten Stufe derselben Karte. Vorher sagt die Oberfläche: Der neue Fall rechnet
+  von vorn, die alte Sicherung passt nicht zum neuen Gitter, und das hilft nur, wenn der Rand die Ursache war.
+  Gespeichert wird ein neuer Fall, gestartet wird nichts. Auf der größten Stufe fehlt der Knopf.
 
 Einrichtung der drei Zielgruppen: [Unterrichtsprofile](unterrichtsprofile.md#drei-arbeitsabläufe).
 Eigene Lernpfade und ihre Zuordnung zu Zugängen verwaltet die Administration.
@@ -1452,6 +1493,7 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Simulation | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional in die Warteschlange einreihen |
 | Tabelle | Ab Sicherung weiterrechnen | gesicherte oder abgebrochene LES ab der letzten Sicherung wieder einreihen |
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation von vorn starten; mit Sicherung erst nach Rückfrage |
+| Tabelle | Mit größerem Puffer neu anlegen | abgebrochene LES: Rezept mit der nächsten Stufe derselben Karte im Fallformular als neuen Fall anlegen; startet nicht |
 | Ergebnisse | Herunterladen | abgelegte Ergebnisse als ZIP; Rohpaket (alle Lauf-Dateien) auf dem Server packen und als tar laden, mit Prüfsumme |
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |
 | Tabelle | Bericht | Vorhandenen Laufbericht in einem neuen Tab öffnen |

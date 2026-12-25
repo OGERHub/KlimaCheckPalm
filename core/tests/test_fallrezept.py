@@ -395,3 +395,33 @@ class Pufferart(unittest.TestCase):
         w = fr.windregel_aus_fall({"windregel": {"richtung_regel": "var", "puffer_regel": "stetig", "pufferart": "gleichmaessig",
                                                  "puffer_faktor": 2.0, "puffer_seiten": seiten}})
         self.assertEqual((w["pufferart"], w["puffer_faktor"], w["puffer_seiten"]), ("gleichmaessig", 2.0, seiten))
+
+
+class Pufferkarten(unittest.TestCase):
+    """Pufferkarten des Fallformulars (Auftrag „Ein Formular“, creu 25.12.2026): Stufen, nächste Stufe, Rechenfenster."""
+
+    def test_naechste_stufe(self):
+        n = fr.naechste_pufferstufe
+        self.assertEqual([n("wind", 2.0), n(None, 2.25), n("wind", 6.0), n("wind", 8.0)], [2.5, 2.5, None, None])
+        self.assertEqual([n("gleichmaessig", 0.5), n("gleichmaessig", 1.75), n("gleichmaessig", 2.0),
+                          n("gleichmaessig", 3.0)], [0.75, 2.0, None, None])
+        self.assertIsNone(n("wind", None))
+        self.assertEqual(fr.pufferkarte("gleichmaessig"), "verkleinert")
+        self.assertEqual(fr.pufferkarte(None), "literatur")
+        for k in fr.PUFFERKARTEN.values():               # jede Stufe ist ein gültiger Rezeptwert
+            self.assertIn(k["vorgabe"], k["stufen"])
+        self.assertNotIn("pufferkarte", fr.VORGABEN)
+
+    def test_rechenfenster_wie_fallbau(self):
+        """Liebig am 10.07.2015, Sonne über 1,5°, UTC+2: LES ab 00:00 bis Sonnenuntergang aufgerundet, also 0–22 Uhr."""
+        r = fr.rechnung({"tag": "2015-07-10", "modus": "les", "sonne_ab": 1.5})
+        r["utc_versatz"] = 2
+        f = fr.rechenfenster(r, 50.58, 8.68)
+        self.assertEqual((f["von"], f["bis"], f["sonnenfenster"], f["dauer_s"]), (0, 22, True, 22 * 3600.0))
+        self.assertIsNone(fr.rechenfenster(r))                          # ohne Lage nicht bestimmbar
+        fest = fr.rechnung({"tag": "2015-07-10", "modus": "les", "sonne_ab": None, "von": 10, "bis": 14,
+                                    "minuten": 30})
+        self.assertEqual(fr.rechenfenster(fest), {"von": 10, "bis": 14, "sonnenfenster": False, "dauer_s": 1800.0})
+
+
+

@@ -53,5 +53,34 @@ class Standardfaelle(unittest.TestCase):
                     self.assertEqual(palm_parameter.pruefen({"canopy_drag": wert}, modus)["canopy_drag"], wert)
 
 
+class Ausgabeabstand(unittest.TestCase):
+    """Abstand der Ausgaben ohne Expertenfreigabe (ADR 0006 Punkt 4, creu 25.12.2026): nur LES, 60 oder 30 Minuten."""
+
+    def test_eingabe(self):
+        frei = sf.eingabe_ohne_freigabe
+        for palm in (None, {}, {"output_interval_s": 1800}, {"output_interval_s": 3600},
+                     {"standard_case": "urban_adaptation", "output_interval_s": 1800}):
+            self.assertTrue(frei(palm, "unterricht", "les"), palm)
+        for palm, ablauf, modus in (({"output_interval_s": 600}, "wissenschaft", "les"),
+                                    ({"output_interval_s": 1800, "averaging_interval_s": 900}, "wissenschaft", "les"),
+                                    ({"output_interval_s": 1800}, "wissenschaft", "oberflaeche"),
+                                    ({"standard_case": "expert", "output_interval_s": 1800}, "wissenschaft", "les"),
+                                    ({"standard_case": "forest_stand", "output_interval_s": 1800}, "unterricht", "les")):
+            self.assertFalse(frei(palm, ablauf, modus), palm)
+
+    def test_gespeichertes_rezept(self):
+        noetig = sf.rezept_freigabe_noetig
+        stadt = {"standard_case": "urban_adaptation", **sf.FAELLE["urban_adaptation"]["palm"]}
+        self.assertFalse(noetig({"modus": "les", "palm": {}}))
+        self.assertFalse(noetig({"modus": "les", "palm": {"output_interval_s": 1800}}))
+        self.assertFalse(noetig({"modus": "les", "palm": stadt}))
+        self.assertFalse(noetig({"modus": "les", "palm": {**stadt, "output_interval_s": 1800}}))
+        self.assertFalse(noetig({"modus": "oberflaeche", "palm": {"standard_case": "school_lab", **sf.FAELLE["school_lab"]["palm"]}}))
+        self.assertTrue(noetig({"modus": "rans", "palm": {}}))
+        self.assertTrue(noetig({"modus": "les", "palm": {**stadt, "output_interval_s": 600}}))
+        self.assertTrue(noetig({"modus": "les", "palm": {"output_interval_s": 1800, "averaging_interval_s": 600}}))
+        self.assertTrue(noetig({"modus": "oberflaeche", "palm": {"output_interval_s": 1800}}))
+
+
 if __name__ == "__main__":
     unittest.main()

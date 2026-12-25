@@ -43,6 +43,43 @@ def formular() -> dict:
                    "pflicht": list(f["pflicht"])} for code, f in FAELLE.items()}
 
 
+# Abstand der Ausgaben ohne Expertenfreigabe (ADR 0006 Punkt 4: Ausgabeintervall auch außerhalb des Expertenmodus
+# einstellbar; creu 25.12.2026): bei LES 60 Minuten (Vorgabe) oder 30 Minuten. Jeder andere Wert nach
+# palm_parameter.FELDER braucht das Recht palm_bearbeiten. Das Mittelungsfenster folgt dem Abstand
+# (palm_parameter.ausgabe), ein eigener Wert braucht weiter das Recht.
+AUSGABE_ABSTAND_FREI_S = (3600, 1800)
+
+
+def ohne_freien_abstand(werte: dict | None, modus: str) -> dict:
+    """PALM-Parameter ohne einen frei wählbaren Ausgabeabstand (nur LES, AUSGABE_ABSTAND_FREI_S)."""
+    w = dict(werte or {})
+    if modus == "les" and w.get("output_interval_s") in AUSGABE_ABSTAND_FREI_S:
+        del w["output_interval_s"]
+    return w
+
+
+def eingabe_ohne_freigabe(werte: dict | None, ablauf: str, modus: str) -> bool:
+    """Eingabe des Formulars: True, wenn die PALM-Parameter ohne Expertenfreigabe zulässig sind, also leer sind oder
+    nur einen im Ablauf wählbaren Standardfall (nicht „expert“) und bei LES einen freien Ausgabeabstand enthalten."""
+    rest = ohne_freien_abstand(werte, modus)
+    return not rest or (rest.get("standard_case") != "expert" and nur_standardfall(rest, ablauf))
+
+
+def rezept_freigabe_noetig(rechnung: dict) -> bool:
+    """Gespeichertes Rezept: True, wenn Bearbeiten, Bau oder Start die Expertenfreigabe brauchen (RANS oder PALM-
+    Parameter über die aufgelösten Vorgaben von school_lab oder urban_adaptation und den freien Ausgabeabstand
+    hinaus). Dieselbe Regel für Server und Oberfläche (speicher.fall_rezept liefert sie als palm_freigabe)."""
+    modus = rechnung["modus"]
+    if modus == "rans":
+        return True
+    palm = rechnung.get("palm") or {}
+    rest = ohne_freien_abstand(palm, modus)
+    code = palm.get("standard_case")
+    standard = code in ("school_lab", "urban_adaptation") and rest == ohne_freien_abstand(
+        {"standard_case": code, **FAELLE[code]["palm"]}, modus)
+    return bool(rest) and not standard
+
+
 def nur_standardfall(werte: dict | None, ablauf: str) -> bool:
     """True, wenn die PALM-Parameter nur einen im Ablauf wählbaren Standardfall enthalten."""
     return bool(werte) and set(werte) == {"standard_case"} and ablauf in ABLAEUFE.get(werte["standard_case"], ())

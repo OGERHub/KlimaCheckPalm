@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 7ef60d8a71cac774fdd2b514e7788871dfd4f41b5e95ab7281248cef8e1f544a -->
+<!-- source-sha256: 191aac8834aaee84cd19ce44c033c99172ba3b63cc1f89b6bcc88b1ebd5a6823 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -769,7 +769,8 @@ PALM computes crown transpiration with a fixed soil moisture ([Own physics](../.
 
 Once an administrator enables expert mode for your account, select **Advanced** and tick
 **PALM expert mode (experimental)** in the top toolbar. The assistant opens the calculation
-settings. Administrators can use the checkbox when signed in as themselves.
+settings. If the case form is already open, the checkbox shows the section **PALM parameters in detail** there; it
+opens no second window and keeps your input. Administrators can use the checkbox when signed in as themselves.
 Choose the calculation mode first.
 Use the small **i** button beside a field label to open its explanation. The buttons appear on
 weather and calculation fields and under **PALM parameters in detail**.
@@ -872,6 +873,44 @@ Use **Edit this recipe in the assistant** to open a saved recipe and **Save as a
 a copy. Frozen geometry, source files and the original recipe are preserved. You need permission to
 edit ideal-day weather values. For a different day or minimum wind from a frozen measurement series,
 create a new case from that series.
+
+#### Margin, outputs and model time in the case form
+
+The **model domain** is the study area plus a margin (buffer) on all sides. Only the study area is evaluated; the flow
+needs the margin to settle.
+
+- **Choose the margin (LES only):** In the **Computation** step two cards appear below the calculation mode. You
+  choose the level directly on the card.
+  - **Following the literature** (default): buffer by wind, factor 1, 1.5, 2, 2.5, 3, 4, 5 or 6, default 2. The ratio
+    of windward, leeward and lateral margins follows the LES guideline of Zheng et al. (2021); at factor 2 the width is
+    40 % of that, at factor 5 the full width.
+  - **Reduced to the minimum**: the same width on all sides, 0.25 to 2 building heights in steps of 0.25, default 1.
+    Fast, but with a risk: at the outer boundary of the model domain the wind is prescribed. If this boundary is close
+    to the buildings, it can distort the wind in the study area. How strongly has not been studied yet. Good for trying
+    things out and quick comparisons with the same setting, not for reliable results.
+  - **winddamp** is switched on for new LES cases with both cards; there is no separate switch.
+  - Each card shows the buffer per side in m and in building heights, points and cells of the model domain, an
+    estimated run time as a range and the FFT adjustment. The run time is an estimate: time per time step from the
+    time estimate times the model duration divided by a time step of 0.22 to 0.28 s; it only applies to a 1 m grid.
+  - **Risk:** If the narrowest side of the computed model domain is below 1 building height, card and level turn
+    orange and show ⚠ with the word “Risk”. A reduction by the FFT adjustment of up to 0.1 building heights below a
+    requested buffer of 1 building height does not count. The level remains selectable.
+  - **Fine-tune** contains the FFT adjustment, the table of the three choices and, for “smaller”, “Further down” per
+    direction. This choice is saved in the recipe and kept when you edit the recipe.
+  - A recipe with values outside the levels (for example uniform 3 building heights or winddamp off) shows these values
+    with the note “from the template” when you edit it and saves them unchanged. Surface run and RANS keep the factor
+    field.
+- **Output interval (LES only):** in the basic settings. Default 60 minutes; 30 minutes is also available and gives
+  twice as many outputs. Each output is averaged over the interval. With PALM expert mode enabled any interval from 0.5
+  to 120 minutes is possible; a separate averaging window is only available under **PALM parameters in detail**. A
+  teaching profile with fixed calculation values locks the field.
+- **Model time in the Review step:** With a sun window the step shows the hours the case build computes, for example
+  “0–22” for Liebig on 10 July 2015 with sun above 1.5°. The hours come from the server, not from a separate
+  calculation in the browser. The recipe view shows the same hours.
+- **Create again with a larger buffer:** For an aborted LES this button in the run list opens the recipe in the case
+  form with the next level of the same card. Before that, the interface explains: the new case runs from the start,
+  the old restart data do not fit the new grid, and this only helps if the boundary caused the abort. A new case is
+  saved; nothing is started. At the largest level the button is not shown.
 
 See [Teaching profiles](../de/unterrichtsprofile.md#drei-arbeitsabläufe) for setting up the three workflows.
 Administrators manage learning paths and account assignments.
@@ -1397,6 +1436,7 @@ cross-project logs and queue management.
 | Simulation | Build inputs only / Start with this recipe | Build the displayed recipe and optionally add it to the queue |
 | Table | Continue from save point | Queue a saved or aborted LES again from the last save point |
 | Table | Start / Restart | Start a prepared or aborted simulation from the beginning; with a save point only after confirmation |
+| Table | Create again with a larger buffer | Aborted LES: create a new case from the recipe with the next level of the same card in the case form; does not start |
 | Results | Download | Download archived results as ZIP. Pack all run files on the server and download the raw tar archive with its checksum |
 | Table | Profiles | Show hourly boundary profiles for Θ, q and wind as chart or table |
 | Table | Report | Open an available run report in a new tab |

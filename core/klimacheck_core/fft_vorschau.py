@@ -23,6 +23,13 @@ from .domain import (FFT_ANPASSUNGEN, FFT_HINWEIS_ABWEICHUNG, FFT_UNTEN_MAX, SEI
 
 NZ_VIELFACHES = 8                  # wie fall_bauen.VIELFACHES für nz (bleibt, creu 25.12.2026)
 HAUSHOEHE_WARNUNG = 1.0            # unter 1 h_max Puffer je Seite: Warnung, keine Sperre
+# Risiko der Pufferkarten (Auftrag „Pufferwahl“ Punkt 3, creu 25.12.2026): die schmalste Seite der gerechneten
+# Modelldomain liegt unter 1 h_max; eine Verkleinerung durch die FFT-Anpassung um bis zu 0,1 h_max unter einen
+# gewünschten Puffer von mindestens 1 h_max zählt nicht. Wählbar ohne Sperre.
+RISIKO_TOLERANZ_HAUSHOEHEN = 0.1
+# Dauer des Zeitfensters als Spanne (creu 25.12.2026): Zeitschritt 0,22 bis 0,28 s bei 1 m Gitter (R1 bis R7,
+# Liebig); nur für 1 m Zelle und dz 1 m, sonst keine Dauerschätzung. Schätzung, keine Messung.
+ZEITSCHRITT_1M_S = (0.22, 0.28)
 
 
 def kern_form(paket: str | Path, kontext_m: float = 0.0, verfeinerung: int = 1) -> dict:
@@ -82,38 +89,78 @@ def breiten_wind(prot: dict, rechnung: dict, paket: str | Path, faktor: float, h
     return None if st is None else st["breite_m"]
 
 
-def _variante(form, zelle, gewuenscht, art, hm, nz, unten=None) -> dict:
+def risiko(seiten: dict, gewuenscht: dict, zelle: float, hm: float) -> bool:
+    """Schmalste Seite der gerechneten Modelldomain unter 1 h_max, ohne FFT-Verkleinerungen bis 0,1 h_max unter einen
+    gewünschten Puffer von mindestens 1 h_max (RISIKO_TOLERANZ_HAUSHOEHEN)."""
+    if not hm:
+        return False
+    for k, v in seiten.items():
+        h, h_wunsch = v["zellen"] * zelle / hm, gewuenscht[k] * zelle / hm
+        if h < HAUSHOEHE_WARNUNG - 1e-9 and (h_wunsch < HAUSHOEHE_WARNUNG - 1e-9
+                                             or h < HAUSHOEHE_WARNUNG - RISIKO_TOLERANZ_HAUSHOEHEN - 1e-9):
+            return True
+    return False
+
+
+def dauer_spanne(schaetzung: dict | None, dauer_s: float | None, zelle: float, dz: float = 1.0) -> dict | None:
+    """Geschätzte Rechendauer des Zeitfensters in Sekunden als Spanne: Zeit je Zeitschritt × Modelldauer /
+    Zeitschritt (ZEITSCHRITT_1M_S); nur bei 1 m Zelle und dz 1 m, sonst None."""
+    if not schaetzung or not dauer_s or abs(zelle - 1.0) > 1e-9 or abs(dz - 1.0) > 1e-9:
+        return None
+    s = schaetzung["s_je_zeitschritt"]
+    return {"von_s": round(s * dauer_s / ZEITSCHRITT_1M_S[1]), "bis_s": round(s * dauer_s / ZEITSCHRITT_1M_S[0]),
+            "zeitschritt_s": list(ZEITSCHRITT_1M_S), "modell_s": float(dauer_s), "schaetzung": True}
+
+
+def _variante(form, zelle, gewuenscht, art, hm, nz, unten=None, dauer_s=None, dz=1.0) -> dict:
     from .rechenzeit import schaetzen
     zellen, achsen = fft_zellen(form, gewuenscht, art, unten)
     px, py = achsen["x"]["gerechnet"], achsen["y"]["gerechnet"]
     seiten = {k: {"zellen": zellen[k], "m": round(zellen[k] * zelle, 3),
                   "haushoehen": round(zellen[k] * zelle / hm, 3) if hm else None} for k in SEITEN}
+    schmal = min(SEITEN, key=lambda k: zellen[k])
+    schaetzung = schaetzen(px, py, nz)
     return {"anpassung": art, "unten": unten, "punkte": {"x": px, "y": py, "z": nz},
             "fft": {k: {"laenge": v["laenge"], "faktoren": v["faktoren"], "guenstig": v["guenstig"],
                         "abweichung": v["abweichung"]} for k, v in achsen.items()},
-            "seiten": seiten, "zellen": px * py * nz, "schaetzung": schaetzen(px, py, nz),
+            "seiten": seiten, "zellen": px * py * nz, "schaetzung": schaetzung,
+            "schmalste_seite": {"seite": schmal, **seiten[schmal]},
+            "risiko": risiko(seiten, gewuenscht, zelle, hm),
+            "dauer": dauer_spanne(schaetzung, dauer_s, zelle, dz),
             "warnung_unter_haushoehe": [k for k, v in seiten.items()
                                         if v["haushoehen"] is not None and v["haushoehen"] < HAUSHOEHE_WARNUNG],
             "hinweis_abweichung": [k for k, v in achsen.items() if abs(v["abweichung"]) > FFT_HINWEIS_ABWEICHUNG]}
 
 
-def vorschau(form: tuple[int, int], zelle: float, breite_m: dict, hm: float, nz: int) -> dict:
-    """Drei Varianten und je Achse die nächsten FFT_UNTEN_MAX günstigen Größen unter „kleiner“."""
+def vorschau(form: tuple[int, int], zelle: float, breite_m: dict, hm: float, nz: int, dauer_s: float | None = None,
+             dz: float = 1.0, anpassung: str | None = None, fft_unten: dict | None = None) -> dict:
+    """Drei Varianten und je Achse die nächsten FFT_UNTEN_MAX günstigen Größen unter „kleiner“; mit dauer_s (Modelldauer)
+    je Variante die geschätzte Rechendauer als Spanne (dauer_spanne). „gewaehlt“: die Variante der Wahl anpassung
+    (None = „kleiner“) mit den weiteren Schritten nach unten (Rezeptfeld fft_unten), wie der Fallbau sie rechnet."""
     gewuenscht = {k: int(round(breite_m[k] / zelle)) for k in SEITEN}
-    varianten = {art: _variante(form, zelle, gewuenscht, art, hm, nz) for art in FFT_ANPASSUNGEN}
+    varianten = {art: _variante(form, zelle, gewuenscht, art, hm, nz, dauer_s=dauer_s, dz=dz) for art in FFT_ANPASSUNGEN}
     unten = {}
     for achse in ("x", "y"):
         unten[achse] = []
         for k in range(1, FFT_UNTEN_MAX + 1):
             try:
-                v = _variante(form, zelle, gewuenscht, "kleiner", hm, nz, {achse: k})
+                v = _variante(form, zelle, gewuenscht, "kleiner", hm, nz, {achse: k}, dauer_s=dauer_s, dz=dz)
             except ValueError:                       # Puffer würde kleiner als null
                 break
             unten[achse].append({"schritt": k, "punkte": v["punkte"][achse], "fft": v["fft"][achse],
                                  "seiten": {s: v["seiten"][s] for s in ({"x": ("west", "ost"), "y": ("sued", "nord")}[achse])},
-                                 "zellen": v["zellen"], "schaetzung": v["schaetzung"]})
+                                 "zellen": v["zellen"], "schaetzung": v["schaetzung"], "risiko": v["risiko"],
+                                 "dauer": v["dauer"]})
     kleiner = varianten["kleiner"]["punkte"]
-    return {"kern": {"zeilen": form[0], "spalten": form[1], "zelle_m": zelle}, "h_max_m": hm,
+    art = anpassung or "kleiner"
+    unten_wahl = {a: int(k) for a, k in (fft_unten or {}).items() if k} if art == "kleiner" else {}
+    gewaehlt = varianten[art]
+    if unten_wahl:
+        try:
+            gewaehlt = _variante(form, zelle, gewuenscht, art, hm, nz, unten_wahl, dauer_s=dauer_s, dz=dz)
+        except ValueError:                           # Puffer würde kleiner als null: Fallbau lehnt ab, Vorschau ohne
+            pass
+    return {"gewaehlt": gewaehlt,"kern": {"zeilen": form[0], "spalten": form[1], "zelle_m": zelle}, "h_max_m": hm,
             "gewuenscht_zellen": gewuenscht, "gewuenscht_m": {k: round(breite_m[k], 3) for k in SEITEN},
             "varianten": varianten, "unten": unten,
             "groessen_unten": {a: fft_groessen_unten(kleiner[a]) for a in ("x", "y")},
@@ -122,8 +169,10 @@ def vorschau(form: tuple[int, int], zelle: float, breite_m: dict, hm: float, nz:
 
 def fuer_paket(paket: str | Path, *, pufferart: str, faktor: float, hm: float, kontext_m: float = 0.0,
                verfeinerung: int = 1, palm: dict | None = None, prot: dict | None = None,
-               rechnung: dict | None = None, ideal: tuple[float, float | None] | None = None) -> dict:
-    """Vorschau für ein Standortpaket: Kern, gewünschte Breiten (gleichmäßig oder nach Wind), nz wie im Fallbau."""
+               rechnung: dict | None = None, ideal: tuple[float, float | None] | None = None,
+               dauer_s: float | None = None, anpassung: str | None = None, unten: dict | None = None) -> dict:
+    """Vorschau für ein Standortpaket: Kern, gewünschte Breiten (gleichmäßig oder nach Wind), nz wie im Fallbau;
+    dauer_s: Modelldauer für die Dauerspanne (fallrezept.rechenfenster)."""
     k = kern_form(paket, kontext_m, verfeinerung)
     palm = palm or {}
     from .palm_parameter import GITTER
@@ -145,6 +194,7 @@ def fuer_paket(paket: str | Path, *, pufferart: str, faktor: float, hm: float, k
             breite = None if st is None else st["breite_m"]
         if breite is None:                        # ohne Reihe oder windstill: Stufenpuffer Lee 2 F auf allen Seiten
             breite, grund = {s: 2 * faktor * hm for s in SEITEN}, "windstill_oder_ohne_reihe"
-    aus = vorschau(k["form"], k["zelle"], breite, hm, nz)
+    aus = vorschau(k["form"], k["zelle"], breite, hm, nz, dauer_s=dauer_s, dz=float(gitterwerte.get("dz", 1.0)),
+                   anpassung=anpassung, fft_unten=unten)
     aus.update(pufferart=pufferart, faktor=faktor, breiten_grund=grund)
     return aus

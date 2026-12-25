@@ -2429,12 +2429,29 @@ def fall_bauen(q: Fall):
     return _fehler(lambda: _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
 
 
+class FftVorschau(Fall):
+    # Gitterwerte des Fallformulars (dz, Verfeinerung usw.; Auftrag „Ein Formular“ Teil 1 Punkt 3, creu 25.12.2026):
+    # nur für die Vorschau, geprüft wie im Rezept (palm_parameter.pruefen); Fall selbst kennt kein Feld palm.
+    # fall: Rezept bearbeiten, Vorschau mit den eingefrorenen Eingaben der Vorlage
+    palm: dict | None = None
+    fall: str | None = None
+    minuten: float | None = None           # Dauer der Strömungsrechnung, für die Dauerspanne wie fall_bauen
+    hmax: float | None = None              # Gebäudehöhenanker des Formulars, sonst h_max über die Szenarien
+
+
 @app.post("/api/fall/fft_vorschau")
-def fft_vorschau(q: Fall):
+def fft_vorschau(q: FftVorschau):
     """Vorschau der FFT-Anpassung ohne Fallbau: kleiner, größer und keine nebeneinander (creu 25.12.2026)."""
     def rechnen():
+        from klimacheck_core import palm_parameter
         e = _einstellungen(q)
-        return sp.fft_vorschau(q.standort, **e)
+        if q.palm:
+            e["palm"] = palm_parameter.pruefen(q.palm, "les")
+        if q.minuten:
+            e["minuten"] = q.minuten
+        if q.hmax:
+            e["_hmax"] = q.hmax
+        return sp.fft_vorschau(q.standort, vorlage=q.fall, **e)
     return _fehler(rechnen)
 
 
@@ -2457,7 +2474,8 @@ def rezept_liste(standort: str):
 
 @app.get("/api/fall/formular")
 def fallformular(request: Request):
-    from klimacheck_core.fallrezept import MINDESTWIND_VORGABE, VORGABEN
+    from klimacheck_core.fallrezept import MINDESTWIND_VORGABE, PUFFERKARTEN, VORGABEN
+    from klimacheck_core.standardfaelle import AUSGABE_ABSTAND_FREI_S
     from klimacheck_core import standardfaelle
     from klimacheck_core.palm_parameter import BODENTIEFEN_M, FELDER
     from klimacheck_core import boden
@@ -2478,7 +2496,12 @@ def fallformular(request: Request):
                 boden_vorschlaege={str(m): boden.vorschlaege(m) for m in range(1, 13)},
                 boden_praeferenz=list(boden.PRAEFERENZ),
                 # Mindestwind je Rechenart bei Messreihen (DECISIONS W1), Text der Vorgabe im Formular
-                mindestwind_vorgabe=MINDESTWIND_VORGABE)
+                mindestwind_vorgabe=MINDESTWIND_VORGABE,
+                # Pufferkarten (nur LES) und Abstand der Ausgaben ohne Expertenfreigabe (Auftrag „Ein Formular“,
+                # creu 25.12.2026; fallrezept.PUFFERKARTEN, standardfaelle.AUSGABE_ABSTAND_FREI_S): frei nur ohne
+                # feste Rechenwerte im Profil, sonst lehnt formular_speichern jeden PALM-Wert ab
+                pufferkarten=PUFFERKARTEN, ausgabe_abstaende_s=list(AUSGABE_ABSTAND_FREI_S),
+                ausgabe_abstand_frei=profile.hat(p, "rechnen") and frei is None)
 
 
 def palm_bearbeiten(request: Request) -> bool:
@@ -2507,12 +2530,9 @@ def _palm_rezeptfreigabe_pruefen(fall: str, request: Request):
     if not pfad.is_file():  # Ältere gebaute Fälle können noch ohne Rezept vorliegen.
         return
     r = fallrezept.laden(pfad, quellen_pruefen=False)["rechnung"]
-    palm = r.get("palm", {})
-    code = palm.get("standard_case")
-    # Gespeicherte Rezepte enthalten auch die aufgelösten Vorgaben eines Standardfalls.
-    standard = code in ("school_lab", "urban_adaptation") and palm == {
-        "standard_case": code, **standardfaelle.FAELLE[code]["palm"]}
-    if r["modus"] == "rans" or (palm and not standard):
+    # Gespeicherte Rezepte enthalten auch die aufgelösten Vorgaben eines Standardfalls; der Abstand der Ausgaben von 60
+    # oder 30 Minuten bei LES braucht keine Freigabe (standardfaelle.rezept_freigabe_noetig, creu 25.12.2026)
+    if standardfaelle.rezept_freigabe_noetig(r):
         raise _palm_freigabe_fehlt()
 
 
@@ -2558,10 +2578,11 @@ def formular_speichern(q: RezeptFormular, request: Request):
         r = rechnung(eingabe)
         if r["modus"] == "rans" and ablauf != "wissenschaft":
             raise profile.Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
-        from klimacheck_core.standardfaelle import nur_standardfall
+        from klimacheck_core.standardfaelle import eingabe_ohne_freigabe
         palm = r.get("palm", {})
-        palmdetails = bool(palm) and (palm.get("standard_case") == "expert"
-                                    or not nur_standardfall(q.rechnung.get("palm"), ablauf))
+        # ohne Freigabe: kein PALM-Parameter, ein im Ablauf wählbarer Standardfall (nicht „expert“) und bei LES der
+        # Abstand der Ausgaben von 60 oder 30 Minuten (ADR 0006 Punkt 4, creu 25.12.2026)
+        palmdetails = bool(palm) and not eingabe_ohne_freigabe(q.rechnung.get("palm"), ablauf, r["modus"])
         if palmdetails and ablauf != "wissenschaft":
             raise profile.Verbotenmeldung("msg.case_recipe.palm_research_only", "PALM-Parameter benötigen den Forschungsablauf")
         experte = palm_bearbeiten(request)
@@ -2807,14 +2828,28 @@ def messreihe_tag(id: str, tag: str):
 
 
 @app.get("/api/ortszeit")
-def ortszeit_anzeigen(standort: str, tag: str):
+def ortszeit_anzeigen(standort: str, tag: str, modus: str | None = None, sonne_ab: float | None = None,
+                      von: int | None = None, bis: int | None = None, minuten: float | None = None):
     """Ortszeit eines neuen Falls zum Tag (creu 24.12.2026): aus der Zeitzone des Standortpakets, wie
-    fallrezept.vorbereiten; Formular und Hauptseite zeigen sie an, rechnen aber nicht selbst."""
+    fallrezept.vorbereiten; Formular und Hauptseite zeigen sie an, rechnen aber nicht selbst. Mit modus dazu die
+    Modellzeit wie im Fallbau (fallrezept.rechenfenster; Prüfen-Schritt des Formulars, creu 25.12.2026)."""
     def lesen():
-        from klimacheck_core import ortszeit
-        a = ortszeit.versatz_fuer_fall(sp.paket_ordner(standort), tag)
+        from klimacheck_core import fallrezept, ortszeit
+        paket = sp.paket_ordner(standort)
+        a = ortszeit.versatz_fuer_fall(paket, tag)
         sprache = sprachmodul.startsprache()                   # Sprache der Anfrage: MEZ/MESZ oder CET/CEST (C2)
-        return {**a, "kuerzel": ortszeit.kuerzel_anzeige(a["kuerzel"], sprache), "anzeige": ortszeit.text(a, sprache)}
+        aus = {**a, "kuerzel": ortszeit.kuerzel_anzeige(a["kuerzel"], sprache), "anzeige": ortszeit.text(a, sprache)}
+        if modus is not None:
+            r = fallrezept.rechnung({"tag": tag, "modus": modus, "sonne_ab": sonne_ab, "minuten": minuten,
+                                     **({"von": von} if von is not None else {}),
+                                     **({"bis": bis} if bis is not None else {})})
+            r["utc_versatz"] = a["utc_versatz"]
+            lage = {"breite": None, "laenge": None}
+            if sonne_ab is not None:
+                from klimacheck_core.standort import lage_aus_paket
+                lage = lage_aus_paket(paket)
+            aus["rechenfenster"] = fallrezept.rechenfenster(r, lage["breite"], lage["laenge"])
+        return aus
     return _fehler(lesen)
 
 
@@ -2949,6 +2984,12 @@ def faelle(standort: str | None = None, sprache: Oberflaechensprache = "de"):
         if ersteller is None:
             key = "value.creator.legacy_unknown" if a["admin"] else "ui.runs.own_work" if eigen else "ui.runs.reference"
             ersteller = sprachmodul.text(key, sprache=sprache)
+        # Knopf „Mit größerem Puffer neu anlegen“ (abgebrochene LES): nächste Stufe derselben Karte, None auf der
+        # größten (fallrezept.naechste_pufferstufe, creu 25.12.2026)
+        if f.get("modus") == "les":
+            from klimacheck_core.fallrezept import naechste_pufferstufe, pufferkarte
+            f["pufferkarte"] = pufferkarte(f.get("pufferart"))
+            f["puffer_groesser"] = naechste_pufferstufe(f.get("pufferart"), f.get("puffer_faktor"))
         f["organisation"] = {"eigen": eigen, "archiviert": e.get("archiviert", False),
                              "freigegeben": not eigen,
                              "ersteller": ersteller}
