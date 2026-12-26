@@ -102,7 +102,7 @@ class LernpfadeTest(unittest.TestCase):
             self.assertIsNone(kurs["projekt"])
             validieren.assert_not_called()
             self.assertEqual(server._lernkurs({}, profil, ["hof"])["paar"],
-                             {"basis": "ist_1", "fall": "rasen_1"})
+                             {"basis": "ist_1", "fall": "rasen_1", "plan_titel": None})
 
     def test_bibliothek_speichert_ohne_projekt_oder_profilzuordnung(self):
         from klimacheck_web import server

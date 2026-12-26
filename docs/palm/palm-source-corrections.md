@@ -55,11 +55,11 @@ offline nesting and child domains. Reason in `fall.json`: `stg_west_boundary_v`.
 
   | Mean | Left boundary | Right boundary | Correlation of the left boundary with x = 106 |
   |---|---|---|---|
-  | 0:00 to 0:30 h, prescribed about 0.99 m/s | 0.66 → 0.97 m/s | 1.02 → 1.03 m/s | 0.99 → −0.18 |
-  | 1:30 to 2:00 h | −0.32 → −0.55 m/s | −0.59 → −0.63 m/s | 0.99 → −0.11 |
+  | 0:00 to 0:30 h, prescribed 0.99 m/s | 0.67 → 0.99 m/s | 1.04 → 1.06 m/s | 0.99 → −0.17 |
+  | 1:30 to 2:00 h, prescribed −0.56 m/s | −0.33 → −0.56 m/s | −0.60 → −0.64 m/s | 0.99 → −0.18 |
 
-  With the correction, v at the left boundary is close to the prescribed value and no longer follows x = 106. This is
-  a check by KlimaCheck; the PALM developers have not confirmed the correction.
+  With the correction, the left (west) boundary meets the prescribed value to two decimal places, and v there no
+  longer follows x = 106. This is a check by KlimaCheck; the PALM developers have not confirmed the correction.
 
 **1b. q_p at the south boundary** — `nesting_offl_mod.f90`, `nesting_offl_bc`, line 2172. Reason:
 `nesting_offl_south_q_p`.

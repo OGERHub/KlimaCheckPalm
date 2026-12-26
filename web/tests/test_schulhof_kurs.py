@@ -71,11 +71,12 @@ class Kurs(unittest.TestCase):
         self.path.write_text(json.dumps(za.pruefe(d)))
         self.eigner, self.gruppe = self.anmelden("eigner"), self.anmelden("gruppe")
 
-    def rezept(self, cookie, szenario="ist", **rechnung):
-        meta = self.req("GET", "/api/fall/formular", cookie=cookie)[2]
-        q = {"standort": "fremd", "szenario": szenario, "antrieb": "heisser_tag", "ablauf": "unterricht",
+    def rezept(self, cookie, szenario="ist", admin=False, **rechnung):
+        meta = self.req("GET", "/api/fall/formular", cookie=cookie, admin=admin)[2]
+        q = {"standort": "fremd", "szenario": szenario, "antrieb": "heisser_tag",
+             "ablauf": "wissenschaft" if admin else "unterricht",
              "rechnung": {**meta["vorgaben"], "modus": "oberflaeche", **rechnung}}
-        return self.req("POST", "/api/fall/formular", q, cookie=cookie)
+        return self.req("POST", "/api/fall/formular", q, cookie=cookie, admin=admin)
 
     def kurs(self, basis, massnahme="plan_lauf"):
         """Kursprofil mit Basislauf direkt in der Profildatei; gruppe ist Lernzugang."""
@@ -97,12 +98,22 @@ class Kurs(unittest.TestCase):
                                                           "modus": "oberflaeche", "h_max_m": h_max_m}))
 
     def test_rechenwerte_immer_vom_basislauf(self):
-        code, _, alt = self.rezept(self.gruppe)            # vor der Kursbindung angelegt, nicht vom Basislauf
-        self.assertEqual(code, 200, alt)
-        code, _, basis = self.rezept(self.eigner)
+        # Basislauf weicht von den Vorgaben ab (Korrektur C1): Tag und Zeitfenster
+        code, _, basis = self.rezept(None, admin=True, tag="2026-06-15", von=10, bis=16)
         self.assertEqual(code, 200, basis)
-        self.gebaut(basis["fall"], 10.0)
+        b = self.h.sp.fall_rezept(basis["fall"])["rezept"]
+        self.gebaut(basis["fall"], b["rechnung"]["hmax"] or 10.0)
         self.kurs(basis["fall"])
+        # das Formular des Mitglieds zeigt die Werte des Basislaufs (Korrektur C1), Leitung und Admin nicht
+        meta = self.req("GET", "/api/fall/formular?standort=fremd", cookie=self.gruppe)[2]
+        kb = meta["kursbasis"]
+        self.assertEqual(kb["fall"], basis["fall"])
+        for k, v in (("tag", "2026-06-15"), ("von", 10), ("bis", 16)):
+            self.assertEqual(kb["rechnung"][k], v, k)
+            self.assertNotEqual(meta["vorgaben"].get(k), v, k)
+        self.assertEqual(kb["wetter_name"], b["notizen"].get("antrieb_name"))
+        self.assertIsNone(self.req("GET", "/api/fall/formular?standort=fremd", cookie=self.eigner)[2]["kursbasis"])
+        self.assertIsNone(self.req("GET", "/api/fall/formular", cookie=self.gruppe)[2]["kursbasis"])
         code, _, sz = self.req("POST", "/api/szenario", {"standort": "fremd", "name": "idee", "kopie_von": "ist"},
                                cookie=self.gruppe)
         self.assertEqual(code, 200, sz)
@@ -110,7 +121,6 @@ class Kurs(unittest.TestCase):
         # Werte der Anfrage zählen nicht: anderer Tag, Mindestwind, Streuung und Wetter
         code, _, neu = self.rezept(self.gruppe, "idee", tag="2026-05-01", wind_min=4.0, ensemble=7, von=10, bis=14)
         self.assertEqual(code, 200, neu)
-        b = self.h.sp.fall_rezept(basis["fall"])["rezept"]
         n = self.h.sp.fall_rezept(neu["fall"])["rezept"]
         gleich = {k: v for k, v in b["rechnung"].items() if k != "hmax"}
         self.assertEqual({k: n["rechnung"][k] for k in gleich}, gleich)
@@ -126,21 +136,16 @@ class Kurs(unittest.TestCase):
                 self.assertEqual(Path(neu_k).read_bytes(), Path(alt_k).read_bytes(), k)
         self.assertEqual(n["eingaben"]["paket"], b["eingaben"]["paket"])
         self.assertEqual(len({p.name for p in self.h.sp.k.jobs.iterdir()} - jobs), 1)
-        # alte Wege im Kursprojekt gesperrt; ein Rezept nicht vom Basislauf baut und startet nicht
-        for weg in ("/api/fall", "/api/berechnen"):
-            code, _, a = self.req("POST", weg, {"standort": "fremd", "szenario": "idee"}, cookie=self.gruppe)
-            self.assertEqual((code, a["message"]["code"]), (400, "msg.course.form_only"), (weg, a))
-        with patch.object(self.h.sp, "rezept_bauen") as bauen, patch.object(self.h.sp, "lauf_starten") as starten:
-            code, _, a = self.req("POST", "/api/fall/ausfuehren", {"fall": alt["fall"], "sha256": alt["sha256"]},
-                                  cookie=self.gruppe)
-            self.assertEqual(a.get("message", {}).get("code"), "msg.course.run_not_from_baseline", a)
-            code, _, a = self.req("POST", "/api/lauf", {"fall": alt["fall"]}, cookie=self.gruppe)
-            self.assertEqual(a.get("message", {}).get("code"), "msg.course.run_not_from_baseline", a)
-            bauen.assert_not_called()
-            starten.assert_not_called()
+        # Leitung im Kursprojekt: keine Übernahme vom Basislauf, ihre Werte gelten
+        code, _, frei = self.rezept(self.eigner)
+        self.assertEqual(code, 200, frei)
+        f = self.h.sp.fall_rezept(frei["fall"])["rezept"]
+        self.assertNotEqual(f["rechnung"]["tag"], "2026-06-15")
+        self.assertNotIn("kursbasis", f["notizen"])
 
     def test_zu_hohe_idee_abgewiesen_ohne_jobordner(self):
-        code, _, basis = self.rezept(self.eigner)
+        # älterer Basislauf mit festem h_max 10 m (vor den Höchsthöhen); heute ankern Ist und Idee bei 30 m
+        code, _, basis = self.rezept(None, admin=True, hmax=10.0)
         self.assertEqual(code, 200, basis)
         self.gebaut(basis["fall"], 10.0)
         self.szene_m = 12.5                               # Idee mit einem Baum höher als alles im Ist

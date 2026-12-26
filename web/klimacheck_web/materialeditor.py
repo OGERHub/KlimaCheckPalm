@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import uuid
 
-from klimacheck_core import materialbestand as mb, materialprofile as mp
+from klimacheck_core import materialbestand as mb, materialherkunft as mh, materialprofile as mp
 from klimacheck_core.meldungen import Meldung
 
 
@@ -76,6 +76,7 @@ class Materialeditor:
                 s, _ = sp.standort(sid)
                 for bereich in ('boden', 'gebaeude'):
                     for code, d in (s.materialien or {}).get(bereich, {}).items():
+                        d = mh.anzeige(bereich, d, s.name)       # ohne ENVI-met außer bei KAM-Paketen (26.12.2026)
                         for typ in (('wandprofil', 'dachprofil') if bereich == 'gebaeude' else ('oberflaeche',)):
                             ident = f'paket:{sid}:{bereich}:{code}:{typ}'
                             bestand[ident] = mp.paket_eintrag(ident, bereich, d, typ)

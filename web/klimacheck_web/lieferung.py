@@ -21,6 +21,7 @@ from pathlib import Path
 from . import run_report
 from .ablegen import ziel_ordner
 from .ergebnisse import _NC_SPERRE
+from klimacheck_core import materialherkunft as mh
 from klimacheck_core.meldungen import Meldung
 from klimacheck_core.modellexport import domain_schreiben
 from klimacheck_core.szenario import anwenden
@@ -135,6 +136,18 @@ def modellpaket_zip(sp, standort, szenario, *, quellen_des_basisstandorts=False)
             (arbeit / 'szenario.json').write_text(json.dumps(sz, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
             dateien['modell.nc'] = domain
             dateien['szenario.json'] = arbeit / 'szenario.json'
+            # Paketdateien ohne ENVI-met außer bei KAM-Paketen (materialherkunft.anzeige, creu 26.12.2026)
+            paketname = mh.paketname_lesen(sp.paket_ordner(standort))
+            for datei, art in (('materialien.json', 'materialien'), ('pflanzen.json', 'pflanzen'), ('paket.json', 'kopf')):
+                quelle = dateien.get('paket/' + datei)
+                if quelle is None or mh.ist_kam(paketname):
+                    continue
+                inhalt = json.loads(quelle.read_text(encoding='utf-8'))
+                inhalt = ({**inhalt, 'pflanzen': mh.anzeige('pflanzen', inhalt.get('pflanzen'), paketname)}
+                          if art == 'pflanzen' else mh.anzeige(art, inhalt, paketname))
+                ziel_datei = arbeit / ('paket_' + datei)
+                ziel_datei.write_text(json.dumps(inhalt, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+                dateien['paket/' + datei] = ziel_datei
             with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED, compresslevel=2) as archiv:
                 summen = []
                 for rel, p in sorted(dateien.items()):

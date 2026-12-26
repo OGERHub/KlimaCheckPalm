@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: c61f0a8366b2c0988eb7afc2a5315831e96698c56524ac5e52ac4c357ae22c6b -->
+<!-- source-sha256: d87334c9cae56c112c67682158b8eba9604a5296740a310eb537e937bf698d2b -->
 
 ## Everyday admin recipes
 
@@ -16,13 +16,15 @@ bodies for the indicated endpoints.
 2. Under **Admin → Projects**, select **+ New project …**, choose title, ID, site and
    **Project lead**, then select **Create**. Click a row to open an existing project.
 3. Under **Members**, add further accounts with **+ Member …**. The role decides what a member may do: it creates its
-   own variants, changes and computes them (the baseline from the Teaching level). It sees the baseline, its own
-   variants, variants shared with the project and their finished runs. The creator and the project lead can share
-   (switch **Share with the project** at the scenario). The project lead sees everything, archives, deletes with the
-   matching right and changes other people's variants only through a copy. At the Simple level each account has at most
-   one waiting or running run. Import, upload, plans and batch stay with the project lead. Existing account files:
-   first run `scripts/varianten_umstellen.py` as a dry run; it proposes shares so that no member loses a variant it
-   sees today. **×** removes a member; the lead always stays a member.
+   own variants, changes and computes them and also computes the baseline, but does not change it. It sees the
+   baseline, its own variants, variants shared with the project and their finished runs. The creator and the project
+   lead can share (switch **Share with the project** at the scenario). The project lead is in charge of the project:
+   for variants and runs they have the same options as the admin, including the baseline. At the Simple level each
+   account has at most one waiting or running run. Import, upload, plans and batch stay with the project lead; the
+   shipped role **Lehrkraft** (teacher, ID `lehrkraft`) may upload plans. Existing account files: first run `scripts/varianten_umstellen.py`
+   without `--anwenden`; it shows the list and proposes shares so that no member loses a variant it sees today.
+   `--anwenden` backs up the file and sets the shares. Under **Maximum heights** (collapsed) you set the highest height
+   for trees and for buildings in the project, 30 m each without a value ([Guide](anleitung.md#hoehen)). **×** removes a member; the lead always stays a member.
 4. Under **Share**, decide who may read the baseline and copy it into a project of their
    own: **nobody**, **all** (signed-in accounts except guests) or a **selection**. Shared
    accounts are not members. **Save** stores title, lead and sharing.

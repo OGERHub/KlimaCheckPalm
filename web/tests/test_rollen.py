@@ -47,7 +47,8 @@ class Vorlagen(unittest.TestCase):
             self.assertNotIn("modus", r["darstellung"])           # darstellung.modus gilt nicht mehr (D1)
         self.assertEqual(set(p["lehrkraft"]["rechte"]), {
             "materialien_bearbeiten", "szenarien_bearbeiten", "szenarien_loeschen", "importieren", "exportieren",
-            "rechnen", "batch", "projekte_verwalten", "wetter_bearbeiten", "laeufe_loeschen", "diagnose"})
+            "rechnen", "batch", "projekte_verwalten", "wetter_bearbeiten", "laeufe_loeschen", "diagnose",
+            "plaene_hochladen"})                                       # A8, creu 26.12.2026
         self.assertEqual(p["lehrkraft"]["rechnung"]["profil"], "oberflaeche_standard")
         # Expertenmodus in Forschung und Lehrkraft (C3), bei der Lehrkraft nur mit freigegebener Forschung
         self.assertEqual([k for k, r in p.items() if r.get("expertenmodus")], ["lehrkraft", "forschung"])

@@ -19,14 +19,26 @@ Stand: 14.12.2026 (Nutzerverwaltung Schritt 3b). Die Regeln stehen im Modul `web
 - **Eigentum und Freigabe (Schritt 4, 26.12.2026)**: Eine Variante gehört ihrem Ersteller. Mitglieder sehen das Ist,
   eigene und für das Projekt freigegebene Varianten. Freigeben und zurücknehmen können Ersteller und Projektleitung.
 - **Variantenauswahl (Übergang)**: Eine vorhandene Auswahl sichtbarer und bearbeitbarer Varianten gilt zusätzlich
-  weiter. `scripts/varianten_umstellen.py` nennt, wer ohne Auswahl Varianten verlöre, und schlägt Freigaben vor.
+  weiter. `scripts/varianten_umstellen.py` nennt, wer ohne Auswahl Varianten verlöre, und schlägt Freigaben vor;
+  `--anwenden` sichert die Zugangsdatei und setzt die vorgeschlagenen Freigaben.
+- **Projektleitung ist Chef (26.12.2026)**: Im eigenen Projekt hat die Projektleitung bei Varianten und Läufen
+  dieselben Möglichkeiten wie der Admin. Der Ersteller bleibt vermerkt. Gruppen stören sich trotzdem nicht: Mitglieder
+  ändern nur eigene Varianten.
+- **Höchste Höhen (26.12.2026)**: Je Projekt gibt es eine höchste Höhe für Bäume und eine für Gebäude, je 30 m, wenn
+  nichts eingestellt ist (`zugaenge.hoehen`). Die Projektleitung stellt sie auf „Unterricht vorbereiten“ ein, der Admin
+  auch in der Projektverwaltung. Die Werte gelten für Mitglieder in den Stufen Einfach und Unterricht und für Zugänge,
+  deren höchste Stufe Einfach ist, auch im eigenen Projekt (`zugaenge.hoehengrenze_gilt`). Sie gelten nicht für den
+  Admin, für Forschung und für die Lehrkraft als Projektleitung. Der Server prüft beim Setzen und Ändern
+  (`speicher.hoehen_pruefen`): Baum, PALM-Baum (ohne eigene Höhe zählt der Wert der Gattung), Vegetation malen,
+  Gebäude und Gebäude ändern; die Kronenbreite höchstens so groß wie der Wert für Bäume. Was im Ist und in
+  vorhandenen Varianten steht, bleibt; ein schon höheres Gebäude behält seine Höhe, wird aber nicht höher.
 
 ## Wer sieht was
 
 | Beziehung zum Projekt | Varianten | Läufe | Bearbeiten |
 | --- | --- | --- | --- |
-| Projektleitung | alle | alle | eigene, vom Admin angelegte und solche ohne Ersteller; Varianten anderer nur über eine Kopie; das Ist nur, solange das Projekt nicht geteilt und keine Kopie ist; Varianten anlegen, freigeben, archivieren |
-| Mitglied | Ist, eigene, freigegebene und laut Variantenauswahl | eigene und fertige Läufe sichtbarer Varianten | eigene Varianten (und laut Auswahl **bearbeitbare**); anlegen als Kopie von Sichtbarem; rechnen für eigene Varianten, ab Stufe Unterricht auch für das Ist; in Stufe Einfach ein Lauf zur Zeit; Import, Upload, Pläne und Batch bleiben bei der Leitung |
+| Projektleitung | alle | alle | alle Varianten und Läufe wie der Admin: ändern, freigeben, archivieren, frühere Versionen laden; Läufe starten, abbrechen, weiterrechnen, archivieren, löschen; das Ist auch, wenn das Projekt geteilt oder eine Kopie ist (nicht bei höchster Stufe Einfach) |
+| Mitglied | Ist, eigene, freigegebene und laut Variantenauswahl | eigene und fertige Läufe sichtbarer Varianten | eigene Varianten (und laut Auswahl **bearbeitbare**); anlegen als Kopie von Sichtbarem; rechnen für eigene Varianten und das Ist, in jeder Stufe; das Ist ändern nie; in Stufe Einfach ein Lauf zur Zeit; Import, Upload, Pläne und Batch bleiben bei der Leitung |
 | Geteilt | Ist | eigene und fertige Ist-Läufe | nichts; kopieren in ein eigenes Projekt |
 | Gast als Mitglied | Ist, freigegebene und laut Variantenauswahl | fertige Läufe sichtbarer Varianten | nichts |
 | Gast, geteilt | Ist | fertige Ist-Läufe | nichts |

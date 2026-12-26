@@ -40,7 +40,10 @@ Aufträge in Deutsch und Englisch; leer gelassen gilt das Original, **Original w
 zurück. Beim Lernpfad **Schulhof planen** schaltet sie dazu **„Selbst ausprobieren“ anbieten** an oder aus. Die
 Seite prüft beim Wählen sofort: Der Ist-Lauf muss aus dem Ist stammen, der Plan aus einer für das Projekt
 freigegebenen Variante, und jeder Lernzugang muss Mitglied des Kursprojekts sein. Sonst nennt sie den Grund und
-speichert nicht. Hinweise für den Unterricht: [Handreichung Schulhof planen](handreichung-schulhof.md). Beiden Rollen steht die Beobachtungsansicht offen. Die Kursleitung
+speichert nicht. Leitet sie das Kursprojekt, stellt sie unter **Höchste Höhen im Projekt** (eingeklappt) die höchste
+Höhe für Bäume und für Gebäude ein und speichert sie mit **Höhen speichern** (`POST /api/unterricht/hoehen`; ohne
+Einstellung je 30 m). Im Kurs übernimmt das Formular für Mitglieder alle Werte vom Ist-Lauf und zeigt sie gesperrt;
+für Projektleitung und Admin gilt das nicht. Hinweise für den Unterricht: [Handreichung Schulhof planen](handreichung-schulhof.md). Beiden Rollen steht die Beobachtungsansicht offen. Die Kursleitung
 kann Beobachtungen für die von ihr betreuten sichtbaren Kursprojekte importieren.
 
 ### Mikroklima auf der Spur

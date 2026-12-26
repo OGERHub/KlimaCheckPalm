@@ -2580,7 +2580,8 @@ class ProfilAPI(unittest.TestCase):
         """Lange Einstellungen eingeklappt (creu 26.12.2026): in Forschung ist jeder Bereich zu, Rechenart, Standardfall,
         Tag, Sonnenfenster und Mindestwind bleiben offen; was der Nutzer öffnet, bleibt nach einem Stufenwechsel offen;
         die Kopfzeile zählt geänderte Werte; ein ungültiger Wert öffnet seinen Bereich samt übergeordnetem und erhält den
-        Fokus; gesendete Werte sind mit und ohne Aufklappen gleich. Je 1280 und 360 px."""
+        Fokus; gesendete Werte sind mit und ohne Aufklappen gleich. Korrektur C6: ein frisches Formular zeigt keine
+        Änderung, ein geladenes Rezept mit abweichender Streuungsvariante „1 geändert“. Je 1280 und 360 px."""
         import re
         import shutil
         import socket
@@ -2611,6 +2612,9 @@ class ProfilAPI(unittest.TestCase):
           await stufe('forschung');ok(ff.dataset.ablauf==='wissenschaft','nicht in Forschung');
           const alle=()=>[...ff.querySelectorAll('details')];
           ok(alle().length>=4,'zu wenige Bereiche: '+alle().length);
+          // Korrektur C6: ein frisches Formular zeigt keine geänderten Werte
+          const zahlen=f=>[...f.querySelectorAll('.ff-geaendert')].map(x=>x.textContent).filter(Boolean);
+          ok(!zahlen(ff).length,'frisches Formular zeigt Änderungen: '+zahlen(ff).join(', '));
           ok(alle().every(x=>!x.open),'in Forschung offen: '+alle().filter(x=>x.open).map(x=>x.id||x.querySelector('summary').textContent).join(', '));
           const offen=e=>!!e&&!e.closest('details:not([open])');
           for(const id of ['ff-feld-modus','ff-standardfall','ff-feld-tag','ff-feld-sonne_ab','ff-feld-wind_min'])ok(offen(ff.querySelector('#'+id)),'nicht offen sichtbar: '+id);
@@ -2648,6 +2652,16 @@ class ProfilAPI(unittest.TestCase):
           ok(gesendet.length===2,'nicht gesendet: '+gesendet.length+' · '+ff.querySelector('.ff-status').textContent);
           ok(JSON.stringify(gesendet[0])===JSON.stringify(gesendet[1]),'Werte verschieden');
           ok(document.documentElement.scrollWidth<=window.innerWidth+1,'Überlauf '+document.documentElement.scrollWidth);
+          // Korrektur C6: ein geladenes Rezept mit einem abweichenden Wert zeigt „1 geändert“ an seinem Bereich
+          const vorlage={fall:'kc_test_c6',sha256:'s',palm_freigabe:false,wetter:null,
+           rezept:{projekt:{kennung:Z.standort,szenario:'ist',domain:'d'},eingaben:{antrieb_reihe:null},
+            laufkennzeichnung:{zweck:null,tags:null},notizen:{},rechnung:{modus:'les',ensemble:3}}};
+          await fallFormularOeffnen(vorlage,false,true);
+          let rf=null;for(let i=0;i<150;i++){rf=document.getElementById('fallformular');if(rf?.dataset.vorlage==='kc_test_c6')break;await pause(20)}
+          ok(rf?.dataset.vorlage==='kc_test_c6','Rezept nicht geladen');
+          const rens=rf.querySelector('#ff-feld-ensemble');ok(String(rens.value)==='3','Wert des Rezepts fehlt: '+rens.value);
+          ok(rens.closest('details').querySelector('summary').textContent.includes('1 geändert'),'Zahl am Bereich fehlt: '+zahlen(rf).join(', '));
+          ok(rf.querySelector('#ff-weitere summary').textContent.includes('1 geändert'),'Zahl in Weitere fehlt: '+zahlen(rf).join(', '));
           document.body.dataset.test='PASS';
         }catch(e){if(!document.body.dataset.test)document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
 

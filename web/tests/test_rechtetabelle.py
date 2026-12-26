@@ -22,7 +22,8 @@ ANMELDEWEGE = {("POST", "/api/registrieren"), ("POST", "/api/anmelden"), ("POST"
 LESEND = {("POST", "/api/antrieb/vorschau"), ("POST", "/api/fall/fft_vorschau"), ("POST", "/api/ergebnis/reihe"), ("POST", "/api/ergebnis/bilanz"),
           ("POST", "/api/ergebnis/tiefe"), ("POST", "/api/lauf/vergleichsbericht")}
 # Kursleitung prüft der Endpunkt für die konkrete Profil- bzw. Projektkennung.
-EIGENE_PRUEFUNG = {("POST", "/api/unterricht"), ("POST", "/api/unterricht/beobachtungen")}
+EIGENE_PRUEFUNG = {("POST", "/api/unterricht"), ("POST", "/api/unterricht/beobachtungen"),
+                   ("POST", "/api/unterricht/hoehen")}   # Projektleitung oder Admin (server._leitet), creu 26.12.2026
 
 
 def schreibende_wege(app):
@@ -186,10 +187,18 @@ class LaufnotizModellZwei(unittest.TestCase):
         self.assertEqual(antwort['message']['params']['permission'], 'run_simulations')
 
     def test_laufzugriffspruefung_bleibt_wirksam(self):
-        # Geteilter Lauf im geleiteten Projekt: Weg und Recht erlaubt, Laufzugriff (lauf_erlaubt) nicht.
+        # Die Projektleitung ist im Projekt Chef (creu 26.12.2026): sie schreibt auch an fremden und geteilten Läufen.
         code, _, antwort = self.notiz(self.anmelden('gruppe'), 'fremdlauf')
+        self.assertEqual(code, 200, antwort)
+        # Ein Mitglied an einem Lauf der Leitung: abgewiesen, schon weil die Laufnotiz bei der Leitung bleibt
+        # (member_lead_only, 4b-1). Den Laufzugriff fremder Läufe prüft test_rechte_http (test_5) über echtes HTTP.
+        d = json.loads(self.path.read_text())
+        d['zugaenge']['zweit'] = za.zugang_neu('zweit', 'zweit_passwort', 'unterricht')
+        d['projekte']['hof']['mitglieder'].append(d['zugaenge']['zweit']['id'])
+        self.path.write_text(json.dumps(za.pruefe(d)))
+        code, _, antwort = self.notiz(self.anmelden('zweit'), 'gruppenlauf')
         self.assertEqual(code, 403, antwort)
-        self.assertEqual(antwort['message']['code'], 'msg.access.run_not_permitted')
+        self.assertEqual(antwort['message']['code'], 'msg.access.member_lead_only')
 
     def test_batchstart_ohne_namen_422_statt_abbruch(self):
         d = json.loads(self.path.read_text())

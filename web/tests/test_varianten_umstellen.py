@@ -77,14 +77,11 @@ class Varianten(unittest.TestCase):
         self.assertTrue(g["gast"])
         self.assertEqual((g["nachher"], g["verliert"]), (["ist"], ["lehrer_plan", "gruppe_a_idee", "alt"]))
         self.assertEqual(liste["freigeben"], [{"projekt": "hof", "varianten": ["alt", "gruppe_a_idee", "lehrer_plan"]}])
-        self.assertEqual(liste["leitung_nur_kopie"][0]["nur_kopie"], ["gruppe_a_idee"])
+        self.assertNotIn("leitung_nur_kopie", liste)              # die Leitung ändert alle Varianten (creu 26.12.2026)
+        self.assertNotIn("freigabe", liste)                       # ohne SHA-Freigabe
         self.assertNotIn("gruppe_a", aus.replace("gruppe_a_idee", ""), "Konsole nur mit Kennung")
-        self.assertIn("Trockenlauf", aus)
-        code, _, err = self.lauf("--anwenden", "--freigabe", "0" * 64)
-        self.assertEqual(code, 1)
-        self.assertIn("Freigabe passt nicht", err)
-        self.assertEqual(self.datei.read_bytes(), vorher)
-        code, aus, err = self.lauf("--anwenden", "--freigabe", liste["freigabe"])
+        self.assertIn("nichts geändert", aus)
+        code, aus, err = self.lauf("--anwenden")
         self.assertEqual(code, 0, err)
         d = json.loads(self.datei.read_text(encoding="utf-8"))
         self.assertTrue(d["szenarioeigentum"]["hof/lehrer_plan"]["freigegeben"])
@@ -100,7 +97,7 @@ class Varianten(unittest.TestCase):
 
     def test_betriebsdatei_abgewiesen(self):
         with patch.object(self.m.rz, "GESCHUETZT_ZUGAENGE", self.datei):
-            code, _, err = self.lauf("--anwenden", "--freigabe", "0" * 64)
+            code, _, err = self.lauf("--anwenden")
         self.assertEqual(code, 1)
         self.assertIn("Betriebs-Zugangsdatei", err)
 

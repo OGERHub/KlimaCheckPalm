@@ -125,7 +125,9 @@ class Ablage(unittest.TestCase):
         self.assertEqual(z["epsg"], 25832)
         self.assertEqual(z["boden_code"][10][10], 102)
         self.assertEqual(z["paket_materialien"][102]["name"], "Laubstreu auf Lehm")
-        self.assertEqual(z["bodenparameter"]["102"], {"vegetation_type": 1, "soil_type": 2, "albedo": 0.08})
+        # ohne Herkunft im Paket: „Quelle nicht angegeben“ (materialherkunft, creu 26.12.2026)
+        self.assertEqual(z["bodenparameter"]["102"], {"vegetation_type": 1, "soil_type": 2, "albedo": 0.08,
+                                                     "herkunft": "Quelle nicht angegeben"})
         self.assertEqual(z["gelaende"][10][10], 261.0)
         self.assertEqual(z["veg_lai"][10][10], 1.5)
         self.assertEqual(z["kronen_lai"][10][10], 8.0)

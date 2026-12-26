@@ -1552,16 +1552,6 @@
    "text": "Pufferstufe"
   },
   {
-   "pruefung": "A6",
-   "fundstelle": "web/klimacheck_web/static/index.html: // Kalender (wie ENVI-met): Tage nach Herkunft gefärbt, grau = fü",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "web/klimacheck_web/static/index.html: // Paket-eigene Materialien (z. B. aus ENVI-met): Farbe nach Flächenart, Helligkeit lei",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
    "pruefung": "A7",
    "fundstelle": "web/klimacheck_web/i18n/de.json: msg.access.access_owns_projects",
    "text": "Katalogtext ohne Verwendung"

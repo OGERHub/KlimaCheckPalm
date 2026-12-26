@@ -289,12 +289,21 @@ führt ebenfalls zurück zur Kernkarte.
   Kopieren kannst du alles, was du siehst. Du siehst das Ist, deine Varianten und die für das Projekt freigegebenen.
   Ändern kannst du nur deine eigenen. Mit **Für das Projekt freigeben** sehen alle Mitglieder deine Variante und können
   sie kopieren, aber nicht ändern. Die Freigabe nimmst du mit demselben Schalter zurück; Kopien der anderen bleiben.
-  Die Projektleitung sieht alle Varianten. Varianten anderer ändert sie nur über eine Kopie.
-- **Rechnen als Mitglied:** Mit dem Recht zu rechnen rechnest du deine eigenen Varianten, ab der Stufe Unterricht auch
-  das Ist. In der Stufe Einfach heißt der Knopf **Meine Idee berechnen**: Er speichert und rechnet in einem Schritt und
+  Die Projektleitung ist im Projekt Chef: Sie sieht und ändert alle Varianten und Läufe, auch das Ist. Ändert sie das
+  Ist, sagt die Seite einmal: Varianten übernehmen die Änderung, weil ihre Maßnahmen auf dem jeweils aktuellen Ist
+  liegen; vorhandene Läufe beruhen auf dem früheren Ist. Rechne dann das Ist neu, bevor du vergleichst.
+- **Rechnen als Mitglied:** Mit dem Recht zu rechnen rechnest du deine eigenen Varianten und das Ist, in jeder Stufe.
+  Das Ist ändern kannst du nicht. In der Stufe Einfach heißt der Knopf **Meine Idee berechnen**, beim Ist
+  **Ist berechnen**: Er speichert und rechnet in einem Schritt und
   zeigt danach in einfachen Worten, ob die Rechnung wartet, läuft oder fertig ist. In der Stufe Einfach hat jeder
   Zugang höchstens eine wartende oder laufende Rechnung. Lädst du die Seite neu, zeigt sie den Stand deiner Rechnung
   wieder an.
+- <a id="hoehen"></a>**Höchste Höhen:** In einem Projekt sind Bäume und Gebäude höchstens so hoch, wie die
+  Projektleitung eingestellt hat (ohne Einstellung je 30 m). Das gilt für Mitglieder in den Stufen Einfach und
+  Unterricht und für Zugänge, deren höchste Stufe Einfach ist. Ist ein Wert zu hoch, nennt die Meldung die höchste
+  erlaubte Höhe. Was es schon gibt, bleibt: Ein Gebäude, das schon höher ist, behält seine Höhe. Die Krone eines Baums
+  ist höchstens so breit wie die Höchsthöhe für Bäume. In Einfach und Unterricht rechnet die Oberfläche mit dieser
+  Höhe als Anker für das Gitter (das Raster der Rechnung). So passt jede erlaubte Idee zum Ist.
 - **Neue Idee in der Stufe Einfach:** Unter **Szenario** gibst du deiner Idee einen Namen, zum Beispiel „Bäume am
   Zaun“. Umlaute und Leerzeichen sind erlaubt. Wähle, wovon du startest: vom Ist (dem heutigen Zustand) oder von einer
   Variante, die du siehst. Dann klickst du **Neue Idee**. Typ und Tags brauchst du hier nicht.

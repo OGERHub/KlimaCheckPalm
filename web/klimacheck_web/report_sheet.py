@@ -8,7 +8,7 @@ from html import escape
 from pathlib import Path
 from typing import get_args
 
-from klimacheck_core import ablage, materialbestand, standort
+from klimacheck_core import ablage, materialbestand, materialherkunft as mh, standort
 
 from . import laufmappe, wertelisten
 from .report_data import (
@@ -191,14 +191,16 @@ def collect_sheet(sources: JobSources, run: Run) -> RunSheet:
         recipe = read(folder / "rezept.json", context, root)
         package_report = read(folder / "bericht.json", context, root)
         package_fields = {**_fields(recipe, PACKAGE_FIELDS), **_fields(package_report, PACKAGE_DETAILS)}
-        if model := _text(recipe.get("inx")):
+        package_name = mh.paketname_lesen(folder)
+        # Das Feld „ENVI-met-Modell“ nur bei KAM-Paketen; sonst Herkunft ohne ENVI-met (materialherkunft, 26.12.2026)
+        if (model := _text(recipe.get("inx"))) and mh.ist_kam(package_name):
             package_fields["envimet_model"] = Path(model).name
         if isinstance(recipe.get("listen"), list):
             package_fields["parameter_files"] = [Path(path).name for path in recipe["listen"] if isinstance(path, str)]
         notes = {key: package_report[original] for original, key in PACKAGE_NOTES.items()
                  if type(package_report.get(original)) in (int, list)}
         package_materials = read(folder / "materialien.json", context, root, expected=package_ref.material_sha256)
-        materials = _package_materials(package_materials)
+        materials = _package_materials(mh.anzeige("materialien", package_materials, package_name))
     build_time = package_ref.bauzeit.astimezone(timezone.utc) if package_ref.bauzeit else None
     package = PackageSheet(basis=package_ref.art, build_time_utc=build_time, fields=package_fields, notes=notes)
 

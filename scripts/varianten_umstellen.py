@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Sicht der Mitglieder auf Varianten umstellen (Nutzerverwaltung Schritt 4, Teil 4b-1, creu 26.12.2026).
 
-  Trockenlauf:  --zugaenge ZUGANGSDATEI --daten DATENWURZEL [--plan NEUER_ORDNER]
-  Anwenden:     zusätzlich --anwenden --freigabe SHA256
+  Liste zeigen:  --zugaenge ZUGANGSDATEI --daten DATENWURZEL [--plan NEUER_ORDNER]
+  Umstellen:     zusätzlich --anwenden (sichert vorher die Zugangsdatei; ohne SHA-Freigabe, creu 26.12.2026)
 
 Bis Schritt 4 sah ein Mitglied ohne ``variantenauswahl`` alle Varianten seines Projekts. Danach sieht es das Ist,
 eigene Varianten (Ersteller in ``szenarioeigentum``) und für das Projekt freigegebene (``freigegeben``); eine vorhandene
@@ -11,12 +11,12 @@ mit Kennzeichen in der Liste und im Vorschlag.
 
 Die Änderungsliste nennt je Zugang (nur Kennung) und Projekt, was er heute sieht und danach, und welche Varianten er
 verlöre. Der Vorschlag gibt genau diese Varianten für ihr Projekt frei, damit niemand still etwas verliert
-(„Nichts still wegnehmen“). Dazu stehen Varianten darin, die die Projektleitung heute bearbeitet und danach nur
-kopieren kann (Varianten anderer Zugänge); daran ändert das Skript nichts.
+(„Nichts still wegnehmen“). Die Projektleitung ändert weiterhin alle Varianten ihres Projekts (creu 26.12.2026).
 
 ``--anwenden`` setzt nur die vorgeschlagenen Freigaben (ohne Ersteller als Altbestand eingetragen, wie beim
 Archivieren), sichert die Zugangsdatei in ``sicherungen/`` und schreibt sie atomar. Schutz der Betriebsdateien wie
-scripts/rollen_zusammenlegen.py. Die Datenwurzel wird nur gelesen (Katalog der Projekte und Varianten).
+scripts/rollen_zusammenlegen.py. Die Datenwurzel wird nur gelesen (Katalog der Projekte und Varianten); Rezepte,
+Läufe, Quellen, Eingaben und ihre Prüfsummen bleiben unverändert.
 """
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def sicht_vorher(d: dict, z: dict, sid: str, name: str) -> bool:
 
 def plan_erstellen(d: dict, varianten: dict[str, list[str]]) -> dict:
     """Änderungsliste und neue Zugangsdatei im Speicher; schreibt nichts."""
-    zugaenge, freigeben, leitung = [], {}, []
+    zugaenge, freigeben = [], {}
     for sid, p in sorted(d["projekte"].items()):
         namen = varianten.get(sid, [])
         for zid in p.get("mitglieder", []):
@@ -70,11 +70,6 @@ def plan_erstellen(d: dict, varianten: dict[str, list[str]]) -> dict:
                                  "vorher": vorher, "nachher": nachher, "verliert": weg, "gewinnt": neu})
             for n in weg:
                 freigeben.setdefault(sid, set()).add(n)
-        l = za.nach_id(d, p["projektleitung"]) if p.get("projektleitung") else None
-        if l is not None:
-            fremd = [n for n in namen if n != "ist" and not za.szenario_bearbeitbar(d, l, sid, n)]
-            if fremd:
-                leitung.append({"kennung": l["id"][:8], "login": l["login"], "projekt": sid, "nur_kopie": fremd})
     vorschlag = [{"projekt": sid, "varianten": sorted(ns)} for sid, ns in sorted(freigeben.items())]
     neu_d = copy.deepcopy(d)
     for e in vorschlag:
@@ -90,8 +85,7 @@ def plan_erstellen(d: dict, varianten: dict[str, list[str]]) -> dict:
                                                                          e["projekt"], n) for n in e["verliert"])]
     if nach_freigabe:
         raise Abbruch("Vorschlag deckt nicht alle Verluste ab: " + ", ".join(e["kennung"] for e in nach_freigabe))
-    liste = {"zugaenge": zugaenge, "freigeben": vorschlag, "leitung_nur_kopie": leitung}
-    return {"liste": liste, "freigabe": rz.sha(liste), "daten": neu_d}
+    return {"liste": {"zugaenge": zugaenge, "freigeben": vorschlag}, "daten": neu_d}
 
 
 def _id(d: dict, e: dict) -> str:
@@ -100,7 +94,7 @@ def _id(d: dict, e: dict) -> str:
 
 def markdown(plan: dict) -> str:
     l = plan["liste"]
-    z = ["# Änderungsliste Varianten (Schritt 4)", "", f"Freigabe (SHA-256): `{plan['freigabe']}`", "",
+    z = ["# Änderungsliste Varianten (Schritt 4)", "",
          "## Mitglieder: Sicht heute und danach", "",
          "| Kennung | Login | Projekt | Gast | heute | danach | verliert ohne Freigabe | gewinnt |",
          "|---|---|---|---|---|---|---|---|"]
@@ -110,9 +104,6 @@ def markdown(plan: dict) -> str:
           for e in l["zugaenge"]] or ["| – | – | – | – | – | – | – | – |"]
     z += ["", "## Vorschlag: für das Projekt freigeben", ""]
     z += [f"- `{e['projekt']}`: " + ", ".join(e["varianten"]) for e in l["freigeben"]] or ["- nichts"]
-    z += ["", "## Projektleitung: nur noch über eine Kopie (keine Änderung durch das Skript)", ""]
-    z += [f"- {e['kennung']} ({e['login']}), `{e['projekt']}`: " + ", ".join(e["nur_kopie"])
-          for e in l["leitung_nur_kopie"]] or ["- keine"]
     return "\n".join(z) + "\n"
 
 
@@ -124,11 +115,8 @@ def konsole(plan: dict) -> None:
               f" verliert [{', '.join(e['verliert'])}]")
     for e in l["freigeben"]:
         print(f"Freigeben {e['projekt']}: {', '.join(e['varianten'])}")
-    for e in l["leitung_nur_kopie"]:
-        print(f"Leitung {e['kennung']} {e['projekt']}: nur Kopie für {', '.join(e['nur_kopie'])}")
     print(f"Zugänge mit anderer Sicht: {len(l['zugaenge'])}; "
           f"Freigaben: {sum(len(e['varianten']) for e in l['freigeben'])}")
-    print(f"Freigabe (SHA-256): {plan['freigabe']}")
 
 
 def geschuetzt(zugangspfad: Path, betrieb: bool) -> None:
@@ -147,8 +135,7 @@ def main(argv=None) -> int:
     a.add_argument("--zugaenge", type=Path, required=True, help="Zugangsdatei (KC_BENUTZER der Instanz)")
     a.add_argument("--daten", type=Path, required=True, help="Datenwurzel (KC_DATEN), nur gelesen")
     a.add_argument("--plan", type=Path, help="neuer Ordner für die Änderungsliste (Markdown und JSON)")
-    a.add_argument("--anwenden", action="store_true", help="Vorschlag anwenden (nur mit --freigabe)")
-    a.add_argument("--freigabe", help="SHA-256 der freigegebenen Änderungsliste")
+    a.add_argument("--anwenden", action="store_true", help="Zugangsdatei sichern und den Vorschlag anwenden")
     a.add_argument("--betriebsdateien", action="store_true",
                    help="Betriebs-Zugangsdatei zulassen: nur bei angehaltenem Server (Wartungsfenster)")
     o = a.parse_args(argv)
@@ -162,14 +149,12 @@ def main(argv=None) -> int:
             o.plan.mkdir(parents=True)                           # neuer Ordner, nichts überschreiben
             (o.plan / "aenderungsliste.md").write_text(markdown(plan), encoding="utf-8")
             (o.plan / "aenderungsliste.json").write_text(
-                json.dumps({"freigabe": plan["freigabe"], **plan["liste"]}, ensure_ascii=False, indent=1) + "\n",
+                json.dumps(plan["liste"], ensure_ascii=False, indent=1) + "\n",
                 encoding="utf-8")
             print(f"Plan: {o.plan}")
         if not o.anwenden:
-            print("Trockenlauf: nichts geändert.")
+            print("Nur die Liste: nichts geändert. Umstellen mit --anwenden.")
             return 0
-        if o.freigabe != plan["freigabe"]:
-            raise Abbruch("Freigabe passt nicht zur aktuellen Änderungsliste; nichts geändert")
         print(f"Sicherung: {sicherungen.sichern([o.zugaenge], 'varianten-umstellen')}")
         b = benutzer.Benutzer(o.zugaenge)
         with benutzer.profile._sperre:

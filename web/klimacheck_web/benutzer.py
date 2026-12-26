@@ -216,7 +216,8 @@ class Benutzer:
                 d.setdefault("laufordnung", {})[fall] = {**eigentum(akteur), "freigegeben": False}
                 self._schreiben(za.pruefe(d))
 
-    def archivieren(self, akteur, feld, key, archiviert):
+    def archivieren(self, akteur, feld, key, archiviert, sid=None):
+        """Archivieren: Ersteller, Projektleitung (Varianten und Läufe ihres Projekts; ``sid`` bei Läufen) und Admin."""
         if feld not in ("szenarioeigentum", "laufordnung") or type(archiviert) is not bool:
             raise Meldung("msg.access.archive_action_invalid", "Ungültige Archivaktion")
         with profile._sperre:
@@ -225,9 +226,10 @@ class Benutzer:
             leitet = False
             if not akteur["admin"]:
                 z = za.nach_id(d, akteur["id"])
-                sid = key.split("/", 1)[0] if feld == "szenarioeigentum" else None
+                sid = key.split("/", 1)[0] if feld == "szenarioeigentum" else sid
                 leitet = bool(z and sid and za.rolle(d, z, sid) == "leitung")
-                if feld == "laufordnung" and any(key in p.get("geteilte_laeufe", []) for p in d["projekte"].values()):
+                if (feld == "laufordnung" and not leitet
+                        and any(key in p.get("geteilte_laeufe", []) for p in d["projekte"].values())):
                     raise profile.Verbotenmeldung("msg.access.legacy_runs_not_archivable", "Geteilte Läufe bleiben in der Übersicht")
             if not akteur["admin"] and not leitet and (not e or e["ersteller_id"] != akteur["id"]):
                 raise profile.Verbotenmeldung("msg.access.archive_own_only", "Nur eigene Arbeiten können archiviert werden")

@@ -235,7 +235,7 @@ MITGLIED_LAUFWEGE = {("POST", "/api/lauf/abbrechen"), ("POST", "/api/fall/archiv
 
 
 def _mitglied_rechnen_pruefen(z, a, ordnung):
-    """Rechnen im Projekt als Mitglied: eigene Varianten, ab der Stufe Unterricht auch das Ist (Schritt 4)."""
+    """Rechnen im Projekt als Mitglied: eigene Varianten und das Ist, in jeder Stufe (creu 26.12.2026)."""
     sid = a.get("standort")
     if a.get("fall"):
         sid, sz = fall_zuordnung(a["fall"])
@@ -243,10 +243,7 @@ def _mitglied_rechnen_pruefen(z, a, ordnung):
         sz = a.get("szenario", "ist")
     d = ordnung if ordnung is not None else profile.ORDNUNG.get()
     zz = za.nach_id(d, z["zugangs_id"]) if d else None
-    if zz is None or not za.szenario_rechenbar(d, zz, sid, sz, profile.stufe(z.get("profil"))):
-        if sz == "ist":
-            raise profile.Verbotenmeldung("msg.access.member_baseline_from_teaching",
-                                          "Das Ist rechnen Mitglieder erst ab der Stufe Unterricht")
+    if zz is None or not za.szenario_rechenbar(d, zz, sid, sz):
         raise profile.Verbotenmeldung("msg.access.member_not_own_scenario", "Rechnen nur für eigene Varianten")
 
 
@@ -266,8 +263,8 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d, ordnung=None):
         raise profile.Verbotenmeldung("msg.access.admin_view_read_only", "Admin-Ansicht als Zugang: nur lesend")
     if pfad == "/api/lauf/vergleichsbericht":
         return  # Sichtbarkeit beider Läufe prüft szenario_anfrage_pruefen.
-    if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
-        return  # Kursleitung wird für die konkrete Profil- bzw. Projektkennung geprüft.
+    if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen", "/api/unterricht/hoehen"):
+        return  # Kursleitung bzw. Projektleitung wird für die konkrete Profil- bzw. Projektkennung geprüft.
     if pfad == "/api/arbeitsraum":
         return                                                   # Vorlage prüft der Endpunkt
     a = {**q, **d}
@@ -372,7 +369,9 @@ def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=
         if pfad.startswith("/api/szenario/version") or (pfad == "/api/szenario" and a.get("version")):
             sz = a.get("szenario", a.get("kopie_von", "ist"))
             e = (ordnung or {}).get("szenarioeigentum", {}).get(a["standort"]+"/"+sz)
-            if not e or e["ersteller_id"] != (akteur or {}).get("id"):
+            zz = za.nach_id(ordnung, (akteur or {}).get("id")) if ordnung and akteur else None
+            leitung = zz is not None and za.rolle(ordnung, zz, a["standort"]) == "leitung"   # Leitung ist Chef
+            if not leitung and (not e or e["ersteller_id"] != (akteur or {}).get("id")):
                 raise profile.Verbotenmeldung("msg.access.scenario_versions_creator_only", "Frühere Szenarioversionen sind nur für den Ersteller und Admins zugänglich")
         if methode == "POST" and pfad == "/api/batch":
             for e in a.get("eintraege", []):
@@ -1181,6 +1180,18 @@ def _lernpaar_fehler(projekt, basis, massnahme, akteur=None, ordnung=None):
     return None if raum[0] and "epsg" in raum[0] and raum[0] == raum[1] else "incompatible_runs"
 
 
+def _plantitel(sid: str, fall: str | None) -> str | None:
+    """Anzeigename der Variante des Plan-Laufs: Titel der Szenariodatei, sonst Paketname, sonst die Kennung."""
+    if not fall:
+        return None
+    try:
+        name = fall_zuordnung(fall)[1]
+        kopf = sp.standort(sid)[1]
+        return sp.szenario(sid, name, kopf).get("titel") or kopf.get("szenario_titel", {}).get(name) or name
+    except (ValueError, OSError, KeyError, TypeError, Meldung):
+        return None
+
+
 def _lernkurs(konfig, profil, projekte=None, akteur=None, ordnung=None):
     zuordnung = profil["darstellung"].get("lernpfad")
     if not zuordnung:
@@ -1197,7 +1208,8 @@ def _lernkurs(konfig, profil, projekte=None, akteur=None, ordnung=None):
             "freiwillig": [s["id"] for s in inhalt["schritte"] if s["id"] in lernpfade.freiwillig(zuordnung["id"])],
             "sitzung": bool(lernpfade.PFADREGELN.get(zuordnung["id"], {}).get("sitzung")),   # Notizen in sessionStorage
             "projekt": projekt if sichtbar else None,
-            "paar": {"basis": zuordnung["basis"], "fall": zuordnung["massnahme"]}
+            "paar": {"basis": zuordnung["basis"], "fall": zuordnung["massnahme"],
+                     "plan_titel": _plantitel(projekt, zuordnung["massnahme"])}   # Einfach zeigt den Namen (C4)
             if not fehler and zuordnung["basis"] else None,
             "fehler": fehler}
 
@@ -1278,7 +1290,43 @@ def unterricht_laden(request: Request):
             "schritte": {id: [{k: s[k] for k in ("id", "titel", "aktionen", "auftrag", "beleg")} for s in p["schritte"]]
                          for id, p in pfade.items()},
             "freiwillig": {id: list(lernpfade.freiwillig(id)) for id in pfade if lernpfade.freiwillig(id)},
+            # Höchsthöhen je Projekt, das dieser Zugang leitet (Admin: alle gezeigten), creu 26.12.2026
+            "hoehen": {sid: za.hoehen(d, sid) for sid in projekte if admin or _leitet(d, sid)},
             "revision": _revision(konfig)}
+
+
+def _leitet(d: dict, sid: str) -> bool:
+    a = profile.AKTEUR.get() or {}
+    z = za.nach_id(d, a.get("id")) if d else None
+    return bool(z) and not z.get("gast") and za.rolle(d, z, sid) == "leitung"
+
+
+class Hoehen(BaseModel):
+    projekt: str
+    baum: float
+    gebaeude: float
+
+
+@app.post("/api/unterricht/hoehen")
+def unterricht_hoehen(q: Hoehen, request: Request):
+    """Höchsthöhen für Bäume und Gebäude eines Projekts: Projektleitung und Admin (creu 26.12.2026)."""
+    def setzen():
+        a = profile.AKTEUR.get() or {}
+        if request.cookies.get(ANSICHT) or getattr(request.state, "ansicht_als", None):
+            raise profile.Verbotenmeldung("msg.access.admin_view_read_only", "Admin-Ansicht als Zugang: nur lesend")
+        sp._sid(za.projektkennung(q.projekt))
+        with profile._sperre:
+            b = benutzer_speicher()
+            d = b._lesen()
+            if not a.get("admin") and not _leitet(d, q.projekt):
+                raise profile.Verbotenmeldung("msg.access.project_lead_only", "Nur die Projektleitung ändert das")
+            if q.projekt not in d["projekte"]:
+                d["projekte"][q.projekt] = za.projekt_neu()
+            za.hoehen_setzen(d, q.projekt, {"baum": q.baum, "gebaeude": q.gebaeude})
+            b._schreiben(za.pruefe(d))
+        sp.protokolliere("hoehen_geaendert", standort=q.projekt)
+        return {"hoehen": za.hoehen(d, q.projekt)}
+    return _fehler(setzen)
 
 
 class KursSpeichern(BaseModel):
@@ -1779,18 +1827,24 @@ class Massnahme(BaseModel):
     gebaeude_vorher: str | None = None
 
 
+def _hoehengrenzen(sid: str) -> dict | None:
+    """Höchsthöhen des Projekts, wenn sie für diesen Zugang gelten (zugaenge.hoehengrenze_gilt), sonst None."""
+    return za.hoehengrenzen_aktuell(sid)
+
+
 @app.post("/api/massnahme")
 def massnahme(q: Massnahme):
     def speichern():
+        hoehen = _hoehengrenzen(q.standort)     # beim Setzen und Ändern geprüft, nicht erst beim Rechnen
         if q.dom_radius_m is None:
             sp.massnahme(q.standort, q.szenario, q.massnahme, baum_index=q.baum_index, baum_vorher=q.baum_vorher,
-                         materialauswahl=q.materialauswahl, gebaeude_vorher=q.gebaeude_vorher)
+                         materialauswahl=q.materialauswahl, gebaeude_vorher=q.gebaeude_vorher, hoehen=hoehen)
         else:
             p = profile.AKTUELL.get()
             if p is not None and p["unterricht"]["baumvorlagen"] is not None and not p["unterricht"].get("baumparameter_frei"):
                 raise profile.Verbotenmeldung("msg.teaching_profile.tree_not_permitted",
                                               "Baumparameter sind im Unterrichtsprofil festgelegt")
-            sp.massnahme(q.standort, q.szenario, q.massnahme, dom_radius_m=q.dom_radius_m)
+            sp.massnahme(q.standort, q.szenario, q.massnahme, dom_radius_m=q.dom_radius_m, hoehen=hoehen)
         return sp.zustand(q.standort, q.szenario)
     return _fehler(speichern)
 
@@ -1849,7 +1903,7 @@ def antrieb_speichern(q: Antrieb, request: Request):
 
 @app.post("/api/antrieb/vorschau")
 def antrieb_vorschau(q: Antrieb):
-    """Stündlicher Tagesgang des Meteo-Profils (core.antrieb, linear wie ENVI-met Simple Forcing)."""
+    """Stündlicher Tagesgang des Meteo-Profils (core.antrieb, linear zwischen festen Uhrzeiten)."""
     def rechnen():
         from klimacheck_core.antrieb import SimpleForcing, stundenprofile
         # richtung None: Windstille ohne Richtung (W2); Wind über 0 ohne Richtung meldet stundenprofile
@@ -2547,7 +2601,25 @@ def _einstellungen(q: BaseModel) -> dict:
     if p is None:
         return {**_reihe_kennung({k: getattr(q, k) for k in sp.EINSTELLUNGEN}), **fest}
     geliefert = {k: v for k, v in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN}
-    return {**_reihe_kennung(profile.einstellungen(p, geliefert)), **fest}
+    e = {**_reihe_kennung(profile.einstellungen(p, geliefert)), **fest}
+    anker = _hmax_anker(getattr(q, "standort", None), e.get("modus", _fallvorgabe_modus()))
+    return {**e, "hmax_anker": anker} if anker is not None else e
+
+
+def _fallvorgabe_modus() -> str:
+    from klimacheck_core.fallrezept import VORGABEN
+    return VORGABEN["modus"]
+
+
+def _hmax_anker(sid: str | None, modus: str) -> float | None:
+    """h_max-Anker der Oberflächenrechnung in Einfach und Unterricht ohne festes h_max: der größere der zwei
+    Höchstwerte des Projekts (creu 26.12.2026). Dann passt jede erlaubte Idee zum Ist; ist die Szene höher, gilt beim
+    Bau wie bisher die Szene. Forschung, Admin und LES unverändert (None)."""
+    p, a = profile.AKTUELL.get(), profile.AKTEUR.get()
+    if sid is None or modus != "oberflaeche" or p is None or not a or a.get("admin") \
+            or profile.stufe(p) not in ("einfach", "unterricht"):
+        return None
+    return max(za.hoehen(profile.ORDNUNG.get(), sid).values())
 
 
 def _web_snapshot(q, f):
@@ -2567,13 +2639,6 @@ def lauf_erfassen(f):
     return f
 
 
-def _kurs_nur_formular(sid: str):
-    """Kurs mit Basislauf: neue Läufe im Kursprojekt nur über das Fallformular (4b-2 Punkt 3)."""
-    if _kursbasis(sid):
-        raise Meldung("msg.course.form_only",
-                      "Im Kursprojekt entstehen Läufe nur über das Formular; Tag, Wetter und Rechenwerte kommen vom Basislauf")
-
-
 def _verteilter_fallbau(q: Fall, *, starten: bool):
     plan = sp.fall_vorbereiten(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))
     _web_snapshot(q, plan)
@@ -2583,7 +2648,6 @@ def _verteilter_fallbau(q: Fall, *, starten: bool):
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
     def bauen():
-        _kurs_nur_formular(q.standort)
         with ein_lauf_einfach():
             if sp.k.rolle == "web":
                 return _verteilter_fallbau(q, starten=False)
@@ -2627,7 +2691,7 @@ def rezept_liste(standort: str):
 
 
 @app.get("/api/fall/formular")
-def fallformular(request: Request):
+def fallformular(request: Request, standort: str | None = None):
     from klimacheck_core.fallrezept import MINDESTWIND_VORGABE, PUFFERKARTEN, VORGABEN
     from klimacheck_core.standardfaelle import AUSGABE_ABSTAND_FREI_S
     from klimacheck_core import standardfaelle
@@ -2660,7 +2724,26 @@ def fallformular(request: Request):
                 ausgabe_abstand_frei=profile.hat(p, "rechnen") and frei is None,
                 # Wetter eines neuen Falls (Entscheidung (9), Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): aus den
                 # Rechenwerten des Profils (profile.RECHNUNG, Rechenprofil, Profilwerte); kein Schlüssel in VORGABEN
-                wetter_vorgabe={"antrieb": werte.get("antrieb"), "antrieb_reihe": werte.get("antrieb_reihe")})
+                wetter_vorgabe={"antrieb": werte.get("antrieb"), "antrieb_reihe": werte.get("antrieb_reihe")},
+                # Kurs eines Mitglieds (Korrektur C1, creu 26.12.2026): das Formular zeigt die Werte des Basislaufs,
+                # mit denen formular_speichern rechnet (speicher.rezept_vom_basislauf), gesperrt
+                kursbasis=_kursbasis_werte(standort))
+
+
+def _kursbasis_werte(sid: str | None) -> dict | None:
+    basis = _kursbasis(sid) if sid else None
+    if not basis:
+        return None
+    from klimacheck_core.fallrezept import BESTIMMT, GESPERRT
+    try:
+        d = sp.fall_rezept(basis)
+    except (ValueError, OSError, KeyError, Meldung):
+        return None
+    rz = d["rezept"]
+    return {"fall": basis,
+            "rechnung": {k: v for k, v in rz["rechnung"].items() if k not in GESPERRT and k not in BESTIMMT},
+            "reihe": bool(rz["eingaben"].get("antrieb_reihe")),
+            "wetter_name": rz["notizen"].get("antrieb_name")}
 
 
 def palm_bearbeiten(request: Request) -> bool:
@@ -2676,26 +2759,17 @@ def palm_bearbeiten(request: Request) -> bool:
 
 
 def _kursbasis(sid: str) -> str | None:
-    """Basislauf des Kurses, wenn der Zugang zu einem Kurs mit Basislauf gehört und im Kursprojekt rechnet (4b-2 Punkt
-    3, creu 26.12.2026); sonst None. Admin und Zugänge ohne Kurs sind nicht betroffen."""
+    """Basislauf des Kurses, wenn ein Mitglied zu einem Kurs mit Basislauf gehört und im Kursprojekt rechnet (4b-2
+    Punkt 3); sonst None. Admin, Projektleitung und Zugänge ohne Kurs sind nicht betroffen (creu 26.12.2026)."""
     p, a = profile.AKTUELL.get(), profile.AKTEUR.get()
     if p is None or not a or a.get("admin"):
         return None
     b = (p.get("darstellung") or {}).get("lernpfad") or {}
-    return b["basis"] if b.get("basis") and b.get("projekt") == sid else None
-
-
-def _kursbasis_pruefen(fall: str):
-    """Bau, Start und Weiterrechnen eines Kurszugangs im Kursprojekt nur für Rezepte vom Basislauf des Kurses."""
-    from klimacheck_core import fallrezept
-    pfad = sp.k.jobs / sp._fall(fall) / f"{fall}_rezept.json"
-    if not pfad.is_file():
-        return
-    r = fallrezept.laden(pfad, quellen_pruefen=False)
-    basis = _kursbasis(r["projekt"]["kennung"])
-    if basis and r["notizen"].get("kursbasis") != basis:
-        raise Meldung("msg.course.run_not_from_baseline",
-                      "Im Kurs rechnest du nur Läufe, die vom Basislauf des Kurses abgeleitet sind")
+    if not b.get("basis") or b.get("projekt") != sid:
+        return None
+    d = profile.ORDNUNG.get()
+    z = za.nach_id(d, a.get("id")) if d else None
+    return b["basis"] if z is not None and za.rolle(d, z, sid) == "mitglied" else None
 
 
 def _palm_rezeptfreigabe_pruefen(fall: str, request: Request):
@@ -2830,7 +2904,9 @@ def formular_speichern(q: RezeptFormular, request: Request):
             normal = _reihe_kennung(geprueft)
             extras = {k:v for k,v in r.items() if k not in sp.EINSTELLUNGEN and k not in GESPERRT
                       and not (k=="hmax" and v is None)}
+            anker = _hmax_anker(q.standort, r.get("modus") or _fallvorgabe_modus())
             v = sp.fall_vorbereiten(q.standort,q.szenario,**normal,rechenwerte=extras,richtung_fest=q.richtung_fest,
+                                   **({"hmax_anker": anker} if anker is not None else {}),
                                    wetter_werte=q.wetter,zweck=q.zweck,tags=q.tags,notizen={"arbeitsablauf":ablauf})
             d = sp.fall_rezept(v["fall"])
         profile.snapshot(sp,d["fall"],geprueft,q.standort)
@@ -2868,7 +2944,6 @@ class RezeptBau(BaseModel):
 def rezept_ausfuehren(q: RezeptBau, request: Request):
     def bauen():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
-        _kursbasis_pruefen(q.fall)
         sprache = _sprache_aus_cookie(request)
         if sp.k.rolle == "web":
             f = sp.rezept_bauen(q.fall, q.sha256, starten=q.starten)
@@ -3083,7 +3158,6 @@ def richtung_bedarf(id: str, standort: str, tag: str, modus: str = "les", wind_m
 @app.post("/api/berechnen")
 def berechnen(q: Fall):
     def rechnen():
-        _kurs_nur_formular(q.standort)
         with ein_lauf_einfach():
             if sp.k.rolle == "web":
                 return _verteilter_fallbau(q, starten=True)
@@ -3234,7 +3308,11 @@ def fall_archiv(q: LaufArchiv):
         if sp.lauf_status(q.fall)["zustand"] in ("laeuft", "wartet"):
             raise Meldung("msg.run.archive_while_running",
                           "Laufende oder wartende Simulationen bleiben in der aktiven Übersicht")
-        benutzer_speicher().archivieren(profile.AKTEUR.get(), "laufordnung", q.fall, q.archiviert)
+        try:
+            sid = fall_zuordnung(q.fall)[0]
+        except (ValueError, OSError, KeyError, TypeError):
+            sid = None
+        benutzer_speicher().archivieren(profile.AKTEUR.get(), "laufordnung", q.fall, q.archiviert, sid=sid)
         return {"archiviert": q.archiviert}
     return _fehler(ordnen)
 
@@ -3248,7 +3326,6 @@ class LaufStart(Lauf):
 def lauf_starten(q: LaufStart, request: Request):
     def starten():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
-        _kursbasis_pruefen(q.fall)
         with ein_lauf_einfach(q.fall):
             return _statusmeldung(sp.lauf_starten(q.fall, sicherung_verwerfen=getattr(q, "sicherung_verwerfen", False)),
                                   _sprache_aus_cookie(request))
@@ -3309,7 +3386,6 @@ def lauf_weiterrechnen(q: Lauf, request: Request):
     """Lauf ab der letzten Sicherung wieder einreihen (nach Sichern, Abbruch oder Absturz)."""
     def weiterrechnen():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
-        _kursbasis_pruefen(q.fall)
         with ein_lauf_einfach(q.fall):
             return _statusmeldung(sp.lauf_weiterrechnen(q.fall), _sprache_aus_cookie(request))
     return _fehler(weiterrechnen)

@@ -118,7 +118,21 @@
   aktionenZeigen(k?.bindung.aktionen);
   texteZeigen(k?.bindung.texte);
   $('ausprobieren-zeile').hidden=!daten.freiwillig?.[$('pfad').value];$('ausprobieren').checked=k?.bindung.ausprobieren??true;
+  hoehenZeigen();
   await paarLaden(k?.bindung.basis,k?.bindung.massnahme);
+ }
+ // Höchsthöhen des gewählten Projekts (creu 26.12.2026): nur für Projektleitung und Admin, eigener Knopf
+ function hoehenZeigen(){
+  const h=daten.hoehen?.[$('projekt').value];
+  $('hoehen-box').hidden=!h;
+  if(h){$('hoehe-baum').value=h.baum;$('hoehe-gebaeude').value=h.gebaeude}
+ }
+ async function hoehenSpeichern(){
+  for(const id of ['hoehe-baum','hoehe-gebaeude'])if(!$(id).reportValidity())return;
+  const d=await api('/api/unterricht/hoehen',{projekt:$('projekt').value,baum:Number($('hoehe-baum').value),
+   gebaeude:Number($('hoehe-gebaeude').value)});
+  daten.hoehen[$('projekt').value]=d.hoehen;hoehenZeigen();
+  $('status').textContent=t('heights_saved');
  }
  async function laden(aktiv=''){
   daten=await api('/api/unterricht');
@@ -156,7 +170,8 @@
   }finally{knoepfe.forEach(b=>b.disabled=false)}
  }
  $('auswahl').onchange=()=>erledigen(kursAnzeigen);
- $('projekt').onchange=()=>erledigen(()=>paarLaden());
+ $('projekt').onchange=()=>erledigen(()=>{hoehenZeigen();return paarLaden()});
+ $('hoehen-speichern').onclick=()=>erledigen(hoehenSpeichern);
  $('pfad').onchange=()=>erledigen(async()=>{aktionenZeigen();texteZeigen();$('ausprobieren-zeile').hidden=!daten.freiwillig?.[$('pfad').value];await paarLaden()});
  // i-Knöpfe der Seite: Erklärung eingeklappt dahinter
  for(const b of document.querySelectorAll('.ibtn[aria-controls]'))b.onclick=()=>{const h=document.getElementById(b.getAttribute('aria-controls'));h.hidden=!h.hidden;b.setAttribute('aria-expanded',String(!h.hidden))};

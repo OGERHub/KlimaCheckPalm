@@ -768,7 +768,7 @@ WEGRECHTE = {
 
 def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
     """Vor Nebenwirkungen prüfen; schreibende API-Wege ohne Eintrag in WEGRECHTE sind gesperrt."""
-    if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
+    if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen", "/api/unterricht/hoehen"):
         return  # Die Endpunkte begrenzen Schreibzugriff auf ausdrücklich zugewiesene Kurse.
     lesen_post = {"/api/antrieb/vorschau", "/api/fall/fft_vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz",
                   "/api/ergebnis/tiefe", "/api/lauf/vergleichsbericht"}

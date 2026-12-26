@@ -33,6 +33,7 @@ from pathlib import Path
 import numpy as np
 
 from klimacheck_core import ablage, laufzeit
+from klimacheck_core import materialherkunft as mh
 from klimacheck_core.domain import ausschneiden, h_max
 from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung, prozessmeldung
@@ -787,7 +788,8 @@ class Speicher:
 
     def massnahme(self, sid: str, name: str, m: dict, *, dom_radius_m: float | None = None,
                  baum_index: int | None = None, baum_vorher: dict | None = None,
-                 materialauswahl: dict | None = None, gebaeude_vorher: str | None = None) -> dict:
+                 materialauswahl: dict | None = None, gebaeude_vorher: str | None = None,
+                 hoehen: dict | None = None) -> dict:
         if name == "ist":
             raise Meldung("msg.scenario.baseline_no_interventions", "Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
         with self._sperre:
@@ -824,12 +826,75 @@ class Speicher:
                     m = {**m, "quellobjekt": {**quelle, "massfelder": [
                         k for k in quelle["massfelder"] if m.get(k) == neu[nr].get(k)]}}
                 neu[nr] = m
+            if hoehen is not None:
+                self.hoehen_pruefen(sid, sz["massnahmen"], m, hoehen,
+                                    vorher=sz["massnahmen"][nr] if baum_index is not None else None)
             anwenden(self.standort(sid)[0], neu, self.katalog)     # wirft bei Fehler, nichts gespeichert
             sz["massnahmen"] = neu
             sz.pop('kartierung_bestaetigt', None)
             self._speichern(sid, sz)
         self.protokolliere("massnahme", standort=sid, szenario=name, massnahme=m, nr=nr)
         return sz
+
+    def hoehen_pruefen(self, sid: str, bisher: list, m: dict, hoehen: dict, vorher: dict | None = None) -> None:
+        """Höchsthöhen beim Setzen und Ändern (creu 26.12.2026): baum, palm_baum (ohne eigene Höhe der Gattungswert),
+        vegetation_zellen bis zum Baumwert, Kronenbreite höchstens der Baumwert; gebaeude und gebaeude_aendern bis zum
+        Gebäudewert. Vorhandenes bleibt: ein schon höheres Gebäude oder ein geänderter Baum (``vorher``) darf seinen
+        Wert behalten, aber nicht höher werden. ``bisher``: Maßnahmen der Variante vor dieser Änderung."""
+        typ = m.get("typ")
+        baum, geb = float(hoehen["baum"]), float(hoehen["gebaeude"])
+        zahl = lambda v: float(v) if v is not None else None  # noqa: E731
+
+        def palmmasse(x):
+            if not x:
+                return {}
+            try:
+                from klimacheck_core.palm_baum import aufgeloest
+                w, _ = aufgeloest(x)
+                return w
+            except Exception:                        # ohne Katalog: nur die Werte der Maßnahme
+                return {k: x.get(k) for k in ("hoehe", "kronendurchmesser")}
+
+        def masse(x):
+            if not x:
+                return None, None
+            if x.get("typ") == "baum":
+                return zahl(x.get("hoehe")), 2 * float(x.get("kronenradius") or 0)
+            if x.get("typ") == "palm_baum":
+                w = palmmasse(x)
+                return zahl(w.get("hoehe")), zahl(w.get("kronendurchmesser"))
+            return None, None
+
+        def zu_hoch(wert, grenze, alt=None):
+            return wert is not None and wert > max(grenze, alt or 0.0) + 1e-9
+        if typ in ("baum", "palm_baum"):
+            h, k = masse(m)
+            ah, ak = masse(vorher)
+            if zu_hoch(h, baum, ah):
+                raise Meldung("msg.scenario.tree_height_limit", "Baum höher als die Höchsthöhe des Projekts",
+                              max_m=f"{baum:g}")
+            if zu_hoch(k, baum, ak):
+                raise Meldung("msg.scenario.crown_width_limit", "Krone breiter als die Höchsthöhe für Bäume",
+                              max_m=f"{baum:g}")
+        elif typ == "vegetation_zellen" and m.get("art") != "keine":
+            if zu_hoch(zahl(m.get("hoehe")), baum):
+                raise Meldung("msg.scenario.tree_height_limit", "Vegetation höher als die Höchsthöhe des Projekts",
+                              max_m=f"{baum:g}")
+        elif typ == "gebaeude":
+            if zu_hoch(zahl(m.get("hoehe")), geb):
+                raise Meldung("msg.scenario.building_height_limit", "Gebäude höher als die Höchsthöhe des Projekts",
+                              max_m=f"{geb:g}")
+        elif typ == "gebaeude_aendern" and m.get("hoehe") is not None:
+            alt = 0.0
+            if float(m["hoehe"]) > geb:
+                from klimacheck_core.szenario import _zelle
+                s, _ = anwenden(self.standort(sid)[0], bisher, self.katalog)
+                ze, spa = _zelle(s, m["x"], m["y"])
+                if 0 <= ze < s.form[0] and 0 <= spa < s.form[1]:
+                    alt = float(s.gebaeude_hoehe[ze, spa])
+            if zu_hoch(float(m["hoehe"]), geb, alt):
+                raise Meldung("msg.scenario.building_height_limit", "Gebäude höher als die Höchsthöhe des Projekts",
+                              max_m=f"{geb:g}")
 
     def rueckgaengig(self, sid: str, name: str) -> dict:
         with self._sperre:
@@ -983,7 +1048,7 @@ class Speicher:
 
     def zustand(self, sid: str, name: str) -> dict:
         from klimacheck_core.dom_baum import verfuegbar as dom_verfuegbar
-        from . import opendata, profile, vektorvorlagen
+        from . import opendata, profile, vektorvorlagen, zugaenge as za
         s, kopf = self.standort(sid)
         sz = self.szenario(sid, name, kopf)
         festgelegt = np.zeros(s.form, dtype=bool) if sz['massnahmen'] else None
@@ -1003,7 +1068,9 @@ class Speicher:
                     bestaetigt[n] = status
         hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n, kopf)["massnahmen"], self.katalog)[0]
                              for n in szenarien if n != name and (n != "ist" or basis in (None, "ist")))])
-        paket_boden = (a.materialien or {}).get("boden") or {}
+        # Anzeige ohne ENVI-met außer bei KAM-Paketen (materialherkunft.anzeige, creu 26.12.2026)
+        anzeige_mat = mh.anzeige("materialien", a.materialien, a.name) or {}
+        paket_boden = anzeige_mat.get("boden") or {}
         bodenparameter = {}
         bodencodes = set(np.unique(a.boden_code))
         if a.boden_profil_code is not None:
@@ -1052,6 +1119,8 @@ class Speicher:
             # Umgebung je Seite im Paket für das Feld Umgebung des Fallformulars (Prüfbericht C10, creu 25.12.2026)
             "umgebung_m": umgebung_im_paket(kopf),
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
+            # Höchsthöhen, wenn sie für diesen Zugang gelten (creu 26.12.2026), sonst None: max der Eingabefelder
+            "hoehen_max": za.hoehengrenzen_aktuell(sid),
             "szenario_organisation": {n: {
                 "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),
                 "archiviert": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("archiviert", False),
@@ -1061,7 +1130,7 @@ class Speicher:
                 for n in szenarien if profile.szenario_erlaubt(sid, n)},
             "zelle_m": a.zelle, "epsg": a.epsg, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
             "drehung_grad": a.drehung_grad,
-            "paket_materialien": {int(c): {"name": m.get("name") or m.get("herkunft", f"Paket {c}").replace("ENVI-met ", ""),
+            "paket_materialien": {int(c): {"name": m.get("name") or m.get("herkunft", f"Paket {c}"),
                                            **({"massnahmen_name": m["massnahmen_name"]} if m.get("massnahmen_name") else {}),
                                            "definition": m,
                                            "art": m.get("art"), "vegetation_type": m.get("vegetation_type")}
@@ -1077,7 +1146,7 @@ class Speicher:
             "wand_code": None if a.wand_code is None else a.wand_code.astype(int).tolist(),
             "dach_code": None if a.dach_code is None else a.dach_code.astype(int).tolist(),
             "gebaeude_materialien": {int(c): m.get("name") or m.get("herkunft", f"Satz {c}")
-                                     for c, m in ((a.materialien or {}).get("gebaeude") or {}).items()},
+                                     for c, m in (anzeige_mat.get("gebaeude") or {}).items()},
             "boden_code": a.boden_code.astype(int).tolist(),
             "boden_typ": None if a.boden_typ is None else a.boden_typ.tolist(),
             "boden_profil_code": None if a.boden_profil_code is None else a.boden_profil_code.tolist(),
@@ -1092,7 +1161,8 @@ class Speicher:
             "kronen_lai": saeule("kronen_lad"), "kronen_bai": saeule("kronen_bad"),
             **{n: (None if getattr(a, n) is None else np.round(getattr(a, n), 2).tolist())
                for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")},
-            "pflanzen": [dict(p, werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1]) for p in a.pflanzen],
+            "pflanzen": [dict(mh.anzeige("pflanze", p, a.name), werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1])
+                         for p in a.pflanzen],
             "massnahmen": sz["massnahmen"], "bericht": bericht,
             "beschreibung": sz.get("beschreibung", ""),
             "fokus": sz.get("fokus", ""),
@@ -1579,7 +1649,8 @@ class Speicher:
                          boden_begruendung: str | None = FALLVORGABEN["boden_begruendung"],
                          zweck: str | None = None, tags: list[str] | None = None,
                          rechenwerte: dict | None = None, wetter_werte: dict | None = None,
-                         richtung_fest: float | None = None, oberflaeche_windpuffer: bool = False) -> dict:
+                         richtung_fest: float | None = None, oberflaeche_windpuffer: bool = False,
+                         hmax_anker: float | None = None) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs.
         richtung_fest: feste Richtung des Falls (Grad), nur bei einer Reihe ohne Richtung mit Rechenwind über 0
@@ -1679,7 +1750,11 @@ class Speicher:
                 from klimacheck_core import reihe_tags
                 notizen["reihe_tags"] = reihe_tags.notiz(tags)
         rezept = fallrezept.vorbereiten(fall=fall, jobs=self.k.jobs, eingaben=eingaben,
-            werte={**rechnung, "hmax": (rechenwerte or {}).get("hmax", round(self.hmax(sid), 2))},
+            # hmax_anker: Oberfläche in Einfach und Unterricht ohne festes h_max, der größere Höchstwert des Projekts
+            # (server._hmax_anker, creu 26.12.2026); sonst wie bisher h_max über die Szenarien des Projekts.
+            # Beim Bau gilt max(Anker, Szene).
+            werte={**rechnung, "hmax": (rechenwerte or {}).get(
+                "hmax", round(hmax_anker if hmax_anker is not None else self.hmax(sid), 2))},
             notizen=notizen, kennzeichnung=kennzeichnung, oberflaeche_windpuffer=oberflaeche_windpuffer,
             projekt=dict(kennung=sid, domain=self.standort_von(sid), szenario=name),
             ausfuehrung=dict(palm_arbeit=str(self.k.palm_arbeit), palmrun=self.k.palmrun,

@@ -176,7 +176,9 @@ globalThis.KCFallformular=(()=>{
    if(ctx.markdown)KCLernpfade.inhaltRendern(ziel,lerntext(wert));
    else ziel.textContent=lerntext(wert);
   };
-  const sid=ctx.werte.standort,key=JSON.stringify([ctx.profil?.kennung||ctx.profil?.id,sid,ctx.kursschluessel||'',cfg]);
+  // Schlüssel nur aus Zugang, Kurs, Projekt und Pfad (Korrektur C3, creu 26.12.2026): geänderte Kurstexte lassen
+  // Notizen und Fortschritt stehen; Notizen hängen an der Schritt-id (baustein)
+  const sid=ctx.werte.standort,key=JSON.stringify([ctx.profil?.login||ctx.profil?.ansicht_als||'',ctx.profil?.kennung||ctx.profil?.id,sid,ctx.kursschluessel||'']);
   let stand=lernstaende.get(key);
   // Notizen und Fortschritt in sessionStorage (4b-2 Punkt 6): nach dem Neuladen derselben Seite wieder da, nichts geht
   // an den Server; ohne ctx.sitzung wie bisher nur in der geöffneten Seite
@@ -222,7 +224,9 @@ globalThis.KCFallformular=(()=>{
    }
    const aktionen=el('div',undefined,'row'),hinweis=el('p',stand.aktionen[s.baustein]||'');hinweis.id='ff-aktionshinweis';hinweis.setAttribute('role','status');
    const auswahl={};if(s.aktionen?.some(a=>PAARAKTIONEN.includes(a))&&ctx.paarFest){
-    if(ctx.paar)panel.append(el('small',U('ui.learning.assigned_pair','Ist: {baseline} · Maßnahme: {intervention}',{baseline:ctx.paar.basis,intervention:ctx.paar.fall})));
+    // Einfach: „Ist“ und der Name des Plans statt Laufkennungen (Korrektur C4, creu 26.12.2026)
+    if(ctx.paar)panel.append(el('small',ctx.einfach?.()&&ctx.paar.plan_titel?U('ui.learning.assigned_pair_simple','Ist · Plan: {plan}',{plan:ctx.paar.plan_titel})
+     :U('ui.learning.assigned_pair','Ist: {baseline} · Maßnahme: {intervention}',{baseline:ctx.paar.basis,intervention:ctx.paar.fall})));
     else if(ctx.paarFehler)hinweis.textContent=U('ui.learning.'+ctx.paarFehler,'Das zugeordnete Laufpaar ist nicht verfügbar.');
    }else if(s.aktionen?.includes('vergleichen')){const faelle=ctx.vergleichsfaelle?.()||[];for(const [key,name,ist] of [['basis',U('ui.learning.compare_baseline','Ist-Zustand'),true],['fall',U('ui.learning.compare_measure','Vorhandene Maßnahme'),false]]){
     const select=el('select');select.id='ff-vergleich-'+key;for(const f of faelle.filter(f=>(f.szenario_name==='ist')===ist))select.append(new Option(f.szenario_name+' · '+f.fall,f.fall));
@@ -464,11 +468,13 @@ globalThis.KCFallformular=(()=>{
   }
   if(!(await verwerfenErlaubt(ctx,sidNeu)))return bisher;
   await globalThis.KCSprache?.bereitstellen().catch(()=>null);
-  const meta=await ctx.api('/api/fall/formular');
+  const meta=await ctx.api('/api/fall/formular'+(ctx.werte?.standort&&!ctx.vorlage?'?standort='+encodeURIComponent(ctx.werte.standort):''));
   // Nach dem Warten: überholt (neuerer Einstieg) oder Projekt der Hauptseite inzwischen ein anderes → nichts einhängen
   if(ueberholt(ctx,nr)||(!ctx.vorlage&&ctx.aktuell&&ctx.aktuell()?.standort!==sidNeu))return document.getElementById('fallformular');
   const alt=document.getElementById('fallformular');if(alt){ctx.vorAustausch?.();alt.remove()}
-  const d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
+  // Kurs eines Mitglieds (Korrektur C1, creu 26.12.2026): Werte des Basislaufs, gesperrt; gerechnet wird damit
+  const kb=!ctx.vorlage&&meta.kursbasis||null;
+  const d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:{...ctx.werte,...(kb?.rechnung||{})})},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
   const dialog=el('section',undefined,'ff-dialog ff-formular ff-fest');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.dataset.werte=d?'':startwerte(ctx.werte);dialog.dataset.geaendert='false';dialog.setAttribute('aria-labelledby','ff-titel');
   let aenderungen=0;const geaendert=()=>{aenderungen++;dialog.dataset.geaendert='true'};   // Zähler für das Speichern (C3)
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
@@ -500,7 +506,8 @@ globalThis.KCFallformular=(()=>{
   function wegBeschriften(id){
    panels.ueberblick.querySelector('[data-wegtext]').textContent=wegText(id);
    titel.textContent=id==='wissenschaft'&&expertenansicht()?U('ui.palm.title','PALM-Expertenmodus (experimentell)'):cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?U('ui.case_form.title_discover','Simulationsassistent – Entdecken'):d?U('ui.case_form.title_edit','Simulationsassistent – Rezept bearbeiten'):U('ui.case_form.title','Simulationsassistent');
-   save.textContent=id==='entdecken'?U('ui.case_form.compute_idea','Meine Idee berechnen'):d?U('ui.case_form.save_new','Als neues Rezept speichern'):U('ui.case_form.save','Fallrezept speichern');
+   // Einfach: beim Ist „Ist berechnen“, Mitglieder rechnen das Ist selbst (creu 26.12.2026)
+   save.textContent=id==='entdecken'?(dialog.querySelector('#ff-szenario')?.value==='ist'?U('ui.case_form.compute_baseline','Ist berechnen'):U('ui.case_form.compute_idea','Meine Idee berechnen')):d?U('ui.case_form.save_new','Als neues Rezept speichern'):U('ui.case_form.save','Fallrezept speichern');
    back.textContent=U('ui.case_form.back','Zurück');next.textContent=U('ui.case_form.next','Weiter');
    wl.firstChild.textContent=U('ui.case_form.choose_weather','Wetter auswählen')+' ';
    let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
@@ -511,7 +518,9 @@ globalThis.KCFallformular=(()=>{
    sz.disabled=!!d;aktionen.hidden=id==='wissenschaft';wegBeschriften(id);   // Einfach: Szenario wählbar (4a-C C6)
    // Einfach (Teil 4a-C Punkt 2): Tag, Wetter, Rand und Rechenwerte sind fest und nur als kurzer Text sichtbar
    festText.hidden=id!=='entdecken';gehoert.hidden=id==='entdecken';
-   if(id==='entdecken')festText.textContent=U('ui.case_form.fixed_simple','Fest eingestellt: Tag {date}, Wetter {weather}, ein schmaler Rand aus Rasen und die übrigen Rechenwerte.',
+   if(id==='entdecken'&&kb)festText.textContent=U('ui.case_form.fixed_course','Fest eingestellt wie im Ist-Lauf: Tag {date}, {from} bis {to} Uhr, Wetter {weather}, Rand und die übrigen Rechenwerte.',
+    {date:datumAnzeige(controls.tag?controls.tag.lesen():r.tag),from:r.von,to:r.bis,weather:weather.selectedOptions[0]?.textContent||'–'});
+   else if(id==='entdecken')festText.textContent=U('ui.case_form.fixed_simple','Fest eingestellt: Tag {date}, Wetter {weather}, ein schmaler Rand aus Rasen und die übrigen Rechenwerte.',
     {date:datumAnzeige(controls.tag?controls.tag.lesen():r.tag),weather:weather.selectedOptions[0]?.textContent||'–'});
    const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';
    const optionen=rechenarten(id,expertenansicht());
@@ -524,6 +533,7 @@ globalThis.KCFallformular=(()=>{
   const gehoert=F('p','belongs_to',"Dieser Fall gehört zu {project}. Du kannst die Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.",{project:sid});panels.ueberblick.append(gehoert);
   const wegtext=el('p');wegtext.dataset.wegtext='';panels.ueberblick.append(wegtext);
   const festText=el('p',undefined,'hint');festText.id='ff-fest';festText.hidden=true;panels.ueberblick.append(festText);
+  if(kb){const k=el('p',U('ui.case_form.course_baseline_fixed','Im Kurs rechnest du mit Tag, Wetter, Rand und Zeitfenster des Ist-Laufs deiner Lehrkraft. Darum sind diese Felder gesperrt: So bleibt deine Idee mit dem Ist vergleichbar.'),'hint');k.id='ff-kursbasis';panels.ueberblick.append(k)}
   if(cfg.einleitung)panels.ueberblick.append(el('p',cfg.einleitung));
   const aktionen=el('div',undefined,'row');
   for(const [id,[key,text]] of Object.entries({ansehen:['view','Untersuchungsgebiet ansehen'],baum:['tree','Baum pflanzen'],rechteck:['ground','Boden verändern'],vergleichen:['compare','Vergleichen']})){
@@ -558,7 +568,9 @@ globalThis.KCFallformular=(()=>{
     c.fillRect(j*300/nx,i*180/ny,Math.ceil(300/nx),Math.ceil(180/ny));
    }
   }
-  sz.addEventListener('change',modellstandZeigen);
+  // Einfach: „Ist berechnen“ beim Ist, sonst „Meine Idee berechnen“ (creu 26.12.2026); nur der Knopf
+  sz.addEventListener('change',()=>{modellstandZeigen();
+   if(modus==='entdecken')save.textContent=sz.value==='ist'?U('ui.case_form.compute_baseline','Ist berechnen'):U('ui.case_form.compute_idea','Meine Idee berechnen')});
   // Szenariowechsel der Hauptseite: Auswahl übernehmen, alle anderen Eingaben bleiben (Teil 2, creu 25.12.2026)
   dialog.addEventListener('kc-modellstand',()=>{const z=ctx.modellAktuell?.();
    if(!d&&z?.standort===sid&&Array.isArray(z.szenarien)){const alt=sz.value;sz.replaceChildren(...z.szenarien.map(s=>new Option(z.szenario_titel?.[s]||s,s)));sz.value=z.szenarien.includes(z.szenario)?z.szenario:alt}
@@ -570,7 +582,11 @@ globalThis.KCFallformular=(()=>{
    ?['ui.case_form.frozen_series','Eingefrorene Messreihe']:['ui.case_form.frozen_weather','Eingefrorenes Fallwetter'])));
   // Nur die vom Profil freigegebene Art ist wählbar: Idealtage über antrieb, Messreihen über antrieb_reihe
   const idealFrei=meta.veraenderbar.includes('antrieb'),reiheFrei=meta.veraenderbar.includes('antrieb_reihe');
-  function wetterListe(wahl){weather.replaceChildren();for(const a of ctx.antriebe){const o=new Option(a.name,a.name);o.disabled=!idealFrei&&reiheFrei;weather.append(o)}for(const a of ctx.messreihen){const o=new Option(reiheName(a),'reihe:'+a.id);o.disabled=!reiheFrei&&idealFrei;
+  function wetterListe(wahl){weather.replaceChildren();
+   // Kurs (C1): nur das Wetter des Basislaufs, auch wenn die Liste der Wetter neu kommt
+   if(kb){const o=new Option(kb.wetter_name||U(kb.reihe?'ui.case_form.frozen_series':'ui.case_form.frozen_weather',kb.reihe?'Eingefrorene Messreihe':'Eingefrorenes Fallwetter'),
+    !kb.reihe&&ctx.antriebe.some(a=>a.name===kb.wetter_name)?kb.wetter_name:'');weather.append(o);weather.value=o.value;return}
+   for(const a of ctx.antriebe){const o=new Option(a.name,a.name);o.disabled=!idealFrei&&reiheFrei;weather.append(o)}for(const a of ctx.messreihen){const o=new Option(reiheName(a),'reihe:'+a.id);o.disabled=!reiheFrei&&idealFrei;
    // eigene Messreihe ohne Standort und Stationslage: im Fall nicht verwendbar (Festlegung 6, 22.12.2026)
    if(a.zuordnung_fehlt){o.disabled=true;o.textContent=reiheName(a)+' – '+U('ui.case_form.series_assignment_missing','Standort und Stationslage fehlen')}weather.append(o)}
    weather.value=wahl??'';if(!weather.value||weather.selectedOptions?.[0]?.disabled)weather.value=[...weather.options].find(o=>!o.disabled)?.value??''}
@@ -578,7 +594,7 @@ globalThis.KCFallformular=(()=>{
   // wenn er sie ausdrücklich mitgibt
   const wv={...(meta.wetter_vorgabe||{}),...Object.fromEntries(['antrieb','antrieb_reihe'].filter(k=>ctx.werte?.[k]!==undefined).map(k=>[k,ctx.werte[k]]))};
   if(!d)wetterListe(wv.antrieb_reihe?'reihe:'+wv.antrieb_reihe:wv.antrieb);
-  weather.disabled=!!d||(!meta.veraenderbar.includes('antrieb')&&!meta.veraenderbar.includes('antrieb_reihe'));
+  weather.disabled=!!d||!!kb||(!meta.veraenderbar.includes('antrieb')&&!meta.veraenderbar.includes('antrieb_reihe'));
   const wl=el('label');wl.append(F('span','choose_weather',"Wetter auswählen"),' ',weather);panels.wetter.append(wl,F('p','ideal_day',"Ein Idealtag beschreibt einen vereinfachten Tagesgang. Eine Messreihe verwendet vorbereitete Messdaten."));
   // Tags der Messreihe (Teil 3 A, creu 25.12.2026): vorn in der Auswahl und hier zu lesen; ändern nur die Verwaltung
   // (ctx.reiheTagsSpeichern, POST /api/admin/messreihe/tags). Beim Anlegen friert der Server sie im Fall ein.
@@ -635,7 +651,7 @@ globalThis.KCFallformular=(()=>{
   fallwahl.addEventListener('change',()=>{const f=meta.standardfaelle?.[fallwahl.value];if(f?.modus&&controls.modus.lesen()!==f.modus)controls.modus.setzen(f.modus);rechenartZeigen()});
   // Mindestwind (DECISIONS W1): bei Messreihen sichtbare Frage unter den Grundeinstellungen; leer = Vorgabe der Rechenart
   const primary=['tag','sonne_ab','von','bis','wind_min'];for(const [key,schema] of Object.entries(FELDER)){
-   const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
+   const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key))||!!(kb&&key in kb.rechnung);controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
    controls[key].hilfe.rahmen.dataset.feld=key;
   }
   // Mehr als etwa acht Felder: nach Thema in einzeln aufklappbare Gruppen in der Reihenfolge von FELDER (creu 26.12.2026);

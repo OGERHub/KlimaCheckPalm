@@ -69,7 +69,9 @@ class Umstellung(unittest.TestCase):
                 self.assertEqual(set(vorher), set(nachher))                          # dieselben Projekte
                 for sid in vorher:                                                   # Varianten, Ist, Bearbeitung
                     self.assertEqual(vorher[sid]["sichtbar"], nachher[sid]["sichtbar"])
-                    self.assertEqual(vorher[sid]["bearbeitbar"], nachher[sid]["bearbeitbar"])
+                    # Projektleitung ändert das Ist auch geteilt oder als Kopie (creu 26.12.2026), sonst gleich
+                    extra = ["ist"] if nachher[sid]["art"] == "leitung" and "ist" not in vorher[sid]["bearbeitbar"] else []
+                    self.assertEqual(extra + vorher[sid]["bearbeitbar"], nachher[sid]["bearbeitbar"])
         # Die Probe ist nicht leer: jede heutige Beziehung kommt vor
         arten = {r for z in self.alt["zugaenge"].values()
                  for r in (v["art"] for v in mg.sicht_modell2(self.alt, z, list(KATALOG), szenarien).values())}

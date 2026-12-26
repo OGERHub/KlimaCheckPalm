@@ -15,13 +15,16 @@ Die JSON-Beispiele sind die Daten der jeweils genannten Anfrage.
    und **Projektleitung** wählen und **Anlegen**. Ein vorhandenes Projekt öffnest du mit
    einem Klick auf seine Zeile.
 3. Unter **Mitglieder** mit **+ Mitglied …** weitere Zugänge eintragen. Was ein Mitglied darf, bestimmt seine Rolle:
-   Es legt eigene Varianten an, ändert und rechnet sie (das Ist ab der Stufe Unterricht). Es sieht das Ist, eigene
-   und für das Projekt freigegebene Varianten und deren fertige Läufe. Freigeben können der Ersteller und die
-   Projektleitung (Schalter **Für das Projekt freigeben** am Szenario). Die Projektleitung sieht alles, archiviert und
-   löscht mit ihrem Recht und ändert Varianten anderer nur über eine Kopie. In der Stufe Einfach hat jeder Zugang
-   höchstens einen wartenden oder laufenden Lauf. Import, Upload, Pläne und Batch bleiben bei der Projektleitung.
-   Bestehende Zugangsdateien: vorher `scripts/varianten_umstellen.py` im Trockenlauf; es schlägt Freigaben vor,
-   damit kein Mitglied eine bisher sichtbare Variante verliert.
+   Es legt eigene Varianten an, ändert und rechnet sie und rechnet auch das Ist, ändert es aber nicht. Es sieht das
+   Ist, eigene und für das Projekt freigegebene Varianten und deren fertige Läufe. Freigeben können der Ersteller und
+   die Projektleitung (Schalter **Für das Projekt freigeben** am Szenario). Die Projektleitung ist im Projekt Chef: Sie
+   hat bei Varianten und Läufen dieselben Möglichkeiten wie der Admin, auch beim Ist. In der Stufe Einfach hat jeder
+   Zugang höchstens einen wartenden oder laufenden Lauf. Import, Upload, Pläne und Batch bleiben bei der
+   Projektleitung; die mitgelieferte Rolle **Lehrkraft** (`lehrkraft`) darf Pläne hochladen. Bestehende Zugangsdateien: vorher
+   `scripts/varianten_umstellen.py` ohne `--anwenden` aufrufen; es zeigt die Liste und schlägt Freigaben vor, damit
+   kein Mitglied eine bisher sichtbare Variante verliert. `--anwenden` sichert die Datei und setzt die Freigaben.
+   Unter **Höchste Höhen** (eingeklappt) stellst du für das Projekt die höchste Höhe für Bäume und für Gebäude ein,
+   ohne Eingabe je 30 m ([Anleitung](anleitung.md#hoehen)).
    Mit **×** trägst du ein Mitglied aus; die Leitung bleibt Mitglied.
 4. Unter **Teilen** festlegen, wer den Ist-Stand lesen und als eigenes Projekt kopieren
    darf: **niemand**, **alle** (angemeldete Zugänge ohne Gäste) oder eine **Auswahl**.

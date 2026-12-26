@@ -25,6 +25,8 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
+from klimacheck_core import materialherkunft as mh
+
 ORTSZEIT = ZoneInfo(os.environ.get("KC_ZEITZONE", "Europe/Berlin"))   # Zeitstempel der .sicherung-Ordner (Server)
 
 
@@ -149,10 +151,16 @@ def _paket_html(stand: dict, paket: Path | None) -> str:
     if d is None:
         return "".join(t)
     r = _js(d / "rezept.json") or {}
-    namen = {"titel": "Titel", "name": "Kennung", "quelle": "Weg (envimet: ENVI-met-Modell, download: offene Daten)",
-             "herkunft_hinweis": "Herkunft", "gebaut": "Gebaut", "commit": "Code-Stand beim Bau", "inx": "ENVI-met-Modell",
+    # Felder des Vorläufermodells nur bei KAM-Paketen, sonst ohne ENVI-met (materialherkunft, creu 26.12.2026)
+    kam = mh.ist_kam(mh.paketname_lesen(d))
+    namen = {"titel": "Titel", "name": "Kennung",
+             "quelle": "Weg (envimet: ENVI-met-Modell, download: offene Daten)" if kam else "Weg (download: offene Daten)",
+             "herkunft_hinweis": "Herkunft", "gebaut": "Gebaut", "commit": "Code-Stand beim Bau",
+             **({"inx": "ENVI-met-Modell"} if kam else {}),
              "nachtrag": "Nachtrag", "wasser_t": "Wassertemperatur (°C)", "wasser_t_quelle": "Quelle der Wassertemperatur"}
-    zeilen = [[_e(n), _e(r.get(k))] for k, n in namen.items() if r.get(k) not in (None, "")]
+    # ohne KAM entfällt eine Angabe, die das Vorläufermodell nennt (Weg „envimet“, Hinweise mit alten Kennungen)
+    zeilen = [[_e(n), _e(r.get(k))] for k, n in namen.items() if r.get(k) not in (None, "")
+              and (kam or (r.get(k) != "envimet" and not mh.enthaelt_alt(str(r.get(k)))))]
     if r.get("listen"):
         zeilen.append(["Parameterlisten", "<br>".join(_e(Path(x).name) for x in r["listen"])])
     t.append(_tab(["Angabe", "Wert"], zeilen) if zeilen else "<p>Kein Paketrezept.</p>")
@@ -279,6 +287,8 @@ def _material_html(stand: dict, fj: dict, sz: dict | None) -> str:
          "PALM nimmt den Wert seines Flächen- bzw. Gebäudetyps. Herkunft je Satz aus dem Paket.</p>"]
     m = _js(stand["ordner"] / "materialien.json") if stand.get("ordner") else None
     if m:
+        m = mh.anzeige("materialien", m, mh.paketname_lesen(stand["ordner"]))
+    if m:
         z = [[_e(c), _e(s.get("name")), _e(s.get("art")), _e(s.get("herkunft")), _z(s.get("albedo")),
               _z(s.get("emissivity")), _z(s.get("z0")), _schichten_kurz(s.get("schichten") or [])]
              for c, s in sorted((m.get("boden") or {}).items(), key=lambda x: int(x[0]) if x[0].isdigit() else 0)]
@@ -294,8 +304,8 @@ def _material_html(stand: dict, fj: dict, sz: dict | None) -> str:
         if z:
             t.append("<h3>Gebäude (Wand- und Dachsätze)</h3><p>Schichten von außen nach innen: Material, Dicke, "
                      "Wärmeleitfähigkeit λ in W/(m K), Wärmekapazität ρc in J/(m³ K). Seit 21.11.2026 bekommen Gebäude "
-                     "z0 = 0,001 m (PALM-Vorgabe); vorher kam z0 aus ENVI-met und der Wärmeübergang an den Wänden war "
-                     "10- bis 20-fach zu hoch. Die Tabelle zeigt den Stand dieses Laufs.</p>" +
+                     "z0 = 0,001 m (PALM-Vorgabe); vorher war der Wärmeübergang an den Wänden 10- bis 20-fach zu hoch. "
+                     "Die Tabelle zeigt den Stand dieses Laufs.</p>" +
                      _tab(["Code", "Name", "Herkunft", "Albedo", "Emissivität", "z0 (m)", "Fensteranteil", "Schichten"], z))
     elif fj.get("art") == "paket":
         t.append(f"<p>Keine paketeigenen Materialsätze: {_e(stand.get('beleg'))}. Pakete aus offenen Daten nutzen "

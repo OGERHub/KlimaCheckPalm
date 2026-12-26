@@ -85,10 +85,10 @@ class Sichtbarkeit(unittest.TestCase):
         self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["mitglied"], "liebig", "b"))
         eigentum["liebig/a"] = {"ersteller_id": self.z["mitglied"]["id"]}
         self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["mitglied"], "liebig", "a"))
-        self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["schicke"], "liebig", "a"))   # Leitung: nur Kopie
+        self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["schicke"], "liebig", "a"))    # Leitung ist Chef
         self.assertTrue(sz("schicke", "liebig", "a"))
         self.assertTrue(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "a", "einfach"))
-        self.assertFalse(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "ist", "einfach"))
+        self.assertTrue(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "ist", "einfach"))   # auch in Einfach
         self.assertTrue(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "ist", "unterricht"))
         self.assertFalse(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "b", "forschung"))
         self.assertTrue(za.szenario_freigabe_aenderbar(self.d, self.z["mitglied"], "liebig", "a"))
@@ -113,13 +113,18 @@ class Sichtbarkeit(unittest.TestCase):
     def test_schreibrechte(self):
         self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["schicke"], "liebig", "variante"))
         self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["schicke"], "liebig", "ist"))      # nicht geteilt
-        self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["stonemill"], "steinmuehle", "ist"))  # geteilt: stabil
-        self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["kurs"], "kopie", "ist"))          # Kopie: Ist bleibt
+        # Leitung ändert das Ist auch geteilt oder als Kopie (creu 26.12.2026); höchste Stufe Einfach nie
+        self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["stonemill"], "steinmuehle", "ist"))
+        self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["kurs"], "kopie", "ist"))
+        self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["kurs"], "kopie", "ist", "einfach"))
+        self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["kurs"], "kopie", "variante", "einfach"))
+        self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["mitglied"], "liebig", "ist", "forschung"))
         self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["gast"], "liebig", "ist"))
         self.assertFalse(za.lauf_schreibbar(self.d, self.z["kurs"], "legacy_hof_ist_les", "legacy_hof"))
         self.assertTrue(za.lauf_schreibbar(self.d, self.z["mitglied"], "kc_liebig_a_1", "liebig"))      # eigener
         self.assertTrue(za.lauf_schreibbar(self.d, self.z["schicke"], "kc_liebig_a_1", "liebig"))       # Leitung
         self.assertFalse(za.lauf_schreibbar(self.d, self.z["mitglied"], "kc_liebig_ist_1", "liebig"))   # fremder
+        self.assertTrue(za.lauf_schreibbar(self.d, self.z["schicke"], "kc_liebig_ist_1", "liebig"))     # Leitung: alle
         self.z["gast"]["laufordnung_test"] = True
         self.assertFalse(za.lauf_schreibbar(self.d, self.z["gast"], "kc_liebig_a_1", "liebig"))
 

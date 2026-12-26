@@ -45,6 +45,13 @@ a{color:#14596a}[hidden]{display:none!important}.fehler{color:#8e2631}
 <details><summary data-i18n="ui.course.step_actions">Aktionen je Lernschritt</summary><div id="kurs-aktionen"></div></details>
 <div id="kurs-ausprobieren-zeile" hidden><label class="wahl"><input id="kurs-ausprobieren" type="checkbox" checked><span data-i18n="ui.course.try_yourself">„Selbst ausprobieren“ anbieten (Schritte 7 bis 9, freiwillig)</span></label> <button type="button" class="ibtn" aria-controls="kurs-ausprobieren-hilfe" aria-expanded="false" data-i18n-aria-label="ui.course.try_yourself_info" aria-label="Erklärung: Selbst ausprobieren">i</button><p id="kurs-ausprobieren-hilfe" class="hint" hidden data-i18n="ui.course.try_yourself_help">Aus: Die Gruppen sehen nur die Schritte 1 bis 6, und im Kurs startet keine Rechnung. An: Die Gruppen können eine eigene Idee anlegen, rechnen und vergleichen.</p></div>
 <details id="kurs-texte-box"><summary data-i18n="ui.course.texts">Texte je Schritt</summary><p data-i18n="ui.course.texts_hint">Leer gelassen gilt der Originaltext; fehlt eine Sprache, gilt dort das Original.</p><div id="kurs-texte"></div></details>
+<details id="kurs-hoehen-box" hidden><summary data-i18n="ui.course.heights">Höchste Höhen im Projekt</summary>
+<p id="kurs-hoehen-hilfe" class="hint" hidden data-i18n="ui.course.heights_help">Gruppen setzen Bäume und Gebäude höchstens so hoch. Vorhandenes im Ist und in Varianten bleibt. Ändern Sie die Werte, rechnen Sie danach das Ist und den Plan neu, damit Ideen damit vergleichbar bleiben.</p>
+<div class="zeile">
+<label><span data-i18n="ui.course.height_tree">Bäume höchstens (m)</span><input id="kurs-hoehe-baum" type="number" min="1" max="300" step="0.5"> <button type="button" class="ibtn" aria-controls="kurs-hoehen-hilfe" aria-expanded="false" data-i18n-aria-label="ui.course.heights_info" aria-label="Erklärung: Höchste Höhen">i</button></label>
+<label><span data-i18n="ui.course.height_building">Gebäude höchstens (m)</span><input id="kurs-hoehe-gebaeude" type="number" min="1" max="300" step="0.5"> <button type="button" class="ibtn" aria-controls="kurs-hoehen-hilfe" aria-expanded="false" data-i18n-aria-label="ui.course.heights_info" aria-label="Erklärung: Höchste Höhen">i</button></label>
+<button type="button" id="kurs-hoehen-speichern" data-i18n="ui.course.heights_save">Höhen speichern</button>
+</div></details>
 <div class="zeile" id="kurs-paar" hidden>
 <label><span data-i18n="ui.learning.compare_baseline">Ist-Zustand</span><select id="kurs-basis"></select></label>
 <label><span data-i18n="ui.learning.compare_measure">Vorhandene Maßnahme</span><select id="kurs-massnahme"></select></label>

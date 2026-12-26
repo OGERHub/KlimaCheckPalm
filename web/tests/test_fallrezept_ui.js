@@ -793,5 +793,28 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    const v=await formular.oeffnen({...optionen,vorlage});   // Vorlage mit sonne_ab 1.5
    assert.deepEqual([rahmen(v.querySelector('#ff-feld-von')).hidden,rahmen(v.querySelector('#ff-feld-bis')).hidden],[true,true]);v.remove()}
   console.log('Fallformular: von und bis beim Sonnenfenster ausgeblendet');
+  /* Korrektur C1 (creu 26.12.2026): Kurs eines Mitglieds. Der Basislauf weicht von allen Vorgaben ab; Formular zeigt
+     seine Werte gesperrt, das Wetter des Basislaufs, einen Satz warum, in Einfach den Text mit diesen Werten. */
+  {const kursbasis={fall:'kc_basis',reihe:false,wetter_name:'kurswetter',
+    rechnung:{tag:'2026-06-15',von:10,bis:16,modus:'oberflaeche',puffer:3,kontext:20,wind_min:1.5}};
+   const abrufe=[];
+   const kursApi=async url=>{const u=String(url);abrufe.push(u);const m=await optionen.api(url);return u.startsWith('/api/fall/formular')?{...m,kursbasis}:m};
+   for(const ablauf of ['unterricht','entdecken']){
+    stufe=ablauf==='entdecken'?'einfach':'unterricht';
+    const f=await formular.oeffnen({...optionen,ablauf,api:kursApi,antriebe:[{name:'heute'},{name:'kurswetter'}],
+     werte:{standort:'hof',szenario:'ist'}});
+    assert(abrufe.some(u=>u==='/api/fall/formular?standort=hof'),abrufe.join(' '));
+    for(const [k,v] of [['tag','2026-06-15'],['von','10'],['bis','16']]){const x=f.querySelector('#ff-feld-'+k);
+     assert.equal(String(x.value),v,k);assert.equal(x.disabled,true,k+' gesperrt')}
+    const w=f.querySelector('#ff-wetter');assert.equal(w.value,'kurswetter');assert.equal(w.disabled,true);
+    assert.deepEqual(Array.from(w.options,o=>o.value),['kurswetter']);
+    assert.match(f.querySelector('#ff-kursbasis').textContent,/Ist-Lauf|baseline run/);
+    if(ablauf==='entdecken'){const t=f.querySelector('#ff-fest').textContent;assert.match(t,/10/);assert.match(t,/16/);assert.match(t,/kurswetter/)}
+    f.remove()}
+   // ohne Kurs (Leitung, Admin): keine Sperre, kein Satz
+   stufe='unterricht';
+   const frei=await formular.oeffnen({...optionen,ablauf:'unterricht'});
+   assert.equal(frei.querySelector('#ff-kursbasis'),null);assert.equal(frei.querySelector('#ff-feld-tag').disabled,false);frei.remove()}
+  console.log('Fallformular: im Kurs Werte des Basislaufs gesperrt angezeigt');
  })().catch(e=>{console.error(e);process.exitCode=1});
 }

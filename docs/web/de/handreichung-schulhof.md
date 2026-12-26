@@ -29,19 +29,27 @@ Stunde passt. Prüfen Sie das vorher mit einem eigenen Probelauf. Je Zugang wart
 
 ## Vorbereitung
 
-1. **Zwei Läufe rechnen:** das Ist und den Plan, beide als Oberflächenrechnung (die Luft ist vorgegeben) mit
-   demselben Tag, demselben Wetter und demselben Raster.
-2. **Den Plan freigeben:** In der Variante des Plans **Für das Projekt freigeben** einschalten. Sonst sehen die
+1. **Höchste Höhen prüfen:** Auf **Unterricht vorbereiten** stehen unter **Höchste Höhen im Projekt** die höchste
+   Höhe für Bäume und für Gebäude, ohne Einstellung je 30 m. Höher setzen die Gruppen nichts. Die Werte bestimmen
+   auch das Raster der Rechnung: Die Oberfläche richtet das Raster nach dem größeren der beiden Werte aus; nur ein
+   höheres Gebäude im Ist hebt es weiter an. Stellen Sie die Werte deshalb ein, **bevor** Sie Ist und
+   Plan rechnen.
+2. **Zwei Läufe rechnen:** das Ist und den Plan, beide als Oberflächenrechnung (die Luft ist vorgegeben) mit
+   demselben Tag, demselben Wetter, demselben Raster und **denselben höchsten Höhen**. Ändern Sie die Höhen später,
+   rechnen Sie Ist und Plan neu.
+3. **Den Plan freigeben:** In der Variante des Plans **Für das Projekt freigeben** einschalten. Sonst sehen die
    Gruppen ihn nicht.
-3. **Kurs einrichten:** Die Verwaltung legt Kurs, Projekt, Kursleitung und Zugänge an. Die Kursleitung wählt auf
+4. **Kurs einrichten:** Die Verwaltung legt Kurs, Projekt, Kursleitung und Zugänge an. Die Kursleitung wählt auf
    **Unterricht vorbereiten** den Ist-Lauf, den Plan-Lauf, die Werkzeuge für Schritt 7, eigene Texte je Schritt
    und ob „Selbst ausprobieren“ angeboten wird. Ungeeignete Läufe meldet die Seite sofort mit Grund und speichert
    sie nicht.
-4. **Ein Zugang je Kleingruppe**, ohne echte Namen, zum Beispiel „gruppe1“. Jeder Zugang muss Mitglied des
+5. **Ein Zugang je Kleingruppe**, ohne echte Namen, zum Beispiel „gruppe1“. Jeder Zugang muss Mitglied des
    Kursprojekts sein.
 
-Eigene Ideen der Gruppen rechnet KlimaCheck immer mit Tag, Wetter und Rechenwerten des Ist-Laufs. Ist eine Idee
-höher als alles im Ist, ändert sich das Raster; dann startet die Rechnung nicht, und die Seite sagt warum.
+Eigene Ideen der Gruppen rechnet KlimaCheck immer mit Tag, Wetter und Rechenwerten des Ist-Laufs; das Formular
+zeigt diese Werte gesperrt. Mit denselben höchsten Höhen passt jede erlaubte Idee in das Raster des Ist. Wurde das
+Ist mit kleineren Höhen gerechnet und ist eine Idee höher, startet die Rechnung nicht; die Seite sagt dann, dass das
+Ist neu gerechnet werden muss. Sie selbst als Projektleitung rechnen ohne diese Übernahme und ohne Höhengrenze.
 
 Notizen und Fortschritt bleiben im Browserfenster der Gruppe, auch nach dem Neuladen. Sie gehen nicht an den
 Server. Zum Mitnehmen gibt es den Download der Notizen.

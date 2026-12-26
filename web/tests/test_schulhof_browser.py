@@ -26,6 +26,8 @@ PW = "Startpasswort!9"
 IST = "kc_hof_ist_ofl_v0_2_0_1"
 PLAN = "kc_hof_plan_ofl_v0_2_0_1"
 KURS = "kurs_schulhof"
+IDEE_ALT = "kc_hof_meine_idee_ofl_v0_2_0_1"
+IDEE_NEU = "kc_hof_meine_idee_ofl_v0_2_0_2"
 
 GEMEINSAM = """<script>window.addEventListener('error',e=>{if(document.body&&!document.body.dataset.test)document.body.dataset.test='FEHLER: '+e.message});</script><script>
   const ok=(v,m)=>{if(!v){document.body.dataset.test='FEHLER: '+m;throw Error(m)}};
@@ -107,6 +109,32 @@ OFFEN = GEMEINSAM + """<script>(async()=>{try{
 }catch(e){if(!document.body.dataset.test)document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
 
 
+# Korrekturen C2 bis C4: Paar in Einfach als „Ist“ und Plan, Vergleich mit dem neuesten fertigen Lauf der Idee,
+# Notizen bleiben, wenn die Lehrkraft einen Kurstext ändert
+IDEE = GEMEINSAM + """<script>(async()=>{try{
+  const phase=sessionStorage.getItem('kc_test_phase')||'1';
+  await oeffnen();
+  if(phase==='1'){
+   schrittKnopf(4).click();
+   const paar=[...fenster().querySelectorAll('small')].map(x=>x.textContent).find(x=>/Plan/.test(x))||'';
+   ok(paar==='Ist · Plan: plan','Paar in Einfach: '+paar);ok(!paar.includes('kc_'),'Laufkennung im Paar');
+   schrittKnopf(6).click();aktion('idee').click();
+   await warte(()=>Z.szenario==='meine_idee','Meine Idee nicht angelegt: '+fenster().querySelector('#ff-aktionshinweis').textContent);
+   schrittKnopf(8).click();aktion('idee_ist').click();
+   await warte(()=>$('efall').value==='"""+IDEE_NEU+"""'&&$('vgbasis').value==='"""+IST+"""','nicht der neueste Lauf der Idee: '+$('efall').value);
+   schrittKnopf(1).click();
+   const notiz=fenster().querySelector('#ff-lernnotiz');notiz.value='Unter dem Baum ist es kühler.';notiz.dispatchEvent(new Event('input'));
+   const r=await fetch('/__test_kurstext');ok(r.ok,'Hilfsweg Kurstext: '+r.status);
+   sessionStorage.setItem('kc_test_phase','2');location.reload();return}
+  // nach dem geänderten Kurstext: Text neu, Notiz und Schritt noch da
+  schrittKnopf(0).click();
+  ok(/Geht zuerst zum Brunnen/.test(fenster().textContent),'geänderter Kurstext fehlt');
+  schrittKnopf(1).click();
+  ok(fenster().querySelector('#ff-lernnotiz').value==='Unter dem Baum ist es kühler.','Notiz nach geändertem Kurstext verloren');
+  document.body.dataset.test='PASS';
+}catch(e){if(!document.body.dataset.test)document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+
+
 @unittest.skipUnless(shutil.which("google-chrome") or shutil.which("chromium"), "Chrome/Chromium fehlt")
 class SchulhofWeg(unittest.TestCase):
     def test_pfad_neuladen_und_zwei_gruppen_bei_1280_und_360_px(self):
@@ -117,7 +145,10 @@ class SchulhofWeg(unittest.TestCase):
     def test_varianten_ohne_neuladen_leitung_und_gruppe(self):
         self.lauf([("lehrer", OFFEN), ("gruppe2", OFFEN)], 1280, 900)
 
-    def lauf(self, seiten, breite, hoehe):
+    def test_neuester_lauf_paar_in_einfach_und_notizen_nach_neuem_kurstext(self):
+        self.lauf([("gruppe1", IDEE)], 1280, 900, ideen=True)
+
+    def lauf(self, seiten, breite, hoehe, ideen=False):
         import uvicorn
         from fastapi.responses import HTMLResponse, JSONResponse
         from web.tests.test_profile import ProfilAPI, asgi
@@ -145,6 +176,9 @@ class SchulhofWeg(unittest.TestCase):
             d["projekte"]["hof"] = {**za.projekt_neu("Hof", lehrer["id"]), "mitglieder": [lehrer["id"], g1["id"], g2["id"]]}
             d["laufordnung"] = {f: {**benutzer.eigentum({"id": lehrer["id"], "kennung": "lehrer"}), "freigegeben": True}
                                 for f in (IST, PLAN)}
+            ideenlaeufe = ((IDEE_NEU, "meine_idee"), (IDEE_ALT, "meine_idee")) if ideen else ()   # neueste zuerst
+            for f, _ in ideenlaeufe:
+                d["laufordnung"][f] = benutzer.eigentum({"id": g1["id"], "kennung": "gruppe1"})
             (fall.r / "benutzer_profile.json").write_text(json.dumps(za.pruefe(d)))
             cookies = {}
             for login in ("lehrer", "gruppe1", "gruppe2"):
@@ -159,7 +193,7 @@ class SchulhofWeg(unittest.TestCase):
                 self.assertEqual(code, 200, antwort)
 
             sp = fall.sp
-            for name, sz in ((IST, "ist"), (PLAN, "plan")):
+            for name, sz in ((IST, "ist"), (PLAN, "plan"), *ideenlaeufe):
                 j = sp.k.jobs / name
                 (j / "INPUT").mkdir(parents=True, exist_ok=True)
                 (j / f"{name}_fall.json").write_text(json.dumps({
@@ -171,7 +205,8 @@ class SchulhofWeg(unittest.TestCase):
 
             def liste(standort=None):
                 return [dict(fall=f, standort_id="hof", szenario_name=s, modus="oberflaeche", les_ortszeit=[9, 18],
-                             h_max_m=None, status={"zustand": "fertig"}) for f, s in ((IST, "ist"), (PLAN, "plan"))]
+                             h_max_m=None, status={"zustand": "fertig"})
+                        for f, s in (*ideenlaeufe, (IST, "ist"), (PLAN, "plan"))]
             groessen = {"utci": "UTCI (°C)", "bio_mrt": "T_mrt (°C)", "tsurf": "Oberflächentemperatur (°C)"}
 
             def meta(_, f, *, sprache="de"):
@@ -204,7 +239,15 @@ class SchulhofWeg(unittest.TestCase):
                     return JSONResponse({"ok": True})
                 finally:
                     angemeldet["cookie"] = vorher
+            async def kurstext():
+                """Die Lehrkraft ändert den Auftrag von Schritt 1 (Korrektur C3)."""
+                k = json.loads(fall.pfad.read_text())
+                k["profile"][KURS]["darstellung"]["lernpfad"]["texte"] = {
+                    "ort": {"auftrag": {"de": "Geht zuerst zum Brunnen und dann zur Bank."}}}
+                profile.Profile(fall.pfad).speichern(k)
+                return JSONResponse({"ok": True})
             server.app.add_api_route("/__schulhof/{wer}", seite)
+            server.app.add_api_route("/__test_kurstext", kurstext)
             server.app.add_api_route("/__test_gruppe_a", gruppe_a)   # GET: die Middleware prüft schreibende Wege
             sock = socket.socket()
             sock.bind(("127.0.0.1", 0))

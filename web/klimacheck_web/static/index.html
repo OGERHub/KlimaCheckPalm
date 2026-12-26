@@ -781,8 +781,17 @@ async function api(pfad,opt){const r=await fetch(pfad,Object.assign({cache:'no-s
  if(!r.ok){const fehler=Error(globalThis.KCSprache?.meldung(d,'ui.common.error','Fehler')||d.detail||'Fehler');fehler.status=r.status;fehler.daten=d;throw fehler}
  return d
 }
-const post=async(p,b)=>{try{return await api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
+const post=async(p,b)=>{try{const d=await api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});istGeaendert(p,b);return d}
  finally{befehleLaden()}};
+// Ist geändert (creu 26.12.2026): keine Sperre, ein Hinweis je Sitzung und Projekt, wenn es Varianten oder Läufe gibt.
+// Varianten setzen ihre Maßnahmen auf das jeweils aktuelle Ist (speicher.angewendet) und übernehmen die Änderung;
+// fertige Läufe beruhen auf dem Ist zur Zeit ihres Baus
+const IST_AENDERUNGEN=new Set(['/api/szenario/beschreibung','/api/szenario/kartierung_bestaetigen','/api/rueckgaengig','/api/szenario/quellzuweisung_aufheben','/api/materialien']);
+function istGeaendert(p,b){if(!IST_AENDERUNGEN.has(p)||b?.szenario!=='ist'||!Z||b.standort!==Z.standort)return;
+ const marke='kc_ist_hinweis:'+Z.standort;if(sessionStorage.getItem(marke))return;
+ const varianten=(Z.szenarien||[]).some(n=>n!=='ist'),laeufe=(faelle||[]).some(f=>f.standort_id===Z.standort);
+ if(!varianten&&!laeufe)return;sessionStorage.setItem(marke,'1');
+ meldung(seitentext('ui.scenario.baseline_changed_hint','Du hast das Ist geändert. Varianten übernehmen die Änderung, weil ihre Maßnahmen auf das jeweils aktuelle Ist gesetzt werden. Vorhandene Läufe beruhen auf dem früheren Ist: Rechne das Ist neu, bevor du Ergebnisse vergleichst.'))}
 // ---------- Befehle (Erweitert): jede Aktion mit Kommandozeile steht im Protokoll (Feld befehle) ----------
 const besc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function befehleLaden(){if(!document.body.classList.contains('stufe-forschung'))return;
@@ -795,7 +804,7 @@ async function befehleLaden(){if(!document.body.classList.contains('stufe-forsch
   $('befehle').querySelectorAll('[data-kopie]').forEach(k=>k.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(k.dataset.kopie).then(()=>meldung((globalThis.kcD??String)('Befehl kopiert.'))))}catch(e){}}
 const mname=c=>{const m=K.materialien.find(m=>m.code===c);if(m)return m.name;const q=Z?.paket_materialien?.[c];return q?.massnahmen_name??q?.name??'?'};
 const mbezeichnung=c=>Z?.paket_materialien?.[c]?.name??K.materialien.find(m=>m.code===c)?.bezeichnung??mname(c);
-// Paket-eigene Materialien (z. B. aus ENVI-met): Farbe nach Flächenart, Helligkeit leicht nach Code gestreut
+// Paket-eigene Materialien: Farbe nach Flächenart, Helligkeit leicht nach Code gestreut
 function mfarbe(c){const n=mname(c);if(FARBE[n])return FARBE[n];const q=Z&&Z.paket_materialien&&Z.paket_materialien[c];if(!q)return '#f0f';
  const d=((c*37)%7-3)*6,t=(r,g,b)=>`rgb(${r+d},${g+d},${b+d})`;
  if(q.art==='water')return t(90,160,216);if(q.art==='pavement')return t(168,160,148);
@@ -828,6 +837,11 @@ function stufeSetzen(wunsch,{merken=false}={}){const erlaubt=KCProfil.stufen(),s
  $('fallformular')?.dispatchEvent(new Event('kc-stufe'))}
 $('stufe').onchange=()=>{stufeSetzen($('stufe').value,{merken:true});befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
+// Höchsthöhen des Projekts als max der Eingabefelder (creu 26.12.2026); ohne Grenze die festen Obergrenzen der Felder.
+// Der Server prüft dieselben Werte beim Setzen und Ändern (speicher.hoehen_pruefen).
+function hoehenMaxSetzen(){const h=Z?.hoehen_max;
+ for(const [id,k,teil,fest] of [['bh','baum',1,''],['ph','baum',1,''],['vh','baum',1,''],['pk','baum',1,''],['br','baum',2,''],['gh','gebaeude',1,'300']]){
+  const f=$(id);if(!f)continue;const m=h?h[k]/teil:fest;if(m==='')f.removeAttribute('max');else f.max=String(m)}}
 function materialEintrag(name){
  if(name?.startsWith('bibliothek:')){const m=eigeneBelaege().find(e=>'bibliothek:'+e.id===name&&e.zuweisbar);
   return m?{...m,kennung:name,wasser:m.art==='water',referenz:{id:m.id,revision:m.revision}}:null}
@@ -1334,6 +1348,7 @@ function zeigen(){
   }));
  }
  $('schulhoflernpfad').hidden=!Z.leerprojekt;
+ hoehenMaxSetzen();
  KCKartenwerte.ausblenden();$('infobox').style.display='none';
  variantenlisten();
  $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
@@ -2258,7 +2273,7 @@ $('reihehochladen').onclick=()=>{const f=$('reihehochladungform');f.reset();reih
  $('reihehochladung').showModal()};
 $('reihehochladungabbrechen').onclick=()=>$('reihehochladung').close();
 // Mindestwind und Bodenstart der Hauptseite entfallen: beide stehen im Fallformular (Teil 2, creu 25.12.2026)
-// Kalender (wie ENVI-met): Tage nach Herkunft gefärbt, grau = für einen Fall nicht nutzbar (Vortag oder Folgetag fehlt)
+// Kalender: Tage nach Herkunft gefärbt, grau = für einen Fall nicht nutzbar (Vortag oder Folgetag fehlt)
 const KFARBE={TRY:'#c9c43a',Station:'#57b85a',Messung:'#57b85a',CSV:'#57b85a',ERA5:'#a9a6e8'};
 let KAL=null,PERIODE=null;
 async function kalenderLaden(){const r=reiheWahl();if(!r)return;
@@ -2472,7 +2487,8 @@ async function fallKartenAktion(art,auswahl={}){try{
   return seitentext('ui.learning.compute_started','Deine Idee wird berechnet. Wie weit die Rechnung ist, steht unten in der Statuszeile.')}
  if(art==='idee_ist'||art==='idee_plan'){const gegen=art==='idee_ist'?auswahl.basis:auswahl.fall;
   const eigen=faelle.filter(f=>f.organisation?.eigen&&f.szenario_name!=='ist'&&(Z.szenario==='ist'||!Z.szenario_organisation?.[Z.szenario]?.eigen||f.szenario_name===Z.szenario));
-  const fertig=eigen.filter(f=>f.status?.zustand==='fertig'),lauf=fertig[fertig.length-1];
+  // /api/faelle liefert die neuesten zuerst: der neueste fertige Lauf der Idee (Korrektur C2, creu 26.12.2026)
+  const fertig=eigen.filter(f=>f.status?.zustand==='fertig'),lauf=fertig[0];
   if(!lauf)throw Error(eigen.some(f=>['wartet','laeuft'].includes(f.status?.zustand))?seitentext('ui.learning.idea_not_done','Die Rechnung deiner Idee ist noch nicht fertig.')
    :seitentext('ui.learning.idea_compare.missing_pair','Zu deiner Idee gibt es noch kein fertiges Ergebnis. Lass sie zuerst berechnen.'));
   const p=await api('/api/lernpfad/vergleich?'+new URLSearchParams({fall:lauf.fall,gegen}));
@@ -2532,6 +2548,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
    return KCFallformular.lernpfadOeffnen({werte:aktuell(),aktuell,profil,vorschau,kursschluessel:kurs.id,
     lerntext:KCLernpfade.text,markdown:true,paar:erreichbar?kurs.paar:null,paarFest:true,
     freiwillig:kurs.freiwillig||[],sitzung:!!kurs.sitzung,   // 4b-2: freiwillige Schritte, Notizen in sessionStorage
+    einfach:()=>fallAblauf==='entdecken',                   // Einfach: Paar als „Ist“ und Name des Plans (C4)
     paarFehler:erreichbar?kurs.fehler:'project_unavailable',
     fallPlanenErlaubt:()=>erreichbar&&fallPlanenErlaubt(),
     werkzeugErlaubt:art=>erreichbar&&!vorschau&&KCProfil.werkzeug(art)&&(art!=='rechteck'||lernpfadRasen()),
@@ -2684,7 +2701,9 @@ function falltabelleZeigen(){
    +(st==='laeuft'&&f.status.teile&&f.status.sichern_angefordert?' · '+t('save_requested','Sicherung angefordert'):'')
    +(f.status.sicherung?.modellzeit_s!=null?'<br><small>'+t('saved_at','letzte Sicherung: {done} von {total} LES-Minuten',{done:Math.round(f.status.sicherung.modellzeit_s/60),total:Math.round((f.status.sicherung.endzeit_s||0)/60)})+'</small>':'');
   const startbar=st==='gebaut'||st==='abgebrochen';
-  const darf=!f.status.auftrag&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin);
+  // Projektleitung ist im Projekt Chef wie der Admin (creu 26.12.2026): alle Läufe ihres Projekts
+  const leitet=KCProfil.aktuell?.()?.rollen?.[f.standort_id]==='leitung';
+  const darf=!f.status.auftrag&&(f.organisation?.eigen||leitet||KCProfil.aktuell?.()?.admin);
   const weiter=darf&&(st==='gesichert'||st==='abgebrochen')&&f.status.sicherung;
   const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString(globalThis.KCSprache?.sprache()||'de',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   const verfahren=f.modus==='oberflaeche'?t('surface_mode','Oberflächenrechnung'):f.modus==='les'?'LES':f.modus==='rans'?'RANS':t('unknown_mode','Verfahren unbekannt');
@@ -2693,7 +2712,7 @@ function falltabelleZeigen(){
   // Knöpfe in einer eigenen Zeile unter dem Lauf über die ganze Breite (creu 24.12.2026): brechen um, kein
   // waagerechtes Scrollen in der schmalen Spalte; die Gruppe trägt den Fallnamen für Tastatur und Vorleseprogramm.
   // Reihenfolge: Weiterrechnen/Starten, Anhalten/Abbrechen, Bericht, Notiz, Rezept, Profile, Log, Warum?, Archivieren.
-  const eigen=f.organisation?.eigen||KCProfil.aktuell?.()?.admin;
+  const eigen=f.organisation?.eigen||leitet||KCProfil.aktuell?.()?.admin;
   const knoepfe=[
    weiter?`<button data-weiter="${fall}" class="vorrang" title="${t('continue_help','Ab der letzten Sicherung weiterrechnen; der Lauf kommt wieder in die Warteschlange')}">${t('continue','Ab Sicherung weiterrechnen')}</button>`:'',
    startbar?`<button data-start="${fall}" title="${t('start_help','Simulation starten')}">${st==='abgebrochen'?t('restart','Neu starten'):t('start','Starten')}</button>`:'',

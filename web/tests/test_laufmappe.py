@@ -95,9 +95,11 @@ class Laufmappe(unittest.TestCase):
             j = lauf(t, p, time.time(), hashlib.sha256((p / "materialien.json").read_bytes()).hexdigest())
             bericht.bericht(j, "a")
             h = (j / "a_bericht.html").read_text()
-            for s in ("Eingaben und Herkunft", "Materialgrundlagen", "Pflaster", "ENVI-met WALL/W", "Warnungen beim Paketbau (1)",
+            for s in ("Eingaben und Herkunft", "Materialgrundlagen", "Pflaster", "Warnungen beim Paketbau (1)",
                       "Katalogmaterialien der Maßnahmen", "pflaster_standard", "Ausgaben", "Prüfsumme aus dem Fallrezept stimmt"):
                 self.assertIn(s, h)
+            # Paket ohne KAM_: weder ENVI-met noch alte Kennung, auch nicht der Weg „envimet“ (creu 26.12.2026)
+            self.assertNotRegex(h, r"ENVI-met|envimet|WALL/")
             self.assertLess(h.index('id="kennzahlen"'), h.index('id="ausgaben"'))
             v1 = (j / "a_bericht.html").read_bytes()
             r = bericht.zweite_fassung(j, "a", t / "daten")

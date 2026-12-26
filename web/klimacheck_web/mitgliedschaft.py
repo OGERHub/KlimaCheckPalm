@@ -59,13 +59,18 @@ def sicht_modell2(d: dict, z: dict, katalog: list[str], szenarien) -> dict:
 
 
 def vergleich(vorher: dict, nachher: dict) -> list[dict]:
-    """Unterschiede je Projekt: Varianten mehr/weniger sichtbar und bearbeitbar. Leer heißt: gleiche Sicht."""
+    """Unterschiede je Projekt: Varianten mehr/weniger sichtbar und bearbeitbar. Leer heißt: gleiche Sicht.
+
+    Dass die Projektleitung das Ist auch in einem geteilten Projekt oder einer Kopie ändert, folgt aus der Regel vom
+    26.12.2026 (Projektleitung ist Chef, creu) und gilt nicht als Unterschied der Umstellung."""
     aus = []
     for sid in sorted(set(vorher) | set(nachher)):
         v, n = vorher.get(sid, {}), nachher.get(sid, {})
         d = {}
         for feld in ("sichtbar", "bearbeitbar"):
             a, b = set(v.get(feld, [])), set(n.get(feld, []))
+            if feld == "bearbeitbar" and n.get("art") == "leitung":
+                b -= {"ist"} - a
             d[feld + "_mehr"], d[feld + "_weniger"] = sorted(b - a), sorted(a - b)
         if any(d.values()):
             aus.append({"projekt": sid, "vorher": v.get("art"), "nachher": n.get("art"), **d})

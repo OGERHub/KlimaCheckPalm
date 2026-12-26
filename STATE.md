@@ -172,26 +172,42 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   (creu entscheidet). Rechteprüfung über echtes HTTP erledigt (`web/tests/test_rechte_http.py`: eigener Prozess,
   freier Port, Testdaten, erfundene Zugänge). Browserprüfung je Stufe bei 1280 und 360 px
   (`test_profile.test_browser_stufen_bei_1280_und_360_px`).
-- 4b-1 umgesetzt (creu 26.12.2026), Nutzerverwaltung Schritt 4: Mitglieder legen eigene Varianten an, bearbeiten,
-  archivieren und rechnen sie (ab Unterricht auch das Ist); Freigabe einer Variante für das Projekt (Ersteller oder
-  Leitung); Leitung ändert fremde Varianten nur über eine Kopie; in Einfach ein Lauf je Zugang; „Meine Idee
-  berechnen“ in Einfach mit Stand in einfachen Worten. Umstellung bestehender Zugangsdateien mit
-  `scripts/varianten_umstellen.py`: noch nicht ausgeführt, nur Trockenlauf in Tests (creu entscheidet). Offen aus
+- 4b-1 umgesetzt (Auftrag Schritt 4), Nutzerverwaltung Schritt 4: Mitglieder legen eigene Varianten an, bearbeiten,
+  archivieren und rechnen sie und rechnen das Ist in jeder Stufe, ohne es zu ändern; Freigabe einer Variante für das
+  Projekt (Ersteller oder Leitung); in Einfach ein Lauf je Zugang; „Meine Idee berechnen“ in Einfach mit Stand in
+  einfachen Worten, beim Ist „Ist berechnen“. Umstellung bestehender Zugangsdateien mit
+  `scripts/varianten_umstellen.py` (Liste, mit `--anwenden` Sicherung und Umstellung ohne SHA-Freigabe): noch nicht
+  ausgeführt (creu entscheidet).
+- Projektleitung ist Chef (creu 26.12.2026, AGENTS.md Grundsätze): im eigenen Projekt bei Varianten und Läufen wie
+  der Admin, auch das Ist (geteilt oder als Kopie); höchste Stufe Einfach ändert das Ist nie. Ändert die Leitung das
+  Ist, sagt die Seite einmal, dass Läufe auf dem früheren Ist beruhen. Rolle `lehrkraft` mit `plaene_hochladen`
+  (vorhandene Rollendateien unverändert). Höchste Höhen je Projekt für Bäume und Gebäude (Vorgabe je 30 m), Prüfung
+  beim Setzen und Ändern für Mitglieder in Einfach und Unterricht und Zugänge mit höchster Stufe Einfach; Anker der
+  Oberfläche in Einfach und Unterricht ohne festes h_max der größere Wert. Tests `web/tests/test_hoehen.py`,
+  `test_rechte_http`, Browserprüfung der Kursseite `web/tests/test_kursseite_browser.py`. Offen aus
   Schritt 4: Stand als neues Ist bestätigen (Mitglieder), delegierte Verwaltung (Schritt 5), Grenzen je Rolle.
 - 4b-1b umgesetzt (creu 26.12.2026): Einfach ohne „Rezept“, „Fall“ und „LES“; „Neue Idee“ mit freiem Namen; kein
   Restrezept bei einem wartenden Lauf; Gäste als Mitglied sehen nur Ist, Freigegebenes und eine vorhandene Auswahl
   (in `varianten_umstellen.py` aufgenommen); Stand eines eigenen Laufs nach dem Neuladen. Browserprüfung des ganzen
   Wegs mit SuS-Zugang bei 1280 und 360 px (`web/tests/test_einfach_weg_browser.py`, Attrappe statt PALM).
-- 4b-2 umgesetzt (creu 26.12.2026): Lernpfad „Schulhof planen“ in Einfach, neun Schritte in de und en, Pflichtteil
-  1 bis 6 vorgerechnet, „Selbst ausprobieren“ 7 bis 9 freiwillig und je Kurs abschaltbar. Neue Läufe eines Kurszugangs
-  im Kursprojekt kommen nur über das Formular und übernehmen Tag, Wetter samt Reihe, Rand, Umgebung, Bodenquelle,
-  h_max-Anker und alle Rechenwerte aus dem Rezept des Basislaufs (`speicher.rezept_vom_basislauf`); eine zu hohe Idee
-  wird vor dem Anlegen abgewiesen. Kursleitung stellt Läufe, Werkzeuge, Texte je Schritt und „Selbst ausprobieren“
-  ein; ungeeignete Läufe und Lernzugänge ohne Mitgliedschaft werden mit Grund abgewiesen. Notizen in
-  sessionStorage. Handreichung `docs/web/de/handreichung-schulhof.md` (en). Varianten nicht mehr in der
+- 4b-2 umgesetzt (Auftrag 26.12.2026): Lernpfad „Schulhof planen“ in Einfach, neun Schritte in de und en, Pflichtteil
+  1 bis 6 vorgerechnet, „Selbst ausprobieren“ 7 bis 9 freiwillig und je Kurs abschaltbar. Im Kursprojekt übernimmt das
+  Formular für Mitglieder Tag, Wetter samt Reihe, Rand, Umgebung, Bodenquelle, h_max-Anker und alle Rechenwerte aus
+  dem Rezept des Basislaufs und zeigt sie gesperrt (`speicher.rezept_vom_basislauf`, `server._kursbasis_werte`); für
+  Leitung und Admin nicht. Keine Sperre von `/api/fall` und `/api/berechnen` mehr. Eine zu hohe Idee wird bei älteren
+  Basisläufen vor dem Anlegen abgewiesen. Vergleich mit dem neuesten fertigen Lauf der Idee. Kursleitung stellt
+  Läufe, Werkzeuge, Texte je Schritt, „Selbst ausprobieren“ und die Höchsthöhen ein; ungeeignete Läufe und
+  Lernzugänge ohne Mitgliedschaft werden mit Grund abgewiesen. Notizen in sessionStorage unter Zugang, Kurs, Projekt
+  und Pfad; sie bleiben bei geänderten Kurstexten. In Einfach zeigt der Pfad „Ist“ und den Namen des Plans. Handreichung `docs/web/de/handreichung-schulhof.md` (en). Varianten nicht mehr in der
   Profilrevision: neue, freigegebene oder zurückgenommene Varianten erscheinen ohne Neuladen. Lange Einstellungen im
   Fallformular zugeklappt, mit Zahl der geänderten Werte. Browserprüfungen `web/tests/test_schulhof_browser.py` und
   `test_profile.test_browser_bereiche_zugeklappt_bei_1280_und_360_px`.
+- Pakete ohne ENVI-met (creu 26.12.2026): Anzeige sofort über `core/klimacheck_core/materialherkunft.anzeige` (Zustand
+  und API, Materialeditor, Laufmappe, neue Berichte, Modellpaket-Export); nur KAM-Pakete zeigen ENVI-met. Ohne Quelle
+  steht „Quelle nicht angegeben“ (palm_liebig_ist: Böden 102, 103, 105, 106, 110, 115; Glas und Plexiglas Albedo und
+  Emissivität); creu entscheidet. `scripts/paket_envimet_bereinigen.py` für `palm_liebig_ist` und `mof_sapflow` ist
+  nicht ausgeführt; creu wendet es an, wenn die LES `kc_palm_liebig_ist_ist_v0_2_0_4` fertig und abgelegt ist.
+  Nachweis: statische Treiber aus altem und bereinigtem Paket gleich (39 bzw. 19 Variablen, Werte und Attribute).
 - Offen aus 4b-2: Kurs anlegen durch Lehrkräfte (heute legt die Administration Kurs, Projekt, Kursleitung und
   Zugänge an). Rechenzeiten der Oberflächenrechnung für die Handreichung und für „Selbst ausprobieren“ fehlen noch.
 - Offen vor 8008 (Prüfbericht, creu 25.12.2026): JS-Tests mit einfachem DOM.

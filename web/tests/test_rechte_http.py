@@ -254,9 +254,9 @@ class RechteHTTP(unittest.TestCase):
                                  {**self.rezept(wer, "oberflaeche", "hof"), "fall": les["fall"], "sha256": les["sha256"]},
                                  leitet_hof)
             if not leitet_hof:
-                # Schritt 4: SuS (Einfach) rechnen das Ist nicht; Lehrkräfte dürften, das Rezept ist aber privat
-                self.assertIn(kopie.meldung, ("msg.access.member_baseline_from_teaching", "msg.access.run_not_permitted",
-                                              "msg.access.guest_read_only"), kopie.text[:200])
+                # Mitglieder rechnen das Ist in jeder Stufe (creu 26.12.2026); das Rezept der Forschung ist aber privat
+                self.assertIn(kopie.meldung, ("msg.access.run_not_permitted", "msg.access.guest_read_only"),
+                              kopie.text[:200])
             self.pruefen("LES-Rezept der Forschung bauen", wer, "POST", "/api/fall/ausfuehren",
                          {"fall": les["fall"], "sha256": les["sha256"]}, leitet_hof)
             self.pruefen("LES-Rezept der Forschung einreihen", wer, "POST", "/api/lauf", {"fall": les["fall"]}, leitet_hof)
@@ -352,9 +352,11 @@ class RechteHTTP(unittest.TestCase):
                          wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung", "k_gast_m"))
             self.pruefen("Ist von vorlage ansehen (geteilt)", wer, "GET", z.format("vorlage", "ist"), None,
                          wer in ("k_geteilt", "k_gast", "k_leitung"))
-        for wer in alle:                             # fremde Variante nie ändern, freigeben nur Ersteller und Leitung
+        # Gruppen ändern nie fremde Varianten; die Leitung ist im Projekt Chef (creu 26.12.2026)
+        for wer in alle:
             self.pruefen("Maßnahme in Variante von B", wer, "POST", "/api/massnahme",
-                         {"standort": "klasse", "szenario": "v_gruppe_b", "massnahme": mass}, wer == "k_gruppe_b")
+                         {"standort": "klasse", "szenario": "v_gruppe_b", "massnahme": mass},
+                         wer in ("k_gruppe_b", "k_leitung"))
         for wer in alle:
             if wer != "k_gruppe_b":
                 self.pruefen("Variante von B freigeben (nicht Ersteller)", wer, "POST", "/api/szenario/freigabe",
@@ -367,9 +369,10 @@ class RechteHTTP(unittest.TestCase):
             a = self.pruefen("freigegebene Variante von B ansehen", wer, "GET", z.format("klasse", "v_gruppe_b"), None,
                              wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung", "k_gast_m"))
             if a.code == 200:
-                self.assertEqual(a.json()["szenario_bearbeitbar"], wer == "k_gruppe_b", wer)
+                self.assertEqual(a.json()["szenario_bearbeitbar"], wer in ("k_gruppe_b", "k_leitung"), wer)
             self.pruefen("Maßnahme in freigegebener Variante von B", wer, "POST", "/api/massnahme",
-                         {"standort": "klasse", "szenario": "v_gruppe_b", "massnahme": mass}, wer == "k_gruppe_b")
+                         {"standort": "klasse", "szenario": "v_gruppe_b", "massnahme": mass},
+                         wer in ("k_gruppe_b", "k_leitung"))
         a = anlegen("k_gruppe_a", "kopie_von_b", "v_gruppe_b", zeile="freigegebene Variante von B kopieren")
         self.assertTrue(a.json()["szenario_bearbeitbar"])
         self.assertTrue(a.json()["szenario_organisation"]["kopie_von_b"]["eigen"])
@@ -388,14 +391,17 @@ class RechteHTTP(unittest.TestCase):
                              {"standort": "klasse", "szenario": "ist", "massnahme": mass}, wer == "k_leitung")
             if wer == "k_leitung":
                 self.assertEqual(a.meldung, "msg.scenario.baseline_no_interventions", a.text[:300])
-            self.pruefen("Maßnahme im Ist von vorlage (geteilt)", wer, "POST", "/api/massnahme",
-                         {"standort": "vorlage", "szenario": "ist", "massnahme": mass}, False)
+            # die Leitung ändert das Ist auch, wenn es geteilt ist (creu 26.12.2026); Maßnahmen nimmt es nicht (400)
+            a = self.pruefen("Maßnahme im Ist von vorlage (geteilt)", wer, "POST", "/api/massnahme",
+                             {"standort": "vorlage", "szenario": "ist", "massnahme": mass}, wer == "k_leitung")
+            if wer == "k_leitung":
+                self.assertEqual(a.meldung, "msg.scenario.baseline_no_interventions", a.text[:300])
         for wer, erlaubt in (("k_leitung", True), ("k_gruppe_b", False)):
             for archiviert in (True, False):
                 self.pruefen("Variante von A archivieren" + ("" if archiviert else " (zurück)"), wer, "POST",
                              "/api/szenario/archiv", {"standort": "klasse", "szenario": "v_gruppe_a",
                                                       "archiviert": archiviert}, erlaubt)
-        # Rechnen: eigene Varianten; das Ist erst ab Unterricht; Namen ohne Login
+        # Rechnen: eigene Varianten und das Ist, in jeder Stufe (creu 26.12.2026); Namen ohne Login
         rezepte = {}
         for wer in alle:
             for sz in ("v_" + wer[2:], "ist", "v_gruppe_b"):
@@ -404,7 +410,8 @@ class RechteHTTP(unittest.TestCase):
                     continue
                 eigen = sz == "v_" + wer[2:]
                 erlaubt = (wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung") and eigen) \
-                    or (sz == "ist" and wer in ("k_lehrkraft", "k_leitung")) or (sz == "v_gruppe_b" and wer == "k_leitung")
+                    or (sz == "ist" and wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung")) \
+                    or (sz == "v_gruppe_b" and wer == "k_leitung")
                 name = "Rezept für " + ("eigene Variante" if eigen else "das Ist" if sz == "ist" else "Variante von B")
                 a = self.pruefen(name, wer, "POST", "/api/fall/formular", r, erlaubt)
                 if erlaubt:
@@ -434,6 +441,14 @@ class RechteHTTP(unittest.TestCase):
         (self.r / "daten/jobs" / a1["fall"] / "FERTIG").write_text("")
         self.pruefen("zweiter Lauf, nachdem der erste fertig ist", "k_gruppe_a", "POST", "/api/lauf",
                      {"fall": a2["fall"]}, True)
+        # Projektleitung ist im Projekt Chef (creu 26.12.2026): fremde Läufe archivieren, frühere Versionen fremder
+        # Varianten laden; Gruppen nicht
+        for wer, erlaubt in (("k_gruppe_b", False), ("k_leitung", True)):
+            for archiviert in (True, False):
+                self.pruefen("Lauf von A archivieren" + ("" if archiviert else " (zurück)"), wer, "POST",
+                             "/api/fall/archiv", {"fall": a1["fall"], "archiviert": archiviert}, erlaubt)
+            self.pruefen("frühere Versionen der Variante von A", wer, "GET",
+                         "/api/szenario/versionen?standort=klasse&szenario=v_gruppe_a", None, erlaubt)
         # zwei gleichzeitige Anfragen: genau eine kommt durch (Sperre je Zugang)
         b = [self.anfrage("POST", "/api/fall/formular", {**self.rezept("k_gruppe_b", "oberflaeche", "klasse"),
                                                           "szenario": "v_gruppe_b"}, "k_gruppe_b").json() for _ in range(2)]
@@ -474,8 +489,11 @@ class RechteHTTP(unittest.TestCase):
             # die Middleware weist Läufe außerhalb der eigenen Projekte vorher ab (403), sonst missing_pair
             a = self.anfrage("GET", url, wer=wer)
             self.tabelle_4b.setdefault("Lernpfad: fremden Lauf vergleichen", {})[wer] = f"ohne Auskunft ({a.code})"
+            # die Attrappe kc_attrappe_alt ist für Gruppen, die das Ist rechnen, ein eigener Lauf ohne lesbare
+            # Zuordnung (Mitglieder rechnen das Ist seit 26.12.2026): auch dann keine Auskunft (403)
             self.assertTrue(a.json() == {"fehler": "missing_pair", "frueher": False}
-                            or (a.code == 403 and a.meldung == "msg.teaching_profile.run_project_not_selected"),
+                            or (a.code == 403 and a.meldung in ("msg.teaching_profile.run_project_not_selected",
+                                                                 "msg.project.run_assignment_unknown")),
                             (wer, a.code, a.text[:300]))
         for methode in ("POST", "PUT", "DELETE"):
             self.assertIn(self.anfrage(methode, url, {}, "k_gruppe_b").code, (403, 405), methode)   # nur GET

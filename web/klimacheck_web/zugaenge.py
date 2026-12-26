@@ -4,14 +4,15 @@ Ein **Zugang** (Person oder Gruppe) hat Loginname, Passwort (nur als scrypt-Hash
 was er tun darf) mit Abweichungen je Feld, den Schalter Gast (nur lesen) und ein Startprojekt. Ein **Projekt** hat
 höchstens eine Projektleitung (sonst verwaltet nur der Admin), Mitglieder und kann geteilt sein:
 
-- **Projektleitung**: sieht alle Varianten und Läufe; bearbeitet eigene und herrenlose Varianten, Varianten anderer
-  Zugänge nur über eine Kopie (Schritt 4), das Ist nur, solange das Projekt nicht geteilt und keine Kopie ist; legt
-  Varianten an und gibt Varianten für das Projekt frei.
+- **Projektleitung** (Chef im Projekt, creu 26.12.2026): sieht und ändert alle Varianten und Läufe ihres Projekts wie
+  der Admin, auch das Ist, auch wenn das Projekt geteilt oder eine Kopie ist; gibt frei und archiviert. Ausnahme:
+  Zugänge mit höchster Stufe Einfach ändern das Ist nie. Der Ersteller bleibt vermerkt.
 - **Mitglied** (Schritt 4, creu 26.12.2026): sieht das Ist, eigene Varianten und für das Projekt freigegebene
   (``szenarioeigentum`` ``freigegeben``); bearbeitet nur eigene. Eine vorhandene ``variantenauswahl`` gilt übergangsweise
   weiter (zusätzlich sichtbar und bearbeitbar). Mit ``szenarien_bearbeiten`` legt es Varianten an (Kopie von allem,
-  was es sieht), mit ``rechnen`` rechnet es eigene Varianten, ab der Stufe Unterricht auch das Ist. Läufe: fertige
-  Läufe sichtbarer Varianten und eigene.
+  was es sieht), mit ``rechnen`` rechnet es eigene Varianten und das Ist (in jeder Stufe, ändert es aber nicht).
+  Läufe: fertige Läufe sichtbarer Varianten und eigene. Höchsthöhen je Projekt (``hoehen_max``) gelten für Mitglieder
+  in Einfach und Unterricht und für Zugänge mit höchster Stufe Einfach (``hoehengrenze_gilt``).
 - **Geteilt** (``geteilt_mit``: ``"alle"`` ohne Gäste oder Liste von Zugängen): kein Mitglied; sieht nur das Ist und
   dessen fertige Läufe und darf es als neues Projekt kopieren.
 - **Geteilte Läufe** (``geteilte_laeufe``, nur beim bisherigen Legacy-Projekt): Wer das Projekt nicht leitet, sieht dort
@@ -101,6 +102,49 @@ def startpasswort() -> str:
 
 
 # ---------------------------------------------------------------- Datenmodell
+
+# Höchste Höhe für Bäume und Gebäude je Projekt (creu 26.12.2026); fehlt der Wert, gilt die Vorgabe
+HOEHEN_VORGABE = {"baum": 30.0, "gebaeude": 30.0}
+HOEHEN_BEREICH = (1.0, 300.0)
+
+
+def hoehen(d: dict, sid: str) -> dict:
+    """Höchsthöhen eines Projekts in m: {"baum", "gebaeude"}; fehlende Werte nach HOEHEN_VORGABE."""
+    p = projekt(d, sid) if d else None
+    return {**HOEHEN_VORGABE, **((p or {}).get("hoehen_max") or {})}
+
+
+def hoehen_setzen(d: dict, sid: str, werte: dict) -> None:
+    """Höchsthöhen setzen (Projektleitung auf „Unterricht vorbereiten“, Admin in der Projektverwaltung)."""
+    p = projekt(d, sid)
+    if p is None:
+        raise Meldung("msg.access.project_unknown", "Projekt unbekannt", project_id=sid)
+    neu = {**hoehen(d, sid)}
+    for k, v in werte.items():
+        if k not in HOEHEN_VORGABE or type(v) not in (int, float) or not HOEHEN_BEREICH[0] <= v <= HOEHEN_BEREICH[1]:
+            raise Meldung("msg.access.height_limit_invalid", "Höchsthöhe von 1 bis 300 m", min_m=HOEHEN_BEREICH[0],
+                          max_m=HOEHEN_BEREICH[1])
+        neu[k] = float(v)
+    p["hoehen_max"] = neu
+
+
+def hoehengrenze_gilt(d: dict, z: dict, sid: str, stufe: str) -> bool:
+    """Höchsthöhen gelten für Mitglieder in Einfach und Unterricht und für Zugänge mit höchster Stufe Einfach auch im
+    eigenen Projekt; nicht für Admin (ohne Zugang), Forschung und Lehrkräfte als Projektleitung (creu 26.12.2026)."""
+    return stufe == "einfach" or (rolle(d, z, sid) == "mitglied" and stufe == "unterricht")
+
+
+def hoehengrenzen_aktuell(sid: str) -> dict | None:
+    """Höchsthöhen des Projekts für den Zugang der laufenden Anfrage, wenn sie für ihn gelten; sonst None (Admin,
+    Forschung, Lehrkraft als Projektleitung)."""
+    p, a, d = profile_modul.AKTUELL.get(), profile_modul.AKTEUR.get(), profile_modul.ORDNUNG.get()
+    if p is None or not a or a.get("admin") or not d:
+        return None
+    z = nach_id(d, a.get("id"))
+    if z is None or not hoehengrenze_gilt(d, z, sid, profile_modul.stufe(p)):
+        return None
+    return hoehen(d, sid)
+
 
 def leer() -> dict:
     return {"version": VERSION, "zugaenge": {}, "projekte": {}, "szenarioeigentum": {}, "laufordnung": {}}
@@ -307,6 +351,10 @@ def _struktur(d: dict) -> dict:
             raise ValueError(f"Project {sid}: invalid title or shared runs")
         if p.get("kopie_von") is not None:
             projektkennung(p["kopie_von"])
+        h = p.get("hoehen_max")
+        if h is not None and not (isinstance(h, dict) and set(h) <= set(HOEHEN_VORGABE) and all(
+                type(v) in (int, float) and HOEHEN_BEREICH[0] <= v <= HOEHEN_BEREICH[1] for v in h.values())):
+            raise ValueError(f"Project {sid}: invalid height limits")
     for key, e in d.get("szenarioeigentum", {}).items():     # Freigabe für das Projekt (Schritt 4): nur wahr/falsch
         if type(e.get("freigegeben", False)) is not bool or (e.get("freigegeben") and key.endswith("/ist")):
             raise ValueError(f"Scenario {key}: invalid project release")
@@ -373,14 +421,9 @@ def szenario_eigen(d: dict, z: dict, sid: str, name: str) -> bool:
 
 
 def szenario_freigegeben(d: dict, sid: str, name: str) -> bool:
-    """Für das Projekt freigegeben: ansehen und kopieren, nie gemeinsam bearbeiten (Schritt 4)."""
+    """Für das Projekt freigegeben: andere Gruppen sehen und kopieren sie, ändern sie nie (Schritt 4); die
+    Projektleitung ändert jede Variante ihres Projekts."""
     return name != "ist" and _eigentum(d, sid, name).get("freigegeben") is True
-
-
-def _fremd(d: dict, z: dict, sid: str, name: str) -> bool:
-    """Variante eines anderen vorhandenen Zugangs (nicht Admin, nicht Altbestand)."""
-    e = _eigentum(d, sid, name).get("ersteller_id")
-    return e is not None and e != z["id"] and nach_id(d, e) is not None
 
 
 def szenario_sichtbar(d: dict, z: dict, sid: str, name: str) -> bool:
@@ -398,15 +441,16 @@ def szenario_sichtbar(d: dict, z: dict, sid: str, name: str) -> bool:
     return False
 
 
-def szenario_bearbeitbar(d: dict, z: dict, sid: str, name: str) -> bool:
+def szenario_bearbeitbar(d: dict, z: dict, sid: str, name: str, stufe: str | None = None) -> bool:
+    """Ändern einer Variante oder des Ist. Grundsatz (creu 26.12.2026): Im Projekt ist die Projektleitung Chef; sie
+    ändert alle Varianten und das Ist, auch wenn es geteilt oder eine Kopie ist. Ausnahme: Zugänge mit höchster Stufe
+    Einfach (``stufe``) ändern das Ist nie, auch nicht als Leitung; sie arbeiten mit Varianten. Mitglieder ändern nur
+    eigene Varianten (Gruppen stören sich nicht)."""
     if z.get("gast"):
         return False
     r = rolle(d, z, sid)
     if r == "leitung":
-        p = projekt(d, sid)
-        if name == "ist":
-            return not ist_geteilt(p) and not p.get("kopie_von")
-        return not _fremd(d, z, sid, name)            # Varianten anderer nur über eine Kopie (Schritt 4)
+        return name != "ist" or stufe != "einfach"
     if r == "mitglied":
         w = _auswahl(d, z, sid)
         return name != "ist" and (szenario_eigen(d, z, sid, name) or (w is not None and name in w["bearbeitbar"]))
@@ -418,16 +462,16 @@ def szenario_anlegen_erlaubt(d: dict, z: dict, sid: str) -> bool:
     return not z.get("gast") and rolle(d, z, sid) in ("leitung", "mitglied")
 
 
-def szenario_rechenbar(d: dict, z: dict, sid: str, name: str, stufe: str) -> bool:
-    """Rechnen für ein Szenario (Schritt 4, creu 26.12.2026): Leitung alles Sichtbare; Mitglied eigene Varianten,
-    ab der Stufe Unterricht auch das Ist. Das Recht rechnen und die Rechenart prüfen Weg und Profil."""
+def szenario_rechenbar(d: dict, z: dict, sid: str, name: str, stufe: str | None = None) -> bool:
+    """Rechnen für ein Szenario: Leitung alles Sichtbare; Mitglied eigene Varianten und das Ist, in jeder Stufe
+    (creu 26.12.2026). Das Recht rechnen und die Rechenart prüfen Weg und Profil; ``stufe`` gilt nicht mehr."""
     if z.get("gast"):
         return False
     r = rolle(d, z, sid)
     if r == "leitung":
         return True
     if r == "mitglied":
-        return szenario_eigen(d, z, sid, name) or (name == "ist" and stufe != "einfach")
+        return szenario_eigen(d, z, sid, name) or name == "ist"
     return False
 
 
@@ -458,10 +502,15 @@ def lauf_sichtbar(d: dict, z: dict, fall: str, sid: str | None, szenario: str | 
 
 
 def lauf_schreibbar(d: dict, z: dict, fall: str, sid: str | None) -> bool:
-    """Löschen, Archivieren, Neustart: Ersteller oder Projektleitung; nie Gäste und nie geteilte Läufe."""
-    if z.get("gast") or (sid is not None and fall in (projekt(d, sid) or {}).get("geteilte_laeufe", [])):
+    """Starten, Abbrechen, Weiterrechnen, Löschen, Archivieren: Ersteller oder Projektleitung, nie Gäste. Die Leitung
+    ist im Projekt Chef wie der Admin (creu 26.12.2026), auch für geteilte Altläufe; der Ersteller nur außerhalb davon."""
+    if z.get("gast"):
         return False
-    return _ersteller(d, "laufordnung", fall) == z["id"] or (sid is not None and rolle(d, z, sid) == "leitung")
+    if sid is not None and rolle(d, z, sid) == "leitung":
+        return True
+    if sid is not None and fall in (projekt(d, sid) or {}).get("geteilte_laeufe", []):
+        return False
+    return _ersteller(d, "laufordnung", fall) == z["id"]
 
 
 # ---------------------------------------------------------------- Verwaltung
@@ -551,10 +600,12 @@ def zuordnung(d: dict, z: dict, nutzervorlage: dict, alle: list[str], szenarien)
     mit seinen Abweichungen ergibt sie das wirksame Profil. Seine Projektliste ersetzen die sichtbaren Projekte.
     """
     grenzen = {}
+    stufe = profile_modul.stufe(wirksames_profil(nutzervorlage, z["abweichungen"]))
     for sid in sichtbare_projekte(d, z, alle):
         namen = [n for n in szenarien(sid) if szenario_sichtbar(d, z, sid, n)]
         if namen:
-            grenzen[sid] = {"sichtbar": namen, "bearbeitbar": [n for n in namen if szenario_bearbeitbar(d, z, sid, n)]}
+            grenzen[sid] = {"sichtbar": namen,
+                            "bearbeitbar": [n for n in namen if szenario_bearbeitbar(d, z, sid, n, stufe)]}
     projekte = list(grenzen)
     rollen = {sid: rolle(d, z, sid) for sid in projekte}
     leitung = [sid for sid, r in rollen.items() if r == "leitung"]
@@ -715,6 +766,11 @@ def verwalten(d: dict, aktion: str, q: dict, profile: dict, *, eigene_rechte: se
             if len(titel) > 100 or any(ord(c) < 32 for c in titel):
                 raise Meldung("msg.access.project_title_invalid", "Titel: 1–100 Zeichen ohne Steuerzeichen", max_length=100)
             p["titel"] = titel
+        if "hoehen_max" in q:                                   # Höchsthöhen Bäume und Gebäude (creu 26.12.2026)
+            if not isinstance(q["hoehen_max"], dict):
+                raise Meldung("msg.access.height_limit_invalid", "Höchsthöhe von 1 bis 300 m",
+                              min_m=HOEHEN_BEREICH[0], max_m=HOEHEN_BEREICH[1])
+            hoehen_setzen(d, sid, q["hoehen_max"])
         if "projektleitung" in q:
             leitung = None if q["projektleitung"] in (None, "") else zugang(q["projektleitung"])
             if leitung is not None and leitung.get("gast"):

@@ -155,18 +155,22 @@ async function zugangsanzeige(){
  const [titelLabel,leitungLabel]=pv()[1].children;const titel=titelLabel.children[1],leitung=leitungLabel.children[1];
  assert.equal(titel.value,'Hof');
  assert.deepEqual(leitung.children.map(o=>o.value),['','eigner']);     // Gäste leiten nicht
- const mitgliedWahl=pv()[3].children[0];
+ // Höchste Höhen eingeklappt (creu 26.12.2026): ohne Wert je 30 m, gehen mit dem Speichern mit
+ const hoehen=pv()[2];assert.equal(hoehen.tagName.toLowerCase(),'details');assert(!hoehen.open,'eingeklappt');
+ const [hBaumLabel,hGebLabel]=hoehen.children[1].children;
+ assert.deepEqual([hBaumLabel.children[1].value,hGebLabel.children[1].value].map(String),['30','30']);
+ const mitgliedWahl=pv()[4].children[0];
  assert.deepEqual(mitgliedWahl.children.map(o=>o.value),['','zweit']);
- const mitgliedZeile=pv()[4].children[1].children[0];
+ const mitgliedZeile=pv()[5].children[1].children[0];
  assert.equal(mitgliedZeile.dataset.mitglied,'eigner');assert.equal(mitgliedZeile.children[3].children[0].disabled,true);   // Leitung bleibt
- const teilen=pv()[7].children[0];
+ const teilen=pv()[8].children[0];
  assert.deepEqual(teilen.children.map(o=>o.value),['keine','alle','auswahl']);assert.equal(teilen.value,'keine');
- assert.deepEqual(pv()[11].children.map(li=>li.textContent),['ist','↳ west · eigner']);
- teilen.value='alle';
- await pv()[12].children[0].onclick();
+ assert.deepEqual(pv()[12].children.map(li=>li.textContent),['ist','↳ west · eigner']);
+ teilen.value='alle';hGebLabel.children[1].value='25';
+ await pv()[13].children[0].onclick();
  assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body),{aktion:'projekt_setzen',revision:'test',
-  daten:{projekt:'hof',titel:'Hof',projektleitung:'eigner',geteilt_mit:'alle'}});
- const neuesMitglied=pv()[3].children[0];neuesMitglied.value='zweit';await neuesMitglied.onchange();
+  daten:{projekt:'hof',titel:'Hof',projektleitung:'eigner',geteilt_mit:'alle',hoehen_max:{baum:30,gebaeude:25}}});
+ const neuesMitglied=pv()[4].children[0];neuesMitglied.value='zweit';await neuesMitglied.onchange();
  assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{projekt:'hof',login:'zweit'});
  assert.equal(JSON.parse(aufrufe.at(-1).options.body).aktion,'mitglied_hinzufuegen');
  console.log('Reiter Projekte: Tabelle, Leitung ohne Gäste, Mitglieder, Teilen und Variantenbaum geprüft.');
@@ -214,7 +218,7 @@ async function zugangsanzeige(){
  // Sprachwechsel: offene Eingaben bleiben (Nutzer und Projekt)
  const [,offen,,entfernen]=kontoaktionen();
  offen.open=true;offen.children[1].value='Eigenes§7';
- pv()[7].children[0].value='auswahl';
+ pv()[8].children[0].value='auswahl';
  entfernen.onclick();
  const vorWechselDerSprache=aufrufe.length;
  texte=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/de.json'),'utf8'));
@@ -224,7 +228,7 @@ async function zugangsanzeige(){
  assert.equal(offenDanach.open,true);
  assert.equal(offenDanach.children[1].value,'Eigenes§7');
  assert.equal(pv()[0].textContent,'Projekt bearbeiten: Hof (hof)');
- assert.equal(pv()[7].children[0].value,'auswahl');
+ assert.equal(pv()[8].children[0].value,'auswahl');
  entfernenDanach.onclick();
  assert.equal(aufrufe.length,vorWechselDerSprache);
 }

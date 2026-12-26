@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: c5d62f8a6895eb006693cc23dfdf6deaf1d80761e2f473d08ae9917068c6f241 -->
+<!-- source-sha256: 4040c9df53e28e766646a8e5720f1b763b524ae0aeb4d56a8dccf040eeb67ee6 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -278,12 +278,21 @@ a layer under **Imported features** also returns to that map.
 - <a id="varianten"></a>**Variants in a project led by someone else:** As a member you create your own variants. You can
   copy anything you see. You see the baseline, your variants and the variants shared with the project. You can change
   only your own. With **Share with the project**, all members see your variant and can copy it, but not change it. Use
-  the same switch to take the sharing back; the others' copies stay theirs. The project lead sees all variants and
-  changes other people's variants only through a copy.
-- **Computing as a member:** With the right to compute you compute your own variants, from the Teaching level also the
-  baseline. At the Simple level the button is called **Compute my idea**: it saves and computes in one step and then
+  the same switch to take the sharing back; the others' copies stay theirs. The project lead is in charge of the
+  project: they see and change all variants and runs, including the baseline. If they change the baseline, the page
+  says once: variants take over the change, because their measures lie on the current baseline; existing runs rest on
+  the earlier baseline. Recalculate the baseline before you compare.
+- **Computing as a member:** With the right to compute you compute your own variants and the baseline, at every level.
+  You cannot change the baseline. At the Simple level the button is called **Compute my idea**, for the baseline
+  **Compute baseline**: it saves and computes in one step and then
   says in simple words whether the computation is waiting, running or done. At the Simple level each account has at
   most one waiting or running computation. If you reload the page, it shows the state of your computation again.
+- <a id="hoehen"></a>**Maximum heights:** In a project, trees and buildings are at most as tall as the project lead
+  has set (without a setting 30 m each). This applies to members at the Simple and Teaching levels and to accounts
+  whose highest level is Simple. If a value is too high, the message names the highest allowed height. What exists
+  stays: a building that is already taller keeps its height. A tree crown is at most as wide as the maximum height for
+  trees. At Simple and Teaching the surface computation uses this height as the anchor for the grid (the raster of the
+  computation). So every allowed idea fits the baseline.
 - **New idea at the Simple level:** Under **Scenario** you give your idea a name, for example “Trees by the fence”.
   Umlauts and spaces are allowed. Choose where to start from: the baseline (today's state) or a variant you can see.
   Then click **New idea**. You do not need a type or tags here.

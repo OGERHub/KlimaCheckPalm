@@ -19,6 +19,18 @@ Wer eine Entscheidung trifft oder ändert, trägt sie zuerst in DECISIONS.md ein
 Ausführliche Fassungen bleiben in `docs/` (Ablage, Methode, Anleitung); die zentralen Dateien fassen zusammen
 und verweisen, sie wiederholen nicht.
 
+## Grundsätze (creu 26.12.2026)
+
+1. **Wer entscheidet:** Im Projekt ist die Lehrkraft (Projektleitung) Chef, über alle Projekte und das System der
+   Admin.
+2. **Keine eigenen Sperren:** Neue Sperren, Prüfungen oder Einschränkungen nur einbauen, wenn sie ausdrücklich im
+   Auftrag stehen. Eigene Ideen dazu im Bericht vorschlagen, nicht umsetzen.
+3. **Nichts selbst festlegen:** keine Werte, keine Quellen, keine Zuordnungen, keine Einstufung wie „eigene
+   Festlegung“ oder „Annahme“.
+4. **Fehlende Quelle offen zeigen:** Ohne Quelle zu einem Wert zeigt die Oberfläche „Quelle nicht angegeben“, und
+   der Fall steht mit Kennung und Fundstelle im Bericht; creu entscheidet. „Eigene Festlegung“ oder „Projektannahme“
+   steht nur dort, wo DECISIONS, Paket oder Dokumentation es schon so sagen, mit Verweis darauf.
+
 ## Arbeitsweise
 
 - **Keine Rechteerhöhung:** Agenten dürfen privilegierte Rechte weder beschaffen, anfordern,

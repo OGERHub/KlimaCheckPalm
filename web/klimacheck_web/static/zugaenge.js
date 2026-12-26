@@ -239,14 +239,22 @@ globalThis.KCZugaenge=(()=>{
    if(!kinder.has(vater))kinder.set(vater,[]);kinder.get(vater).push(v)}
   const baum=(vater,tiefe)=>(kinder.get(vater)||[]).flatMap(v=>[neu('li',{style:`margin-left:${tiefe*1.2}em`,
    text:(tiefe?'↳ ':'')+v.name+(v.ersteller?' · '+v.ersteller:'')}),...baum(v.name,tiefe+1)]);
+  // Höchsthöhen für Bäume und Gebäude (creu 26.12.2026): fehlt der Wert, gilt 30 m; eingeklappt
+  const hoehe=(k,wert)=>neu('input',{type:'number',min:1,max:300,step:0.5,value:p.hoehen_max?.[k]??30,size:6,'aria-label':wert}),hoehenHilfe=iKnopf({'data-erkl':'heights_hint'},'Gilt für Mitglieder in Einfach und Unterricht und für Zugänge mit höchster Stufe Einfach. Vorhandenes bleibt.');
+  const hBaum=hoehe('baum',text('height_tree','Bäume höchstens (m)')),hGeb=hoehe('gebaeude',text('height_building','Gebäude höchstens (m)'));
+  const hoehenBox=neu('details',{},neu('summary',{text:text('heights','Höchste Höhen')}),
+   neu('div',{className:'za-zeile'},neu('label',{},neu('span',{text:text('height_tree','Bäume höchstens (m)')+' '}),hBaum),
+    neu('label',{},neu('span',{text:text('height_building','Gebäude höchstens (m)')+' '}),hGeb),...hoehenHilfe));
   const istZeile=neu('p',{},neu('b',{text:text('state_ist','Ist')}),' · '+(p.ist_bestaetigt?text('confirmed','bestätigt {date}',{date:istText(p)}):text('not_confirmed','nicht bestätigt')));
   const speichern=neu('button',{type:'button',className:'haupt',text:text('save','Speichern'),onclick:()=>{
    const geteilt=teilen.value==='alle'?'alle':teilen.value==='auswahl'?haken.filter(h=>h.c.checked).map(h=>h.c.value):[];
-   aktion('projekt_setzen',{projekt:sid,titel:titel.value.trim(),projektleitung:leitung.value||null,geteilt_mit:geteilt},
+   if(![hBaum,hGeb].every(f=>f.reportValidity?.()!==false))return;
+   aktion('projekt_setzen',{projekt:sid,titel:titel.value.trim(),projektleitung:leitung.value||null,geteilt_mit:geteilt,
+    hoehen_max:{baum:Number(hBaum.value),gebaeude:Number(hGeb.value)}},
     text('project_saved',`Projekt ${sid} gespeichert.`,{project:sid}))}});
   box.append(neu('h3',{text:text('edit_project','Projekt bearbeiten: {project}',{project:projektname(sid)})}),
    neu('div',{className:'za-zeile'},neu('label',{},neu('span',{text:text('project_title','Titel')+' '}),titel),
-    neu('label',{},neu('span',{text:text('project_lead','Projektleitung')+' '}),leitung)),
+    neu('label',{},neu('span',{text:text('project_lead','Projektleitung')+' '}),leitung)),hoehenBox,
    neu('h4',{text:text('members','Mitglieder')}),
    neu('div',{className:'za-zeile'},neuesMitglied),
    neu('table',{id:'pv_mitglieder'},neu('thead',{},neu('tr',{},...[text('user','Nutzer'),text('role','Rolle'),text('variants_transition','Varianten (Übergang)'),''].map(x=>neu('th',{scope:'col',text:x})))),
