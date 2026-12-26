@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 import os
 import sys
+import contextlib
 import threading
 import json
 import uuid
@@ -217,9 +218,34 @@ GAST_AUSWERTUNGEN = threading.BoundedSemaphore(4)
 GAST_MAX_AUSWERTUNGSORTE = 16
 
 
-def v2_anfrage_pruefen(z, methode, pfad, q, d):
-    """Zusätzliche Regeln des Zugangsmodells 2: Beobachter und Admin-Ansicht nur lesend; neue Szenarien
-    nur im eigenen Projekt oder in Legacy."""
+# Schritt 4 (creu 26.12.2026): Mitglieder legen eigene Varianten an und rechnen sie. Welche Variante und welcher
+# Lauf, prüfen v2_anfrage_pruefen (Rechnen: zugaenge.szenario_rechenbar), szenario_anfrage_pruefen (Sichtbarkeit,
+# Laufeigentum) und benutzer (Archiv, Freigabe); das Recht prüft profile.WEGRECHTE.
+MITGLIED_SZENARIOWEGE = {("POST", "/api/szenario"), ("POST", "/api/szenario/archiv"), ("POST", "/api/szenario/freigabe")}
+MITGLIED_RECHENWEGE = {("POST", "/api/fall/formular"), ("POST", "/api/fall"), ("POST", "/api/berechnen"),
+                       ("POST", "/api/fall/ausfuehren"), ("POST", "/api/lauf"), ("POST", "/api/lauf/weiterrechnen")}
+MITGLIED_LAUFWEGE = {("POST", "/api/lauf/abbrechen"), ("POST", "/api/fall/archiv"), ("DELETE", "/api/fall")}
+
+
+def _mitglied_rechnen_pruefen(z, a, ordnung):
+    """Rechnen im Projekt als Mitglied: eigene Varianten, ab der Stufe Unterricht auch das Ist (Schritt 4)."""
+    sid = a.get("standort")
+    if a.get("fall"):
+        sid, sz = fall_zuordnung(a["fall"])
+    else:
+        sz = a.get("szenario", "ist")
+    d = ordnung if ordnung is not None else profile.ORDNUNG.get()
+    zz = za.nach_id(d, z["zugangs_id"]) if d else None
+    if zz is None or not za.szenario_rechenbar(d, zz, sid, sz, profile.stufe(z.get("profil"))):
+        if sz == "ist":
+            raise profile.Verbotenmeldung("msg.access.member_baseline_from_teaching",
+                                          "Das Ist rechnen Mitglieder erst ab der Stufe Unterricht")
+        raise profile.Verbotenmeldung("msg.access.member_not_own_scenario", "Rechnen nur für eigene Varianten")
+
+
+def v2_anfrage_pruefen(z, methode, pfad, q, d, ordnung=None):
+    """Zusätzliche Regeln des Zugangsmodells: Gäste, geteilte Projekte und Admin-Ansicht nur lesend; Mitglieder
+    legen eigene Varianten an und rechnen sie (Schritt 4), alles Übrige im Projekt nur die Projektleitung."""
     if z.get("gast") and pfad == "/api/ergebnis/reihe" and isinstance(d.get("orte"), list):
         if len(d["orte"]) > GAST_MAX_AUSWERTUNGSORTE:
             raise profile.Verbotenmeldung("msg.access.guest_series_limit",
@@ -255,6 +281,13 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d):
         "/api/szenario/quellzuweisung_aufheben",
     ):
         return  # Die nachfolgende Szenarioprüfung prüft den Schreibzugriff auf das angeforderte Szenario.
+    if r == "mitglied" and (methode, pfad) in MITGLIED_SZENARIOWEGE | MITGLIED_LAUFWEGE:
+        return  # Sichtbarkeit und Laufeigentum: szenario_anfrage_pruefen; Archiv und Freigabe: benutzer
+    if r == "mitglied" and (methode, pfad) in MITGLIED_RECHENWEGE:
+        _mitglied_rechnen_pruefen(z, a, ordnung)
+        return
+    if r == "mitglied":
+        raise profile.Verbotenmeldung("msg.access.member_lead_only", "Das darf in diesem Projekt nur die Projektleitung")
     if sid is not None and r != "leitung":
         raise profile.Verbotenmeldung("msg.access.template_read_only", "Geteiltes Projekt ist schreibgeschützt. Zuerst als eigenes Projekt kopieren (Meine Arbeit).")
 
@@ -327,7 +360,8 @@ def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=
         if methode == "POST" and pfad == "/api/szenario":
             pruefen(a["standort"], a.get("kopie_von", "ist"))
         elif a.get("szenario") is not None or pfad == "/api/zustand":
-            pruefen(a["standort"], a.get("szenario", "ist"), schreiben and not quelle_lesen)
+            nur_sicht = quelle_lesen or pfad in ("/api/szenario/archiv", "/api/szenario/freigabe")
+            pruefen(a["standort"], a.get("szenario", "ist"), schreiben and not nur_sicht)
         if pfad.startswith("/api/szenario/version") or (pfad == "/api/szenario" and a.get("version")):
             sz = a.get("szenario", a.get("kopie_von", "ist"))
             e = (ordnung or {}).get("szenarioeigentum", {}).get(a["standort"]+"/"+sz)
@@ -345,6 +379,35 @@ def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=
         for e in b["eintraege"]:
             if not lauf_erlaubt(e["fall"], schreiben, akteur, ordnung, grenzen):
                 raise profile.Verbotenmeldung("msg.access.batch_runs_not_permitted", "Batch enthält nicht freigegebene Modellläufe")
+
+
+_EIN_LAUF = threading.Lock()
+_EIN_LAUF_ZUGANG: dict[str, threading.Lock] = {}
+
+
+@contextlib.contextmanager
+def ein_lauf_einfach(fall=None):
+    """Stufe Einfach: höchstens ein wartender oder laufender eigener Lauf je Zugang (Schritt 4, creu 26.12.2026).
+    Maß ist der Ersteller in laufordnung; Prüfen und Einreihen unter einer Sperre je Zugang, damit zwei gleichzeitige
+    Anfragen nicht beide durchkommen (ein Serverprozess). fall: der Lauf dieser Anfrage zählt nicht mit."""
+    p, akteur = profile.AKTUELL.get(), profile.AKTEUR.get()
+    if p is None or not akteur or akteur.get("admin") or profile.stufe(p) != "einfach":
+        yield
+        return
+    with _EIN_LAUF:
+        sperre = _EIN_LAUF_ZUGANG.setdefault(akteur["id"], threading.Lock())
+    with sperre:
+        for f, e in sorted(benutzer_speicher().lesen().get("laufordnung", {}).items()):
+            if f == fall or e.get("ersteller_id") != akteur["id"] or (sp.k.jobs / f / "FERTIG").exists():
+                continue
+            try:
+                st = sp.lauf_status(f)
+            except (ValueError, OSError, KeyError, TypeError, Meldung):
+                continue
+            if st.get("zustand") in ("wartet", "laeuft"):
+                code = "msg.run.one_run_simple_waiting" if st["zustand"] == "wartet" else "msg.run.one_run_simple_running"
+                raise profile.Konfliktmeldung(code, "In der Stufe Einfach ein Lauf zur Zeit", case_id=f)
+        yield
 
 
 def szenario_anlegen_antwort(request, sid, name, erzeugen, *, typ, tags):
@@ -476,7 +539,8 @@ async def zugang_pruefen(request: Request, call_next):
                         return _sprachmeldung(request, "msg.common.json_object_expected", 400, detail="JSON-Objekt erwartet")
                 if zuordnung:
                     projekt_anfrage_pruefen(zuordnung["projekte"], request.method, pfad, dict(request.query_params), body)
-                    v2_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
+                    v2_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body,
+                                       getattr(request.state, "ordnung", None))
                     szenario_anfrage_pruefen(zuordnung.get("szenarien", {}), request.method, pfad, dict(request.query_params), body,
                         nutzerakteur(zuordnung), request.state.ordnung)
                 if p is not None:
@@ -1626,6 +1690,24 @@ def szenario_archiv(q: SzenarioArchiv):
     return _fehler(ordnen)
 
 
+class SzenarioFreigabe(BaseModel):
+    standort: str
+    szenario: str
+    freigegeben: StrictBool
+
+
+@app.post("/api/szenario/freigabe")
+def szenario_freigabe(q: SzenarioFreigabe):
+    """Variante für das Projekt freigeben oder zurücknehmen (Schritt 4, creu 26.12.2026): Ersteller oder
+    Projektleitung (benutzer.szenario_freigeben); Mitglieder sehen und kopieren sie dann, ändern sie nie."""
+    def freigeben():
+        sp.szenario(q.standort, q.szenario)
+        benutzer_speicher().szenario_freigeben(profile.AKTEUR.get() or {"id": "admin", "kennung": "Admin", "admin": True},
+                                               q.standort, q.szenario, q.freigegeben)
+        return {"freigegeben": q.freigegeben}
+    return _fehler(freigeben)
+
+
 class Massnahme(BaseModel):
     standort: str
     szenario: str
@@ -2433,9 +2515,12 @@ def _verteilter_fallbau(q: Fall, *, starten: bool):
 
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
-    if sp.k.rolle == "web":
-        return _fehler(lambda: _verteilter_fallbau(q, starten=False))
-    return _fehler(lambda: _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
+    def bauen():
+        with ein_lauf_einfach():
+            if sp.k.rolle == "web":
+                return _verteilter_fallbau(q, starten=False)
+            return _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q)))
+    return _fehler(bauen)
 
 
 class FftVorschau(Fall):
@@ -2687,7 +2772,11 @@ def rezept_ausfuehren(q: RezeptBau, request: Request):
         if q.starten:
             f["status"] = _statusmeldung(sp.lauf_starten(q.fall), sprache)
         return f
-    return _fehler(bauen)
+
+    def gesperrt():
+        with ein_lauf_einfach(q.fall):
+            return bauen()
+    return _fehler(gesperrt)
 
 
 @app.get("/api/messreihen")
@@ -2886,9 +2975,12 @@ def richtung_bedarf(id: str, standort: str, tag: str, modus: str = "les", wind_m
 
 @app.post("/api/berechnen")
 def berechnen(q: Fall):
-    if sp.k.rolle == "web":
-        return _fehler(lambda: _verteilter_fallbau(q, starten=True))
-    return _fehler(lambda: _web_snapshot(q, sp.berechnen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
+    def rechnen():
+        with ein_lauf_einfach():
+            if sp.k.rolle == "web":
+                return _verteilter_fallbau(q, starten=True)
+            return _web_snapshot(q, sp.berechnen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q)))
+    return _fehler(rechnen)
 
 
 @app.get("/api/fall/profile")
@@ -3048,8 +3140,9 @@ class LaufStart(Lauf):
 def lauf_starten(q: LaufStart, request: Request):
     def starten():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
-        return _statusmeldung(sp.lauf_starten(q.fall, sicherung_verwerfen=getattr(q, "sicherung_verwerfen", False)),
-                              _sprache_aus_cookie(request))
+        with ein_lauf_einfach(q.fall):
+            return _statusmeldung(sp.lauf_starten(q.fall, sicherung_verwerfen=getattr(q, "sicherung_verwerfen", False)),
+                                  _sprache_aus_cookie(request))
     return _fehler(starten)
 
 
@@ -3107,7 +3200,8 @@ def lauf_weiterrechnen(q: Lauf, request: Request):
     """Lauf ab der letzten Sicherung wieder einreihen (nach Sichern, Abbruch oder Absturz)."""
     def weiterrechnen():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
-        return _statusmeldung(sp.lauf_weiterrechnen(q.fall), _sprache_aus_cookie(request))
+        with ein_lauf_einfach(q.fall):
+            return _statusmeldung(sp.lauf_weiterrechnen(q.fall), _sprache_aus_cookie(request))
     return _fehler(weiterrechnen)
 
 

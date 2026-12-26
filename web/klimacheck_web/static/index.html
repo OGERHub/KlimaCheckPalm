@@ -301,7 +301,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <summary title="Szenarien anlegen, laden, austauschen" data-i18n-title="ui.page.t_szenarien_anlegen_laden_austauschen" data-i18n="ui.page.t_szenario">Szenario</summary>
  <div id="s_szenario" class="flaechenwerkzeug">
   <p id="referenzhinweis" class="hint" hidden><span data-i18n="ui.scenario.reference_protected">Diese Vorlage ist geschützt.</span> <button id="referenzarbeit" type="button" data-i18n="ui.page.referenzarbeit">Als eigenes Projekt kopieren</button></p>
-  <p id="szzuweisungshinweis" class="hint" hidden data-i18n="ui.scenario.assigned_creation_hint">In diesem zugewiesenen Projekt können der Projekteigentümer und Admins neue Szenarien anlegen.</p>
+  <p id="szzuweisungshinweis" class="hint" hidden data-i18n="ui.scenario.assigned_creation_hint">Du bist Mitglied dieses Projekts. Deine Varianten gehören dir. Sie sehen nur du und die Projektleitung, bis du sie freigibst.</p>
   <div id="szneueinstellungen" hidden>
   <div class="row"><input id="szname" type="text" placeholder="neuer_name" data-i18n-placeholder="ui.scenario.name_example" size="12" title="1–24 Zeichen a–z, 0–9, _" data-i18n-title="ui.page.szname_title">
    <label><span data-i18n="ui.scenario.copy_from">Kopie von</span> <select id="szkopie" title="Maßnahmen dieses Szenarios werden übernommen." data-i18n-title="ui.page.szkopie_title"></select></label>
@@ -312,6 +312,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button id="modellpaketexport" type="button" data-i18n="ui.vector.bundle">Modellpaket mit Ursprungsdaten herunterladen</button>
    <label class="knopf" title="Szenario aus JSON-Datei anlegen (Name aus dem Feld oben oder dem Dateinamen); wird vorher geprüft." data-i18n-title="ui.page.t_szenario_aus_json_datei_anlegen"><span data-i18n="ui.display.import">Import</span><input id="szimport" type="file" accept=".json" style="display:none"></label>
    <button id="szloeschen" title="Nur die Übersicht ändern; Szenariodateien und Ergebnisse bleiben erhalten." data-i18n-title="ui.page.szloeschen_title" data-i18n="ui.scenario.archive">Archivieren</button></div>
+  <div class="row" id="szfreigabebox" hidden><label><input type="checkbox" id="szfreigabe"> <span data-i18n="ui.scenario.share">Für das Projekt freigeben</span></label> <button class="ibtn" type="button" data-erkl="!ui.scenario.share_info" title="Erklärung" data-i18n-title="ui.page.t_erklarung">i</button></div>
   <details id="szversionskopie" hidden><summary data-i18n="ui.page.t_gesicherte_version_als_neue_kopie">Gesicherte Version als neue Kopie verwenden</summary><p data-i18n="ui.page.t_vor_anderungen_wird_der_vorherige">Vor Änderungen wird der vorherige Szenariostand gesichert. Das aktuelle Original wird beim Wiederherstellen nicht überschrieben.</p><button id="szversionenladen" data-i18n="ui.page.szversionenladen">Eigene Versionen laden</button><select id="szversion"><option value="" data-i18n="ui.page.t_aktuellen_stand_kopieren">Aktuellen Stand kopieren</option></select><small data-i18n="ui.page.t_danach_oben_einen_neuen_namen">Danach oben einen neuen Namen, Typ und Tags eingeben und „Anlegen“ wählen.</small></details>
   <div id="szbeschreibung_box">
    <label title="Was diese Variante zeigen soll, in eigenen Worten" data-i18n-title="ui.page.t_was_diese_variante_zeigen_soll"><span data-i18n="ui.scenario.description">Beschreibung</span><br><textarea id="szbeschreibung" rows="2" style="width:100%" maxlength="2000" placeholder="z. B. Untersuchungsgebiet mit drei Birken und entsiegelter Fläche vor dem Eingang" data-i18n-placeholder="ui.scenario.description_example"></textarea></label>
@@ -1299,7 +1300,8 @@ function zeigen(){
  $('schulhoflernpfad').hidden=!Z.leerprojekt;
  KCKartenwerte.ausblenden();$('infobox').style.display='none';
  const gruppen={};for(const n of Z.szenarien){const o=Z.szenario_organisation?.[n]||{},g=o.archiviert?'archive':o.eigen?'own':'references';(gruppen[g]??=[]).push(n)}
- const option=n=>`<option value="${besc(n)}" ${n===Z.szenario?'selected':''}>${besc(kartierungsname(n))}</option>`;
+ // freigegebene Varianten mit Zusatz (Schritt 4); fremde stehen unter Referenzen
+ const option=n=>`<option value="${besc(n)}" ${n===Z.szenario?'selected':''}>${besc(kartierungsname(n))}${Z.szenario_organisation?.[n]?.freigegeben?' · '+besc(seitentext('ui.scenario.shared_mark','freigegeben')):''}</option>`;
  $('szenario').innerHTML=Object.entries(gruppen).map(([g,ns])=>`<optgroup label="${besc(seitentext('ui.scenario.group.'+g,{archive:'Archiv',own:'Eigene Arbeiten',references:'Referenzen'}[g]))}">${ns.map(option).join('')}</optgroup>`).join('');
  $('szkopie').innerHTML=Z.szenarien.map(option).join('');$('szkopie').value=Z.szenario;
  $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
@@ -1327,7 +1329,10 @@ function zeigen(){
  for(const id of ['szbeschreibung','szfokus','szbeschreiben'])$(id).disabled=ist;
  $('szloeschen').textContent=Z.szenario_organisation?.[Z.szenario]?.archiviert?seitentext("ui.scenario.restore","Wiederherstellen"):seitentext("ui.scenario.archive","Archivieren");
  $('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''));$('szversion').dataset.quelle='';
- const verwalten=!!KCProfil.aktuell()?.admin||!!Z.szenario_organisation?.[Z.szenario]?.eigen;
+ const verwalten=!!KCProfil.aktuell()?.admin||!!Z.szenario_organisation?.[Z.szenario]?.eigen||$('standort').selectedOptions[0]?.dataset.bereich==='leitung';
+ {const o=Z.szenario_organisation?.[Z.szenario]||{},bereich=$('standort').selectedOptions[0]?.dataset.bereich;
+  $('szfreigabebox').hidden=Z.szenario==='ist'||!o.freigabe_aenderbar||!['leitung','mitglied'].includes(bereich)||KCProfil.aktuell()?.ansicht_als;
+  $('szfreigabe').checked=!!o.freigegeben}
  $('zurueck').disabled=ist||!Z.massnahmen.length;$('szloeschen').disabled=Z.szenario==='ist'||!verwalten;$('szversionenladen').disabled=!verwalten;
  if(ist)$('werkzeughinweis').textContent=$('standort').selectedOptions[0]?.dataset.bereich==='mitglied'
   ?seitentext('ui.site.assigned_read_only','Dieses Szenario ist für deinen Zugang zum Lesen freigegeben.')
@@ -1377,6 +1382,10 @@ function szenarioKennzeichnung(){if(KCProfil.aktuell()?.szenarioschutz!==1)throw
  if(!typ||!tags.length)throw Error(seitentext("ui.scenario.type_and_tags_required","Typ und mindestens einen Tag angeben."));return {typ,tags}}
 $('szneu').onclick=async()=>{try{const version=$('szversion').value;if(version&&$('szversion').dataset.quelle!==$('szkopie').value)throw Error(seitentext("ui.scenario.template_changed","Die gesicherte Version gehört zur zuvor gewählten Vorlage. Versionen erneut laden."));Z=await post('/api/szenario',{standort:Z.standort,name:$('szname').value.trim(),kopie_von:$('szkopie').value,version:version||null,...szenarioKennzeichnung()});zeigen();meldung(seitentext("ui.scenario.private_copy_created","Eigene private Kopie {scenario} angelegt.",{scenario:Z.szenario}))}catch(e){meldung(e.message,1)}};
 $('szloeschen').onclick=async()=>{if(Z.szenario==='ist')return;try{const archiviert=!Z.szenario_organisation?.[Z.szenario]?.archiviert;await post('/api/szenario/archiv',{standort:Z.standort,szenario:Z.szenario,archiviert});Z=await api(`/api/zustand?standort=${Z.standort}&szenario=${Z.szenario}`);zeigen();meldung(archiviert?seitentext("ui.scenario.archived","Szenario archiviert; Dateien bleiben erhalten."):seitentext("ui.scenario.restored","Szenario wieder in der Übersicht."))}catch(e){meldung(e.message,1)}};
+$('szfreigabe').onchange=async()=>{const freigegeben=$('szfreigabe').checked;
+ try{await post('/api/szenario/freigabe',{standort:Z.standort,szenario:Z.szenario,freigegeben});Z=await api(`/api/zustand?standort=${Z.standort}&szenario=${Z.szenario}`);zeigen();
+  meldung(freigegeben?seitentext('ui.scenario.shared_done','Freigegeben. Alle Mitglieder des Projekts können die Variante ansehen und kopieren.'):seitentext('ui.scenario.unshared_done','Freigabe zurückgenommen. Die Variante sehen wieder nur du und die Projektleitung.'))}
+ catch(e){$('szfreigabe').checked=!freigegeben;meldung(e.message,1)}};
 $('szversionenladen').onclick=async()=>{try{const d=await api(`/api/szenario/versionen?standort=${Z.standort}&szenario=${Z.szenario}`);$('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''),...d.versionen.map(v=>new Option(new Date(v.zeit).toLocaleString(globalThis.KCSprache?.sprache()||'de-DE')+' · '+v.bytes+' Bytes',v.id)));$('szversion').dataset.quelle=Z.szenario;meldung(seitentext("ui.scenario.saved_versions","{count} gesicherte Versionen; die neuesten 200 werden angeboten.",{count:d.gesamt}))}catch(e){meldung(e.message,1)}};
 $('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen();meldung((globalThis.kcD??String)('Letzte Maßnahme zurückgenommen.'))}catch(e){meldung(e.message,1)}};
 $('szexport').onclick=()=>{if(Z)window.open(`/api/szenario/export?standort=${Z.standort}&szenario=${Z.szenario}`)};
@@ -2466,7 +2475,9 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
  const form=await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,stufe:stufeAktuell,modell:Z,modellAktuell:()=>Z,werte:{standort:Z.standort,szenario:Z.szenario},ort:$('fallformularort'),still:!!art.still,neu:!!art.neu,
   neuerFall:()=>fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{neu:true}),
   bestaetigen:async t=>confirm(t),wetterAnhang:$('wetterwerkzeuge'),wetterGeaendert,reiheTagsSpeichern:istAdmin()?reiheTagsSpeichern:null,vorAustausch:wetterWerkzeugeAblegen,aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil?.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),
- gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})
+ gespeichert:async(d,o)=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);
+  if(o?.ablauf==='entdecken')return einfachRechnen(d,o.anzeigen);   // Einfach: gleich rechnen (Schritt 4)
+  meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})
  // Ausdrückliche Einstiege öffnen die Spalte und zeigen das Formular; das automatische Einhängen nicht
  if(form&&!art.still&&!lernpfad){spalteOeffnen('mitte');simulationSeite('simulation-planung');form.scrollIntoView?.({block:'start'})}
  rechenHinweis()}catch(e){meldung(e.message,1)}}
@@ -2788,6 +2799,24 @@ function mpHinzufuegen(punkt){
  messpunkte.push(punkt);mpSpeichern()
 }
 // Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo
+// Stufe Einfach (Schritt 4, creu 26.12.2026): Speichern und Rechnen in einem Schritt, Stand in einfachen Worten
+let einfachAuftrag=0;
+function einfachStand(st){const z=st?.zustand;
+ if(z==='wartet')return st.vor>0?seitentext('ui.simple.waiting_behind','Deine Rechnung wartet. Vor ihr sind noch {count} andere dran.',{count:st.vor})
+  :seitentext('ui.simple.waiting','Deine Rechnung wartet, bis der Rechner frei ist.');
+ if(z==='laeuft'){const fs=st.fortschritt;return seitentext('ui.simple.running','Deine Rechnung läuft.')+(fs?.anteil!=null?' '+seitentext('ui.simple.running_share','{percent} % sind geschafft.',{percent:Math.round(fs.anteil*100)}):'')}
+ if(z==='fertig')return seitentext('ui.simple.done','Fertig. Mit „Vergleichen“ siehst du, was deine Idee verändert.');
+ if(z==='abgebrochen')return seitentext('ui.simple.failed','Die Rechnung hat nicht geklappt. Sag deiner Lehrkraft Bescheid.');
+ return seitentext('ui.simple.preparing','Deine Rechnung wird vorbereitet.')}
+async function einfachRechnen(d,anzeigen=()=>{}){const nr=++einfachAuftrag,zeige=t=>{anzeigen(t);meldung(t)};
+ zeige(seitentext('ui.simple.preparing','Deine Rechnung wird vorbereitet.'));
+ const f=await post('/api/fall/ausfuehren',{fall:d.fall,sha256:d.sha256,starten:true});
+ d.gebaut=!f.ausstehend;let st=f.status||{};const text=einfachStand(st);zeige(text);await faelleLaden();
+ (async()=>{while(nr===einfachAuftrag&&!['fertig','abgebrochen'].includes(st.zustand)){
+   await new Promise(r=>setTimeout(r,5000));if(nr!==einfachAuftrag)return;
+   try{st=await api('/api/lauf?fall='+encodeURIComponent(d.fall))}catch(e){return}
+   const t=einfachStand(st);zeige(t);if(['fertig','abgebrochen'].includes(st.zustand))await faelleLaden()}})();
+ return text}
 function laufText(fs){const sprache=globalThis.KCSprache?.sprache()||'de';
  return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):fs.phase==='rans'?'RANS':seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
   +(fs.rest_h==null?'':fs.rest_h<1?seitentext('ui.runs.remaining_min',' · noch ca. {minutes} min',{minutes:Math.round(fs.rest_h*60)})
@@ -3477,6 +3506,8 @@ function modellMaterialText(m){
  return [belagSprache('model_values','Hinterlegte Modellwerte. Nicht angegebene Parameter folgen dem jeweiligen PALM-Typ.'),
   w.herkunft,zeilen(w),...(w.schichten||[]).map((s,i)=>belagSprache('profile_layer','Bodenschicht {number}',{number:i+1})+'\n'+zeilen(s))].filter(Boolean).join('\n\n');
 }
+const ERKLTEXT={'ui.scenario.share_info_title':'Variante freigeben',
+ 'ui.scenario.share_info':'Eine Variante ist ein Entwurf: eine Kopie des Ist-Zustands mit deinen Änderungen. Zuerst sehen sie nur du und die Projektleitung. Freigegeben sehen sie alle Mitglieder des Projekts. Sie können sie ansehen und als eigene Variante kopieren, aber nicht ändern. Nimmst du die Freigabe zurück, sehen sie sie nicht mehr. Ihre Kopien bleiben ihnen.'};
 function erklaeren(quelle){
  $('erklaernotiz').textContent='';
  if(quelle.startsWith('?')){const id=quelle.slice(1),p=PARAM&&PARAM.felder[id];if(!p)return;   // Eingabefeld (parameter.json)
@@ -3484,6 +3515,9 @@ function erklaeren(quelle){
   if(p.bild){$('erklaerbild').src=sprachPfad('/groessen/'+p.bild);$('erklaerbild').alt=p.bild_alt||p.titel;$('erklaerbild').style.display='block'}   // Zeichnung zum Feld (parameter.json bild)
   $('erklaertext').textContent=p.text;$('erklaerhilfe').href='/hilfe#par_'+id;$('erklaerbox').style.display='block';return}
  $('erklaergrafik').innerHTML='';
+ if(quelle.startsWith('!')){const key=quelle.slice(1);   // nur Text (Freigabe einer Variante, Schritt 4)
+  $('erklaerbild').style.display='none';$('erklaertitel').textContent=seitentext(key+'_title',ERKLTEXT[key+'_title']);$('erklaerkurz').textContent='';
+  $('erklaertext').textContent=seitentext(key,ERKLTEXT[key]);$('erklaerhilfe').href='/hilfe#varianten';$('erklaerbox').style.display='block';return}
  if(quelle==='material'){const eintrag=materialEintrag($('material').value);
   if(eintrag?.definition){$('erklaertitel').textContent=eintrag.name;$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
    $('erklaertext').textContent=modellMaterialText(eintrag);$('erklaerhilfe').href='/hilfe#belaege';$('erklaerbox').style.display='block';return}

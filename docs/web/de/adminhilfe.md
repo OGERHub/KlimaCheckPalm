@@ -14,9 +14,14 @@ Die JSON-Beispiele sind die Daten der jeweils genannten Anfrage.
 2. Unter **Admin → Projekte** auf **+ Neues Projekt …** klicken, Titel, Kennung, Standort
    und **Projektleitung** wählen und **Anlegen**. Ein vorhandenes Projekt öffnest du mit
    einem Klick auf seine Zeile.
-3. Unter **Mitglieder** mit **+ Mitglied …** weitere Zugänge eintragen. Mitglieder sehen die
-   Varianten und fertigen Läufe des Projekts; Varianten anlegen und rechnen bleibt bis
-   Schritt 4 bei der Projektleitung.
+3. Unter **Mitglieder** mit **+ Mitglied …** weitere Zugänge eintragen. Was ein Mitglied darf, bestimmt seine Rolle:
+   Es legt eigene Varianten an, ändert und rechnet sie (das Ist ab der Stufe Unterricht). Es sieht das Ist, eigene
+   und für das Projekt freigegebene Varianten und deren fertige Läufe. Freigeben können der Ersteller und die
+   Projektleitung (Schalter **Für das Projekt freigeben** am Szenario). Die Projektleitung sieht alles, archiviert und
+   löscht mit ihrem Recht und ändert Varianten anderer nur über eine Kopie. In der Stufe Einfach hat jeder Zugang
+   höchstens einen wartenden oder laufenden Lauf. Import, Upload, Pläne und Batch bleiben bei der Projektleitung.
+   Bestehende Zugangsdateien: vorher `scripts/varianten_umstellen.py` im Trockenlauf; es schlägt Freigaben vor,
+   damit kein Mitglied eine bisher sichtbare Variante verliert.
    Mit **×** trägst du ein Mitglied aus; die Leitung bleibt Mitglied.
 4. Unter **Teilen** festlegen, wer den Ist-Stand lesen und als eigenes Projekt kopieren
    darf: **niemand**, **alle** (angemeldete Zugänge ohne Gäste) oder eine **Auswahl**.

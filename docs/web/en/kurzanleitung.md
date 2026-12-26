@@ -1,6 +1,6 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: 9e312188f0afbadfbf8e530bb85a8a80b4086b2ead7d8ec02008aa1a36d10229 -->
+<!-- source-sha256: abe5ee604e3316b740ae843f575170026855edc923cde277dc090be64325ade4 -->
 
 Version 0.2.0. [User manual](anleitung.md).
 
@@ -22,8 +22,8 @@ Afternoon comparison | Select the same variable and local time. Record the findi
    password. The header shows your account and profile. Select your project under
    **Study area** or **Schoolyard**. If your permissions allow, use **My work →
    Copy as own project** to create your own project from a shared one. Under
-   **Member of**, you work with the variants the project lead makes editable
-   for you.
+   **Member of**, you create your own variants; others see them only when you
+   share them.
 2. **Define the baseline and the scenario.** Use `ist` or the
    confirmed site survey, if the project has one. Under **Scenario**, select that
    starting point in **Copy from**. Create a scenario such as `tree_break_area`

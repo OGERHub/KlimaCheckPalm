@@ -172,7 +172,13 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   (creu entscheidet). Rechteprüfung über echtes HTTP erledigt (`web/tests/test_rechte_http.py`: eigener Prozess,
   freier Port, Testdaten, erfundene Zugänge). Browserprüfung je Stufe bei 1280 und 360 px
   (`test_profile.test_browser_stufen_bei_1280_und_360_px`).
-- Hinweis für 4b: SuS-Läufe übernehmen Tag, Wetter, Rand und Rechenwerte aus dem Basislauf.
+- 4b-1 umgesetzt (creu 26.12.2026), Nutzerverwaltung Schritt 4: Mitglieder legen eigene Varianten an, bearbeiten,
+  archivieren und rechnen sie (ab Unterricht auch das Ist); Freigabe einer Variante für das Projekt (Ersteller oder
+  Leitung); Leitung ändert fremde Varianten nur über eine Kopie; in Einfach ein Lauf je Zugang; „Meine Idee
+  berechnen“ in Einfach mit Stand in einfachen Worten. Umstellung bestehender Zugangsdateien mit
+  `scripts/varianten_umstellen.py`: noch nicht ausgeführt, nur Trockenlauf in Tests (creu entscheidet). Offen aus
+  Schritt 4: Stand als neues Ist bestätigen (Mitglieder), delegierte Verwaltung (Schritt 5), Grenzen je Rolle.
+- Hinweis für 4b-2: SuS-Läufe übernehmen Tag, Wetter, Rand und Rechenwerte aus dem Basislauf.
 - Offen vor 8008 (Prüfbericht, creu 25.12.2026): JS-Tests mit einfachem DOM.
 
 Risiken aus der Bestandsaufnahme:

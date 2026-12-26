@@ -1,4 +1,4 @@
-"""Rechteprüfung über echtes HTTP (Teil 4a-C Punkt 9, creu 25.12.2026).
+"""Rechteprüfung über echtes HTTP (Teil 4a-C Punkt 9, creu 25.12.2026; Schritt 4 in test_5, Teil 4b-1 Punkt 10).
 
 Ein Testserver läuft als eigener Prozess (rechte_http_server.py) auf einem freien Port mit erfundenen Daten und
 Zugängen: SuS, Lehrkraft, Lehrkraft mit Forschung, Lehrkraft mit Forschung und PALM, Forschung, Gast und Admin. Je
@@ -32,6 +32,14 @@ ZUGAENGE = {"sus": ("sus", False, False, False), "lehrkraft": ("lehrkraft", Fals
             "forschung": ("forschung", False, False, False), "gast": ("lehrkraft", False, False, True)}
 NAMEN = {"sus": "SuS", "lehrkraft": "Lehrkraft", "lehrkraft_f": "Lehrkraft mit Forschung",
          "lehrkraft_fp": "Lehrkraft mit Forschung und PALM", "forschung": "Forschung", "gast": "Gast", "admin": "Admin"}
+# Schritt 4 (Teil 4b-1 Punkt 10, creu 26.12.2026): Projekt klasse (Leitung k_leitung; Mitglieder Gruppe A und B in
+# Einfach, eine Lehrkraft), Projekt vorlage (Leitung k_leitung, geteilt mit k_geteilt und dem Gast k_gast), k_aussen
+# ohne Bezug. Login → (Rolle, Gast)
+ZUGAENGE_4B = {"k_leitung": ("lehrkraft", False), "k_gruppe_a": ("sus", False), "k_gruppe_b": ("sus", False),
+               "k_lehrkraft": ("lehrkraft", False), "k_geteilt": ("sus", False), "k_gast": ("sus", True),
+               "k_aussen": ("sus", False)}
+NAMEN_4B = {"k_gruppe_a": "Gruppe A (Einfach)", "k_gruppe_b": "Gruppe B (Einfach)", "k_lehrkraft": "Lehrkraft als Mitglied",
+            "k_leitung": "Projektleitung", "k_geteilt": "Geteilter Zugang", "k_gast": "Gast", "k_aussen": "Außenstehend"}
 
 
 class Antwort:
@@ -84,6 +92,15 @@ class RechteHTTP(unittest.TestCase):
         for login, z in d["zugaenge"].items():
             if login != "forschung":
                 d["projekte"]["p_" + login] = za.projekt_neu("Eigen " + login, z["id"])
+        for i, (login, (rolle, gast)) in enumerate(ZUGAENGE_4B.items()):
+            z = za.zugang_neu(login, PASSWORT, rolle, gast=gast)
+            z["id"] = f"{i + 101:032x}"
+            d["zugaenge"][login] = z
+        k = {login: d["zugaenge"][login]["id"] for login in ZUGAENGE_4B}
+        d["projekte"]["klasse"] = {**za.projekt_neu("Klasse", k["k_leitung"]),
+                                   "mitglieder": [k["k_leitung"], k["k_gruppe_a"], k["k_gruppe_b"], k["k_lehrkraft"]]}
+        d["projekte"]["vorlage"] = {**za.projekt_neu("Vorlage", k["k_leitung"]),
+                                    "geteilt_mit": [k["k_geteilt"], k["k_gast"]]}
         (cls.r / "benutzer_profile.json").write_text(json.dumps(za.pruefe(d)))
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
@@ -92,7 +109,7 @@ class RechteHTTP(unittest.TestCase):
                if k not in ("KC_ADMIN_PASSWORT", "KC_ZUGANG", "KC_PUBLIC_MODE", "KC_ZUGRIFFSPROTOKOLL")}
         env.update(STARTGEHEIMNISSE, KC_PROFILE=str(cls.r / "profile.json"), KC_BENUTZER=str(cls.r / "benutzer_profile.json"),
                    KC_PALM_CSD=str(cls.r / "kein_palm"), KC_IMPRESSUM=str(cls.r / "impressum.json"),
-                   KC_TEST_PROJEKTE=",".join("p_" + l for l in ZUGAENGE if l != "forschung"),
+                   KC_TEST_PROJEKTE=",".join(["p_" + l for l in ZUGAENGE if l != "forschung"] + ["klasse", "vorlage"]),
                    KC_TEST_UMGEBUNG="p_lehrkraft",
                    PYTHONPATH=os.pathsep.join(str(REPO / p) for p in ("core", "web", "")), TMPDIR=str(cls.r))
         cls.prozess = subprocess.Popen([sys.executable, "-B", str(Path(__file__).with_name("rechte_http_server.py")),
@@ -110,7 +127,7 @@ class RechteHTTP(unittest.TestCase):
             cls.aufraeumen()
             raise RuntimeError("Testserver startet nicht")
         cls.cookies = {}
-        for login in ZUGAENGE:
+        for login in [*ZUGAENGE, *ZUGAENGE_4B]:
             a = cls.anfrage("POST", "/api/anmelden", {"login": login, "schluessel": PASSWORT, "hinweise_gelesen": True})
             assert a.code == 200, (login, a.code, a.text[:300])
             cls.cookies[login] = a.kopf["set-cookie"].split(";")[0]
@@ -118,6 +135,7 @@ class RechteHTTP(unittest.TestCase):
         assert a.code == 200, a.text[:300]
         cls.cookies["admin"] = a.kopf["set-cookie"].split(";")[0]
         cls.tabelle = {}
+        cls.tabelle_4b = {}
 
     @classmethod
     def aufraeumen(cls):
@@ -140,6 +158,12 @@ class RechteHTTP(unittest.TestCase):
             zeilen = ["| Anfrage | " + " | ".join(NAMEN[s] for s in spalten) + " |", "|---" * (len(spalten) + 1) + "|"]
             for anfrage, werte in cls.tabelle.items():
                 zeilen.append(f"| {anfrage} | " + " | ".join(werte.get(s, "") for s in spalten) + " |")
+            if cls.tabelle_4b:
+                spalten = list(NAMEN_4B)
+                zeilen += ["", "| Anfrage (Schritt 4) | " + " | ".join(NAMEN_4B[s] for s in spalten) + " |",
+                           "|---" * (len(spalten) + 1) + "|"]
+                for anfrage, werte in cls.tabelle_4b.items():
+                    zeilen.append(f"| {anfrage} | " + " | ".join(werte.get(s, "") for s in spalten) + " |")
             Path(datei).write_text("\n".join(zeilen) + "\n", encoding="utf-8")
         cls.aufraeumen()
 
@@ -164,7 +188,8 @@ class RechteHTTP(unittest.TestCase):
 
     def pruefen(self, name, wer, methode, pfad, daten, erlaubt):
         a = self.anfrage(methode, pfad, daten, wer)
-        self.tabelle.setdefault(name, {})[wer] = ("erlaubt" if a.erlaubt else "verboten") + f" ({a.code})"
+        tabelle = self.tabelle_4b if wer in NAMEN_4B else self.tabelle
+        tabelle.setdefault(name, {})[wer] = ("erlaubt" if a.erlaubt else "verboten") + f" ({a.code})"
         with self.subTest(anfrage=name, zugang=wer):
             self.assertEqual(a.erlaubt, erlaubt, f"{name} als {wer}: {a.code} {a.text[:300]}")
         return a
@@ -227,7 +252,9 @@ class RechteHTTP(unittest.TestCase):
                                  {**self.rezept(wer, "oberflaeche", "hof"), "fall": les["fall"], "sha256": les["sha256"]},
                                  leitet_hof)
             if not leitet_hof:
-                self.assertIn(kopie.meldung, ("msg.access.template_read_only", "msg.access.guest_read_only"), kopie.text[:200])
+                # Schritt 4: SuS (Einfach) rechnen das Ist nicht; Lehrkräfte dürften, das Rezept ist aber privat
+                self.assertIn(kopie.meldung, ("msg.access.member_baseline_from_teaching", "msg.access.run_not_permitted",
+                                              "msg.access.guest_read_only"), kopie.text[:200])
             self.pruefen("LES-Rezept der Forschung bauen", wer, "POST", "/api/fall/ausfuehren",
                          {"fall": les["fall"], "sha256": les["sha256"]}, leitet_hof)
             self.pruefen("LES-Rezept der Forschung einreihen", wer, "POST", "/api/lauf", {"fall": les["fall"]}, leitet_hof)
@@ -300,6 +327,130 @@ class RechteHTTP(unittest.TestCase):
         rezept["rechnung"]["kontext"] = 6                                    # mehr als das Paket hat: abgelehnt
         a = self.anfrage("POST", "/api/fall/formular", rezept, wer)
         self.assertEqual(a.meldung, "msg.case_recipe.context_too_large", a.text[:300])
+
+    def test_5_varianten_freigabe_und_ein_lauf(self):
+        """Schritt 4: eigene Varianten, Freigabe, Kopie, Ist nur für die Leitung, ein Lauf in Einfach, Entzug."""
+        import threading
+        z = "/api/zustand?standort={}&szenario={}"
+        mass = {"typ": "belag", "material": "rasen", "rechteck": [1002, 2002, 1004, 2004]}
+        alle = list(NAMEN_4B)
+
+        def anlegen(wer, name, kopie_von="ist", erlaubt=True, standort="klasse", zeile=None):
+            return self.pruefen(zeile or f"Variante anlegen (Kopie von {kopie_von})", wer, "POST", "/api/szenario",
+                                {"standort": standort, "name": name, "kopie_von": kopie_von, "typ": "unterricht",
+                                 "tags": ["klasse"]}, erlaubt)
+
+        for wer in alle:
+            erlaubt = wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung")
+            anlegen(wer, "v_" + wer[2:], erlaubt=erlaubt)
+        for wer in alle:                             # Gruppe A sieht B nicht; Leitung sieht alles
+            self.pruefen("Variante von Gruppe B ansehen (privat)", wer, "GET", z.format("klasse", "v_gruppe_b"), None,
+                         wer in ("k_gruppe_b", "k_leitung"))
+            self.pruefen("Ist von klasse ansehen", wer, "GET", z.format("klasse", "ist"), None,
+                         wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung"))
+            self.pruefen("Ist von vorlage ansehen (geteilt)", wer, "GET", z.format("vorlage", "ist"), None,
+                         wer in ("k_geteilt", "k_gast", "k_leitung"))
+        for wer in alle:                             # fremde Variante nie ändern, freigeben nur Ersteller und Leitung
+            self.pruefen("Maßnahme in Variante von B", wer, "POST", "/api/massnahme",
+                         {"standort": "klasse", "szenario": "v_gruppe_b", "massnahme": mass}, wer == "k_gruppe_b")
+        for wer in alle:
+            if wer != "k_gruppe_b":
+                self.pruefen("Variante von B freigeben (nicht Ersteller)", wer, "POST", "/api/szenario/freigabe",
+                             {"standort": "klasse", "szenario": "v_gruppe_b", "freigegeben": True}, wer == "k_leitung")
+        self.pruefen("Variante von B zurücknehmen (Leitung)", "k_leitung", "POST", "/api/szenario/freigabe",
+                     {"standort": "klasse", "szenario": "v_gruppe_b", "freigegeben": False}, True)
+        self.pruefen("eigene Variante freigeben", "k_gruppe_b", "POST", "/api/szenario/freigabe",
+                     {"standort": "klasse", "szenario": "v_gruppe_b", "freigegeben": True}, True)
+        for wer in alle:
+            a = self.pruefen("freigegebene Variante von B ansehen", wer, "GET", z.format("klasse", "v_gruppe_b"), None,
+                             wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung"))
+            if a.code == 200:
+                self.assertEqual(a.json()["szenario_bearbeitbar"], wer == "k_gruppe_b", wer)
+            self.pruefen("Maßnahme in freigegebener Variante von B", wer, "POST", "/api/massnahme",
+                         {"standort": "klasse", "szenario": "v_gruppe_b", "massnahme": mass}, wer == "k_gruppe_b")
+        a = anlegen("k_gruppe_a", "kopie_von_b", "v_gruppe_b", zeile="freigegebene Variante von B kopieren")
+        self.assertTrue(a.json()["szenario_bearbeitbar"])
+        self.assertTrue(a.json()["szenario_organisation"]["kopie_von_b"]["eigen"])
+        self.pruefen("Maßnahme in eigener Kopie", "k_gruppe_a", "POST", "/api/massnahme",
+                     {"standort": "klasse", "szenario": "kopie_von_b", "massnahme": mass}, True)
+        anlegen("k_leitung", "kopie_leitung", "v_gruppe_a", zeile="Leitung kopiert Variante von A")
+        self.pruefen("Freigabe zurücknehmen", "k_gruppe_b", "POST", "/api/szenario/freigabe",
+                     {"standort": "klasse", "szenario": "v_gruppe_b", "freigegeben": False}, True)
+        self.pruefen("nach Rücknahme: Variante von B ansehen", "k_gruppe_a", "GET", z.format("klasse", "v_gruppe_b"),
+                     None, False)
+        self.pruefen("nach Rücknahme: eigene Kopie ansehen", "k_gruppe_a", "GET", z.format("klasse", "kopie_von_b"),
+                     None, True)
+        for wer in alle:                             # Ist ändert nur die Leitung (klasse ist nicht geteilt)
+            # nur die Leitung kommt durch die Rechteprüfung; das Ist selbst nimmt keine Maßnahmen (400)
+            a = self.pruefen("Maßnahme im Ist von klasse (Ist ohne Maßnahmen: 400)", wer, "POST", "/api/massnahme",
+                             {"standort": "klasse", "szenario": "ist", "massnahme": mass}, wer == "k_leitung")
+            if wer == "k_leitung":
+                self.assertEqual(a.meldung, "msg.scenario.baseline_no_interventions", a.text[:300])
+            self.pruefen("Maßnahme im Ist von vorlage (geteilt)", wer, "POST", "/api/massnahme",
+                         {"standort": "vorlage", "szenario": "ist", "massnahme": mass}, False)
+        for wer, erlaubt in (("k_leitung", True), ("k_gruppe_b", False)):
+            for archiviert in (True, False):
+                self.pruefen("Variante von A archivieren" + ("" if archiviert else " (zurück)"), wer, "POST",
+                             "/api/szenario/archiv", {"standort": "klasse", "szenario": "v_gruppe_a",
+                                                      "archiviert": archiviert}, erlaubt)
+        # Rechnen: eigene Varianten; das Ist erst ab Unterricht; Namen ohne Login
+        rezepte = {}
+        for wer in alle:
+            for sz in ("v_" + wer[2:], "ist", "v_gruppe_b"):
+                r = {**self.rezept(wer, "oberflaeche", "klasse"), "szenario": sz}
+                if sz == "v_" + wer[2:] and wer not in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung"):
+                    continue
+                eigen = sz == "v_" + wer[2:]
+                erlaubt = (wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung") and eigen) \
+                    or (sz == "ist" and wer in ("k_lehrkraft", "k_leitung")) or (sz == "v_gruppe_b" and wer == "k_leitung")
+                name = "Rezept für " + ("eigene Variante" if eigen else "das Ist" if sz == "ist" else "Variante von B")
+                a = self.pruefen(name, wer, "POST", "/api/fall/formular", r, erlaubt)
+                if erlaubt:
+                    self.assertEqual(a.code, 200, a.text[:300])
+                    self.assertNotIn(wer, a.json()["fall"], "Fallname ohne Login")
+                    rezepte.setdefault(wer, []).append(a.json())
+        a1, a2 = rezepte["k_gruppe_a"][0], self.anfrage("POST", "/api/fall/formular",
+                                                         {**self.rezept("k_gruppe_a", "oberflaeche", "klasse"),
+                                                          "szenario": "v_gruppe_a"}, "k_gruppe_a").json()
+        self.pruefen("eigenes Rezept bauen und einreihen", "k_gruppe_a", "POST", "/api/fall/ausfuehren",
+                     {"fall": a1["fall"], "sha256": a1["sha256"], "starten": True}, True)
+        self.assertEqual(self.anfrage("GET", "/api/lauf?fall=" + a1["fall"], wer="k_gruppe_a").json()["zustand"], "wartet")
+        a = self.anfrage("POST", "/api/lauf", {"fall": a2["fall"]}, "k_gruppe_a")
+        self.tabelle_4b.setdefault("zweiter Lauf in Einfach, solange einer wartet", {})["k_gruppe_a"] = f"abgewiesen ({a.code})"
+        self.assertEqual((a.code, a.meldung), (409, "msg.run.one_run_simple_waiting"), a.text[:300])
+        self.assertIn(a1["fall"], a.json()["message"]["text"])
+        self.pruefen("fremden Lauf abbrechen", "k_gruppe_b", "POST", "/api/lauf/abbrechen", {"fall": a1["fall"]}, False)
+        (self.r / "daten/jobs" / a1["fall"] / "FERTIG").write_text("")
+        self.pruefen("zweiter Lauf, nachdem der erste fertig ist", "k_gruppe_a", "POST", "/api/lauf",
+                     {"fall": a2["fall"]}, True)
+        # zwei gleichzeitige Anfragen: genau eine kommt durch (Sperre je Zugang)
+        b = [self.anfrage("POST", "/api/fall/formular", {**self.rezept("k_gruppe_b", "oberflaeche", "klasse"),
+                                                          "szenario": "v_gruppe_b"}, "k_gruppe_b").json() for _ in range(2)]
+        for f in b:
+            (self.r / "daten/jobs" / f["fall"] / "TEST_LANGSAM").write_text("")
+        codes = []
+        faden = [threading.Thread(target=lambda f=f: codes.append(self.anfrage("POST", "/api/lauf", {"fall": f["fall"]},
+                                                                               "k_gruppe_b").code)) for f in b]
+        for t in faden:
+            t.start()
+        for t in faden:
+            t.join(30)
+        self.tabelle_4b.setdefault("zwei gleichzeitige Läufe in Einfach", {})["k_gruppe_b"] = ", ".join(map(str, sorted(codes)))
+        self.assertEqual(sorted(codes), [200, 409])
+        lk = rezepte["k_lehrkraft"]                   # Unterricht: keine Grenze von einem Lauf
+        for f in lk:
+            self.pruefen("Lehrkraft (Unterricht) reiht mehrere eigene Läufe ein", "k_lehrkraft", "POST", "/api/lauf",
+                         {"fall": f["fall"]}, True)
+        # Mitglied entfernen: die nächste Anfrage wird abgewiesen
+        rev = self.anfrage("GET", "/api/admin/zugaenge", wer="admin").json()["revision"]
+        a = self.anfrage("POST", "/api/admin/zugaenge", {"aktion": "mitglied_entfernen", "revision": rev,
+                                                         "daten": {"projekt": "klasse", "login": "k_gruppe_a"}}, "admin")
+        self.assertEqual(a.code, 200, a.text[:300])
+        self.pruefen("nach Entfernen: eigene Variante ansehen", "k_gruppe_a", "GET", z.format("klasse", "v_gruppe_a"),
+                     None, False)
+        self.pruefen("nach Entfernen: Variante anlegen", "k_gruppe_a", "POST", "/api/szenario",
+                     {"standort": "klasse", "name": "noch_eine", "kopie_von": "ist", "typ": "unterricht",
+                      "tags": ["klasse"]}, False)
 
     def test_3_forschung_zuruecknehmen(self):
         eigen = getattr(type(self), "eigene_les", {}).get("lehrkraft_fp")

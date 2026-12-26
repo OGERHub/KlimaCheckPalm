@@ -19,7 +19,7 @@ Ein Gastzugang und die Admin-Vorschau **Ansicht als** arbeiten lesend.
 | Gruppe in der Projektauswahl | Was du dort tun kannst |
 | --- | --- |
 | **Meine Projekte** | Projekte, die du leitest: öffnen, vorhandene Szenarien und Läufe ansehen und nach Profilrecht modellieren und rechnen. Ein geschütztes `ist` dient als Kopiervorlage. |
-| **Mitglied in** | Varianten und fertige Läufe des Projekts ansehen. Varianten, die die Projektleitung dir zur Bearbeitung gibt, änderst du gemeinsam. Neue Varianten und Rechenaufträge übernimmt die Projektleitung oder die Administration. |
+| **Mitglied in** | Das Ist, eigene und freigegebene Varianten und ihre fertigen Läufe ansehen. Eigene Varianten anlegen, ändern und nach Profilrecht rechnen (das Ist ab der Stufe Unterricht). Eigene Varianten für das Projekt freigeben. |
 | **Geteilte Projekte (nur lesen)** | `ist` und fertige Ist-Läufe ansehen. Mit Bearbeitungsrecht kannst du in **Meine Arbeit** ein eigenes Projekt daraus erstellen. |
 | **Archiv** | Archivierte Projekte manuell auswählen, sofern du Zugriff hast. Das Projektarchiv verwaltet die Administration. |
 

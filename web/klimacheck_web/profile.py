@@ -743,6 +743,7 @@ WEGRECHTE = {
     ("POST", "/api/szenario/quellzuweisung_aufheben"): "szenarien_bearbeiten",
     ("DELETE", "/api/szenario"): "szenarien_loeschen", ("POST", "/api/szenario/import"): "importieren",
     ("POST", "/api/szenario/archiv"): "szenarien_bearbeiten", ("POST", "/api/fall/archiv"): "rechnen",
+    ("POST", "/api/szenario/freigabe"): "szenarien_bearbeiten",   # Freigabe für das Projekt (Schritt 4)
     ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/arbeitsraum"): "szenarien_bearbeiten",
     ("POST", "/api/projekt/leer"): "szenarien_bearbeiten",
     ("POST", "/api/projekt/opendata"): "projekte_verwalten",

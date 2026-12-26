@@ -82,27 +82,29 @@ var KCProfil = (() => {
   const referenz=stand.konto&&(bereich==='geteilt'||!!stand.ansicht_als);   // Zugangsmodell 3: geteilt heißt nur lesen
   const zugewiesen=bereich==='mitglied';
   const referenzAktionen=['szneu','szimport','rechnen','nurbauen','vektorupload','modellpaketexport'];
+  // Mitglieder legen eigene Varianten an und rechnen sie (Schritt 4); Import und Paketwege bleiben bei der Leitung
+  const mitgliedGesperrt=['szimport','vektorupload','modellpaketexport'];
   Object.entries(zuordnung).forEach(([id,r])=>{
    const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&bereich==='leitung'&&!referenz);
    weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam
-       ||((referenz||zugewiesen)&&referenzAktionen.includes(id))||(zugewiesen&&id==='szloeschen'));
+       ||(referenz&&referenzAktionen.includes(id))||(zugewiesen&&mitgliedGesperrt.includes(id)));
   });
   weg(elem('antriebname'),stand.konto);
-  const neuesSzenario=!!projektwahl&&sicher&&!referenz&&!zugewiesen;
+  const neuesSzenario=!!projektwahl&&sicher&&!referenz;
   const kopieAnlegen=neuesSzenario&&recht('szenarien_bearbeiten');
-  if(elem('szneueinstellungen'))elem('szneueinstellungen').hidden=!kopieAnlegen&&!(neuesSzenario&&recht('importieren'));
+  if(elem('szneueinstellungen'))elem('szneueinstellungen').hidden=!kopieAnlegen&&!(neuesSzenario&&!zugewiesen&&recht('importieren'));
   if(elem('szversionskopie'))elem('szversionskopie').hidden=!kopieAnlegen||elem('szversionenladen').disabled;
   if(elem('szzuweisungshinweis'))elem('szzuweisungshinweis').hidden=!zugewiesen;
   if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.gast&&recht('szenarien_bearbeiten'));
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
-  document.querySelectorAll('[data-start],[data-archiv],[data-notiz]').forEach(e=>weg(e,zugewiesen||(e.hasAttribute('data-start')&&!recht('rechnen'))));
+  document.querySelectorAll('[data-start],[data-archiv],[data-notiz]').forEach(e=>weg(e,(zugewiesen&&e.hasAttribute('data-notiz'))||(e.hasAttribute('data-start')&&!recht('rechnen'))));
   weg(elem('modellexport'),!recht('exportieren'));
-  const fallPlanen=!referenz&&!zugewiesen&&recht('rechnen');
+  const fallPlanen=!referenz&&recht('rechnen');
   if(elem('falleinstellen'))elem('falleinstellen').hidden=!fallPlanen;
   if(elem('modellflussplanen'))elem('modellflussplanen').disabled=!projektwahl||!fallPlanen;
   if(elem('lernpfadstart'))elem('lernpfadstart').hidden=!hatLernpfad();
   if(elem('kursleitunglink'))elem('kursleitunglink').hidden=!stand.kursprojekte?.length;
-  weg(elem('rezeptbearbeiten'),referenz||zugewiesen||!recht('rechnen'));
+  weg(elem('rezeptbearbeiten'),referenz||!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));
   if(aktiv()){

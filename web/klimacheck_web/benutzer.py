@@ -177,12 +177,35 @@ class Benutzer:
             if not akteur.get("admin"):
                 z = za.nach_id(d, akteur["id"])
                 if z is None or not za.szenario_anlegen_erlaubt(d, z, projekt):
-                    raise KeinZugang("msg.access.scenario_create_own_project_only", "Neue Varianten nur in einem Projekt, das man leitet")
+                    raise KeinZugang("msg.access.scenario_create_own_project_only",
+                                     "Neue Varianten nur in einem Projekt, das man leitet oder in dem man Mitglied ist")
             key = projekt + "/" + szenario
             if key in d.get("szenarioeigentum", {}):
                 raise Meldung("msg.access.scenario_creator_exists", "Für dieses Szenario ist bereits ein Ersteller erfasst")
             typ, tags = szenariokennung(typ, tags)
             d.setdefault("szenarioeigentum", {})[key] = {**eigentum(akteur, kopie_von), "typ": typ, "tags": tags}
+            self._schreiben(za.pruefe(d))
+            return d
+
+    def szenario_freigeben(self, akteur, projekt, szenario, freigegeben):
+        """Variante für das Projekt freigeben oder zurücknehmen (Schritt 4, creu 26.12.2026): Ersteller oder
+        Projektleitung; andere Mitglieder können sie dann ansehen und kopieren, nie ändern."""
+        if type(freigegeben) is not bool:
+            raise Meldung("msg.common.boolean_required", "freigegeben: wahr oder falsch", field="ui.scenario.share")
+        with profile._sperre:
+            d = self._lesen()
+            if not akteur.get("admin"):
+                z = za.nach_id(d, akteur["id"])
+                if z is None or not za.szenario_freigabe_aenderbar(d, z, projekt, szenario):
+                    raise profile.Verbotenmeldung("msg.access.scenario_share_own_only",
+                                                  "Freigeben kann nur, wer die Variante angelegt hat, oder die Projektleitung")
+            elif szenario == "ist":
+                raise Meldung("msg.access.scenario_share_baseline", "Das Ist sehen alle Mitglieder ohnehin")
+            key = projekt + "/" + szenario
+            e = d.setdefault("szenarioeigentum", {}).get(key)
+            if e is None:                                   # Altbestand ohne Ersteller (wie archivieren)
+                e = d["szenarioeigentum"][key] = eigentum({"id": "altbestand", "kennung": "legacy_unknown"})
+            e["freigegeben"] = freigegeben
             self._schreiben(za.pruefe(d))
             return d
 

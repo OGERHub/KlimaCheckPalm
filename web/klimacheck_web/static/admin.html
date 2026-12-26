@@ -252,7 +252,7 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  <section id="projektverwaltung" hidden>
   <div class="row"><h2 data-i18n="ui.admin.projects">Projekte</h2>
   <button id="pv_neu" type="button" data-i18n="ui.access_admin.new_project">+ Neues Projekt …</button></div>
-  <p class="hinweis" data-i18n="ui.admin.projects_membership_hint">Ein Projekt hat eine Projektleitung und Mitglieder. Die Leitung sieht und bearbeitet alle Varianten; Mitglieder sehen bis Schritt 4 ihre bisherige Variantenauswahl. Geteilte sehen nur das Ist und können es als eigenes Projekt kopieren.</p>
+  <p class="hinweis" data-i18n="ui.admin.projects_membership_hint">Ein Projekt hat eine Projektleitung und Mitglieder. Die Leitung sieht alle Varianten und ändert Varianten anderer nur über eine Kopie. Mitglieder sehen das Ist, eigene und freigegebene Varianten; eine bisherige Variantenauswahl gilt weiter. Geteilte sehen nur das Ist und können es als eigenes Projekt kopieren.</p>
   <div style="overflow-x:auto"><table class="rollentabelle pv-tabelle"><thead><tr><th data-i18n="ui.access_admin.project_with_id">Projekt (Kennung)</th><th data-i18n="ui.access_admin.project_lead">Projektleitung</th><th data-i18n="ui.access_admin.members">Mitglieder</th><th data-i18n="ui.access_admin.variants">Varianten</th><th data-i18n="ui.access_admin.ist_confirmed">Ist bestätigt (Datum · SHA)</th></tr></thead>
   <tbody id="pv_projekte"></tbody></table></div>
   <div id="pv_bearbeiten" class="za-detail" hidden></div>

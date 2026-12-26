@@ -91,9 +91,15 @@ class Zugangsregeln(unittest.TestCase):
             'aktion': 'mitglied_hinzufuegen', 'revision': revision,
             'daten': {'projekt': 'fremd', 'login': 'gruppe'}}, cookie=g)[0], 401)
         self.assertEqual(self.path.read_bytes(), vorher)
-        # Mitglied ohne Variantenauswahl: lesen ja, schreiben nein; die Rechte gelten ohne neue Anmeldung.
+        # Mitglied ohne Variantenauswahl (Schritt 4): fremde Variante erst nach der Freigabe lesen, schreiben nie;
+        # die Rechte gelten ohne neue Anmeldung.
         code, _, antwort = self.verwalten('mitglied_hinzufuegen', projekt='fremd', login='gruppe')
         self.assertEqual(code, 200, antwort)
+        self.assertEqual(self.req('GET', ZUSTAND.format('fremd', 'mein_modell'), cookie=g)[0], 403)
+        self.assertEqual(self.req('POST', '/api/szenario/freigabe', {'standort': 'fremd', 'szenario': 'mein_modell',
+                                                                    'freigegeben': True}, cookie=g)[0], 403)
+        self.assertEqual(self.req('POST', '/api/szenario/freigabe', {'standort': 'fremd', 'szenario': 'mein_modell',
+                                                                    'freigegeben': True}, cookie=e)[0], 200)
         code, _, z = self.req('GET', ZUSTAND.format('fremd', 'mein_modell'), cookie=g)
         self.assertEqual(code, 200, z)
         self.assertFalse(z['szenario_bearbeitbar'])

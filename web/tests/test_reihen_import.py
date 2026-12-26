@@ -312,8 +312,8 @@ class UploadAPI(unittest.TestCase):
             d["zugaenge"]["leitung_hof"] = andere
             d["projekte"]["hof"].update(projektleitung=andere["id"], mitglieder=[andere["id"], z["id"]])
         self.zugaenge_aendern(mitglied)
-        status, r = self.hochladen()
-        self.assertEqual((status, r["message"]["code"]), (403, "msg.access.template_read_only"))
+        status, r = self.hochladen()                                   # Mitglied: nur die Projektleitung (Schritt 4)
+        self.assertEqual((status, r["message"]["code"]), (403, "msg.access.member_lead_only"))
         status, r = self.hochladen(standort="fremd", name="fremd_x")   # leitet fremd weiter: erlaubt
         self.assertEqual(status, 200, r)
         self.zugaenge_aendern(lambda d, z: d["projekte"]["fremd"].update(

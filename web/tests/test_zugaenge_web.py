@@ -489,9 +489,8 @@ class Zugangsmodell(unittest.TestCase):
         self.assertEqual(admin['projekte']['fremd']['mitglieder'], ['eigner', 'beob', 'gruppe'])
         self.assertEqual(projektbereich(), 'mitglied')
         code, _, z = self.req('GET', '/api/zustand?standort=fremd&szenario=west', cookie=konto)
-        self.assertEqual(code, 200, z)
-        self.assertFalse(z['szenario_bearbeitbar'])                                     # ohne Auswahl: lesen
-        self.assertEqual(self.req('POST', '/api/szenario', {'standort': 'fremd', 'name': 'neu'}, cookie=konto)[0], 403)
+        self.assertEqual(code, 403, z)              # Schritt 4: fremde Variante ohne Freigabe nicht sichtbar
+        self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=konto)[0], 200)
         aendern('mitglied_entfernen', projekt='fremd', login='gruppe')
         self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=west', cookie=konto)[0], 403)
         self.assertIsNone(projektbereich())
@@ -535,15 +534,16 @@ class Zugangsmodell(unittest.TestCase):
         self.assertEqual(admin['projekte']['p17']['variantenauswahl']['gruppe'],
                          {'sichtbar': ['x', 'y', 'z'], 'bearbeitbar': ['z']})
         profilstand = self.req('GET', '/api/profil', cookie=konto)[2]
-        self.assertEqual(profilstand['start'], {'projekt': 'p17', 'szenario': 'x', 'projekte': ['p17', 'fremd', 'hof']})
+        # Schritt 4: das Ist ist für Mitglieder immer sichtbar, die Auswahl gilt zusätzlich
+        self.assertEqual(profilstand['start'], {'projekt': 'p17', 'szenario': 'ist', 'projekte': ['p17', 'fremd', 'hof']})
         self.assertIsNotNone(profilstand['leerprojekt'])
         self.assertEqual({p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=konto)[2]},
                          {'fremd': 'geteilt', 'p17': 'mitglied', 'hof': 'geteilt'})
-        for name, erwartet in (('x', 200), ('y', 200), ('z', 200), ('ist', 403), ('geheim', 403)):
+        for name, erwartet in (('x', 200), ('y', 200), ('z', 200), ('ist', 200), ('geheim', 403)):
             code, _, r = self.req('GET', '/api/zustand?standort=p17&szenario=' + name, cookie=konto)
             self.assertEqual(code, erwartet, r)
             if code == 200:
-                self.assertEqual(r['szenarien'], ['x', 'y', 'z'])
+                self.assertEqual(r['szenarien'], ['ist', 'x', 'y', 'z'])
                 self.assertEqual(r['szenario_bearbeitbar'], name == 'z')
         for name, erwartet in (('x', 403), ('z', 200)):
             code, _, r = self.req('POST', '/api/szenario/beschreibung',
@@ -565,11 +565,16 @@ class Zugangsmodell(unittest.TestCase):
         code, _, export = self.req('GET', '/api/szenario/export?standort=p17&szenario=z', cookie=konto)
         self.assertEqual(code, 200, export)
         neu = {'standort': 'p17', 'name': 'neu', 'typ': 'test', 'tags': ['synthetisch']}
-        for pfad, zusatz in (('/api/szenario', {'kopie_von': 'z'}), ('/api/szenario/import', {'inhalt': export})):
-            with self.subTest(pfad=pfad):
-                code, _, r = self.req('POST', pfad, {**neu, **zusatz}, cookie=konto)
-                self.assertEqual(code, 403, r)
-                self.assertEqual(r['message']['code'], 'msg.access.template_read_only')
+        # Schritt 4: Kopie als eigene Variante ja, Import bleibt bei der Projektleitung
+        code, _, r = self.req('POST', '/api/szenario/import', {**neu, 'inhalt': export}, cookie=konto)
+        self.assertEqual((code, r['message']['code']), (403, 'msg.access.member_lead_only'), r)
+        code, _, r = self.req('POST', '/api/szenario', {**neu, 'kopie_von': 'z'}, cookie=konto)
+        self.assertEqual(code, 200, r)
+        self.assertTrue(r['szenario_bearbeitbar'])
+        self.assertEqual(json.loads(self.path.read_text())['szenarioeigentum']['p17/neu']['ersteller_id'], self.ids['gruppe'])
+        self.assertEqual(self.req('POST', '/api/szenario', {**neu, 'name': 'neu2', 'kopie_von': 'geheim'},
+                                  cookie=konto)[0], 403)                      # nur Kopien von Sichtbarem
+        admin = self.req('GET', '/api/admin/zugaenge', admin=True)[2]       # neue Variante: neue Revision
         self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 200)      # geteilt
         aendern('zugang_aendern', {'login': 'gruppe', 'gast': True})
         self.assertFalse(self.req('GET', '/api/zustand?standort=p17&szenario=z', cookie=konto)[2]['szenario_bearbeitbar'])

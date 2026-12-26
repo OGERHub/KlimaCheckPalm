@@ -964,6 +964,17 @@ class Speicher:
         return h_max([self.angewendet(sid, n)[0] for n in namen
                       if n != "ist" or basis == "ist" or self.standort_von(sid) != sid])
 
+    @staticmethod
+    def _freigabe_aenderbar(sid: str, name: str) -> bool:
+        from . import profile, zugaenge as za
+        akteur, d = profile.AKTEUR.get(), profile.ORDNUNG.get()
+        if name == "ist":
+            return False
+        if akteur is None or akteur.get("admin"):
+            return True
+        z = za.nach_id(d, akteur["id"]) if d and "zugaenge" in d else None
+        return bool(z) and za.szenario_freigabe_aenderbar(d, z, sid, name)
+
     def zustand(self, sid: str, name: str) -> dict:
         from klimacheck_core.dom_baum import verfuegbar as dom_verfuegbar
         from . import opendata, profile, vektorvorlagen
@@ -1034,7 +1045,10 @@ class Speicher:
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {
                 "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),
-                "archiviert": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("archiviert", False)}
+                "archiviert": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("archiviert", False),
+                # Freigabe für das Projekt (Schritt 4); ändern dürfen Ersteller und Projektleitung
+                "freigegeben": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("freigegeben", False),
+                "freigabe_aenderbar": self._freigabe_aenderbar(sid, n)}
                 for n in szenarien if profile.szenario_erlaubt(sid, n)},
             "zelle_m": a.zelle, "epsg": a.epsg, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
             "drehung_grad": a.drehung_grad,
@@ -2016,8 +2030,10 @@ class Speicher:
         if st is not None:                               # Läufe über die Warteschlange (status.json)
             z = st["zustand"]
             if z == ws.WARTEND:
+                # vor: Einträge vor diesem Lauf in der Reihenfolge der Warteschlange (Schritt 4, für die Stufe Einfach)
+                vor = [e["fall"] for e in ws.eintraege(self.k)]
                 return {"zustand": "wartet", "reasons": st.get("reasons") or [], "message": st.get("message"),
-                        "pausiert": st.get("pausiert", False)}
+                        "pausiert": st.get("pausiert", False), "vor": vor.index(fall) if fall in vor else None}
             if z in ws.AKTIV and ws.lebt(st):
                 log = job / ("fall_bauen.log" if z == "building" else "palmrun.log")
                 if not log.exists():

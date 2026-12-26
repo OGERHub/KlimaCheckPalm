@@ -283,8 +283,17 @@ führt ebenfalls zurück zur Kernkarte.
 
 - **Anlegen:** Wähle **Kopie von**, einen eindeutigen Namen (1–24 Zeichen,
   a–z, 0–9, Unterstrich), Typ und mindestens einen Tag. `ist` beziehungsweise
-  **Importbasis** liefert den geschützten Ausgangsstand. In einem zugewiesenen
-  Projekt kannst du ausdrücklich bearbeitbare Varianten gemeinsam ändern.
+  **Importbasis** liefert den geschützten Ausgangsstand. Eine **Variante** ist eine
+  Kopie mit deinen Änderungen; sie gehört dir.
+- <a id="varianten"></a>**Varianten im Projekt einer Projektleitung:** Als Mitglied legst du eigene Varianten an.
+  Kopieren kannst du alles, was du siehst. Du siehst das Ist, deine Varianten und die für das Projekt freigegebenen.
+  Ändern kannst du nur deine eigenen. Mit **Für das Projekt freigeben** sehen alle Mitglieder deine Variante und können
+  sie kopieren, aber nicht ändern. Die Freigabe nimmst du mit demselben Schalter zurück; Kopien der anderen bleiben.
+  Die Projektleitung sieht alle Varianten. Varianten anderer ändert sie nur über eine Kopie.
+- **Rechnen als Mitglied:** Mit dem Recht zu rechnen rechnest du deine eigenen Varianten, ab der Stufe Unterricht auch
+  das Ist. In der Stufe Einfach heißt der Knopf **Meine Idee berechnen**: Er speichert und rechnet in einem Schritt und
+  zeigt danach in einfachen Worten, ob die Rechnung wartet, läuft oder fertig ist. In der Stufe Einfach hat jeder
+  Zugang höchstens eine wartende oder laufende Rechnung.
 - **Speichern und zurücknehmen:** Maßnahmen werden automatisch gespeichert.
   Ungültige Eingaben werden abgewiesen. Mit **Letzte Maßnahme zurücknehmen**
   entfernst du den letzten Schritt. **Beschreibung** und **Lernziel** haben
@@ -1597,8 +1606,8 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
   angemeldet bist und ob der Eintrag unter **Archiv** steht. Die
   Projektadministration kann Sichtbarkeit und Bearbeitungsrechte prüfen.
 - **Eine Aktion fehlt oder ist gesperrt.** Kontrolliere Zugang, Rolle im Projekt und Profil. Ein geteiltes Projekt
-  kannst du über **Meine Arbeit** als eigenes Projekt kopieren. In einem Projekt, in dem du Mitglied bist, klärt die
-  Projektleitung mit der Administration, welche Varianten du bearbeiten darfst.
+  kannst du über **Meine Arbeit** als eigenes Projekt kopieren. In einem Projekt, in dem du Mitglied bist, änderst du
+  nur eigene Varianten; eine fremde kopierst du zuerst ([Varianten](#varianten)).
 - **Der Lauf wartet oder zeigt keinen Fortschritt.** Prüfe die Statusspalte
   unter **Simulationen dieses Standorts**. Dort stehen der Wartegrund, soweit vorhanden, oder die aktuelle Rechenphase.
   Bei fehlender PALM-Meldung kann die Fortschrittsanzeige leer bleiben.

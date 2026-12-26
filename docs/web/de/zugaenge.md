@@ -16,18 +16,20 @@ Stand: 14.12.2026 (Nutzerverwaltung Schritt 3b). Die Regeln stehen im Modul `web
   (die Leitung ist immer Mitglied) und **Teilen** (`geteilt_mit`: niemand, `"alle"` oder eine Auswahl von Zugängen).
 - **Geteilt**: Geteilte Zugänge sind keine Mitglieder. Sie sehen nur das Ist und seine fertigen Läufe und dürfen
   es als eigenes Projekt kopieren. „Alle“ gilt nicht für Gäste.
-- **Variantenauswahl (Übergang)**: Mitglieder können bis Schritt 4 eine Auswahl sichtbarer und bearbeitbarer
-  Varianten haben, damit niemand durch die Umstellung mehr sieht als vorher. Ohne Auswahl sieht ein Mitglied alle
-  Varianten.
+- **Eigentum und Freigabe (Schritt 4, 26.12.2026)**: Eine Variante gehört ihrem Ersteller. Mitglieder sehen das Ist,
+  eigene und für das Projekt freigegebene Varianten. Freigeben und zurücknehmen können Ersteller und Projektleitung.
+- **Variantenauswahl (Übergang)**: Eine vorhandene Auswahl sichtbarer und bearbeitbarer Varianten gilt zusätzlich
+  weiter. `scripts/varianten_umstellen.py` nennt, wer ohne Auswahl Varianten verlöre, und schlägt Freigaben vor.
 
 ## Wer sieht was
 
 | Beziehung zum Projekt | Varianten | Läufe | Bearbeiten |
 | --- | --- | --- | --- |
-| Projektleitung | alle | alle | alles; das Ist nur, solange das Projekt nicht geteilt und keine Kopie ist; Varianten anlegen |
-| Mitglied | alle oder laut Variantenauswahl | eigene und fertige Läufe sichtbarer Varianten | Maßnahmen und Beschreibung in Varianten, die die Auswahl als **bearbeitbar** führt; Rechnen, Pläne und neue Varianten bleiben bis Schritt 4 bei der Leitung |
+| Projektleitung | alle | alle | eigene, vom Admin angelegte und solche ohne Ersteller; Varianten anderer nur über eine Kopie; das Ist nur, solange das Projekt nicht geteilt und keine Kopie ist; Varianten anlegen, freigeben, archivieren |
+| Mitglied | Ist, eigene, freigegebene und laut Variantenauswahl | eigene und fertige Läufe sichtbarer Varianten | eigene Varianten (und laut Auswahl **bearbeitbare**); anlegen als Kopie von Sichtbarem; rechnen für eigene Varianten, ab Stufe Unterricht auch für das Ist; in Stufe Einfach ein Lauf zur Zeit; Import, Upload, Pläne und Batch bleiben bei der Leitung |
 | Geteilt | Ist | eigene und fertige Ist-Läufe | nichts; kopieren in ein eigenes Projekt |
-| Gast (als Mitglied oder geteilt) | wie oben | fertige Läufe sichtbarer Varianten | nichts |
+| Gast als Mitglied | alle oder laut Variantenauswahl (unverändert) | fertige Läufe sichtbarer Varianten | nichts |
+| Gast, geteilt | Ist | fertige Ist-Läufe | nichts |
 | sonst | – | – | – |
 
 Ein Projekt mit der Liste `geteilte_laeufe` (der frühere Legacy-Hof) zeigt Nicht-Leitenden nur diese Läufe und eigene.
@@ -107,10 +109,9 @@ der Antwort der Aktion und werden nicht gespeichert.
 
 ### 2. Gemeinsam im Kurs arbeiten
 
-Die Lehrkraft leitet das Kursprojekt, legt die Varianten an und rechnet. Die Kurszugänge (Personen oder
-Gruppenlogins) sind **Mitglieder**: sie sehen die Varianten und fertigen Läufe. Maßnahmen setzen sie in Varianten, die
-ihre Variantenauswahl als bearbeitbar führt. Soll ein Kurszugang selbst Varianten anlegen und rechnen, leitet er ein
-eigenes Projekt, etwa eine Kopie des geteilten Ist.
+Die Lehrkraft leitet das Kursprojekt. Die Kurszugänge (Personen oder Gruppenlogins) sind **Mitglieder**: jede Gruppe
+legt eigene Varianten an und rechnet sie. Andere Gruppen sehen sie erst nach der Freigabe und können sie dann kopieren.
+Die Lehrkraft sieht alle Varianten und Läufe.
 
 ### 3. Getrennte Abgaben
 

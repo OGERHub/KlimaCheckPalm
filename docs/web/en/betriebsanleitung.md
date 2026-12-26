@@ -1,6 +1,6 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 3909bb2b39d23d72fe3dd1d4c00719035852462337a3145a40e9b9050eb61659 -->
+<!-- source-sha256: 9fa508a7c48b1e69b54861a2a01cd99e3079773e491e3ce4a70c710898e290d8 -->
 
 This guide covers use with an account consisting of a username and password
 (access model 3 since 14 December 2026: project lead, members, sharing).
@@ -20,7 +20,7 @@ determines how much you can set; it appears only when your account has more than
 | Group in the project menu | What you can do |
 | --- | --- |
 | **My projects** | Projects you lead: open the project, see its scenarios and runs, and model or simulate as allowed by your profile. Protected `ist` can serve as a starting point for a copy. |
-| **Member of** | View the project's variants and finished runs. Variants the project lead makes editable for you are edited together. The project lead or an administrator creates new variants and starts runs. |
+| **Member of** | View the baseline, your own and shared variants and their finished runs. Create your own variants, change them and compute them as your profile allows (the baseline from the Teaching level). Share your own variants with the project. |
 | **Shared projects (read-only)** | View `ist` and finished baseline runs. With editing permission you can create your own project from it in **My work**. |
 | **Archive** | Select archived projects manually if you have access. Administrators manage the project archive. |
 

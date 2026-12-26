@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 087f617683e90a80dbd0451360b30963be10a8ebfda08e61f838173fc5ce2fe4 -->
+<!-- source-sha256: 90463e7f30c4b532951e0fe5746d3bd899374e57b5ba98cb46f570a5ae916592 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -273,8 +273,17 @@ a layer under **Imported features** also returns to that map.
 
 - **Create.** Select **Copy from** and provide a new name (1–24 characters,
   a–z, 0–9, underscore), type and at least one tag. `ist`
-  or **Import basis** is the protected starting point. In an assigned
-  project you can edit scenarios together when they are explicitly editable.
+  or **Import basis** is the protected starting point. A **variant** is a
+  copy with your changes; it belongs to you.
+- <a id="varianten"></a>**Variants in a project led by someone else:** As a member you create your own variants. You can
+  copy anything you see. You see the baseline, your variants and the variants shared with the project. You can change
+  only your own. With **Share with the project**, all members see your variant and can copy it, but not change it. Use
+  the same switch to take the sharing back; the others' copies stay theirs. The project lead sees all variants and
+  changes other people's variants only through a copy.
+- **Computing as a member:** With the right to compute you compute your own variants, from the Teaching level also the
+  baseline. At the Simple level the button is called **Compute my idea**: it saves and computes in one step and then
+  says in simple words whether the computation is waiting, running or done. At the Simple level each account has at
+  most one waiting or running computation.
 - **Save and undo.** Interventions are saved automatically. Invalid inputs
   are rejected. **Undo last intervention** removes the last change. Use
   **Save** for **Description** and **Learning objective**.
@@ -1540,8 +1549,8 @@ cross-project logs and queue management.
   account and look in **Archive**. The project administrator can check access
   and editing permissions.
 - **An action is missing or disabled.** Check your account, your role in the project and your profile. You can copy a
-  shared project into a project of your own in **My work**. In a project where you are a member, the project lead
-  agrees with the administrator which variants you may edit.
+  shared project into a project of your own in **My work**. In a project where you are a member, you change only your
+  own variants; copy someone else's variant first ([Variants](#varianten)).
 - **A run is waiting or shows no progress.** Check its status in the site's
   simulation list. It shows the reason for waiting or the current computation
   phase as soon as a progress value is available.

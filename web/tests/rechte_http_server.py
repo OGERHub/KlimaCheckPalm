@@ -35,8 +35,25 @@ def main(ordner: str, port: str) -> None:
     server.bt = server.Batches(sp, sp.k.batches)
     # Attrappen hinter der Rechteprüfung (server._palm_rezeptfreigabe_pruefen, Middleware zugang_pruefen)
     sp.rezept_bauen = lambda fall, sha256, **kw: {"fall": fall, "attrappe": "gebaut"}
-    sp.lauf_starten = lambda fall, **kw: {"zustand": "eingereiht", "fall": fall}
-    sp.lauf_weiterrechnen = lambda fall, **kw: {"zustand": "eingereiht", "fall": fall}
+    # Einreihen merkt sich den Lauf als wartend (Datei TEST_WARTET im Jobordner), FERTIG beendet ihn; TEST_LANGSAM
+    # im Jobordner öffnet mit einer Pause das Fenster für zwei gleichzeitige Anfragen (Schritt 4, Stufe Einfach)
+    import time
+
+    def einreihen(fall, **kw):
+        job = sp.k.jobs / fall
+        if (job / "TEST_LANGSAM").exists():
+            time.sleep(0.8)
+        job.mkdir(parents=True, exist_ok=True)
+        (job / "TEST_WARTET").write_text("")
+        return {"zustand": "wartet", "fall": fall, "vor": 0}
+
+    def status(fall, **kw):
+        job = sp.k.jobs / fall
+        return {"zustand": "fertig" if (job / "FERTIG").exists() else "wartet" if (job / "TEST_WARTET").exists()
+                else "gebaut"}
+    sp.lauf_starten = einreihen
+    sp.lauf_weiterrechnen = einreihen
+    sp.lauf_status = status
     sp.fall_bauen = lambda sid, sz, **kw: {"fall": "kc_attrappe_alt", "attrappe": "fall"}
     sp.berechnen = lambda sid, sz, **kw: {"fall": "kc_attrappe_alt", "attrappe": "berechnen"}
     (sp.k.jobs / "kc_attrappe_alt").mkdir(parents=True, exist_ok=True)

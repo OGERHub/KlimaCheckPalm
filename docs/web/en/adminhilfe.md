@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 01274ce44a45e68d8ce9c17fe39225520957bfc4e1889c05928e7b2a2ce4746f -->
+<!-- source-sha256: 1ab8c3c722671e7ea9220c491a3811312edda60578a634c433c8cdbd59269fbf -->
 
 ## Everyday admin recipes
 
@@ -15,10 +15,14 @@ bodies for the indicated endpoints.
    fields empty generates an initial password shown once.
 2. Under **Admin → Projects**, select **+ New project …**, choose title, ID, site and
    **Project lead**, then select **Create**. Click a row to open an existing project.
-3. Under **Members**, add further accounts with **+ Member …**. Members see the project's
-   variants and completed runs; until step 4 only the project lead creates variants and
-   starts runs. **×** removes a member; the
-   lead always stays a member.
+3. Under **Members**, add further accounts with **+ Member …**. The role decides what a member may do: it creates its
+   own variants, changes and computes them (the baseline from the Teaching level). It sees the baseline, its own
+   variants, variants shared with the project and their finished runs. The creator and the project lead can share
+   (switch **Share with the project** at the scenario). The project lead sees everything, archives, deletes with the
+   matching right and changes other people's variants only through a copy. At the Simple level each account has at most
+   one waiting or running run. Import, upload, plans and batch stay with the project lead. Existing account files:
+   first run `scripts/varianten_umstellen.py` as a dry run; it proposes shares so that no member loses a variant it
+   sees today. **×** removes a member; the lead always stays a member.
 4. Under **Share**, decide who may read the baseline and copy it into a project of their
    own: **nobody**, **all** (signed-in accounts except guests) or a **selection**. Shared
    accounts are not members. **Save** stores title, lead and sharing.

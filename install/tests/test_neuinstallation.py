@@ -55,7 +55,7 @@ ABLAUF = textwrap.dedent('''
         aus[login] = {"anmelden": code,
                       "standorte": {p["id"]: p["bereich"] for p in req("GET", "/api/standorte", cookie=cookie)[2]},
                       "ist": req("GET", "/api/zustand?standort=erstes&szenario=ist", cookie=cookie)[0],
-                      "variante": req("POST", "/api/szenario", {"standort": "erstes", "name": "v1", "typ": "test",
+                      "variante": req("POST", "/api/szenario", {"standort": "erstes", "name": "v_" + login, "typ": "test",
                                                                 "tags": ["synthetisch"]}, cookie=cookie)[0]}
     print("ERGEBNIS " + json.dumps(aus, default=str))
 ''')
@@ -91,7 +91,7 @@ class Neuinstallation(unittest.TestCase):
         self.assertEqual(aus["leitung1"], {"anmelden": 200, "standorte": {"erstes": "leitung"}, "ist": 200,
                                            "variante": 200})
         self.assertEqual(aus["mitglied1"], {"anmelden": 200, "standorte": {"erstes": "mitglied"}, "ist": 200,
-                                            "variante": 403})                  # Varianten legt die Leitung an
+                                            "variante": 200})                  # Schritt 4: eigene Variante
 
     def test_starten_sh_laesst_die_neue_datei_zu(self):
         """Derselbe Start wie im Dienst (web/starten.sh), mit Platzhalter statt Server."""

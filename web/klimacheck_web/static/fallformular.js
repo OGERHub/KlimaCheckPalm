@@ -465,7 +465,7 @@ globalThis.KCFallformular=(()=>{
   function wegBeschriften(id){
    panels.ueberblick.querySelector('[data-wegtext]').textContent=wegText(id);
    titel.textContent=id==='wissenschaft'&&expertenansicht()?U('ui.palm.title','PALM-Expertenmodus (experimentell)'):cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?U('ui.case_form.title_discover','Simulationsassistent – Entdecken'):d?U('ui.case_form.title_edit','Simulationsassistent – Rezept bearbeiten'):U('ui.case_form.title','Simulationsassistent');
-   save.textContent=id==='entdecken'?U('ui.case_form.save_idea','Meine Idee speichern'):d?U('ui.case_form.save_new','Als neues Rezept speichern'):U('ui.case_form.save','Fallrezept speichern');
+   save.textContent=id==='entdecken'?U('ui.case_form.compute_idea','Meine Idee berechnen'):d?U('ui.case_form.save_new','Als neues Rezept speichern'):U('ui.case_form.save','Fallrezept speichern');
    back.textContent=U('ui.case_form.back','Zurück');next.textContent=U('ui.case_form.next','Weiter');
    ex.parentElement.querySelector('summary').textContent=U('ui.case_form.more_settings','Weitere Recheneinstellungen');
    ws.textContent=U('ui.case_form.weather_values','Wetterwerte ansehen / bearbeiten');wl.firstChild.textContent=U('ui.case_form.choose_weather','Wetter auswählen')+' ';
@@ -476,7 +476,7 @@ globalThis.KCFallformular=(()=>{
    modus=id;dialog.dataset.ablauf=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));for(const x of details)x.open=id==='wissenschaft';
    sz.disabled=!!d;aktionen.hidden=id==='wissenschaft';wegBeschriften(id);   // Einfach: Szenario wählbar (4a-C C6)
    // Einfach (Teil 4a-C Punkt 2): Tag, Wetter, Rand und Rechenwerte sind fest und nur als kurzer Text sichtbar
-   festText.hidden=id!=='entdecken';
+   festText.hidden=id!=='entdecken';gehoert.hidden=id==='entdecken';
    if(id==='entdecken')festText.textContent=U('ui.case_form.fixed_simple','Fest eingestellt: Tag {date}, Wetter {weather}, ein schmaler Rand aus Rasen und die übrigen Rechenwerte.',
     {date:datumAnzeige(controls.tag?controls.tag.lesen():r.tag),weather:weather.selectedOptions[0]?.textContent||'–'});
    const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';
@@ -486,7 +486,8 @@ globalThis.KCFallformular=(()=>{
    if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
    rechenartZeigen();
   }
-  panels.ueberblick.append(F('p','belongs_to',"Dieser Fall gehört zu {project}. Du kannst die Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.",{project:sid}));
+  // Einfach (Schritt 4, creu 26.12.2026): ohne Rezeptbegriffe; „Meine Idee berechnen“ speichert und rechnet
+  const gehoert=F('p','belongs_to',"Dieser Fall gehört zu {project}. Du kannst die Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.",{project:sid});panels.ueberblick.append(gehoert);
   const wegtext=el('p');wegtext.dataset.wegtext='';panels.ueberblick.append(wegtext);
   const festText=el('p',undefined,'hint');festText.id='ff-fest';festText.hidden=true;panels.ueberblick.append(festText);
   if(cfg.einleitung)panels.ueberblick.append(el('p',cfg.einleitung));
@@ -972,10 +973,11 @@ globalThis.KCFallformular=(()=>{
     if(!richtungFest.hilfe.rahmen.hidden&&richtungFest.lesen()!=null)body.richtung_fest=richtungFest.lesen();
     if(wetterDirty){body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};
      if(body.wetter.wasser_t==null)delete body.wetter.wasser_t}   // leer: Standort oder Jahreszeit
-    const result=await ctx.post('/api/fall/formular',body);await ctx.gespeichert(result);
+    const result=await ctx.post('/api/fall/formular',body);
+    const einfach=await ctx.gespeichert(result,{ablauf:modus,anzeigen:t=>{status.classList.remove('fehler');status.textContent=t}});
     // Das Formular bleibt stehen (Teil 2): gleiche Eingaben, ein weiteres Speichern ergibt ein neues Rezept
     if(aenderungen===stand)dialog.dataset.geaendert='false';delete dialog.dataset.behalten;status.classList.remove('fehler');
-    status.textContent=U('ui.case_form.saved_stays','Gespeichert als {case}. Das Formular bleibt stehen; erneutes Speichern legt ein weiteres Rezept an.',{case:result.fall});
+    status.textContent=modus==='entdecken'&&typeof einfach==='string'?einfach:U('ui.case_form.saved_stays','Gespeichert als {case}. Das Formular bleibt stehen; erneutes Speichern legt ein weiteres Rezept an.',{case:result.fall});
    }catch(e){status.textContent=e.message;status.classList.add('fehler')}finally{save.disabled=!meta.rechnen}
   };
   dialog.dataset.fertig='true';   // vollständig aufgebaut (aufraeumen entfernt nur halb gebaute)

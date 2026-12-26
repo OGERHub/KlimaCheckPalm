@@ -4,11 +4,14 @@ Ein **Zugang** (Person oder Gruppe) hat Loginname, Passwort (nur als scrypt-Hash
 was er tun darf) mit Abweichungen je Feld, den Schalter Gast (nur lesen) und ein Startprojekt. Ein **Projekt** hat
 höchstens eine Projektleitung (sonst verwaltet nur der Admin), Mitglieder und kann geteilt sein:
 
-- **Projektleitung**: sieht alle Varianten und Läufe; bearbeitet alle Varianten, das Ist nur, solange das Projekt
-  nicht geteilt und keine Kopie ist; legt Varianten an.
-- **Mitglied**: sieht übergangsweise die Varianten seiner ``variantenauswahl`` (bis Schritt 4: Eigentum und
-  Variantenfreigabe; ohne Auswahl alle) und bearbeitet die dort bearbeitbaren; Läufe: fertige Läufe sichtbarer
-  Varianten und eigene.
+- **Projektleitung**: sieht alle Varianten und Läufe; bearbeitet eigene und herrenlose Varianten, Varianten anderer
+  Zugänge nur über eine Kopie (Schritt 4), das Ist nur, solange das Projekt nicht geteilt und keine Kopie ist; legt
+  Varianten an und gibt Varianten für das Projekt frei.
+- **Mitglied** (Schritt 4, creu 26.12.2026): sieht das Ist, eigene Varianten und für das Projekt freigegebene
+  (``szenarioeigentum`` ``freigegeben``); bearbeitet nur eigene. Eine vorhandene ``variantenauswahl`` gilt übergangsweise
+  weiter (zusätzlich sichtbar und bearbeitbar). Mit ``szenarien_bearbeiten`` legt es Varianten an (Kopie von allem,
+  was es sieht), mit ``rechnen`` rechnet es eigene Varianten, ab der Stufe Unterricht auch das Ist. Läufe: fertige
+  Läufe sichtbarer Varianten und eigene.
 - **Geteilt** (``geteilt_mit``: ``"alle"`` ohne Gäste oder Liste von Zugängen): kein Mitglied; sieht nur das Ist und
   dessen fertige Läufe und darf es als neues Projekt kopieren.
 - **Geteilte Läufe** (``geteilte_laeufe``, nur beim bisherigen Legacy-Projekt): Wer das Projekt nicht leitet, sieht dort
@@ -304,6 +307,9 @@ def _struktur(d: dict) -> dict:
             raise ValueError(f"Project {sid}: invalid title or shared runs")
         if p.get("kopie_von") is not None:
             projektkennung(p["kopie_von"])
+    for key, e in d.get("szenarioeigentum", {}).items():     # Freigabe für das Projekt (Schritt 4): nur wahr/falsch
+        if type(e.get("freigegeben", False)) is not bool or (e.get("freigegeben") and key.endswith("/ist")):
+            raise ValueError(f"Scenario {key}: invalid project release")
     return d
 
 
@@ -357,13 +363,37 @@ def _auswahl(d: dict, z: dict, sid: str) -> dict | None:
     return projekt(d, sid).get("variantenauswahl", {}).get(z["id"])
 
 
+def _eigentum(d: dict, sid: str, name: str) -> dict:
+    return d.get("szenarioeigentum", {}).get(sid + "/" + name) or {}
+
+
+def szenario_eigen(d: dict, z: dict, sid: str, name: str) -> bool:
+    """Variante dieses Zugangs (Ersteller in ``szenarioeigentum``); das Ist gehört niemandem."""
+    return name != "ist" and _eigentum(d, sid, name).get("ersteller_id") == z["id"]
+
+
+def szenario_freigegeben(d: dict, sid: str, name: str) -> bool:
+    """Für das Projekt freigegeben: ansehen und kopieren, nie gemeinsam bearbeiten (Schritt 4)."""
+    return name != "ist" and _eigentum(d, sid, name).get("freigegeben") is True
+
+
+def _fremd(d: dict, z: dict, sid: str, name: str) -> bool:
+    """Variante eines anderen vorhandenen Zugangs (nicht Admin, nicht Altbestand)."""
+    e = _eigentum(d, sid, name).get("ersteller_id")
+    return e is not None and e != z["id"] and nach_id(d, e) is not None
+
+
 def szenario_sichtbar(d: dict, z: dict, sid: str, name: str) -> bool:
     r = rolle(d, z, sid)
     if r == "leitung":
         return True
     if r == "mitglied":
         w = _auswahl(d, z, sid)
-        return w is None or name in w["sichtbar"]
+        if z.get("gast"):                    # Gäste unverändert (Schritt 4 Punkt 6): Auswahl, sonst alle
+            return w is None or name in w["sichtbar"]
+        # Schritt 4 (creu 26.12.2026): Ist, eigene und freigegebene; eine vorhandene Auswahl gilt weiter
+        return (name == "ist" or szenario_eigen(d, z, sid, name) or szenario_freigegeben(d, sid, name)
+                or (w is not None and name in w["sichtbar"]))
     if r == "geteilt":
         return name == "ist"
     return False
@@ -375,16 +405,39 @@ def szenario_bearbeitbar(d: dict, z: dict, sid: str, name: str) -> bool:
     r = rolle(d, z, sid)
     if r == "leitung":
         p = projekt(d, sid)
-        return name != "ist" or (not ist_geteilt(p) and not p.get("kopie_von"))
+        if name == "ist":
+            return not ist_geteilt(p) and not p.get("kopie_von")
+        return not _fremd(d, z, sid, name)            # Varianten anderer nur über eine Kopie (Schritt 4)
     if r == "mitglied":
         w = _auswahl(d, z, sid)
-        return w is not None and name in w["bearbeitbar"]
+        return name != "ist" and (szenario_eigen(d, z, sid, name) or (w is not None and name in w["bearbeitbar"]))
     return False
 
 
 def szenario_anlegen_erlaubt(d: dict, z: dict, sid: str) -> bool:
-    """Neue Varianten: bis Schritt 4 nur die Projektleitung."""
-    return not z.get("gast") and rolle(d, z, sid) == "leitung"
+    """Neue Varianten: Projektleitung und Mitglieder (Schritt 4); das Recht szenarien_bearbeiten prüft der Weg."""
+    return not z.get("gast") and rolle(d, z, sid) in ("leitung", "mitglied")
+
+
+def szenario_rechenbar(d: dict, z: dict, sid: str, name: str, stufe: str) -> bool:
+    """Rechnen für ein Szenario (Schritt 4, creu 26.12.2026): Leitung alles Sichtbare; Mitglied eigene Varianten,
+    ab der Stufe Unterricht auch das Ist. Das Recht rechnen und die Rechenart prüfen Weg und Profil."""
+    if z.get("gast"):
+        return False
+    r = rolle(d, z, sid)
+    if r == "leitung":
+        return True
+    if r == "mitglied":
+        return szenario_eigen(d, z, sid, name) or (name == "ist" and stufe != "einfach")
+    return False
+
+
+def szenario_freigabe_aenderbar(d: dict, z: dict, sid: str, name: str) -> bool:
+    """Freigabe setzen oder zurücknehmen: Ersteller oder Projektleitung, nie Gäste, nie das Ist."""
+    if z.get("gast") or name == "ist":
+        return False
+    r = rolle(d, z, sid)
+    return r == "leitung" or (r == "mitglied" and szenario_eigen(d, z, sid, name))
 
 
 def lauf_sichtbar(d: dict, z: dict, fall: str, sid: str | None, szenario: str | None, fertig: bool) -> bool:

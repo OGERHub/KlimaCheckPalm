@@ -73,12 +73,28 @@ class Sichtbarkeit(unittest.TestCase):
         self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["mitglied"], "liebig", "a"))
         self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["mitglied"], "liebig", "ist"))
         self.assertTrue(za.szenario_anlegen_erlaubt(self.d, self.z["schicke"], "liebig"))
-        self.assertFalse(za.szenario_anlegen_erlaubt(self.d, self.z["mitglied"], "liebig"))
+        self.assertTrue(za.szenario_anlegen_erlaubt(self.d, self.z["mitglied"], "liebig"))   # Schritt 4
         self.assertFalse(za.szenario_anlegen_erlaubt(self.d, self.z["kurs"], "legacy_hof"))
-        # Mitglied ohne Auswahl sieht alle Varianten (Schritt 4 ersetzt die Auswahl), bearbeitet keine
+        # Schritt 4: ohne Auswahl Ist, eigene und freigegebene; fremde nur sehen, nie bearbeiten
         self.d["projekte"]["liebig"]["variantenauswahl"].clear()
+        self.assertFalse(sz("mitglied", "liebig", "b"))
+        self.assertTrue(sz("mitglied", "liebig", "ist"))
+        eigentum = self.d.setdefault("szenarioeigentum", {})
+        eigentum["liebig/b"] = {"ersteller_id": self.z["schicke"]["id"], "freigegeben": True}
         self.assertTrue(sz("mitglied", "liebig", "b"))
         self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["mitglied"], "liebig", "b"))
+        eigentum["liebig/a"] = {"ersteller_id": self.z["mitglied"]["id"]}
+        self.assertTrue(za.szenario_bearbeitbar(self.d, self.z["mitglied"], "liebig", "a"))
+        self.assertFalse(za.szenario_bearbeitbar(self.d, self.z["schicke"], "liebig", "a"))   # Leitung: nur Kopie
+        self.assertTrue(sz("schicke", "liebig", "a"))
+        self.assertTrue(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "a", "einfach"))
+        self.assertFalse(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "ist", "einfach"))
+        self.assertTrue(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "ist", "unterricht"))
+        self.assertFalse(za.szenario_rechenbar(self.d, self.z["mitglied"], "liebig", "b", "forschung"))
+        self.assertTrue(za.szenario_freigabe_aenderbar(self.d, self.z["mitglied"], "liebig", "a"))
+        self.assertFalse(za.szenario_freigabe_aenderbar(self.d, self.z["mitglied"], "liebig", "b"))
+        self.assertTrue(za.szenario_freigabe_aenderbar(self.d, self.z["schicke"], "liebig", "a"))
+        self.assertFalse(za.szenario_freigabe_aenderbar(self.d, self.z["schicke"], "liebig", "ist"))
 
     def test_laeufe(self):
         l = lambda login, fall, sid, sz, fertig=True: za.lauf_sichtbar(self.d, self.z[login], fall, sid, sz, fertig)  # noqa: E731

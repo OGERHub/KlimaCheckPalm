@@ -219,8 +219,10 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
  c.sichtbarkeit();
  assert.equal(angelegt(),false,'Das geladene Profil allein schaltet das Formular noch nicht sichtbar');
  bereich('mitglied');
- assert.equal(angelegt(),false);
- assert.equal(elem('szversionskopie').hidden,true);
+ // Schritt 4 (creu 26.12.2026): Mitglieder legen eigene Varianten an; Import bleibt bei der Projektleitung
+ assert.equal(angelegt(),true);
+ assert.equal(elem('szimport').klassen.has('profil-weg'),true);
+ assert.equal(elem('szloeschen').klassen.has('profil-weg'),false);
  assert.equal(elem('szzuweisungshinweis').hidden,false);
  assert.equal(elem('szbeschreiben').klassen.has('profil-weg'),false);
  assert.equal(elem('szexport').klassen.has('profil-weg'),false);
@@ -236,5 +238,7 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
  bereich('leitung');
  assert.equal(angelegt(),false);
  assert.equal(elem('szneueinstellungen').hidden,false,'Name, Typ und Tags bleiben für den erlaubten Import sichtbar');
+ bereich('mitglied');
+ assert.equal(elem('szneueinstellungen').hidden,true,'Mitglied ohne szenarien_bearbeiten: kein Anlegen, kein Import');
  console.log('Szenario-UI: Anlegen und Versionskopie in geleiteten Projekten und als Mitglied geprüft.');
 }
