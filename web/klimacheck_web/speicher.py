@@ -1764,6 +1764,65 @@ class Speicher:
         fallrezept.speichern(entwurf)
         return self.fall_rezept(neu)
 
+    def rezept_vom_basislauf(self, basis: str, sid: str, name: str, *, zweck=None, tags=None, ablauf=None) -> dict:
+        """Neues Rezept eines Kurszugangs vom Basislauf des Kurses (4b-2 Punkt 3, creu 26.12.2026): Tag, Wetter samt
+        eingefrorener Reihe, Rand, Umgebung, Bodenquelle, h_max-Anker und alle Rechenwerte kommen aus dem Rezept des
+        Basislaufs, das Szenario ist der heutige Stand der Variante ``name``. Werte einer Anfrage zählen nicht.
+        Nur Oberfläche. Wäre die Variante höher als der Basislauf, ergäbe das ein anderes Gitter und keinen Vergleich:
+        dann Meldung msg.course.idea_changes_grid vor dem Anlegen, kein Jobordner."""
+        from klimacheck_core import fallrezept, fft_vorschau
+        from klimacheck_core.laufkennzeichnung import erstellen, pruefen
+        self.fall_rezept(basis)
+        alt = fallrezept.laden(self.k.jobs / basis / f"{basis}_rezept.json")
+        if alt["projekt"]["kennung"] != sid:
+            raise Meldung("msg.course.baseline_other_project", "Der Basislauf des Kurses gehört zu einem anderen Projekt")
+        if alt["rechnung"]["modus"] != "oberflaeche":
+            raise Meldung("msg.course.baseline_not_surface", "Der Basislauf des Kurses ist keine Oberflächenrechnung")
+        gebaut = self.k.jobs / basis / f"{basis}_fall.json"
+        if not gebaut.is_file():
+            raise Meldung("msg.course.baseline_not_built", "Der Basislauf des Kurses ist noch nicht gebaut")
+        basis_hm = json.loads(gebaut.read_text(encoding="utf-8")).get("h_max_m")
+        sz = self.szenario(sid, name)
+        if sz["name"] == "ist" and not sz["massnahmen"]:
+            sz = None
+        if basis_hm is None:
+            raise Meldung("msg.course.baseline_not_built", "Der Basislauf des Kurses ist noch nicht gebaut")
+        r = {k: v for k, v in alt["rechnung"].items() if k not in fallrezept.GESPERRT}
+        # Anker: der des Basisrezepts; ohne festen Anker („Aus Modell bestimmen“) die gebaute Höhe des Basislaufs,
+        # damit das Gitter gleich bleibt (h_max beim Bau = max(Anker, Szene))
+        if r.get("hmax") is None:
+            r["hmax"] = float(basis_hm)
+        anker = r["hmax"]
+        hm = round(max(float(anker), fft_vorschau.szene_hmax(
+            alt["eingaben"]["paket"], float(r.get("kontext") or 0.0), (sz or {}).get("massnahmen"))), 2)
+        if hm > float(basis_hm) + 1e-9:
+            raise Meldung("msg.course.idea_changes_grid",
+                          "Die Idee ist höher als der Basislauf; das Gitter ändert sich und ein Vergleich ist nicht möglich",
+                          height=f"{hm:g}", baseline_height=f"{float(basis_hm or 0):g}")
+        from . import profile
+        kennung = (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid + "/" + name, {})
+        zweck, tags = pruefen(zweck if zweck is not None else kennung.get("typ"),
+                              tags if tags is not None else kennung.get("tags"))
+        kenn = erstellen(alt["projekt"]["domain"], zweck=zweck, tags=tags, szenario=name,
+                         ensemble=r.get("ensemble", 0), typen=[m["typ"] for m in (sz or {}).get("massnahmen", [])])
+        notizen = {k: v for k, v in alt["notizen"].items() if not k.startswith("batch") and k != "vorlage_fall"}
+        notizen.update(szenario_name=name, kursbasis=basis)
+        if ablauf is not None:
+            notizen["arbeitsablauf"] = ablauf
+        with self._sperre:
+            neu = self._freier_fall(sid, name, r["modus"])
+            (self.k.jobs / neu).mkdir(parents=True)
+        eingaben = {**alt["eingaben"], "szenario": None}
+        if sz is not None:
+            sz_datei = self.k.jobs / neu / f"{neu}_szenario.json"
+            sz_datei.write_text(json.dumps(sz, ensure_ascii=False, indent=2), encoding="utf-8")
+            eingaben["szenario"] = str(sz_datei)
+        entwurf = fallrezept.vorbereiten(fall=neu, jobs=self.k.jobs, eingaben=eingaben, werte=r, notizen=notizen,
+                                         kennzeichnung=kenn, projekt={**alt["projekt"], "szenario": name},
+                                         ausfuehrung=alt["ausfuehrung"])
+        fallrezept.speichern(entwurf)
+        return self.fall_rezept(neu)
+
     def fall_bauen(self, sid: str, name: str, **kw) -> dict:
         self.lokaler_auftrag()
         v = self.fall_vorbereiten(sid, name, **kw)

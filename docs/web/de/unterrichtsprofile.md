@@ -15,7 +15,7 @@ Der frühere Direktlink `/anmelden#token=…` ist mit dem Tokenmodell entfallen 
 
 ## Unterricht vorbereiten
 
-**Admin → Unterricht vorbereiten** bündelt Projekt, Arbeitsablauf, Lernpfad
+**Admin → Unterricht vorbereiten** bündelt Projekt, Stufe (Einfach, Unterricht oder Forschung), Lernpfad
 und bestehende Zugänge. Lege ein Kursprofil an oder öffne einen vorhandenen Kurs.
 Wähle die Vorlage **Mikroklima auf der Spur** und das Projekt **HumF**. Wenn
 HumF im Katalog steht, setzt **HumF-Beispiel einrichten** beides voraus.
@@ -35,7 +35,12 @@ Die Kursleitung wird pro Kursprofil ausdrücklich ausgewählt.
 Sie sieht **Unterricht vorbereiten** in der normalen Oberfläche und kann ihre
 zugewiesenen Kurse pflegen. Sie kann weder das Kursprojekt wechseln noch
 Zugänge zuweisen oder die vom Volladmin freigegebenen Werkzeuge und Rechenrechte
-erweitern. Beiden Rollen steht die Beobachtungsansicht offen. Die Kursleitung
+erweitern. Sie wählt Ist-Lauf und Plan-Lauf, die Werkzeuge der Schritte und unter **Texte je Schritt** eigene
+Aufträge in Deutsch und Englisch; leer gelassen gilt das Original, **Original wiederherstellen** setzt einen Schritt
+zurück. Beim Lernpfad **Schulhof planen** schaltet sie dazu **„Selbst ausprobieren“ anbieten** an oder aus. Die
+Seite prüft beim Wählen sofort: Der Ist-Lauf muss aus dem Ist stammen, der Plan aus einer für das Projekt
+freigegebenen Variante, und jeder Lernzugang muss Mitglied des Kursprojekts sein. Sonst nennt sie den Grund und
+speichert nicht. Hinweise für den Unterricht: [Handreichung Schulhof planen](handreichung-schulhof.md). Beiden Rollen steht die Beobachtungsansicht offen. Die Kursleitung
 kann Beobachtungen für die von ihr betreuten sichtbaren Kursprojekte importieren.
 
 ### Mikroklima auf der Spur

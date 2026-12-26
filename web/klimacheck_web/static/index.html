@@ -25,7 +25,7 @@
 .opendata-klotzreihe i:nth-child(2){animation-delay:.15s}.opendata-klotzreihe i:nth-child(3){animation-delay:.3s}.opendata-klotzreihe i:nth-child(4){animation-delay:.45s}
 @keyframes opendata-klotz{0%,55%,100%{transform:rotate(0);opacity:.55}25%{transform:rotate(90deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){.opendata-klotzreihe i{animation:none}}
-.ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feldbild{display:block;width:100%;max-width:420px;height:auto;margin:2px 0 6px;border:1px solid #d5dfe0;border-radius:6px;background:#fff}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
+/* Aufklappbare Bereiche im Fallformular wie die Ergebniskarten (creu 26.12.2026) */.ff-bereich{border:1px solid #d5dfe2;border-radius:6px;margin:10px 0;padding:0 10px}.ff-bereich>summary{cursor:pointer;padding:7px 0}.ff-bereich>summary:focus-visible{outline:2px solid #2a6f80;outline-offset:2px}.ff-bereichtitel{font-size:1rem}.ff-geaendert{font-size:.8rem;color:#8a4b00;font-weight:600}.ff-felder>.ff-untergruppe{grid-column:1/-1}.ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feldbild{display:block;width:100%;max-width:420px;height:auto;margin:2px 0 6px;border:1px solid #d5dfe0;border-radius:6px;background:#fff}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
 .fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken #batchbox{display:none!important}
 /* Stufe Einfach ohne Rezeptbegriffe (4b-1b Punkt 1, creu 26.12.2026): „Meine Idee berechnen“ speichert und rechnet */
 .kc-entdecken #rezeptwahllabel,.kc-entdecken #rezepthinweis,.kc-entdecken #rezeptbearbeiten,.kc-entdecken #rezeptansicht,.kc-entdecken #rezepteingabewerte,.kc-entdecken #rezeptdownload,.kc-entdecken #modellexport,.kc-entdecken #rezeptstart,.kc-entdecken #rezeptbau,.kc-entdecken #rechenhinweis,.kc-entdecken #rezeptreihenhinweis,.kc-entdecken [data-rezept]{display:none!important}
@@ -1287,6 +1287,33 @@ $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;me
  catch(e){meldung(e.message,1)}finally{ev.target.value='';befehleLaden()}};
 
 // ---------- Szenario ----------
+// Auswahlfelder der Varianten (aus zeigen; Korrektur A zu 4b-2, creu 26.12.2026): behalten = beim Auffrischen ohne
+// Neuladen bleibt die Auswahl in „Kopie von“ und „Start von“ stehen, solange es sie noch gibt
+function variantenlisten(behalten=false){
+ const alt=behalten?{szkopie:$('szkopie').value,szideekopie:$('szideekopie').value}:{};
+ const gruppen={};for(const n of Z.szenarien){const o=Z.szenario_organisation?.[n]||{},g=o.archiviert?'archive':o.eigen?'own':'references';(gruppen[g]??=[]).push(n)}
+ // freigegebene Varianten mit Zusatz (Schritt 4); fremde stehen unter Referenzen
+ const option=n=>`<option value="${besc(n)}" ${n===Z.szenario?'selected':''}>${besc(kartierungsname(n))}${Z.szenario_organisation?.[n]?.freigegeben?' · '+besc(seitentext('ui.scenario.shared_mark','freigegeben')):''}</option>`;
+ $('szenario').innerHTML=Object.entries(gruppen).map(([g,ns])=>`<optgroup label="${besc(seitentext('ui.scenario.group.'+g,{archive:'Archiv',own:'Eigene Arbeiten',references:'Referenzen'}[g]))}">${ns.map(option).join('')}</optgroup>`).join('');
+ $('szkopie').innerHTML=Z.szenarien.map(option).join('');$('szkopie').value=Z.szenario;
+ $('szideekopie').innerHTML=Z.szenarien.filter(n=>!Z.szenario_organisation?.[n]?.archiviert).map(option).join('');$('szideekopie').value=Z.szenario;
+ for(const [id,wert] of Object.entries(alt))if([...$(id).options].some(o=>o.value===wert))$(id).value=wert;
+}
+function freigabeZeigen(){const o=Z.szenario_organisation?.[Z.szenario]||{},bereich=$('standort').selectedOptions[0]?.dataset.bereich;
+ $('szfreigabebox').hidden=Z.szenario==='ist'||!o.freigabe_aenderbar||!['leitung','mitglied'].includes(bereich)||KCProfil.aktuell()?.ansicht_als;
+ $('szfreigabe').checked=!!o.freigegeben}
+// Neue, freigegebene oder zurückgenommene Varianten ohne Neuladen (profile.js meldet kc-varianten): nur die Listen,
+// Karte, Formulareingaben und offene Bereiche bleiben. Ist die offene Variante nicht mehr sichtbar: ein Satz, dann das Ist.
+async function variantenAuffrischen(){if(!Z)return;const sid=Z.standort,name=Z.szenario,g=KCProfil.aktuell()?.szenarien?.[sid];
+ if(g&&!g.sichtbar.includes(name)){
+  meldung(seitentext('ui.scenario.withdrawn_switch','Die Variante „{name}“ ist nicht mehr freigegeben; die Seite zeigt jetzt das Ist.',{name:kartierungsname(name)}),1);
+  await laden('ist');return}
+ let neu;try{neu=await api(`/api/zustand?standort=${encodeURIComponent(sid)}&szenario=${encodeURIComponent(name)}`)}catch(e){return}
+ if(!Z||Z.standort!==sid||Z.szenario!==name)return;
+ for(const k of ['szenarien','szenario_titel','szenario_organisation','szenario_bearbeitbar'])Z[k]=neu[k];
+ variantenlisten(true);freigabeZeigen();
+ const f=$('fallformular');if(f&&f.dataset.projekt===Z.standort)f.dispatchEvent(new Event('kc-modellstand'))}
+document.addEventListener('kc-varianten',()=>{void variantenAuffrischen()});
 function zeigen(){
  materialAuswahl();
  if(!EIGENE||EIGENE.standort!==Z.standort||EIGENE.szenario!==Z.szenario)void eigeneBelaegeLaden();
@@ -1308,12 +1335,7 @@ function zeigen(){
  }
  $('schulhoflernpfad').hidden=!Z.leerprojekt;
  KCKartenwerte.ausblenden();$('infobox').style.display='none';
- const gruppen={};for(const n of Z.szenarien){const o=Z.szenario_organisation?.[n]||{},g=o.archiviert?'archive':o.eigen?'own':'references';(gruppen[g]??=[]).push(n)}
- // freigegebene Varianten mit Zusatz (Schritt 4); fremde stehen unter Referenzen
- const option=n=>`<option value="${besc(n)}" ${n===Z.szenario?'selected':''}>${besc(kartierungsname(n))}${Z.szenario_organisation?.[n]?.freigegeben?' · '+besc(seitentext('ui.scenario.shared_mark','freigegeben')):''}</option>`;
- $('szenario').innerHTML=Object.entries(gruppen).map(([g,ns])=>`<optgroup label="${besc(seitentext('ui.scenario.group.'+g,{archive:'Archiv',own:'Eigene Arbeiten',references:'Referenzen'}[g]))}">${ns.map(option).join('')}</optgroup>`).join('');
- $('szkopie').innerHTML=Z.szenarien.map(option).join('');$('szkopie').value=Z.szenario;
- $('szideekopie').innerHTML=Z.szenarien.filter(n=>!Z.szenario_organisation?.[n]?.archiviert).map(option).join('');$('szideekopie').value=Z.szenario;
+ variantenlisten();
  $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
  $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · ${kartierungsname(Z.szenario)}${erbText()}`;
  kartierungsanzeige();
@@ -1340,9 +1362,7 @@ function zeigen(){
  $('szloeschen').textContent=Z.szenario_organisation?.[Z.szenario]?.archiviert?seitentext("ui.scenario.restore","Wiederherstellen"):seitentext("ui.scenario.archive","Archivieren");
  $('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''));$('szversion').dataset.quelle='';
  const verwalten=!!KCProfil.aktuell()?.admin||!!Z.szenario_organisation?.[Z.szenario]?.eigen||$('standort').selectedOptions[0]?.dataset.bereich==='leitung';
- {const o=Z.szenario_organisation?.[Z.szenario]||{},bereich=$('standort').selectedOptions[0]?.dataset.bereich;
-  $('szfreigabebox').hidden=Z.szenario==='ist'||!o.freigabe_aenderbar||!['leitung','mitglied'].includes(bereich)||KCProfil.aktuell()?.ansicht_als;
-  $('szfreigabe').checked=!!o.freigegeben}
+ freigabeZeigen();
  $('zurueck').disabled=ist||!Z.massnahmen.length;$('szloeschen').disabled=Z.szenario==='ist'||!verwalten;$('szversionenladen').disabled=!verwalten;
  if(ist)$('werkzeughinweis').textContent=$('standort').selectedOptions[0]?.dataset.bereich==='mitglied'
   ?seitentext('ui.site.assigned_read_only','Dieses Szenario ist für deinen Zugang zum Lesen freigegeben.')
@@ -1397,15 +1417,17 @@ function ideeKennung(titel,vorhanden){
  let k=titel.toLocaleLowerCase('de').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
   .normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,20)||'idee';
  if(k==='ist')k='idee_ist';let n=2,name=k;while(vorhanden.includes(name))name=k.slice(0,20)+'_'+n++;return name}
+// Eine Idee anlegen (Neue Idee und Kartenaktion; Korrektur B zu 4b-2, creu 26.12.2026). Kennungen privater Ideen
+// anderer sieht der Zugang nicht: bei gleicher Kennung mit der nächsten Nummer erneut. Ergebnis: neuer Zustand.
+async function ideeAnlegen(titel,kopie_von,{typ='unterricht',tags=[Z.standort]}={}){
+ const belegt=[...Z.szenarien];
+ for(let i=0;i<8;i++){const name=ideeKennung(titel,belegt);
+  try{return await post('/api/szenario',{standort:Z.standort,name,titel,kopie_von,typ,tags})}
+  catch(e){if(!['msg.scenario.scenario_exists','msg.access.scenario_creator_exists'].includes(e.daten?.message?.code))throw e;belegt.push(name)}}
+ throw Error(seitentext('ui.idea.name_taken','Diesen Namen gibt es schon. Wähle einen anderen.'))}
 $('szideeneu').onclick=async()=>{const titel=$('szideename').value.trim().replace(/\s+/g,' ');
  if(!titel){meldung(seitentext('ui.idea.name_required','Gib deiner Idee einen Namen.'),1);$('szideename').focus();return}
- // Kennungen privater Ideen anderer sieht der Zugang nicht: bei gleicher Kennung mit der nächsten Nummer erneut
- try{const belegt=[...Z.szenarien];let neu=null;
-  for(let i=0;i<8&&!neu;i++){const name=ideeKennung(titel,belegt);
-   try{neu=await post('/api/szenario',{standort:Z.standort,name,titel,kopie_von:$('szideekopie').value||'ist',typ:'unterricht',tags:[Z.standort]})}
-   catch(e){if(!['msg.scenario.scenario_exists','msg.access.scenario_creator_exists'].includes(e.daten?.message?.code))throw e;belegt.push(name)}}
-  if(!neu)throw Error(seitentext('ui.idea.name_taken','Diesen Namen gibt es schon. Wähle einen anderen.'));
-  Z=neu;$('szideename').value='';zeigen();void fallFormularEinhaengen();   // Formular kennt die neue Idee
+ try{Z=await ideeAnlegen(titel,$('szideekopie').value||'ist');$('szideename').value='';zeigen();void fallFormularEinhaengen();   // Formular kennt die neue Idee
   meldung(seitentext('ui.idea.created','Deine Idee „{title}“ ist angelegt. Ändere jetzt zuerst nur eine Sache.',{title:titel}))}
  catch(e){meldung(e.message,1)}};
 $('szfreigabe').onchange=async()=>{const freigegeben=$('szfreigabe').checked;
@@ -2428,11 +2450,43 @@ async function fallKartenAktion(art,auswahl={}){try{
    if(plan.modus!=='oberflaeche'||ist.modus!=='oberflaeche'||['standort_id','zellen','gitter','h_max_m','puffer_faktor','antrieb','antrieb_name','les_ortszeit','origin_utc','zeit_null_ortszeit'].some(k=>plan[k]==null||ist[k]==null||JSON.stringify(plan[k])!==JSON.stringify(ist[k])))throw Error(seitentext('ui.learning.incompatible_runs',"Dieses Fallpaar hat unterschiedliche, unvollständige oder unpassende Rechenbedingungen. Wähle zwei vergleichbare Oberflächenfälle."));
   }
   $('efall').value=plan.fall;await ergebnisseLaden(true);$('vgbasis').value=ist.fall;reiterSetzen('massnahmen',false);return seitentext('ui.learning.comparison_opened',"Gespeicherter Vergleich: {plan} gegenüber {ist}. Prüfe die gleiche Uhrzeit und notiere die ausgewertete Größe.",{plan:plan.fall,ist:ist.fall})}
+ // Lernpfad „Schulhof planen“ (4b-2 Punkt 2, creu 26.12.2026): vorhandene Wege, kein Lauf ohne Klick
+ if(art==='ist_zeigen'||art==='plan_zeigen'){const fall=art==='ist_zeigen'?auswahl.basis:auswahl.fall,f=faelle.find(x=>x.fall===fall);
+  if(!f||!mitAusgabeListe().includes(f))throw Error(seitentext('ui.learning.missing_pair',"Noch kein Ist-/Maßnahmenpaar verfügbar. Halte deine erwartete Wirkung als Hypothese fest; ein Modellvergleich bleibt offen. Es wird keine Simulation gestartet."));
+  if(f.szenario_name!==Z.szenario&&Z.szenarien.includes(f.szenario_name))await laden(f.szenario_name);
+  $('efall').value=fall;await ergebnisseLaden(true);reiterSetzen('einzeln',false);spalteOeffnen('rechts');
+  return art==='ist_zeigen'?seitentext('ui.learning.baseline_opened','Das Ist ist offen. Wähle rechts eine Uhrzeit und lies an deinen Orten ab.')
+   :seitentext('ui.learning.plan_opened','Der Plan ist offen: links siehst du die Änderungen auf der Karte, rechts die Ergebnisse.')}
+ if(art==='idee'){
+  if(!KCProfil.recht('szenarien_bearbeiten'))throw Error(seitentext('ui.learning.tool_unavailable',"Diese Änderung ist im Lehrprofil nicht freigegeben."));
+  const eigen=Z.szenarien.filter(n=>n!=='ist'&&Z.szenario_organisation?.[n]?.eigen&&!Z.szenario_organisation?.[n]?.archiviert);
+  if(eigen.length){const name=eigen.includes(Z.szenario)?Z.szenario:eigen[eigen.length-1];if(name!==Z.szenario)await laden(name);
+   return seitentext('ui.learning.idea_opened','Deine Idee „{title}“ ist offen. Ändere zuerst nur eine Sache.',{title:kartierungsname(name)})}
+  const titel=seitentext('ui.idea.default_title','Meine Idee');Z=await ideeAnlegen(titel,'ist');zeigen();void fallFormularEinhaengen();
+  return seitentext('ui.idea.created','Deine Idee „{title}“ ist angelegt. Ändere jetzt zuerst nur eine Sache.',{title:titel})}
+ if(art==='berechnen'){
+  if(Z.szenario==='ist'||!Z.szenario_organisation?.[Z.szenario]?.eigen)throw Error(seitentext('ui.learning.open_idea_first','Öffne zuerst deine Idee (Schritt „eure Idee“).'));
+  await fallFormularEinhaengen();const ff=$('fallformular'),sz=ff?.querySelector('#ff-szenario');
+  if(!ff||ff.dataset.ablauf!=='entdecken'||!sz)throw Error(seitentext('ui.learning.compute_simple_only','Berechnen geht im Lernpfad in der Stufe Einfach.'));
+  sz.value=Z.szenario;sz.dispatchEvent(new Event('change'));ff.querySelector('#ff-tab-pruefen')?.click();ff.querySelector('#ff-speichern').click();
+  return seitentext('ui.learning.compute_started','Deine Idee wird berechnet. Wie weit die Rechnung ist, steht unten in der Statuszeile.')}
+ if(art==='idee_ist'||art==='idee_plan'){const gegen=art==='idee_ist'?auswahl.basis:auswahl.fall;
+  const eigen=faelle.filter(f=>f.organisation?.eigen&&f.szenario_name!=='ist'&&(Z.szenario==='ist'||!Z.szenario_organisation?.[Z.szenario]?.eigen||f.szenario_name===Z.szenario));
+  const fertig=eigen.filter(f=>f.status?.zustand==='fertig'),lauf=fertig[fertig.length-1];
+  if(!lauf)throw Error(eigen.some(f=>['wartet','laeuft'].includes(f.status?.zustand))?seitentext('ui.learning.idea_not_done','Die Rechnung deiner Idee ist noch nicht fertig.')
+   :seitentext('ui.learning.idea_compare.missing_pair','Zu deiner Idee gibt es noch kein fertiges Ergebnis. Lass sie zuerst berechnen.'));
+  const p=await api('/api/lernpfad/vergleich?'+new URLSearchParams({fall:lauf.fall,gegen}));
+  if(p.fehler)throw Error(seitentext('ui.learning.idea_compare.'+p.fehler,'Diese beiden Ergebnisse lassen sich nicht vergleichen.'));
+  $('efall').value=lauf.fall;await ergebnisseLaden(true);$('vgbasis').value=gegen;reiterSetzen('massnahmen',false);spalteOeffnen('rechts');
+  const text=(art==='idee_ist'?seitentext('ui.learning.idea_vs_baseline_opened','Vergleich deiner Idee mit dem Ist ist offen. Lies an deinen Orten zur selben Uhrzeit ab.')
+   :seitentext('ui.learning.idea_vs_plan_opened','Vergleich deiner Idee mit dem Plan ist offen. Lies an deinen Orten zur selben Uhrzeit ab.'))
+   +(p.frueher?' '+seitentext('ui.learning.idea_changed_after_run','Du hast deine Idee nach der Rechnung geändert; dieses Ergebnis gehört zu einer früheren Fassung.'):'');
+  meldung(text,p.frueher?1:0);return text}
  if(!KCProfil.werkzeug(art))throw Error(seitentext('ui.learning.tool_unavailable',"Diese Änderung ist im Lehrprofil nicht freigegeben."));
  if(art==='rechteck'&&!lernpfadRasen())throw Error(KCLernpfade.message('grass_unavailable','Rasen ist für diesen Lernzugang nicht verfügbar.'));
  if(KCProfil.aktuell()?.szenarioschutz!==1)throw Error(seitentext('ui.learning.scenario_management_unavailable',"Die private Szenarioverwaltung benötigt den aktualisierten Webserver."));
- if(Z.szenario==='ist'||Z.szenario_bearbeitbar===false){let name='meine_idee',n=2;while(Z.szenarien.includes(name))name='meine_idee_'+n++;
-  Z=await post('/api/szenario',{standort:Z.standort,name,kopie_von:Z.szenario,typ:fallAblauf==='wissenschaft'?'forschung':'unterricht',tags:[Z.standort,art==='baum'?'bäume':'beläge']});zeigen()}
+ if(Z.szenario==='ist'||Z.szenario_bearbeitbar===false){
+  Z=await ideeAnlegen(seitentext('ui.idea.default_title','Meine Idee'),Z.szenario,{typ:fallAblauf==='wissenschaft'?'forschung':'unterricht',tags:[Z.standort,art==='baum'?'bäume':'beläge']});zeigen();void fallFormularEinhaengen()}
  flaechenWerkzeugOeffnen('s_massnahmen');werkzeugWahl(art);
  if(art==='rechteck')$('material').value='katalog:3';
  meldung(art==='baum'?seitentext('ui.learning.plant_tree',"Klicke auf die Karte, um einen Baum zu pflanzen."):seitentext('ui.learning.draw_surface',"Ziehe auf der Karte eine Fläche für den ausgewählten Boden."));
@@ -2477,6 +2531,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
    const aktuell=()=>({standort:Z.standort,szenario:Z.szenario});
    return KCFallformular.lernpfadOeffnen({werte:aktuell(),aktuell,profil,vorschau,kursschluessel:kurs.id,
     lerntext:KCLernpfade.text,markdown:true,paar:erreichbar?kurs.paar:null,paarFest:true,
+    freiwillig:kurs.freiwillig||[],sitzung:!!kurs.sitzung,   // 4b-2: freiwillige Schritte, Notizen in sessionStorage
     paarFehler:erreichbar?kurs.fehler:'project_unavailable',
     fallPlanenErlaubt:()=>erreichbar&&fallPlanenErlaubt(),
     werkzeugErlaubt:art=>erreichbar&&!vorschau&&KCProfil.werkzeug(art)&&(art!=='rechteck'||lernpfadRasen()),
@@ -2839,11 +2894,13 @@ async function einfachRechnen(d,anzeigen=()=>{}){const zeige=t=>{anzeigen(t);mel
  const f=await post('/api/fall/ausfuehren',{fall:d.fall,sha256:d.sha256,starten:true});
  d.gebaut=!f.ausstehend;const st=f.status||{},text=einfachStand(st);zeige(text);await faelleLaden();
  einfachVerfolgen(d.fall,st,zeige);return text}
-function einfachVerfolgen(fall,st,zeige=meldung){const nr=++einfachAuftrag,sid=Z.standort;
+// Korrektur C zu 4b-2 (creu 26.12.2026): ein einzelner Netzfehler beendet die Anzeige nicht, die nächste Abfrage
+// wiederholt; die Meldung wird nur bei geändertem Text neu gesetzt
+function einfachVerfolgen(fall,st,zeige=meldung){const nr=++einfachAuftrag,sid=Z.standort;let zuletzt=einfachStand(st);
  (async()=>{while(nr===einfachAuftrag&&Z.standort===sid&&!['fertig','abgebrochen'].includes(st.zustand)){
    await new Promise(r=>setTimeout(r,5000));if(nr!==einfachAuftrag||Z.standort!==sid)return;
-   try{st=await api('/api/lauf?fall='+encodeURIComponent(fall))}catch(e){return}
-   const t=einfachStand(st);zeige(t);if(['fertig','abgebrochen'].includes(st.zustand))await faelleLaden()}})()}
+   try{st=await api('/api/lauf?fall='+encodeURIComponent(fall))}catch(e){continue}
+   const t=einfachStand(st);if(t!==zuletzt){zuletzt=t;zeige(t)}if(['fertig','abgebrochen'].includes(st.zustand))await faelleLaden()}})()}
 // Nach dem Laden (4b-1b Punkt 5): ein eigener wartender oder laufender Lauf erscheint wieder in einfachen Worten
 function einfachLaufZeigen(){if(stufeAktiv!=='einfach')return;
  const f=faelle.find(f=>f.organisation?.eigen&&['wartet','laeuft'].includes(f.status?.zustand));

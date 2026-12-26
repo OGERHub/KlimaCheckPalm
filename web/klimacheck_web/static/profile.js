@@ -164,7 +164,9 @@ var KCProfil = (() => {
   if(beobachter)return;
   beobachter=new MutationObserver(()=>{sichtbarkeit();kurztexte()});
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
-  setInterval(async()=>{try{const r=await fetch('/api/profil',{cache:'no-store',...(stand.besuch?{headers:{'X-KC-Besuch':stand.besuch}}:{})});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
+  setInterval(async()=>{try{const r=await fetch('/api/profil',{cache:'no-store',...(stand.besuch?{headers:{'X-KC-Besuch':stand.besuch}}:{})});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin){location.reload();return}
+   // Varianten ohne Neuladen (Korrektur A zu 4b-2, creu 26.12.2026): nur die Auswahlfelder auffrischen
+   if(d.variantenstand!==stand.variantenstand){stand.variantenstand=d.variantenstand;stand.szenarien=d.szenarien;document.dispatchEvent(new CustomEvent('kc-varianten'))}}catch(e){}},20000);
  }
  if(typeof document!=='undefined')document.addEventListener('kc-sprache',()=>{
   identitaetZeigen();

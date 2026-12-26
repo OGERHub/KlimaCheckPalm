@@ -1,0 +1,71 @@
+# Teacher's guide: learning path "Planning the schoolyard"
+
+<!-- source-sha256: a2387bb6b80434eb70722aa4121b5909ba428d4042315ce85022ea1cc08ed0ba -->
+
+Version 0.2.0. For teachers. Operation: [User manual](anleitung.md). Setup is described in German in
+`docs/web/de/unterrichtsprofile.md`, section "Unterricht vorbereiten".
+
+## Goal
+
+The learners compare a hot summer day in the schoolyard as it is today (the **baseline**) with a plan by the
+teacher. They check a guess of their own at two places: a sunny one and a shady one. They learn that a model is a
+calculation under assumptions, not a measurement. The learning path runs at the **Simple** level: the learners
+design and compare; they do not set the day, the weather or calculation values.
+
+## Sequence in 90 minutes
+
+| Time | Step | What the group does |
+|---|---|---|
+| 15 min | 1 Two places, 2 Guess | choose a sunny and a shady place, write down the guess |
+| 15 min | 3 The day today (baseline) | read the values over the day at both places |
+| 15 min | 4 The teacher's plan | look at what the plan changes |
+| 20 min | 5 Compare baseline and plan | same time, same places, note the unit |
+| 15 min | 6 Your answer | check the guess, name two limits of the model |
+| 10 min | Closing | put the groups' results side by side |
+
+Steps 1 to 6 are the required part. Both calculations are finished beforehand; no calculation starts during the
+lesson. Without steps 7 to 9 the learning path is complete.
+
+**Try it yourself (steps 7 to 9, optional).** The group creates an idea of its own and first changes only one
+thing, computes it and compares it with the baseline and with the plan. This is only worth it if the calculation
+fits into the lesson. Check this beforehand with a test run of your own. Per account, at most one calculation waits
+or runs.
+
+## Preparation
+
+1. **Compute two runs:** the baseline and the plan, both as surface calculations (the air is prescribed) with the
+   same day, the same weather and the same grid.
+2. **Share the plan:** in the plan's variant, switch on **Share with the project**. Otherwise the groups do not
+   see it.
+3. **Set up the course:** the administration creates the course, project, course lead and accounts. On
+   **Prepare a class**, the course lead chooses the baseline run, the plan run, the tools for step 7, texts of
+   their own per step and whether "Try it yourself" is offered. The page reports unsuitable runs at once with the
+   reason and does not save them.
+4. **One account per small group**, without real names, for example "gruppe1". Each account must be a member of
+   the course project.
+
+KlimaCheck always computes the groups' ideas with the day, weather and calculation values of the baseline run. If
+an idea is higher than anything in the baseline, the grid changes; then the calculation does not start, and the
+page says why.
+
+Notes and progress stay in the group's browser window, even after reloading. They are not sent to the server. The
+notes can be downloaded to take them along.
+
+## Common misreadings
+
+- **A radiant temperature of 60 °C** does not mean that the air or a person is 60 °C warm. It sums up how much sun
+  and heat from the surfaces around arrives.
+- **Grey areas** have no value. They are not cool.
+- **UTCI** is the felt load in °C, not a thermometer reading.
+- **Air and wind** are prescribed. The model mainly shows sun, shade and ground.
+- **The difference at one place** does not hold for the whole schoolyard.
+
+These hints are also in the learning path, each at the matching step.
+
+## Limits
+
+- A computed day is not a measured day. Comparisons only hold between runs with the same conditions; the page does
+  not compare unequal runs.
+- If an idea was changed after the calculation, the result belongs to an earlier version. The page says so.
+- The surface calculation does not compute airflow. It does not show effects through the wind, such as
+  ventilation.

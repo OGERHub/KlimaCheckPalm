@@ -11,7 +11,16 @@ from pathlib import Path
 
 
 DATEI = Path(__file__).with_name("lernpfade.json")
-AKTIONEN = frozenset({"ansehen", "baum", "rechteck", "vergleichen", "planen", "messen"})
+AKTIONEN = frozenset({"ansehen", "baum", "rechteck", "vergleichen", "planen", "messen",
+                      # Lernpfad „Schulhof planen“ (4b-2, creu 26.12.2026): Ist-Lauf und Plan zeigen, eigene Idee anlegen
+                      # oder öffnen, berechnen, eigenen Lauf mit dem Ist und mit dem Plan vergleichen
+                      "ist_zeigen", "plan_zeigen", "idee", "berechnen", "idee_ist", "idee_plan"})
+# Pfadregeln je Vorlage (4b-2): freiwillige Schritte („Selbst ausprobieren“, im Kurs ein- und ausschaltbar; ohne sie ist
+# der Pfad vollständig), Lernzugänge nur als Mitglieder des Kursprojekts, Plan nur als freigegebene Variante
+PFADREGELN = {"schulhof_planen": {"freiwillig": ("idee", "rechnen", "vergleich_idee"),
+                                  "mitglieder": True, "plan_freigegeben": True, "sitzung": True}}
+PAARAKTIONEN = {"vergleichen", "ist_zeigen", "plan_zeigen", "idee_ist", "idee_plan"}   # brauchen Ist und Maßnahme
+KURSTEXTE = ("auftrag", "beleg")                       # je Schritt im Kurs änderbar, leer = Original
 LERNBILDER = frozenset({"kursort", "kursesensor", "kurszeit", "kursvergleich"})
 GRAFIKEN = LERNBILDER | frozenset({"", "gebaeude", "utci", "begruenung", "baum", "palmbaum",
                      "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"})
@@ -130,16 +139,30 @@ def pruefen(pfade):
     return pfade
 
 
+def freiwillig(kennung):
+    return PFADREGELN.get(kennung, {}).get("freiwillig", ())
+
+
 def wirksam(pfad, zuordnung):
-    """Kursbezogene Auswahl kann nur vorhandene Aktionen ausblenden."""
+    """Kursbezogene Auswahl kann nur vorhandene Aktionen ausblenden. Kurstexte ersetzen Auftrag und Beleg je Schritt
+    und Sprache; eine leere oder fehlende Sprache nimmt das Original (4b-2 Punkt 5). Ist „Selbst ausprobieren“ aus,
+    entfallen die freiwilligen Schritte."""
     auswahl = zuordnung.get("aktionen", {})
-    return {**pfad, "schritte": [{**s, "aktionen": auswahl.get(s["id"], s["aktionen"])}
-                                for s in pfad["schritte"]]}
+    texte = zuordnung.get("texte", {})
+    weg = () if zuordnung.get("ausprobieren", True) else freiwillig(zuordnung.get("id"))
+
+    def text(s, feld):
+        eigen = texte.get(s["id"], {}).get(feld, {})
+        return {sprache: eigen.get(sprache) or original for sprache, original in s[feld].items()}
+    return {**pfad, "schritte": [{**s, "aktionen": auswahl.get(s["id"], s["aktionen"]),
+                                  **{feld: text(s, feld) for feld in KURSTEXTE}}
+                                 for s in pfad["schritte"] if s["id"] not in weg]}
 
 
 def zuordnung_pruefen(zuordnung, pfade):
     felder = ("id", "projekt", "basis", "massnahme")
-    _objekt(zuordnung, felder + (("aktionen",) if isinstance(zuordnung, dict) and "aktionen" in zuordnung else ()))
+    zusatz = tuple(k for k in ("aktionen", "texte", "ausprobieren") if isinstance(zuordnung, dict) and k in zuordnung)
+    _objekt(zuordnung, felder + zusatz)
     kennung, projekt, *paare = (zuordnung[k] for k in ("id", "projekt", "basis", "massnahme"))
     if not isinstance(kennung, str) or kennung not in pfade:
         raise ValueError("Unknown learning path")
@@ -154,7 +177,18 @@ def zuordnung_pruefen(zuordnung, pfade):
         for id, aktionen in auswahl.items()
     ):
         raise ValueError("Choose only existing actions from the specified learning step")
-    braucht_paar = any("vergleichen" in s["aktionen"] for s in wirksam(pfad, zuordnung)["schritte"])
+    texte = zuordnung.get("texte", {})
+    if not isinstance(texte, dict) or any(
+        id not in erlaubt or not isinstance(t, dict) or not set(t) <= set(KURSTEXTE) or any(
+            not isinstance(w, dict) or not set(w) <= {"de", "en"} or any(
+                not isinstance(v, str) or len(v) > (2000 if feld == "auftrag" else 1000) for v in w.values())
+            for feld, w in t.items())
+        for id, t in texte.items()
+    ):
+        raise ValueError("Course texts: per step only task and evidence in de or en within the length limit")
+    if "ausprobieren" in zuordnung and not isinstance(zuordnung["ausprobieren"], bool):
+        raise ValueError("Try it yourself must be on or off")
+    braucht_paar = any(set(s["aktionen"]) & PAARAKTIONEN for s in wirksam(pfad, zuordnung)["schritte"])
     if braucht_paar or any(paare):
         if (len(set(v for v in paare if isinstance(v, str))) != 2 or
                 any(not isinstance(v, str) or not FALL.fullmatch(v) for v in paare)):

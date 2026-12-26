@@ -134,7 +134,8 @@ und der Profilrevision an `POST /api/admin/lernpfad` senden. Danach
 `profile[PROFIL].darstellung.lernpfad` die Felder `id`, `projekt`, `basis` und
 `massnahme` setzen und die vollständige Konfiguration mit `revision` an
 `POST /api/admin/profile` senden. Ohne Laufpaar sind `basis` und `massnahme`
-`null`. `POST /api/admin/lernpfad/zugang` mit `{"profil": PROFIL, "login": KONTO}`
+`null`. Wahlweise kommen `aktionen`, `texte` (je Schritt `auftrag` und `beleg` in `de` und `en`, fehlend gilt das
+Original) und bei Pfaden mit freiwilligen Schritten `ausprobieren` (`true` oder `false`) hinzu (`lernpfade.zuordnung_pruefen`). `POST /api/admin/lernpfad/zugang` mit `{"profil": PROFIL, "login": KONTO}`
 im Rumpf prüft, ob der gewählte Zugang die Zuordnung nutzen kann; den Login nie in die URL.
 
 </details>

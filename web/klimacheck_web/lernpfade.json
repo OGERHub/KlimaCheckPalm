@@ -566,5 +566,188 @@
         ]
       }
     ]
+  },
+  "schulhof_planen": {
+    "titel": {
+      "de": "Schulhof planen",
+      "en": "Planning the schoolyard"
+    },
+    "einleitung": {
+      "de": "Ihr vergleicht einen heißen Sommertag auf eurem Schulhof, so wie er heute ist (das Ist), mit dem Plan eurer Lehrkraft. Beide Rechnungen sind schon fertig. Danach könnt ihr selbst eine Idee ausprobieren.",
+      "en": "You compare a hot summer day in your schoolyard as it is today (the baseline) with your teacher's plan. Both calculations are already done. Afterwards you can try out an idea of your own."
+    },
+    "schritte": [
+      {
+        "id": "ort",
+        "titel": {
+          "de": "Zwei Orte",
+          "en": "Two places"
+        },
+        "auftrag": {
+          "de": "Sucht auf der Karte zwei Orte aus: einen, der mittags in der Sonne liegt, und einen im Schatten. Schreibt auf, wo die beiden Orte sind, zum Beispiel „am Tor“ und „unter dem Baum“.",
+          "en": "Choose two places on the map: one that is in the sun at midday and one in the shade. Write down where the two places are, for example “at the gate” and “under the tree”."
+        },
+        "beleg": {
+          "de": "Zwei Orte sind notiert: ein sonniger und ein schattiger.",
+          "en": "Two places are written down: a sunny one and a shady one."
+        },
+        "grafik": "kursort",
+        "aktionen": [
+          "ansehen",
+          "ist_zeigen"
+        ]
+      },
+      {
+        "id": "vermutung",
+        "titel": {
+          "de": "Eure Vermutung",
+          "en": "Your guess"
+        },
+        "auftrag": {
+          "de": "Wo ist es mittags für Menschen wärmer, und um wie viel? Schreibt eure Vermutung mit einem Grund auf, bevor ihr die Ergebnisse anseht.",
+          "en": "Where is it warmer for people at midday, and by how much? Write down your guess with a reason before you look at the results."
+        },
+        "beleg": {
+          "de": "Eure Vermutung nennt einen Ort, ob es wärmer oder kühler ist, und einen Grund.",
+          "en": "Your guess names a place, whether it is warmer or cooler, and a reason."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "ist_tag",
+        "titel": {
+          "de": "Der Tag heute (Ist)",
+          "en": "The day today (baseline)"
+        },
+        "auftrag": {
+          "de": "Öffnet das Ist. Lest an beiden Orten die Werte über den Tag ab, zum Beispiel um 10, 13 und 16 Uhr. Schreibt jedes Mal die Uhrzeit und die Einheit dazu.\n\nAchtung: Eine Strahlungstemperatur von 60 °C heißt nicht, dass die Luft oder ein Mensch 60 °C warm ist. Sie fasst nur zusammen, wie viel Sonne und Wärme der Flächen ringsum ankommt.\n\nAchtung: UTCI ist die gefühlte Belastung in °C. Es ist kein Wert vom Thermometer.",
+          "en": "Open the baseline. Read the values at both places over the day, for example at 10, 13 and 16 o'clock. Each time, write down the time and the unit.\n\nNote: A radiant temperature of 60 °C does not mean that the air or a person is 60 °C warm. It only sums up how much sunshine and heat from the surrounding surfaces arrive.\n\nNote: UTCI is the felt heat stress in °C. It is not a thermometer reading."
+        },
+        "beleg": {
+          "de": "Für beide Orte stehen mindestens drei Uhrzeiten mit Wert und Einheit da.",
+          "en": "For both places there are at least three times with value and unit."
+        },
+        "grafik": "kurszeit",
+        "aktionen": [
+          "ist_zeigen"
+        ]
+      },
+      {
+        "id": "plan",
+        "titel": {
+          "de": "Der Plan eurer Lehrkraft",
+          "en": "Your teacher's plan"
+        },
+        "auftrag": {
+          "de": "Öffnet den Plan. Seht auf der Karte nach, was eure Lehrkraft verändert hat, zum Beispiel Bäume oder einen anderen Boden. Schreibt die Änderungen auf.\n\nAchtung: Graue Flächen haben keinen Wert. Sie sind nicht kühl.",
+          "en": "Open the plan. Look at the map to see what your teacher has changed, for example trees or a different ground. Write down the changes.\n\nNote: Grey areas have no value. They are not cool."
+        },
+        "beleg": {
+          "de": "Die Änderungen des Plans sind notiert.",
+          "en": "The changes in the plan are written down."
+        },
+        "grafik": "baum",
+        "aktionen": [
+          "plan_zeigen"
+        ]
+      },
+      {
+        "id": "vergleich",
+        "titel": {
+          "de": "Ist und Plan vergleichen",
+          "en": "Compare baseline and plan"
+        },
+        "auftrag": {
+          "de": "Öffnet den Vergleich. Lest an euren beiden Orten zur selben Uhrzeit ab, um wie viel sich der Wert durch den Plan ändert. Schreibt die Uhrzeit, beide Orte und die Einheit auf.\n\nAchtung: Der Unterschied an einem Ort gilt nicht für den ganzen Schulhof.",
+          "en": "Open the comparison. At your two places, read at the same time how much the plan changes the value. Write down the time, both places and the unit.\n\nNote: The difference at one place does not hold for the whole schoolyard."
+        },
+        "beleg": {
+          "de": "Für beide Orte stehen Uhrzeit, Unterschied und Einheit da.",
+          "en": "For both places the time, the difference and the unit are written down."
+        },
+        "grafik": "kursvergleich",
+        "aktionen": [
+          "vergleichen"
+        ]
+      },
+      {
+        "id": "antwort",
+        "titel": {
+          "de": "Eure Antwort",
+          "en": "Your answer"
+        },
+        "auftrag": {
+          "de": "Vergleicht das Ergebnis mit eurer Vermutung aus Schritt 2. Stimmt sie? Nennt zwei Grenzen des Modells, also Dinge, die das Modell nicht oder nur vereinfacht zeigt.\n\nAchtung: Luft und Wind sind vorgegeben. Das Modell zeigt vor allem Sonne, Schatten und Boden.",
+          "en": "Compare the result with your guess from step 2. Was it right? Name two limits of the model, that is, things the model does not show or shows only in a simple way.\n\nNote: Air and wind are given in advance. The model mainly shows sun, shade and ground."
+        },
+        "beleg": {
+          "de": "Ihr sagt, ob eure Vermutung stimmt, und nennt zwei Grenzen.",
+          "en": "You say whether your guess was right and name two limits."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "idee",
+        "titel": {
+          "de": "Selbst ausprobieren: eure Idee",
+          "en": "Try it yourself: your idea"
+        },
+        "auftrag": {
+          "de": "Legt eure eigene Idee an. Ändert zuerst nur eine Sache, zum Beispiel einen Baum oder eine Fläche Rasen. Dann wisst ihr später, woher ein Unterschied kommt.",
+          "en": "Create your own idea. First change only one thing, for example one tree or one patch of grass. Then you will know later where a difference comes from."
+        },
+        "beleg": {
+          "de": "Eure Idee enthält genau eine Änderung.",
+          "en": "Your idea contains exactly one change."
+        },
+        "grafik": "begruenung",
+        "aktionen": [
+          "idee",
+          "baum",
+          "rechteck"
+        ]
+      },
+      {
+        "id": "rechnen",
+        "titel": {
+          "de": "Selbst ausprobieren: berechnen",
+          "en": "Try it yourself: compute"
+        },
+        "auftrag": {
+          "de": "Lasst eure Idee berechnen. Tag, Wetter und Einstellungen sind dieselben wie beim Ist, damit ihr vergleichen könnt. Die Rechnung dauert eine Weile; die Seite zeigt euch, wie weit sie ist.",
+          "en": "Have your idea computed. Day, weather and settings are the same as for the baseline, so that you can compare. The calculation takes a while; the page shows you how far it has got."
+        },
+        "beleg": {
+          "de": "Die Rechnung eurer Idee ist fertig.",
+          "en": "The calculation of your idea is done."
+        },
+        "grafik": "",
+        "aktionen": [
+          "berechnen"
+        ]
+      },
+      {
+        "id": "vergleich_idee",
+        "titel": {
+          "de": "Selbst ausprobieren: vergleichen",
+          "en": "Try it yourself: compare"
+        },
+        "auftrag": {
+          "de": "Vergleicht eure Idee zuerst mit dem Ist und dann mit dem Plan. Lest wieder an euren beiden Orten zur selben Uhrzeit ab. Was wirkt stärker, und warum?",
+          "en": "Compare your idea first with the baseline and then with the plan. Again, read the values at your two places at the same time. What has the stronger effect, and why?"
+        },
+        "beleg": {
+          "de": "Für beide Vergleiche stehen Uhrzeit, Unterschied und Einheit da, dazu ein Grund.",
+          "en": "For both comparisons the time, the difference and the unit are written down, together with a reason."
+        },
+        "grafik": "kursvergleich",
+        "aktionen": [
+          "idee_ist",
+          "idee_plan"
+        ]
+      }
+    ]
   }
 }

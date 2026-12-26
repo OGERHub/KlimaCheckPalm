@@ -3,7 +3,8 @@
 Echte Oberfläche und API mit Testdaten; Bau, Start, Laufstand und Ergebnisse sind Attrappen (kein PALM). Weg: Gebiet,
 neue Idee, Belag ändern, Baum setzen, berechnen, Stand (wartet, läuft), fertig, vergleichen mit dem Ist, freigeben.
 Auf der Seite steht dabei nach keinem Schritt sichtbar „Rezept“, „Fall“ oder „LES“. Je 1280 und 360 px. Dazu Punkt 5: nach
-dem Neuladen zeigt die Seite einen eigenen wartenden Lauf wieder in einfachen Worten.
+dem Neuladen zeigt die Seite einen eigenen wartenden Lauf wieder in einfachen Worten. Korrektur C zu 4b-2: eine
+gescheiterte Standabfrage beendet die Anzeige nicht, dieselbe Meldung wird nicht wiederholt.
 """
 import asyncio
 import html
@@ -31,6 +32,9 @@ SKRIPT = """<script>window.addEventListener('error',e=>{if(document.body&&!docum
   const funde=t=>[...t.matchAll(VERBOTEN)].map(x=>t.slice(Math.max(0,x.index-40),x.index+40).replace(/\\s+/g,' '));
   const ansehen=schritt=>{const f=funde(document.body.innerText);ok(!f.length,schritt+': sichtbar: '+f.join(' ‖ '));
    ok(document.documentElement.scrollWidth<=window.innerWidth+1,schritt+': Überlauf '+document.documentElement.scrollWidth+' > '+window.innerWidth)};
+  // Korrektur C zu 4b-2: die erste Standabfrage scheitert am Netz; die Anzeige läuft mit der nächsten weiter
+  let netzfehler=0;const fetchAlt=window.fetch;
+  window.fetch=(u,o)=>{if(!netzfehler&&String(u).startsWith('/api/lauf?fall=')){netzfehler++;return Promise.reject(new TypeError('Failed to fetch'))}return fetchAlt(u,o)};
   const gesehen=[];new MutationObserver(()=>gesehen.push($('status').textContent)).observe($('status'),{childList:true,characterData:true,subtree:true});
   // Gebiet
   await warte(()=>Z,'Projekt nicht geladen');
@@ -62,6 +66,9 @@ SKRIPT = """<script>window.addEventListener('error',e=>{if(document.body&&!docum
   await warte(()=>/^Fertig/.test($('status').textContent),'nicht fertig',3000);
   ok(gesehen.some(t=>t.includes('wartet. Vor ihr sind noch 1 andere dran'))&&gesehen.some(t=>t.includes('läuft')),'Stand nicht gezeigt: '+gesehen.join(' | '));
   ok(!gesehen.some(t=>funde(t).length),'Stand mit verbotenem Wort: '+gesehen.join(' | '));ansehen('fertig');
+  ok(netzfehler===1,'Netzfehler nicht ausgelöst');
+  // dieselbe Meldung wird nicht erneut gesetzt (kein zweimal gleicher Stand hintereinander)
+  const stand=gesehen.filter(t=>/wartet|läuft/.test(t));ok(stand.every((t,i)=>i===0||t!==stand[i-1]),'Meldung wiederholt: '+stand.join(' | '));
   // vergleichen mit dem Ist
   await faelleLaden();
   ff.querySelector('#ff-aktion-vergleichen').click();

@@ -855,7 +855,14 @@ Die PALM-Parameter gibt es nur in der Stufe **Forschung** und nur, wenn die Admi
 zusätzlich den **PALM-Expertenmodus** freigegeben hat. Dann steht im Schritt Rechnung der zugeklappte Abschnitt
 **PALM-Parameter im Detail**. Beim ersten Aufklappen in einer Sitzung fragt eine Warnung nach: Die Einstellungen sind
 experimentell und können Läufe verlängern oder abbrechen lassen. Ohne Zustimmung bleibt der Abschnitt zu. Admins haben
-den Abschnitt im eigenen Zugang.
+den Abschnitt im eigenen Zugang. Jede Parametergruppe darin ist ein eigener zugeklappter Abschnitt.
+
+Lange Einstellungen sind in jeder Stufe zugeklappt: **Wetterwerte ansehen / bearbeiten**, **Weitere
+Recheneinstellungen** (bei vielen Feldern nach Thema in einzeln aufklappbare Gruppen geteilt), **Genauer einstellen**
+und **PALM-Parameter im Detail**. Offen stehen Rechenart, Standardfall, Tag, Sonnenfenster, Mindestwind und die
+Pufferkarten. Was du auf- oder zuklappst, bleibt so, auch wenn du die Stufe wechselst. Die Kopfzeile eines Abschnitts
+nennt, wie viele Werte von der Vorgabe abweichen, etwa „2 geändert“; das gilt auch für ein geladenes Rezept. Ist
+beim Speichern ein Wert ungültig, öffnet sich sein Abschnitt, und das Feld bekommt den Fokus.
 Wähle zuerst die Rechenart. Die kleine **i**-Schaltfläche neben einer
 Feldbeschriftung öffnet die Erklärung. Sie steht bei Wetter- und Rechenfeldern
 sowie unter **PALM-Parameter im Detail** zur Verfügung.
@@ -1050,10 +1057,22 @@ Eigene Lernpfade und ihre Zuordnung zu Zugängen verwaltet die Administration.
 
 Ein Lernpfadschritt kann Knöpfe für Kartenaktionen anbieten; der Lernpfad bleibt dabei geöffnet. **Ort auf der
 Karte ansehen** öffnet die linke Spalte mit dem Info-Werkzeug. **Baum als Maßnahme setzen** und **Fläche
-entsiegeln** legen im unveränderten Ist-Zustand zuerst eine eigene Variante („meine_idee“) an und öffnen das
-Werkzeug; zum Entsiegeln ist Rasen gewählt. **Vorhandene Ergebnisse vergleichen** stellt einen gespeicherten Lauf
+entsiegeln** legen im unveränderten Ist-Zustand zuerst eine eigene Variante mit dem Namen „Meine Idee“ an und
+öffnen das Werkzeug; zum Entsiegeln ist Rasen gewählt. Hat schon eine andere Gruppe eine „Meine Idee“, bekommt die
+neue Variante die nächste freie Kennung. **Vorhandene Ergebnisse vergleichen** stellt einen gespeicherten Lauf
 der Variante der Basis gegenüber; es startet keine Simulation. **Fall planen** öffnet die Fallplanung. **Messung und
 Modell öffnen** öffnet die Seite „Messung und Modell“ in einem neuen Tab. Was das Lehrprofil nicht freigibt, fehlt.
+
+Der Lernpfad **Schulhof planen** (Stufe Einfach) hat neun Schritte. Die Schritte 1 bis 6 sind der Pflichtteil;
+beide Rechnungen, Ist und Plan der Lehrkraft, sind vorher fertig. **Ist zeigen** und **Plan zeigen** öffnen das
+jeweilige Ergebnis, **Ist und Plan vergleichen** stellt beide gegenüber. Die Schritte 7 bis 9 heißen „Selbst
+ausprobieren“ und sind freiwillig: **Meine Idee anlegen oder öffnen**, **Meine Idee berechnen** (erst nach einem
+Klick, nie von selbst) und **Meine Idee mit dem Ist vergleichen** oder **Meine Idee mit dem Plan vergleichen**. Die Idee rechnet immer mit
+Tag, Wetter und Rechenwerten des Ist-Laufs; ist sie höher als alles im Ist, startet die Rechnung nicht, weil sich
+das Raster ändern würde. Verglichen wird nur, was unter gleichen Bedingungen gerechnet wurde; sonst sagt der Pfad,
+warum nicht. Wurde die Idee nach der Rechnung geändert, steht dabei, dass das Ergebnis zu einer früheren Fassung
+gehört. Notizen und Fortschritt bleiben im Browserfenster, auch nach dem Neuladen; zum Server geht nichts.
+Hinweise für Lehrkräfte: [Handreichung Schulhof planen](handreichung-schulhof.md).
 [Admin-Hilfe](adminhilfe.md#lernpfad-anlegen-und-einem-kurs-zuweisen)
 Oberflächenrechnung steht in der Auswahl vor LES. Einfach und Unterricht bieten ausschließlich
 Oberflächenrechnung an, LES gibt es nur in Forschung, RANS dazu nur mit PALM-Expertenmodus; bestehende Simulationen

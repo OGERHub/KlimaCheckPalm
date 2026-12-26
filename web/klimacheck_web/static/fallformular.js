@@ -94,6 +94,12 @@ globalThis.KCFallformular=(()=>{
  function feldpruefung(controls){for(const [key,[basis]] of Object.entries(KATALOG)){const i=controls[key]?.input;if(!i||i.type!=='number')continue;
   i.setCustomValidity('');if(!i.disabled&&!i.checkValidity())i.setCustomValidity(T(i.step==='1'?'validation.integer_range':'validation.number_range',
    {field:i.dataset.feldtitel||key,min:i.min===''?'−∞':i.min,max:i.max===''?'∞':i.max}))}}
+ // Aufklappbare Bereiche (creu 26.12.2026): Kopfzeile wie die Ergebniskarten mit fettem Titel und kurzem Hinweis,
+ // dazu die Zahl der Werte, die von der Vorgabe abweichen. Alle starten zugeklappt; auf und zu bestimmt der Nutzer.
+ function bereichKopf(summary,titel,hinweis){const zahl=el('span',undefined,'ff-geaendert');titel.classList.add('ff-bereichtitel');
+  summary.classList.add('ff-bereichkopf');summary.append(titel);if(hinweis){hinweis.classList.add('hint');summary.append(' ',hinweis)}summary.append(' ',zahl);
+  return n=>{zahl.textContent=n?U('ui.case_form.changed_count','{count} geändert',{count:n}):''}}
+ const gleicheWerte=(a,b)=>String(a===''||a===undefined?null:a)===String(b===''||b===undefined?null:b);
  function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
  function lokalisieren(e,key,deutsch,params={},attr=null){
   if(globalThis.KCSprache?.binden)return KCSprache.binden(e,key,deutsch,params,attr);
@@ -149,8 +155,12 @@ globalThis.KCFallformular=(()=>{
   l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,auto,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='text'?(input.value.trim()||null):art==='select'?(['vorlauf_verfahren','boden_quelle','fft_anpassung'].includes(key)&&input.value===''?null:input.value):['boden_tief_c','puffer','richtung'].includes(key)&&input.value===''?null:Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
- const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();
- const AKTIONSTEXTE={ansehen:'ui.learning.action.view',baum:'ui.learning.action.tree',rechteck:'ui.learning.action.unseal',vergleichen:'ui.learning.action.compare',planen:'ui.learning.action.plan',messen:'ui.learning.action.measure'};
+ const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell',
+  // Lernpfad „Schulhof planen“ (4b-2, creu 26.12.2026)
+  ist_zeigen:'Ist zeigen',plan_zeigen:'Plan zeigen',idee:'Meine Idee anlegen oder öffnen',berechnen:'Meine Idee berechnen',idee_ist:'Meine Idee mit dem Ist vergleichen',idee_plan:'Meine Idee mit dem Plan vergleichen'},lernstaende=new Map();
+ const AKTIONSTEXTE={ansehen:'ui.learning.action.view',baum:'ui.learning.action.tree',rechteck:'ui.learning.action.unseal',vergleichen:'ui.learning.action.compare',planen:'ui.learning.action.plan',messen:'ui.learning.action.measure',
+  ist_zeigen:'ui.learning.action.show_baseline',plan_zeigen:'ui.learning.action.show_plan',idee:'ui.learning.action.idea',berechnen:'ui.learning.action.compute_idea',idee_ist:'ui.learning.action.idea_vs_baseline',idee_plan:'ui.learning.action.idea_vs_plan'};
+ const PAARAKTIONEN=['vergleichen','ist_zeigen','plan_zeigen','idee_ist','idee_plan'];
  const aktionText=id=>U(AKTIONSTEXTE[id],AKTIONEN[id]);
  function schweben(dialog,titel,inhalt){
   dialog.classList.add('ff-schwebend');const kopf=el('header',undefined,'ff-kopf'),min=knopf('',()=>{inhalt.hidden=!inhalt.hidden;kopfTexte();min.setAttribute('aria-expanded',String(!inhalt.hidden))});
@@ -167,7 +177,14 @@ globalThis.KCFallformular=(()=>{
    else ziel.textContent=lerntext(wert);
   };
   const sid=ctx.werte.standort,key=JSON.stringify([ctx.profil?.kennung||ctx.profil?.id,sid,ctx.kursschluessel||'',cfg]);
-  let stand=lernstaende.get(key);if(!stand){stand={schritt:0,notizen:{},fertig:{},aktionen:{}};lernstaende.set(key,stand)}
+  let stand=lernstaende.get(key);
+  // Notizen und Fortschritt in sessionStorage (4b-2 Punkt 6): nach dem Neuladen derselben Seite wieder da, nichts geht
+  // an den Server; ohne ctx.sitzung wie bisher nur in der geöffneten Seite
+  const ablage=ctx.sitzung?'kc_lernpfad:'+key:null;
+  if(!stand&&ablage){try{const alt=JSON.parse(sessionStorage.getItem(ablage)||'null');if(alt&&typeof alt==='object')stand={schritt:0,notizen:{},fertig:{},aktionen:{},...alt}}catch(e){}}
+  if(!stand)stand={schritt:0,notizen:{},fertig:{},aktionen:{}};lernstaende.set(key,stand);
+  const merken=()=>{if(ablage)try{sessionStorage.setItem(ablage,JSON.stringify(stand))}catch(e){}};
+  const freiwillig=new Set(ctx.freiwillig||[]);if(stand.schritt>=cfg.schritte.length)stand.schritt=0;
   // Eigene id, getrennt vom fest eingehängten Fallformular (Risiko 10, Auftrag „Ein Formular“ Teil 2, creu 25.12.2026)
   const dialog=el('dialog',undefined,'ff-dialog');dialog.id='lernpfadfenster';dialog.dataset.lernpfad='true';dialog.dataset.vorschau=String(!!ctx.vorschau);dialog.dataset.konfiguration=JSON.stringify(cfg);dialog.setAttribute('aria-labelledby','ff-lp-titel');
   const titel=el('h2',cfg.titel);titel.id='ff-lp-titel';const body=el('div',undefined,'ff-lerninhalt');
@@ -175,20 +192,25 @@ globalThis.KCFallformular=(()=>{
   if(ctx.vorschau)body.prepend(hinweisVorschau);
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-lp-sprache';body.prepend(wahl)}
   function rahmen(){titel.textContent=lerntext(cfg.titel);lerninhalt(einleitung,cfg.einleitung);
-   hinweisProjekt.textContent=U('ui.learning.project_note','Projekt: {project} · Lernnotizen bleiben in dieser geöffneten Seite erhalten. Kein automatischer Modellstart.',{project:sid});
+   hinweisProjekt.textContent=ctx.sitzung?U('ui.learning.project_note_session','Projekt: {project} · Notizen bleiben in diesem Browserfenster, auch nach dem Neuladen. Nichts davon geht an den Server. Kein automatischer Modellstart.',{project:sid})
+    :U('ui.learning.project_note','Projekt: {project} · Lernnotizen bleiben in dieser geöffneten Seite erhalten. Kein automatischer Modellstart.',{project:sid});
    if(ctx.vorschau)hinweisVorschau.textContent=U('ui.learning.admin_preview','Admin-Vorschau: {profile}. Gespeicherter Lernpfad am aktuell geöffneten Ort; keine Projektfreigabe oder Nutzerzuordnung. Kartenänderungen sind in der Vorschau ausgeschaltet.',{profile:ctx.profil.kennung});
    nav.setAttribute('aria-label',U('ui.learning.steps','Lernschritte'))}
   const fortschritt=el('p');fortschritt.id='ff-fortschritt';fortschritt.setAttribute('role','status');const nav=el('nav',undefined,'ff-tabs');
   const panel=el('section'),fuss=el('div',undefined,'row');body.append(fortschritt,nav,panel,fuss);
   const hatBeleg=s=>!!lerntext(s.abschluss).trim();
   const fortschrittText=()=>{
-   const auftraege=cfg.schritte.filter(hatBeleg);
-   return auftraege.length?U('ui.learning.progress','{done} von {total} Aufträgen selbst geprüft',
-    {done:auftraege.filter(s=>stand.fertig[s.baustein]).length,total:auftraege.length}):'';
+   // freiwillige Schritte zählen nicht: ohne sie ist der Pfad vollständig (4b-2 Punkt 1)
+   const auftraege=cfg.schritte.filter(s=>hatBeleg(s)&&!freiwillig.has(s.baustein));
+   const fertig=auftraege.filter(s=>stand.fertig[s.baustein]).length;
+   return auftraege.length?U('ui.learning.progress','{done} von {total} Aufträgen selbst geprüft',{done:fertig,total:auftraege.length})
+    +(freiwillig.size&&fertig===auftraege.length?' · '+U('ui.learning.required_done','Der Pflichtteil ist fertig. „Selbst ausprobieren“ ist freiwillig.'):''):'';
   };
   function zeichnen(){
    rahmen();const s=cfg.schritte[stand.schritt];fortschritt.textContent=fortschrittText();
-   nav.replaceChildren();cfg.schritte.forEach((x,i)=>{const b=knopf((i+1)+' · '+lerntext(x.titel),()=>{stand.schritt=i;zeichnen()});b.setAttribute('aria-current',i===stand.schritt?'step':'false');nav.append(b)});
+   nav.replaceChildren();cfg.schritte.forEach((x,i)=>{
+    if(freiwillig.has(x.baustein)&&!freiwillig.has(cfg.schritte[i-1]?.baustein)){const t=el('span',U('ui.learning.optional_part','Selbst ausprobieren (freiwillig)'),'ff-freiwillig');t.id='ff-lp-freiwillig';nav.append(t)}
+    const b=knopf((i+1)+' · '+lerntext(x.titel),()=>{stand.schritt=i;merken();zeichnen()});b.setAttribute('aria-current',i===stand.schritt?'step':'false');nav.append(b)});
    const auftrag=el('div'),beleg=el('div');lerninhalt(auftrag,s.text);lerninhalt(beleg,s.abschluss);
    panel.replaceChildren(el('h3',(stand.schritt+1)+' · '+lerntext(s.titel)));
    if(hatBeleg(s))panel.append(el('strong',U('ui.learning.task','Auftrag')));
@@ -199,7 +221,7 @@ globalThis.KCFallformular=(()=>{
     }else panel.append(bild(s.grafik));
    }
    const aktionen=el('div',undefined,'row'),hinweis=el('p',stand.aktionen[s.baustein]||'');hinweis.id='ff-aktionshinweis';hinweis.setAttribute('role','status');
-   const auswahl={};if(s.aktionen?.includes('vergleichen')&&ctx.paarFest){
+   const auswahl={};if(s.aktionen?.some(a=>PAARAKTIONEN.includes(a))&&ctx.paarFest){
     if(ctx.paar)panel.append(el('small',U('ui.learning.assigned_pair','Ist: {baseline} · Maßnahme: {intervention}',{baseline:ctx.paar.basis,intervention:ctx.paar.fall})));
     else if(ctx.paarFehler)hinweis.textContent=U('ui.learning.'+ctx.paarFehler,'Das zugeordnete Laufpaar ist nicht verfügbar.');
    }else if(s.aktionen?.includes('vergleichen')){const faelle=ctx.vergleichsfaelle?.()||[];for(const [key,name,ist] of [['basis',U('ui.learning.compare_baseline','Ist-Zustand'),true],['fall',U('ui.learning.compare_measure','Vorhandene Maßnahme'),false]]){
@@ -208,19 +230,20 @@ globalThis.KCFallformular=(()=>{
     panel.append(el('small',U('ui.learning.compare_note','Diese Auswahl zeigt gespeicherte Fälle. Eine neu gezeichnete Idee wird dadurch nicht berechnet.')))}
    for(const id of s.aktionen||[]){
     if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
-    if(id==='planen'&&(ctx.vorschau||!ctx.fallPlanenErlaubt?.()))continue;
+    if(['planen','berechnen'].includes(id)&&(ctx.vorschau||!ctx.fallPlanenErlaubt?.()))continue;
+    if(id==='idee'&&ctx.vorschau)continue;
     const b=knopf(aktionText(id),async()=>{b.disabled=true;try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error(U('ui.learning.project_changed','Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt; diese Notizen gehören zu {project}.',{project:sid}));
      const daten=ctx.paarFest?ctx.paar:Object.fromEntries(Object.entries(auswahl).map(([k,v])=>[k,v.value]));
      hinweis.textContent=await ctx.kartenAktion?.(id,daten)||U('ui.learning.continue_on_map','Auf der Karte weiterarbeiten; der Lernpfad bleibt geöffnet.');
-    }catch(e){hinweis.textContent=e.message}finally{stand.aktionen[s.baustein]=hinweis.textContent;b.disabled=false}});
-    b.disabled=ctx.paarFest&&id==='vergleichen'&&!ctx.paar;b.id='ff-lp-aktion-'+id;aktionen.append(lokalisieren(b,AKTIONSTEXTE[id],AKTIONEN[id]))}
+    }catch(e){hinweis.textContent=e.message}finally{stand.aktionen[s.baustein]=hinweis.textContent;merken();b.disabled=false}});
+    b.disabled=ctx.paarFest&&PAARAKTIONEN.includes(id)&&!ctx.paar;b.id='ff-lp-aktion-'+id;aktionen.append(lokalisieren(b,AKTIONSTEXTE[id],AKTIONEN[id]))}
    panel.append(aktionen,hinweis);
    if(hatBeleg(s))panel.append(el('strong',U('ui.learning.done_when','Weiter, wenn …')),beleg);
-   const label=el('label',U('ui.learning.note','Meine Beobachtung / Begründung')+' '),notiz=el('textarea');notiz.rows=3;notiz.maxLength=4000;notiz.id='ff-lernnotiz';notiz.value=stand.notizen[s.baustein]||'';notiz.oninput=()=>{stand.notizen[s.baustein]=notiz.value};label.append(notiz);panel.append(label);
-   const fertig=el('input');fertig.type='checkbox';fertig.checked=!!stand.fertig[s.baustein];fertig.id='ff-erledigt';fertig.onchange=()=>{stand.fertig[s.baustein]=fertig.checked;fortschritt.textContent=fortschrittText()};
+   const label=el('label',U('ui.learning.note','Meine Beobachtung / Begründung')+' '),notiz=el('textarea');notiz.rows=3;notiz.maxLength=4000;notiz.id='ff-lernnotiz';notiz.value=stand.notizen[s.baustein]||'';notiz.oninput=()=>{stand.notizen[s.baustein]=notiz.value;merken()};label.append(notiz);panel.append(label);
+   const fertig=el('input');fertig.type='checkbox';fertig.checked=!!stand.fertig[s.baustein];fertig.id='ff-erledigt';fertig.onchange=()=>{stand.fertig[s.baustein]=fertig.checked;merken();fortschritt.textContent=fortschrittText()};
    const fl=el('label',' '+U('ui.learning.self_checked','Abschlusskriterium selbst geprüft')+' ');fl.prepend(fertig);if(hatBeleg(s))panel.append(fl);
-   fuss.replaceChildren();const zurueck=knopf(U('ui.case_form.back','Zurück'),()=>{stand.schritt--;zeichnen()});zurueck.disabled=stand.schritt===0;
-   const weiter=knopf(U('ui.case_form.next','Weiter'),()=>{stand.schritt++;zeichnen()});weiter.disabled=stand.schritt===cfg.schritte.length-1;
+   fuss.replaceChildren();const zurueck=knopf(U('ui.case_form.back','Zurück'),()=>{stand.schritt--;merken();zeichnen()});zurueck.disabled=stand.schritt===0;
+   const weiter=knopf(U('ui.case_form.next','Weiter'),()=>{stand.schritt++;merken();zeichnen()});weiter.disabled=stand.schritt===cfg.schritte.length-1;
    const download=knopf(U('ui.learning.download','Lernnotiz herunterladen'),()=>{const aktuell=ctx.aktuell?.()||ctx.werte;
     const text=[lerntext(cfg.titel),U('ui.learning.file.project','Projekt: {project}',{project:sid}),U('ui.learning.file.selection','Aktuelle Kartenauswahl: {site} / {scenario}',{site:aktuell.standort,scenario:aktuell.szenario}),U('ui.learning.file.date','Datum: {date}',{date:new Date().toISOString()}),
      U('ui.learning.file.disclaimer','Lernnotizen und Selbsteinschätzung; kein Simulations- oder Validierungsnachweis.'),...cfg.schritte.map(s=>'\n'+lerntext(s.titel)+'\n'+U('ui.learning.file.task','Auftrag: {text}',{text:lerntext(s.text)})+'\n'+U('ui.learning.file.criterion','Abschlusskriterium: {text}',{text:lerntext(s.abschluss)})+'\n'+U('ui.learning.file.checked','Selbst geprüft: {answer}',{answer:stand.fertig[s.baustein]?U('ui.learning.file.yes','ja'):U('ui.learning.file.no','nein')})+'\n'+U('ui.learning.file.last_action','Letzte Kartenaktion: {text}',{text:stand.aktionen[s.baustein]||U('ui.learning.file.none','(keine)')})+'\n'+U('ui.learning.file.note','Notiz: {text}',{text:stand.notizen[s.baustein]||U('ui.learning.file.open','(offen)')}))].join('\n');
@@ -247,10 +270,11 @@ globalThis.KCFallformular=(()=>{
   return optionen;
  }
  function palmFelder(ziel,meta,werte){
-  const box=el('details'),kopf=el('summary'),hinweis=el('p'),gruppen={},felder={};
+  const box=el('details'),kopf=el('summary'),hinweis=el('p'),gruppen={},felder={},kopfTitel=el('b'),kopfHinweis=el('span');
+  const kopfZahl=bereichKopf(kopf,kopfTitel,kopfHinweis);
   const quelle=el('a');quelle.href='https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/';
   quelle.target='_blank';quelle.rel='noopener';
-  box.id='ff-palm-expertenmodus';box.append(kopf,hinweis);ziel.append(box);
+  box.id='ff-palm-expertenmodus';box.className='ff-bereich';box.append(kopf,hinweis);ziel.append(box);
   // Zugeklappter Abschnitt (Teil 4a-C Punkt 4): beim ersten Aufklappen je Sitzung die Warnung zum Expertenmodus;
   // ohne Zustimmung bleibt er zu
   let ohneWarnung=false;
@@ -264,8 +288,10 @@ globalThis.KCFallformular=(()=>{
   });
   for(const [key,f] of Object.entries(meta.palm_parameter||{})){
    if(!gruppen[f.gruppe]){
-    const gruppe=el('fieldset'),titel=el('legend'),text=el('p'),inhalt=el('div',undefined,'ff-felder');
-    gruppe.append(titel,text,inhalt);box.append(gruppe);gruppen[f.gruppe]={gruppe,titel,text,inhalt};
+    // jede Parametergruppe ein eigener zugeklappter Bereich mit dem bisherigen Titel (creu 26.12.2026)
+    const gruppe=el('details',undefined,'ff-bereich'),gkopf=el('summary'),titel=el('b'),text=el('span'),inhalt=el('div',undefined,'ff-felder');
+    gruppe.dataset.palmGruppe=f.gruppe;const zahl=bereichKopf(gkopf,titel,text);
+    gruppe.append(gkopf,inhalt);box.append(gruppe);gruppen[f.gruppe]={gruppe,titel,text,inhalt,zahl};
    }
    const standard=el('small');
    const input=el(f.typ==='choice'||f.typ==='boolean'?'select':'input');input.dataset.palmParameter=key;
@@ -290,7 +316,7 @@ globalThis.KCFallformular=(()=>{
   const boolText=v=>v?U('ui.common.yes','Ja'):U('ui.common.no','Nein');
   function aktualisieren(ablauf,modell){
    box.hidden=ablauf!=='wissenschaft'||!Object.keys(felder).length;
-   kopf.textContent=U('ui.palm.settings_heading','PALM-Parameter im Detail');
+   kopfTitel.textContent=U('ui.palm.settings_heading','PALM-Parameter im Detail');kopfHinweis.textContent=U('ui.palm.settings_hint','Experimentell, nur in Forschung.');zaehlen();
    hinweis.textContent=U('ui.palm.help','Leere Felder folgen den Vorgaben. Die erzeugten Werte stehen nach „Nur Eingaben bauen“ am Rezept. Für ein eigenes Bodenprofil gib acht Werte von der Oberfläche zur Tiefe ein, getrennt durch Leerzeichen.');
    quelle.textContent=U('ui.palm.reference','PALM-Referenz der Namelists');
    for(const [id,g] of Object.entries(gruppen)){
@@ -330,7 +356,7 @@ globalThis.KCFallformular=(()=>{
      const liste=wert.split(/\s+/).map(v=>Number(v.replace(',','.')));
      if(liste.length!==meta.palm_bodentiefen_m.length||liste.some(v=>!Number.isFinite(v)||v<f.min||v>f.max)){
       input.setCustomValidity(U('ui.palm.profile_invalid','Gib acht Zahlen innerhalb des zulässigen Bereichs ein.'));
-      throw Error(input.validationMessage);
+      throw Object.assign(Error(input.validationMessage),{feld:input});
      }
      werte[key]=liste;
     }else if(f.typ==='choice')werte[key]=wert;
@@ -344,7 +370,9 @@ globalThis.KCFallformular=(()=>{
    return werte;
   }
   // Öffnen aus einem Rezept mit PALM-Werten (Teil 4a-C Punkt 4): ohne Rückfrage, das Bearbeiten war die ausdrückliche Wahl
-  return {aktualisieren,lesen,oeffnen:()=>{if(!box.open){ohneWarnung=true;box.open=true}}};
+  // gesetzte Werte je Gruppe und im ganzen Bereich (leer = Vorgabe)
+  function zaehlen(){let alle=0;for(const [id,g] of Object.entries(gruppen)){const n=Object.values(felder).filter(x=>x.f.gruppe===id&&!x.hilfe.rahmen.hidden&&x.input.value.trim()!=='').length;g.zahl(n);alle+=n}kopfZahl(alle)}
+  return {aktualisieren,lesen,zaehlen,oeffnen:()=>{if(!box.open){ohneWarnung=true;box.open=true}}};
  }
 
  function palmEingabetabelle(gruppen){
@@ -426,6 +454,7 @@ globalThis.KCFallformular=(()=>{
    bisher.dispatchEvent(new Event('kc-modellstand'));
    if(ctx.experte){
     bisher.querySelector('[data-ablauf=wissenschaft]')?.click();
+    // ausdrücklicher Einstieg „PALM-Expertenmodus“: nur dieser Bereich öffnet, nicht durch die Stufe (creu 26.12.2026)
     const details=bisher.querySelector('#ff-palm-expertenmodus');if(details)details.open=true;
    }
    const start=ctx.startschritt||(ctx.experte?'rechnung':null);
@@ -448,6 +477,12 @@ globalThis.KCFallformular=(()=>{
   // Stufe (einfach, unterricht, forschung) und bestimmt den Ablauf; ohne ctx.stufe gilt ctx.ablauf
   const STUFE_ABLAUF={einfach:'entdecken',unterricht:'unterricht',forschung:'wissenschaft'};
   const stufenAblauf=()=>STUFE_ABLAUF[ctx.stufe?.()]||(ctx.experte?'wissenschaft':ctx.ablauf||'unterricht');
+  const bereiche=[];   // {zahl, zaehlen}: Kopfzeilen der aufklappbaren Bereiche (creu 26.12.2026)
+  const bereicheZaehlen=()=>{for(const b of bereiche)b.zahl(b.zaehlen());palmRef?.zaehlen?.()};
+  // ungültiger Wert in einem zugeklappten Bereich: Reiter wählen, alle umgebenden Bereiche öffnen, Feld fokussieren
+  // (creu 26.12.2026); Speichern scheitert nie ohne sichtbaren Grund
+  function feldZeigen(input){const panel=input.closest('[role="tabpanel"]');if(panel&&panel.hidden)tab(panel.id.replace('ff-panel-',''));
+   for(let p=input.parentElement;p&&p!==dialog;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;input.focus()}
   const panels={},tabs={},controls={},weatherControls={};let modus=stufenAblauf(),wetterDirty=false,wetterOriginal={},vorEntdecken=null;
   const expertenansicht=()=>stufenAblauf()==='wissenschaft'&&meta.palm_bearbeiten;
   // Expertenrezept: RANS oder PALM-Parameter über den Standardfall und den freien Abstand der Ausgaben hinaus; die Regel
@@ -467,13 +502,12 @@ globalThis.KCFallformular=(()=>{
    titel.textContent=id==='wissenschaft'&&expertenansicht()?U('ui.palm.title','PALM-Expertenmodus (experimentell)'):cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?U('ui.case_form.title_discover','Simulationsassistent – Entdecken'):d?U('ui.case_form.title_edit','Simulationsassistent – Rezept bearbeiten'):U('ui.case_form.title','Simulationsassistent');
    save.textContent=id==='entdecken'?U('ui.case_form.compute_idea','Meine Idee berechnen'):d?U('ui.case_form.save_new','Als neues Rezept speichern'):U('ui.case_form.save','Fallrezept speichern');
    back.textContent=U('ui.case_form.back','Zurück');next.textContent=U('ui.case_form.next','Weiter');
-   ex.parentElement.querySelector('summary').textContent=U('ui.case_form.more_settings','Weitere Recheneinstellungen');
-   ws.textContent=U('ui.case_form.weather_values','Wetterwerte ansehen / bearbeiten');wl.firstChild.textContent=U('ui.case_form.choose_weather','Wetter auswählen')+' ';
+   wl.firstChild.textContent=U('ui.case_form.choose_weather','Wetter auswählen')+' ';
    let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
   }
   function weg(id){if(id==='entdecken'&&modus!=='entdecken')vorEntdecken={modus:controls.modus.lesen(),ensemble:controls.ensemble.lesen(),minuten:controls.minuten.lesen()};
    const zurueck=id!=='entdecken'&&modus==='entdecken'?vorEntdecken:null;if(zurueck)for(const [k,v] of Object.entries(zurueck))if(k!=='modus')controls[k].setzen(v);
-   modus=id;dialog.dataset.ablauf=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));for(const x of details)x.open=id==='wissenschaft';
+   modus=id;dialog.dataset.ablauf=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));
    sz.disabled=!!d;aktionen.hidden=id==='wissenschaft';wegBeschriften(id);   // Einfach: Szenario wählbar (4a-C C6)
    // Einfach (Teil 4a-C Punkt 2): Tag, Wetter, Rand und Rechenwerte sind fest und nur als kurzer Text sichtbar
    festText.hidden=id!=='entdecken';gehoert.hidden=id==='entdecken';
@@ -561,7 +595,9 @@ globalThis.KCFallformular=(()=>{
    input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();speichern()}});   // Enter speichert die Tags, nicht den Fall
    const b=knopf(U('ui.case_form.series_tags.save','Tags speichern'),speichern);b.id='ff-reihe-tags-speichern';
    h.rahmen.append(input,b,meldung,h.inhalt);tagBox.append(h.rahmen)}
-  const wf=el('details'),ws=F('summary','weather_values',"Wetterwerte ansehen / bearbeiten"),wg=el('div',undefined,'ff-felder');wf.append(ws,wg);panels.wetter.append(wf);details.push(wf);
+  const wf=el('details',undefined,'ff-bereich'),ws=el('summary'),wg=el('div',undefined,'ff-felder');wf.id='ff-wetterwerte';wf.append(ws,wg);panels.wetter.append(wf);details.push(wf);
+  bereiche.push({zahl:bereichKopf(ws,F('b','weather_values',"Wetterwerte ansehen / bearbeiten"),F('span','weather_values_hint','Temperatur, Feuchte und Wind des gewählten Wetters.')),
+   zaehlen:()=>Object.entries(weatherControls).filter(([k,c])=>!gleicheWerte(c.lesen(),wetterOriginal[k]??null)).length});
   let nachTagwechsel=null;   // Datum durch die Wetterwahl geändert: Ortszeit, Boden und Richtung neu (Prüfbericht C6)
   function wetterZeigen(){wg.replaceChildren();for(const k in weatherControls)delete weatherControls[k];const vals=d?d.wetter:ctx.antriebe.find(a=>a.name===weather.value)?.werte;wetterOriginal={...(vals||{})};
    if(!vals){const reihe=ctx.messreihen.find(a=>'reihe:'+a.id===weather.value),datum=controls.tag?.input;
@@ -577,7 +613,10 @@ globalThis.KCFallformular=(()=>{
   // Werkzeuge der Hauptseite zum gewählten Wetter (Tagesgang, Kalender mit Merkern, Reihe hochladen, Zuordnung,
   // Reiheninfo, Strahlungs- und Druckhinweis, Wetterprofile): nur beim neuen Fall, im Schritt Wetter
   if(!d&&ctx.wetterAnhang)panels.wetter.append(ctx.wetterAnhang);
-  const basis=el('div',undefined,'ff-felder'),extra=el('details'),ex=el('div',undefined,'ff-felder');extra.append(F('summary','more_settings',"Weitere Recheneinstellungen"),ex);details.push(extra);panels.rechnung.append(basis,extra);
+  const basis=el('div',undefined,'ff-felder'),extra=el('details',undefined,'ff-bereich'),exKopf=el('summary'),ex=el('div',undefined,'ff-felder');extra.id='ff-weitere';extra.append(exKopf,ex);details.push(extra);panels.rechnung.append(basis,extra);
+  // gezählt werden die Felder des Bereichs mit einem anderen Wert als der Vorgabe (meta.vorgaben), auch bei einem Rezept
+  const abweichend=feld=>[...feld.querySelectorAll('[data-feld]')].filter(x=>{const c=controls[x.dataset.feld];return c&&!c.hilfe.rahmen.hidden&&!gleicheWerte(c.lesen(),meta.vorgaben?.[x.dataset.feld]??null)}).length;
+  bereiche.push({zahl:bereichKopf(exKopf,F('b','more_settings',"Weitere Recheneinstellungen"),F('span','more_settings_hint','Rand, Bäume, Wind, Höhe und Boden.')),zaehlen:()=>abweichend(ex)});
   const auswahl=el('fieldset'),auswahlTitel=el('legend'),auswahlText=el('p'),auswahlUmfang=el('p',undefined,'hint');
   auswahl.append(auswahlTitel);panels.rechnung.prepend(auswahl);
   // Standardfall (ADR 0006): Vorgabe auf dem vollen PALM-Katalog, setzt die Rechenart; Auswahl je Ablauf
@@ -597,6 +636,18 @@ globalThis.KCFallformular=(()=>{
   // Mindestwind (DECISIONS W1): bei Messreihen sichtbare Frage unter den Grundeinstellungen; leer = Vorgabe der Rechenart
   const primary=['tag','sonne_ab','von','bis','wind_min'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
+   controls[key].hilfe.rahmen.dataset.feld=key;
+  }
+  // Mehr als etwa acht Felder: nach Thema in einzeln aufklappbare Gruppen in der Reihenfolge von FELDER (creu 26.12.2026);
+  // Titel aus vorhandenen Feldbegriffen, der Hinweis nennt die Felder
+  const GRUPPEN=[['edge','Rand und Umgebung',['puffer','pufferart','kontext']],['trees','Bäume',['transpiration','baeume_weglassen']],
+   ['flow','Wind, Höhe und Dauer',['winddamp','ensemble','hmax','minuten']],['soil','Vorlauf und Boden',['vorlauf_verfahren','boden_quelle','boden_tief_c','boden_begruendung']]];
+  if(ex.querySelectorAll(':scope>[data-feld]').length>8)for(const [id,titel,keys] of GRUPPEN){
+   const da=keys.filter(k=>controls[k]&&controls[k].hilfe.rahmen.parentElement===ex);if(!da.length)continue;
+   const g=el('details',undefined,'ff-bereich ff-untergruppe'),gk=el('summary'),gi=el('div',undefined,'ff-felder');g.id='ff-gruppe-'+id;g.append(gk,gi);
+   ex.insertBefore(g,controls[da[0]].hilfe.rahmen);for(const k of da)gi.append(controls[k].hilfe.rahmen);
+   const hinweis=el('span');const namen=()=>{hinweis.textContent=da.map(k=>controls[k].hilfe.rahmen.querySelector('label')?.textContent||k).join(', ')};namen();sprachwechsel(g,namen);
+   bereiche.push({zahl:bereichKopf(gk,F('b','group.'+id,titel),hinweis),zaehlen:()=>abweichend(gi)});
   }
   // Ortszeit (creu 24.12.2026): kein Eingabefeld; /api/ortszeit bestimmt sie wie das Anlegen aus der Zeitzone des
   // Standortpakets und dem Tag, das Formular zeigt sie an (etwa „MEZ, UTC+1“) und rechnet damit den Bodenmonat
@@ -963,7 +1014,7 @@ globalThis.KCFallformular=(()=>{
    if(expertenrezept&&!expertenansicht()){
     status.textContent=U('ui.palm.enable_advanced','Wähle oben die Stufe Forschung, um dieses Rezept mit PALM-Parametern zu bearbeiten.');return;
    }
-   if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=[...(form.elements??[])].find(x=>x.willValidate&&!x.checkValidity())??null;if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
+   if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=[...(form.elements??[])].find(x=>x.willValidate&&!x.checkValidity())??null;if(invalid){feldZeigen(invalid);invalid.reportValidity();status.textContent=invalid.validationMessage;status.classList.add('fehler');return}
    save.disabled=true;status.textContent=U('ui.case_form.saving','Prüfe und speichere das Fallrezept …');
    const stand=aenderungen;   // Eingaben während des Speicherns bleiben ungespeichert (Prüfbericht C3)
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
@@ -981,8 +1032,11 @@ globalThis.KCFallformular=(()=>{
     // Das Formular bleibt stehen (Teil 2): gleiche Eingaben, ein weiteres Speichern ergibt ein neues Rezept
     if(aenderungen===stand)dialog.dataset.geaendert='false';delete dialog.dataset.behalten;status.classList.remove('fehler');
     status.textContent=modus==='entdecken'&&typeof einfach==='string'?einfach:U('ui.case_form.saved_stays','Gespeichert als {case}. Das Formular bleibt stehen; erneutes Speichern legt ein weiteres Rezept an.',{case:result.fall});
-   }catch(e){status.textContent=e.message;status.classList.add('fehler')}finally{save.disabled=!meta.rechnen}
+   }catch(e){status.textContent=e.message;status.classList.add('fehler');if(e.feld){feldZeigen(e.feld);e.feld.reportValidity()}}finally{save.disabled=!meta.rechnen}
   };
+  // Zahl der geänderten Werte in den Kopfzeilen bleibt beim Bearbeiten aktuell (creu 26.12.2026)
+  for(const art of ['input','change'])dialog.addEventListener(art,()=>queueMicrotask(bereicheZaehlen));
+  sprachwechsel(dialog,bereicheZaehlen);bereicheZaehlen();
   dialog.dataset.fertig='true';   // vollständig aufgebaut (aufraeumen entfernt nur halb gebaute)
   return dialog;
  }

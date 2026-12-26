@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 1ab8c3c722671e7ea9220c491a3811312edda60578a634c433c8cdbd59269fbf -->
+<!-- source-sha256: c61f0a8366b2c0988eb7afc2a5315831e96698c56524ac5e52ac4c357ae22c6b -->
 
 ## Everyday admin recipes
 
@@ -129,7 +129,9 @@ and the profile revision, to `POST /api/admin/lernpfad`. Fetch
 `id`, `projekt`, `basis` and `massnahme` in
 `profile[PROFILE].darstellung.lernpfad`, then send the full configuration and
 `revision` to `POST /api/admin/profile`. Use `null` for `basis` and
-`massnahme` when no pair is needed. Use
+`massnahme` when no pair is needed. Optional keys are `aktionen`, `texte` (per step `auftrag` and `beleg` in `de` and
+`en`; where missing, the original applies) and, for paths with optional steps, `ausprobieren` (`true` or `false`)
+(`lernpfade.zuordnung_pruefen`). Use
 `POST /api/admin/lernpfad/zugang` with `{"profil": PROFILE, "login": ACCOUNT}`
 in the body to check access for the account; never put the login in the URL.
 

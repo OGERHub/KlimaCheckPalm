@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 45fb0083090064f458c7d8931a9eff7ec02cfbf36b174cc3fb3df1a98f04b386 -->
+<!-- source-sha256: c5d62f8a6895eb006693cc23dfdf6deaf1d80761e2f473d08ae9917068c6f241 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -834,7 +834,14 @@ PALM parameters are available only at the **Research** level and only if the adm
 **PALM expert mode** for your account. The Computation step then has the collapsed section **PALM parameters in
 detail**. The first time you open it in a session, a warning asks you to confirm: the settings are experimental and
 can make runs longer or make them fail. Without confirmation the section stays closed. Administrators have the
-section in their own account.
+section in their own account. Each parameter group in it is a collapsed section of its own.
+
+Long settings are collapsed at every level: **View / edit weather values**, **More computation settings** (with
+many fields split by topic into groups that open separately), **Fine-tune** and **PALM parameters in
+detail**. Calculation mode, standard case, day, solar window, minimum wind and the buffer cards stay open. What you
+open or close stays that way, also when you change the level. The header of a section says how many values differ
+from the default, for example “2 changed”; this also applies to a loaded recipe. If a value is invalid when saving,
+its section opens and the field gets the focus.
 Choose the calculation mode first.
 Use the small **i** button beside a field label to open its explanation. The buttons appear on
 weather and calculation fields and under **PALM parameters in detail**.
@@ -1018,10 +1025,22 @@ Administrators manage learning paths and account assignments.
 
 A learning path step can offer buttons for map actions; the learning path stays open. **View the place on the map**
 opens the left column with the Info tool. **Place a tree as an intervention** and **Unseal an area** first create
-an own variant (“meine_idee”) from the unchanged baseline and open the tool; for unsealing, grass is selected.
+an own variant named “My idea” from the unchanged baseline and open the tool; for unsealing, grass is selected. If
+another group already has a “My idea”, the new variant gets the next free identifier.
 **Compare existing results** compares a saved run of the variant with the baseline; it starts no simulation.
 **Plan a case** opens case planning. **Open observations and model results** opens the “Observations and model”
 page in a new tab. Actions the teaching profile does not allow are not shown.
+
+The learning path **Planning the schoolyard** (Simple level) has nine steps. Steps 1 to 6 are the required part;
+both calculations, the baseline and the teacher's plan, are finished beforehand. **Show baseline** and **Show plan**
+open the respective result, **Compare baseline and plan** puts both side by side. Steps 7 to 9 are called “Try it
+yourself” and are optional: **Create or open my idea**, **Compute my idea** (only after a click, never on its own)
+and **Compare my idea with the baseline** or **Compare my idea with the plan**. The idea is always computed with the day, weather
+and calculation values of the baseline run; if it is higher than anything in the baseline, the calculation does not
+start, because the grid would change. Only runs computed under the same conditions are compared; otherwise the path
+says why not. If the idea was changed after the calculation, the result says that it belongs to an earlier version.
+Notes and progress stay in the browser window, even after reloading; nothing is sent to the server.
+Hints for teachers: [Teacher's guide Planning the schoolyard](handreichung-schulhof.md).
 [Admin help](adminhilfe.md#create-a-learning-path-and-assign-it-to-a-course).
 
 Surface simulation comes before LES in the selection. Simple and Teaching offer surface mode only; LES is only

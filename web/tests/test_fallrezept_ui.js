@@ -204,7 +204,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   max_timestep_s:{gruppe:'atmosphere',einheit:'s',min:.01,max:20,standard:20,typ:'number',les:true}}};
  const felder=formular.palmFelder(panel,model,{});
  const box=panel.children[0],grid=box.children[2],atmos=box.children[3];
- const feld=grid.children[2].children[0],[label,info]=feld.children[0].children,hilfe=feld.children.at(-1);
+ // jede PALM-Gruppe ein eigener zugeklappter Bereich mit Kopfzeile (creu 26.12.2026)
+ assert.equal(grid.tagName,'DETAILS');assert(!grid.open&&!box.open);assert.equal(grid.children[0].tagName,'SUMMARY');
+ const feld=grid.children[1].children[0],[label,info]=feld.children[0].children,hilfe=feld.children.at(-1);
  felder.aktualisieren('wissenschaft','oberflaeche');
  assert(!grid.hidden && atmos.hidden);
  assert.equal(label.htmlFor,feld.children[1].id);
@@ -217,13 +219,13 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  info.onclick();assert(hilfe.hidden);assert.equal(info.attrs['aria-expanded'],'false');
  felder.aktualisieren('wissenschaft','les');
  assert(!atmos.hidden);
- assert.equal(atmos.children[2].children[0].children.at(-1).children[0].textContent,
+ assert.equal(atmos.children[1].children[0].children.at(-1).children[0].textContent,
   texte['ui.palm.parameter_help.max_timestep_s']);
  {/* canopy_drag: eigene Bereichs- und Vorgabezeile, 0 wird im Browser abgelehnt (PALM PCM0004). */
   const flaeche=el('section');
   const drag=formular.palmFelder(flaeche,{palm_bearbeiten:true,palm_parameter:{
    canopy_drag:{gruppe:'surface',einheit:'',min:0,max:2,standard:.15,typ:'number'}}},{});
-  const rahmen=flaeche.children[0].children[2].children[2].children[0],eingabe=rahmen.children[1];
+  const rahmen=flaeche.children[0].children[2].children[1].children[0],eingabe=rahmen.children[1];
   for(const [s,bereich,vorgabe] of [['de','Eingabebereich > 0 bis 2','Vorgabe: 0,15–0,20 (eingesetzt wird 0,15)'],
    ['en','Input range > 0 to 2','Default: 0.15–0.20 (0.15 is used)']]){
    sprache=s;drag.aktualisieren('wissenschaft','les');

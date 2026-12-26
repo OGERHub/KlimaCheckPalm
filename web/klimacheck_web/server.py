@@ -205,13 +205,15 @@ def zuordnung_v2(request, d):
     if zu["ansicht_als"]:
         for grenze in zu["szenarien"].values():
             grenze["bearbeitbar"] = []
-    # Eigene Varianten zählen nicht zur Revision (4b-1b, creu 26.12.2026): sonst lädt die Seite nach jeder neuen
-    # eigenen Idee binnen 20 s neu (profile.js) und verliert ihren Stand; Freigaben anderer laden weiter neu
-    eigen = {k for k, e in d.get("szenarioeigentum", {}).items() if e.get("ersteller_id") == z["id"]}
-    fremd = {sid: {art: [n for n in namen if sid + "/" + n not in eigen] for art, namen in g.items()}
-             for sid, g in zu["szenarien"].items()}
+    # Varianten gehören nicht zur Revision (creu 26.12.2026, Korrektur A zu 4b-2): Profil, Zugang, Rollen und Projekte
+    # laden die Seite neu (profile.js); neue, freigegebene oder zurückgenommene Varianten meldet der Variantenstand,
+    # die Seite frischt dann nur ihre Auswahlfelder auf (index.html variantenAuffrischen)
     zu["revision"] = profile.revision({"profile": konfig, "zugang": {k: v for k, v in z.items() if k != "passwort"},
-                                       "szenarien": fremd, "rollen": zu["rollen"]})
+                                       "rollen": zu["rollen"], "projekte": zu["projekte"]})
+    eigentum = d.get("szenarioeigentum", {})
+    zu["variantenstand"] = profile.revision({sid: {"grenzen": g, "zustand": {
+        n: [e.get("freigegeben", False), e.get("archiviert", False)]
+        for n in g["sichtbar"] if (e := eigentum.get(sid + "/" + n))}} for sid, g in zu["szenarien"].items()})
     return zu
 
 
@@ -1189,11 +1191,37 @@ def _lernkurs(konfig, profil, projekte=None, akteur=None, ordnung=None):
     fehler = (_lernpaar_fehler(projekt, zuordnung["basis"], zuordnung["massnahme"], akteur, ordnung)
               if sichtbar else "project_unavailable")
     pfade = lernpfade.vorlagen() | konfig.get("lernpfade", {})
-    return {"id": zuordnung["id"], "inhalt": lernpfade.wirksam(pfade[zuordnung["id"]], zuordnung),
+    inhalt = lernpfade.wirksam(pfade[zuordnung["id"]], zuordnung)
+    return {"id": zuordnung["id"], "inhalt": inhalt,
+            # freiwillige Schritte („Selbst ausprobieren“, 4b-2): ohne sie ist der Pfad vollständig
+            "freiwillig": [s["id"] for s in inhalt["schritte"] if s["id"] in lernpfade.freiwillig(zuordnung["id"])],
+            "sitzung": bool(lernpfade.PFADREGELN.get(zuordnung["id"], {}).get("sitzung")),   # Notizen in sessionStorage
             "projekt": projekt if sichtbar else None,
             "paar": {"basis": zuordnung["basis"], "fall": zuordnung["massnahme"]}
             if not fehler and zuordnung["basis"] else None,
             "fehler": fehler}
+
+
+@app.get("/api/lernpfad/vergleich")
+def lernpfad_vergleich(fall: str, gegen: str):
+    """Darf der eigene Lauf ``fall`` mit ``gegen`` verglichen werden (4b-2 Punkt 4)? Nur lesend; dieselbe Regel wie
+    das Laufpaar eines Kurses (lernpfade.paar_fehler und Raumbezug). frueher: die Variante wurde nach dem Lauf
+    geändert, das Ergebnis gehört zu einer früheren Fassung."""
+    def pruefen():
+        lauf = _lernfall(fall)
+        if lauf is None:
+            return {"fehler": "missing_pair", "frueher": False}
+        fehler = _lernpaar_fehler(lauf.get("standort_id"), gegen, fall)
+        frueher = False
+        eingefroren = sp.k.jobs / lauf["fall"] / f"{lauf['fall']}_szenario.json"
+        try:
+            heute = sp.szenario(lauf["standort_id"], lauf["szenario_name"])["massnahmen"]
+            damals = json.loads(eingefroren.read_text(encoding="utf-8"))["massnahmen"] if eingefroren.is_file() else []
+            frueher = heute != damals
+        except (ValueError, OSError, KeyError, TypeError, Meldung):
+            frueher = True
+        return {"fehler": fehler, "frueher": frueher}
+    return _fehler(pruefen)
 
 
 def _kurszugang(konfig, request):
@@ -1246,8 +1274,10 @@ def unterricht_laden(request: Request):
                                  if admin and z["id"] == leitungen.get(id)), None)
     return {"admin": admin, "kurse": kurse, "projekte": projekte, "konten": konten,
             "pfade": {id: p["titel"] for id, p in pfade.items()},
-            "schritte": {id: [{k: s[k] for k in ("id", "titel", "aktionen")} for s in p["schritte"]]
+            # Originaltexte je Schritt für die Kurstexte (4b-2 Punkt 5) und freiwillige Schritte
+            "schritte": {id: [{k: s[k] for k in ("id", "titel", "aktionen", "auftrag", "beleg")} for s in p["schritte"]]
                          for id, p in pfade.items()},
+            "freiwillig": {id: list(lernpfade.freiwillig(id)) for id in pfade if lernpfade.freiwillig(id)},
             "revision": _revision(konfig)}
 
 
@@ -1265,6 +1295,8 @@ class KursSpeichern(BaseModel):
     leitung: str | None = None
     pruefen: StrictBool = False
     aktionen: dict[str, list[str]] | None = None
+    texte: dict | None = None              # Kurstexte je Schritt (4b-2 Punkt 5), leer = Original
+    ausprobieren: StrictBool | None = None  # „Selbst ausprobieren“ an oder aus (Pfade mit freiwilligen Schritten)
     revision: str
 
 
@@ -1285,6 +1317,10 @@ def unterricht_speichern(q: KursSpeichern, request: Request):
         bindung = {"id": q.lernpfad, "projekt": q.projekt, "basis": q.basis, "massnahme": q.massnahme}
         if q.aktionen:
             bindung["aktionen"] = q.aktionen
+        if q.texte:
+            bindung["texte"] = q.texte
+        if q.ausprobieren is not None and lernpfade.freiwillig(q.lernpfad):
+            bindung["ausprobieren"] = q.ausprobieren
         if not admin and (vorher is None or vorher["projekt"] != q.projekt or
                           not profile.auswahl(profile.AKTUELL.get(), "projekte", q.projekt)):
             raise profile.Verbotenmeldung("msg.course.forbidden", "Projekt gehört nicht zum zugewiesenen Kurs")
@@ -1329,10 +1365,27 @@ def unterricht_speichern(q: KursSpeichern, request: Request):
             if q.projekt not in zu["projekte"] or not z.get("aktiv"):
                 raise Meldung("msg.course.account_scope", "Der gewählte Lernzugang hat keinen Zugriff auf das Kursprojekt")
             rolle = zu["rollen"][q.projekt]
-            konto_planen = not zu["gast"] and rolle == "leitung"
+            # Mitglieder legen eigene Varianten an und rechnen sie (Schritt 4, 4b-1); vorher nur die Leitung
+            konto_planen = not zu["gast"] and rolle in ("leitung", "mitglied")
             darf_planen &= konto_planen
             darf_kartieren &= konto_planen or bool(zu["szenarien"][q.projekt]["bearbeitbar"])
             fehler = fehler or _lernpaar_fehler(q.projekt, q.basis, q.massnahme, nutzerakteur(zu), daten)
+        regel = lernpfade.PFADREGELN.get(q.lernpfad, {})
+        if regel.get("mitglieder"):
+            # Lernzugänge nur als Mitglieder des Kursprojekts (4b-2 Punkt 5): sofort mit Grund, nichts gespeichert
+            ohne = sorted(z["login"] for z in konten_pruefen if za.rolle(daten, z, q.projekt) != "mitglied")
+            if ohne:
+                raise Meldung("msg.course.learner_not_member",
+                              "Lernzugänge müssen Mitglieder des Kursprojekts sein: " + ", ".join(ohne),
+                              accounts=", ".join(ohne))
+        if regel.get("plan_freigegeben") and not fehler:
+            # Ist-Lauf aus dem Ist, Plan aus einer für das Projekt freigegebenen Variante (4b-2 Punkt 5)
+            ist, plan = _lernfall(q.basis), _lernfall(q.massnahme)
+            if ist and ist.get("szenario_name") != "ist":
+                fehler = "baseline_not_ist"
+            elif plan and not daten.get("szenarioeigentum", {}).get(
+                    q.projekt + "/" + str(plan.get("szenario_name")), {}).get("freigegeben"):
+                fehler = "plan_not_shared"
         befund = unterricht.hinweise(p, lernpfade.wirksam(pfade[q.lernpfad], bindung), paar_fehler=fehler,
                                     beobachtungen=bool(beobachtungen.katalog(_beobachtungsordner(q.projekt))),
                                     darf_kartieren=darf_kartieren, darf_planen=darf_planen)
@@ -1486,6 +1539,7 @@ def unterrichtsprofil(request: Request):
             "login": login,
             "alias": zuordnung.get("alias") if zuordnung else None,
             "szenarien": zuordnung["szenarien"] if zuordnung else None,
+            "variantenstand": zuordnung["variantenstand"] if zuordnung else None,
             "besuch": besuch, "start": {"projekt": zuordnung["projekt"], "szenario": zuordnung["startszenario"],
                       "projekte": zuordnung["projekte"]} if zuordnung else None}
 
@@ -2513,6 +2567,13 @@ def lauf_erfassen(f):
     return f
 
 
+def _kurs_nur_formular(sid: str):
+    """Kurs mit Basislauf: neue Läufe im Kursprojekt nur über das Fallformular (4b-2 Punkt 3)."""
+    if _kursbasis(sid):
+        raise Meldung("msg.course.form_only",
+                      "Im Kursprojekt entstehen Läufe nur über das Formular; Tag, Wetter und Rechenwerte kommen vom Basislauf")
+
+
 def _verteilter_fallbau(q: Fall, *, starten: bool):
     plan = sp.fall_vorbereiten(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))
     _web_snapshot(q, plan)
@@ -2522,6 +2583,7 @@ def _verteilter_fallbau(q: Fall, *, starten: bool):
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
     def bauen():
+        _kurs_nur_formular(q.standort)
         with ein_lauf_einfach():
             if sp.k.rolle == "web":
                 return _verteilter_fallbau(q, starten=False)
@@ -2613,6 +2675,29 @@ def palm_bearbeiten(request: Request) -> bool:
             and profile.stufe(p) == "forschung")
 
 
+def _kursbasis(sid: str) -> str | None:
+    """Basislauf des Kurses, wenn der Zugang zu einem Kurs mit Basislauf gehört und im Kursprojekt rechnet (4b-2 Punkt
+    3, creu 26.12.2026); sonst None. Admin und Zugänge ohne Kurs sind nicht betroffen."""
+    p, a = profile.AKTUELL.get(), profile.AKTEUR.get()
+    if p is None or not a or a.get("admin"):
+        return None
+    b = (p.get("darstellung") or {}).get("lernpfad") or {}
+    return b["basis"] if b.get("basis") and b.get("projekt") == sid else None
+
+
+def _kursbasis_pruefen(fall: str):
+    """Bau, Start und Weiterrechnen eines Kurszugangs im Kursprojekt nur für Rezepte vom Basislauf des Kurses."""
+    from klimacheck_core import fallrezept
+    pfad = sp.k.jobs / sp._fall(fall) / f"{fall}_rezept.json"
+    if not pfad.is_file():
+        return
+    r = fallrezept.laden(pfad, quellen_pruefen=False)
+    basis = _kursbasis(r["projekt"]["kennung"])
+    if basis and r["notizen"].get("kursbasis") != basis:
+        raise Meldung("msg.course.run_not_from_baseline",
+                      "Im Kurs rechnest du nur Läufe, die vom Basislauf des Kurses abgeleitet sind")
+
+
 def _palm_rezeptfreigabe_pruefen(fall: str, request: Request):
     """Vor Bau, Einreihen, Weiterrechnen und Batch-Start die Rechenart eines vorhandenen Rezepts prüfen: Stufe des
     Zugangs und Expertenrecht (profile.rechenart_pruefen, Teil 4a-C D4). Bereits eingereihte Läufe rechnen weiter."""
@@ -2659,6 +2744,16 @@ def formular_speichern(q: RezeptFormular, request: Request):
             raise profile.Verbotenmeldung("msg.case_recipe.level_not_allowed", "Diese Stufe ist für den Zugang nicht freigegeben")
         if not profile.hat(p,"rechnen"):
             raise profile.rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
+        basislauf = _kursbasis(q.standort)
+        if basislauf:
+            # Kurs mit Basislauf (4b-2 Punkt 3): Tag, Wetter, Rand, Umgebung, Bodenquelle, h_max-Anker und alle
+            # Rechenwerte vom Basislauf; Werte der Anfrage (Rechnung, Wetter, Vorlage) zählen nicht
+            if p is not None:
+                profile.szenario_pruefen(sp, p, q.standort, q.szenario)
+            d = sp.rezept_vom_basislauf(basislauf, q.standort, q.szenario, zweck=q.zweck, tags=q.tags, ablauf=ablauf)
+            rv = d["rezept"]["rechnung"]
+            profile.snapshot(sp, d["fall"], {k: rv[k] for k in sp.EINSTELLUNGEN if k in rv}, q.standort)
+            return lauf_erfassen(d)
         _regeln_ablehnen(q.rechnung)                 # Pufferstufe, Wind-/Pufferregel (creu 23.12.2026)
         eingabe = dict(q.rechnung)
         if q.fall and eingabe.get("modus") not in (None, "les"):
@@ -2773,6 +2868,7 @@ class RezeptBau(BaseModel):
 def rezept_ausfuehren(q: RezeptBau, request: Request):
     def bauen():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
+        _kursbasis_pruefen(q.fall)
         sprache = _sprache_aus_cookie(request)
         if sp.k.rolle == "web":
             f = sp.rezept_bauen(q.fall, q.sha256, starten=q.starten)
@@ -2987,6 +3083,7 @@ def richtung_bedarf(id: str, standort: str, tag: str, modus: str = "les", wind_m
 @app.post("/api/berechnen")
 def berechnen(q: Fall):
     def rechnen():
+        _kurs_nur_formular(q.standort)
         with ein_lauf_einfach():
             if sp.k.rolle == "web":
                 return _verteilter_fallbau(q, starten=True)
@@ -3151,6 +3248,7 @@ class LaufStart(Lauf):
 def lauf_starten(q: LaufStart, request: Request):
     def starten():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
+        _kursbasis_pruefen(q.fall)
         with ein_lauf_einfach(q.fall):
             return _statusmeldung(sp.lauf_starten(q.fall, sicherung_verwerfen=getattr(q, "sicherung_verwerfen", False)),
                                   _sprache_aus_cookie(request))
@@ -3211,6 +3309,7 @@ def lauf_weiterrechnen(q: Lauf, request: Request):
     """Lauf ab der letzten Sicherung wieder einreihen (nach Sichern, Abbruch oder Absturz)."""
     def weiterrechnen():
         _palm_rezeptfreigabe_pruefen(q.fall, request)
+        _kursbasis_pruefen(q.fall)
         with ein_lauf_einfach(q.fall):
             return _statusmeldung(sp.lauf_weiterrechnen(q.fall), _sprache_aus_cookie(request))
     return _fehler(weiterrechnen)

@@ -2576,6 +2576,114 @@ class ProfilAPI(unittest.TestCase):
             thread.join(timeout=3)
             sock.close()
 
+    def test_browser_bereiche_zugeklappt_bei_1280_und_360_px(self):
+        """Lange Einstellungen eingeklappt (creu 26.12.2026): in Forschung ist jeder Bereich zu, Rechenart, Standardfall,
+        Tag, Sonnenfenster und Mindestwind bleiben offen; was der Nutzer öffnet, bleibt nach einem Stufenwechsel offen;
+        die Kopfzeile zählt geänderte Werte; ein ungültiger Wert öffnet seinen Bereich samt übergeordnetem und erhält den
+        Fokus; gesendete Werte sind mit und ohne Aufklappen gleich. Je 1280 und 360 px."""
+        import re
+        import shutil
+        import socket
+        import subprocess
+        import threading
+        import time
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        if not chrome:
+            self.skipTest("Chrome/Chromium fehlt")
+        import uvicorn
+        from fastapi.responses import HTMLResponse
+        test = """<script>(async()=>{try{
+          const ok=(v,m)=>{if(!v){document.body.dataset.test='FEHLER: '+m;throw Error(m)}};
+          const pause=ms=>new Promise(r=>setTimeout(r,ms));
+          // die Meldeblase von reportValidity hält im Kopflos-Browser die virtuelle Zeit an; gezählt wird der Aufruf
+          let gemeldet=null;HTMLInputElement.prototype.reportValidity=function(){gemeldet=this;return this.checkValidity()};
+          // Warnung beim Öffnen des PALM-Expertenmodus (bleibt, einmal je Sitzung) ohne blockierenden Dialog
+          let gewarnt=0;window.confirm=()=>{gewarnt++;return true};
+          const gesendet=[],fetchAlt=window.fetch;
+          // Speichern nur mitschreiben, nicht ausführen (kein Rezept, kein Bau)
+          window.fetch=(u,o)=>{if(String(u).includes('/api/fall/formular')&&o?.body){gesendet.push(JSON.parse(o.body));return Promise.resolve(new Response(JSON.stringify({detail:'Testende'}),{status:400,headers:{'content-type':'application/json'}}))}return fetchAlt(u,o)};
+          for(let i=0;i<150&&!Z;i++)await pause(30);
+          ok(Z,'Standort nicht geladen');
+          simulationSeite('simulation-planung');
+          for(let i=0;i<150&&!document.getElementById('fallformular');i++)await pause(20);
+          const ff=document.getElementById('fallformular');ok(ff,'Fallformular fehlt');
+          const stufe=async s=>{$('stufe').value=s;$('stufe').dispatchEvent(new Event('change'));await pause(100)};
+          await stufe('forschung');ok(ff.dataset.ablauf==='wissenschaft','nicht in Forschung');
+          const alle=()=>[...ff.querySelectorAll('details')];
+          ok(alle().length>=4,'zu wenige Bereiche: '+alle().length);
+          ok(alle().every(x=>!x.open),'in Forschung offen: '+alle().filter(x=>x.open).map(x=>x.id||x.querySelector('summary').textContent).join(', '));
+          const offen=e=>!!e&&!e.closest('details:not([open])');
+          for(const id of ['ff-feld-modus','ff-standardfall','ff-feld-tag','ff-feld-sonne_ab','ff-feld-wind_min'])ok(offen(ff.querySelector('#'+id)),'nicht offen sichtbar: '+id);
+          const weitere=ff.querySelector('#ff-weitere'),wetter=ff.querySelector('#ff-wetterwerte');ok(weitere&&wetter,'Bereiche fehlen');
+          ok(weitere.querySelectorAll('.ff-untergruppe').length>=2,'keine Gruppen in Weitere Recheneinstellungen');
+          // Bedienung über die Tastatur: die Kopfzeile ist ein summary und damit fokussierbar
+          ff.querySelector('#ff-tab-rechnung').click();const kopf=weitere.querySelector('summary');kopf.focus();ok(document.activeElement===kopf,'Kopfzeile nicht fokussierbar');
+          ok(kopf.querySelector('b')&&kopf.querySelector('.hint'),'Kopfzeile ohne Titel und Hinweis: '+kopf.outerHTML);
+          // geöffnet bleibt geöffnet, auch über einen Stufenwechsel
+          weitere.open=true;await stufe('unterricht');await stufe('forschung');
+          ok(weitere.open&&!wetter.open,'Stufenwechsel ändert offen/zu');
+          // Zahl der geänderten Werte
+          const ens=ff.querySelector('#ff-feld-ensemble'),gruppe=ens.closest('details'),vorher=ens.value;
+          ok(gruppe!==weitere,'Streuungsvariante nicht in einer Gruppe');
+          ens.value='3';ens.dispatchEvent(new Event('input',{bubbles:true}));await pause(10);
+          ok(gruppe.querySelector('summary').textContent.includes('1 geändert')&&kopf.textContent.includes('1 geändert'),'Zahl fehlt: '+kopf.textContent);
+          ens.value=vorher;ens.dispatchEvent(new Event('input',{bubbles:true}));await pause(10);
+          ok(!kopf.textContent.includes('geändert'),'Zahl bleibt stehen: '+kopf.textContent);
+          // ungültiger Wert in einem zugeklappten Bereich öffnet ihn samt übergeordnetem und fokussiert das Feld
+          ens.value='500';weitere.open=false;gruppe.open=false;
+          ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-speichern').click();await pause(50);
+          ok(weitere.open&&gruppe.open&&document.activeElement===ens&&gemeldet===ens,'ungültiges Feld nicht gezeigt');
+          ok(ff.querySelector('.ff-status').textContent.trim(),'kein sichtbarer Grund');
+          ok(!gesendet.length,'ungültig gesendet');
+          ens.value=vorher;ens.dispatchEvent(new Event('input',{bubbles:true}));
+          // gleiche Werte mit und ohne Aufklappen
+          for(const x of alle())x.open=false;
+          ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-speichern').click();
+          for(let i=0;i<100&&gesendet.length<1;i++)await pause(30);
+          for(let i=0;i<100&&ff.querySelector('#ff-speichern').disabled;i++)await pause(30);
+          for(const x of alle())x.open=true;
+          ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-speichern').click();
+          for(let i=0;i<100&&gesendet.length<2;i++)await pause(30);
+          const palmBox=ff.querySelector('#ff-palm-expertenmodus');ok(gewarnt===(palmBox&&!palmBox.hidden?1:0),'Warnung zum Expertenmodus: '+gewarnt+' '+palmBox?.hidden+' '+Object.keys(sessionStorage));
+          ok(gesendet.length===2,'nicht gesendet: '+gesendet.length+' · '+ff.querySelector('.ff-status').textContent);
+          ok(JSON.stringify(gesendet[0])===JSON.stringify(gesendet[1]),'Werte verschieden');
+          ok(document.documentElement.scrollWidth<=window.innerWidth+1,'Überlauf '+document.documentElement.scrollWidth);
+          document.body.dataset.test='PASS';
+        }catch(e){if(!document.body.dataset.test)document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+
+        async def seite():
+            return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", test + "</body>"))
+        self.server.app.add_api_route("/__test_bereiche", seite)
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        server = uvicorn.Server(uvicorn.Config(self.server.app, log_level="error", access_log=False, lifespan="off"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(server.started)
+            with self.browser_angemeldet(), patch.object(self.sp, "gattungen", return_value=[]):
+                for breite, hoehe in ((1280, 900), (360, 800)):
+                    with self.subTest(breite=breite):
+                        r = subprocess.run([chrome, "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox",
+                                            "--disable-gpu", "--disable-background-networking", "--disable-component-update",
+                                            "--disable-sync", "--no-first-run", "--no-default-browser-check",
+                                            f"--user-data-dir={self.r / f'chrome_bereiche_{breite}'}", f"--window-size={breite},{hoehe}",
+                                            "--dump-dom", "--virtual-time-budget=15000", f"http://127.0.0.1:{port}/__test_bereiche"],
+                                           capture_output=True, text=True, timeout=60)
+                        self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+                        marke = re.search(r'<body[^>]*data-test="([^"]+)"', r.stdout)
+                        self.assertIsNotNone(marke, r.stdout[-1500:])
+                        self.assertEqual(html.unescape(marke[1]), "PASS", breite)
+        finally:
+            server.should_exit = True
+            thread.join(timeout=3)
+            sock.close()
+
     def test_browser_editor_und_einfache_oberflaeche(self):
         import shutil
         import socket

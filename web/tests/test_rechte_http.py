@@ -420,7 +420,9 @@ class RechteHTTP(unittest.TestCase):
         a = self.anfrage("POST", "/api/lauf", {"fall": a2["fall"]}, "k_gruppe_a")
         self.tabelle_4b.setdefault("zweiter Lauf in Einfach, solange einer wartet", {})["k_gruppe_a"] = f"abgewiesen ({a.code})"
         self.assertEqual((a.code, a.meldung), (409, "msg.run.one_run_simple_waiting"), a.text[:300])
-        self.assertIn(a1["fall"], a.json()["message"]["text"])
+        # in Einfach ohne Laufkennung (4b-2 Korrektur C)
+        self.assertNotIn(a1["fall"], a.json()["message"]["text"])
+        self.assertIn("Warteschlange", a.json()["message"]["text"])
         # zweiter Klick auf „Meine Idee berechnen“: abgewiesen vor dem Anlegen, kein Jobordner bleibt (4b-1b Punkt 3)
         jobs = sorted(p.name for p in (self.r / "daten/jobs").iterdir())
         a = self.anfrage("POST", "/api/fall/formular", {**self.rezept("k_gruppe_a", "oberflaeche", "klasse"),
@@ -460,6 +462,23 @@ class RechteHTTP(unittest.TestCase):
         self.pruefen("nach Entfernen: Variante anlegen", "k_gruppe_a", "POST", "/api/szenario",
                      {"standort": "klasse", "name": "noch_eine", "kopie_von": "ist", "typ": "unterricht",
                       "tags": ["klasse"]}, False)
+
+    def test_6_lernpfad_vergleich(self):
+        """Neue Route des Lernpfads „Schulhof planen“ (4b-2 Punkt 9): nur lesend, nur angemeldet; ein fremder oder
+        unbekannter Lauf ergibt missing_pair und verrät nichts über den Lauf."""
+        url = "/api/lernpfad/vergleich?fall=kc_attrappe_alt&gegen=kc_gibt_es_nicht"
+        a = self.anfrage("GET", url)
+        self.tabelle_4b.setdefault("Lernpfad: eigenen Lauf vergleichen (ohne Anmeldung)", {})["k_aussen"] = f"verboten ({a.code})"
+        self.assertIn(a.code, (401, 403), a.text[:300])
+        for wer in NAMEN_4B:
+            # die Middleware weist Läufe außerhalb der eigenen Projekte vorher ab (403), sonst missing_pair
+            a = self.anfrage("GET", url, wer=wer)
+            self.tabelle_4b.setdefault("Lernpfad: fremden Lauf vergleichen", {})[wer] = f"ohne Auskunft ({a.code})"
+            self.assertTrue(a.json() == {"fehler": "missing_pair", "frueher": False}
+                            or (a.code == 403 and a.meldung == "msg.teaching_profile.run_project_not_selected"),
+                            (wer, a.code, a.text[:300]))
+        for methode in ("POST", "PUT", "DELETE"):
+            self.assertIn(self.anfrage(methode, url, {}, "k_gruppe_b").code, (403, 405), methode)   # nur GET
 
     def test_3_forschung_zuruecknehmen(self):
         eigen = getattr(type(self), "eigene_les", {}).get("lehrkraft_fp")

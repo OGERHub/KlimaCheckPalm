@@ -182,7 +182,18 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   Restrezept bei einem wartenden Lauf; Gäste als Mitglied sehen nur Ist, Freigegebenes und eine vorhandene Auswahl
   (in `varianten_umstellen.py` aufgenommen); Stand eines eigenen Laufs nach dem Neuladen. Browserprüfung des ganzen
   Wegs mit SuS-Zugang bei 1280 und 360 px (`web/tests/test_einfach_weg_browser.py`, Attrappe statt PALM).
-- Hinweis für 4b-2: SuS-Läufe übernehmen Tag, Wetter, Rand und Rechenwerte aus dem Basislauf.
+- 4b-2 umgesetzt (creu 26.12.2026): Lernpfad „Schulhof planen“ in Einfach, neun Schritte in de und en, Pflichtteil
+  1 bis 6 vorgerechnet, „Selbst ausprobieren“ 7 bis 9 freiwillig und je Kurs abschaltbar. Neue Läufe eines Kurszugangs
+  im Kursprojekt kommen nur über das Formular und übernehmen Tag, Wetter samt Reihe, Rand, Umgebung, Bodenquelle,
+  h_max-Anker und alle Rechenwerte aus dem Rezept des Basislaufs (`speicher.rezept_vom_basislauf`); eine zu hohe Idee
+  wird vor dem Anlegen abgewiesen. Kursleitung stellt Läufe, Werkzeuge, Texte je Schritt und „Selbst ausprobieren“
+  ein; ungeeignete Läufe und Lernzugänge ohne Mitgliedschaft werden mit Grund abgewiesen. Notizen in
+  sessionStorage. Handreichung `docs/web/de/handreichung-schulhof.md` (en). Varianten nicht mehr in der
+  Profilrevision: neue, freigegebene oder zurückgenommene Varianten erscheinen ohne Neuladen. Lange Einstellungen im
+  Fallformular zugeklappt, mit Zahl der geänderten Werte. Browserprüfungen `web/tests/test_schulhof_browser.py` und
+  `test_profile.test_browser_bereiche_zugeklappt_bei_1280_und_360_px`.
+- Offen aus 4b-2: Kurs anlegen durch Lehrkräfte (heute legt die Administration Kurs, Projekt, Kursleitung und
+  Zugänge an). Rechenzeiten der Oberflächenrechnung für die Handreichung und für „Selbst ausprobieren“ fehlen noch.
 - Offen vor 8008 (Prüfbericht, creu 25.12.2026): JS-Tests mit einfachem DOM.
 
 Risiken aus der Bestandsaufnahme:

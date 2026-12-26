@@ -49,6 +49,17 @@ offline nesting and child domains. Reason in `fall.json`: `stg_west_boundary_v`.
   during inflow from the west, v at x = 0 correlates with v at x = 106 with 0.99, and the correlation over x = 40 to
   204 is highest exactly at x = 106; u and w show no such maximum. Mean v 1:30 to 2:00 h: prescribed about
   −0.56 m/s, right boundary −0.60 m/s, left boundary −0.33 m/s, x = 106 −0.29 m/s.
+- Evidence with the correction: LES `kc_palm_liebig_ist_ist_v0_2_0_4` with all five corrections, otherwise the same as
+  `kc_palm_liebig_ist_ist_v0_2_0_3`. Means of v at 14.5 m during inflow from the west, without the correction
+  (`v0_2_0_3`) and with it (`v0_2_0_4`):
+
+  | Mean | Left boundary | Right boundary | Correlation of the left boundary with x = 106 |
+  |---|---|---|---|
+  | 0:00 to 0:30 h, prescribed about 0.99 m/s | 0.66 → 0.97 m/s | 1.02 → 1.03 m/s | 0.99 → −0.18 |
+  | 1:30 to 2:00 h | −0.32 → −0.55 m/s | −0.59 → −0.63 m/s | 0.99 → −0.11 |
+
+  With the correction, v at the left boundary is close to the prescribed value and no longer follows x = 106. This is
+  a check by KlimaCheck; the PALM developers have not confirmed the correction.
 
 **1b. q_p at the south boundary** — `nesting_offl_mod.f90`, `nesting_offl_bc`, line 2172. Reason:
 `nesting_offl_south_q_p`.
