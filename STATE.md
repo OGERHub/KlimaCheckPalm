@@ -204,8 +204,9 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   `test_profile.test_browser_bereiche_zugeklappt_bei_1280_und_360_px`.
 - Pakete ohne ENVI-met (creu 26.12.2026): Anzeige sofort über `core/klimacheck_core/materialherkunft.anzeige` (Zustand
   und API, Materialeditor, Laufmappe, neue Berichte, Modellpaket-Export); nur KAM-Pakete zeigen ENVI-met. Ohne Quelle
-  steht „Quelle nicht angegeben“ (palm_liebig_ist: Böden 102, 103, 105, 106, 110, 115; Glas und Plexiglas Albedo und
-  Emissivität); creu entscheidet. `scripts/paket_envimet_bereinigen.py` für `palm_liebig_ist` und `mof_sapflow` ist
+  steht „Quelle nicht angegeben“; creu entscheidet. Nach dem Nachtrag vom 26.12. (Albedo und Emissivität einzeln,
+  Albedo-Freigaben vom 09.12., LAI nach Pocock, ganz Fenster ohne Optik) hat palm_liebig_ist keinen Satz ohne Quelle
+  mehr; Boden 105 nennt die Albedo weiter mit dem Text des Pakets (Projektannahme, Freigabe A2). `scripts/paket_envimet_bereinigen.py` für `palm_liebig_ist` und `mof_sapflow` ist
   nicht ausgeführt; creu wendet es an, wenn die LES `kc_palm_liebig_ist_ist_v0_2_0_4` fertig und abgelegt ist.
   Nachweis: statische Treiber aus altem und bereinigtem Paket gleich (39 bzw. 19 Variablen, Werte und Attribute).
 - Offen aus 4b-2: Kurs anlegen durch Lehrkräfte (heute legt die Administration Kurs, Projekt, Kursleitung und

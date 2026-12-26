@@ -1,389 +1,617 @@
 code,bereich,parameter,nur_protokoll,fundstellen,boegen
-msg.access.access_not_found,access,,,benutzer.py:233,2d-zugang
-msg.access.access_owns_projects,access,projects,,zugaenge.py:403,2d-zugang
-msg.access.admin_access_not_found,access,login,,server.py:841 zugaenge.py:361,2d-zugang
-msg.access.admin_action_unknown,access,action,,server.py:816 zugaenge.py:450,2d-zugang
-msg.access.admin_login_required,access,,,server.py:409,2d-zugang
-msg.access.admin_password_not_set,access,env_var,,server.py:748,2d-zugang
-msg.access.admin_password_wrong,access,,,server.py:747,2d-zugang
-msg.access.admin_view_read_only,access,,,server.py:113,2d-zugang
-msg.access.alias_invalid,access,max_length,,zugaenge.py:393,2d-zugang
-msg.access.archive_action_invalid,access,,,benutzer.py:375,2d-zugang
-msg.access.archive_own_only,access,,,benutzer.py:387,2d-zugang
-msg.access.area_id_invalid,access,,,zugaenge.py:422,2d-zugang
-msg.access.area_in_use,access,,,zugaenge.py:439,2d-zugang
-msg.access.area_name_length,access,max_length,,zugaenge.py:425,2d-zugang
-msg.access.area_parent_cycle,access,,,zugaenge.py:430,2d-zugang
-msg.access.assignment_changed,access,,,benutzer.py:340,2d-zugang
-msg.access.batch_not_assigned,access,,,server.py:192,2d-zugang
-msg.access.batch_runs_not_permitted,access,,,server.py:287,2d-zugang
-msg.access.changed_reload,access,,,benutzer.py:205,2d-zugang
-msg.access.delete_run_admin_only,access,,,server.py:1816,2d-zugang
-msg.access.editor_local_only,access,,,server.py:1759,2d-zugang
-msg.access.history_file_invalid,access,,diagnostic_detail,besuche.py:25 besuche.py:26 besuche.py:27 besuche.py:28 besuche.py:29 besuche.py:30 besuche.py:31 besuche.py:32 besuche.py:33 besuche.py:34 besuche.py:35 besuche.py:36 besuche.py:37,2d-zugang
-msg.access.history_read_failed,access,,error,besuche.py:56,2d-zugang
-msg.access.history_write_failed,access,,error,besuche.py:79,2d-zugang
-msg.access.id_list_required,access,field,,zugaenge.py:445,2d-zugang
-msg.access.lan_key_not_set,access,env_var,,server.py:595,2d-zugang
-msg.access.lan_key_wrong,access,,,server.py:594,2d-zugang
-msg.access.lan_login_required,access,,,server.py:514,2d-zugang
-msg.access.legacy_baseline_fixed,access,,,zugaenge.py:448,2d-zugang
-msg.access.legacy_runs_not_archivable,access,,,benutzer.py:385,2d-zugang
-msg.access.legacy_token_rejected,access,,,server.py:582,2d-zugang
-msg.access.login_failed,access,,,server.py:561 server.py:565 zugaenge.py:282 zugaenge.py:284,2d-zugang
-msg.access.login_name_invalid,access,max_length min_length,,zugaenge.py:83,2d-zugang
-msg.access.login_name_taken,access,login,,zugaenge.py:234 zugaenge.py:372,2d-zugang
-msg.access.login_required,access,,,zugaenge.py:304,2d-zugang
-msg.access.logs_download_only,access,,,server.py:118,2d-zugang
-msg.access.main_area_fixed,access,,,zugaenge.py:436,2d-zugang
-msg.access.managed_by_admin,access,,,server.py:618,2d-zugang
-msg.access.no_teaching_profile,access,,,server.py:94,2d-zugang
-msg.access.observer_read_only,access,,,server.py:112,2d-zugang
-msg.access.origin_rejected,access,,,server.py:414,2d-zugang
-msg.access.owner_only,access,resource,,server.py:127,2d-zugang
-msg.access.password_length,access,max_length min_length,,zugaenge.py:47,2d-zugang
-msg.access.permission_denied,access,permission,,profile.py:449 profile.py:479 profile.py:484 profile.py:486 profile.py:488 profile.py:527 profile.py:533 server.py:1650 server.py:1681,2c-rezept-antrieb 2e-unterrichtsprofil
-msg.access.privacy_notice_changed,access,,,server.py:569,2d-zugang
-msg.access.privacy_notice_required,access,,,server.py:570,2d-zugang
-msg.access.project_id_generation_failed,access,,,server.py:1112,2d-zugang
-msg.access.project_id_invalid,access,,,zugaenge.py:412,2d-zugang
-msg.access.project_id_taken,access,project_id,,zugaenge.py:342,2d-zugang
-msg.access.project_not_assigned,access,,,server.py:185,2d-zugang
-msg.access.project_title_invalid,access,max_length,,server.py:1099,2d-zugang
-msg.access.public_mode_invalid,access,allowed env_var,,benutzer.py:38,2d-zugang
-msg.access.run_not_permitted,access,,,server.py:282,2d-zugang
-msg.access.scenario_create_own_project_only,access,,,benutzer.py:335,2d-zugang
-msg.access.scenario_creator_exists,access,,,benutzer.py:349,2d-zugang
-msg.access.scenario_grant_invalid,access,,,zugaenge.py:409,2d-zugang
-msg.access.scenario_grant_unknown,access,scenarios,,server.py:942,2d-zugang
-msg.access.scenario_not_visible,access,,,server.py:265,2d-zugang
-msg.access.scenario_read_only,access,,,server.py:264,2d-zugang
-msg.access.scenario_type_and_tag_required,access,,,benutzer.py:438,2d-zugang
-msg.access.scenario_versions_creator_only,access,,,server.py:275,2d-zugang
-msg.access.session_key_missing,access,env_var,,profile.py:87 zugaenge.py:259,2d-zugang 2e-unterrichtsprofil
-msg.access.session_key_too_short,access,env_var min_length,,profile.py:81,2e-unterrichtsprofil
-msg.access.teaching_profile_not_found,access,profile_id,,zugaenge.py:366,2d-zugang
-msg.access.template_not_permitted,access,,,benutzer.py:216 server.py:1101,2d-zugang
-msg.access.template_read_only,access,,,server.py:129,2d-zugang
-msg.access.too_many_attempts,access,wait_s,,server.py:556 server.py:744,2d-zugang
-msg.access.user_access_required,access,,,server.py:1124,2d-zugang
-msg.access.user_file_invalid,access,,diagnostic_detail,benutzer.py:203 benutzer.py:203 zugaenge.py:100 zugaenge.py:101 zugaenge.py:102 zugaenge.py:103 zugaenge.py:104 zugaenge.py:105 zugaenge.py:106 zugaenge.py:107 zugaenge.py:108 zugaenge.py:109 zugaenge.py:110 zugaenge.py:111 zugaenge.py:112 zugaenge.py:113 zugaenge.py:114 zugaenge.py:115 zugaenge.py:116 zugaenge.py:117 zugaenge.py:118 zugaenge.py:119 zugaenge.py:120 zugaenge.py:121 zugaenge.py:122 zugaenge.py:123 zugaenge.py:124 zugaenge.py:125 zugaenge.py:126 zugaenge.py:127 zugaenge.py:128 zugaenge.py:92 zugaenge.py:93 zugaenge.py:94 zugaenge.py:95 zugaenge.py:96 zugaenge.py:97 zugaenge.py:98 zugaenge.py:99,2d-zugang
-msg.access.view_access_gone,access,,,server.py:86,2d-zugang
-msg.batch.already_running,batch,batch_id,,batch.py:308,2g-lauf-batch
-msg.batch.already_started,batch,,,batch.py:311,2g-lauf-batch
-msg.batch.batch_exists,batch,batch_id,,batch.py:180,2g-lauf-batch
-msg.batch.batch_name_invalid,batch,max_length,,batch.py:158,2g-lauf-batch
-msg.batch.batch_unknown,batch,batch_id,,batch.py:164,2g-lauf-batch
-msg.batch.case_recipe_missing,batch,case_id,,batch.py:57,2g-lauf-batch
-msg.batch.case_recipe_no_start_config,batch,case_id,,batch.py:65,2g-lauf-batch
-msg.batch.case_recipe_other_job,batch,case_id,,batch.py:61,2g-lauf-batch
-msg.batch.delete_while_running,batch,batch_id,,batch.py:356,2g-lauf-batch 2i-warteschlange
-msg.batch.no_entries,batch,,,batch.py:182,2g-lauf-batch
-msg.batch.nothing_planned,batch,batch_id,,,2i-warteschlange
-msg.batch.overview_item_invalid,batch,item kind,diagnostic_detail,pipeline.py:159 pipeline.py:173 pipeline.py:177 pipeline.py:189 pipeline.py:197,2g-lauf-batch
-msg.batch.settings_unknown,batch,settings,,batch.py:193,2g-lauf-batch
-msg.batch.status_active,batch,active_count,,batch.py:323,2g-lauf-batch
-msg.batch.too_many_entries,batch,max_count,,batch.py:185,2g-lauf-batch
-msg.case_build.build_failed,case_build,case_id,command stderr,speicher.py:942,2c-rezept-antrieb
-msg.case_build.building_cells_with_ground_material,case_build,cell_count,,standort.py:107,2b-fallbau
-msg.case_build.building_codes_without_set,case_build,codes raster,,standort.py:119,2b-fallbau
-msg.case_build.building_height_nan,case_build,,,standort.py:105,2b-fallbau
-msg.case_build.building_material_outside_buildings,case_build,cell_count raster,,standort.py:121,2b-fallbau
-msg.case_build.building_set_layer_count,case_build,code layer_count required_count,,palm_treiber.py:280,2b-fallbau
-msg.case_build.building_set_window_layer_count,case_build,code layer_count required_count,,palm_treiber.py:291,2b-fallbau
-msg.case_build.canopy_volume_invalid,case_build,,diagnostic_detail,standort.py:106,2b-fallbau
-msg.case_build.catalog_mapping_differs,case_build,material,,referenzzustand.py:112,2b-fallbau
-msg.case_build.catalog_parameters_differ,case_build,material,,referenzzustand.py:123,2b-fallbau
-msg.case_build.catalog_version_mismatch,case_build,loaded_version package_version,,standort.py:129,2b-fallbau
-msg.case_build.cells_without_material,case_build,cell_count,,standort.py:124,2b-fallbau
-msg.case_build.facade_greening_exceeds_wall,case_build,cell_count floor,,palm_treiber.py:79,2b-fallbau
-msg.case_build.genus_missing_in_material_db,case_build,genus,,referenzzustand.py:136,2b-fallbau
-msg.case_build.genus_not_in_palm_csd,case_build,genus,,palm_baum.py:70,2b-fallbau
-msg.case_build.green_roof_kind_invalid,case_build,,,standort.py:152,2b-fallbau
-msg.case_build.green_roof_no_suitable_roof_set,case_build,,,palm_treiber.py:182,2b-fallbau
-msg.case_build.green_roof_substructure_replaced,case_build,cell_count conductance_max_w_m2k outer_conductance_w_m2k replacement_conductance_w_m2k replacement_name replacement_set set set_name,,palm_treiber.py:195,2b-fallbau
-msg.case_build.greening_fraction_out_of_range,case_build,raster,,standort.py:148,2b-fallbau
-msg.case_build.greening_outside_buildings,case_build,cell_count raster,,standort.py:150,2b-fallbau
-msg.case_build.greening_unusable,case_build,findings,,palm_treiber.py:481,2b-fallbau
-msg.case_build.lad_negative,case_build,,,standort.py:138,2b-fallbau
-msg.case_build.material_codes_unknown,case_build,catalog_version codes,,standort.py:127,2b-fallbau
-msg.case_build.material_db_ids_in_both_parts,case_build,id_count ids,,materialbestand.py:116,2b-fallbau
-msg.case_build.material_reference_missing,case_build,reference,,referenzzustand.py:89,2b-fallbau
-msg.case_build.package_codes_overlap_catalog,case_build,codes,,standort.py:111,2b-fallbau
-msg.case_build.palm_csd_not_found,case_build,env_var,path,palm_baum.py:36,2b-fallbau
-msg.case_build.palm_tree_dimensions_not_positive,case_build,tree_number,,standort.py:158,2b-fallbau
-msg.case_build.palm_tree_fields_missing,case_build,fields tree_number,,standort.py:155,2b-fallbau
-msg.case_build.palm_tree_outside_domain,case_build,x_m y_m,,palm_baum.py:105,2b-fallbau
-msg.case_build.pavement_build_up_empty,case_build,pavement_type,,palm_treiber.py:376,2b-fallbau
-msg.case_build.pavement_build_up_missing,case_build,pavement_type,,palm_treiber.py:368,2b-fallbau
-msg.case_build.provenance_values_invalid,case_build,allowed,,standort.py:131,2b-fallbau
-msg.case_build.raster_crs_mismatch,case_build,epsg expected_epsg raster,,standort.py:202,2b-fallbau
-msg.case_build.raster_grid_mismatch,case_build,cell_size_m raster rotation_deg,,standort.py:198,2b-fallbau
-msg.case_build.raster_origin_mismatch,case_build,origin_x origin_y raster reference_origin_x reference_origin_y reference_raster,,standort.py:206,2b-fallbau
-msg.case_build.raster_shape_mismatch,case_build,expected_shape raster shape,,standort.py:98,2b-fallbau
-msg.case_build.raster_values_not_finite,case_build,raster,,referenzzustand.py:48,2b-fallbau
-msg.case_build.roof_greening_exceeds_roof,case_build,cell_count,,palm_treiber.py:90,2b-fallbau
-msg.case_build.roughness_limited,case_build,cell_count dz_m limit_m vegetation_type z0_m z0_palm_m,,palm_treiber.py:597,2b-fallbau
-msg.case_build.roughness_limited_unchanged,case_build,cell_count dz_m limit_m vegetation_type z0_m z0_palm_m,,palm_treiber.py:596,2b-fallbau
-msg.case_build.site_package_unusable,case_build,findings,,palm_treiber.py:398,2b-fallbau
-msg.case_build.site_unresolvable,case_build,findings,,referenzzustand.py:157,2b-fallbau
-msg.case_build.soil_set_layer_count,case_build,code layer_count required_count,,palm_treiber.py:249,2b-fallbau
-msg.case_build.stand_cells_without_lai,case_build,,,standort.py:136,2b-fallbau
-msg.case_build.stretch_factor_too_large,case_build,max stretch_factor,,domain.py:75,2b-fallbau
-msg.case_build.subset_outside_raster,case_build,shape subset,,domain.py:153,2b-fallbau
-msg.case_build.tree_density_unknown,case_build,density tree_number,,standort.py:168,2b-fallbau
-msg.case_build.tree_dimensions_implausible,case_build,crown_base_height_m crown_radius_m height_m tree_number,,standort.py:166,2b-fallbau
-msg.case_build.tree_incomplete,case_build,fields tree_number x_m y_m,,standort.py:163,2b-fallbau
-msg.case_build.vegetation_cells_on_buildings,case_build,cell_count,,standort.py:142,2b-fallbau
-msg.case_build.vegetation_cells_without_height,case_build,cell_count,,standort.py:140,2b-fallbau
-msg.case_build.vegetation_type_height_pair,case_build,,,standort.py:100,2b-fallbau
-msg.case_build.vegetation_type_values_invalid,case_build,allowed,,standort.py:134,2b-fallbau
-msg.case_build.vertical_levels_mismatch_palm_meteo,case_build,,,domain.py:89,2b-fallbau
-msg.case_recipe.already_built,case_recipe,,,speicher.py:924,2c-rezept-antrieb
-msg.case_recipe.base_and_forcing_required,case_recipe,,,fallrezept.py:197 fallrezept.py:92,2-meldungen
-msg.case_recipe.base_missing,case_recipe,,,fallrezept.py:233,2-meldungen
-msg.case_recipe.belongs_to_batch,case_recipe,batch_id,,speicher.py:929,2c-rezept-antrieb
-msg.case_recipe.build_in_progress,case_recipe,,,speicher.py:917,2c-rezept-antrieb
-msg.case_recipe.case_id_invalid,case_recipe,max_length,,fallrezept.py:86,2-meldungen
-msg.case_recipe.case_id_too_long,case_recipe,case_id max_length,,speicher.py:738,2c-rezept-antrieb
-msg.case_recipe.changed_since_preparation,case_recipe,,,fallrezept.py:261,2-meldungen
-msg.case_recipe.conflicts_project_assignment,case_recipe,field,,fallrezept.py:110,2-meldungen
-msg.case_recipe.domain_conflicts_run_label,case_recipe,,,fallrezept.py:102,2-meldungen
-msg.case_recipe.ensemble_requires_les,case_recipe,,,fallrezept.py:68,2-meldungen
-msg.case_recipe.execution_incomplete,case_recipe,,,fallrezept.py:119,2-meldungen
-msg.case_recipe.explore_surface_mode_only,case_recipe,,,profile.py:408 server.py:1653,2c-rezept-antrieb 2e-unterrichtsprofil
-msg.case_recipe.fields_incomplete,case_recipe,expected_fields section,,fallrezept.py:30,2-meldungen
-msg.case_recipe.frozen_file_differs,case_recipe,file_name,path,fallrezept.py:166 fallrezept.py:236,2-meldungen
-msg.case_recipe.frozen_recipe_differs,case_recipe,file_name,path,fallrezept.py:252,2-meldungen
-msg.case_recipe.input_checksums_invalid,case_recipe,,,fallrezept.py:124,2-meldungen
-msg.case_recipe.input_file_missing,case_recipe,,,fallrezept.py:150,2-meldungen
-msg.case_recipe.inputs_changed,case_recipe,inputs,,fallrezept.py:155,2-meldungen
-msg.case_recipe.les_minutes_invalid,case_recipe,max_duration_min,,fallrezept.py:66,2-meldungen
-msg.case_recipe.mode_or_buffer_level_invalid,case_recipe,,,fallrezept.py:55,2-meldungen
-msg.case_recipe.notes_invalid,case_recipe,,,fallrezept.py:107,2-meldungen
-msg.case_recipe.output_profile_unknown,case_recipe,output_profile,,fallrezept.py:104,2-meldungen
-msg.case_recipe.project_ids_missing,case_recipe,,,fallrezept.py:99,2-meldungen
-msg.case_recipe.recipe_file_missing,case_recipe,file_name,,fallrezept.py:331,2-meldungen
-msg.case_recipe.recipe_file_unreadable,case_recipe,file_name,diagnostic_detail,fallrezept.py:323,2-meldungen
-msg.case_recipe.recipe_wrong_job_folder,case_recipe,,,speicher.py:893,2c-rezept-antrieb
-msg.case_recipe.run_finished_unchanged,case_recipe,,,speicher.py:912 speicher.py:967,2c-rezept-antrieb 2g-lauf-batch
-msg.case_recipe.run_label_incomplete,case_recipe,,,laufkennzeichnung.py:48,2c-rezept-antrieb
-msg.case_recipe.run_label_invalid,case_recipe,,,laufkennzeichnung.py:46,2c-rezept-antrieb
-msg.case_recipe.run_label_text_invalid,case_recipe,field,,laufkennzeichnung.py:11,2c-rezept-antrieb
-msg.case_recipe.run_label_text_length,case_recipe,field max_length,,laufkennzeichnung.py:9,2c-rezept-antrieb
-msg.case_recipe.run_label_too_many_tags,case_recipe,max_count,,laufkennzeichnung.py:20,2c-rezept-antrieb
-msg.case_recipe.scenario_invalid,case_recipe,,,fallrezept.py:201,2-meldungen
-msg.case_recipe.scenario_requires_site_package,case_recipe,,,fallrezept.py:94,2-meldungen
-msg.case_recipe.simulation_unknown_fields,case_recipe,fields,,fallrezept.py:36,2-meldungen
-msg.case_recipe.template_checksum_missing,case_recipe,,,server.py:1658,2c-rezept-antrieb
-msg.case_recipe.template_other_project,case_recipe,,,server.py:1661,2c-rezept-antrieb
-msg.case_recipe.time_window_or_utc_offset_invalid,case_recipe,,,fallrezept.py:57,2-meldungen
-msg.case_recipe.version_unsupported,case_recipe,version,,fallrezept.py:84,2-meldungen
-msg.case_recipe.workflow_unknown,case_recipe,workflow,,server.py:1645,2c-rezept-antrieb
-msg.common.boolean_required,common,field,,fallrezept.py:41 zugaenge.py:388,2-meldungen 2d-zugang
-msg.common.date_required,common,field,,fallrezept.py:53 profile.py:235,2-meldungen 2e-unterrichtsprofil
-msg.common.field_required,common,field,,neuigkeiten.py:22 szenario.py:164 szenario.py:175,2f-projekt-szenario 2h-ergebnisse-export
-msg.common.finite_number_required,common,field,,fallrezept.py:47,2-meldungen
-msg.common.integer_required,common,field,,fallrezept.py:44,2-meldungen
-msg.common.internal_error,common,,diagnostic_detail,server.py:351,2-gesamtkontrolle
-msg.common.json_object_expected,common,,,server.py:412 server.py:444,2d-zugang
-msg.common.must_be_positive,common,field,,szenario.py:139 szenario.py:167,2f-projekt-szenario
-msg.common.number_required,common,field,,fallrezept.py:64,2-meldungen
-msg.common.object_required,common,field,,fallrezept.py:213,2-meldungen
-msg.common.out_of_range,common,field max min,,antrieb.py:175 fallrezept.py:62 profile.py:242 profile.py:244 server.py:1934 speicher.py:639 speicher.py:843 szenario.py:144 szenario.py:169 szenario.py:191,2-meldungen 2c-rezept-antrieb 2e-unterrichtsprofil 2f-projekt-szenario 2h-ergebnisse-export
-msg.common.path_required,common,,,fallrezept.py:74,2-meldungen
-msg.common.text_required,common,field,,neuigkeiten.py:20,2h-ergebnisse-export
-msg.common.too_long,common,field max_length,,laufnotiz.py:70 laufnotiz.py:72 neuigkeiten.py:20 speicher.py:404,2f-projekt-szenario 2g-lauf-batch 2h-ergebnisse-export
-msg.common.value_not_allowed,common,allowed field value,,ergebnisse.py:357 modellexport.py:30 speicher.py:174 szenario.py:137 szenario.py:146 szenario.py:148 szenario.py:180,2f-projekt-szenario 2g-lauf-batch 2h-ergebnisse-export
-msg.export.data_invalid,export,,diagnostic_detail,modellexport.py:199 modellexport.py:57 modellexport.py:59,2h-ergebnisse-export
-msg.export.domain_changed,export,,,modellexport.py:20 modellexport.py:28,2h-ergebnisse-export
-msg.export.input_changed_during_export,export,input,,modellexport.py:264,2h-ergebnisse-export
-msg.export.input_missing,export,input,,modellexport.py:226,2h-ergebnisse-export
-msg.export.input_outside_jobs,export,,path,modellexport.py:236,2h-ergebnisse-export
-msg.export.inputs_while_running,export,,,modellexport.py:22,2h-ergebnisse-export
-msg.export.les_driver_not_ready,export,,,modellexport.py:229,2h-ergebnisse-export
-msg.export.no_frozen_domain,export,,,modellexport.py:18 modellexport.py:97,2h-ergebnisse-export
-msg.export.recipe_changed_or_missing,export,,,modellexport.py:26,2h-ergebnisse-export
-msg.export.scenario_package_exists,export,package,path,szenario_paket.py:165 szenario_paket.py:165,2f-projekt-szenario 2h-ergebnisse-export
-msg.export.target_exists,export,,path,modellexport.py:37,2h-ergebnisse-export
-msg.forcing.frozen_series_date_wind_fixed,forcing,,,speicher.py:857,2c-rezept-antrieb
-msg.forcing.ideal_day_unknown_fields,forcing,fields,,fallrezept.py:176 fallrezept.py:176,2-meldungen 2c-rezept-antrieb
-msg.forcing.min_max_hours_invalid,forcing,,,antrieb.py:64,2c-rezept-antrieb
-msg.forcing.profile_name_invalid,forcing,max_length reserved_name,,speicher.py:632,2c-rezept-antrieb
-msg.forcing.profile_not_found,forcing,forcing_name,,speicher.py:628,2c-rezept-antrieb
-msg.forcing.profile_or_series,forcing,,,speicher.py:778,2c-rezept-antrieb
-msg.forcing.profile_values_inconsistent,forcing,,,speicher.py:644,2c-rezept-antrieb
-msg.forcing.series_day_not_covered,forcing,date,,antrieb.py:164,2c-rezept-antrieb
-msg.forcing.series_has_no_ideal_values,forcing,,,speicher.py:861,2c-rezept-antrieb
-msg.forcing.series_hours_not_contiguous,forcing,series,path,antrieb.py:194,2c-rezept-antrieb
-msg.forcing.series_no_hours_on_date,forcing,date series,,speicher.py:601,2c-rezept-antrieb
-msg.forcing.series_not_found,forcing,series,path,speicher.py:593 speicher.py:783,2c-rezept-antrieb
-msg.forcing.series_not_replaceable_by_ideal,forcing,,,speicher.py:776,2c-rezept-antrieb
-msg.forcing.series_time_not_covered,forcing,series_end_utc series_start_utc time_utc,,antrieb.py:131,2c-rezept-antrieb
-msg.forcing.series_without_radiation,forcing,,,antrieb.py:340,2c-rezept-antrieb
-msg.forcing.sun_below_min_elevation,forcing,date sun_elevation_min_deg,,antrieb.py:389,2c-rezept-antrieb
-msg.forcing.values_not_finite,forcing,,,fallrezept.py:178 fallrezept.py:178,2-meldungen 2c-rezept-antrieb
-msg.forcing.weather_times_whole_hours,forcing,,,speicher.py:845,2c-rezept-antrieb
-msg.forcing.weather_values_invalid,forcing,,,speicher.py:841,2c-rezept-antrieb
-msg.forcing.wind_min_requires_measured_wind,forcing,,,antrieb.py:177,2c-rezept-antrieb
-msg.forcing.wind_min_requires_series,forcing,,,fallrezept.py:96 speicher.py:780,2-meldungen 2c-rezept-antrieb
-msg.news.action_unknown,news,action,,neuigkeiten.py:59,2h-ergebnisse-export
-msg.news.changed_reload,news,,,neuigkeiten.py:63,2h-ergebnisse-export
-msg.news.fields_required,news,,,neuigkeiten.py:17,2h-ergebnisse-export
-msg.news.file_invalid,news,,diagnostic_detail,neuigkeiten.py:41 neuigkeiten.py:46 neuigkeiten.py:49,2h-ergebnisse-export
-msg.news.help_link_invalid,news,,,neuigkeiten.py:26,2h-ergebnisse-export
-msg.plan.empty_file,plan,,,plan.py:174,2h-ergebnisse-export
-msg.plan.file_name_unusable,plan,,,plan.py:32,2h-ergebnisse-export
-msg.plan.geotiff_only,plan,,,plan.py:171,2h-ergebnisse-export
-msg.plan.no_crs,plan,file_name,,plan.py:119 plan.py:181,2h-ergebnisse-export
-msg.plan.no_georeference,plan,file_name,,plan.py:184,2h-ergebnisse-export
-msg.plan.outside_site,plan,file_name,,plan.py:191,2h-ergebnisse-export
-msg.plan.plan_name_invalid,plan,,,plan.py:158,2h-ergebnisse-export
-msg.plan.plan_not_found,plan,plan_name,,plan.py:163,2h-ergebnisse-export
-msg.plan.too_large,plan,max_mb,,plan.py:176,2h-ergebnisse-export
-msg.plan.unreadable_geotiff,plan,file_name,diagnostic_detail,plan.py:189,2h-ergebnisse-export
-msg.project.blank_center_invalid,project,,,speicher.py:383 speicher.py:390,2f-projekt-szenario
-msg.project.blank_extent_invalid,project,max_m min_m,,speicher.py:385,2f-projekt-szenario
-msg.project.project_exists,project,project_id,,speicher.py:258,2f-projekt-szenario
-msg.project.project_name_invalid,project,max_length,,speicher.py:255,2f-projekt-szenario
-msg.project.project_unknown,project,project_id,,speicher.py:309,2f-projekt-szenario
-msg.project.run_assignment_unknown,project,case_id,,profile.py:431 server.py:211,2e-unterrichtsprofil 2f-projekt-szenario
-msg.project.site_folder_missing,project,project_id,path,server.py:1306,2f-projekt-szenario
-msg.qgis.no_exportable_quantities,qgis,case_id,,export.py:204 export.py:292,2h-ergebnisse-export
-msg.qgis.time_index_invalid,qgis,case_id index,,export.py:235,2h-ergebnisse-export
-msg.results.comparison_grid_mismatch,results,,,,2h-ergebnisse-export
-msg.results.comparison_instantaneous,results,case_id,,server.py:2024,2h-ergebnisse-export
-msg.results.comparison_lacks_quantity,results,case_id,,server.py:2020,2h-ergebnisse-export
-msg.results.cores_differ,results,other_shape shape,,server.py:1897,2h-ergebnisse-export
-msg.results.dependency_missing,results,package,diagnostic_detail,komfort.py:59,2h-ergebnisse-export
-msg.results.georeference_unavailable,results,,diagnostic_detail,ergebnisse.py:515 ergebnisse.py:522 ergebnisse.py:530 ergebnisse.py:536 export.py:108,2h-ergebnisse-export
-msg.results.graphic_not_found,results,,,server.py:1526,2h-ergebnisse-export
-msg.results.location_count,results,max_count min_count,,server.py:1458 server.py:2016,2h-ergebnisse-export
-msg.results.no_3d_at_time,results,,,schnitte.py:136,2h-ergebnisse-export
-msg.results.no_3d_output,results,,,schnitte.py:49,2h-ergebnisse-export
-msg.results.no_air_volume_fields,results,fields,,schnitte.py:102,2h-ergebnisse-export
-msg.results.no_complete_times,results,,,schnitte.py:133 schnitte.py:99,2h-ergebnisse-export
-msg.results.no_energy_balance,results,case_id,,server.py:2003,2h-ergebnisse-export
-msg.results.no_output_at_time,results,case_id local_time_h,,server.py:1894,2h-ergebnisse-export
-msg.results.no_output_for_quantity,results,case_id quantity,,server.py:1891,2h-ergebnisse-export
-msg.results.no_output_kind,results,case_id output_kind,,ergebnisse.py:360 ergebnisse.py:557,2h-ergebnisse-export
-msg.results.no_soil_temperature,results,case_id min_version,,ergebnisse.py:606,2h-ergebnisse-export
-msg.results.no_valid_lowest_air,results,case_id,,ergebnisse.py:383,2h-ergebnisse-export
-msg.results.no_xy_at_mrt_time,results,case_id time_s,,ergebnisse.py:399,2h-ergebnisse-export
-msg.results.output_structure_invalid,results,,diagnostic_detail,schnitte.py:32 schnitte.py:35 schnitte.py:39 schnitte.py:55 schnitte.py:57 schnitte.py:64 schnitte.py:67 schnitte.py:70 schnitte.py:80 schnitte.py:85,2h-ergebnisse-export
-msg.results.output_variable_missing,results,output_kind variable,,ergebnisse.py:365,2h-ergebnisse-export
-msg.results.position_not_grid_point,results,,,schnitte.py:130,2h-ergebnisse-export
-msg.results.preview_unavailable,results,,diagnostic_detail path,vorschau.py:67 vorschau.py:86,2h-ergebnisse-export
-msg.results.quantity_not_in_3d,results,quantity,,schnitte.py:125,2h-ergebnisse-export
-msg.results.quantity_not_in_output,results,case_id quantity,,server.py:1888 server.py:1967,2h-ergebnisse-export
-msg.results.quantity_not_in_preview,results,quantity,,ergebnisse.py:202,2h-ergebnisse-export
-msg.results.quantity_unknown,results,quantity,,ergebnisse.py:547,2h-ergebnisse-export
-msg.results.section_axis_unavailable,results,,,schnitte.py:118,2h-ergebnisse-export
-msg.results.section_position_not_finite,results,,,schnitte.py:120,2h-ergebnisse-export
-msg.results.sections_finished_only,results,,,schnitte.py:26,2h-ergebnisse-export
-msg.results.sections_les_only,results,,,schnitte.py:29,2h-ergebnisse-export
-msg.run.already_queued,run,case_id,,,2i-warteschlange
-msg.run.already_reserved,run,,,ressourcen.py:162,2g-lauf-batch
-msg.run.archive_while_running,run,,,server.py:1833,2g-lauf-batch
-msg.run.building_on_node,run,,,rechenknoten.py:114,2g-lauf-batch
-msg.run.cancelled_by_hand,run,,,,2i-warteschlange
-msg.run.case_not_built,run,case_id,,speicher.py:969,2g-lauf-batch
-msg.run.case_running_or_done,run,case_id,,speicher.py:971,2g-lauf-batch
-msg.run.case_still_running,run,case_id,,lieferung.py:80,2g-lauf-batch
-msg.run.case_unknown,run,case_id,,speicher.py:951,2g-lauf-batch
-msg.run.core_count_invalid,run,,,ressourcen.py:119,2g-lauf-batch
-msg.run.cores_exceed_budget,run,budget cores,,ressourcen.py:126,2g-lauf-batch
-msg.run.delete_not_klimacheck_case,run,case_id,,speicher.py:522,2g-lauf-batch
-msg.run.delete_outside_jobs,run,case_id,,speicher.py:524,2g-lauf-batch
-msg.run.delete_while_running,run,case_id,,speicher.py:526,2g-lauf-batch
-msg.run.log_not_yet_written,run,log_file,path,server.py:1768 speicher.py:159,2g-lauf-batch
-msg.run.node_execution_failed,run,case_id,,rechenknoten.py:124,2g-lauf-batch
-msg.run.node_precondition_failed,run,case_id,diagnostic_detail,rechenknoten.py:142 rechenknoten.py:165,2g-lauf-batch
-msg.run.node_unreachable,run,,,rechenknoten.py:296,2g-lauf-batch
-msg.run.not_available_in_web_role,run,,,rechenknoten.py:25,2g-lauf-batch
-msg.run.not_queued,run,case_id,,,2i-warteschlange
-msg.run.not_queued_or_running,run,case_id,,,2i-warteschlange
-msg.run.not_yet_archived,run,case_id command,,lieferung.py:63,2g-lauf-batch
-msg.run.note_tags_invalid,run,max_count max_length,,laufnotiz.py:74,2g-lauf-batch
-msg.run.palm_aborted,run,,,,2i-warteschlange
-msg.run.palm_aborted_at,run,source_location,,,2i-warteschlange
-msg.run.palmrun_not_found,run,env_var,path,speicher.py:957,2g-lauf-batch
-msg.run.palmrun_process_count_invalid,run,,,ressourcen.py:180,2g-lauf-batch
-msg.run.pmeteo_failed,run,,,,2i-warteschlange
-msg.run.process_ended_unfinished,run,log_file,,,2i-warteschlange
-msg.run.queued_on_node,run,,,rechenknoten.py:295,2g-lauf-batch
-msg.run.ram_never_sufficient,run,,,ressourcen.py:128,2g-lauf-batch
-msg.run.ram_status_unreadable,run,,diagnostic_detail,pipeline.py:298,2g-lauf-batch
-msg.run.raw_package_not_ready,run,case_id,,server.py:1506,2g-lauf-batch
-msg.run.removed_from_queue,run,,,,2i-warteschlange
-msg.run.report_missing,run,case_id command,,lieferung.py:78,2g-lauf-batch
-msg.run.report_not_yet_created,run,case_id,,speicher.py:217,2g-lauf-batch
-msg.run.resource_state_invalid,run,,diagnostic_detail,ressourcen.py:151 ressourcen.py:31 ressourcen.py:72 ressourcen.py:80,2g-lauf-batch
-msg.run.resources_available,run,,,ressourcen.py:134,2g-lauf-batch
-msg.run.running_cancel_instead,run,case_id,,,2i-warteschlange
-msg.run.wait_cores,run,budget cores cores_busy,,ressourcen.py:131,2g-lauf-batch
-msg.run.wait_ram,run,,,ressourcen.py:133,2g-lauf-batch
-msg.run.waiting_for_check,run,,,speicher.py:987,2g-lauf-batch
-msg.scenario.backup_checksum_mismatch,scenario,,,speicher.py:384,2f-projekt-szenario
-msg.scenario.backup_outside_project,scenario,,,speicher.py:348 speicher.py:368 speicher.py:381,2f-projekt-szenario
-msg.scenario.baseline_no_description,scenario,,,speicher.py:402,2f-projekt-szenario
-msg.scenario.baseline_no_interventions,scenario,,,speicher.py:421,2f-projekt-szenario
-msg.scenario.baseline_not_archivable,scenario,,,server.py:1203,2f-projekt-szenario
-msg.scenario.baseline_not_deletable,scenario,,,speicher.py:414,2f-projekt-szenario
-msg.scenario.building_height_out_of_range,scenario,max_m,,szenario.py:189,2f-projekt-szenario
-msg.scenario.building_set_unknown,scenario,allowed code field,,szenario.py:203,2f-projekt-szenario
-msg.scenario.circle_invalid,scenario,,,szenario.py:77,2f-projekt-szenario
-msg.scenario.delete_archives_instead,scenario,,,server.py:1190,2f-projekt-szenario
-msg.scenario.import_without_interventions,scenario,,,speicher.py:657,2f-projekt-szenario
-msg.scenario.intervention_area_one_of,scenario,allowed intervention_kind,,szenario.py:71,2f-projekt-szenario
-msg.scenario.intervention_hits_no_building,scenario,index intervention_kind,,szenario.py:255 szenario.py:291,2f-projekt-szenario
-msg.scenario.intervention_kind_unknown,scenario,allowed intervention_kind,,szenario.py:130,2f-projekt-szenario
-msg.scenario.material_code_invalid,scenario,field,,szenario.py:194,2f-projekt-szenario
-msg.scenario.material_not_in_catalog,scenario,catalog_version material,,szenario.py:124,2f-projekt-szenario
-msg.scenario.modify_building_nothing_set,scenario,,,szenario.py:159,2f-projekt-szenario
-msg.scenario.new_building_no_cell,scenario,index,,szenario.py:270,2f-projekt-szenario
-msg.scenario.no_building_at_point,scenario,index,,szenario.py:306,2f-projekt-szenario
-msg.scenario.no_tree_present,scenario,index,,szenario.py:338,2f-projekt-szenario
-msg.scenario.no_tree_within,scenario,index radius_m tree_kind,,szenario.py:333 szenario.py:342,2f-projekt-szenario
-msg.scenario.nothing_to_undo,scenario,,,speicher.py:436,2f-projekt-szenario
-msg.scenario.polygon_invalid,scenario,min_vertices,,szenario.py:73,2f-projekt-szenario
-msg.scenario.position_required,scenario,intervention_kind,,szenario.py:157 szenario.py:183,2f-projekt-szenario
-msg.scenario.quadrilateral_invalid,scenario,,,szenario.py:75,2f-projekt-szenario
-msg.scenario.rectangle_invalid,scenario,,,szenario.py:80,2f-projekt-szenario
-msg.scenario.scenario_exists,scenario,scenario_name,,speicher.py:390 speicher.py:661,2f-projekt-szenario
-msg.scenario.scenario_name_invalid,scenario,max_length,,speicher.py:323,2f-projekt-szenario
-msg.scenario.scenario_not_found,scenario,scenario_name,,speicher.py:335,2f-projekt-szenario
-msg.scenario.tree_dimensions_invalid,scenario,,,szenario.py:177,2f-projekt-szenario
-msg.scenario.tree_on_building,scenario,index,,szenario.py:319,2f-projekt-szenario
-msg.scenario.tree_outside_domain,scenario,index,,szenario.py:317,2f-projekt-szenario
-msg.scenario.version_invalid,scenario,,,speicher.py:378,2f-projekt-szenario
-msg.teaching_profile.action_not_permitted,teaching_profile,,,profile.py:481,2e-unterrichtsprofil
-msg.teaching_profile.active_missing,teaching_profile,,,profile.py:185,2e-unterrichtsprofil
-msg.teaching_profile.assistant_step_count,teaching_profile,max_count min_count,,profile.py:154,2e-unterrichtsprofil
-msg.teaching_profile.assistant_step_order,teaching_profile,,,profile.py:170,2e-unterrichtsprofil
-msg.teaching_profile.assistant_text_invalid,teaching_profile,max_length,,profile.py:150,2e-unterrichtsprofil
-msg.teaching_profile.batch_project_not_selected,teaching_profile,,,profile.py:508,2e-unterrichtsprofil
-msg.teaching_profile.changed_reload,teaching_profile,,,profile.py:299,2e-unterrichtsprofil
-msg.teaching_profile.compute_profile_unknown,teaching_profile,compute_profile,,profile.py:136,2e-unterrichtsprofil
-msg.teaching_profile.evaluation_not_selected,teaching_profile,selection,,profile.py:498 profile.py:500 profile.py:502,2e-unterrichtsprofil
-msg.teaching_profile.file_invalid,teaching_profile,,diagnostic_detail,profile.py:120 profile.py:127 profile.py:129 profile.py:147 profile.py:165 profile.py:167 profile.py:174 profile.py:183 profile.py:197 profile.py:199 profile.py:203 profile.py:208 profile.py:211 profile.py:217 profile.py:219 profile.py:221 profile.py:224 profile.py:230 profile.py:238 profile.py:250 profile.py:263 profile.py:267,2e-unterrichtsprofil
-msg.teaching_profile.legacy_case_start_restricted,teaching_profile,,,profile.py:446,2e-unterrichtsprofil
-msg.teaching_profile.material_not_selected,teaching_profile,material,,profile.py:387,2e-unterrichtsprofil
-msg.teaching_profile.mode_invalid,teaching_profile,allowed,,profile.py:240,2e-unterrichtsprofil
-msg.teaching_profile.palm_tree_template_genus_missing,teaching_profile,,,profile.py:273,2e-unterrichtsprofil
-msg.teaching_profile.palm_tree_template_not_positive,teaching_profile,field,,profile.py:277,2e-unterrichtsprofil
-msg.teaching_profile.palm_tree_template_shape_invalid,teaching_profile,max min,,profile.py:279,2e-unterrichtsprofil
-msg.teaching_profile.profile_id_invalid,teaching_profile,max_length,,profile.py:188,2e-unterrichtsprofil
-msg.teaching_profile.project_not_selected,teaching_profile,,,profile.py:492,2e-unterrichtsprofil
-msg.teaching_profile.run_project_not_selected,teaching_profile,,,profile.py:434,2e-unterrichtsprofil
-msg.teaching_profile.save_request_invalid,teaching_profile,,diagnostic_detail,profile.py:120 profile.py:127 profile.py:129 profile.py:147 profile.py:165 profile.py:167 profile.py:174 profile.py:183 profile.py:197 profile.py:199 profile.py:203 profile.py:208 profile.py:211 profile.py:217 profile.py:219 profile.py:221 profile.py:224 profile.py:230 profile.py:238 profile.py:250 profile.py:263 profile.py:267,2e-unterrichtsprofil
-msg.teaching_profile.setting_fixed,teaching_profile,field,,profile.py:404 server.py:1679,2c-rezept-antrieb 2e-unterrichtsprofil
-msg.teaching_profile.setting_unknown,teaching_profile,setting,,profile.py:402,2e-unterrichtsprofil
-msg.teaching_profile.time_window_invalid,teaching_profile,,,profile.py:246,2e-unterrichtsprofil
-msg.teaching_profile.title_length,teaching_profile,max_length profile_id,,profile.py:191,2e-unterrichtsprofil
-msg.teaching_profile.tool_not_selected,teaching_profile,tool,,profile.py:385,2e-unterrichtsprofil
-msg.teaching_profile.tree_not_permitted,teaching_profile,,,profile.py:392,2e-unterrichtsprofil
-msg.teaching_profile.tree_template_id_invalid,teaching_profile,,,profile.py:257,2e-unterrichtsprofil
-msg.teaching_profile.tree_template_incomplete,teaching_profile,,,profile.py:260,2e-unterrichtsprofil
-msg.teaching_profile.weather_not_selected,teaching_profile,,,profile.py:410 profile.py:504,2e-unterrichtsprofil
-msg.teaching_profile.weather_preview_selected_only,teaching_profile,,,profile.py:517,2e-unterrichtsprofil
+msg.access.access_leads_projects,access,projects,,zugaenge.py:750,
+msg.access.access_not_found,access,,,benutzer.py:168,2d-zugang
+msg.access.admin_access_not_found,access,login,,server.py:1091 zugaenge.py:665,2d-zugang
+msg.access.admin_action_unknown,access,action,,server.py:1042 zugaenge.py:806,2d-zugang
+msg.access.admin_login_required,access,,,server.py:516,2d-zugang
+msg.access.admin_password_wrong,access,,,server.py:960,2d-zugang
+msg.access.admin_view_read_only,access,,,server.py:263 server.py:1316 server.py:3363 server.py:3475,2d-zugang
+msg.access.alias_invalid,access,max_length,,zugaenge.py:740,2d-zugang
+msg.access.archive_action_invalid,access,,,benutzer.py:222,2d-zugang
+msg.access.archive_own_only,access,,,benutzer.py:235,2d-zugang
+msg.access.batch_not_assigned,access,,,server.py:315,2d-zugang
+msg.access.batch_runs_not_permitted,access,,,server.py:387,2d-zugang
+msg.access.changed_reload,access,,,benutzer.py:125,2d-zugang
+msg.access.delete_run_admin_only,access,,,server.py:3303,2d-zugang
+msg.access.deviation_invalid,access,,diagnostic_detail,zugaenge.py:227 zugaenge.py:242,
+msg.access.editor_local_only,access,,,server.py:3191,2d-zugang
+msg.access.expert_mode_requires_research,access,,,zugaenge.py:723,
+msg.access.expert_mode_role,access,role,,zugaenge.py:720,
+msg.access.grant_own_rights_only,access,permission,,zugaenge.py:699,
+msg.access.guest_busy,access,,,server.py:583,
+msg.access.guest_read_only,access,,,server.py:261,
+msg.access.guest_series_limit,access,max_locations,,server.py:255,
+msg.access.height_limit_invalid,access,max_m min_m,,zugaenge.py:125 zugaenge.py:771,
+msg.access.history_file_invalid,access,,diagnostic_detail,besuche.py:29 besuche.py:78,2d-zugang
+msg.access.history_read_failed,access,,error,besuche.py:81,2d-zugang
+msg.access.history_write_failed,access,,error,besuche.py:121,2d-zugang
+msg.access.legacy_runs_not_archivable,access,,,benutzer.py:233,2d-zugang
+msg.access.login_failed,access,,,server.py:712 zugaenge.py:569 zugaenge.py:571,2d-zugang
+msg.access.login_name_invalid,access,max_length min_length,,zugaenge.py:161,2d-zugang
+msg.access.login_name_taken,access,login,,zugaenge.py:682,2d-zugang
+msg.access.login_required,access,,,server.py:536 zugaenge.py:591,2d-zugang
+msg.access.logs_download_only,access,,,server.py:272,2d-zugang
+msg.access.managed_by_admin,access,,,server.py:736,2d-zugang
+msg.access.member_is_lead,access,,,zugaenge.py:801,
+msg.access.member_lead_only,access,,,server.py:294,
+msg.access.member_not_own_scenario,access,,,server.py:247,
+msg.access.model_package_lead_only,access,,,server.py:2155,
+msg.access.no_teaching_profile,access,,,server.py:202 server.py:703,2d-zugang
+msg.access.origin_rejected,access,,,server.py:521,2d-zugang
+msg.access.owner_only,access,resource,,server.py:281,2d-zugang
+msg.access.password_characters,access,special_chars,,zugaenge.py:62,
+msg.access.password_length,access,max_length min_length,,zugaenge.py:59 zugaenge.py:70,2d-zugang
+msg.access.permission_denied,access,permission,,profile.py:138,2c-rezept-antrieb 2e-unterrichtsprofil
+msg.access.privacy_notice_changed,access,,,server.py:676,2d-zugang
+msg.access.privacy_notice_required,access,,,server.py:677,2d-zugang
+msg.access.project_id_generation_failed,access,,,server.py:1699,2d-zugang
+msg.access.project_id_invalid,access,,,zugaenge.py:644,2d-zugang
+msg.access.project_id_taken,access,project_id,,zugaenge.py:638,2d-zugang
+msg.access.project_lead_guest,access,,,zugaenge.py:777,
+msg.access.project_lead_only,access,,,server.py:1322,
+msg.access.project_not_assigned,access,,,server.py:308 server.py:3031 server.py:3433,2d-zugang
+msg.access.project_title_invalid,access,max_length,,opendata.py:52 server.py:1686 speicher.py:492 zugaenge.py:767,2d-zugang
+msg.access.project_unknown,access,project_id,,zugaenge.py:121,
+msg.access.research_admin_only,access,,,zugaenge.py:708,
+msg.access.rights_invalid,access,,,zugaenge.py:284,
+msg.access.run_not_permitted,access,,,server.py:382,2d-zugang
+msg.access.scenario_create_own_project_only,access,,,benutzer.py:180,2d-zugang
+msg.access.scenario_creator_exists,access,,,benutzer.py:184,2d-zugang
+msg.access.scenario_not_visible,access,,,server.py:362,2d-zugang
+msg.access.scenario_read_only,access,,,server.py:360,2d-zugang
+msg.access.scenario_share_baseline,access,,,benutzer.py:203,
+msg.access.scenario_share_own_only,access,,,benutzer.py:200,
+msg.access.scenario_type_and_tag_required,access,,,benutzer.py:272,2d-zugang
+msg.access.scenario_versions_creator_only,access,,,server.py:375,2d-zugang
+msg.access.series_project_not_editable,access,,,server.py:3028,
+msg.access.session_key_missing,access,env_var,,profile.py:179 zugaenge.py:546,2d-zugang 2e-unterrichtsprofil
+msg.access.session_key_too_short,access,env_var min_length,,profile.py:151,2e-unterrichtsprofil
+msg.access.shared_with_invalid,access,,,zugaenge.py:792,
+msg.access.shared_with_member,access,,,zugaenge.py:789,
+msg.access.start_project_not_member,access,project_id,,zugaenge.py:734,
+msg.access.teaching_profile_not_found,access,profile_id,,zugaenge.py:670,2d-zugang
+msg.access.template_not_permitted,access,,,benutzer.py:136 server.py:1688,2d-zugang
+msg.access.template_read_only,access,,,server.py:296,2d-zugang
+msg.access.too_many_attempts,access,wait_s,,server.py:697 server.py:954,2d-zugang
+msg.access.user_access_required,access,,,benutzer.py:146 server.py:1674 server.py:1711,2d-zugang
+msg.access.user_file_invalid,access,,diagnostic_detail,zugaenge.py:295,2d-zugang
+msg.access.view_access_gone,access,,,server.py:197,2d-zugang
+msg.batch.batch_exists,batch,batch_id,,batch.py:293,2g-lauf-batch
+msg.batch.batch_name_invalid,batch,max_length,,batch.py:270,2g-lauf-batch
+msg.batch.batch_unknown,batch,batch_id,,batch.py:276,2g-lauf-batch
+msg.batch.case_recipe_missing,batch,case_id,,batch.py:43,2g-lauf-batch
+msg.batch.case_recipe_no_start_config,batch,case_id,,batch.py:51,2g-lauf-batch
+msg.batch.case_recipe_other_job,batch,case_id,,batch.py:47,2g-lauf-batch
+msg.batch.delete_while_running,batch,batch_id,,batch.py:395,2g-lauf-batch 2i-warteschlange
+msg.batch.no_entries,batch,,,batch.py:295,2g-lauf-batch
+msg.batch.nothing_planned,batch,batch_id,,batch.py:345,2i-warteschlange
+msg.batch.overview_item_invalid,batch,item kind,diagnostic_detail,pipeline.py:183 sprachmodul.py:131,2g-lauf-batch
+msg.batch.settings_unknown,batch,settings,,batch.py:309,2g-lauf-batch
+msg.batch.too_many_entries,batch,max_count,,batch.py:298,2g-lauf-batch
+msg.case_build.build_failed,case_build,case_id,command stderr,speicher.py:104 speicher.py:2000 warteschlange.py:548,2c-rezept-antrieb
+msg.case_build.building_cells_with_ground_material,case_build,cell_count,,standort.py:131,2b-fallbau
+msg.case_build.building_codes_without_set,case_build,codes raster,,standort.py:145,2b-fallbau
+msg.case_build.building_height_nan,case_build,,,standort.py:128,2b-fallbau
+msg.case_build.building_material_outside_buildings,case_build,cell_count raster,,standort.py:149,2b-fallbau
+msg.case_build.building_set_layer_count,case_build,code layer_count required_count,,palm_treiber.py:307,2b-fallbau
+msg.case_build.building_set_window_layer_count,case_build,code layer_count required_count,,palm_treiber.py:319,2b-fallbau
+msg.case_build.canopy_volume_invalid,case_build,,diagnostic_detail,standort.py:111,2b-fallbau
+msg.case_build.catalog_mapping_differs,case_build,material,,referenzzustand.py:114,2b-fallbau
+msg.case_build.catalog_parameters_differ,case_build,material,,referenzzustand.py:126,2b-fallbau
+msg.case_build.catalog_version_mismatch,case_build,loaded_version package_version,,standort.py:163,2b-fallbau
+msg.case_build.cells_without_material,case_build,cell_count,,standort.py:154,2b-fallbau
+msg.case_build.dgm1_invalid,case_build,,,standort.py:125,
+msg.case_build.facade_greening_exceeds_wall,case_build,cell_count floor,,palm_treiber.py:84,2b-fallbau
+msg.case_build.fft_buffer_negative,case_build,,,fall_bauen.py:1092,
+msg.case_build.genus_missing_in_material_db,case_build,genus,,referenzzustand.py:140,2b-fallbau
+msg.case_build.genus_not_in_palm_csd,case_build,genus,,palm_baum.py:87,2b-fallbau
+msg.case_build.green_roof_kind_invalid,case_build,,,standort.py:195,2b-fallbau
+msg.case_build.green_roof_no_suitable_roof_set,case_build,,,palm_treiber.py:186,2b-fallbau
+msg.case_build.green_roof_substructure_replaced,case_build,cell_count conductance_max_w_m2k outer_conductance_w_m2k replacement_conductance_w_m2k replacement_name replacement_set set set_name,,palm_treiber.py:206,2b-fallbau
+msg.case_build.greening_fraction_out_of_range,case_build,raster,,standort.py:189,2b-fallbau
+msg.case_build.greening_outside_buildings,case_build,cell_count raster,,standort.py:192,2b-fallbau
+msg.case_build.greening_unusable,case_build,findings,,palm_treiber.py:551,2b-fallbau
+msg.case_build.lad_negative,case_build,,,standort.py:175,2b-fallbau
+msg.case_build.material_codes_unknown,case_build,catalog_version codes,,standort.py:160,2b-fallbau
+msg.case_build.material_reference_missing,case_build,reference,,referenzzustand.py:91,2b-fallbau
+msg.case_build.material_value_missing,case_build,id property,,materialbestand.py:67 materialbestand.py:76,
+msg.case_build.package_codes_overlap_catalog,case_build,codes,,standort.py:136,2b-fallbau
+msg.case_build.palm_csd_not_found,case_build,env_var,path,palm_baum.py:37,2b-fallbau
+msg.case_build.palm_tree_dimensions_not_positive,case_build,tree_number,,standort.py:204,2b-fallbau
+msg.case_build.palm_tree_fields_missing,case_build,fields tree_number,,sprachmodul.py:129 standort.py:200,2b-fallbau
+msg.case_build.palm_tree_outside_domain,case_build,x_m y_m,,palm_baum.py:126,2b-fallbau
+msg.case_build.pavement_build_up_empty,case_build,pavement_type,,palm_treiber.py:409,2b-fallbau
+msg.case_build.pavement_build_up_missing,case_build,pavement_type,,palm_treiber.py:399,2b-fallbau
+msg.case_build.provenance_values_invalid,case_build,allowed,,standort.py:167,2b-fallbau
+msg.case_build.raster_crs_mismatch,case_build,epsg expected_epsg raster,,standort.py:381,2b-fallbau
+msg.case_build.raster_grid_mismatch,case_build,cell_size_m raster rotation_deg,,standort.py:376,2b-fallbau
+msg.case_build.raster_origin_mismatch,case_build,origin_x origin_y raster reference_origin_x reference_origin_y reference_raster,,standort.py:387,2b-fallbau
+msg.case_build.raster_shape_mismatch,case_build,expected_shape raster shape,,standort.py:117,2b-fallbau
+msg.case_build.raster_values_not_finite,case_build,raster,,referenzzustand.py:50,2b-fallbau
+msg.case_build.roof_greening_exceeds_roof,case_build,cell_count,,palm_treiber.py:98,2b-fallbau
+msg.case_build.site_package_unusable,case_build,findings,,palm_treiber.py:432,2b-fallbau
+msg.case_build.site_unresolvable,case_build,findings,,referenzzustand.py:161,2b-fallbau
+msg.case_build.soil_cell_missing,case_build,,,boden.py:307 boden.py:352,
+msg.case_build.soil_measurement_own_series_only,case_build,art,,boden.py:324,
+msg.case_build.soil_measurement_requires_series,case_build,,,boden.py:359,
+msg.case_build.soil_set_layer_count,case_build,code layer_count required_count,,palm_treiber.py:275 palm_treiber.py:485,2b-fallbau
+msg.case_build.soil_source_ideal_day,case_build,,,fall_bauen.py:627 fallrezept.py:752 test_fall_bauen.py:844,
+msg.case_build.soil_source_required,case_build,,,fall_bauen.py:631 fallrezept.py:754 test_fall_bauen.py:852,
+msg.case_build.soil_try_series_missing,case_build,file,,boden.py:297,
+msg.case_build.stand_cells_without_lai,case_build,,,standort.py:173,2b-fallbau
+msg.case_build.standard_case_requires_canopy,case_build,standard_case,,fall_bauen.py:1274 test_fall_bauen.py:124,
+msg.case_build.stretch_factor_too_large,case_build,max stretch_factor,,domain.py:76,2b-fallbau
+msg.case_build.subset_outside_raster,case_build,shape subset,,domain.py:362,2b-fallbau
+msg.case_build.tree_density_unknown,case_build,density tree_number,,standort.py:223,2b-fallbau
+msg.case_build.tree_dimensions_implausible,case_build,crown_base_height_m crown_radius_m height_m tree_number,,standort.py:218,2b-fallbau
+msg.case_build.tree_incomplete,case_build,fields tree_number x_m y_m,,sprachmodul.py:129 standort.py:212,2b-fallbau
+msg.case_build.vegetation_cells_on_buildings,case_build,cell_count,,standort.py:182,2b-fallbau
+msg.case_build.vegetation_cells_without_height,case_build,cell_count,,standort.py:178,2b-fallbau
+msg.case_build.vegetation_type_height_pair,case_build,,,standort.py:120,2b-fallbau
+msg.case_build.vegetation_type_values_invalid,case_build,allowed,,standort.py:170,2b-fallbau
+msg.case_build.vertical_levels_mismatch_palm_meteo,case_build,,,domain.py:91,2b-fallbau
+msg.case_recipe.already_built,case_recipe,,,rechenknoten.py:167 speicher.py:1972,2c-rezept-antrieb
+msg.case_recipe.base_and_forcing_required,case_recipe,,,fallrezept.py:429 fallrezept.py:750,2-meldungen
+msg.case_recipe.base_missing,case_recipe,,,fallrezept.py:802 ortszeit.py:32,2-meldungen
+msg.case_recipe.belongs_to_batch,case_recipe,batch_id,,rechenknoten.py:68 speicher.py:1977,2c-rezept-antrieb
+msg.case_recipe.buffer_factor_required,case_recipe,,,fallrezept.py:369,
+msg.case_recipe.buffer_level_not_settable,case_recipe,,,fallrezept.py:652,
+msg.case_recipe.buffer_type_les_only,case_recipe,,,fallrezept.py:233,
+msg.case_recipe.buffer_type_unknown,case_recipe,allowed value,,fallrezept.py:228,
+msg.case_recipe.build_in_progress,case_recipe,,,rechenknoten.py:165 speicher.py:1965,2c-rezept-antrieb
+msg.case_recipe.case_id_invalid,case_recipe,max_length,,fallrezept.py:416,2-meldungen
+msg.case_recipe.case_id_too_long,case_recipe,case_id max_length,,speicher.py:1626,2c-rezept-antrieb
+msg.case_recipe.changed_since_preparation,case_recipe,,,fallrezept.py:843 rechenknoten.py:169,2-meldungen
+msg.case_recipe.conflicts_project_assignment,case_recipe,field,,fallrezept.py:452,2-meldungen
+msg.case_recipe.context_too_large,case_recipe,available value,,speicher.py:975,
+msg.case_recipe.copy_les_with_raised_wind,case_recipe,,,fallrezept.py:159,
+msg.case_recipe.domain_conflicts_run_label,case_recipe,,,fallrezept.py:442,2-meldungen
+msg.case_recipe.ensemble_les_only,case_recipe,,,fallrezept.py:392,
+msg.case_recipe.ensemble_requires_les,case_recipe,,,fallrezept.py:390,2-meldungen
+msg.case_recipe.execution_incomplete,case_recipe,,,fallrezept.py:462,2-meldungen
+msg.case_recipe.expert_access_required,case_recipe,,,profile.py:127,
+msg.case_recipe.explore_surface_mode_only,case_recipe,,,profile.py:677 server.py:2859,2c-rezept-antrieb 2e-unterrichtsprofil
+msg.case_recipe.fft_adjustment_les_only,case_recipe,,,fallrezept.py:254 speicher.py:1003,
+msg.case_recipe.fft_adjustment_unknown,case_recipe,allowed value,,fallrezept.py:251,
+msg.case_recipe.fft_steps_invalid,case_recipe,max,,fallrezept.py:260,
+msg.case_recipe.fft_steps_require_smaller,case_recipe,,,fallrezept.py:264,
+msg.case_recipe.fields_incomplete,case_recipe,expected_fields section,,fallrezept.py:312,2-meldungen
+msg.case_recipe.frozen_file_differs,case_recipe,file_name,path,fallrezept.py:609 fallrezept.py:805,2-meldungen
+msg.case_recipe.frozen_recipe_differs,case_recipe,file_name,path,fallrezept.py:823,2-meldungen
+msg.case_recipe.input_checksums_invalid,case_recipe,,,fallrezept.py:467,2-meldungen
+msg.case_recipe.input_file_missing,case_recipe,,,fallrezept.py:559,2-meldungen
+msg.case_recipe.inputs_changed,case_recipe,inputs,,fallrezept.py:597,2-meldungen
+msg.case_recipe.les_minutes_invalid,case_recipe,max_duration_min,,fall_bauen.py:1021 fallrezept.py:387,2-meldungen
+msg.case_recipe.les_research_only,case_recipe,,,profile.py:124,
+msg.case_recipe.level_not_allowed,case_recipe,,,server.py:2828,
+msg.case_recipe.mode_or_buffer_level_invalid,case_recipe,,,fallrezept.py:367,2-meldungen
+msg.case_recipe.notes_invalid,case_recipe,,,fallrezept.py:449,2-meldungen
+msg.case_recipe.output_profile_unknown,case_recipe,output_profile,,fallrezept.py:445,2-meldungen
+msg.case_recipe.palm_parameter_invalid,case_recipe,parameter,,fall_bauen.py:1026 fallrezept.py:433 palm_parameter.py:69,
+msg.case_recipe.project_ids_missing,case_recipe,,,fallrezept.py:439,2-meldungen
+msg.case_recipe.rans_research_only,case_recipe,,,server.py:2609,
+msg.case_recipe.recipe_file_missing,case_recipe,file_name,,fallrezept.py:840,2-meldungen
+msg.case_recipe.recipe_file_unreadable,case_recipe,file_name,diagnostic_detail,fallrezept.py:832,2-meldungen
+msg.case_recipe.recipe_wrong_job_folder,case_recipe,,,speicher.py:1915,2c-rezept-antrieb
+msg.case_recipe.run_finished_unchanged,case_recipe,,,rechenknoten.py:142 rechenknoten.py:162 speicher.py:1960 speicher.py:2110 warteschlange.py:201,2c-rezept-antrieb 2g-lauf-batch
+msg.case_recipe.run_label_incomplete,case_recipe,,,laufkennzeichnung.py:56,2c-rezept-antrieb
+msg.case_recipe.run_label_invalid,case_recipe,,,laufkennzeichnung.py:54,2c-rezept-antrieb
+msg.case_recipe.run_label_text_invalid,case_recipe,field,,laufkennzeichnung.py:18,2c-rezept-antrieb
+msg.case_recipe.run_label_text_length,case_recipe,field max_length,,laufkennzeichnung.py:15,2c-rezept-antrieb
+msg.case_recipe.run_label_too_many_tags,case_recipe,max_count,,laufkennzeichnung.py:27 reihe_tags.py:56,2c-rezept-antrieb
+msg.case_recipe.scenario_invalid,case_recipe,,,fallrezept.py:578,2-meldungen
+msg.case_recipe.scenario_requires_site_package,case_recipe,,,fallrezept.py:431,2-meldungen
+msg.case_recipe.simulation_unknown_fields,case_recipe,fields,,fallrezept.py:322,2-meldungen
+msg.case_recipe.soil_deep_value_required,case_recipe,,,fallrezept.py:358,
+msg.case_recipe.soil_hand_value_without_source,case_recipe,,,fallrezept.py:364,
+msg.case_recipe.soil_reason_required,case_recipe,,,fallrezept.py:361,
+msg.case_recipe.soil_source_invalid,case_recipe,allowed source,,fallrezept.py:354,
+msg.case_recipe.spinup_air_method_invalid,case_recipe,allowed method,,antrieb.py:876 fallrezept.py:348,
+msg.case_recipe.standard_case_invalid,case_recipe,mode standard_case,,standardfaelle.py:100,
+msg.case_recipe.standard_case_requires,case_recipe,parameter standard_case,,standardfaelle.py:105,
+msg.case_recipe.template_checksum_missing,case_recipe,,,server.py:2864,2c-rezept-antrieb
+msg.case_recipe.template_other_project,case_recipe,,,server.py:2867,2c-rezept-antrieb
+msg.case_recipe.time_window_or_utc_offset_invalid,case_recipe,,,fallrezept.py:372,2-meldungen
+msg.case_recipe.uniform_buffer_factor_invalid,case_recipe,max min step,,fallrezept.py:238,
+msg.case_recipe.uniform_buffer_requires_winddamp,case_recipe,,,fallrezept.py:243 profile.py:654,
+msg.case_recipe.version_unsupported,case_recipe,version,,fallrezept.py:413,2-meldungen
+msg.case_recipe.water_temperature_weather_only,case_recipe,,,server.py:2600,
+msg.case_recipe.wind_min_not_for_les,case_recipe,,,fallrezept.py:142 test_fall_bauen.py:972,
+msg.case_recipe.wind_rule_buffer_factor_required,case_recipe,,,fallrezept.py:196,
+msg.case_recipe.wind_rule_les_only,case_recipe,field value,,fallrezept.py:195,
+msg.case_recipe.wind_rule_not_settable,case_recipe,field,,fallrezept.py:653 fallrezept.py:654,
+msg.case_recipe.wind_rule_series_required,case_recipe,,,fallrezept.py:197,
+msg.case_recipe.wind_rule_series_without_hourly_direction,case_recipe,,,fall_bauen.py:1043 fallrezept.py:198,
+msg.case_recipe.wind_rule_unknown,case_recipe,field value,,fallrezept.py:193,
+msg.case_recipe.wind_rule_var_requires_continuous_buffer,case_recipe,,,fallrezept.py:194,
+msg.case_recipe.workflow_unknown,case_recipe,workflow,,server.py:2826,2c-rezept-antrieb
+msg.cleanup.failed,cleanup,parts time,,server.py:986,
+msg.common.boolean_required,common,field,,benutzer.py:194 fallrezept.py:333 zugaenge.py:684 zugaenge.py:711 zugaenge.py:728,2-meldungen 2d-zugang
+msg.common.date_required,common,field,,fallrezept.py:346 profile.py:364,2-meldungen 2e-unterrichtsprofil
+msg.common.field_required,common,field,,neuigkeiten.py:28 szenario.py:254 szenario.py:268,2f-projekt-szenario 2h-ergebnisse-export
+msg.common.finite_number_required,common,field,,fallrezept.py:340,2-meldungen
+msg.common.integer_required,common,field,,fallrezept.py:336 fallrezept.py:425,2-meldungen
+msg.common.internal_error,common,,diagnostic_detail,server.py:473,2-gesamtkontrolle
+msg.common.json_object_expected,common,,,server.py:545,2d-zugang
+msg.common.must_be_positive,common,field,,szenario.py:224 szenario.py:258,2f-projekt-szenario
+msg.common.number_required,common,field,,fallrezept.py:382,2-meldungen
+msg.common.object_required,common,field,,fallrezept.py:319 fallrezept.py:580 fallrezept.py:621 palm_parameter.py:74,2-meldungen
+msg.common.out_of_range,common,field max min,,antrieb.py:366 antrieb.py:418 fallrezept.py:379 profile.py:371 profile.py:379 speicher.py:1498 speicher.py:1781 szenario.py:230 szenario.py:261 szenario.py:288,2-meldungen 2c-rezept-antrieb 2e-unterrichtsprofil 2f-projekt-szenario 2h-ergebnisse-export
+msg.common.path_required,common,,,fallrezept.py:403,2-meldungen
+msg.common.text_required,common,field,,neuigkeiten.py:23,2h-ergebnisse-export
+msg.common.too_long,common,field max_length,,laufnotiz.py:72 laufnotiz.py:75 neuigkeiten.py:25 speicher.py:737,2f-projekt-szenario 2g-lauf-batch 2h-ergebnisse-export
+msg.common.value_not_allowed,common,allowed field value,,ergebnisse.py:489 modellexport.py:32 profile.py:308 speicher.py:306 szenario.py:199 szenario.py:221 szenario.py:233 szenario.py:236 szenario.py:274,2f-projekt-szenario 2g-lauf-batch 2h-ergebnisse-export
+msg.course.account_scope,course,,,server.py:1408 server.py:1414,
+msg.course.accounts_distinct,course,,,server.py:1401,
+msg.course.assignment,course,,,server.py:1379,
+msg.course.baseline_not_built,course,,,speicher.py:1860 speicher.py:1866,
+msg.course.baseline_not_surface,course,,,speicher.py:1857,
+msg.course.baseline_other_project,course,,,speicher.py:1855,
+msg.course.forbidden,course,,,server.py:1247 server.py:1359 server.py:1374 server.py:1403 server.py:3482,
+msg.course.idea_changes_grid,course,baseline_height height,,speicher.py:1876,
+msg.course.learner_not_member,course,accounts,,server.py:1426,
+msg.course.teacher_scope,course,,,server.py:1399,
+msg.dom.circle_invalid,dom,,,dom_baum.py:33,
+msg.dom.circle_outside,dom,,,dom_baum.py:37,
+msg.dom.no_crown_signal,dom,,,dom_baum.py:67,
+msg.dom.palm_required,dom,,,speicher.py:809,
+msg.dom.preview_changed,dom,,,speicher.py:812,
+msg.dom.raster_invalid,dom,,,dom_baum.py:45 dom_baum.py:48 dom_baum.py:55,
+msg.dom.trunk_on_building,dom,,,dom_baum.py:39,
+msg.dom.unavailable,dom,,,dom_baum.py:31,
+msg.export.data_invalid,export,,diagnostic_detail,modellexport.py:65 modellexport.py:68 modellexport.py:219,2h-ergebnisse-export
+msg.export.domain_changed,export,,,modellexport.py:22 modellexport.py:30,2h-ergebnisse-export
+msg.export.input_changed_during_export,export,input,,modellexport.py:289,2h-ergebnisse-export
+msg.export.input_missing,export,input,,modellexport.py:247,2h-ergebnisse-export
+msg.export.input_outside_jobs,export,,path,modellexport.py:260,2h-ergebnisse-export
+msg.export.inputs_while_running,export,,,modellexport.py:24,2h-ergebnisse-export
+msg.export.les_driver_not_ready,export,,,modellexport.py:250,2h-ergebnisse-export
+msg.export.no_frozen_domain,export,,,modellexport.py:20 modellexport.py:116,2h-ergebnisse-export
+msg.export.recipe_changed_or_missing,export,,,modellexport.py:28,2h-ergebnisse-export
+msg.export.scenario_package_exists,export,package,path,szenario_paket.py:172,2f-projekt-szenario 2h-ergebnisse-export
+msg.export.target_exists,export,,path,modellexport.py:39 modellexport.py:47,2h-ergebnisse-export
+msg.forcing.case_cell_unknown,forcing,series,,fall_bauen.py:599 test_fall_bauen.py:909,
+msg.forcing.case_direction_not_allowed,forcing,,,antrieb.py:362 fall_bauen.py:895 server.py:2910 speicher.py:1704 test_fall_bauen.py:1705,
+msg.forcing.case_direction_required,forcing,,,antrieb.py:374 fallrezept.py:724 test_fall_bauen.py:1695,
+msg.forcing.direct_fraction_class_missing,forcing,klasse,,hostrada.py:215,
+msg.forcing.dwd_recipe_location_required,forcing,recipe,,dwd_holen.py:176,
+msg.forcing.frozen_series_date_wind_fixed,forcing,,,speicher.py:1813,2c-rezept-antrieb
+msg.forcing.hostrada_cell_outside,forcing,axis value,,hostrada.py:112,
+msg.forcing.hostrada_description_missing,forcing,file,,hostrada.py:277,
+msg.forcing.hostrada_hours_incomplete,forcing,expected found variable,,hostrada.py:138,
+msg.forcing.hostrada_missing_values,forcing,variable,,hostrada.py:143,
+msg.forcing.hostrada_month_missing,forcing,month variable,path,hostrada.py:90,
+msg.forcing.ideal_day_unknown_fields,forcing,fields,,fallrezept.py:624,2-meldungen 2c-rezept-antrieb
+msg.forcing.measurement_height_invalid,forcing,quantity,,messreihe.py:48,
+msg.forcing.min_max_hours_invalid,forcing,,,antrieb.py:78,2c-rezept-antrieb
+msg.forcing.profile_name_invalid,forcing,max_length reserved_name,,speicher.py:1490,2c-rezept-antrieb
+msg.forcing.profile_not_found,forcing,forcing_name,,speicher.py:1486,2c-rezept-antrieb
+msg.forcing.profile_or_series,forcing,,,speicher.py:1690,2c-rezept-antrieb
+msg.forcing.profile_values_inconsistent,forcing,,,speicher.py:1509,2c-rezept-antrieb
+msg.forcing.series_assignment_own_only,forcing,,,speicher.py:1331,
+msg.forcing.series_assignment_source_required,forcing,,,speicher.py:1333,
+msg.forcing.series_cell_mismatch,forcing,art series,,fall_bauen.py:606 test_fall_bauen.py:869 test_fall_bauen.py:879,
+msg.forcing.series_cell_unknown,forcing,art series,,fall_bauen.py:601 test_fall_bauen.py:904,
+msg.forcing.series_day_not_covered,forcing,date,,antrieb.py:292,2c-rezept-antrieb
+msg.forcing.series_has_no_ideal_values,forcing,,,speicher.py:1819,2c-rezept-antrieb
+msg.forcing.series_hours_not_contiguous,forcing,series,path,antrieb.py:502,2c-rezept-antrieb
+msg.forcing.series_location_cell_mismatch,forcing,series,,fall_bauen.py:595 test_fall_bauen.py:912,
+msg.forcing.series_location_required,forcing,series,,boden.py:329 fall_bauen.py:588 test_fall_bauen.py:782 test_fall_bauen.py:888,
+msg.forcing.series_no_hours_on_date,forcing,date series,,speicher.py:1361,2c-rezept-antrieb
+msg.forcing.series_not_found,forcing,series,path,reihe_tags.py:77 speicher.py:1351 speicher.py:1701,2c-rezept-antrieb
+msg.forcing.series_not_replaceable_by_ideal,forcing,,,speicher.py:1688,2c-rezept-antrieb
+msg.forcing.series_path_outside_data,forcing,,path,messreihe.py:110 perioden.py:98 reihe_tags.py:73,
+msg.forcing.series_removed_0_2,forcing,series,path,messreihe.py:42 speicher.py:1345,
+msg.forcing.series_site_required,forcing,,,messreihe.py:55,
+msg.forcing.series_time_not_covered,forcing,series_end_utc series_start_utc time_utc,,antrieb.py:247,2c-rezept-antrieb
+msg.forcing.series_without_radiation,forcing,,,antrieb.py:696,2c-rezept-antrieb
+msg.forcing.shared_profile_admin_only,forcing,,,server.py:1899,
+msg.forcing.station_location_invalid,forcing,,,standort.py:258 standort.py:263 standort.py:269 standort.py:274 standort.py:280,
+msg.forcing.station_location_required,forcing,,,standort.py:255 standort.py:281 test_fall_bauen.py:911,
+msg.forcing.sun_below_min_elevation,forcing,date sun_elevation_min_deg,,antrieb.py:958,2c-rezept-antrieb
+msg.forcing.try_cell_missing,forcing,hochwert rechtswert,,hostrada.py:231,
+msg.forcing.values_not_finite,forcing,,,fallrezept.py:630,2-meldungen 2c-rezept-antrieb
+msg.forcing.weather_times_whole_hours,forcing,,,speicher.py:1784,2c-rezept-antrieb
+msg.forcing.weather_values_invalid,forcing,,,speicher.py:1779,2c-rezept-antrieb
+msg.forcing.wind_height_below_z0,forcing,height z0,,antrieb.py:131 antrieb.py:135,
+msg.forcing.wind_min_requires_measured_wind,forcing,,,antrieb.py:421 test_fall_bauen.py:1018,2c-rezept-antrieb
+msg.forcing.wind_min_requires_series,forcing,,,fallrezept.py:436 speicher.py:1692,2-meldungen 2c-rezept-antrieb
+msg.forcing.wind_without_direction,forcing,hours,,antrieb.py:185 antrieb.py:406 fallrezept.py:636 speicher.py:1505 test_fall_bauen.py:1526,
+msg.install.pmeteo_patch_missing,install,patch,,pipeline.py:349 server.py:106 server.py:108,
+msg.learning.image_limit,learning,,,server.py:811,
+msg.learning.invalid_image,learning,,,server.py:816,
+msg.learning.invalid_path,learning,,,server.py:1483,
+msg.learning.template_copy,learning,,,server.py:1473,
+msg.local_time.time_zone_invalid,local_time,package time_zone,,ortszeit.py:49,
+msg.local_time.time_zone_missing,local_time,package,,ortszeit.py:39 test_fall_bauen.py:1573,
+msg.local_time.utc_offset_differs,local_time,date expected given time_zone,,ortszeit.py:106 test_fall_bauen.py:1563,
+msg.local_time.utc_offset_not_whole_hours,local_time,offset time_zone,,ortszeit.py:71,
+msg.local_time.utc_offset_required,local_time,,,antrieb.py:282 antrieb.py:952 ortszeit.py:112 test_fall_bauen.py:1582,
+msg.material_editor.conflict,material_editor,,,materialeditor.py:268 speicher.py:800,
+msg.material_editor.invalid,material_editor,reason,,materialeditor.py:16,
+msg.news.action_unknown,news,action,,neuigkeiten.py:84,2h-ergebnisse-export
+msg.news.changed_reload,news,,,neuigkeiten.py:88,2h-ergebnisse-export
+msg.news.fields_required,news,,,neuigkeiten.py:19,2h-ergebnisse-export
+msg.news.file_invalid,news,,diagnostic_detail,neuigkeiten.py:47,2h-ergebnisse-export
+msg.news.help_link_invalid,news,,,neuigkeiten.py:32,2h-ergebnisse-export
+msg.observations.checksum,observations,,,beobachtungen.py:111,
+msg.observations.columns,observations,,,beobachtungen.py:47,
+msg.observations.empty,observations,,,beobachtungen.py:71,
+msg.observations.example_location,observations,,,beobachtungen.py:119,
+msg.observations.file_size,observations,,,beobachtungen.py:40,
+msg.observations.forbidden,observations,,,server.py:3499 server.py:3502,
+msg.observations.model_time,observations,,,beobachtungen.py:153,
+msg.observations.model_unit,observations,,,beobachtungen.py:150,
+msg.observations.provenance,observations,,,server.py:3487,
+msg.observations.row_invalid,observations,line,,beobachtungen.py:69,
+msg.observations.run_pending,observations,,,server.py:3505,
+msg.observations.unknown,observations,,,beobachtungen.py:107,
+msg.palm_level.backup_other_build,palm_level,config current_level current_options level options,,palm_stufe.py:289,
+msg.palm_level.backup_other_compiler,palm_level,compiler config current_compiler,,palm_stufe.py:295,
+msg.palm_level.confirmation_required,palm_level,level,,palm_stufe.py:181,
+msg.palm_level.cpu_unsupported,palm_level,config cpu level missing,,palm_stufe.py:262,
+msg.palm_level.not_offered,palm_level,level missing reason,,palm_stufe.py:178,
+msg.palm_level.unknown,palm_level,allowed level,,palm_stufe.py:174,
+msg.palm_source.config_missing,palm_source,config path,,palm_quelltext.py:323,
+msg.palm_source.location_count,palm_source,count expected file,,palm_quelltext.py:156,
+msg.palm_source.location_not_unique,palm_source,count file,,palm_quelltext.py:135 test_fall_bauen.py:1653,
+msg.palm_source.source_missing,palm_source,config path,,palm_quelltext.py:337,
+msg.palm_source.target_is_link,palm_source,path,,palm_quelltext.py:366 palm_quelltext.py:410,
+msg.palm_source.user_code_mismatch,palm_source,file reasons,,palm_quelltext.py:416,
+msg.palm_source.user_source_path_unsuitable,palm_source,config path value,,palm_quelltext.py:332,
+msg.plan.empty_file,plan,,,plan.py:319,2h-ergebnisse-export
+msg.plan.file_name_unusable,plan,,,plan.py:59,2h-ergebnisse-export
+msg.plan.geotiff_only,plan,,,plan.py:316,2h-ergebnisse-export
+msg.plan.no_crs,plan,file_name,,plan.py:147 plan.py:326,2h-ergebnisse-export
+msg.plan.no_georeference,plan,file_name,,plan.py:329,2h-ergebnisse-export
+msg.plan.outside_site,plan,file_name,,plan.py:338,2h-ergebnisse-export
+msg.plan.plan_name_invalid,plan,,,plan.py:303,2h-ergebnisse-export
+msg.plan.plan_not_found,plan,plan_name,,server.py:2031,2h-ergebnisse-export
+msg.plan.too_large,plan,max_mb,,plan.py:321,2h-ergebnisse-export
+msg.plan.unreadable_geotiff,plan,file_name,diagnostic_detail,plan.py:335,2h-ergebnisse-export
+msg.project.archive_invalid,project,,,speicher.py:574 speicher.py:576,
+msg.project.blank_center_invalid,project,,,opendata.py:54 speicher.py:494 speicher.py:501,2f-projekt-szenario
+msg.project.blank_extent_invalid,project,max_m min_m,,opendata.py:56 speicher.py:496,2f-projekt-szenario
+msg.project.opendata_busy,project,,,opendata.py:387,
+msg.project.project_exists,project,project_id,,opendata.py:221 speicher.py:463 speicher.py:512,2f-projekt-szenario
+msg.project.project_name_invalid,project,max_length,,opendata.py:50 speicher.py:459 speicher.py:489,2f-projekt-szenario
+msg.project.project_unknown,project,project_id,,speicher.py:603,2f-projekt-szenario
+msg.project.run_assignment_unknown,project,case_id,,profile.py:702 server.py:330,2e-unterrichtsprofil 2f-projekt-szenario
+msg.project.site_folder_missing,project,project_id,path,server.py:1974,2f-projekt-szenario
+msg.qgis.no_exportable_quantities,qgis,case_id,,export.py:203 export.py:291,2h-ergebnisse-export
+msg.qgis.time_index_invalid,qgis,case_id index,,export.py:234,2h-ergebnisse-export
+msg.results.comparison_grid_mismatch,results,,,ergebnisse.py:731,2h-ergebnisse-export
+msg.results.comparison_instantaneous,results,case_id,,server.py:3696,2h-ergebnisse-export
+msg.results.comparison_lacks_quantity,results,case_id,,server.py:3686,2h-ergebnisse-export
+msg.results.cores_differ,results,other_shape shape,,ergebnisse.py:724,2h-ergebnisse-export
+msg.results.dependency_missing,results,package,diagnostic_detail,komfort.py:90,2h-ergebnisse-export
+msg.results.georeference_unavailable,results,,diagnostic_detail,beobachtungen.py:189 beobachtungen.py:221 ergebnisse.py:721 export.py:109,2h-ergebnisse-export
+msg.results.graphic_not_found,results,,,server.py:2514,2h-ergebnisse-export
+msg.results.location_count,results,max_count min_count,,server.py:2301 server.py:3682,2h-ergebnisse-export
+msg.results.missing_origin_location,results,case_id,,ergebnisse.py:834,
+msg.results.missing_origin_time,results,case_id,,ergebnisse.py:823,
+msg.results.no_3d_at_time,results,,,schnitte.py:204,2h-ergebnisse-export
+msg.results.no_3d_output,results,,,schnitte.py:90,2h-ergebnisse-export
+msg.results.no_complete_times,results,,,schnitte.py:160 schnitte.py:201,2h-ergebnisse-export
+msg.results.no_energy_balance,results,case_id,,server.py:3669,2h-ergebnisse-export
+msg.results.no_output_at_time,results,case_id local_time_h,,server.py:3563 sprachmodul.py:124,2h-ergebnisse-export
+msg.results.no_output_for_quantity,results,case_id quantity,,server.py:3559,2h-ergebnisse-export
+msg.results.no_output_kind,results,case_id output_kind,,ergebnisse.py:492 ergebnisse.py:935,2h-ergebnisse-export
+msg.results.no_soil_temperature,results,case_id min_version,,ergebnisse.py:997,2h-ergebnisse-export
+msg.results.no_valid_lowest_air,results,case_id,,ergebnisse.py:515,2h-ergebnisse-export
+msg.results.no_volume_fields,results,file,,schnitte.py:176,
+msg.results.no_xy_at_mrt_time,results,case_id time_s,,ergebnisse.py:532,2h-ergebnisse-export
+msg.results.output_structure_invalid,results,,diagnostic_detail,schnitte.py:59 schnitte.py:174,2h-ergebnisse-export
+msg.results.output_variable_missing,results,output_kind variable,,ergebnisse.py:497 ergebnisse.py:866,2h-ergebnisse-export
+msg.results.position_not_grid_point,results,,,schnitte.py:198,2h-ergebnisse-export
+msg.results.preview_unavailable,results,,diagnostic_detail path,vorschau.py:41 vorschau.py:78,2h-ergebnisse-export
+msg.results.quantity_not_in_3d,results,quantity,,schnitte.py:99 schnitte.py:192,2h-ergebnisse-export
+msg.results.quantity_not_in_output,results,case_id quantity,,server.py:3555 server.py:3629,2h-ergebnisse-export
+msg.results.quantity_not_in_preview,results,quantity,,ergebnisse.py:319,2h-ergebnisse-export
+msg.results.quantity_unknown,results,quantity,,ergebnisse.py:922,2h-ergebnisse-export
+msg.results.section_axis_unavailable,results,,,schnitte.py:185,2h-ergebnisse-export
+msg.results.section_position_not_finite,results,,,schnitte.py:187,2h-ergebnisse-export
+msg.results.sections_finished_only,results,,,schnitte.py:65,2h-ergebnisse-export
+msg.results.sections_les_only,results,,,schnitte.py:68,2h-ergebnisse-export
+msg.run.already_queued,run,case_id,,warteschlange.py:196,2i-warteschlange
+msg.run.already_reserved,run,,,ressourcen.py:190 ressourcen.py:241,2g-lauf-batch
+msg.run.archive_while_running,run,,,server.py:3330,2g-lauf-batch
+msg.run.building_on_node,run,,,rechenknoten.py:125,2g-lauf-batch
+msg.run.cancelled_by_hand,run,,,warteschlange.py:265,2i-warteschlange
+msg.run.case_not_built,run,case_id,,rechenknoten.py:148 speicher.py:2117 warteschlange.py:496,2g-lauf-batch
+msg.run.case_running_or_done,run,case_id,,rechenknoten.py:146 speicher.py:2119 warteschlange.py:199,2g-lauf-batch
+msg.run.case_still_running,run,case_id,,lieferung.py:180,2g-lauf-batch
+msg.run.case_unknown,run,case_id,,speicher.py:2010 warteschlange.py:194,2g-lauf-batch
+msg.run.comparison_report_corrupt,run,name,,bericht.py:431 bericht.py:436 bericht.py:442,
+msg.run.comparison_report_not_yet_created,run,base_run scenario_run,,speicher.py:395 speicher.py:418,
+msg.run.core_count_invalid,run,,,ressourcen.py:140,2g-lauf-batch
+msg.run.cores_exceed_budget,run,budget cores,,ressourcen.py:147,2g-lauf-batch
+msg.run.delete_not_klimacheck_case,run,case_id,,speicher.py:1236,2g-lauf-batch
+msg.run.delete_outside_jobs,run,case_id,,speicher.py:1239,2g-lauf-batch
+msg.run.delete_while_running,run,case_id,,speicher.py:1241,2g-lauf-batch
+msg.run.log_not_yet_written,run,log_file,path,server.py:3201 speicher.py:290,2g-lauf-batch
+msg.run.no_restart_data,run,case_id,,warteschlange.py:204,
+msg.run.node_execution_failed,run,case_id,,rechenknoten.py:135,2g-lauf-batch
+msg.run.node_precondition_failed,run,case_id,diagnostic_detail,rechenknoten.py:153 rechenknoten.py:176,2g-lauf-batch
+msg.run.node_unreachable,run,,,rechenknoten.py:317,2g-lauf-batch
+msg.run.not_available_in_web_role,run,,,rechenknoten.py:27,2g-lauf-batch
+msg.run.not_queued,run,case_id,,warteschlange.py:255 warteschlange.py:358,2i-warteschlange
+msg.run.not_queued_or_running,run,case_id,,warteschlange.py:274,2i-warteschlange
+msg.run.not_running,run,case_id,,warteschlange.py:306 warteschlange.py:331,
+msg.run.not_yet_archived,run,case_id command,,lieferung.py:75,2g-lauf-batch
+msg.run.note_tags_invalid,run,max_count max_length,,laufnotiz.py:78,2g-lauf-batch
+msg.run.one_run_simple_running,run,,,server.py:414,
+msg.run.one_run_simple_waiting,run,,,server.py:414,
+msg.run.override_pending,run,,,warteschlange.py:166,
+msg.run.palm_aborted,run,,,warteschlange.py:506,2i-warteschlange
+msg.run.palm_aborted_at,run,source_location,,warteschlange.py:505,2i-warteschlange
+msg.run.palmrun_not_found,run,env_var,path,speicher.py:2016,2g-lauf-batch
+msg.run.palmrun_process_count_invalid,run,,,ressourcen.py:207 ressourcen.py:212,2g-lauf-batch
+msg.run.pmeteo_failed,run,,,warteschlange.py:508,2i-warteschlange
+msg.run.process_ended_unfinished,run,log_file,,speicher.py:2202 warteschlange.py:468 warteschlange.py:509 warteschlange.py:588,2i-warteschlange
+msg.run.queue_paused,run,,,warteschlange.py:384,
+msg.run.queued_on_node,run,,,rechenknoten.py:316,2g-lauf-batch
+msg.run.ram_never_sufficient,run,,,ressourcen.py:150,2g-lauf-batch
+msg.run.ram_status_unreadable,run,,diagnostic_detail,pipeline.py:344,2g-lauf-batch
+msg.run.raw_package_not_ready,run,case_id,,server.py:2351,2g-lauf-batch
+msg.run.removed_from_queue,run,,,warteschlange.py:248,2i-warteschlange
+msg.run.report_missing,run,case_id command,,lieferung.py:177,2g-lauf-batch
+msg.run.report_not_yet_created,run,case_id,,speicher.py:371,2g-lauf-batch
+msg.run.resource_state_invalid,run,,diagnostic_detail,ressourcen.py:33,2g-lauf-batch
+msg.run.resources_available,run,,,ressourcen.py:157,2g-lauf-batch
+msg.run.restart_discards_backup,run,case_id end_time model_time,,warteschlange.py:180,
+msg.run.restart_discards_backup_time_unknown,run,case_id,,warteschlange.py:184,
+msg.run.running_cancel_instead,run,case_id,,warteschlange.py:247,2i-warteschlange
+msg.run.save_les_only,run,,,warteschlange.py:334,
+msg.run.save_not_possible,run,,,warteschlange.py:336,
+msg.run.saved,run,,,warteschlange.py:466 warteschlange.py:582,
+msg.run.wait_cores,run,budget cores cores_busy,,ressourcen.py:153 speicher.py:75,2g-lauf-batch
+msg.run.wait_ram,run,,,ressourcen.py:156 speicher.py:77,2g-lauf-batch
+msg.run.waiting_for_check,run,,,speicher.py:79 warteschlange.py:167,2g-lauf-batch
+msg.scenario.assignment_removal_depends_on_tree,scenario,,,speicher.py:938,
+msg.scenario.backup_checksum_mismatch,scenario,,,speicher.py:710,2f-projekt-szenario
+msg.scenario.backup_outside_project,scenario,,,speicher.py:674 speicher.py:694 speicher.py:707,2f-projekt-szenario
+msg.scenario.baseline_no_description,scenario,,,speicher.py:734,2f-projekt-szenario
+msg.scenario.baseline_no_interventions,scenario,,,speicher.py:794 speicher.py:912,2f-projekt-szenario
+msg.scenario.baseline_not_archivable,scenario,,,server.py:1794,2f-projekt-szenario
+msg.scenario.baseline_not_deletable,scenario,,,speicher.py:778,2f-projekt-szenario
+msg.scenario.building_height_limit,scenario,max_m,,speicher.py:885 speicher.py:896,
+msg.scenario.building_height_out_of_range,scenario,max_m,,szenario.py:285,2f-projekt-szenario
+msg.scenario.building_set_unknown,scenario,allowed code field,,szenario.py:302,2f-projekt-szenario
+msg.scenario.circle_invalid,scenario,,,szenario.py:115,2f-projekt-szenario
+msg.scenario.crown_width_limit,scenario,max_m,,speicher.py:877,
+msg.scenario.delete_archives_instead,scenario,,,server.py:1780,2f-projekt-szenario
+msg.scenario.import_without_interventions,scenario,,,speicher.py:1522,2f-projekt-szenario
+msg.scenario.intervention_area_one_of,scenario,allowed intervention_kind,,szenario.py:95,2f-projekt-szenario
+msg.scenario.intervention_hits_no_building,scenario,index intervention_kind,,szenario.py:409 szenario.py:451,2f-projekt-szenario
+msg.scenario.intervention_kind_unknown,scenario,allowed intervention_kind,,szenario.py:194,2f-projekt-szenario
+msg.scenario.mapping_confirmation_requires_copy,scenario,,,speicher.py:762,
+msg.scenario.material_code_invalid,scenario,field,,szenario.py:292,2f-projekt-szenario
+msg.scenario.material_not_in_catalog,scenario,catalog_version material,,szenario.py:176 szenario.py:187,2f-projekt-szenario
+msg.scenario.modify_building_nothing_set,scenario,,,szenario.py:249,2f-projekt-szenario
+msg.scenario.new_building_no_cell,scenario,index,,szenario.py:425,2f-projekt-szenario
+msg.scenario.no_building_at_point,scenario,index,,szenario.py:471,2f-projekt-szenario
+msg.scenario.no_tree_present,scenario,index,,speicher.py:943 szenario.py:534,2f-projekt-szenario
+msg.scenario.no_tree_within,scenario,index radius_m tree_kind,,speicher.py:943 szenario.py:527 szenario.py:541,2f-projekt-szenario
+msg.scenario.nothing_to_undo,scenario,,,speicher.py:903,2f-projekt-szenario
+msg.scenario.polygon_invalid,scenario,min_vertices,,szenario.py:98 szenario.py:111,2f-projekt-szenario
+msg.scenario.position_required,scenario,intervention_kind,,szenario.py:246 szenario.py:278,2f-projekt-szenario
+msg.scenario.project_material_ambiguous,scenario,material,,szenario.py:181,
+msg.scenario.quadrilateral_invalid,scenario,,,szenario.py:113,2f-projekt-szenario
+msg.scenario.rectangle_invalid,scenario,,,szenario.py:118,2f-projekt-szenario
+msg.scenario.scenario_exists,scenario,scenario_name,,speicher.py:721 speicher.py:1526,2f-projekt-szenario
+msg.scenario.scenario_name_invalid,scenario,max_length,,speicher.py:642,2f-projekt-szenario
+msg.scenario.scenario_not_found,scenario,scenario_name,,speicher.py:660,2f-projekt-szenario
+msg.scenario.soil_type_for_water,scenario,,,szenario.py:207,
+msg.scenario.title_invalid,scenario,max_length,,speicher.py:718,
+msg.scenario.tree_dimensions_invalid,scenario,,,szenario.py:271,2f-projekt-szenario
+msg.scenario.tree_edit_conflict,scenario,,,speicher.py:823,
+msg.scenario.tree_height_limit,scenario,max_m,,speicher.py:874 speicher.py:881,
+msg.scenario.tree_on_building,scenario,index,,szenario.py:489,2f-projekt-szenario
+msg.scenario.tree_outside_domain,scenario,index,,szenario.py:483,2f-projekt-szenario
+msg.scenario.version_invalid,scenario,,,speicher.py:704,2f-projekt-szenario
+msg.series_import.csv_columns_confirmation,series_import,columns confirmed,,reihen_import.py:271,
+msg.series_import.csv_columns_duplicate,series_import,columns,,reihen_import.py:257,
+msg.series_import.csv_columns_missing,series_import,columns,,reihen_import.py:261,
+msg.series_import.csv_columns_unknown,series_import,columns valid,,reihen_import.py:266,
+msg.series_import.csv_empty,series_import,,,reihen_import.py:372 reihen_import.py:421 reihen_import.py:435,
+msg.series_import.csv_encoding,series_import,,,reihen_import.py:172,
+msg.series_import.csv_gap,series_import,line previous value,,reihen_import.py:390,
+msg.series_import.csv_radiation_above_limit,series_import,column line max mu0 value,,reihen_import.py:410,
+msg.series_import.csv_radiation_partial,series_import,line,,reihen_import.py:405 reihen_import.py:424,
+msg.series_import.csv_row_columns,series_import,count expected line,,reihen_import.py:381,
+msg.series_import.csv_row_empty,series_import,line,,reihen_import.py:379,
+msg.series_import.csv_time_duplicate,series_import,line value,,reihen_import.py:387,
+msg.series_import.csv_time_invalid,series_import,line value,,reihen_import.py:183,
+msg.series_import.csv_time_not_full_hour,series_import,line value,,reihen_import.py:190,
+msg.series_import.csv_time_offset,series_import,line value,,reihen_import.py:187,
+msg.series_import.csv_time_reference_invalid,series_import,valid value,,reihen_import.py:357 reihen_import.py:809,
+msg.series_import.csv_unreadable,series_import,detail line,,reihen_import.py:366,
+msg.series_import.csv_value_below,series_import,column line min value,,reihen_import.py:244,
+msg.series_import.csv_value_invalid,series_import,column line value,,reihen_import.py:240,
+msg.series_import.csv_value_missing,series_import,column line,,reihen_import.py:398,
+msg.series_import.csv_value_range,series_import,column line max min value,,reihen_import.py:247,
+msg.series_import.date_field_invalid,series_import,field,,reihen_import.py:792 reihen_import.py:993,
+msg.series_import.date_invalid,series_import,value,,reihen_import.py:104,
+msg.series_import.direction_not_allowed,series_import,,,reihen_import.py:456,
+msg.series_import.direction_required,series_import,,,reihen_import.py:493,
+msg.series_import.field_required,series_import,field,,reihen_import.py:771 reihen_import.py:784 reihen_import.py:794 reihen_import.py:798 reihen_import.py:807 reihen_import.py:814,
+msg.series_import.field_too_long,series_import,field max,,reihen_import.py:774,
+msg.series_import.fixed_direction_invalid,series_import,,,reihen_import.py:803,
+msg.series_import.fixed_direction_required,series_import,,,reihen_import.py:459,
+msg.series_import.full_or_range,series_import,,,reihen_import.py:634,
+msg.series_import.hours_not_contiguous,series_import,,,reihen_import.py:477,
+msg.series_import.name_exists,series_import,name,,speicher.py:1442,
+msg.series_import.name_invalid,series_import,,,reihen_import.py:601,
+msg.series_import.no_usable_day,series_import,,,reihen_import.py:701,
+msg.series_import.project_required,series_import,project_id,,speicher.py:1420,
+msg.series_import.radiation_partial_hours,series_import,,,reihen_import.py:480,
+msg.series_import.range_order,series_import,,,reihen_import.py:643,
+msg.series_import.range_outside_try,series_import,,,reihen_import.py:649,
+msg.series_import.range_required,series_import,,,reihen_import.py:640,
+msg.series_import.target_not_empty,series_import,name,path,reihen_import.py:588,
+msg.series_import.target_not_empty_replace,series_import,name,path,reihen_import.py:590,
+msg.series_import.too_large,series_import,max_mb,,server.py:3077 server.py:3092,
+msg.series_import.try_checksum_differs,series_import,file,,reihen_import.py:1038,
+msg.series_import.try_duplicate_name,series_import,file,,reihen_import.py:935,
+msg.series_import.try_file_name_invalid,series_import,file,,reihen_import.py:1007,
+msg.series_import.try_header_coordinates,series_import,file,,reihen_import.py:955,
+msg.series_import.try_header_end_missing,series_import,file,,reihen_import.py:70,
+msg.series_import.try_hours,series_import,count expected file,,reihen_import.py:88,
+msg.series_import.try_leap_year,series_import,year,,reihen_import.py:97,
+msg.series_import.try_row_columns,series_import,count expected file line,,reihen_import.py:79,
+msg.series_import.try_row_invalid,series_import,file line,,reihen_import.py:85,
+msg.series_import.try_series_choice_invalid,series_import,choice,,reihen_import.py:997,
+msg.series_import.try_series_source_missing,series_import,choice file,,reihen_import.py:1014,
+msg.series_import.try_stored_file_differs,series_import,file,,reihen_import.py:1027,
+msg.series_import.try_tile_count,series_import,tiles,,reihen_import.py:881 reihen_import.py:946 reihen_import.py:1002,
+msg.series_import.try_tile_exists,series_import,tile,,reihen_import.py:887,
+msg.series_import.try_unpacked_too_large,series_import,max_mb,,reihen_import.py:940,
+msg.series_import.try_zip_invalid,series_import,,,reihen_import.py:877 reihen_import.py:927,
+msg.series_period.date_invalid,series_period,field,,perioden.py:59,
+msg.series_period.file_invalid,series_period,file,path,perioden.py:32 speicher.py:1392,
+msg.series_period.full_series_only,series_period,,,perioden.py:65,
+msg.series_period.name_exists,series_period,name,,perioden.py:70,
+msg.series_period.name_invalid,series_period,max,,perioden.py:68,
+msg.series_period.not_found,series_period,name,,perioden.py:131,
+msg.series_period.outside_usable_days,series_period,end start,,perioden.py:81,
+msg.series_period.range_order,series_period,,,perioden.py:77,
+msg.series_period.remark_too_long,series_period,max,,perioden.py:73,
+msg.series_tags.file_invalid,series_tags,file,path,reihe_tags.py:30 speicher.py:1314,
+msg.teaching_profile.action_not_permitted,teaching_profile,,,profile.py:781,2e-unterrichtsprofil
+msg.teaching_profile.assistant_step_count,teaching_profile,max_count min_count,,profile.py:246,2e-unterrichtsprofil
+msg.teaching_profile.assistant_step_order,teaching_profile,,,profile.py:262,2e-unterrichtsprofil
+msg.teaching_profile.assistant_text_invalid,teaching_profile,max_length,,profile.py:242,2e-unterrichtsprofil
+msg.teaching_profile.batch_project_not_selected,teaching_profile,,,profile.py:814,2e-unterrichtsprofil
+msg.teaching_profile.changed_reload,teaching_profile,,,profile.py:517,2e-unterrichtsprofil
+msg.teaching_profile.compute_profile_unknown,teaching_profile,compute_profile,,profile.py:228,2e-unterrichtsprofil
+msg.teaching_profile.evaluation_not_selected,teaching_profile,selection,,profile.py:798 profile.py:803,2e-unterrichtsprofil
+msg.teaching_profile.file_invalid,teaching_profile,,diagnostic_detail,profile.py:497,2e-unterrichtsprofil
+msg.teaching_profile.file_missing,teaching_profile,,diagnostic_detail,profile.py:492,
+msg.teaching_profile.legacy_case_start_restricted,teaching_profile,,,profile.py:725,2e-unterrichtsprofil
+msg.teaching_profile.material_not_selected,teaching_profile,material,,profile.py:615 profile.py:625,2e-unterrichtsprofil
+msg.teaching_profile.mode_invalid,teaching_profile,allowed,,profile.py:369,2e-unterrichtsprofil
+msg.teaching_profile.palm_tree_template_genus_missing,teaching_profile,,,profile.py:409,2e-unterrichtsprofil
+msg.teaching_profile.palm_tree_template_not_positive,teaching_profile,field,,profile.py:413,2e-unterrichtsprofil
+msg.teaching_profile.palm_tree_template_shape_invalid,teaching_profile,max min,,profile.py:415,2e-unterrichtsprofil
+msg.teaching_profile.profile_id_invalid,teaching_profile,max_length,,profile.py:291,2e-unterrichtsprofil
+msg.teaching_profile.project_not_selected,teaching_profile,,,profile.py:792,2e-unterrichtsprofil
+msg.teaching_profile.right_account_only,teaching_profile,profile_id,,profile.py:326,
+msg.teaching_profile.role_in_use,teaching_profile,profiles,,server.py:1526,
+msg.teaching_profile.run_project_not_selected,teaching_profile,,,profile.py:705,2e-unterrichtsprofil
+msg.teaching_profile.save_request_invalid,teaching_profile,,diagnostic_detail,profile.py:504 server.py:1519,2e-unterrichtsprofil
+msg.teaching_profile.setting_fixed,teaching_profile,field,,profile.py:665 server.py:2903,2c-rezept-antrieb 2e-unterrichtsprofil
+msg.teaching_profile.setting_unknown,teaching_profile,setting,,profile.py:658,2e-unterrichtsprofil
+msg.teaching_profile.time_window_invalid,teaching_profile,,,profile.py:382,2e-unterrichtsprofil
+msg.teaching_profile.title_duplicate,teaching_profile,profiles title,,profile.py:479,
+msg.teaching_profile.title_length,teaching_profile,max_length profile_id,,profile.py:297,2e-unterrichtsprofil
+msg.teaching_profile.tool_not_selected,teaching_profile,tool,,profile.py:608,2e-unterrichtsprofil
+msg.teaching_profile.tree_not_permitted,teaching_profile,,,profile.py:632 server.py:1845,2e-unterrichtsprofil
+msg.teaching_profile.tree_template_id_invalid,teaching_profile,,,profile.py:393,2e-unterrichtsprofil
+msg.teaching_profile.tree_template_incomplete,teaching_profile,,,profile.py:396,2e-unterrichtsprofil
+msg.teaching_profile.weather_list_restricted,teaching_profile,,,profile.py:807,
+msg.teaching_profile.weather_not_selected,teaching_profile,,,profile.py:679 profile.py:810,2e-unterrichtsprofil
+msg.teaching_profile.weather_preview_selected_only,teaching_profile,,,profile.py:823,2e-unterrichtsprofil
+msg.vector.checksum_changed,vector,,,lieferung.py:161,
+msg.vector.invalid,vector,,diagnostic_detail,vektorvorlagen.py:131 vektorvorlagen.py:138 vektorvorlagen.py:142,
+msg.vector.project_required,vector,,,server.py:2000,

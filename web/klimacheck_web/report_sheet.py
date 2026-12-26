@@ -370,7 +370,9 @@ def render_sheet(sheet: RunSheet, language: str, text, number) -> str:
             name = wertelisten.materialname(m.name, language) if kind == "catalogue" else m.name
             default = "–" if kind == "catalogue" else label("palm_default")
             rows.append((escape(m.code), escape(name) + (f' ({label("assumption")})' if m.assumption else ""),
-                         escape(m.origin or ""), escape(m.palm_type or ""),
+                         # gebildete Herkunftsteile in der Sprache des Berichts (materialherkunft, 26.12.2026)
+                         escape((mh.uebersetzt(m.origin, language) if kind != "catalogue" else m.origin) or ""),
+                         escape(m.palm_type or ""),
                          "<br>".join(f"{escape(k)} · {v}" for k, v in m.palm_ids.items()),
                          *(number(value) if value is not None else default
                            for value in (m.albedo, m.emissivity, m.roughness_m)),

@@ -91,11 +91,23 @@
   const faelle=await api('/api/faelle?'+new URLSearchParams({standort:projekt}));
   if(nr!==auswahlNr)return;
   const fertig=faelle.filter(f=>f.status.zustand==='fertig'&&f.modus==='oberflaeche');
+  istHoehen=Object.fromEntries(fertig.map(f=>[f.fall,f.h_max_m]));
   for(const [key,ist,frueher] of [['basis',true,basis],['massnahme',false,massnahme]]){
    optionen($(key),fertig.filter(f=>(f.szenario_name==='ist')===ist).map(f=>[f.fall,f.titel||f.fall]));
    if(frueher)$(key).value=frueher;
   }
+  basisHoeheZeigen();
  }
+ // Ist-Lauf niedriger gebaut als die Höchsthöhen des Projekts (creu 26.12.2026): nur ein Hinweis, Speichern geht.
+ // Höhere Ideen ergeben ein anderes Gitter (h_max) und lassen sich mit diesem Ist-Lauf nicht vergleichen.
+ let istHoehen={};
+ function basisHoeheZeigen(){
+  const h=daten.hoehen?.[$('projekt').value],lauf=istHoehen[$('basis').value],p=$('basis-hoehe');
+  const grenze=h?Math.max(h.baum,h.gebaeude):null;
+  p.hidden=$('paar').hidden||lauf==null||grenze==null||!(lauf<grenze-0.05);
+  if(!p.hidden)p.textContent=t('baseline_lower_than_heights',{run:zahl(lauf),max:zahl(grenze)});
+ }
+ const zahl=v=>KCSprache.sprache?.()==='en'?String(Math.round(v*10)/10):String(Math.round(v*10)/10).replace('.',',');
  function vorschauAktualisieren(){
   const z=daten.konten[$('zugang').value];
   $('vorschau').hidden=!daten.admin||!z||z.profil!==$('auswahl').value;
@@ -131,7 +143,7 @@
   for(const id of ['hoehe-baum','hoehe-gebaeude'])if(!$(id).reportValidity())return;
   const d=await api('/api/unterricht/hoehen',{projekt:$('projekt').value,baum:Number($('hoehe-baum').value),
    gebaeude:Number($('hoehe-gebaeude').value)});
-  daten.hoehen[$('projekt').value]=d.hoehen;hoehenZeigen();
+  daten.hoehen[$('projekt').value]=d.hoehen;hoehenZeigen();basisHoeheZeigen();
   $('status').textContent=t('heights_saved');
  }
  async function laden(aktiv=''){
@@ -176,6 +188,7 @@
  // i-Knöpfe der Seite: Erklärung eingeklappt dahinter
  for(const b of document.querySelectorAll('.ibtn[aria-controls]'))b.onclick=()=>{const h=document.getElementById(b.getAttribute('aria-controls'));h.hidden=!h.hidden;b.setAttribute('aria-expanded',String(!h.hidden))};
  // Läufe und Lernzugang sofort prüfen (4b-2 Punkt 5): Gründe erscheinen ohne Speichern
+ $('basis').addEventListener('change',basisHoeheZeigen);
  for(const id of ['basis','massnahme','zugang'])$(id).addEventListener('change',()=>{if($('pfad').value&&$('projekt').value)erledigen(()=>speichern(true))});
  $('zugang').onchange=vorschauAktualisieren;
  $('pruefen').onclick=()=>erledigen(()=>speichern(true));

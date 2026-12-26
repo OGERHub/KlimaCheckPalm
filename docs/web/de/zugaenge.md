@@ -37,7 +37,7 @@ Stand: 14.12.2026 (Nutzerverwaltung Schritt 3b). Die Regeln stehen im Modul `web
 
 | Beziehung zum Projekt | Varianten | Läufe | Bearbeiten |
 | --- | --- | --- | --- |
-| Projektleitung | alle | alle | alle Varianten und Läufe wie der Admin: ändern, freigeben, archivieren, frühere Versionen laden; Läufe starten, abbrechen, weiterrechnen, archivieren, löschen; das Ist auch, wenn das Projekt geteilt oder eine Kopie ist (nicht bei höchster Stufe Einfach) |
+| Projektleitung | alle | alle | alle Varianten und Läufe wie der Admin: ändern, freigeben, archivieren, frühere Versionen laden; Läufe starten, abbrechen, weiterrechnen, archivieren, endgültig löschen (genaue Fallkennung als Bestätigung, Recht `laeufe_loeschen`); das Ist auch, wenn das Projekt geteilt oder eine Kopie ist, auch Materialien im Ist mit dem Materialeditor (nicht bei höchster Stufe Einfach) |
 | Mitglied | Ist, eigene, freigegebene und laut Variantenauswahl | eigene und fertige Läufe sichtbarer Varianten | eigene Varianten (und laut Auswahl **bearbeitbare**); anlegen als Kopie von Sichtbarem; rechnen für eigene Varianten und das Ist, in jeder Stufe; das Ist ändern nie; in Stufe Einfach ein Lauf zur Zeit; Import, Upload, Pläne und Batch bleiben bei der Leitung |
 | Geteilt | Ist | eigene und fertige Ist-Läufe | nichts; kopieren in ein eigenes Projekt |
 | Gast als Mitglied | Ist, freigegebene und laut Variantenauswahl | fertige Läufe sichtbarer Varianten | nichts |

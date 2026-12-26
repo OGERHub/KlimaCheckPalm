@@ -18,7 +18,8 @@ Die JSON-Beispiele sind die Daten der jeweils genannten Anfrage.
    Es legt eigene Varianten an, ändert und rechnet sie und rechnet auch das Ist, ändert es aber nicht. Es sieht das
    Ist, eigene und für das Projekt freigegebene Varianten und deren fertige Läufe. Freigeben können der Ersteller und
    die Projektleitung (Schalter **Für das Projekt freigeben** am Szenario). Die Projektleitung ist im Projekt Chef: Sie
-   hat bei Varianten und Läufen dieselben Möglichkeiten wie der Admin, auch beim Ist. In der Stufe Einfach hat jeder
+   hat bei Varianten und Läufen dieselben Möglichkeiten wie der Admin, auch beim Ist (Materialeditor im Ist, endgültiges
+   Löschen von Läufen ihres Projekts mit der genauen Fallkennung). In der Stufe Einfach hat jeder
    Zugang höchstens einen wartenden oder laufenden Lauf. Import, Upload, Pläne und Batch bleiben bei der
    Projektleitung; die mitgelieferte Rolle **Lehrkraft** (`lehrkraft`) darf Pläne hochladen. Bestehende Zugangsdateien: vorher
    `scripts/varianten_umstellen.py` ohne `--anwenden` aufrufen; es zeigt die Liste und schlägt Freigaben vor, damit
@@ -227,7 +228,9 @@ und eine mögliche Ergebnisablage, bevor du den Ordner betrieblich einordnest.
 `{"fall":"FALLKENNUNG","archiviert":true}` blendet den Fall aus der aktiven
 Übersicht aus. `false` stellt ihn wieder her. Zum Löschen als Admin
 `DELETE /api/fall?fall=FALLKENNUNG&bestaetigung=FALLKENNUNG` verwenden. Beide
-Kennungen müssen übereinstimmen. Der Server prüft, dass der Fall gebaut wurde,
+Kennungen müssen übereinstimmen. Die Projektleitung darf das ebenso an Läufen
+ihres Projekts, mit derselben Bestätigung und dem Recht „Simulationen löschen“
+(`laeufe_loeschen`). Der Server prüft, dass der Fall gebaut wurde,
 im Jobordner liegt und weder läuft noch wartet.
 
 </details>

@@ -200,6 +200,28 @@ class LaufnotizModellZwei(unittest.TestCase):
         self.assertEqual(code, 403, antwort)
         self.assertEqual(antwort['message']['code'], 'msg.access.member_lead_only')
 
+    def test_loeschen_durch_die_projektleitung(self):
+        """Projektleitung ist Chef (creu 26.12.2026): DELETE /api/fall auch für die Leitung an Läufen ihres Projekts,
+        mit derselben Bestätigung wie beim Admin (genaue Fallkennung); ein Mitglied und fremde Projekte nicht."""
+        d = json.loads(self.path.read_text())
+        d['zugaenge']['gruppe']['nutzervorlage'] = 'lehrkraft'                 # Recht laeufe_loeschen
+        d['zugaenge']['zweit'] = za.zugang_neu('zweit', 'zweit_passwort', 'lehrkraft')
+        d['projekte']['hof']['mitglieder'].append(d['zugaenge']['zweit']['id'])
+        self.path.write_text(json.dumps(za.pruefe(d)))
+        leitung, mitglied = self.anmelden('gruppe'), self.anmelden('zweit')
+        loeschen = lambda c, fall, b: self.notiz_req('DELETE', f'/api/fall?fall={fall}&bestaetigung={b}', None, c)  # noqa: E731
+        code, _, antwort = loeschen(leitung, 'fremdlauf', '')
+        self.assertEqual((code, antwort['message']['code']), (403, 'msg.access.delete_run_admin_only'), antwort)
+        code, _, antwort = loeschen(mitglied, 'gruppenlauf', 'gruppenlauf')
+        self.assertEqual(code, 403, antwort)
+        self.assertTrue((self.h.sp.k.jobs / 'gruppenlauf').exists())
+        code, _, antwort = loeschen(leitung, 'eigenlauf', 'eigenlauf')        # Projekt fremd: nicht ihres
+        self.assertEqual(code, 403, antwort)
+        self.assertTrue((self.h.sp.k.jobs / 'eigenlauf').exists())
+        code, _, antwort = loeschen(leitung, 'fremdlauf', 'fremdlauf')        # Lauf eines anderen in ihrem Projekt
+        self.assertEqual(code, 200, antwort)
+        self.assertFalse((self.h.sp.k.jobs / 'fremdlauf').exists())
+
     def test_batchstart_ohne_namen_422_statt_abbruch(self):
         d = json.loads(self.path.read_text())
         d['zugaenge']['eigner']['nutzervorlage'] = 'wissenschaft'

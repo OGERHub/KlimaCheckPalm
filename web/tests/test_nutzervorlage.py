@@ -280,6 +280,31 @@ class ZugangHTTP(unittest.TestCase):
         self.rechte("eigner", materialien_bearbeiten=False)
         self.assertEqual(code(), (403, "edit_materials"))
 
+    def test_ist_im_materialeditor_fuer_die_projektleitung(self):
+        """Projektleitung ist Chef (creu 26.12.2026): mit materialien_bearbeiten schreibt die Leitung den
+        Materialeditor auch im Ist; mit höchster Stufe Einfach weiterhin nicht (Sperrgrund ist), ein Mitglied nicht."""
+        self.rechte("eigner", materialien_bearbeiten=True)
+        cookie = self.t.anmelden("eigner")
+        url = "/api/materialien?standort=fremd&szenario=ist"
+        c, _, m = self.t.req("GET", url, cookie=cookie)
+        self.assertEqual((c, m["schreiben"], m["schreibgrund"]), (200, True, None), m)
+        _, _, vorlage = self.t.req("GET", "/api/materialien/eintrag?id=katalog:4&standort=fremd&szenario=ist", admin=True)
+        r = copy.deepcopy(vorlage["stand"]["eintraege"]["katalog:4"])
+        r.update(id="eigen:ist_leitung", name="Prüffläche der Leitung")
+        c, _, antwort = self.t.req("POST", "/api/materialien", {"eintrag": r, "standort": "fremd", "szenario": "ist",
+                                                               "begruendung": "Synthetischer Test"}, cookie=cookie)
+        self.assertEqual(c, 200, antwort)
+        d = json.loads(self.t.path.read_text())
+        d["zugaenge"]["eigner"]["nutzervorlage"] = "sus"                       # höchste Stufe Einfach
+        self.t.path.write_text(json.dumps(d))
+        self.rechte("eigner", materialien_bearbeiten=True)
+        self.assertEqual(self.t.req("GET", url, cookie=cookie)[2]["schreibgrund"], "ist")
+        d = json.loads(self.t.path.read_text())
+        d["projekte"]["fremd"]["mitglieder"].append(d["zugaenge"]["gruppe"]["id"])
+        self.t.path.write_text(json.dumps(d))
+        self.rechte("gruppe", materialien_bearbeiten=True)
+        self.assertEqual(self.t.req("GET", url, cookie=self.t.anmelden("gruppe"))[2]["schreibgrund"], "ist")
+
     def test_eigene_belaege_und_sperrgrund_folgen_der_abweichung(self):
         """Materialkorrektur aus main mit dem Rechtemodell aus Schritt 1: Recht materialien_bearbeiten als Abweichung
         am Zugang steuert die Gruppe „Eigene Materialien“ (GET /api/materialien/belaege, bibliothek_erlaubt), den

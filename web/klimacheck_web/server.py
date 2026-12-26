@@ -2371,7 +2371,9 @@ def materialien_schreibgrund(request, standort, szenario):
     p = profile.AKTUELL.get()
     if not profile.hat(p, 'materialien_bearbeiten'):
         return 'recht'
-    if not standort or szenario == 'ist':
+    if not standort:
+        return 'ist'
+    if szenario == 'ist' and not _ist_material_erlaubt(request, p, standort):
         return 'ist'
     if not profile.auswahl(p, 'projekte', standort):
         return 'projekt'
@@ -2389,6 +2391,14 @@ def materialien_schreibgrund(request, standort, szenario):
         except (Meldung, profile.Verboten):
             return 'szenario'
     return None if szenario in sp.szenarien(standort) else 'szenario'
+
+
+def _ist_material_erlaubt(request, p, standort) -> bool:
+    """Materialeditor im Ist: die Projektleitung wie der Admin (Projektleitung ist Chef, creu 26.12.2026), nicht
+    Zugänge mit höchster Stufe Einfach (wie zugaenge.szenario_bearbeitbar); Mitglieder und alte Profile ohne
+    Zugangsmodell nicht."""
+    z = getattr(request.state, 'nutzerprofil', None)
+    return bool(z) and not z.get('gast') and z['rollen'].get(standort) == 'leitung' and profile.stufe(p) != 'einfach'
 
 
 def materialien_schreibbar(request, standort, szenario):
@@ -3287,10 +3297,21 @@ def faelle(standort: str | None = None, sprache: Oberflaechensprache = "de"):
 
 @app.delete("/api/fall")
 def fall_loeschen(fall: str, bestaetigung: str = ""):
-    if not (profile.AKTEUR.get() or {}).get("admin") or bestaetigung != fall:
+    """Endgültig löschen: Admin und die Projektleitung an Läufen ihres Projekts (Projektleitung ist Chef, creu
+    26.12.2026), beide nur mit der genauen Fallkennung als Bestätigung; sonst archivieren."""
+    if bestaetigung != fall or not ((profile.AKTEUR.get() or {}).get("admin") or _leitet_lauf(fall)):
         raise za.KeinZugang("msg.access.delete_run_admin_only",
-                              "Endgültiges Löschen nur durch Admin mit genauer Fallkennung; sonst archivieren")
+                              "Endgültiges Löschen nur durch Admin oder Projektleitung mit genauer Fallkennung; sonst archivieren")
     return _fehler(lambda: sp.fall_loeschen(fall))
+
+
+def _leitet_lauf(fall: str) -> bool:
+    try:
+        sid = fall_zuordnung(fall)[0]
+    except (ValueError, OSError, KeyError, TypeError):
+        return False
+    d = profile.ORDNUNG.get()
+    return sid is not None and bool(d) and _leitet(d, sid)
 
 
 class Lauf(BaseModel):

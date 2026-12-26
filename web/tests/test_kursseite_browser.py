@@ -2,7 +2,8 @@
 
 Echte Seite und API mit Testdaten; Läufe sind Attrappen (kein PALM). Bei 1280 und 360 px: Seite öffnen, Ist- und
 Plan-Lauf wählen, einen Text je Schritt ändern und auf das Original zurücksetzen, die Höchsthöhen des Projekts
-ändern und speichern, den Kurs speichern. Danach prüft der Test die gespeicherten Werte in den Dateien.
+ändern und speichern, den Kurs speichern. Der Ist-Lauf ist niedriger gebaut als die Höchsthöhen: Hinweis mit beiden
+Höhen, Speichern geht trotzdem (Nachtrag 7, creu 26.12.2026). Danach prüft der Test die gespeicherten Werte in den Dateien.
 """
 import asyncio
 import html
@@ -39,6 +40,9 @@ SKRIPT = """<script>window.addEventListener('error',e=>{if(document.body&&!docum
   aendern($('basis'),'');aendern($('massnahme'),'');ok(!$('basis').value&&!$('massnahme').value,'Auswahl nicht geleert');
   aendern($('basis'),'"""+IST+"""');aendern($('massnahme'),'"""+PLAN+"""');
   await warte(()=>/passen|offene Voraussetzungen/.test($('status').textContent),'Prüfung nach der Laufwahl fehlt');
+  // Ist-Lauf mit h_max 22 m unter der Höchsthöhe 30 m: Hinweis mit beiden Höhen, keine Sperre (Nachtrag 7)
+  await warte(()=>!$('basis-hoehe').hidden,'Hinweis zur Höhe des Ist-Laufs fehlt');
+  ok(/22 m/.test($('basis-hoehe').textContent)&&/30 m/.test($('basis-hoehe').textContent),'Höhen im Hinweis: '+$('basis-hoehe').textContent);
   // 3. Text ändern und zurücksetzen
   const box=$('texte-box');box.open=true;
   const schritt=$('texte').querySelector('[data-schritt="ort"]');ok(schritt,'Schritt ort fehlt');schritt.open=true;
@@ -56,6 +60,7 @@ SKRIPT = """<script>window.addEventListener('error',e=>{if(document.body&&!docum
   $('hoehen-speichern').click();
   await warte(()=>$('status').textContent==='Höhen gespeichert.','Höhen nicht gespeichert');
   ok($('hoehe-baum').value==='20'&&$('hoehe-gebaeude').value==='25','Höhen nicht übernommen');
+  ok(!$('basis-hoehe').hidden&&/25 m/.test($('basis-hoehe').textContent),'Hinweis nach dem Speichern der Höhen: '+$('basis-hoehe').textContent);
   ueberlauf('Höhen');
   // 5. Kurs speichern; nach dem Neuladen der Daten steht der geänderte Text wieder da
   $('form').querySelector('button[type="submit"]').click();
@@ -123,7 +128,8 @@ class Kursseite(unittest.TestCase):
 
             def liste(standort=None):
                 return [dict(fall=f, standort_id="hof", szenario_name=s, modus="oberflaeche", les_ortszeit=[9, 18],
-                             h_max_m=None, status={"zustand": "fertig"}) for f, s in ((IST, "ist"), (PLAN, "plan"))]
+                             h_max_m=22.0 if f == IST else 18.0, status={"zustand": "fertig"})
+                        for f, s in ((IST, "ist"), (PLAN, "plan"))]
 
             async def seite():
                 return HTMLResponse((server.STATIC / "unterricht.html").read_text().replace("</body>", SKRIPT + "</body>"))

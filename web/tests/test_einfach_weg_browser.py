@@ -65,7 +65,10 @@ SKRIPT = """<script>window.addEventListener('error',e=>{if(document.body&&!docum
   await warte(()=>gesehen.some(t=>t.includes('wartet')),'Stand wartet fehlt',1000);ansehen('wartet');
   await warte(()=>/^Fertig/.test($('status').textContent),'nicht fertig',3000);
   ok(gesehen.some(t=>t.includes('wartet. Vor ihr sind noch 1 andere dran'))&&gesehen.some(t=>t.includes('läuft')),'Stand nicht gezeigt: '+gesehen.join(' | '));
-  ok(!gesehen.some(t=>funde(t).length),'Stand mit verbotenem Wort: '+gesehen.join(' | '));ansehen('fertig');
+  ok(!gesehen.some(t=>funde(t).length),'Stand mit verbotenem Wort: '+gesehen.join(' | '));
+  // Die Laufliste folgt der Statuszeile mit eigener Abfrage: auf ihren aktualisierten Stand warten (Nachtrag 8)
+  await warte(()=>faelle.some(f=>f.szenario_name==='baeume_am_zaun'&&f.status?.zustand==='fertig')&&!/läuft/.test($('faelle').innerText),'Laufliste nicht aktualisiert: '+$('faelle').innerText.slice(0,200),1000);
+  ansehen('fertig');
   ok(netzfehler===1,'Netzfehler nicht ausgelöst');
   // dieselbe Meldung wird nicht erneut gesetzt (kein zweimal gleicher Stand hintereinander)
   const stand=gesehen.filter(t=>/wartet|läuft/.test(t));ok(stand.every((t,i)=>i===0||t!==stand[i-1]),'Meldung wiederholt: '+stand.join(' | '));
@@ -79,6 +82,9 @@ SKRIPT = """<script>window.addEventListener('error',e=>{if(document.body&&!docum
   $('szfreigabe').checked=true;$('szfreigabe').dispatchEvent(new Event('change'));
   await warte(()=>Z.szenario_organisation?.baeume_am_zaun?.freigegeben===true,'nicht freigegeben');
   ansehen('freigegeben');
+  // Phase einer Oberflächenrechnung heißt „Oberfläche“, nicht „LES“ (laufText, Nachtrag 8)
+  const phase=laufText({phase:'oberflaeche',anteil:0.5,ortszeit_h:12,rest_h:null,vorlauf:false});
+  ok(phase.includes('Oberfläche 50 %')&&!funde(phase).length,'Phase: '+phase);
   document.body.dataset.test='PASS';
 }catch(e){if(!document.body.dataset.test)document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
 

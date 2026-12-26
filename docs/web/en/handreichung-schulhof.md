@@ -1,6 +1,6 @@
 # Teacher's guide: learning path "Planning the schoolyard"
 
-<!-- source-sha256: 753629747cc6dc9f036a1b8a2fe41e71a6adce34ddded067ba166747b980025d -->
+<!-- source-sha256: 21c02e901362c8482faf9dfacea58c468be145c221ee952fabb6dd4d6260545a -->
 
 Version 0.2.0. For teachers. Operation: [User manual](anleitung.md). Setup is described in German in
 `docs/web/de/unterrichtsprofile.md`, section "Unterricht vorbereiten".
@@ -37,7 +37,8 @@ or runs.
    height for trees and for buildings, 30 m each without a setting. The groups set nothing higher. The values also
    decide the grid of the calculation: the surface calculation sets up the grid for the larger of the two values;
    only a taller building in the baseline raises it further. So set the values **before**
-   you compute the baseline and the plan.
+   you compute the baseline and the plan. If the selected baseline run was built lower than these values, the page
+   names both heights: taller ideas cannot be compared with it. You can still save.
 2. **Compute two runs:** the baseline and the plan, both as surface calculations (the air is prescribed) with the
    same day, the same weather, the same grid and **the same maximum heights**. If you change the heights later,
    compute the baseline and the plan again.

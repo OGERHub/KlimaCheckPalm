@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: d87334c9cae56c112c67682158b8eba9604a5296740a310eb537e937bf698d2b -->
+<!-- source-sha256: e7d594efded02ad9f7257ad81f05f038e1c465773710bd3cdfab6fa6f56cbc8b -->
 
 ## Everyday admin recipes
 
@@ -19,7 +19,8 @@ bodies for the indicated endpoints.
    own variants, changes and computes them and also computes the baseline, but does not change it. It sees the
    baseline, its own variants, variants shared with the project and their finished runs. The creator and the project
    lead can share (switch **Share with the project** at the scenario). The project lead is in charge of the project:
-   for variants and runs they have the same options as the admin, including the baseline. At the Simple level each
+   for variants and runs they have the same options as the admin, including the baseline (material editor in the
+   baseline, permanent deletion of runs of their project with the exact case ID). At the Simple level each
    account has at most one waiting or running run. Import, upload, plans and batch stay with the project lead; the
    shipped role **Lehrkraft** (teacher, ID `lehrkraft`) may upload plans. Existing account files: first run `scripts/varianten_umstellen.py`
    without `--anwenden`; it shows the list and proposes shares so that no member loses a variant it sees today.
@@ -223,6 +224,8 @@ folder.
 overview. Set `archiviert` to `false` to restore it. To delete the job
 directory as an administrator, use
 `DELETE /api/fall?fall=CASE_ID&bestaetigung=CASE_ID`. Both IDs must match.
+The project lead may do the same for runs of their project, with the same
+confirmation and the permission “Delete simulations” (`laeufe_loeschen`).
 The server checks that the case was built, is in the jobs directory and is
 neither running nor queued.
 

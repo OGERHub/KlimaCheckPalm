@@ -2925,7 +2925,7 @@ function einfachLaufZeigen(){if(stufeAktiv!=='einfach')return;
  const f=faelle.find(f=>f.organisation?.eigen&&['wartet','laeuft'].includes(f.status?.zustand));
  if(!f)return;meldung(einfachStand(f.status));einfachVerfolgen(f.fall,f.status)}
 function laufText(fs){const sprache=globalThis.KCSprache?.sprache()||'de';
- return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):fs.phase==='rans'?'RANS':seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
+ return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):fs.phase==='rans'?'RANS':fs.phase==='oberflaeche'?seitentext('ui.runs.phase_surface','Oberfläche'):seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
   +(fs.rest_h==null?'':fs.rest_h<1?seitentext('ui.runs.remaining_min',' · noch ca. {minutes} min',{minutes:Math.round(fs.rest_h*60)})
    :seitentext('ui.runs.remaining_h',' · noch ca. {hours} h',{hours:fs.rest_h.toLocaleString(sprache)}))}
 function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';rohAuswahlSetzen(null);grossLeeren();globalThis.KCSchnitte?.leeren();reiheZeichnen()}

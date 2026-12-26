@@ -33,7 +33,8 @@ Stunde passt. Prüfen Sie das vorher mit einem eigenen Probelauf. Je Zugang wart
    Höhe für Bäume und für Gebäude, ohne Einstellung je 30 m. Höher setzen die Gruppen nichts. Die Werte bestimmen
    auch das Raster der Rechnung: Die Oberfläche richtet das Raster nach dem größeren der beiden Werte aus; nur ein
    höheres Gebäude im Ist hebt es weiter an. Stellen Sie die Werte deshalb ein, **bevor** Sie Ist und
-   Plan rechnen.
+   Plan rechnen. Ist der gewählte Ist-Lauf niedriger gebaut als diese Werte, nennt die Seite beide Höhen: Höhere Ideen
+   lassen sich mit ihm nicht vergleichen. Speichern geht trotzdem.
 2. **Zwei Läufe rechnen:** das Ist und den Plan, beide als Oberflächenrechnung (die Luft ist vorgegeben) mit
    demselben Tag, demselben Wetter, demselben Raster und **denselben höchsten Höhen**. Ändern Sie die Höhen später,
    rechnen Sie Ist und Plan neu.

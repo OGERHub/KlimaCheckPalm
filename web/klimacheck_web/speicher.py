@@ -1069,7 +1069,9 @@ class Speicher:
         hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n, kopf)["massnahmen"], self.katalog)[0]
                              for n in szenarien if n != name and (n != "ist" or basis in (None, "ist")))])
         # Anzeige ohne ENVI-met außer bei KAM-Paketen (materialherkunft.anzeige, creu 26.12.2026)
-        anzeige_mat = mh.anzeige("materialien", a.materialien, a.name) or {}
+        from .sprachmodul import ANFRAGE
+        sprache = ANFRAGE.get() or "de"                     # Herkunftstexte in der Sprache der Oberfläche (Punkt 9)
+        anzeige_mat = mh.anzeige("materialien", a.materialien, a.name, sprache) or {}
         paket_boden = anzeige_mat.get("boden") or {}
         bodenparameter = {}
         bodencodes = set(np.unique(a.boden_code))
@@ -1161,7 +1163,7 @@ class Speicher:
             "kronen_lai": saeule("kronen_lad"), "kronen_bai": saeule("kronen_bad"),
             **{n: (None if getattr(a, n) is None else np.round(getattr(a, n), 2).tolist())
                for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")},
-            "pflanzen": [dict(mh.anzeige("pflanze", p, a.name), werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1])
+            "pflanzen": [dict(mh.anzeige("pflanze", p, a.name, sprache), werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1])
                          for p in a.pflanzen],
             "massnahmen": sz["massnahmen"], "bericht": bericht,
             "beschreibung": sz.get("beschreibung", ""),

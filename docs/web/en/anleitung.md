@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 4040c9df53e28e766646a8e5720f1b763b524ae0aeb4d56a8dccf040eeb67ee6 -->
+<!-- source-sha256: 52a822770e30528788633f790d9d4bfc444d9cad603f7bebf21a0311271396d3 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -279,7 +279,8 @@ a layer under **Imported features** also returns to that map.
   copy anything you see. You see the baseline, your variants and the variants shared with the project. You can change
   only your own. With **Share with the project**, all members see your variant and can copy it, but not change it. Use
   the same switch to take the sharing back; the others' copies stay theirs. The project lead is in charge of the
-  project: they see and change all variants and runs, including the baseline. If they change the baseline, the page
+  project: they see and change all variants and runs, including the baseline and its materials; they delete runs of
+  their project permanently with the exact case ID. If they change the baseline, the page
   says once: variants take over the change, because their measures lie on the current baseline; existing runs rest on
   the earlier baseline. Recalculate the baseline before you compare.
 - **Computing as a member:** With the right to compute you compute your own variants and the baseline, at every level.

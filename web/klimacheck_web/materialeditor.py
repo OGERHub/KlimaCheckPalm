@@ -76,7 +76,9 @@ class Materialeditor:
                 s, _ = sp.standort(sid)
                 for bereich in ('boden', 'gebaeude'):
                     for code, d in (s.materialien or {}).get(bereich, {}).items():
-                        d = mh.anzeige(bereich, d, s.name)       # ohne ENVI-met außer bei KAM-Paketen (26.12.2026)
+                        # ohne ENVI-met außer bei KAM-Paketen (26.12.2026); Deutsch, weil die Herkunft als Beleg im
+                        # Stand steht und dessen Prüfsumme nicht von der Sprache abhängen darf
+                        d = mh.anzeige(bereich, d, s.name)
                         for typ in (('wandprofil', 'dachprofil') if bereich == 'gebaeude' else ('oberflaeche',)):
                             ident = f'paket:{sid}:{bereich}:{code}:{typ}'
                             bestand[ident] = mp.paket_eintrag(ident, bereich, d, typ)

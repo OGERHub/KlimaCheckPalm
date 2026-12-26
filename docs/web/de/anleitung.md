@@ -289,7 +289,8 @@ führt ebenfalls zurück zur Kernkarte.
   Kopieren kannst du alles, was du siehst. Du siehst das Ist, deine Varianten und die für das Projekt freigegebenen.
   Ändern kannst du nur deine eigenen. Mit **Für das Projekt freigeben** sehen alle Mitglieder deine Variante und können
   sie kopieren, aber nicht ändern. Die Freigabe nimmst du mit demselben Schalter zurück; Kopien der anderen bleiben.
-  Die Projektleitung ist im Projekt Chef: Sie sieht und ändert alle Varianten und Läufe, auch das Ist. Ändert sie das
+  Die Projektleitung ist im Projekt Chef: Sie sieht und ändert alle Varianten und Läufe, auch das Ist und dessen
+  Materialien; Läufe ihres Projekts löscht sie endgültig mit der genauen Fallkennung. Ändert sie das
   Ist, sagt die Seite einmal: Varianten übernehmen die Änderung, weil ihre Maßnahmen auf dem jeweils aktuellen Ist
   liegen; vorhandene Läufe beruhen auf dem früheren Ist. Rechne dann das Ist neu, bevor du vergleichst.
 - **Rechnen als Mitglied:** Mit dem Recht zu rechnen rechnest du deine eigenen Varianten und das Ist, in jeder Stufe.
