@@ -109,7 +109,7 @@ class ErgebnisUI(unittest.TestCase):
               ok(Z,'Standort fehlt: '+$('status').textContent);
               $('standort').value='hof';await laden('ist');
               ok((await api('/api/profil')).admin,'Testbrowser hat keine Adminrechte');
-              ok(!$('erweitert').disabled,'Admin-Detailschalter gesperrt');
+              ok(!$('stufebox').classList.contains('profil-weg')&&KCProfil.stufen().length===3,'Admin-Stufenwahl gesperrt');
               ok(!$('kartenwerte_an').closest('header')&&$('kartenwerte_an').closest('.links'),'Werteschalter gehört zu den Kartenwerkzeugen');
               const spalten=['links','mitte','rechts'],positionen=()=>spalten.map(k=>document.querySelector('.'+k).getBoundingClientRect());
               let pos=positionen();ok(pos[0].right<pos[1].left&&pos[1].right<pos[2].left,'Spalten nicht Hof – Simulation – Ergebnisse');
@@ -143,7 +143,7 @@ class ErgebnisUI(unittest.TestCase):
               rahmen.style.width='700px';await new Promise(r=>setTimeout(r,30));
               ok(!imRahmen('[data-t="1"]').getClientRects().length&&klein('mitte').top>=klein('links').bottom&&klein('rechts').top>=klein('mitte').bottom,'Schmale Ansicht bleibt nicht gestapelt');
               rahmen.remove();
-              erweitertSetzen(false);await ergebnisseLaden(false);
+              stufeSetzen('einfach');await ergebnisseLaden(false);
               ok(!$('mpdetails').open&&$('mpinhalt').hidden,'Leerer Tagesgang sichtbar');
               ok($('mpdetails').querySelector('summary').textContent.includes('Messpunkten'),'Hinweis zum Tagesgang fehlt');
               ok($('schnittdetails').querySelector('summary').textContent.includes('senkrechten'),'Hinweis zum räumlichen Schnitt fehlt');
@@ -190,7 +190,7 @@ class ErgebnisUI(unittest.TestCase):
               ok(einzelFelder.some(e=>e.g==='wind'&&e.feld),'Windkarte im einfachen Modus fehlt');
               ok($('einzelkarten').children.length===3,'Einfacher Modus hat nicht genau drei Kartenplätze');
               ok(getComputedStyle($('schnittpanel')).display==='none','Schnittpanel im einfachen Modus sichtbar');
-              erweitertSetzen(true);await ergebnisseLaden(false);
+              stufeSetzen('forschung');await ergebnisseLaden(false);
               ok(!$('schnittdetails').open,'Schnittbereich soll anfangs eingeklappt sein');
               ok($('schnittpanel').getBoundingClientRect().top<$('mpdetails').getBoundingClientRect().top&&$('schnittpanel').getBoundingClientRect().top<$('einzelkarten').getBoundingClientRect().top,'Schnittauswahl nicht oberhalb der Grafiken');
               const zugeklappt=(await api('/__ergebnis_test_stand')).schnitte;
@@ -312,8 +312,9 @@ class ErgebnisUI(unittest.TestCase):
               ok(eingeschraenkt.profil===null,'Admin ohne Ansicht erhält ein Profil');
               eingeschraenkt.profil=structuredClone((await api('/api/admin/profile')).konfiguration.profile.unterricht);
               eingeschraenkt.profil.unterricht.auswertungen=['utci','pt','mrt','ofl'];
-              KCProfil._setzen(eingeschraenkt);erweitertSetzen(true);KCProfil.anwenden();await ergebnisseLaden(false);
-              ok(!document.body.classList.contains('erweitert')&&$('erweitert').disabled,'Profil lässt Expertenmodus zu');
+              eingeschraenkt.stufe='unterricht';eingeschraenkt.stufen=['unterricht'];
+              KCProfil._setzen(eingeschraenkt);KCProfil.anwenden();stufeSetzen('forschung');await ergebnisseLaden(false);
+              ok(!document.body.classList.contains('stufe-forschung')&&$('stufebox').classList.contains('profil-weg'),'Profil lässt Forschung zu');
               ok(!gruppe('Luft')&&!gruppe('Energiebilanz')&&$('rohfelder').hidden,'Nicht freigegebene Ergebnisgruppen sichtbar');
               ok(['utci','mrt','ofl'].every(k=>$('ergebniskarte_'+k).getClientRects().length),'Dreieransicht unter eingeschränktem Profil fehlt');
               await KCProfil.laden();KCProfil.anwenden();

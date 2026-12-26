@@ -64,8 +64,9 @@ def ohne_freien_abstand(werte: dict | None, modus: str) -> dict:
 
 def eingabe_ohne_freigabe(werte: dict | None, ablauf: str, modus: str) -> bool:
     """Eingabe des Formulars: True, wenn die PALM-Parameter ohne Expertenfreigabe zulässig sind, also leer sind oder
-    nur einen im Ablauf wählbaren Standardfall (nicht „expert“) und bei LES einen freien Ausgabeabstand enthalten."""
-    rest = ohne_freien_abstand(werte, modus)
+    nur einen im Ablauf wählbaren Standardfall (nicht „expert“) und bei LES einen freien Ausgabeabstand enthalten.
+    Der freie Ausgabeabstand gilt nur noch in der Stufe Forschung, Ablauf wissenschaft (Teil 4a-C D4, creu 25.12.2026)."""
+    rest = ohne_freien_abstand(werte, modus) if ablauf == "wissenschaft" else dict(werte or {})
     return not rest or (rest.get("standard_case") != "expert" and nur_standardfall(rest, ablauf))
 
 

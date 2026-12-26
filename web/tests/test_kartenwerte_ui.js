@@ -69,7 +69,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const gebiet=html.slice(html.indexOf('<div class="links">'),html.indexOf('<div class="mitte panel'));
  assert(gebiet.includes('id="kartentitel"'));
  const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
- for(const id of ['falleinstellen','lernpfadstart','palmexperte']){
+ for(const id of ['falleinstellen','lernpfadstart','stufe']){   // Stufenwahl statt PALM-Häkchen (Teil 4a-C)
   assert(kopfwerkzeuge.includes(`id="${id}"`),`${id} gehört in die Kopfwerkzeugzeile`);
   assert.equal(html.split(`id="${id}"`).length,2,`${id} muss eindeutig bleiben`);
  }

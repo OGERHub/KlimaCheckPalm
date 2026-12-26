@@ -949,6 +949,7 @@ def admin_zugaenge():
         return {"modell": za.VERSION, "revision": profile.revision(d), **za.uebersicht(d),
                 # Rollen mit Titel; die Oberfläche zeigt „Titel (Kennung)“, gespeichert wird die Kennung (Schritt 2).
                 "profile": [{"id": k, "titel": v["titel"], "expertenmodus": v.get("expertenmodus", False),
+                             "stufe": profile.stufe(v),                    # höchste Stufe der Rolle (Teil 4a-C)
                              "nutzer": sum(z["nutzervorlage"] == k for z in d["zugaenge"].values()),
                              "abweichend": sum(z["nutzervorlage"] == k and bool(z["abweichungen"])
                                                for z in d["zugaenge"].values())}
@@ -1228,8 +1229,10 @@ def unterricht_speichern(q: KursSpeichern, request: Request):
         p["titel"] = q.titel.strip()
         p["darstellung"].update(ablauf=q.ablauf, lernpfad=bindung)
         if admin:
-            p["darstellung"].update(modus="ausfuehrlich" if q.ablauf == "wissenschaft" else "einfach",
-                                     wechsel=q.ablauf == "wissenschaft")
+            # Stufe des Kurses (Teil 4a-C C8): Wechsel nur bei wissenschaft, sonst genau eine Stufe ohne Schalter;
+            # darstellung.modus gilt nicht mehr (D1)
+            p["darstellung"].pop("modus", None)
+            p["darstellung"].update(wechsel=q.ablauf == "wissenschaft")
             p["unterricht"]["projekte"] = [q.projekt]
             p["rechte"] = [r for r, an in (("szenarien_bearbeiten", q.kartieren), ("rechnen", q.planen)) if an]
             if q.lernpfad == "mikroklima_messen_modellieren":
@@ -1403,6 +1406,7 @@ def unterrichtsprofil(request: Request):
             "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
             if leerprojekt_erlaubt(admin, p, zuordnung) else None,
             "palm_bearbeiten": palm_bearbeiten(request),
+            "stufe": profile.stufe(p), "stufen": profile.stufen(p),    # Teil 4a-C: höchste und wählbare Stufen
             "opendata_import": opendata_erlaubt(admin, p, zuordnung),
             "modell": za.VERSION if zuordnung else None,
             "gast": bool(zuordnung and zuordnung.get("gast")),
@@ -1692,7 +1696,12 @@ class Antrieb(BaseModel):
 
 
 @app.post("/api/antrieb")
-def antrieb_speichern(q: Antrieb):
+def antrieb_speichern(q: Antrieb, request: Request):
+    """Gemeinsame Wetterprofile speichert nur die Verwaltung (Teil 4a-C, creu 25.12.2026); Zugänge ändern die
+    Idealtag-Werte je Fall mit wetter_bearbeiten."""
+    if not getattr(request.state, "admin", False):
+        raise profile.Verbotenmeldung("msg.forcing.shared_profile_admin_only",
+                                      "Gemeinsame Wetterprofile speichert nur die Verwaltung")
     return _fehler(lambda: sp.antrieb_speichern(q.name, q.werte))
 
 
@@ -2508,29 +2517,24 @@ def palm_bearbeiten(request: Request) -> bool:
     if not z or z.get("modell") != za.VERSION or z.get("ansicht_als"):
         return False
     p = z["profil"]                    # wirksames Profil; ohne palm_bearbeiten für Gäste, Beobachter, Inaktive
+    # nur mit freigegebener Forschung wirksam (Teil 4a-C C3): Stufe Forschung und freie Rechenwerte
     return (profile.hat(p, "palm_bearbeiten") and profile.hat(p, "rechnen") and p["rechnung"]["veraenderbar"] is None
-            and p["darstellung"].get("ablauf", "wahl") in ("wahl", "wissenschaft"))
-
-
-def _palm_freigabe_fehlt():
-    return profile.Verbotenmeldung("msg.case_recipe.expert_access_required",
-                                   "Für diesen PALM-Fall muss der Expertenmodus am Zugang freigegeben sein")
+            and profile.stufe(p) == "forschung")
 
 
 def _palm_rezeptfreigabe_pruefen(fall: str, request: Request):
-    """Vor Bau oder Einreihen die PALM-Einstellungen eines vorhandenen Rezepts prüfen."""
+    """Vor Bau, Einreihen, Weiterrechnen und Batch-Start die Rechenart eines vorhandenen Rezepts prüfen: Stufe des
+    Zugangs und Expertenrecht (profile.rechenart_pruefen, Teil 4a-C D4). Bereits eingereihte Läufe rechnen weiter."""
     from klimacheck_core import fallrezept, standardfaelle
 
-    if palm_bearbeiten(request):
-        return
     pfad = sp.k.jobs / sp._fall(fall) / f"{fall}_rezept.json"
-    if not pfad.is_file():  # Ältere gebaute Fälle können noch ohne Rezept vorliegen.
+    if not pfad.is_file():  # Ältere gebaute Fälle ohne Rezept: start_pruefen prüft ihre Einstellungen (webprofil)
         return
     r = fallrezept.laden(pfad, quellen_pruefen=False)["rechnung"]
     # Gespeicherte Rezepte enthalten auch die aufgelösten Vorgaben eines Standardfalls; der Abstand der Ausgaben von 60
     # oder 30 Minuten bei LES braucht keine Freigabe (standardfaelle.rezept_freigabe_noetig, creu 25.12.2026)
-    if standardfaelle.rezept_freigabe_noetig(r):
-        raise _palm_freigabe_fehlt()
+    profile.rechenart_pruefen(profile.AKTUELL.get(), r["modus"], palm=standardfaelle.rezept_freigabe_noetig(r),
+                              palm_recht=palm_bearbeiten(request))
 
 
 class RezeptFormular(BaseModel):
@@ -2555,12 +2559,13 @@ def formular_speichern(q: RezeptFormular, request: Request):
         import json
         from klimacheck_core.fallrezept import rechnung, BESTIMMT, GESPERRT, VORGABEN
         p = profile.AKTUELL.get()
-        ablauf = q.ablauf or "unterricht"
+        # Stufe (Teil 4a-C, creu 25.12.2026): ablauf ist die gewählte Ansicht und wird im Rezept vermerkt; ohne Angabe
+        # die höchste erlaubte Stufe. Eine höhere als die erlaubte Stufe wird abgelehnt.
+        ablauf = q.ablauf or profile.STUFE_ABLAUF[profile.stufe(p)]
         if ablauf not in ("wissenschaft","unterricht","entdecken"):
             raise Meldung("msg.case_recipe.workflow_unknown", "Unbekannter Arbeitsablauf", workflow=ablauf)
-        fest = p["darstellung"].get("ablauf","wahl") if p is not None else "wahl"
-        if fest != "wahl":
-            ablauf = fest
+        if not profile.stufe_erlaubt(p, profile.ABLAUF_STUFE[ablauf]):
+            raise profile.Verbotenmeldung("msg.case_recipe.level_not_allowed", "Diese Stufe ist für den Zugang nicht freigegeben")
         if not profile.hat(p,"rechnen"):
             raise profile.rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
         _regeln_ablehnen(q.rechnung)                 # Pufferstufe, Wind-/Pufferregel (creu 23.12.2026)
@@ -2573,18 +2578,13 @@ def formular_speichern(q: RezeptFormular, request: Request):
                 if k in eingabe and eingabe[k] == vorlage.get(k):
                     eingabe[k] = None
         r = rechnung(eingabe)
-        if r["modus"] == "rans" and ablauf != "wissenschaft":
-            raise profile.Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
         from klimacheck_core.standardfaelle import eingabe_ohne_freigabe
         palm = r.get("palm", {})
         # ohne Freigabe: kein PALM-Parameter, ein im Ablauf wählbarer Standardfall (nicht „expert“) und bei LES der
-        # Abstand der Ausgaben von 60 oder 30 Minuten (ADR 0006 Punkt 4, creu 25.12.2026)
+        # Abstand der Ausgaben von 60 oder 30 Minuten, nur in Forschung (ADR 0006 Punkt 4; Teil 4a-C D4, creu 25.12.2026)
         palmdetails = bool(palm) and not eingabe_ohne_freigabe(q.rechnung.get("palm"), ablauf, r["modus"])
-        if palmdetails and ablauf != "wissenschaft":
-            raise profile.Verbotenmeldung("msg.case_recipe.palm_research_only", "PALM-Parameter benötigen den Forschungsablauf")
         experte = palm_bearbeiten(request)
-        if (palmdetails or r["modus"] == "rans") and not experte:
-            raise _palm_freigabe_fehlt()
+        profile.rechenart_pruefen(p, r["modus"], palm=palmdetails, palm_recht=experte)
         if ablauf == "entdecken" and (r["modus"] != "oberflaeche" or r["ensemble"] or r["minuten"] is not None):
             raise Meldung("msg.case_recipe.explore_surface_mode_only", "Entdecken verwendet ausschließlich die Oberflächenrechnung")
         basis = dict(VORGABEN)
@@ -2626,7 +2626,7 @@ def formular_speichern(q: RezeptFormular, request: Request):
             e = {**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN},"antrieb":q.antrieb,"antrieb_reihe":q.antrieb_reihe}
             if p is not None:
                 profile.szenario_pruefen(sp,p,q.standort,q.szenario)
-        geprueft = profile.einstellungen(p,e,rans_erlaubt=ablauf == "wissenschaft" and experte)
+        geprueft = profile.einstellungen(p,e,rans_erlaubt=experte)
         if p is not None and p["rechnung"]["veraenderbar"] is not None:
             for k,v in r.items():                      # Pufferstufe, Wind-/Pufferregel bestimmt die Kopie (W2/W3)
                 if k not in sp.EINSTELLUNGEN and k not in GESPERRT and k not in BESTIMMT and v != basis.get(k):

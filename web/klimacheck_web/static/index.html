@@ -26,7 +26,7 @@
 @keyframes opendata-klotz{0%,55%,100%{transform:rotate(0);opacity:.55}25%{transform:rotate(90deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){.opendata-klotzreihe i{animation:none}}
 .ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feldbild{display:block;width:100%;max-width:420px;height:auto;margin:2px 0 6px;border:1px solid #d5dfe0;border-radius:6px;background:#fff}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
-.ff-karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;align-items:start}.ff-karte{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;row-gap:2px;padding:4px 8px;text-align:left;font-weight:650;line-height:1.25;height:auto;min-height:0}.ff-karte img{grid-row:1;height:32px;width:32px;max-height:32px;object-fit:contain}.ff-karte-titel{grid-row:1;grid-column:2}.ff-karte small{grid-column:1/-1;font-weight:400;font-size:.8rem;line-height:1.3}.ff-karte:focus-visible{outline:3px solid #237747;outline-offset:2px}.fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken .adv{display:none!important}.kc-entdecken #batchbox{display:none!important}
+.fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken #batchbox{display:none!important}
 .kc-entdecken #rezeptansicht,.kc-entdecken #rezeptdownload,.kc-entdecken #rezeptauswahl,.kc-entdecken #rechenhinweis{display:none!important}
 /* Pufferkarten im Fallformular (Auftrag „Ein Formular“, creu 25.12.2026): Risiko orange mit Symbol und Wort, nie Farbe allein;
    Text #7a3e00 auf #fff1e0 7,5 : 1, Rand #b35900 auf Weiß 4,8 : 1 (WCAG AA) */
@@ -132,10 +132,11 @@ input[type=number]{width:4.8em}label{font-size:.78rem;font-weight:550}
 .hint{color:#597077;font-size:.76rem;line-height:1.4}.warn{color:#b42318}.warn:not(:empty)::before{content:"⚠︎ ";font-weight:700}.fehler{color:#a8231c}
 .reiter{display:flex;gap:4px;border-bottom:1px solid #dbe5e6;margin:-4px 0 8px}.reiter button{border:none;border-radius:6px 6px 0 0;background:none;font-weight:600;color:#50666b}
 .reiter button.an{background:#173b46;color:#fff}
-body:not(.erweitert) .adv{display:none!important}
+/* Stufen (Teil 4a-C, creu 25.12.2026): ab-unterricht ab Unterricht, nur-forschung nur in Forschung */
+body.stufe-einfach .ab-unterricht,body:not(.stufe-forschung) .nur-forschung{display:none!important}
 .profil-weg{display:none!important}
-body:not(.erweitert) .langehilfe,body:not(.erweitert) .ibtn.ip,
-body:not(.erweitert) #erklaertext,body:not(.erweitert) #erklaernotiz,body:not(.erweitert) #erklaerkurz{display:none!important}
+body.stufe-einfach .langehilfe,body.stufe-einfach .ibtn.ip,
+body.stufe-einfach #erklaertext,body.stufe-einfach #erklaernotiz,body.stufe-einfach #erklaerkurz{display:none!important}
 #legende,.legende{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:.72rem;margin:6px 0}
 .belagfelder{align-items:flex-end}.belagfelder>div{flex:1 1 11rem;min-width:0}.belagfelder label{font-weight:600}.belagfelder select{display:block;width:100%;margin-top:4px}
 .legende span i,#legende span i{display:inline-block;width:11px;height:11px;border:1px solid #0003;margin-right:3px;vertical-align:-1px}
@@ -209,7 +210,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <span id="profilname"></span>
   <nav class="kopfnavigation" aria-label="Hauptnavigation" data-i18n-aria-label="ui.header.navigation">
  <button id="meinearbeit" type="button" hidden data-i18n="ui.header.my_work">Meine Arbeit</button>
- <a href="/werkzeuge" target="_blank" class="adv" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)" data-i18n="ui.header.tools" data-i18n-title="ui.header.tools_title">Werkzeuge</a>
+ <a href="/werkzeuge" target="_blank" class="nur-forschung" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)" data-i18n="ui.header.tools" data-i18n-title="ui.header.tools_title">Werkzeuge</a>
  <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur" data-i18n="ui.header.help" data-i18n-title="ui.header.help_title">Hilfe</a>
  <button id="neuigkeiten_oeffnen" data-i18n="ui.display.news" type="button" hidden>Neuigkeiten</button>
  <a href="/admin" id="adminlink" data-i18n="ui.header.admin">Admin</a>
@@ -221,9 +222,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <button id="falleinstellen" type="button" hidden data-i18n="ui.case_form.open">Fall planen</button>
   <a id="kursleitunglink" href="/unterricht" hidden data-i18n="ui.course.title">Unterricht vorbereiten</a>
   <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad öffnen</button>
- <label class="kopf-erweitert" title="Blendet die Wetterprofile im Schritt Wetter, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein." data-i18n-title="ui.page.t_blendet_meteo_profil_palm_baume"><input id="erweitert" type="checkbox"> <span data-i18n="ui.results.control_advanced">Erweitert</span> </label>
+ <label class="kopf-erweitert" id="stufebox" title="Einfach: nur gestalten und vergleichen. Unterricht: Tag, Wetter und Umgebung wählen. Forschung: alle Einstellungen und LES." data-i18n-title="ui.level.title"><span data-i18n="ui.level.label">Stufe</span> <select id="stufe"><option value="einfach" data-i18n="ui.level.simple">Einfach</option><option value="unterricht" data-i18n="ui.level.teaching">Unterricht</option><option value="forschung" data-i18n="ui.level.research">Forschung</option></select> <button class="ibtn" type="button" data-erkl="?stufe" title="Was bedeuten die Stufen?" data-i18n-title="ui.level.help_title">i</button></label>
  <label class="kopf-hilfe" title="Blendet die Erklärknöpfe (i) überall ein oder aus" data-i18n-title="ui.page.help_buttons_title"><input id="hilfeknoepfe" type="checkbox" checked> <span data-i18n="ui.page.help_buttons">Hilfeknöpfe</span> </label>
-  <label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox"> <span data-i18n="ui.palm.title">PALM-Expertenmodus (experimentell)</span></label>
  </div>
 </header>
 <main>
@@ -461,7 +461,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="reiheinfo" class="hint" style="display:none;margin:2px 0 6px"></div>
   <div class="row" id="reihezuordnenzeile" style="display:none"><span class="warn" data-i18n="ui.series_assignment.missing_note">Standort und Stationslage fehlen. Erst danach ist die Reihe im Fall wählbar.</span>
    <button id="reihezuordnen" type="button" data-i18n="ui.series_assignment.open">Standort und Stationslage zuordnen</button></div>
-  <div class="adv">
+  <div class="ab-unterricht">
    <div class="row nurideal" id="antriebfelder"></div>
    <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" data-i18n-placeholder="ui.simulation.weather_name" size="12"><button type="button" id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest)." data-i18n-title="ui.page.antriebspeichern_title" data-i18n="ui.page.antriebspeichern">Als Profil speichern</button></div>
   </div>
@@ -595,7 +595,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  </div>
  </div>
 
- <details id="befehlbox" class="adv" title="Zuletzt über die Oberfläche ausgeführter Kommandozeilenbefehl (Erweitert); alle unter „Logs“ → Befehle" data-i18n-title="ui.page.befehlbox_title"><summary><span data-i18n="ui.runs.last_command">Letzter Befehl</span> <span id="befehlkopf" class="hint"></span></summary>
+ <details id="befehlbox" class="nur-forschung" title="Zuletzt über die Oberfläche ausgeführter Kommandozeilenbefehl (nur in der Stufe Forschung); alle unter „Logs“ → Befehle" data-i18n-title="ui.page.befehlbox_title"><summary><span data-i18n="ui.runs.last_command">Letzter Befehl</span> <span id="befehlkopf" class="hint"></span></summary>
   <div id="befehlzeile" data-i18n="ui.runs.command_empty">$ (noch kein Befehl)</div></details>
 </div>
 <div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen" data-i18n-title="ui.page.t_ziehen_spaltenbreite_andern_doppelklick_zurucksetzen"></div>
@@ -644,7 +644,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="svhinweis" class="hint"></div>
   <div style="overflow:auto"><table id="svtabelle"></table></div>
  </section>
- <section class="panel kompakt adv" data-reiter="einzeln" id="schnittpanel">
+ <section class="panel kompakt nur-forschung" data-reiter="einzeln" id="schnittpanel">
   <details id="schnittdetails"><summary><b data-i18n="ui.page.t_raumlicher_schnitt">Räumlicher Schnitt</b> <span class="hint" data-i18n="ui.sections.summary_hint">Zeigt gespeicherte Luft-, Boden-, Pflanzen- und Strahlungsfelder in waagerechten oder senkrechten Ebenen.</span></summary>
   <div class="row"><label><span data-i18n="ui.results.control_quantity">Größe</span> <select id="schnittgroesse" disabled></select></label>
    <label><span data-i18n="ui.results.control_section">Schnitt</span> <select id="schnittachse" disabled><option value="z" data-i18n="ui.page.t_xy_hohe_z">XY – Höhe Z</option><option value="y" data-i18n="ui.page.t_xz_position_y">XZ – Position Y</option><option value="x" data-i18n="ui.page.t_yz_position_x">YZ – Position X</option></select></label>
@@ -776,7 +776,7 @@ const post=async(p,b)=>{try{return await api(p,{method:'POST',headers:{'Content-
  finally{befehleLaden()}};
 // ---------- Befehle (Erweitert): jede Aktion mit Kommandozeile steht im Protokoll (Feld befehle) ----------
 const besc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function befehleLaden(){if(!document.body.classList.contains('erweitert'))return;
+async function befehleLaden(){if(!document.body.classList.contains('stufe-forschung'))return;
  try{const b=await api('/api/befehle?n=60');const z=b[b.length-1];
   const aktion=code=>seitentext('ui.commands.action.'+code,code);
   $('befehlkopf').textContent=z?`· ${z.zeit.replace('T',' ').slice(11,16)} UTC · ${aktion(z.aktion)}`:'';
@@ -804,10 +804,20 @@ function simulationSeite(id){if(id==='s_protokoll'&&!KCProfil.recht('diagnose'))
  if(id==='s_protokoll'){logLaden();protokollLaden();befehleLaden()}
 }
 document.querySelectorAll('#simulation-reiter [data-simseite]').forEach(b=>{b.onclick=()=>simulationSeite(b.dataset.simseite);b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const a=[...document.querySelectorAll('#simulation-reiter [data-simseite]')].filter(x=>!x.classList.contains('profil-weg'));const n=a.indexOf(b),x=e.key==='Home'?a[0]:e.key==='End'?a[a.length-1]:a[(n+(e.key==='ArrowLeft'?a.length-1:1))%a.length];x.click();x.focus()}});
-function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=an;document.body.classList.toggle('erweitert',an);try{localStorage.setItem('kc_erweitert',an?'1':'0')}catch(e){}
- if(!an&&$('palmexperte').checked){$('palmexperte').checked=false;palmExperteAendern()}
- rechenHinweis();KCProfil.kurztexte();KCProfil.baumnamenSetzen()}
-$('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
+// Stufen (Teil 4a-C, creu 25.12.2026): eine Wahl oben statt „Erweitert“, der Kacheln und des PALM-Häkchens. Die Stufe
+// ist nur Ansicht; der Server prüft die höchste erlaubte Stufe des Zugangs. Start: zuletzt gewählte, wenn noch
+// erlaubt, sonst die höchste erlaubte (D1).
+let stufeAktiv='einfach';
+function stufeAktuell(){return stufeAktiv}
+// merken nur, wenn der Nutzer den Schalter selbst bedient: automatisches Setzen (Start, Rezept) schreibt kc_stufe nicht,
+// sonst startet nach einem SuS am selben Rechner auch die Lehrkraft in Einfach (creu 26.12.2026)
+function stufeSetzen(wunsch,{merken=false}={}){const erlaubt=KCProfil.stufen(),s=erlaubt.includes(wunsch)?wunsch:erlaubt.at(-1);
+ stufeAktiv=s;$('stufe').value=s;for(const x of ['einfach','unterricht','forschung'])document.body.classList.toggle('stufe-'+x,x===s);
+ if(merken)try{localStorage.setItem('kc_stufe',s)}catch(e){}
+ fallAblauf={einfach:'entdecken',unterricht:'unterricht',forschung:'wissenschaft'}[s];document.body.classList.toggle('kc-entdecken',s==='einfach');
+ rechenHinweis();KCProfil.kurztexte();KCProfil.baumnamenSetzen();
+ $('fallformular')?.dispatchEvent(new Event('kc-stufe'))}
+$('stufe').onchange=()=>{stufeSetzen($('stufe').value,{merken:true});befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
 function materialEintrag(name){
  if(name?.startsWith('bibliothek:')){const m=eigeneBelaege().find(e=>'bibliothek:'+e.id===name&&e.zuweisbar);
@@ -875,7 +885,7 @@ function materialAuswahl(){
 }
 // ---------- Start ----------
 async function start(){
- try{await KCProfil.laden();let e=null;try{const v=localStorage.getItem('kc_erweitert');if(v!==null)e=v==='1'}catch(x){}$('erweitert').checked=!!e;erweitertSetzen(e);
+ try{await KCProfil.laden();let e=null;try{e=localStorage.getItem('kc_stufe')}catch(x){}stufeSetzen(e);
   await globalThis.KCSprache?.bereitstellen().catch(()=>null);
   KCKartenwerte.beschriften();
   logBeschriften();
@@ -2267,7 +2277,7 @@ function rechenHinweis(){
  // liest Rechenart, Wetter und Tag aus dem Fallformular; ohne Formular kein Hinweis (Teil 2, creu 25.12.2026)
  const ofl=modusWert()==='oberflaeche',reihe=reiheWahl(),date=tagWert();
  const weather=reihe?seitentext('ui.simulation.summary.measured',`Messreihe ${reihe.name}, ${date}`,{name:reihe.name,date}):wetterWert();
- $('rechenhinweis').textContent=$('erweitert').checked||!$('fallformular')?'':ofl
+ $('rechenhinweis').textContent=stufeAktiv==='forschung'||!$('fallformular')?'':ofl
   ?seitentext('ui.simulation.summary.surface',`Oberflächenrechnung: Luft und Wind vorgegeben. Für relative Variantenvergleiche. Wetter: ${weather}.`,{weather})
   :seitentext('ui.simulation.summary.les',`LES: Luftströmung aufgelöst. Höhere Rechenanforderungen. Wetter: ${weather}.`,{weather});
 }
@@ -2360,9 +2370,9 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
 // FFT-Vorschau, Ortszeit und feste Richtung stehen im fest eingehängten Fallformular (Auftrag „Ein Formular“ Teil 2,
 // Umbau Simulationssteuerung (5), creu 25.12.2026).
 let rezeptPlan=null,rezeptProjekt=null,rezeptBeschaeftigt=false;
-let fallAblauf='unterricht',fallWegeProfil=null;
-function fallAblaufSetzen(id){const p=KCProfil.aktuell(),fest=p&&!p.admin?p.profil.darstellung.ablauf:null;
- fallAblauf=fest&&fest!=='wahl'?fest:id;document.body.classList.toggle('kc-entdecken',fallAblauf==='entdecken');
+let fallAblauf='unterricht';
+function fallAblaufSetzen(id){   // der Ablauf folgt der Stufe; erlaubt ist, was das Formular anbietet (Teil 4a-C)
+ fallAblauf=id;document.body.classList.toggle('kc-entdecken',fallAblauf==='entdecken');
  rechenHinweis();   // die Rechenarten je Ablauf zeigt das Fallformular (Teil 2, creu 25.12.2026)
 }
 async function fallKartenAktion(art,auswahl={}){try{
@@ -2395,9 +2405,8 @@ async function fallKartenAktion(art,auswahl={}){try{
 function lernpfadRasen(){return [...$('material').options].some(o=>['rasen','katalog:3'].includes(o.value)&&!o.disabled)}
 const lernprofilWunsch=new URLSearchParams(location.hash.slice(1)).get('lernprofil')||'';
 let lernprofilGestartet=false;
-function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCProfil.aktuell(),fest=p&&!p.admin?p.profil.darstellung.ablauf||'wahl':'wahl';
+function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCProfil.aktuell();   // Ablauf folgt der Stufe (stufeSetzen)
  if(Z&&p?.admin&&lernprofilWunsch&&!lernprofilGestartet){lernprofilGestartet=true;lernpfadVorschauOeffnen(lernprofilWunsch)}
- if(fallWegeProfil!==fest){fallWegeProfil=fest;fallAblaufSetzen(fest==='wahl'?'unterricht':fest)}
 }
 function lernpfadVorschauOeffnen(id){return fallFormularOeffnen(null,true,false,null,id)}
 // Fallformular fest in „Simulation planen“ (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026). still: automatisches
@@ -2410,11 +2419,7 @@ async function fallFormularEinhaengen(){if(!Z||!globalThis.KCFallformular)return
  if(f&&f.dataset.vorlage)return;   // eine geöffnete Vorlage bleibt, bis „Neuer Fall“ gewählt wird
  if(f&&f.dataset.projekt===Z.standort){f.dispatchEvent(new Event('kc-modellstand'));return}   // Szenario nachziehen, Eingaben bleiben
  await fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{still:true})}
-// Prüfbericht C11b (creu 25.12.2026): „Bearbeiten“ eines Rezepts, das den Expertenmodus braucht, merkt sich das Rezept;
-// schaltet der Nutzer den Expertenmodus ein, öffnet sich dieses Rezept. Jeder andere ausdrückliche Einstieg vergisst es.
-let expertenrezeptWartet=null;
 async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,startschritt=null,vorschauProfil='',pufferStufe=null,art={}){try{
- if(!art.still)expertenrezeptWartet=null;
  let profil=KCProfil.aktuell();
  const vorschau=!!vorschauProfil;
  if(vorschau){
@@ -2449,12 +2454,16 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
  }
  // Expertenrezept: dieselbe Regel wie der Server (standardfaelle.rezept_freigabe_noetig, als palm_freigabe am
  // Rezept); der Abstand der Ausgaben von 60 oder 30 Minuten bei LES braucht keine Freigabe (creu 25.12.2026)
+ // Mit dem Recht öffnet es sich direkt in Forschung mit aufgeklapptem Abschnitt; ohne Recht eine Meldung (Teil 4a-C
+ // Punkt 4; das gemerkte Rezept aus C11b entfällt)
  const expertenrezept=!!vorlage?.palm_freigabe;
  if(expertenrezept&&!palmExperteAktiv()){
-  expertenrezeptWartet={vorlage,startschritt,pufferStufe,standort:Z?.standort};
-  meldung(seitentext('ui.palm.enable_advanced_remembered','Dieses Rezept braucht den PALM-Expertenmodus. Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“; dann öffnet es sich hier.'),1);return;
+  if(!KCProfil.aktuell()?.palm_bearbeiten||!KCProfil.stufen().includes('forschung')){
+   meldung(seitentext('ui.palm.recipe_needs_expert','Dieses Rezept enthält PALM-Parameter. Bearbeiten kann es nur ein Zugang mit Forschung und PALM-Expertenmodus.'),1);return;
+  }
+  stufeSetzen('forschung');
  }
- const form=await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:{standort:Z.standort,szenario:Z.szenario},ort:$('fallformularort'),still:!!art.still,neu:!!art.neu,
+ const form=await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,stufe:stufeAktuell,modell:Z,modellAktuell:()=>Z,werte:{standort:Z.standort,szenario:Z.szenario},ort:$('fallformularort'),still:!!art.still,neu:!!art.neu,
   neuerFall:()=>fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{neu:true}),
   bestaetigen:async t=>confirm(t),wetterAnhang:$('wetterwerkzeuge'),wetterGeaendert,reiheTagsSpeichern:istAdmin()?reiheTagsSpeichern:null,vorAustausch:wetterWerkzeugeAblegen,aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil?.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})
@@ -2473,22 +2482,8 @@ $('schulhoflernpfad').onclick=async()=>{
     kursschluessel:'schulhof_kartieren',lerntext:KCLernpfade.text,markdown:true},KCLernpfade.dialog(path));
  }catch(e){meldung(e.message,1)}
 };
-function palmExperteAktiv(){return document.body.classList.contains('erweitert')&&!$('palmexpertebox').hidden&&$('palmexperte').checked}
-function palmExperteAendern(){
- // Schritt 2: Nur der Admin gibt den Expertenmodus frei; der Nutzer blendet ihn aus oder nach einer Warnung ein.
- if($('palmexperte').checked&&!confirm(seitentext('ui.palm.expert_warning','Der PALM-Expertenmodus ist experimentell. Einstellungen hier können Läufe verlängern oder fehlschlagen lassen und sind nicht für den Unterricht geprüft. Trotzdem einblenden?'))){$('palmexperte').checked=false;return}
- // Ein offenes Formular blendet den Expertenabschnitt selbst ein oder aus: kein zweites Fenster, keine verworfenen
- // Eingaben (Auftrag „Ein Formular“ Teil 1 Punkt 6, creu 25.12.2026); ohne offenes Formular öffnet es sich wie bisher.
- // Gemerktes Expertenrezept (C11b): dieses Rezept öffnen, kein leerer neuer Fall; ungespeicherte Eingaben im offenen
- // Formular verwirft KCFallformular.oeffnen nur nach seiner Rückfrage
- const w=expertenrezeptWartet;
- if(w&&palmExperteAktiv()&&Z&&w.standort===Z.standort){expertenrezeptWartet=null;return fallFormularOeffnen(w.vorlage,false,true,w.startschritt,'',w.pufferStufe)}
- const offen=$('fallformular');
- if(offen?.dataset.formular==='true'){offen.dispatchEvent(new Event('kc-palmexperte'));return}
- if(palmExperteAktiv()&&Z)return fallFormularOeffnen(null,false,true);
- offen?.dispatchEvent(new Event('kc-palmexperte'));
-}
-$('palmexperte').onchange=palmExperteAendern;
+// PALM-Abschnitt (Teil 4a-C): in Forschung mit dem Recht palm_bearbeiten, ohne eigenes Häkchen
+function palmExperteAktiv(){return stufeAktuell()==='forschung'&&!!KCProfil.aktuell()?.palm_bearbeiten}
 $('falleinstellen').onclick=()=>Z&&fallFormularOeffnen(null,false,palmExperteAktiv());
 $('modellflussplanen').onclick=()=>Z&&!$('falleinstellen').hidden&&fallFormularOeffnen(null,false,palmExperteAktiv(),'modell');
 $('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
@@ -2619,7 +2614,7 @@ function falltabelleZeigen(){
    `<button data-notiz="${fall}" title="${t('note_help','Eigene Notiz zum Lauf (Zweck, Tags, Text); jederzeit änderbar')}">${t('note','Notiz')}</button>`,
    f.fallrezept?`<button data-rezept="${fall}">${t('recipe','Rezept')}</button>`:'',
    `<button data-profil="${fall}" title="${t('profiles_help','Randprofile (Θ, q, Wind) als Grafik oder Tabelle')}">${t('profiles','Profile')}</button>`,
-   `<button data-log="${fall}" class="adv" title="${t('logs_help','Logs anzeigen')}">Log</button>`,
+   `<button data-log="${fall}" class="ab-unterricht" title="${t('logs_help','Logs anzeigen')}">Log</button>`,
    st==='abgebrochen'?`<button data-grund="${fall}" title="${t('abort_help','Ende des PALM-Logs anzeigen')}">${t('why','Warum?')}</button>`:'',
    !['laeuft','wartet'].includes(st)&&eigen?`<button data-archiv="${fall}">${f.organisation?.archiviert?t('restore','Wiederherstellen'):t('archive','Archivieren')}</button>`:''
   ].filter(Boolean).join('');
@@ -2824,7 +2819,7 @@ function zeitText(){const h=ortszeitJetzt(),fall=$('efall').value;
  $('ezeittext').textContent=anzeigeUhr(h)+amVortag+vorlauf}
 
 const istRohausgabe=g=>g.startsWith('roh|');
-const sichtbareGroessen=m=>Object.entries(m.groessen).filter(([g])=>!istRohausgabe(g)&&KCProfil.groesse(g)&&(!(m.experte||[]).includes(g)||document.body.classList.contains('erweitert')));
+const sichtbareGroessen=m=>Object.entries(m.groessen).filter(([g])=>!istRohausgabe(g)&&KCProfil.groesse(g)&&(!(m.experte||[]).includes(g)||document.body.classList.contains('stufe-forschung')));
 function zeitAchseSetzen(m,neueAchse=false,nurStatus=false){
  const t=zeitAchse(m),s=$('ezeit'),alt=+s.value,max=Math.max(0,t.length-1);
  if(nurStatus){s.max=max;s.value=Math.min(alt,max)}

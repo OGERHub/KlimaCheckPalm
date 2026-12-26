@@ -15,7 +15,9 @@ var KCProfil = (() => {
  const recht=r=>!(startzuordnung()&&r==='projekte_verwalten')&&(!aktiv()||stand.profil.rechte.includes(r));
  const frei=k=>!aktiv()||stand.profil.rechnung.veraenderbar===null||stand.profil.rechnung.veraenderbar.includes(k);
  function weg(el,an){if(el)el.classList.toggle('profil-weg',!!an)}
- function darstellung(wunsch){if(!stand)return false;const d=stand.profil?.darstellung;if(!d)return !!stand.admin&&wunsch===true;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
+ // Stufen (Teil 4a-C, creu 25.12.2026): wählbare Stufen vom Server (/api/profil stufen); darstellung.modus gilt nicht mehr
+ const ALLE_STUFEN=['einfach','unterricht','forschung'];
+ function stufen(){if(!stand)return ['einfach'];const s=Array.isArray(stand.stufen)?stand.stufen.filter(x=>ALLE_STUFEN.includes(x)):[];return s.length?s:(stand.admin?ALLE_STUFEN:['einfach'])}
  function kartentitel(){const d=stand?.profil?.darstellung;return d?.kartentitel??(d?.ablauf==='entdecken'?'schoolyard':'study_area')}
  function hatLernpfad(){return !!stand?.lernpfad||stand?.profil?.darstellung.assistent?.lernmodus===true}
  function werkzeug(w){return w==='info'||(stand?.szenarioschutz===1&&recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
@@ -49,7 +51,7 @@ var KCProfil = (() => {
   document.querySelectorAll('.werkzeugfeld').forEach(f=>{if(f.dataset.fuer===w)f.classList.toggle('an',frei)});
  }
  function bibliotheksfarbe(s){s.style.color=s.selectedOptions[0]?.dataset.bibliothek==='1'?'#1b6b42':''}
- function baumnamenSetzen(){if(typeof document==='undefined')return;const einfach=!document.body.classList.contains('erweitert');
+ function baumnamenSetzen(){if(typeof document==='undefined')return;const einfach=!document.body.classList.contains('stufe-forschung');   // Einfach und Unterricht: deutsche Namen
   for(const id of ['part','baumvorlage'])for(const o of elem(id).options){if(!o.dataset.gattung)continue;
    const latein=o.dataset.gattung,key='species.'+latein+'.name',lokal=globalThis.KCSprache?.t(key);
    const name=lokal&&lokal!==key?lokal:namen.get(latein);
@@ -61,7 +63,7 @@ var KCProfil = (() => {
  // einstellungen() entfällt (Teil 3 C, creu 25.12.2026): feste Rechenwerte setzt das Fallformular, der Server prüft
  // rechenfelder() entfällt: feste Profilwerte setzt und sperrt das Fallformular (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026)
  function kurztexte(){
-  const lang=document.body.classList.contains('erweitert');
+  const lang=!document.body.classList.contains('stufe-einfach');     // lange Titel ab Unterricht
   document.querySelectorAll('[title],[data-langtitel]').forEach(e=>{
    if(lang){if(e.dataset.langtitel&&!e.hasAttribute('title'))e.title=e.dataset.langtitel}
    else if(e.title&&e.title.length>65){e.dataset.langtitel=e.title;e.removeAttribute('title')}
@@ -98,17 +100,13 @@ var KCProfil = (() => {
   const fallPlanen=!referenz&&!zugewiesen&&recht('rechnen');
   if(elem('falleinstellen'))elem('falleinstellen').hidden=!fallPlanen;
   if(elem('modellflussplanen'))elem('modellflussplanen').disabled=!projektwahl||!fallPlanen;
-  if(elem('palmexpertebox')){
-   elem('palmexpertebox').hidden=!stand.palm_bearbeiten||!fallPlanen;
-   if(elem('palmexpertebox').hidden)elem('palmexperte').checked=false;
-  }
   if(elem('lernpfadstart'))elem('lernpfadstart').hidden=!hatLernpfad();
   if(elem('kursleitunglink'))elem('kursleitunglink').hidden=!stand.kursprojekte?.length;
   weg(elem('rezeptbearbeiten'),referenz||zugewiesen||!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));
   if(aktiv()){
-   const wechsel=stand.profil.darstellung.wechsel;weg(elem('erweitert').closest('label'),!wechsel);elem('erweitert').disabled=!wechsel;
+   const st=stufen();if(elem('stufe')){[...elem('stufe').options].forEach(o=>{o.hidden=o.disabled=!st.includes(o.value)});weg(elem('stufebox'),st.length<2)}
    document.querySelectorAll('#antriebfelder input').forEach(e=>e.disabled=!recht('wetter_bearbeiten'));
   }
   const mo={utci:'utci',pt:'pt'};[...elem('k1art').options].forEach(o=>o.disabled=!auswahl('auswertungen',mo[o.value]));
@@ -170,7 +168,7 @@ var KCProfil = (() => {
   const link=elem('adminlink');if(link)link.title=stand?.admin?textKey('admin_signed_in','Admin angemeldet'):textKey('admin_panel','Profilverwaltung');
   if(elem('part')&&elem('baumvorlage'))baumnamenSetzen();
  });
- return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,frei,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
+ return {laden,abmelden,anwenden,beobachten,stufen,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,frei,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,materialErlaubt,_setzen:d=>{stand=d}};
 })();

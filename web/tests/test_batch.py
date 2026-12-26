@@ -205,6 +205,14 @@ class Batch(unittest.TestCase):
         neu = self.sp.rezept_kopieren(v["fall"],old["sha256"],werte,wetter_werte=wetter)
         self.assertEqual(neu["wetter"]["t_max"],38.)
         self.assertEqual(self.sp.fall_rezept(v["fall"])["wetter"],old["wetter"])
+        # Umgebung höchstens wie im eingefrorenen Paket der Vorlage (Teil 4a-C Punkt 7, Speicher.kontext_pruefen);
+        # das heutige Paket des Projekts wird dafür nicht gelesen
+        from unittest.mock import patch
+        from klimacheck_core.meldungen import Meldung
+        with patch.object(self.sp, "paket_ordner", side_effect=AssertionError("heutiges Paket gelesen")), \
+             self.assertRaises(Meldung) as e:
+            self.sp.rezept_kopieren(v["fall"],old["sha256"],{**werte,"kontext":10.})   # Testpaket ohne Umgebung
+        self.assertEqual(e.exception.code,"msg.case_recipe.context_too_large")
 
     def test_kennzeichnung_vorbereitung_batch_und_fall(self):
         e = self.eintraege()[:1]

@@ -8,6 +8,10 @@ globalThis.KCZugaenge=(()=>{
  function text(key,deutsch,params){const k='ui.access_admin.'+key,t=globalThis.KCSprache?.t(k,params);return t===undefined||t===k?deutsch:t}
 
  const neu=(tag,attr={},...kinder)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attr)){if(k==='text')e.textContent=v;else if(k in e)e[k]=v;else e.setAttribute(k,v)}e.append(...kinder);return e};
+ // i-Knopf der Adminseite: data-erkl nennt den Text (ui.access_admin.<data-erkl>), er steht eingeklappt hinter dem Knopf.
+ const iKnopf=(attr,deutsch)=>{const erkl=neu('span',{className:'za-erkl',hidden:true,text:text(attr['data-erkl'],deutsch)});
+  const knopf=neu('button',{type:'button',className:'ibtn',text:'i',title:text('explain','Erklärung'),'aria-expanded':'false',...attr});
+  knopf.onclick=()=>{erkl.hidden=!erkl.hidden;knopf.setAttribute('aria-expanded',String(!erkl.hidden))};return [knopf,erkl]};
  const wahl=(liste,wert)=>{const s=neu('select');for(const [v,t] of liste)s.add(new Option(t,v));s.value=wert??'';return s};
  function passwortEingabe(){
   const feld=(label,titel)=>neu('input',{type:'password',autocomplete:'new-password',minLength:8,maxLength:200,
@@ -113,13 +117,21 @@ globalThis.KCZugaenge=(()=>{
   rolle.setAttribute('aria-label',text('role','Rolle'));
   const alias=neu('input',{value:z.alias||z.login,maxLength:60,size:18,'aria-label':text('alias','Alias')});
   const gast=neu('input',{type:'checkbox',checked:!!z.gast,'aria-label':text('guest_account',`Gast ${z.login}`,{login:z.login})}),aktiv=neu('input',{type:'checkbox',checked:z.aktiv!==false,'aria-label':text('active_account',`aktiv ${z.login}`,{login:z.login})});
-  const experte=neu('input',{type:'checkbox',checked:z.abweichungen?.rechte?.palm_bearbeiten===true,
-   'aria-label':text('palm_expert_account',`PALM-Expertenmodus für ${z.login}`,{login:z.login})});
-  // Expertenmodus: nur der Admin vergibt ihn, und nur in Rollen mit Expertenmodus (Forschung).
-  const experteSetzen=()=>{const erlaubt=!!D.profile.find(p=>p.id===rolle.value)?.expertenmodus;experte.disabled=!erlaubt;
-   if(!erlaubt)experte.checked=false;experte.title=erlaubt?'':text('expert_role_only','Nur in Rollen mit Expertenmodus (Forschung)')};
-  experteSetzen();
-  rolle.onchange=()=>{experteSetzen();editor()?.nutzerRolle?.(rolle.value)};
+  const experte=neu('input',{type:'checkbox',checked:z.abweichungen?.rechte?.palm_bearbeiten===true,'aria-label':text('palm_expert_account',`PALM-Expertenmodus für ${z.login}`,{login:z.login})}),experteHilfe=iKnopf({'data-erkl':'palm_expert_info'},'Dieser Zugang darf RANS rechnen und PALM-Werte direkt ändern. Das geht nur mit freigegebener Forschung. Falsche Werte können Läufe abbrechen lassen.');
+  // Forschung freigeben (Teil 4a-C Punkt 6): setzt am Zugang die höchste Stufe Forschung und freie Rechenwerte und nimmt
+  // sie ebenso zurück (zugaenge.forschung_setzen). Hat die Rolle schon Forschung, ist das Häkchen gesetzt und gesperrt.
+  const abwAblauf=z.abweichungen?.profil?.darstellung?.ablauf;
+  const forschung=neu('input',{type:'checkbox',checked:['wissenschaft','wahl'].includes(abwAblauf),'aria-label':text('research_account',`Forschung freigeben für ${z.login}`,{login:z.login})}),forschungHilfe=iKnopf({'data-erkl':'research_info'},'Dieser Zugang darf auch LES rechnen und alle Recheneinstellungen ändern. Eine LES belegt den Rechner oft viele Stunden. Nimmst du die Freigabe zurück, bleiben vorhandene Ergebnisse sichtbar.');
+  const rolleForschung=()=>D.profile.find(p=>p.id===rolle.value)?.stufe==='forschung';
+  const forschungSetzen=()=>{const fest=rolleForschung();forschung.disabled=fest;if(fest)forschung.checked=true;
+   else if(!['wissenschaft','wahl'].includes(abwAblauf)&&forschung.dataset.geaendert!=='1')forschung.checked=false;
+   forschung.title=fest?text('research_role','Die Rolle hat bereits die Stufe Forschung'):''};
+  forschung.onchange=()=>{forschung.dataset.geaendert='1';experteSetzen()};
+  // Expertenmodus: nur der Admin vergibt ihn, nur in Rollen mit Expertenmodus und nur mit Forschung (4a-C C3).
+  const experteSetzen=()=>{const erlaubt=!!D.profile.find(p=>p.id===rolle.value)?.expertenmodus&&forschung.checked;experte.disabled=!erlaubt;
+   if(!erlaubt)experte.checked=false;experte.title=erlaubt?'':text('expert_research_only','Nur in Rollen mit Expertenmodus und mit Forschung')};
+  forschungSetzen();experteSetzen();
+  rolle.onchange=()=>{forschungSetzen();experteSetzen();editor()?.nutzerRolle?.(rolle.value)};
   // Startprojekt: eine Wahl unter den Mitglieds- und geteilten Projekten (ohne „Automatisch“).
   const startliste=(D.startauswahl?.[z.login]||[]);
   const start=neu('select',{'aria-label':text('start_project','Startprojekt'),disabled:!startliste.length});
@@ -143,6 +155,8 @@ globalThis.KCZugaenge=(()=>{
    const daten={login:z.login,nutzervorlage:rolle.value,aktiv:aktiv.checked,gast:gast.checked,startprojekt:start.value||null,
     rechte:{...(abw?.rechte||{}),palm_bearbeiten:experte.checked}};
    if(abw)daten.profil=abw.profil;
+   // nur, wenn das Häkchen bedient wurde (creu 26.12.2026); nach profil: setzt oder nimmt die Forschungsfelder
+   if(!forschung.disabled&&forschung.dataset.geaendert==='1')daten.forschung=forschung.checked;
    if(alias.value.trim()!==(z.alias||z.login))daten.alias=alias.value.trim();
    return aktion('zugang_aendern',daten,text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}),true);
   };
@@ -152,7 +166,8 @@ globalThis.KCZugaenge=(()=>{
    neu('div',{className:'za-zeile'},feld(text('role','Rolle'),rolle),feld(text('alias','Alias'),alias),feld(text('start_project','Startprojekt'),start)),
    neu('div',{className:'za-zeile'},neu('span',{className:'za-mitglied-in',text:text('member_of','Mitglied in: {projects}',{projects:mitglied.join(', ')||'–'})})),
    neu('div',{className:'za-zeile'},neu('label',{},gast,' '+text('guest','Gast (nur lesen)')),neu('label',{},aktiv,' '+text('active','aktiv')),
-    neu('label',{},experte,' '+text('palm_expert','PALM-Expertenmodus'))),
+    neu('span',{className:'za-mit-hilfe'},neu('label',{},forschung,' '+text('research','Forschung freigeben')),...forschungHilfe),
+    neu('span',{className:'za-mit-hilfe'},neu('label',{},experte,' '+text('palm_expert','PALM-Expertenmodus')),...experteHilfe)),
    neu('div',{className:'za-zeile za-aktionen'},
     b(text('save_user',"Nutzer speichern"),speichern),passwortwechsel,
     b(text('view_as',"Ansicht als"),()=>ansicht(z.login),text('view_as_hint',"Oberfläche in diesem Browser wie dieser Zugang sehen (nur lesend)")),

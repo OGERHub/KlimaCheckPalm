@@ -1,6 +1,6 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 0799452164abc8c4eb27ccce8b20cbfd9c2d62273c1f82b857fe092d65a78bd0 -->
+<!-- source-sha256: 3909bb2b39d23d72fe3dd1d4c00719035852462337a3145a40e9b9050eb61659 -->
 
 This guide covers use with an account consisting of a username and password
 (access model 3 since 14 December 2026: project lead, members, sharing).
@@ -13,8 +13,8 @@ the intended account. Your administrator creates the account, assigns its
 profile and provides the password.
 
 Your **profile** determines which tools and views you can use. Your **role in the
-project** (lead, member, shared) determines where you can use them. **Advanced**
-changes the level of detail shown. Guest accounts and the administrator’s
+project** (lead, member, shared) determines where you can use them. **Level** (Simple, Teaching, Research)
+determines how much you can set; it appears only when your account has more than one level. Guest accounts and the administrator’s
 **View as** preview provide read-only access.
 
 | Group in the project menu | What you can do |

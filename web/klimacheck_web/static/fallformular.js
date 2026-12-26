@@ -122,13 +122,12 @@ globalThis.KCFallformular=(()=>{
  }
  // Name einer Messreihe in Auswahllisten: Tags vorn, die technische Kennung dahinter; ohne Tag wie bisher (Teil 3 A)
  function reiheName(a){return (a.tags?.length?a.tags.join(', ')+' · ':'')+a.name}
+ // Tag JJJJ-MM-TT in der Sprache der Oberfläche (de 20.07.2026); anderes unverändert (creu 26.12.2026)
+ function datumAnzeige(tag){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(tag||''));if(!m)return tag||'–';
+  return new Intl.DateTimeFormat(globalThis.KCSprache?.sprache?.()||'de',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'})
+   .format(new Date(Date.UTC(+m[1],+m[2]-1,+m[3])))}
  function bild(name){const im=el('img'),sprache=globalThis.KCSprache?.sprache?.();
   im.src='/groessen/'+name+'.svg'+(sprache&&sprache!=='de'?'?sprache='+encodeURIComponent(sprache):'');im.alt='';im.loading='lazy';return im}
- function karten(ziel,vorgabe,waehlen){ziel.replaceChildren();for(const [id,w] of Object.entries(WEGE)){
-  if(vorgabe&&vorgabe!=='wahl'&&id!==vorgabe)continue;
-  // kompakte Kachel (creu 25.12.2026): Bild links neben dem Titel, Text klein darunter; Name des Knopfs = Titel und Text
-  const b=knopf('',()=>waehlen(id));b.dataset.ablauf=id;b.className='ff-karte';b.append(bild(w.bild),el('span',wegTitel(id),'ff-karte-titel'),el('small',wegText(id)));ziel.append(b)}
- }
  function feld(ziel,key,schema,value,gesperrt=false){const [titel,art,lo,hi,automatik]=schema;
   const input=el(art==='select'?'select':'input');input.dataset.fallfeld=key;
   const hilfe=feldRahmen(input,'ff-feld-'+key,titel),l=hilfe.rahmen;
@@ -242,7 +241,8 @@ globalThis.KCFallformular=(()=>{
  function rechenarten(ablauf,bearbeiten){
   const option=(wert,key,deutsch)=>lokalisieren(new Option(deutsch,wert),'ui.case_form.mode.'+key,deutsch);
   const optionen=[option('oberflaeche','surface','Oberflächenrechnung – Luft vorgeben')];
-  if(ablauf!=='entdecken')optionen.push(option('les','les','LES – Luftströmung berechnen'));
+  // Stufen (Teil 4a-C, creu 25.12.2026): Einfach und Unterricht nur Oberfläche, LES nur in Forschung
+  if(ablauf==='wissenschaft')optionen.push(option('les','les','LES – Luftströmung berechnen'));
   if(ablauf==='wissenschaft'&&bearbeiten)optionen.push(option('rans','rans','RANS (TKE-l, experimentell)'));
   return optionen;
  }
@@ -251,6 +251,17 @@ globalThis.KCFallformular=(()=>{
   const quelle=el('a');quelle.href='https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/';
   quelle.target='_blank';quelle.rel='noopener';
   box.id='ff-palm-expertenmodus';box.append(kopf,hinweis);ziel.append(box);
+  // Zugeklappter Abschnitt (Teil 4a-C Punkt 4): beim ersten Aufklappen je Sitzung die Warnung zum Expertenmodus;
+  // ohne Zustimmung bleibt er zu
+  let ohneWarnung=false;
+  box.addEventListener('toggle',()=>{
+   if(!box.open||ohneWarnung){ohneWarnung=false;return}
+   let gewarnt=false;try{gewarnt=sessionStorage.getItem('kc_palm_warnung')==='1'}catch(e){}
+   if(gewarnt)return;
+   const ok=typeof globalThis.confirm!=='function'||globalThis.confirm(U('ui.palm.expert_warning','Der PALM-Expertenmodus ist experimentell. Einstellungen hier können Läufe verlängern oder fehlschlagen lassen und sind nicht für den Unterricht geprüft. Trotzdem aufklappen?'));
+   if(!ok){box.open=false;return}
+   try{sessionStorage.setItem('kc_palm_warnung','1')}catch(e){}
+  });
   for(const [key,f] of Object.entries(meta.palm_parameter||{})){
    if(!gruppen[f.gruppe]){
     const gruppe=el('fieldset'),titel=el('legend'),text=el('p'),inhalt=el('div',undefined,'ff-felder');
@@ -332,7 +343,8 @@ globalThis.KCFallformular=(()=>{
    }
    return werte;
   }
-  return {aktualisieren,lesen,oeffnen:()=>{box.open=true}};
+  // Öffnen aus einem Rezept mit PALM-Werten (Teil 4a-C Punkt 4): ohne Rückfrage, das Bearbeiten war die ausdrückliche Wahl
+  return {aktualisieren,lesen,oeffnen:()=>{if(!box.open){ohneWarnung=true;box.open=true}}};
  }
 
  function palmEingabetabelle(gruppen){
@@ -432,15 +444,17 @@ globalThis.KCFallformular=(()=>{
   let aenderungen=0;const geaendert=()=>{aenderungen++;dialog.dataset.geaendert='true'};   // Zähler für das Speichern (C3)
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
   const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');lokalisieren(nav,'ui.case_form.nav','Fall einstellen',{},'aria-label');
-  const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
-  const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil?.darstellung.ablauf||'wahl';
-  const expertenansicht=()=>ctx.erweitert?.()&&meta.palm_bearbeiten;
+  // Stufe statt Kacheln, Erweitert und PALM-Häkchen (Teil 4a-C, creu 25.12.2026): ctx.stufe() ist die oben gewählte
+  // Stufe (einfach, unterricht, forschung) und bestimmt den Ablauf; ohne ctx.stufe gilt ctx.ablauf
+  const STUFE_ABLAUF={einfach:'entdecken',unterricht:'unterricht',forschung:'wissenschaft'};
+  const stufenAblauf=()=>STUFE_ABLAUF[ctx.stufe?.()]||(ctx.experte?'wissenschaft':ctx.ablauf||'unterricht');
+  const panels={},tabs={},controls={},weatherControls={};let modus=stufenAblauf(),wetterDirty=false,wetterOriginal={},vorEntdecken=null;
+  const expertenansicht=()=>stufenAblauf()==='wissenschaft'&&meta.palm_bearbeiten;
   // Expertenrezept: RANS oder PALM-Parameter über den Standardfall und den freien Abstand der Ausgaben hinaus; die Regel
   // rechnet der Server (standardfaelle.rezept_freigabe_noetig, als palm_freigabe am Rezept; creu 25.12.2026)
   const expertenrezept=!!d?.palm_freigabe;
-  if(ablaufVorgabe!=='wahl')modus=ablaufVorgabe;
   const status=el('p','', 'ff-status');status.setAttribute('role','status');
-  const summary=el('div'),choice=el('div',undefined,'ff-karten'),details=[];
+  const summary=el('div'),details=[];
   function tab(id){for(const k in panels){panels[k].hidden=k!==id;tabs[k].setAttribute('aria-selected',k===id?'true':'false');tabs[k].tabIndex=k===id?0:-1}save.hidden=id!=='pruefen';next.hidden=id==='pruefen';back.disabled=id==='ueberblick';if(id==='pruefen')pruefen()}
   const standard=vorgabe().schritte,folge=[...cfg.schritte,...standard.filter(s=>!cfg.schritte.some(x=>x.baustein===s.baustein))];
   for(const s of folge){const id=s.baustein,name=schrittTitel(s);
@@ -456,12 +470,15 @@ globalThis.KCFallformular=(()=>{
    ex.parentElement.querySelector('summary').textContent=U('ui.case_form.more_settings','Weitere Recheneinstellungen');
    ws.textContent=U('ui.case_form.weather_values','Wetterwerte ansehen / bearbeiten');wl.firstChild.textContent=U('ui.case_form.choose_weather','Wetter auswählen')+' ';
    let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
-   choice.querySelectorAll('[data-ablauf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ablauf===id?'true':'false'));
   }
   function weg(id){if(id==='entdecken'&&modus!=='entdecken')vorEntdecken={modus:controls.modus.lesen(),ensemble:controls.ensemble.lesen(),minuten:controls.minuten.lesen()};
    const zurueck=id!=='entdecken'&&modus==='entdecken'?vorEntdecken:null;if(zurueck)for(const [k,v] of Object.entries(zurueck))if(k!=='modus')controls[k].setzen(v);
-   modus=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));for(const x of details)x.open=id==='wissenschaft';
-   sz.disabled=!!d||id==='entdecken';aktionen.hidden=id==='wissenschaft';wegBeschriften(id);
+   modus=id;dialog.dataset.ablauf=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));for(const x of details)x.open=id==='wissenschaft';
+   sz.disabled=!!d;aktionen.hidden=id==='wissenschaft';wegBeschriften(id);   // Einfach: Szenario wählbar (4a-C C6)
+   // Einfach (Teil 4a-C Punkt 2): Tag, Wetter, Rand und Rechenwerte sind fest und nur als kurzer Text sichtbar
+   festText.hidden=id!=='entdecken';
+   if(id==='entdecken')festText.textContent=U('ui.case_form.fixed_simple','Fest eingestellt: Tag {date}, Wetter {weather}, ein schmaler Rand aus Rasen und die übrigen Rechenwerte.',
+    {date:datumAnzeige(controls.tag?controls.tag.lesen():r.tag),weather:weather.selectedOptions[0]?.textContent||'–'});
    const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';
    const optionen=rechenarten(id,expertenansicht());
    controls.modus.input.replaceChildren(...optionen);
@@ -469,8 +486,9 @@ globalThis.KCFallformular=(()=>{
    if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
    rechenartZeigen();
   }
-  panels.ueberblick.append(F('p','belongs_to',"Dieser Fall gehört zu {project}. Du kannst die Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.",{project:sid}),choice);
+  panels.ueberblick.append(F('p','belongs_to',"Dieser Fall gehört zu {project}. Du kannst die Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.",{project:sid}));
   const wegtext=el('p');wegtext.dataset.wegtext='';panels.ueberblick.append(wegtext);
+  const festText=el('p',undefined,'hint');festText.id='ff-fest';festText.hidden=true;panels.ueberblick.append(festText);
   if(cfg.einleitung)panels.ueberblick.append(el('p',cfg.einleitung));
   const aktionen=el('div',undefined,'row');
   for(const [id,[key,text]] of Object.entries({ansehen:['view','Untersuchungsgebiet ansehen'],baum:['tree','Baum pflanzen'],rechteck:['ground','Boden verändern'],vergleichen:['compare','Vergleichen']})){
@@ -478,7 +496,6 @@ globalThis.KCFallformular=(()=>{
    const b=knopf(text,async()=>{try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error(U('ui.case_form.project_changed','Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt.'));await ctx.kartenAktion?.(id);const z=ctx.modellAktuell?.();if(!d&&z?.standort===sid){sz.replaceChildren(...z.szenarien.map(s=>new Option(s,s)));sz.value=z.szenario;modellstandZeigen()}}catch(e){status.textContent=e.message}});
    lokalisieren(b,'ui.case_form.action.'+key,text);b.id='ff-aktion-'+id;aktionen.append(b);
   }panels.ueberblick.append(aktionen);
-  karten(choice,ablaufVorgabe,weg);
   const vorschau=el('canvas');vorschau.width=300;vorschau.height=180;lokalisieren(vorschau,'ui.case_form.yard_preview','Vorschau des gewählten Untersuchungsgebiets',{},'aria-label');
   const vorschautext=F('p','preview_note',"Vorschau des Untersuchungsgebiets in der aktuellen Kartenauswahl.");
   if(d){panels.modell.append(bild('gebaeude'),F('p','frozen_preview',"Die Vorlage verwendet ihren eingefrorenen Modellstand. Die aktuelle Karte wird hier nicht als historische Vorschau ausgegeben."))}
@@ -591,11 +608,11 @@ globalThis.KCFallformular=(()=>{
      +(o.umstellungstag?' '+U('ui.case_form.local_time_changeover','(Umstellungstag: es gilt der Versatz um 12 Uhr)'):'')}
    catch(e){ortszeit=null;ortszeitHinweis.textContent=e.message}
    bodenZeigen()}
-  // Umgebung um das Untersuchungsgebiet (Prüfbericht C10, creu 25.12.2026): nur in der erweiterten Ansicht (CSS .adv),
+  // Umgebung um das Untersuchungsgebiet (Prüfbericht C10, creu 25.12.2026): ab der Stufe Unterricht (CSS .ab-unterricht, Teil 4a-C),
   // Vorgabe 0; daneben die Umgebung je Seite im Paket; höchstens die schmalste Seite (speicher.kontext_pruefen);
   // ohne Umgebung im Paket gesperrt mit einem Satz
   if(controls.kontext){const k=controls.kontext,karte=ctx.modellAktuell?.(),um=(karte?.standort===sid?karte:ctx.modell)?.umgebung_m;
-   k.hilfe.rahmen.classList.add('adv');
+   k.hilfe.rahmen.classList.add('ab-unterricht');
    if(um){const info=el('small',undefined,'hint');info.id='ff-umgebung-info';k.hilfe.rahmen.append(info);
     const zahl=v=>new Intl.NumberFormat(globalThis.KCSprache?.sprache()||'de',{maximumFractionDigits:1}).format(v),max=Math.min(...['west','sued','ost','nord'].map(x=>um[x]??0));
     if(max>0){k.input.max=String(max);
@@ -867,7 +884,7 @@ globalThis.KCFallformular=(()=>{
    auswahlText.textContent=T('ui.palm.mode.'+({les:'les',rans:'rans'}[modell]||'surface'));
    controls.ensemble.hilfe.rahmen.hidden=rans;
    pufferartZeigen();abstandZeigen();pufferVorschauSpaeter();
-   auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft'||!ctx.erweitert?.();
+   auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft';
    palm.aktualisieren(expertenansicht()?modus:null,modell);
    standardfallZeigen();windminZeigen();
   }
@@ -877,7 +894,7 @@ globalThis.KCFallformular=(()=>{
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    sprachwechsel(dialog,()=>{
     beschriften(controls,cfg);beschriften({richtung_fest:richtungFest},cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
-    karten(choice,ablaufVorgabe,weg);wegBeschriften(modus);rechenartZeigen();pufferTexte();fftTabelle();modellstandZeigen();vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();
+    wegBeschriften(modus);rechenartZeigen();pufferTexte();fftTabelle();modellstandZeigen();vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();
     ortszeitZeigen();   // Kürzel in der neuen Sprache (MEZ/MESZ, CET/CEST), vom Server zum Tag (creu 24.12.2026)
     if(!panels.pruefen.hidden)pruefen();
    })}
@@ -922,11 +939,8 @@ globalThis.KCFallformular=(()=>{
    d?F('p','review_template',"Vorlage: {case}. Geometrie und Quellen bleiben eingefroren.",{case:d.fall}):F('p','review_weather',"Wetter: {weather}",{weather:weather.selectedOptions[0]?.textContent||'–'}),F('p','review_save',"Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten."));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
   form.append(nav,...Object.values(panels),status,back,next,save);
-  // Häkchen „PALM-Expertenmodus“ (Teil 1 Punkt 6): im selben Formular in den Forschungsablauf wechseln und den
-  // Abschnitt „PALM-Parameter im Detail“ öffnen; Eingaben bleiben stehen. Ausgeschaltet: Abschnitt ausgeblendet.
-  dialog.addEventListener('kc-palmexperte',()=>{
-   if(expertenansicht()&&['wahl','wissenschaft'].includes(ablaufVorgabe)&&modus!=='entdecken'){weg('wissenschaft');palm.oeffnen()}
-   else weg(modus)});
+  // Stufenwechsel oben (Teil 4a-C): im selben Formular den Ablauf wechseln, Eingaben bleiben stehen
+  dialog.addEventListener('kc-stufe',()=>weg(stufenAblauf()));
   weg(modus);
   const start=ctx.startschritt||(ctx.experte&&modus==='wissenschaft'?'rechnung':'ueberblick');
   tab(tabs[start]&&!tabs[start].hidden?start:Object.keys(tabs).find(k=>!tabs[k].hidden));
@@ -943,7 +957,7 @@ globalThis.KCFallformular=(()=>{
   // Gültigkeit beim Speichern: nur Felder des Fallformulars (form.elements), nicht die Werkzeuge der Hauptseite
   form.onsubmit=async ev=>{ev.preventDefault();
    if(expertenrezept&&!expertenansicht()){
-    status.textContent=U('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.');return;
+    status.textContent=U('ui.palm.enable_advanced','Wähle oben die Stufe Forschung, um dieses Rezept mit PALM-Parametern zu bearbeiten.');return;
    }
    if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=[...(form.elements??[])].find(x=>x.willValidate&&!x.checkValidity())??null;if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent=U('ui.case_form.saving','Prüfe und speichere das Fallrezept …');
@@ -994,5 +1008,5 @@ globalThis.KCFallformular=(()=>{
   }body.append(labels);rahmen.append(body);ziel.append(rahmen);
   return {lesen:()=>{if(!eigen.checked)return null;merken();return {titel:titel.value.trim(),einleitung:intro.value,...(lernmodus.checked?{lernmodus:true}:{}),schritte:schritte.filter(s=>s.aktiv).map(({baustein,titel,text,grafik,abschluss,aktionen})=>({baustein,titel,text,grafik,...(lernmodus.checked?{abschluss:abschluss||'',aktionen:aktionen||[]}: {})})),beschriftungen:Object.fromEntries(Object.entries(beschriftungen).filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.value.trim()]))}}};
  }
- return {oeffnen,entfernen,lernpfadOeffnen,karten,editor,palmEingabetabelle,reiheName,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER},vorlaufBeginn,bodenMonat};
+ return {oeffnen,entfernen,lernpfadOeffnen,editor,palmEingabetabelle,reiheName,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER},vorlaufBeginn,bodenMonat};
 })();

@@ -175,7 +175,6 @@ VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "met
 # Ausnahmen ohne Bedarf (Fundstelle wie in der Ausgabe → Grund). Sie zählen nicht als Altlast; eine Ausnahme ohne
 # zugehörige Eingabe meldet die Prüfung als Befund.
 AUSNAHMEN_A1: dict[str, str] = {
-    "web/klimacheck_web/static/index.html: input#erweitert": "reine Anzeigeoption (Detailanzeige)",
     "web/klimacheck_web/static/index.html: input#hilfeknoepfe": "reine Anzeigeoption (Hilfeknöpfe ein/aus)",
     "web/klimacheck_web/static/index.html: input#vektordatei": "Datei wählen",
     "web/klimacheck_web/static/index.html: input#szimport": "Datei wählen",

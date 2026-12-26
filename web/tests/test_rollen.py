@@ -26,14 +26,33 @@ class Vorlagen(unittest.TestCase):
                          ("les_standard", None))
         self.assertTrue(p["forschung"]["expertenmodus"])
         self.assertEqual(sorted(p["sus"]["rechte"]), ["exportieren", "rechnen", "szenarien_bearbeiten"])
-        self.assertEqual((p["sus"]["rechnung"]["profil"], p["sus"]["rechnung"]["veraenderbar"]), ("les_standard", []))
+        # Stufen (Teil 4a-C, creu 25.12.2026): SuS, Primarstufe, Beteiligung Einfach; Lehrkraft Unterricht; Forschung
+        self.assertEqual((p["sus"]["rechnung"]["profil"], p["sus"]["rechnung"]["veraenderbar"]),
+                         ("oberflaeche_standard", []))
+        self.assertEqual({r: profile.stufe(p[r]) for r in ROLLEN},
+                         {"primarstufe": "einfach", "beteiligung": "einfach", "sus": "einfach",
+                          "lehrkraft": "unterricht", "forschung": "forschung"})
+        self.assertEqual(profile.stufen(p["lehrkraft"]), ["einfach", "unterricht"])
+        self.assertEqual(profile.stufen(p["sus"]), ["einfach"])
+        self.assertEqual(p["lehrkraft"]["rechnung"]["veraenderbar"], ["tag", "antrieb", "antrieb_reihe", "kontext",
+                                                                     "boden_quelle", "boden_tief_c", "boden_begruendung"])
+        self.assertEqual((p["lehrkraft"]["unterricht"]["wetter"], p["lehrkraft"]["unterricht"]["auswertungen"]),
+                         (None, None))
+        self.assertEqual(p["sus"]["unterricht"]["auswertungen"], ["utci", "mrt", "ofl", "schatten"])
+        for r in ("primarstufe", "beteiligung"):
+            self.assertEqual(p[r]["unterricht"]["auswertungen"], ["utci", "mrt", "schatten"])
+        for r in p.values():                                      # Einfach und Unterricht rechnen nur Oberfläche
+            if profile.stufe(r) != "forschung":
+                self.assertEqual(profile.rechenwerte(r)["modus"], "oberflaeche", r["titel"])
+            self.assertNotIn("modus", r["darstellung"])           # darstellung.modus gilt nicht mehr (D1)
         self.assertEqual(set(p["lehrkraft"]["rechte"]), {
             "materialien_bearbeiten", "szenarien_bearbeiten", "szenarien_loeschen", "importieren", "exportieren",
             "rechnen", "batch", "projekte_verwalten", "wetter_bearbeiten", "laeufe_loeschen", "diagnose"})
         self.assertEqual(p["lehrkraft"]["rechnung"]["profil"], "oberflaeche_standard")
-        self.assertEqual([k for k, r in p.items() if r.get("expertenmodus")], ["forschung"])   # nur Forschung
+        # Expertenmodus in Forschung und Lehrkraft (C3), bei der Lehrkraft nur mit freigegebener Forschung
+        self.assertEqual([k for k, r in p.items() if r.get("expertenmodus")], ["lehrkraft", "forschung"])
         for r in ROLLEN:
-            if r != "forschung":
+            if r not in ("forschung", "lehrkraft"):
                 self.assertFalse(p[r].get("expertenmodus", False), r)
 
     def test_expertenmodus_nur_als_wahrheitswert(self):
@@ -100,15 +119,43 @@ class Abweichungen(unittest.TestCase):
         self.assertEqual(self.rolle, vorher)
 
     def test_wert_gleich_rolle_entfaellt_und_ungueltiges_wird_abgewiesen(self):
-        self.assertEqual(za.profil_abweichen(self.z, self.rolle, {"darstellung": {"modus": "einfach"}}), {})
+        self.assertEqual(za.profil_abweichen(self.z, self.rolle,
+                                             {"darstellung": {"wechsel": self.rolle["darstellung"]["wechsel"]}}), {})
         for falsch in ({"darstellung": {"modus": "bunt"}}, {"unterricht": {"projekte": None}},
                        {"titel": "x"}, {"darstellung": {"modus": {"$entfernen": True}}},
-                       {"rechnung": {"werte": {"ensemble": 1000}}}):
+                       {"rechnung": {"werte": {"kontext": 1000}}}):   # SuS: Einfach setzt ensemble 0 (rechenwerte)
             with self.subTest(falsch=falsch), self.assertRaises(Meldung) as e:
                 za.profil_abweichen(self.z, self.rolle, falsch)
             # Strukturfehler melden die Abweichung, Wertefehler die genaue Grenze aus dem Profilschema.
             self.assertIn(e.exception.code, ("msg.access.deviation_invalid", "msg.common.out_of_range"))
         self.assertEqual(self.z["abweichungen"], {})
+
+    def test_forschung_zuruecknehmen_laesst_fremde_abweichungen_stehen(self):
+        """creu 26.12.2026: Ohne Häkchen nur zurücknehmen, was die Freigabe gesetzt hat; Alias ändern lässt alles stehen."""
+        profile_ = {r: copy.deepcopy(VORLAGE["profile"][r]) for r in ROLLEN}
+        d = za.leer()
+        faelle = {"lk_einfach": ("lehrkraft", {"darstellung": {"ablauf": "entdecken"}}),
+                  "sus_unterricht": ("sus", {"darstellung": {"ablauf": "unterricht", "wechsel": True}}),
+                  "lk_tag": ("lehrkraft", {"rechnung": {"veraenderbar": ["tag"]}})}
+        for login, (rolle, abw) in faelle.items():
+            z = za.zugang_neu(login, "Startpasswort!9", rolle)
+            za.profil_abweichen(z, profile_[rolle], abw)
+            d["zugaenge"][login] = z
+        vorher = copy.deepcopy(d["zugaenge"])
+        for login in faelle:
+            with self.subTest(login=login):
+                for q in ({"forschung": False}, {"alias": "Neuer Name"}):
+                    neu = za.verwalten(d, "zugang_aendern", {"login": login, **q}, profile_)["daten"]
+                    self.assertEqual(neu["zugaenge"][login]["abweichungen"], vorher[login]["abweichungen"], q)
+        # Freigegeben und zurückgenommen: genau die Felder der Freigabe entfallen, eine eigene Abweichung bleibt.
+        z = za.zugang_neu("lk", "Startpasswort!9", "lehrkraft")
+        za.profil_abweichen(z, profile_["lehrkraft"], {"unterricht": {"materialien": ["rasen"]}})
+        eigene = copy.deepcopy(z["abweichungen"])
+        d["zugaenge"]["lk"] = z
+        d = za.verwalten(d, "zugang_aendern", {"login": "lk", "forschung": True}, profile_)["daten"]
+        self.assertTrue(za.forschung_freigegeben(profile_["lehrkraft"], d["zugaenge"]["lk"]["abweichungen"]))
+        d = za.verwalten(d, "zugang_aendern", {"login": "lk", "forschung": False}, profile_)["daten"]
+        self.assertEqual(d["zugaenge"]["lk"]["abweichungen"], eigene)
 
     def test_lernpfad_der_rolle_kann_am_zugang_entfallen(self):
         rolle = copy.deepcopy(VORLAGE["profile"]["bachelor_modellieren_2026"])
@@ -221,7 +268,9 @@ class RollenAPI(unittest.TestCase):
             with self.subTest(rolle=rolle):
                 antwort = self.zugaenge("zugang_aendern", erwartet=400, login="eigner", nutzervorlage=rolle,
                                         rechte={"palm_bearbeiten": True})
-                self.assertEqual(antwort["message"]["code"], "msg.access.expert_mode_role")
+                # Lehrkraft (C3): Rolle mit Expertenmodus, aber ohne freigegebene Forschung
+                self.assertEqual(antwort["message"]["code"], "msg.access.expert_mode_requires_research"
+                                 if rolle == "lehrkraft" else "msg.access.expert_mode_role")
                 self.assertEqual(self.path.read_bytes(), vorher)
         self.zugaenge("zugang_aendern", login="eigner", nutzervorlage="forschung", rechte={"palm_bearbeiten": True})
         eigner = self.anmelden("eigner")
@@ -236,18 +285,72 @@ class RollenAPI(unittest.TestCase):
         self.zugaenge("zugang_aendern", erwartet=400, login="eigner", nutzervorlage="sus")
         self.zugaenge("zugang_aendern", login="eigner", nutzervorlage="sus", rechte={"palm_bearbeiten": False})
 
+    def test_forschung_freigeben_und_zuruecknehmen(self):
+        """Teil 4a-C Punkt 6 (creu 25.12.2026): „Forschung freigeben“ setzt Stufe, Wechsel und freie Rechenwerte in einem
+        Schritt und nimmt sie ebenso zurück; der Expertenmodus ist nur mit Forschung vergebbar und fällt mit ihr weg."""
+        self.zugaenge("zugang_aendern", login="eigner", nutzervorlage="lehrkraft")
+        eigner = self.anmelden("eigner")
+        _, _, stand = self.req("GET", "/api/profil", cookie=eigner)
+        self.assertEqual((stand["stufe"], stand["stufen"], stand["palm_bearbeiten"]),
+                         ("unterricht", ["einfach", "unterricht"], False))
+        self.zugaenge("zugang_aendern", login="eigner", forschung=True, rechte={"palm_bearbeiten": True})
+        abw = json.loads(self.path.read_text())["zugaenge"]["eigner"]["abweichungen"]
+        self.assertEqual(abw["profil"], {"darstellung": {"ablauf": "wissenschaft"}, "rechnung": {"veraenderbar": None}})
+        self.assertTrue(abw["rechte"]["palm_bearbeiten"])
+        _, _, stand = self.req("GET", "/api/profil", cookie=eigner)
+        self.assertEqual((stand["stufe"], stand["stufen"], stand["palm_bearbeiten"]),
+                         ("forschung", ["einfach", "unterricht", "forschung"], True))
+        rollen = {r["id"]: r["stufe"] for r in self.req("GET", "/api/admin/zugaenge", admin=True)[2]["profile"]}
+        self.assertEqual((rollen["lehrkraft"], rollen["forschung"], rollen["sus"]), ("unterricht", "forschung", "einfach"))
+        self.zugaenge("zugang_aendern", login="eigner", forschung=False)
+        self.assertEqual(json.loads(self.path.read_text())["zugaenge"]["eigner"]["abweichungen"], {})
+        _, _, stand = self.req("GET", "/api/profil", cookie=eigner)
+        self.assertEqual((stand["stufe"], stand["palm_bearbeiten"]), ("unterricht", False))
+        # ohne Forschung kein Expertenmodus, auch nicht in einer Rolle mit Expertenmodus
+        antwort = self.zugaenge("zugang_aendern", erwartet=400, login="eigner", rechte={"palm_bearbeiten": True})
+        self.assertEqual(antwort["message"]["code"], "msg.access.expert_mode_requires_research")
+        antwort = self.zugaenge("zugang_aendern", erwartet=400, login="eigner", forschung="ja")
+        self.assertEqual(antwort["message"]["code"], "msg.common.boolean_required")
+        # Forschungsrolle: die Freigabe ändert nichts
+        self.zugaenge("zugang_aendern", login="eigner", nutzervorlage="forschung", forschung=True)
+        self.assertEqual(json.loads(self.path.read_text())["zugaenge"]["eigner"]["abweichungen"], {})
+
 
 if __name__ == "__main__":
     unittest.main()
 
 
 class ExpertenmodusOberflaeche(unittest.TestCase):
-    """Abnahmetest 6 (Oberfläche): einblenden nur nach Warnung, ausblenden jederzeit, DE/EN im Katalog."""
+    """Abnahmetest 6 (Oberfläche): einblenden nur nach Warnung, ausblenden jederzeit, DE/EN im Katalog. Seit Teil 4a-C
+    ein zugeklappter Abschnitt im Fallformular: Warnung beim ersten Aufklappen je Sitzung, ohne Zustimmung bleibt er zu."""
 
     def test_warnung_beim_einblenden(self):
         from klimacheck_web import sprachmodul as sm
+        js = (profile.REPO / "web/klimacheck_web/static/fallformular.js").read_text(encoding="utf-8")
+        funktion = js[js.index("box.addEventListener('toggle',()=>{"):][:600]
+        self.assertIn("sessionStorage.getItem('kc_palm_warnung')", funktion)
+        self.assertIn("confirm(U('ui.palm.expert_warning'", funktion)
+        self.assertIn("if(!ok){box.open=false;return}", funktion)
         html = (profile.REPO / "web/klimacheck_web/static/index.html").read_text(encoding="utf-8")
-        funktion = html[html.index("function palmExperteAendern(){"):][:600]
-        self.assertIn("$('palmexperte').checked&&!confirm(seitentext('ui.palm.expert_warning'", funktion)
+        self.assertNotIn('id="palmexperte"', html)
         for s in ("de", "en"):
             self.assertTrue(sm.laden(s)["ui.palm.expert_warning"])
+
+
+class KeineAltenSchalterTexte(unittest.TestCase):
+    """creu 26.12.2026 (4a-C Prüfung Punkt 6): sichtbare Texte und Tooltips nennen weder „Erweitert“ noch das
+    PALM-Häkchen; die Stufenwahl hat beide ersetzt."""
+
+    def test_katalog_und_tooltips(self):
+        import re
+        web = profile.VORLAGE.parent
+        alt = re.compile(r"\(Erweitert\)|„Erweitert“|\(Advanced\)|\bAdvanced\b|Häkchen „PALM|PALM expert mode \(experimental\) checkbox"
+                         r"|Trotzdem einblenden|Show it anyway")
+        for sprache in ("de", "en"):
+            katalog = json.loads((web / "i18n" / f"{sprache}.json").read_text(encoding="utf-8"))
+            treffer = [k for k, v in katalog.items() if isinstance(v, str) and alt.search(v)]
+            self.assertEqual(treffer, [], sprache)
+        for seite in ("index.html", "admin.html"):
+            html = (web / "static" / seite).read_text(encoding="utf-8")
+            titel = [t for t in re.findall(r'\btitle="([^"]*)"', html) if alt.search(t)]
+            self.assertEqual(titel, [], seite)

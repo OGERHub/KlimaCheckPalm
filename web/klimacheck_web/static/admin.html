@@ -9,6 +9,9 @@ fieldset fieldset{padding:10px}legend{font-weight:600}label{display:inline-flex;
 input,select,button,textarea{font:inherit;padding:5px;max-width:100%}input[type=number]{width:85px}
 input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;border:1px solid #9fb3b6;border-radius:6px;background:#f1f6f6}
 button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%;font:14px ui-monospace,monospace}
+.za-mit-hilfe{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;margin-right:14px}.za-mit-hilfe label{margin-right:4px}
+.za-mit-hilfe .ibtn{width:22px;height:22px;padding:0;border-radius:50%;font-size:.8rem;font-weight:700;line-height:1}
+.za-erkl{flex-basis:100%;font-size:.85rem;color:#374d55;max-width:420px}
 .hinweis{font-size:.88rem;color:#50666b}.auswahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .baum{border-left:3px solid #9fb3b6;padding:8px 12px;margin:10px 0}.fehler{color:#a8231c}[hidden]{display:none!important}
 #meldung{position:sticky;bottom:0;padding:10px;background:#fff;border:1px solid #bdcfd1;white-space:pre-wrap}
@@ -206,11 +209,11 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
 <div id="profileditor">
 <p id="editor-nutzerhinweis" class="hinweis" hidden data-i18n="ui.admin.user_editor_hint">Graue Felder übernimmt der Nutzer aus seiner Rolle. Markierte Felder weichen für diesen Nutzer ab; gespeichert werden nur diese Abweichungen.</p>
 <nav class="admin-tabs admin-subtabs" role="tablist" aria-label="Rollen" data-i18n-aria-label="ui.admin.roles"><button id="sub-profile-darstellung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-darstellung" aria-selected="true" tabindex="0" data-i18n="ui.admin.display">Darstellung</button><button id="sub-profile-auswahl" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-auswahl" aria-selected="false" tabindex="-1" data-i18n="ui.admin.selection">Auswahl</button><button id="sub-profile-baeume" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-baeume" aria-selected="false" tabindex="-1" data-i18n="ui.admin.trees">Bäume</button><button id="sub-profile-rechnung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechnung" aria-selected="false" tabindex="-1" data-i18n="ui.admin.calculation">Rechnung</button><button id="sub-profile-rechte" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechte" aria-selected="false" tabindex="-1" data-i18n="ui.admin.permissions">Rechte</button><button id="sub-profile-lernpfad" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-lernpfad" aria-selected="false" tabindex="-1" data-i18n="ui.admin.learning_assignment">Lernpfad zuordnen</button><button id="sub-profile-assistent" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-assistent" aria-selected="false" tabindex="-1" data-i18n="ui.admin.assistant">Simulationsassistent</button></nav><div id="subpanel-profile-darstellung" role="tabpanel" aria-labelledby="sub-profile-darstellung">
- <fieldset><legend data-i18n="ui.admin.display">Darstellung</legend><label><span data-i18n="ui.admin.default">Vorgabe</span> <select id="darstellung"><option value="einfach" data-i18n="ui.admin.simple_view">Einfach: kurze Oberfläche, i-Grafiken</option><option value="ausfuehrlich" data-i18n="ui.admin.detailed_view">Ausführlich</option></select></label>
- <label><input id="wechsel" type="checkbox"> <span data-i18n="ui.admin.allow_display_change">Nutzende dürfen die Detailanzeige wechseln</span></label>
+ <fieldset><legend data-i18n="ui.admin.display">Darstellung</legend>
+ <label><input id="wechsel" type="checkbox"> <span data-i18n="ui.admin.allow_level_change">Nutzende dürfen zu niedrigeren Stufen wechseln</span></label>
  <label><span data-i18n="ui.admin.map_title">Kartentitel</span> <select id="kartentitel"><option value="study_area" data-i18n="ui.map.study_area">Untersuchungsgebiet</option><option value="schoolyard" data-i18n="ui.map.schoolyard">Schulhof</option></select></label>
- <label><span data-i18n="ui.admin.workflow">Arbeitsablauf</span> <select id="ablauf"><option value="wahl" data-i18n="ui.admin.three_workflows">Drei Einstiege zur Wahl</option><option value="wissenschaft" data-i18n="ui.admin.research">Forschung</option><option value="unterricht" data-i18n="ui.admin.teaching">Unterricht</option><option value="entdecken" data-i18n="ui.admin.explore">Entdecken</option></select></label>
- <p class="hinweis" data-i18n="ui.admin.explore_hint">Für „Entdecken“ ein Beispiel-Untersuchungsgebiet und wenige Werkzeuge zuweisen. Der Ablauf ändert die Bedienung; Rechte und Projektfreigaben gelten zusätzlich.</p></fieldset>
+ <label><span data-i18n="ui.admin.highest_level">Höchste Stufe</span> <select id="ablauf"><option value="entdecken" data-i18n="ui.level.simple">Einfach</option><option value="unterricht" data-i18n="ui.level.teaching">Unterricht</option><option value="wissenschaft" data-i18n="ui.level.research">Forschung</option></select></label>
+ <p class="hinweis" data-i18n="ui.admin.level_hint">Einfach: nur gestalten und mit dem Ist-Lauf vergleichen, alles andere fest. Unterricht: dazu Tag, Wetter und Umgebung, nur Oberflächenrechnung. Forschung: alle Einstellungen und LES. Für Einfach ein Beispiel-Untersuchungsgebiet und wenige Werkzeuge zuweisen. Rechte und Projektfreigaben gelten zusätzlich.</p></fieldset>
 </div><div id="subpanel-profile-lernpfad" role="tabpanel" aria-labelledby="sub-profile-lernpfad" hidden>
  <h2 data-i18n="ui.admin.learning_assignment">Lernpfad zuordnen</h2>
  <p class="hinweis" data-i18n="ui.admin.learning_assignment_hint">Einen gespeicherten Lernpfad mit Projekt, Laufpaar und Zugang verbinden.</p>
@@ -236,7 +239,7 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
     <label><input id="rechnungalle" type="checkbox"> <span data-i18n="ui.admin.all_settings_editable">Alle Recheneinstellungen veränderbar</span></label><div id="rechenwerte"></div></details></fieldset>
 </div><div id="subpanel-profile-rechte" role="tabpanel" aria-labelledby="sub-profile-rechte" hidden>
  <fieldset><legend data-i18n="ui.admin.permission">Berechtigung</legend><div id="rechte" class="auswahl"></div></fieldset>
- <label id="expertenmodus-rolle"><input id="expertenmodus" type="checkbox"> <span data-i18n="ui.admin.role_expert_mode">In dieser Rolle kann der Admin einzelnen Nutzern den PALM-Expertenmodus freigeben (Forschung)</span></label></div>
+ <label id="expertenmodus-rolle"><input id="expertenmodus" type="checkbox"> <span data-i18n="ui.admin.role_expert_mode_level">In dieser Rolle kann der Admin einzelnen Nutzern den PALM-Expertenmodus freigeben. Er wirkt nur, solange der Zugang Forschung hat.</span></label></div>
 </div>
  <h3 data-i18n="ui.admin.role_fields">Felder der Rolle und abweichende Nutzer</h3>
  <p id="rollenfelder_hinweis" class="hinweis" hidden data-i18n="ui.admin.role_fields_unsaved">Die Rolle hat ungespeicherte Änderungen. Tabelle und „Rollenwert übernehmen“ beziehen sich auf den gespeicherten Stand.</p>
@@ -406,7 +409,7 @@ function baeumeLesen(mitEigenen=true){const aus=[],ids=new Set(),schluessel=new 
   aus.push({id,name:v.name,massnahme:v.massnahme});
  }return aus;
 }
-function einsammeln(tolerant=false){if(!D||!aktuell)return;const p=profilObjekt();if(modus==='rolle'){p.titel=$('titel').value;if($('expertenmodus').checked)p.expertenmodus=true;else delete p.expertenmodus}p.darstellung={modus:$('darstellung').value,wechsel:$('wechsel').checked,ablauf:$('ablauf').value,kartentitel:$('kartentitel').value};
+function einsammeln(tolerant=false){if(!D||!aktuell)return;const p=profilObjekt();if(modus==='rolle'){p.titel=$('titel').value;if($('expertenmodus').checked)p.expertenmodus=true;else delete p.expertenmodus}p.darstellung={wechsel:$('wechsel').checked,ablauf:$('ablauf').value,kartentitel:$('kartentitel').value};   // ohne modus (Teil 4a-C D1)
  const a=assistentEditor?.lesen();if(a)p.darstellung.assistent=a;
  if(assistentAlt)p.darstellung.assistent=assistentAlt;
  const l=lernpfadEditor?.lesen();if(l)p.darstellung.lernpfad=l;
@@ -525,7 +528,7 @@ function zeigenProfil(p,name){
  if(assistentAlt)$('assistent-baukasten').textContent=adminText("embedded_learning_path","Dieses Profil enthält einen eingebetteten Lernpfad. Unter „Lernpfade“ kannst du Kurse anlegen oder in der Vorschau ansehen.");
  $('assistent-vorschau').href='/#lernprofil='+encodeURIComponent(name);
  $('assistent-altvorschau').hidden=!assistentAlt||!!p.darstellung.lernpfad;
- $('titel').value=modus==='rolle'?p.titel:D.profile[aktuell].titel;$('expertenmodus').checked=!!p.expertenmodus;$('expertenmodus-rolle').hidden=modus==='nutzer';$('darstellung').value=p.darstellung.modus;$('wechsel').checked=p.darstellung.wechsel;$('ablauf').value=p.darstellung.ablauf||'wahl';$('kartentitel').value=p.darstellung.kartentitel||(p.darstellung.ablauf==='entdecken'?'schoolyard':'study_area');
+ $('titel').value=modus==='rolle'?p.titel:D.profile[aktuell].titel;$('expertenmodus').checked=!!p.expertenmodus;$('expertenmodus-rolle').hidden=modus==='nutzer';$('wechsel').checked=p.darstellung.wechsel;$('ablauf').value=!p.darstellung.ablauf||p.darstellung.ablauf==='wahl'?'wissenschaft':p.darstellung.ablauf;/* wahl zeigt Forschung */$('kartentitel').value=p.darstellung.kartentitel||(p.darstellung.ablauf==='entdecken'?'schoolyard':'study_area');
  $('auswahlen').replaceChildren();for(const [f,titel] of Object.entries({werkzeuge:adminText('tools','Werkzeuge'),materialien:adminText('materials','Materialien'),wetter:adminText('weather_options','Wetterlagen'),auswertungen:adminText('evaluations','Auswertungen'),projekte:adminText('projects','Projekte')})){
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
  checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);
@@ -610,7 +613,7 @@ function uebernehmen(pfad,plan){sicher(async()=>{bestaetigung=null;
 // Felder für die Markierung im Nutzermodus; Pfad wie zugaenge.PROFILFELDER.
 const nah=(id,sel)=>()=>$(id)?.closest(sel);
 const EDITORFELDER=[
- {pfad:'darstellung.modus',ort:nah('darstellung','label')},{pfad:'darstellung.wechsel',ort:nah('wechsel','label')},
+ {pfad:'darstellung.wechsel',ort:nah('wechsel','label')},
  {pfad:'darstellung.kartentitel',ort:nah('kartentitel','label')},{pfad:'darstellung.ablauf',ort:nah('ablauf','label')},
  {pfad:'darstellung.assistent',ort:()=>$('assistent-baukasten')},{pfad:'darstellung.lernpfad',ort:()=>$('lernpfad-baukasten')},
  ...['werkzeuge','materialien','wetter','auswertungen'].map(f=>({pfad:'unterricht.'+f,ort:nah('wahl_'+f,'fieldset')})),

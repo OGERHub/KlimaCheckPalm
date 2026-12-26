@@ -890,12 +890,14 @@ class Speicher:
         s, _ = self.standort(sid)
         return anwenden(s, self.szenario(sid, name)["massnahmen"], self.katalog)
 
-    def kontext_pruefen(self, sid: str, kontext: float | None) -> None:
+    def kontext_pruefen(self, sid: str, kontext: float | None, paket: Path | None = None) -> None:
         """Umgebung nicht mehr als im Paket (Prüfbericht C10, creu 25.12.2026): höchstens die schmalste vorhandene
-        Seite (umgebung_im_paket), damit auf allen Seiten so viel Umgebung liegt wie gewählt."""
+        Seite (umgebung_im_paket), damit auf allen Seiten so viel Umgebung liegt wie gewählt. paket: eingefrorenes
+        Paket einer Vorlage (rezept_kopieren, Teil 4a-C Punkt 7), sonst das Paket des Projekts."""
         if not kontext:
             return
-        kopf = json.loads((self.paket_ordner(sid) / "paket.json").read_text(encoding="utf-8"))
+        ordner = Path(paket) if paket else self.paket_ordner(sid)
+        kopf = json.loads((ordner / "paket.json").read_text(encoding="utf-8"))
         seiten = umgebung_im_paket(kopf) or {}
         verfuegbar = min(seiten.values()) if seiten else 0.0
         if float(kontext) > verfuegbar + 1e-9:
@@ -1716,6 +1718,7 @@ class Speicher:
             if not alt["eingaben"]["antrieb"]:
                 raise Meldung("msg.forcing.series_has_no_ideal_values", "Messreihe besitzt keine idealen Wetterparameter")
         sid, name = alt["projekt"]["kennung"], alt["projekt"]["szenario"]
+        self.kontext_pruefen(sid, r["kontext"], alt["eingaben"]["paket"])   # wie fall_vorbereiten (Teil 4a-C Punkt 7)
         kenn = erstellen(alt["projekt"]["domain"],zweck=zweck or alt["laufkennzeichnung"]["zweck"],
                          tags=alt["laufkennzeichnung"]["tags"] if tags is None else tags)
         notizen = {k:v for k,v in alt["notizen"].items() if not k.startswith("batch")}

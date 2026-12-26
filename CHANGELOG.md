@@ -110,7 +110,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   fünf Luftgrößen. Boden-, Pflanzen- und Strahlungsfelder behalten ihre Gitter, Einheiten und
   Mittelungsart; die Anzeige nennt Feldzahl und Ausgabestufe. Laufprozesse übernehmen die Datenpfade
   aus ihrer Konfiguration, damit die Ergebnisablage auch bei Start über `--konfig` die richtige
-  Datenwurzel verwendet. [Räumliche Schnitte](docs/web/de/anleitung.md#räumliche-schnitte-erweitert)
+  Datenwurzel verwendet. [Räumliche Schnitte](docs/web/de/anleitung.md#räumliche-schnitte-forschung)
 
 - LES-Fortsetzungen überschreiten die ursprüngliche Laufendzeit auch durch den Rundungsaufschlag
   an Ausgabeslots nicht mehr. Behebt `MSN0005` vor dem letzten Abschnitt, wenn der dynamische

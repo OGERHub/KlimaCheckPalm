@@ -6,6 +6,7 @@ import asyncio
 import copy
 import hashlib
 import importlib
+import html
 import json
 import os
 import sys
@@ -893,6 +894,9 @@ class ProfilAPI(unittest.TestCase):
                 with self.subTest(ablauf=ablauf, palm=palm):
                     code, _, b = self.api("POST", "/api/fall/formular",
                                           {**q, "ablauf": ablauf, "rechnung": {"modus": "les", "palm": palm}})
+                    if ablauf == "unterricht":     # freier Ausgabeabstand nur noch in Forschung (Teil 4a-C D4)
+                        self.assertEqual((code, b["message"]["code"]), (403, "msg.case_recipe.expert_access_required"))
+                        continue
                     self.assertEqual(code, 200, b)
                     code, _, rz = self.api("GET", f"/api/fall/rezept?fall={b['fall']}", admin=True)
                     self.assertFalse(rz["palm_freigabe"])
@@ -908,7 +912,7 @@ class ProfilAPI(unittest.TestCase):
         code, _, meta = self.api("GET", "/api/fall/formular")
         self.assertFalse(meta["ausgabe_abstand_frei"])
         code, _, b = self.api("POST", "/api/fall/formular",
-                              {**q, "ablauf": "unterricht", "rechnung": {"modus": "les", "palm": {"output_interval_s": 1800}}})
+                              {**q, "ablauf": "wissenschaft", "rechnung": {"modus": "les", "palm": {"output_interval_s": 1800}}})
         self.assertEqual((code, b["message"]["code"]), (403, "msg.teaching_profile.setting_fixed"), b)
 
     def test_rezept_mit_mittelung_gleich_abstand_ohne_expertenmodus(self):
@@ -936,13 +940,16 @@ class ProfilAPI(unittest.TestCase):
         code, _, rz = self.api("GET", f"/api/fall/rezept?fall={b['fall']}")
         self.assertEqual(code, 200, rz)
         self.assertFalse(rz["palm_freigabe"])                                            # öffnen ohne Freigabe
-        for ablauf in ("wissenschaft", "unterricht"):
-            with self.subTest(ablauf=ablauf):
-                code, _, neu = self.api("POST", "/api/fall/formular", dict(
-                    q, ablauf=ablauf, fall=b["fall"], sha256=rz["sha256"],
-                    rechnung=_formularrechnung(rz["rezept"]["rechnung"])))
-                self.assertEqual(code, 200, neu)                                      # als neues Rezept gespeichert
-                self.assertEqual(neu["rezept"]["rechnung"]["palm"], palm)
+        code, _, neu = self.api("POST", "/api/fall/formular", dict(
+            q, ablauf="wissenschaft", fall=b["fall"], sha256=rz["sha256"],
+            rechnung=_formularrechnung(rz["rezept"]["rechnung"])))
+        self.assertEqual(code, 200, neu)                                              # als neues Rezept gespeichert
+        self.assertEqual(neu["rezept"]["rechnung"]["palm"], palm)
+        # in der Ansicht Unterricht gilt der freie Ausgabeabstand nicht (Teil 4a-C D4)
+        code, _, b3 = self.api("POST", "/api/fall/formular", dict(
+            q, ablauf="unterricht", fall=b["fall"], sha256=rz["sha256"],
+            rechnung=_formularrechnung(rz["rezept"]["rechnung"])))
+        self.assertEqual((code, b3["message"]["code"]), (403, "msg.case_recipe.expert_access_required"))
         code, _, b2 = self.api("POST", "/api/fall/formular", dict(
             q, ablauf="wissenschaft", fall=b["fall"], sha256=rz["sha256"],
             rechnung={**_formularrechnung(rz["rezept"]["rechnung"]),
@@ -956,12 +963,17 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(meta["standardfaelle"]["forest_stand"]["ablaeufe"], ["wissenschaft"])
         q = {"standort": "hof", "szenario": "ist", "ablauf": "unterricht",
              "rechnung": {"modus": "oberflaeche", "palm": {"standard_case": "school_lab"}}}
+        wald = {**q, "rechnung": {"modus": "les", "palm": {"standard_case": "forest_stand", "soil_moisture": [0.3] * 8}}}
+        # Teil 4a-C D4: der Server prüft die höchste erlaubte Stufe, nicht die gewählte Ansicht. Der Admin darf den Wald
+        # auch aus der Ansicht Unterricht speichern; die Unterrichtsrolle nicht (LES nur in Forschung). Vor den
+        # Admin-Anfragen, die die Testzugangsdatei ändern.
+        self.assertEqual(self.api("POST", "/api/fall/formular", wald)[2]["message"]["code"],
+                         "msg.case_recipe.les_research_only")
         code, _, bericht = self.api("POST", "/api/fall/formular", q, admin=True)
         self.assertEqual(code, 200, bericht)
         self.assertEqual(bericht["rezept"]["rechnung"]["palm"],
                          {"standard_case": "school_lab", "output_level": "minimal", "output_interval_s": 3600})
-        wald = {**q, "rechnung": {"modus": "les", "palm": {"standard_case": "forest_stand", "soil_moisture": [0.3] * 8}}}
-        self.assertEqual(self.api("POST", "/api/fall/formular", wald, admin=True)[0], 403)
+        self.assertEqual(self.api("POST", "/api/fall/formular", wald, admin=True)[0], 200)
         self.assertEqual(self.api("POST", "/api/fall/formular", {**wald, "ablauf": "wissenschaft"}, admin=True)[0], 200)
 
     def test_rans_nur_aus_forschungsformular_und_bau_desselben_rezepts(self):
@@ -972,8 +984,10 @@ class ProfilAPI(unittest.TestCase):
         schreibe_paket(standort, self.sp.paket_ordner("hof"))
         q = {"standort": "hof", "szenario": "ist", "ablauf": "wissenschaft",
              "rechnung": {"modus": "rans", "von": 12, "bis": 13}}
-        self.assertEqual(self.api("POST", "/api/fall/formular", q)[0], 403)
-        self.assertEqual(self.api("POST", "/api/fall/formular", {**q, "ablauf": "unterricht"}, admin=True)[0], 403)
+        # Unterrichtsrolle: Stufe Forschung nicht erlaubt; als gewählte Ansicht abgelehnt, ohne Angabe die Rechenart
+        self.assertEqual(self.api("POST", "/api/fall/formular", q)[2]["message"]["code"], "msg.case_recipe.level_not_allowed")
+        self.assertEqual(self.api("POST", "/api/fall/formular", {**q, "ablauf": "unterricht"})[2]["message"]["code"],
+                         "msg.case_recipe.les_research_only")
         code, _, bericht = self.api("POST", "/api/fall/formular", q, admin=True)
         self.assertEqual(code, 200, bericht)
         self.assertEqual(bericht["rezept"]["rechnung"]["modus"], "rans")
@@ -1877,7 +1891,9 @@ class ProfilAPI(unittest.TestCase):
         code,_,neu = self.api("POST","/api/fall/formular",copie)
         self.assertEqual(code,200,neu)
         self.assertNotEqual(neu["fall"],d["fall"])
-        self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,rechnung={**copie["rechnung"],"puffer":3.}))[0],403)
+        # Oberfläche hat keinen Pufferfaktor (4a-B); eine andere feste Einstellung wird abgelehnt
+        self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,rechnung={**copie["rechnung"],
+                         "transpiration":not copie["rechnung"]["transpiration"]}))[0],403)
         # utc_versatz ist keine Profileinstellung, sondern bestimmt (Ortszeit, creu 24.12.2026): gleicher Wert gilt,
         # ein abweichender wird abgelehnt, auch unter festem Profil
         self.assertNotIn("utc_versatz", meta["vorgaben"])
@@ -1997,6 +2013,9 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("POST","/api/fall/formular",q)[0],403)
         self.d["profile"]["entdecken"]["unterricht"]["projekte"] = ["hof"]
         profile.Profile(self.pfad).speichern(self.d)
+        # höhere als die erlaubte Stufe wird abgelehnt (Teil 4a-C D4); ohne Angabe gilt die höchste erlaubte (Einfach)
+        self.assertEqual(self.api("POST","/api/fall/formular",q)[2]["message"]["code"],"msg.case_recipe.level_not_allowed")
+        del q["ablauf"]
         code,_,d = self.api("POST","/api/fall/formular",q)
         self.assertEqual(code,200,d)
         self.assertEqual(d["rezept"]["notizen"]["arbeitsablauf"],"entdecken")
@@ -2005,7 +2024,8 @@ class ProfilAPI(unittest.TestCase):
         profile.Profile(self.pfad).speichern(self.d)
         with patch.object(self.sp,"fall_vorbereiten") as bauen:
             self.assertEqual(self.api("POST","/api/fall",{"standort":"hof","szenario":"ist","modus":"les"})[0],403)
-            self.assertEqual(self.api("POST","/api/fall/formular",dict(q,rechnung={**q["rechnung"],"modus":"les"}))[0],400)
+            # LES nur in der Stufe Forschung (Teil 4a-C D4), vor der Prüfung des Ablaufs Entdecken
+            self.assertEqual(self.api("POST","/api/fall/formular",dict(q,rechnung={**q["rechnung"],"modus":"les"}))[0],403)
             bauen.assert_not_called()
 
     def test_passwort_cookie_ablauf_rotation_und_csrf(self):
@@ -2079,7 +2099,7 @@ class ProfilAPI(unittest.TestCase):
     def test_laufende_simulation_und_ergebnisse_bleiben_lesbar(self):
         job = self.job(status="laeuft")
         vorher = {p.name: p.read_bytes() for p in job.iterdir()}
-        self.schule()
+        p = self.schule(); p["unterricht"]["auswertungen"] = ["utci", "pt", "mrt"]; profile.Profile(self.pfad).speichern(self.d)   # Auswahl vor 4a-C
         self.assertEqual(self.api("GET", "/api/faelle?standort=hof")[2][0]["status"]["zustand"], "laeuft")
         m = {"groessen": {"utci": "UTCI", "bio_perct": "PT", "bio_mrt": "MRT", "tsurf": "Oberfläche"}, "zeiten": {"xy": [0]}}
         with patch.object(self.server.ergebnisse, "meta", return_value=m):
@@ -2139,7 +2159,7 @@ class ProfilAPI(unittest.TestCase):
 
     def test_metadaten_liefern_bestehende_vergleichszuordnung(self):
         self.job()
-        self.schule()
+        p = self.schule(); p["unterricht"]["auswertungen"] = ["utci", "pt", "mrt"]; profile.Profile(self.pfad).speichern(self.d)   # Auswahl vor 4a-C
         m = {"groessen": {"utci": "UTCI", "bio_mrt": "MRT", "tsurf": "Oberfläche"}, "zeiten": {"xy": [0]}}
         vorher = copy.deepcopy(m)
         with patch.object(self.server.ergebnisse, "meta", return_value=m):
@@ -2315,6 +2335,7 @@ class ProfilAPI(unittest.TestCase):
 
     def test_json_ohne_content_type_umgeht_keine_profilpruefung(self):
         p = self.schule();p["unterricht"]["projekte"] = ["hof"];profile.Profile(self.pfad).speichern(self.d)
+        p["unterricht"]["auswertungen"] = ["utci", "pt", "mrt"]; profile.Profile(self.pfad).speichern(self.d)   # Auswahl vor 4a-C
         self.eigenes_szenario("fremd", "plan")
         for typ in ("application/vnd.klimacheck+json", None):
             for pfad, d in (("/api/rueckgaengig", {"standort": "fremd", "szenario": "plan"}),
@@ -2414,7 +2435,7 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("POST", "/api/batch/start", {"name": "testbatch"})[0], 200)
             starten.assert_called_once()
             # Ein nachträglich geänderter Parameter macht den früher vorbereiteten Job nicht automatisch zulässig.
-            p["rechnung"]["werte"]["puffer"] = 3
+            p["rechnung"]["werte"]["von"] = profile.rechenwerte(p)["von"] + 1   # Oberfläche: kein Pufferfaktor (4a-B)
             profile.Profile(self.pfad).speichern(self.d)
             starten.reset_mock()
             self.assertEqual(self.api("POST", "/api/batch/start", {"name": "testbatch"})[0], 403)
@@ -2427,7 +2448,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("POST", "/api/antrieb/vorschau", {"name": "vorschau", "werte": dict(werte, t_max=55)})[0], 403)
 
     def test_schatten_und_bilanz_sind_eigene_auswertungsfreigaben(self):
-        p = self.schule()
+        p = self.schule(); p["unterricht"]["auswertungen"] = ["utci", "pt", "mrt"]; profile.Profile(self.pfad).speichern(self.d)   # Auswahl vor 4a-C
         self.assertFalse(profile.groesse_erlaubt(p, "direct_sun"))
         self.assertFalse(profile.groesse_erlaubt(p, "sun_hours"))
         self.assertFalse(profile.groesse_erlaubt(p, "shf"))
@@ -2472,6 +2493,88 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(d["baumkatalog"],[])
         self.assertIn("Testkatalog fehlt",d["baumhinweis"])
         self.assertIn("werkzeuge",d)
+
+    def test_browser_stufen_bei_1280_und_360_px(self):
+        """Teil 4a-C Punkt 10: je Stufe Einfach, Unterricht und Forschung bei 1280 und 360 px; Stufenwahl oben,
+        Formular folgt der Stufe, kein waagerechter Überlauf. Rolle offen (alle drei Stufen)."""
+        import re
+        import shutil
+        import socket
+        import subprocess
+        import threading
+        import time
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        if not chrome:
+            self.skipTest("Chrome/Chromium fehlt")
+        import uvicorn
+        from fastapi.responses import HTMLResponse
+        test = """<script>(async()=>{try{
+          const ok=(v,m)=>{if(!v)throw Error(m)};
+          for(let i=0;i<150&&!Z;i++)await new Promise(r=>setTimeout(r,30));
+          ok(Z,'Standort nicht geladen');
+          ok(!$('stufebox').classList.contains('profil-weg')&&getComputedStyle($('stufebox')).display!=='none','Stufenwahl fehlt');
+          ok([...$('stufe').options].filter(o=>!o.disabled).length===3,'nicht alle drei Stufen wählbar');
+          ok(localStorage.getItem('kc_stufe')===null,'Startstufe ohne Bedienung gemerkt');
+          simulationSeite('simulation-planung');
+          for(let i=0;i<150&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
+          const ff=document.getElementById('fallformular');ok(ff,'Fallformular fehlt');
+          const ueberlauf=()=>document.documentElement.scrollWidth>window.innerWidth+1;
+          const sichtbar=e=>e&&getComputedStyle(e).display!=='none'&&!e.hidden;
+          const modi=()=>[...ff.querySelector('#ff-feld-modus').options].map(o=>o.value).join(',');
+          const werkzeuge=document.querySelector('a[href="/werkzeuge"]');
+          const befunde=[];
+          for(const s of ['einfach','unterricht','forschung']){
+            $('stufe').value=s;$('stufe').dispatchEvent(new Event('change'));
+            await new Promise(r=>setTimeout(r,100));
+            ok(document.body.classList.contains('stufe-'+s)&&stufeAktuell()===s,'Stufe nicht gesetzt: '+s);
+            ok(ff.dataset.ablauf==={einfach:'entdecken',unterricht:'unterricht',forschung:'wissenschaft'}[s],'Formular folgt der Stufe nicht: '+s);
+            if(ueberlauf())befunde.push(s+': Überlauf '+document.documentElement.scrollWidth+' > '+window.innerWidth);
+            if(s==='einfach'){ok(sichtbar(ff.querySelector('#ff-fest'))&&ff.querySelector('#ff-tab-wetter').hidden&&ff.querySelector('#ff-tab-rechnung').hidden,'Einfach zeigt Einstellungen');
+              ok(!ff.querySelector('#ff-szenario').disabled,'Szenario in Einfach gesperrt')}
+            if(s==='unterricht'){ok(!ff.querySelector('#ff-fest').checkVisibility?.()&&!ff.querySelector('#ff-tab-wetter').hidden,'Unterricht ohne Wetter');
+              ok(modi()==='oberflaeche','Unterricht bietet '+modi())}
+            if(s==='forschung')ok(modi().split(',').includes('les'),'Forschung ohne LES: '+modi());
+            ok(sichtbar(werkzeuge)===(s==='forschung'),'Werkzeuge-Link in '+s);
+            ok(sichtbar($('schnittpanel'))===(s==='forschung')||!$('efall').value,'Schnitte in '+s);
+          }
+          ok(!befunde.length,befunde.join('; '));
+          ok(localStorage.getItem('kc_stufe')==='forschung','Bedienung des Schalters nicht gemerkt');
+          stufeSetzen('einfach');ok(localStorage.getItem('kc_stufe')==='forschung','automatisches Setzen überschreibt die Wahl');
+          document.body.dataset.test='PASS';
+        }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+
+        async def seite():
+            return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", test + "</body>"))
+        self.server.app.add_api_route("/__test_stufen", seite)
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        server = uvicorn.Server(uvicorn.Config(self.server.app, log_level="error", access_log=False, lifespan="off"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(server.started)
+            with self.browser_angemeldet(), patch.object(self.sp, "gattungen", return_value=[]):
+                for breite, hoehe in ((1280, 900), (360, 800)):
+                    with self.subTest(breite=breite):
+                        r = subprocess.run([chrome, "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox",
+                                            "--disable-gpu", "--disable-background-networking", "--disable-component-update",
+                                            "--disable-sync", "--no-first-run", "--no-default-browser-check",
+                                            f"--user-data-dir={self.r / f'chrome_stufen_{breite}'}", f"--window-size={breite},{hoehe}",
+                                            "--dump-dom", "--virtual-time-budget=8000", f"http://127.0.0.1:{port}/__test_stufen"],
+                                           capture_output=True, text=True, timeout=40)
+                        self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+                        marke = re.search(r'<body[^>]*data-test="([^"]+)"', r.stdout)
+                        self.assertIsNotNone(marke, r.stdout[-1500:])
+                        self.assertEqual(html.unescape(marke[1]), "PASS", breite)
+        finally:
+            server.should_exit = True
+            thread.join(timeout=3)
+            sock.close()
 
     def test_browser_editor_und_einfache_oberflaeche(self):
         import shutil
@@ -2576,16 +2679,17 @@ class ProfilAPI(unittest.TestCase):
           if($('profileditor').parentNode!==$('nutzer_editorplatz')||$('za_detail').hidden)throw Error('Editor nicht beim Nutzer');
           const rolleVorher=JSON.stringify((await api('/api/admin/profile')).konfiguration.profile.offen);
           if(!$('wechsel').closest('label').classList.contains('feld-rolle'))throw Error('Rollenfeld nicht grau');
-          $('darstellung').value='ausfuehrlich';$('darstellung').dispatchEvent(new Event('change',{bubbles:true}));
-          await warte(()=>$('darstellung').closest('label').classList.contains('feld-abweichend'),'Abweichung nicht markiert');
+          // darstellung.modus zeigt der Editor seit Teil 4a-C (D1) nicht mehr; geprüft am Kartentitel
+          $('kartentitel').value='schoolyard';$('kartentitel').dispatchEvent(new Event('change',{bubbles:true}));
+          await warte(()=>$('kartentitel').closest('label').classList.contains('feld-abweichend'),'Abweichung nicht markiert');
           $('nutzer_speichern').click();
           const zugang=async()=>(await api('/api/admin/zugaenge')).zugaenge.find(z=>z.login===login);
-          await warte(async()=>(await zugang()).abweichungen.profil?.darstellung?.modus==='ausfuehrlich','Abweichung nicht gespeichert: '+$('za_meldung').textContent);
+          await warte(async()=>(await zugang()).abweichungen.profil?.darstellung?.kartentitel==='schoolyard','Abweichung nicht gespeichert: '+$('za_meldung').textContent);
           if(JSON.stringify((await api('/api/admin/profile')).konfiguration.profile.offen)!==rolleVorher)throw Error('Nutzer speichern ändert die Rolle');
-          await warte(()=>$('za_nutzer').querySelector('tr').children[3].textContent==='Darstellung','Abweichende Felder fehlen: '+$('za_nutzer').querySelector('tr').children[3].textContent);
-          await warte(()=>$('darstellung').closest('label').querySelector('[data-zuruecknehmen]'),'Zurücknehmen fehlt nach dem Speichern');
-          $('darstellung').closest('label').querySelector('[data-zuruecknehmen]').click();
-          if($('darstellung').value!=='einfach')throw Error('Zurücknehmen setzt den Rollenwert nicht');
+          await warte(()=>$('za_nutzer').querySelector('tr').children[3].textContent==='Kartentitel','Abweichende Felder fehlen: '+$('za_nutzer').querySelector('tr').children[3].textContent);
+          await warte(()=>$('kartentitel').closest('label').querySelector('[data-zuruecknehmen]'),'Zurücknehmen fehlt nach dem Speichern');
+          $('kartentitel').closest('label').querySelector('[data-zuruecknehmen]').click();
+          if($('kartentitel').value!=='study_area')throw Error('Zurücknehmen setzt den Rollenwert nicht: '+$('kartentitel').value);
           $('nutzer_speichern').click();
           await warte(async()=>!(await zugang()).abweichungen.profil,'Zurückgenommene Abweichung bleibt gespeichert');
           $('admin-tab-profile').click();
@@ -2595,10 +2699,12 @@ class ProfilAPI(unittest.TestCase):
         main_test = """<script>(async()=>{try{
           for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));
           if(!Z)throw Error('Standort nicht geladen: '+document.getElementById('status').textContent);
-          if(!$('erweitert').disabled)throw Error('Detailschalter nicht gesperrt');
+          // Teil 4a-C: Profil mit nur einer Stufe zeigt keine Stufenwahl; eine höhere Stufe lässt sich nicht setzen
+          if(!$('stufebox').classList.contains('profil-weg')||stufeAktuell()!=='unterricht')throw Error('Stufenwahl nicht gesperrt: '+stufeAktuell());
+          stufeSetzen('forschung');if(stufeAktuell()!=='unterricht')throw Error('Nicht erlaubte Stufe gesetzt');
           if(!document.querySelector('[data-w="neubau"]').classList.contains('profil-weg'))throw Error('Gesperrtes Werkzeug sichtbar');
           if(document.querySelector('[data-w="abriss"]').classList.contains('profil-weg'))throw Error('Abriss unerwartet gesperrt');
-          if(!$('karte_ofl').parentElement.classList.contains('profil-weg'))throw Error('Oberfläche sichtbar');
+          if($('karte_ofl').parentElement.classList.contains('profil-weg'))throw Error('Oberfläche fehlt (seit 4a-C freigegeben)');
           werkzeugWahl('baum');if($('baumvorlage').options.length!==1)throw Error('Baumvorlage fehlt');
           const b=KCProfil.baum({typ:'baum',x:1012,y:2003,hoehe:99});if(b.hoehe!==12)throw Error('Baumvorlage nicht übernommen');
           if(!$('part').options[0].textContent.startsWith('Lärche (Larix)'))throw Error('Deutscher Name fehlt');
@@ -2648,14 +2754,13 @@ class ProfilAPI(unittest.TestCase):
           const abfolge=[...ff.querySelectorAll('[role="tab"]')].filter(b=>!b.hidden).map(b=>b.id);
           if(abfolge.join(',')!=='ff-tab-ueberblick,ff-tab-rechnung,ff-tab-modell,ff-tab-pruefen')throw Error('Eigene Schrittfolge nicht umgesetzt');
           if(!ff.querySelector('#ff-panel-modell').textContent.includes('Wo wäre ein Baum hilfreich?')||!ff.querySelector('#ff-panel-modell img[src="/groessen/baum.svg"]'))throw Error('Eigener Auftrag oder Grafik fehlt');
-          if(ff.querySelectorAll('[role="tab"]').length!==5||ff.querySelectorAll('[data-ablauf]').length!==3)throw Error('Drei Einstiege oder Falltabs fehlen');
-          ff.querySelector('[data-ablauf="wissenschaft"]').click();ff.querySelector('#ff-tab-rechnung').click();
-          if(!ff.querySelector('[data-fallfeld="puffer"]').disabled||!ff.querySelector('[data-fallfeld="kontext"]').disabled)throw Error('Wissenschaftsansicht hebt Profilgrenzen auf');
+          if(ff.querySelectorAll('[role="tab"]').length!==5||ff.querySelectorAll('[data-ablauf]').length!==0)throw Error('Falltabs fehlen oder Einstiegskacheln noch da');
+          if(ff.dataset.ablauf!=='unterricht'||[...ff.querySelector('#ff-feld-modus').options].some(o=>o.value!=='oberflaeche'))throw Error('Unterricht bietet mehr als die Oberflächenrechnung');
+          ff.querySelector('#ff-tab-rechnung').click();
+          if(!ff.querySelector('[data-fallfeld="kontext"]').disabled)throw Error('Unterricht hebt Profilgrenzen auf');
           if(ff.querySelector('[data-fallfeld="utc_versatz"]'))throw Error('Ortszeit ist kein Eingabefeld');
           ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-zweck').value='GUI-Fragestellung';
-          ff.querySelector('#ff-tab-ueberblick').click();ff.querySelector('[data-ablauf="entdecken"]').click();
-          if(!ff.querySelector('#ff-tab-wetter').hidden||!ff.querySelector('#ff-tab-rechnung').hidden||!ff.querySelector('#ff-szenario').disabled)throw Error('Entdecken zeigt zu viele Einstellungen');
-          ff.querySelector('[data-ablauf="unterricht"]').click();if(ff.querySelector('#ff-tab-rechnung').hidden)throw Error('Unterrichtsweg nicht wiederhergestellt');
+          ff.querySelector('#ff-tab-ueberblick').click();
           ff.querySelector('#ff-tab-pruefen').click();if(ff.querySelector('#ff-zweck').value!=='GUI-Fragestellung')throw Error('Tabwechsel verliert Eingabe');
           ff.querySelector('#ff-speichern').click();
           for(let i=0;i<150&&rezeptPlan.fall===vorlage.fall;i++)await new Promise(r=>setTimeout(r,20));
@@ -2663,8 +2768,8 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
           const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
-          if(!['falleinstellen','lernpfadstart','palmexperte'].every(id=>$(id).closest('.kopfwerkzeuge')))
-            throw Error('Fallplanung, Lernpfade und Expertenhäkchen gehören in die obere Werkzeugzeile');
+          if(!['falleinstellen','lernpfadstart','stufe'].every(id=>$(id).closest('.kopfwerkzeuge')))
+            throw Error('Fallplanung, Lernpfade und Stufenwahl gehören in die obere Werkzeugzeile');
           if(!$('schulhoflernpfad').closest('#modellbaureiter')||$('lernprofilbox'))throw Error('Schulhof-Lernpfad oder Admin-Vorschau falsch eingeordnet');
           if(!['standort','projektneu','szenario','s_szenario','s_massnahmen','karte'].every(id=>$(id).closest('.links')))
             throw Error('Auswahl, Szenarien und Maßnahmen gehören zur Untersuchungsfläche');
@@ -2693,7 +2798,8 @@ class ProfilAPI(unittest.TestCase):
           $('falleinstellen').click();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
           let einstieg=document.getElementById('fallformular');if(!einstieg?.isConnected||einstieg.parentElement!==$('fallformularort'))throw Error('Entdecken zeigt kein Fallformular');
-          if(einstieg.querySelectorAll('[data-ablauf]').length!==1)throw Error('Profil bietet andere Abläufe an');
+          if(einstieg.querySelectorAll('[data-ablauf]').length||einstieg.dataset.ablauf!=='entdecken'||stufeAktuell()!=='einfach')throw Error('Profil bietet andere Abläufe an');
+          if(einstieg.querySelector('#ff-fest').hidden)throw Error('Feste Werte in Einfach nicht als kurzer Text');
           if($('falleinstellen').textContent.includes('Klasse'))throw Error('Alterszusatz noch im Einstieg');
           einstieg.querySelector('#ff-aktion-baum').click();
           for(let i=0;i<100&&(Z.szenario==='ist'||werkzeug!=='baum'||einstieg.querySelector('#ff-szenario').value!==Z.szenario);i++)await new Promise(r=>setTimeout(r,20));
@@ -2702,7 +2808,8 @@ class ProfilAPI(unittest.TestCase):
           await fallFormularOeffnen();const ff=document.getElementById('fallformular');if(ff!==einstieg)throw Error('Idee nicht vorbereitbar oder Eingaben verworfen');
           if(!ff.querySelector('#ff-tab-wetter').hidden||!ff.querySelector('#ff-tab-rechnung').hidden)throw Error('Rechentechnik bei Kindern sichtbar');
           if(ff.querySelector('[data-fallfeld="modus"] option[value="les"]')||document.querySelector('#modus option[value="les"]'))throw Error('LES in Entdecken vorhanden');
-          if(!ff.querySelector('[data-fallfeld="tag"]').disabled||!ff.querySelector('#ff-szenario').disabled)throw Error('Lehrvorgaben nicht fest');
+          // Teil 4a-C C6: in Einfach ist das Szenario wählbar, Tag und Wetter bleiben fest
+          if(!ff.querySelector('[data-fallfeld="tag"]').disabled||ff.querySelector('#ff-szenario').disabled)throw Error('Lehrvorgaben nicht fest oder Szenario gesperrt');
           ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-speichern').click();
           for(let i=0;i<150&&!rezeptPlan;i++)await new Promise(r=>setTimeout(r,20));
           if(!rezeptPlan||document.getElementById('fallformular')!==ff)throw Error('Idee speichern: '+ff.querySelector('.ff-status').textContent);
@@ -2847,7 +2954,7 @@ class ProfilAPI(unittest.TestCase):
         d = json.loads(datei.read_text())
         abw = {"nutzer_a": {"rechte": {"rechnen": False}, "profil": {"darstellung": {"ablauf": "unterricht"}}},
                "nutzer_b": {"profil": {"darstellung": {"ablauf": "unterricht"}}},
-               "nutzer_c": {"profil": {"darstellung": {"modus": "einfach"}}}}
+               "nutzer_c": {"profil": {"darstellung": {"kartentitel": "schoolyard"}}}}   # modus zählt seit 4a-C nicht
         for login, a in abw.items():
             d["zugaenge"][login] = za.zugang_neu(login, "startpasswort_" + login, "forschung")
             d["zugaenge"][login]["abweichungen"] = a
@@ -2902,11 +3009,11 @@ class ProfilAPI(unittest.TestCase):
           await warte(()=>!$('rollenfelder_hinweis').hidden,'Hinweis auf ungespeicherte Änderungen fehlt');
           $('speichern').click();
           await warte(()=>$('rollenwirkung').textContent,'Keine Wirkungsmeldung');
-          if($('rollenwirkung').textContent!=='Forschung (forschung): Arbeitsablauf wirkt sofort bei 3 von 3 Nutzern.')throw Error('Wirkung: '+$('rollenwirkung').textContent);
+          if($('rollenwirkung').textContent!=='Forschung (forschung): Höchste Stufe wirkt sofort bei 3 von 3 Nutzern.')throw Error('Wirkung: '+$('rollenwirkung').textContent);
           // Reiter Nutzer: abweichende Felder mit Namen
           $('admin-tab-nutzer').click();
           const nz=l=>$('za_nutzer').querySelector('[data-login="'+l+'"]').children[3].textContent;
-          await warte(()=>nz('nutzer_c')==='Darstellung'&&nz('nutzer_a')==='–',()=>'Spalte Abweichungen: '+nz('nutzer_c')+' / '+nz('nutzer_a'));
+          await warte(()=>nz('nutzer_c')==='Kartentitel'&&nz('nutzer_a')==='–',()=>'Spalte Abweichungen: '+nz('nutzer_c')+' / '+nz('nutzer_a'));
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         async def seite():
@@ -3075,6 +3182,7 @@ class Schema(unittest.TestCase):
         self.assertEqual(e.exception.code, "msg.case_recipe.buffer_type_les_only")
         p["rechnung"]["werte"].update(modus="les", puffer=2.0)
         p["rechnung"]["veraenderbar"] = ["tag"]
+        p["darstellung"]["ablauf"] = "wissenschaft"           # LES nur in der Stufe Forschung (Teil 4a-C)
         self.assertTrue(profile.einstellungen(p, {"tag": "2026-07-01"})["winddamp"])
         self.assertTrue(profile.einstellungen(p, {"winddamp": True})["winddamp"])
         with self.assertRaises(Meldung) as e:

@@ -11,7 +11,7 @@ var KCSchnitte=(()=>{
  async function aktualisieren(){const nr=++auftrag,panel=el('schnittpanel');
   zugAbbrechen();cursorZurueck();
   panel.classList.toggle('profil-weg',!KCProfil.auswahl('auswertungen','weitere'));
-  if(REITER!=='einzeln'||!document.body.classList.contains('erweitert')||!KCProfil.auswahl('auswertungen','weitere')){leeren();return}
+  if(REITER!=='einzeln'||!document.body.classList.contains('stufe-forschung')||!KCProfil.auswahl('auswertungen','weitere')){leeren();return}
   if(!el('schnittdetails').open){leeren();return}
   const fall=el('efall').value,f=faelle.find(f=>f.fall===fall);
   if(!f){leeren();sperren(text('select_run','Keine Simulation mit Ausgabe ausgewählt.'));zeichnen();return}
@@ -108,7 +108,7 @@ var KCSchnitte=(()=>{
   if(zeiten.length)hinweis.textContent+=' '+zeiten.join(' · ')+'.';
   if(veg.hinweise.length)hinweis.textContent+=' '+text('vegetation_missing','Vegetationsdaten teilweise nicht verfügbar; fehlende Bestandteile werden nicht ergänzt.');
  }
- function linieSichtbar(){return daten&&el('schnittdetails').open&&REITER==='einzeln'&&document.body.classList.contains('erweitert')&&KCProfil.auswahl('auswertungen','weitere')&&daten.fall===el('efall').value&&daten.normal!=='z'&&Z&&
+ function linieSichtbar(){return daten&&el('schnittdetails').open&&REITER==='einzeln'&&document.body.classList.contains('stufe-forschung')&&KCProfil.auswahl('auswertungen','weitere')&&daten.fall===el('efall').value&&daten.normal!=='z'&&Z&&
   daten.kern_form[0]===Z.zeilen&&daten.kern_form[1]===Z.spalten&&daten.dx_m===Z.zelle_m&&Math.abs(daten.drehung_grad-(Z.drehung_grad||0))<=1e-6}
  function linie(g,p){if(!linieSichtbar())return;
   const pos=linienzug?.position??daten.position_m,x=pos/Z.zelle_m*p,y=(Z.zeilen-pos/Z.zelle_m)*p;

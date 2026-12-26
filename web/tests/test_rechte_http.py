@@ -1,0 +1,334 @@
+"""Rechteprüfung über echtes HTTP (Teil 4a-C Punkt 9, creu 25.12.2026).
+
+Ein Testserver läuft als eigener Prozess (rechte_http_server.py) auf einem freien Port mit erfundenen Daten und
+Zugängen: SuS, Lehrkraft, Lehrkraft mit Forschung, Lehrkraft mit Forschung und PALM, Forschung, Gast und Admin. Je
+Zugang gehen erlaubte und verbotene Anfragen an alle Wege mit Rechenart (Formular neu und Kopie, Bauen, Einreihen,
+Weiterrechnen, /api/fall, /api/berechnen, Batch und Batchstart), dazu Upload, gemeinsames Wetterprofil, fremde Läufe
+und eine zurückgenommene Forschungsfreigabe. „verboten“ heißt 401 oder 403; alles andere hat die Rechteprüfung
+passiert (auch 4xx der Eingabeprüfung). Prozess und Ordner werden danach entfernt. Mit KC_RECHTE_TABELLE=<Datei>
+schreibt der Test die Tabelle Rolle × Anfrage als Markdown.
+"""
+import http.client
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from web.tests import test_zugaenge_web  # noqa: F401  (Suchpfad wie die übrigen Webtests)
+from klimacheck_web import profile  # noqa: E402
+from klimacheck_web import zugaenge as za  # noqa: E402
+from web.tests.test_profile import STARTGEHEIMNISSE  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
+PASSWORT = "Startpasswort!9"
+# Login → (Rolle, Forschung freigeben, PALM, Gast)
+ZUGAENGE = {"sus": ("sus", False, False, False), "lehrkraft": ("lehrkraft", False, False, False),
+            "lehrkraft_f": ("lehrkraft", True, False, False), "lehrkraft_fp": ("lehrkraft", True, True, False),
+            "forschung": ("forschung", False, False, False), "gast": ("lehrkraft", False, False, True)}
+NAMEN = {"sus": "SuS", "lehrkraft": "Lehrkraft", "lehrkraft_f": "Lehrkraft mit Forschung",
+         "lehrkraft_fp": "Lehrkraft mit Forschung und PALM", "forschung": "Forschung", "gast": "Gast", "admin": "Admin"}
+
+
+class Antwort:
+    def __init__(self, code, kopf, text):
+        self.code, self.kopf, self.text = code, kopf, text
+
+    def json(self):
+        try:
+            return json.loads(self.text)
+        except ValueError:
+            return {}
+
+    @property
+    def erlaubt(self):
+        return self.code not in (401, 403)
+
+    @property
+    def meldung(self):
+        d = self.json()
+        m = d.get("message") if isinstance(d, dict) else None
+        return m.get("code") if isinstance(m, dict) else ""
+
+
+class RechteHTTP(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import uvicorn  # noqa: F401
+        except ImportError:
+            raise unittest.SkipTest("uvicorn fehlt; Repo-venv verwenden")
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.r = Path(cls.tmp.name)
+        (cls.r / "profile.json").write_bytes(profile.VORLAGE.read_bytes())
+        vorlagen = json.loads(profile.VORLAGE.read_text(encoding="utf-8"))["profile"]
+        d = za.leer()
+        for i, (login, (rolle, forschung, palm, gast)) in enumerate(ZUGAENGE.items()):
+            z = za.zugang_neu(login, PASSWORT, rolle, gast=gast)
+            z["id"] = f"{i + 1:032x}"
+            d["zugaenge"][login] = z
+            if forschung:
+                za.forschung_setzen(z, vorlagen[rolle], True)
+            if palm:
+                za.rechte_abweichen(z, vorlagen[rolle], {"palm_bearbeiten": True})
+        ids = [z["id"] for z in d["zugaenge"].values()]
+        leitung = d["zugaenge"]["forschung"]["id"]
+        # hof leitet der Forschungszugang, alle anderen sind Mitglieder (sehen seine Läufe); fremd sieht nur er.
+        # Jeder andere Zugang leitet sein eigenes Projekt p_<login>: Rezepte und Läufe nur als Projektleitung.
+        d["projekte"]["hof"] = {**za.projekt_neu("Hof", leitung), "mitglieder": [leitung] + [i for i in ids if i != leitung]}
+        d["projekte"]["fremd"] = za.projekt_neu("Fremd", leitung)
+        for login, z in d["zugaenge"].items():
+            if login != "forschung":
+                d["projekte"]["p_" + login] = za.projekt_neu("Eigen " + login, z["id"])
+        (cls.r / "benutzer_profile.json").write_text(json.dumps(za.pruefe(d)))
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            cls.port = s.getsockname()[1]
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("KC_ADMIN_PASSWORT", "KC_ZUGANG", "KC_PUBLIC_MODE", "KC_ZUGRIFFSPROTOKOLL")}
+        env.update(STARTGEHEIMNISSE, KC_PROFILE=str(cls.r / "profile.json"), KC_BENUTZER=str(cls.r / "benutzer_profile.json"),
+                   KC_PALM_CSD=str(cls.r / "kein_palm"), KC_IMPRESSUM=str(cls.r / "impressum.json"),
+                   KC_TEST_PROJEKTE=",".join("p_" + l for l in ZUGAENGE if l != "forschung"),
+                   KC_TEST_UMGEBUNG="p_lehrkraft",
+                   PYTHONPATH=os.pathsep.join(str(REPO / p) for p in ("core", "web", "")), TMPDIR=str(cls.r))
+        cls.prozess = subprocess.Popen([sys.executable, "-B", str(Path(__file__).with_name("rechte_http_server.py")),
+                                        str(cls.r / "daten"), str(cls.port)], env=env,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        for _ in range(300):
+            if cls.prozess.poll() is not None:
+                raise RuntimeError("Testserver beendet: " + cls.prozess.stderr.read().decode()[-2000:])
+            try:
+                with socket.create_connection(("127.0.0.1", cls.port), timeout=0.2):
+                    break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            cls.aufraeumen()
+            raise RuntimeError("Testserver startet nicht")
+        cls.cookies = {}
+        for login in ZUGAENGE:
+            a = cls.anfrage("POST", "/api/anmelden", {"login": login, "schluessel": PASSWORT, "hinweise_gelesen": True})
+            assert a.code == 200, (login, a.code, a.text[:300])
+            cls.cookies[login] = a.kopf["set-cookie"].split(";")[0]
+        a = cls.anfrage("POST", "/api/admin/anmelden", {"passwort": "nur_test"})
+        assert a.code == 200, a.text[:300]
+        cls.cookies["admin"] = a.kopf["set-cookie"].split(";")[0]
+        cls.tabelle = {}
+
+    @classmethod
+    def aufraeumen(cls):
+        if getattr(cls, "prozess", None) and cls.prozess.poll() is None:
+            cls.prozess.terminate()
+            try:
+                cls.prozess.wait(10)
+            except subprocess.TimeoutExpired:
+                cls.prozess.kill()
+                cls.prozess.wait(5)
+        if getattr(cls, "prozess", None):
+            cls.prozess.stderr.close()
+        cls.tmp.cleanup()
+
+    @classmethod
+    def tearDownClass(cls):
+        datei = os.environ.get("KC_RECHTE_TABELLE")
+        if datei and cls.tabelle:
+            spalten = list(NAMEN)
+            zeilen = ["| Anfrage | " + " | ".join(NAMEN[s] for s in spalten) + " |", "|---" * (len(spalten) + 1) + "|"]
+            for anfrage, werte in cls.tabelle.items():
+                zeilen.append(f"| {anfrage} | " + " | ".join(werte.get(s, "") for s in spalten) + " |")
+            Path(datei).write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+        cls.aufraeumen()
+
+    @classmethod
+    def anfrage(cls, methode, pfad, daten=None, wer=None, roh=None):
+        c = http.client.HTTPConnection("127.0.0.1", cls.port, timeout=60)
+        kopf = {"Host": f"127.0.0.1:{cls.port}"}
+        body = None
+        if roh is not None:                                       # Binärkörper (Upload)
+            body = roh
+            kopf["Content-Type"] = "application/octet-stream"
+        elif daten is not None:
+            body = json.dumps(daten).encode()
+            kopf["Content-Type"] = "application/json"
+        if wer:
+            kopf["Cookie"] = cls.cookies[wer]
+        c.request(methode, pfad, body=body, headers=kopf)
+        r = c.getresponse()
+        a = Antwort(r.status, {k.lower(): v for k, v in r.getheaders()}, r.read().decode("utf-8", "replace"))
+        c.close()
+        return a
+
+    def pruefen(self, name, wer, methode, pfad, daten, erlaubt):
+        a = self.anfrage(methode, pfad, daten, wer)
+        self.tabelle.setdefault(name, {})[wer] = ("erlaubt" if a.erlaubt else "verboten") + f" ({a.code})"
+        with self.subTest(anfrage=name, zugang=wer):
+            self.assertEqual(a.erlaubt, erlaubt, f"{name} als {wer}: {a.code} {a.text[:300]}")
+        return a
+
+    @classmethod
+    def recht(cls, wer, r):
+        """Recht aus der Rolle (Vorlage); Gast liest nur, der Admin darf alles."""
+        if wer == "admin":
+            return True
+        rolle, _, _, gast = ZUGAENGE[wer]
+        return not gast and r in json.loads(profile.VORLAGE.read_text(encoding="utf-8"))["profile"][rolle]["rechte"]
+
+    def vorgaben(self, wer):
+        a = self.anfrage("GET", "/api/fall/formular", wer=wer)
+        self.assertEqual(a.code, 200, (wer, a.text[:300]))
+        return a.json()["vorgaben"]
+
+    @staticmethod
+    def projekt(wer):
+        """Eigenes Projekt des Zugangs (Forschung und Admin: hof)."""
+        return "p_" + wer if wer in ZUGAENGE and wer != "forschung" else "hof"
+
+    def rezept(self, wer, modus, standort=None, palm=None):
+        r = {**self.vorgaben(wer), "modus": modus}
+        if palm:
+            r["palm"] = palm
+        return {"standort": standort or self.projekt(wer), "szenario": "ist", "rechnung": r, "antrieb": "heisser_tag"}
+
+    def test_1_rechenart_auf_allen_wegen(self):
+        forschend = {"lehrkraft_f", "lehrkraft_fp", "forschung", "admin"}
+        experte = {"lehrkraft_fp", "admin"}
+        schreibt = [w for w in NAMEN if w != "gast"]
+        # LES-Rezept des Forschungszugangs in hof (alle anderen sind dort Mitglieder) und eines in fremd
+        les = self.anfrage("POST", "/api/fall/formular", self.rezept("forschung", "les"), "forschung")
+        self.assertEqual(les.code, 200, les.text[:500])
+        les = les.json()
+        fremd = self.anfrage("POST", "/api/fall/formular", self.rezept("forschung", "les", "fremd"), "forschung")
+        self.assertEqual(fremd.code, 200, fremd.text[:500])
+        fremd = fremd.json()
+        for wer in NAMEN:
+            self.pruefen("Formular neu, Oberfläche", wer, "POST", "/api/fall/formular",
+                         self.rezept(wer, "oberflaeche"), wer in schreibt)
+            neu = self.pruefen("Formular neu, LES", wer, "POST", "/api/fall/formular", self.rezept(wer, "les"),
+                               wer in forschend)
+            self.pruefen("Formular neu, RANS", wer, "POST", "/api/fall/formular", self.rezept(wer, "rans"),
+                         wer in experte)
+            self.pruefen("Formular neu, LES mit PALM-Parameter", wer, "POST", "/api/fall/formular",
+                         self.rezept(wer, "les", palm={"canopy_drag": 0.18}), wer in experte)
+            if neu.code == 200:                                  # eigenes LES-Rezept bauen, einreihen, weiterrechnen
+                eigen = neu.json()
+                for name, pfad, daten in (("eigenes LES-Rezept bauen", "/api/fall/ausfuehren",
+                                           {"fall": eigen["fall"], "sha256": eigen["sha256"]}),
+                                          ("eigenes LES-Rezept einreihen", "/api/lauf", {"fall": eigen["fall"]}),
+                                          ("eigenes LES-Rezept weiterrechnen", "/api/lauf/weiterrechnen", {"fall": eigen["fall"]})):
+                    self.pruefen(name, wer, "POST", pfad, daten, True)
+                type(self).eigene_les = {**getattr(type(self), "eigene_les", {}), wer: eigen}
+            # Rezept der Forschung in hof: für Mitglieder nur lesbar (Projektregel), für Forschung und Admin erlaubt
+            leitet_hof = wer in ("forschung", "admin")
+            kopie = self.pruefen("Kopie des LES-Rezepts der Forschung als Oberfläche", wer, "POST", "/api/fall/formular",
+                                 {**self.rezept(wer, "oberflaeche", "hof"), "fall": les["fall"], "sha256": les["sha256"]},
+                                 leitet_hof)
+            if not leitet_hof:
+                self.assertIn(kopie.meldung, ("msg.access.template_read_only", "msg.access.guest_read_only"), kopie.text[:200])
+            self.pruefen("LES-Rezept der Forschung bauen", wer, "POST", "/api/fall/ausfuehren",
+                         {"fall": les["fall"], "sha256": les["sha256"]}, leitet_hof)
+            self.pruefen("LES-Rezept der Forschung einreihen", wer, "POST", "/api/lauf", {"fall": les["fall"]}, leitet_hof)
+            self.pruefen("LES-Rezept der Forschung weiterrechnen", wer, "POST", "/api/lauf/weiterrechnen",
+                         {"fall": les["fall"]}, leitet_hof)
+            # ungebautes Rezept eines anderen ist privat (zugaenge.lauf_sichtbar)
+            self.pruefen("LES-Rezept der Forschung ansehen", wer, "GET", "/api/fall/rezept?fall=" + les["fall"], None,
+                         leitet_hof)
+            alt = {"standort": self.projekt(wer), "szenario": "ist", "modus": "les"}
+            self.pruefen("alter Weg /api/fall, LES", wer, "POST", "/api/fall", alt, wer in forschend)
+            self.pruefen("alter Weg /api/berechnen, LES", wer, "POST", "/api/berechnen", alt, wer in forschend)
+            self.pruefen("alter Weg /api/fall, Oberfläche", wer, "POST", "/api/fall", {**alt, "modus": "oberflaeche"},
+                         wer in schreibt)
+            self.pruefen("Batch mit LES anlegen", wer, "POST", "/api/batch",
+                         {"name": "les_" + wer, "standort": self.projekt(wer),
+                          "eintraege": [{"szenario": "ist", "einstellungen": {"modus": "les"}}]},
+                         wer in forschend and self.recht(wer, "batch"))
+            self.pruefen("gemeinsames Wetterprofil speichern", wer, "POST", "/api/antrieb",
+                         {"name": "probe_" + wer, "werte": {}}, wer == "admin")
+            self.pruefen("Lauf in fremdem Projekt einreihen", wer, "POST", "/api/lauf", {"fall": fremd["fall"]},
+                         wer in ("forschung", "admin"))
+            self.pruefen("Lauf in fremdem Projekt ansehen", wer, "GET", "/api/fall/rezept?fall=" + fremd["fall"], None,
+                         wer in ("forschung", "admin"))
+        for wer in NAMEN:
+            self.pruefen("LES-Batch der Forschung starten", wer, "POST", "/api/batch/start", {"name": "les_forschung"},
+                         wer in ("forschung", "admin"))
+
+    def test_2_upload(self):
+        # Messreihe hochladen braucht wetter_bearbeiten (profile.WEGRECHTE); die leere Anfrage scheitert danach
+        for wer in NAMEN:
+            self.pruefen("Messreihe hochladen", wer, "POST", "/api/messreihe/hochladen", {},
+                         self.recht(wer, "wetter_bearbeiten"))
+
+    def test_4_lehrkraft_mit_messreihe_und_umgebung(self):
+        """creu 26.12.2026: Lehrkraft lädt eine gültige kleine Messreihe hoch, legt daraus ein Oberflächenrezept mit
+        einem Tag der Reihe an und baut es; dazu ein Oberflächenrezept mit Umgebung aus einem Paket mit Umgebung."""
+        from urllib.parse import quote, urlencode
+        from web.tests.test_reihen_import import angaben, csv_text
+        wer, sid = "lehrkraft", "p_lehrkraft"
+        q = urlencode({"standort": sid, "datei": "export.csv", "angaben": json.dumps(angaben(name="lk_reihe"))})
+        a = self.anfrage("POST", "/api/messreihe/hochladen?" + q, wer=wer, roh=csv_text().encode())
+        self.tabelle.setdefault("gültige Messreihe hochladen", {})[wer] = f"erlaubt ({a.code})" if a.erlaubt else f"verboten ({a.code})"
+        self.assertEqual(a.code, 200, a.text[:500])
+        kennung = a.json()["id"]
+        liste = self.anfrage("GET", "/api/messreihen?standort=" + quote(sid), wer=wer).json()
+        reihe = next(x for x in liste if x["id"] == kennung)
+        tag = reihe["tage"][0]
+        rezept = self.rezept(wer, "oberflaeche")
+        rezept.update(antrieb=None, antrieb_reihe=kennung)
+        rezept["rechnung"]["tag"] = tag
+        rezept["rechnung"].update(boden_quelle="handwert", boden_tief_c=12.0, boden_begruendung="Mittel der Region")
+        a = self.pruefen("Oberflächenrezept aus eigener Messreihe anlegen", wer, "POST", "/api/fall/formular", rezept, True)
+        self.assertEqual(a.code, 200, a.text[:500])
+        fall = a.json()
+        gespeichert = self.anfrage("GET", "/api/fall/rezept?fall=" + fall["fall"], wer=wer)
+        self.assertEqual(gespeichert.code, 200, gespeichert.text[:300])
+        self.assertIn(tag, gespeichert.text)
+        self.assertIn("lk_reihe", gespeichert.text)
+        a = self.pruefen("Oberflächenrezept aus eigener Messreihe bauen", wer, "POST", "/api/fall/ausfuehren",
+                         {"fall": fall["fall"], "sha256": fall["sha256"]}, True)
+        self.assertEqual(a.code, 200, a.text[:500])
+        rezept = self.rezept(wer, "oberflaeche")
+        rezept["rechnung"]["kontext"] = 5
+        a = self.pruefen("Oberflächenrezept mit Umgebung anlegen", wer, "POST", "/api/fall/formular", rezept, True)
+        self.assertEqual(a.code, 200, a.text[:500])
+        fall = a.json()
+        a = self.pruefen("Oberflächenrezept mit Umgebung bauen", wer, "POST", "/api/fall/ausfuehren",
+                         {"fall": fall["fall"], "sha256": fall["sha256"]}, True)
+        self.assertEqual(a.code, 200, a.text[:500])
+        rezept["rechnung"]["kontext"] = 6                                    # mehr als das Paket hat: abgelehnt
+        a = self.anfrage("POST", "/api/fall/formular", rezept, wer)
+        self.assertEqual(a.meldung, "msg.case_recipe.context_too_large", a.text[:300])
+
+    def test_3_forschung_zuruecknehmen(self):
+        eigen = getattr(type(self), "eigene_les", {}).get("lehrkraft_fp")
+        self.assertIsNotNone(eigen, "test_1 legt das LES-Rezept der Lehrkraft mit Forschung und PALM an")
+        a = self.anfrage("POST", "/api/admin/zugaenge",
+                         {"aktion": "zugang_aendern", "daten": {"login": "lehrkraft_fp", "forschung": False},
+                          "revision": self.anfrage("GET", "/api/admin/zugaenge", wer="admin").json()["revision"]}, "admin")
+        self.assertEqual(a.code, 200, a.text[:300])
+        profil = self.anfrage("GET", "/api/profil", wer="lehrkraft_fp").json()
+        self.assertEqual(profil["stufe"], "unterricht")
+        self.assertFalse(profil.get("palm_bearbeiten"))
+        wer = "lehrkraft_fp"
+        a = self.pruefen("Forschung zurückgenommen: Formular neu, LES", wer, "POST", "/api/fall/formular",
+                         self.rezept(wer, "les"), False)
+        # die Rechenart ist in Unterricht fest (setting_fixed) und LES nur in Forschung (les_research_only)
+        self.assertIn(a.meldung, ("msg.teaching_profile.setting_fixed", "msg.case_recipe.les_research_only"))
+        self.pruefen("Forschung zurückgenommen: Formular neu, Oberfläche", wer, "POST", "/api/fall/formular",
+                     self.rezept(wer, "oberflaeche"), True)
+        for name, pfad, daten in (("Forschung zurückgenommen: eigenes LES-Rezept bauen", "/api/fall/ausfuehren",
+                                   {"fall": eigen["fall"], "sha256": eigen["sha256"]}),
+                                  ("Forschung zurückgenommen: eigenes LES-Rezept einreihen", "/api/lauf", {"fall": eigen["fall"]}),
+                                  ("Forschung zurückgenommen: eigenes LES-Rezept weiterrechnen", "/api/lauf/weiterrechnen",
+                                   {"fall": eigen["fall"]})):
+            a = self.pruefen(name, wer, "POST", pfad, daten, False)
+            # zuerst greift der eingefrorene Profilstand des Rezepts (profile.start_pruefen), sonst die Rechenart
+            self.assertIn(a.meldung, ("msg.teaching_profile.setting_fixed", "msg.case_recipe.les_research_only"), a.text[:200])
+        self.pruefen("Forschung zurückgenommen: eigenes LES-Rezept ansehen", wer, "GET",
+                     "/api/fall/rezept?fall=" + eigen["fall"], None, True)
+
+
+if __name__ == "__main__":
+    unittest.main()

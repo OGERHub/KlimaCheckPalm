@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 97b6a2f212af460457035f58acdcf7dcfa8c7d5f47be72641077a9840066c0c1 -->
+<!-- source-sha256: 087f617683e90a80dbd0451360b30963be10a8ebfda08e61f838173fc5ce2fe4 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -34,8 +34,8 @@ what appears in the project menu.
 - The header shows your account and profile. **My work** opens your work
   overview when available. The toolbar’s **Plan a case** jumps to the case form in **Plan simulation**
   when you can start simulations in the project. **Open learning path** opens
-  your assignment when a path is available. **Advanced** appears when the
-  profile lets you switch views.
+  your assignment when a path is available. **Level** selects Simple, Teaching or Research; it appears only
+  when your account has more than one level.
 - In **Study area** or **Schoolyard** on the left, choose a project and
   scenario. Expand **Scenario** or **Interventions**. **View** chooses which input
   the map shows: material, soil profiles, provenance, unassigned surfaces or
@@ -59,9 +59,26 @@ what appears in the project menu.
 
 **Display and permissions.** Your profile controls tools, simulation settings
 and views. Your role in the project (lead, member, shared) determines where you
-can make changes. **Advanced** shows available details. Tools such as new
-buildings and demolition can also be available in the simple view. The browser
-remembers your display preference.
+can make changes. Tools such as new buildings and demolition can also be available at the Simple level.
+
+**Levels.** The level determines how much you can set. Higher levels include the lower ones.
+
+| Level | What you do | Computation |
+|---|---|---|
+| Simple | Choose the area and scenario and design them with tools and materials; compare with the existing-state run. Day, weather, margin and computation values are fixed and shown as a short text in the form | surface run only |
+| Teaching | also choose day, weather (ideal day or measurement series) and surroundings; your own measurement series, open data, materials and learning paths as your rights allow | surface run only |
+| Research | all settings, plus LES (large-eddy simulation: it computes the air flow itself) | surface and LES |
+
+The surface run prescribes air and wind and computes radiation, surfaces and soil.
+The administration sets the highest level on your account. If you may switch, choose a lower level at the top and
+switch back again. The browser remembers your choice; if it is no longer allowed, the highest allowed level applies.
+The choice only changes the view: the server checks what you may save, build and start against your highest level.
+Results of existing LES runs remain visible at every level, as far as you may see the run.
+
+At Simple and Teaching, technical terms are shorter and tree species have common names. Long help texts and the
+i buttons next to quantities appear from Teaching. Only Research shows the expert quantities in the results, the
+spatial sections, **Tools** at the top and the executed commands. **Log** in the run list appears from Teaching with
+the diagnosis right.
 
 **Collapse and expand columns.** The **Plan simulation** column starts collapsed on your first visit.
 Use **Collapse** to reduce a column to its narrow handle. Click
@@ -756,7 +773,7 @@ generates the model files. **Start with this recipe** builds them and adds the c
   off by default; with the uniform buffer it is always on.
 - **Surroundings m.** PALM includes a ring of the actual surroundings (neighbouring buildings and
   surfaces) to account for shade and redirected wind. Results cover the study area only. The ring
-  extends at most as far as the site package. The field is only in the advanced settings (surface and LES), default
+  extends at most as far as the site package. The field is available from the Teaching level (surface and LES), default
   0. Next to it, the form shows how many metres of surroundings the package has per side; it does not allow more than
   the smallest side. If the package has no surroundings, the field is off. In the surface run, the narrow grass edge
   is added outside (at least 2 m per side). Rule of thumb for sun above 30°: east and west up to
@@ -781,7 +798,7 @@ and output interval to suit the question ([ADR 0006](../../adr/0006-palm-konfigu
 | Standard case | Mode | Output | Available in | Notes |
 | --- | --- | --- | --- | --- |
 | School lab | Surface | minimal, hourly | Teaching, Research | none |
-| Urban climate adaptation | LES, full physics | standard, hourly | Teaching, Research | Plant canopy model only if the site has crowns |
+| Urban climate adaptation | LES, full physics | standard, hourly | Research (LES is only available there) | Plant canopy model only if the site has crowns |
 | Forest stand climate | LES, full physics | standard, hourly | Research | Soil moisture as eight layer values in PALM expert mode (required); the case build stops without crowns |
 | Expert | free | free | Research | All settings in PALM expert mode |
 
@@ -801,10 +818,11 @@ PALM computes crown transpiration with a fixed soil moisture ([Own physics](../.
 
 ### PALM parameters for research runs
 
-Once an administrator enables expert mode for your account, select **Advanced** and tick
-**PALM expert mode (experimental)** in the top toolbar. The assistant opens the calculation
-settings. If the case form is already open, the checkbox shows the section **PALM parameters in detail** there; it
-opens no second window and keeps your input. Administrators can use the checkbox when signed in as themselves.
+PALM parameters are available only at the **Research** level and only if the administration has also enabled
+**PALM expert mode** for your account. The Computation step then has the collapsed section **PALM parameters in
+detail**. The first time you open it in a session, a warning asks you to confirm: the settings are experimental and
+can make runs longer or make them fail. Without confirmation the section stays closed. Administrators have the
+section in their own account.
 Choose the calculation mode first.
 Use the small **i** button beside a field label to open its explanation. The buttons appear on
 weather and calculation fields and under **PALM parameters in detail**.
@@ -891,10 +909,9 @@ memory assumptions and administration commands.
 
 ### Case recipe: connect model design and simulation
 
-The starting cards offer **Research**, **Teaching** and **Explore** where the teaching profile allows
-a choice. They appear in the simulation assistant with the existing illustrations and link to the
-map, interventions and comparisons. In **Explore** the form also stays fixed under **Plan simulation**, which
-gives access to the example study area and its actions. **Plant a tree** or **Change the surface material** creates a
+The case form follows the **level** selected at the top (Simple, Teaching or Research, see section 3). When you
+switch the level, the form keeps your input and shows the fields of the new level. At Simple the form also stays
+fixed under **Plan simulation**, which gives access to the example study area and its actions. **Plant a tree** or **Change the surface material** creates a
 separate variant if needed. Comparing temperatures requires computed results.
 
 #### One form for all cases
@@ -904,8 +921,8 @@ button. **Plan a case** in the top toolbar, **Plan simulation** in the model flo
 case**, **Edit this recipe in the assistant** and **Create again with a larger buffer** all lead to this form. Tabs:
 Overview → Model → Weather → Computation → Review. The fields and lists cover project and scenario, ideal-day weather
 or measurement series, date and simulation parameters. Additional parameters are under **Details**. Fixed values are
-shown as locked. In **Explore**, the teacher presets weather and computation settings and the workflow keeps them in
-the background. **Next**, **Back** and the tabs preserve input. A summary appears before saving.
+shown as locked. At Simple, weather and computation stay in the background; a short sentence in the overview names
+day, weather and the narrow margin. You can still choose the scenario there. **Next**, **Back** and the tabs preserve input. A summary appears before saving.
 
 - **Starting values:** A new case starts with the server defaults. They come from the simulation profile and the
   teaching profile of your access, including the weather (without a profile the ideal day `heisser_tag`).
@@ -931,9 +948,10 @@ edit ideal-day weather values. For a different day or minimum wind from a frozen
 create a new case from that series.
 
 In the list **Saved case recipe**, recipes not yet built are at the top, the newest first; the built ones follow.
-If you open a recipe that needs PALM expert mode while it is off (for example with **Edit this recipe in the
-assistant**), KlimaCheck remembers the recipe. When you then turn expert mode on,
-this recipe opens, not an empty new case. Unsaved input in the open form is discarded only after the usual question.
+If you open a recipe with PALM parameters (for example with **Edit this recipe in the assistant**) and you have
+Research and PALM expert mode, the page switches to the Research level and opens the recipe with the section **PALM
+parameters in detail** open. Without this permission a message appears and the form stays as it is. Unsaved input in
+the open form is discarded only after the usual question.
 A recipe whose averaging window equals the output interval (for example both 30 minutes) needs no expert mode; a
 different averaging window does.
 
@@ -967,7 +985,8 @@ needs the margin to settle.
     with the note “from the template” when you edit it and saves them unchanged. Surface run and RANS keep the factor
     field.
 - **Output interval (LES only):** in the basic settings. Default 60 minutes; 30 minutes is also available and gives
-  twice as many outputs. Each output is averaged over the interval. With PALM expert mode enabled any interval from 0.5
+  twice as many outputs (free choice at the Research level). Each output is averaged over the interval. With PALM
+  expert mode enabled any interval from 0.5
   to 120 minutes is possible; a separate averaging window is only available under **PALM parameters in detail**. A
   teaching profile with fixed calculation values locks the field.
 - **Model time in the Review step:** With a sun window the step shows the hours the case build computes, for example
@@ -982,7 +1001,7 @@ needs the margin to settle.
   shrink the larger buffer again; **Edit this recipe in the assistant** keeps it. At the largest level the button
   is not shown.
 
-See [Teaching profiles](../de/unterrichtsprofile.md#drei-arbeitsabläufe) for setting up the three workflows.
+See [Teaching profiles](../de/unterrichtsprofile.md#drei-stufen) for setting up the three levels.
 Administrators manage learning paths and account assignments.
 
 A learning path step can offer buttons for map actions; the learning path stays open. **View the place on the map**
@@ -993,8 +1012,9 @@ an own variant (“meine_idee”) from the unchanged baseline and open the tool;
 page in a new tab. Actions the teaching profile does not allow are not shown.
 [Admin help](adminhilfe.md#create-a-learning-path-and-assign-it-to-a-course).
 
-Surface simulation comes before LES in the selection. **Explore** offers surface mode only, and
-existing simulations remain as they are.
+Surface simulation comes before LES in the selection. Simple and Teaching offer surface mode only; LES is only
+available at Research, RANS additionally only with PALM expert mode. Existing simulations remain as they are and
+their results stay visible at every level.
 
 **Site / Scenario** describes the spatial model. **Simulation** sets the weather, date, time window,
 mode and computation parameters. The selection becomes the definitive input `<fall>_rezept.json` before
@@ -1152,9 +1172,9 @@ differences use K. Absolute temperatures use °C or the unit of the selected qua
 the copied text gives the direction of subtraction. Hover and right-click operate on values already
 loaded. If browser clipboard access is blocked, the readout below the map can still be selected and copied.
 
-### Spatial sections (Advanced)
+### Spatial sections (Research)
 
-In expert mode, the **Spatial section** panel is above the daily cycle and maps under
+At the Research level, the **Spatial section** panel is above the daily cycle and maps under
 **Selected simulation**. Select the collapsed heading to open its controls and graphic. Fields only
 load while the panel is open. It reads completed LES cases with a `FERTIG` marker and suitable 3D
 files. Running, aborted and surface-mode simulations are excluded. For older cases without stored
@@ -1419,7 +1439,7 @@ stay at their initial profiles during spin-up (see [Methods, outputs](../../palm
 and are labelled accordingly in the raw output.
 
 The normal view includes T_mrt, UTCI, wind, **air temperature at 2 m** (PALM `ta_2m*`, temperature
-2 m above the local surface with pressure at that height), and surface temperature. **Advanced**
+2 m above the local surface with pressure at that height), and surface temperature. The Research level
 adds potential temperature Θ. **Original PALM fields** shows individual fields from the NetCDF
 output in their stored units. The label identifies how the value is located in space and time.
 
@@ -1457,7 +1477,7 @@ cross-project logs and queue management.
 | My work | Copy as own project | Create a project from a template available to your account |
 | Toolbar | Open learning path | Open the assigned learning path |
 | Header | Plan a case | Jump to the case form in Plan simulation |
-| Header | Advanced | Show or hide additional settings |
+| Header | Level | Choose Simple, Teaching or Research; only with more than one allowed level |
 | Each column | Collapse / edge handle | Collapse the column to the edge or expand it again |
 | Header | Help | Open this page |
 | Header | Log out / switch access | End the access of this browser; projects and simulations remain |
@@ -1496,7 +1516,7 @@ cross-project logs and queue management.
 | Table | Profiles | Show hourly boundary profiles for Θ, q and wind as chart or table |
 | Table | Report | Open an available run report in a new tab |
 | Table | Note | Record purpose, tags and a run note afterwards (`<fall>_notiz.md`) |
-| Table | Log (advanced) / Why? | View logs or error lines explaining an abort |
+| Table | Log (from Teaching with diagnosis) / Why? | View logs or error lines explaining an abort |
 | Table | Archive / Restore | Hide an inactive run of your own or restore it to the active list |
 | Logs | Reload / Download | Update the display or download an existing log if diagnostics are allowed |
 | Results | Simulation, Means, Time | Select simulation and time |

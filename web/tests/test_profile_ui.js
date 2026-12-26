@@ -28,7 +28,7 @@ async function hauptseiteStartet(){
   api:async url=>{abrufe.push(url);assert(Object.hasOwn(apiDaten,url));return apiDaten[url]},
   KCSprache:{t:uebersetzen,bereitstellen:async()=>{}},
   STANDORTE:[],HASH:new URLSearchParams(),sprachPfad:url=>url,seitentext:(key,text)=>uebersetzen(key,{},text),
-  erweitertSetzen(){},KCKartenwerte:{beschriften(){}},logBeschriften(){},rechenHinweis(){},spaltenBeschriften(){},
+  stufeSetzen(){},KCKartenwerte:{beschriften(){}},logBeschriften(){},rechenHinweis(){},spaltenBeschriften(){},
   szenarioTypenAnzeigen(){},materialAuswahl(){},bodenprofileAnzeigen(){},antriebeLaden:async()=>{},
   standortListe(){},startstandort:()=>apiDaten['/api/standorte'][0],erstesSzenario:()=> 'ist',
   laden:async sz=>geladen.push([$('standort').value,sz]),parameterHilfe(){},
@@ -76,28 +76,27 @@ P._setzen({szenarioschutz:1,profil:ohnePalm,admin:false});
 for(const w of ['p3d','p3dweg'])assert(!P.werkzeug(w));
 P._setzen({profil:d.profile.offen,admin:false});
 assert.equal(P.werkzeug('neubau'),false,'Ohne bestätigte Schutzversion keine Änderung freischalten');
-P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:false,rechnung:{transpiration:true,puffer:2}});
-assert.equal(P.darstellung(true),false,'Browserwunsch entsperrt keine Detailanzeige');
+P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:false,rechnung:{transpiration:true,puffer:2},stufen:['unterricht']});
+assert.deepEqual(P.stufen(),['unterricht'],'Stufen kommen vom Server (Teil 4a-C)');
 assert.equal(P.werkzeug('neubau'),true);
 assert.equal(P.werkzeug('abriss'),true);
 assert.equal(P.werkzeug('gaendern'),true);
 assert.equal(P.werkzeug('vzelle'),false);
 assert.equal(P.recht('laeufe_loeschen'),false);
-assert.equal(P.groesse('bio_perct'),true);
+// Vorlage unterricht seit Teil 4a-C wie sus: UTCI, MRT, Oberfläche und Schatten, keine PT (nur Oberflächengrößen)
+assert.equal(P.groesse('bio_perct'),false);
 assert.equal(P.groesse('bio_mrt_av'),true);
-assert.equal(P.groesse('tsurf'),false);
+assert.equal(P.groesse('tsurf'),true);
 assert.equal(P.groesse('roh|xy|theta'),false);
 // feste Rechenwerte: frei() sperrt sie (einstellungen() entfällt, Teil 3 C; das Fallformular setzt die Werte)
 assert.equal(P.frei('transpiration'),false);assert.equal(P.frei('puffer'),false);
 // Ohne Sonderfall „offen“: Rechenwerte kommen vom Server, frei veränderbar bleiben sie trotzdem.
-P._setzen({profil:d.profile.offen,admin:false,rechnung:{transpiration:true,puffer:2}});
-assert.equal(P.darstellung(true),true);
+P._setzen({profil:d.profile.offen,admin:false,rechnung:{transpiration:true,puffer:2},stufen:['einfach','unterricht','forschung']});
+assert.deepEqual(P.stufen(),['einfach','unterricht','forschung']);
 assert.equal(P.frei('transpiration'),true);assert.equal(P.frei('puffer'),true);
 // Admin ohne „Ansicht als“: kein Profil (Schritt B, „aktiv“ entfällt); Start in „einfach“, Umschalter frei.
 P._setzen({szenarioschutz:1,profil:null,admin:true,rechnung:{transpiration:true,puffer:2}});
-assert.equal(P.darstellung(null),false,'Admin startet in einfach');
-assert.equal(P.darstellung(true),true,'Admin darf umschalten');
-assert.equal(P.darstellung(false),false);
+assert.deepEqual(P.stufen(),['einfach','unterricht','forschung'],'Admin: alle Stufen');
 assert.equal(P.kartentitel(),'study_area');
 assert.equal(P.hatLernpfad(),false);
 assert.equal(P.recht('laeufe_loeschen'),true);
@@ -121,13 +120,14 @@ for(const stand of [{}, {arbeitsuebersicht:false}, {arbeitsuebersicht:true}]){
  assert.equal(taste.hidden,stand.arbeitsuebersicht!==true);
 }
 
-const expertenanzeige=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8')
- .match(/if\(elem\('palmexpertebox'\)\)\{[^}]+\}/)[0];
-for(const [palm_bearbeiten,fallPlanen,erlaubt] of [[false,true,false],[true,false,false],[true,true,true]]){
- const elemente={palmexpertebox:{hidden:true},palmexperte:{checked:true}};
- vm.runInNewContext(expertenanzeige,{stand:{palm_bearbeiten},fallPlanen,elem:id=>elemente[id]});
- assert.equal(elemente.palmexpertebox.hidden,!erlaubt);
- assert.equal(elemente.palmexperte.checked,erlaubt);
+// Stufenwahl (Teil 4a-C): nur erlaubte Stufen wählbar, ohne zweite Stufe kein Schalter
+const stufenanzeige=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8')
+ .split('\n').find(z=>z.includes("elem('stufebox')"));
+for(const [stufen,versteckt] of [[['einfach'],true],[['einfach','unterricht'],false],[['einfach','unterricht','forschung'],false]]){
+ const optionen=['einfach','unterricht','forschung'].map(value=>({value,hidden:false,disabled:false})),box={hidden:false};
+ vm.runInNewContext(stufenanzeige,{stufen:()=>stufen,weg:(e,an)=>{e.hidden=an},elem:id=>id==='stufe'?{options:optionen}:box});
+ assert.equal(box.hidden,versteckt);
+ assert.deepEqual(optionen.filter(o=>!o.disabled).map(o=>o.value),stufen);
 }
 
 async function meineArbeit(lesenUndExportieren, alterServer=false){
@@ -210,7 +210,7 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
  const rechte=new Set(['szenarien_bearbeiten','importieren','exportieren']);
  const c={elem,stand:{szenarioschutz:1,konto:true,profil:{darstellung:{wechsel:true}}},
   recht:r=>rechte.has(r),weg:(e,an)=>{if(e){if(an)e.klassen.add('profil-weg');else e.klassen.delete('profil-weg')}},
-  document:{querySelectorAll:()=>[]},aktiv:()=>true,auswahl:()=>true,hatLernpfad:()=>false};
+  document:{querySelectorAll:()=>[]},aktiv:()=>true,auswahl:()=>true,hatLernpfad:()=>false,stufen:()=>['einfach','unterricht']};
  vm.createContext(c);vm.runInContext(sichtbarkeit,c);
  const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
  assert.match(html,/<div id="szneueinstellungen" hidden>/);

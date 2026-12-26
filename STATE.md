@@ -156,8 +156,8 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   `domain.rand_oberflaeche`), kein Pufferfeld, Breiten in `fall.json`, Laufliste und Bericht, Vergleichsmeldung
   „Ist-Lauf neu rechnen“. Skript `scripts/legacy_hof_randvergleich.py` (Windpuffer 2 gegen schmalen Rand) nur im
   Trockenlauf; das Skript ist freigegeben, creu legt die Fälle nach der LES an und rechnet sie. Umgebung bei
-  OpenData-Projekten: in den erweiterten Einstellungen (Prüfbericht C10, kein Angebot beim Anlegen). Offen: 4a-C
-  (Stufenschalter, Rollen), 4b (Lernpfade).
+  OpenData-Projekten: in den erweiterten Einstellungen (Prüfbericht C10, kein Angebot beim Anlegen); seit 4a-C ab der
+  Stufe Unterricht. Offen: 4b (Lernpfade).
 - Prüfbericht C und D umgesetzt (creu 25.12.2026): h_max der FFT-Vorschau wie im Fallbau; ungültige FFT-Variante
   einzeln mit Grund; Eingaben während des Speicherns bleiben ungespeichert markiert; Compiler beim Weiterrechnen
   verglichen; Zheng et al. 2021 berichtigt (2,5 H ist die Breite der Straßenschlucht); Ortszeit nach Tageswechsel aus
@@ -165,7 +165,15 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   Ergebnissen; Feld Umgebung in den erweiterten Einstellungen; Rezepte mit Mittelung gleich Ausgabeabstand ohne
   Expertenfreigabe, gemerktes Rezept beim Einschalten des Expertenmodus, nicht gebaute Rezepte oben. PALM-Korrekturen
   offen dokumentiert (Teil D).
-- Offen vor 8008 (Prüfbericht, creu 25.12.2026): Rechteprüfung über echtes HTTP; JS-Tests mit einfachem DOM.
+- 4a-C umgesetzt (creu 25.12.2026): Stufen Einfach, Unterricht, Forschung statt „Erweitert“, Kacheln und
+  PALM-Häkchen; eine Serverregel auf allen Wegen (`profile.rechenart_pruefen`); Rollenvorlagen umgestellt;
+  „Forschung freigeben“ je Zugang; `POST /api/antrieb` nur Admin; `rezept_kopieren` prüft die Umgebung. Umstellung
+  bestehender Profile und Zugänge mit `scripts/stufen_umstellen.py`: noch nicht ausgeführt, nur Trockenlauf in Tests
+  (creu entscheidet). Rechteprüfung über echtes HTTP erledigt (`web/tests/test_rechte_http.py`: eigener Prozess,
+  freier Port, Testdaten, erfundene Zugänge). Browserprüfung je Stufe bei 1280 und 360 px
+  (`test_profile.test_browser_stufen_bei_1280_und_360_px`).
+- Hinweis für 4b: SuS-Läufe übernehmen Tag, Wetter, Rand und Rechenwerte aus dem Basislauf.
+- Offen vor 8008 (Prüfbericht, creu 25.12.2026): JS-Tests mit einfachem DOM.
 
 Risiken aus der Bestandsaufnahme:
 
@@ -676,7 +684,7 @@ Komponenten-, API- und Node-Bedientests prüfen Rasterzuordnung, fehlende Daten,
 Abbruch und Werkzeugschutz. Die API-Tests verwenden hier weiterhin die ausdrücklich synchrone
 Endpunktausführung (`KC_TEST_OHNE_THREADS=1`). Die neue Bedienung ist noch nicht im laufenden
 Browser abgenommen. Keine Dienste oder Simulationsdaten verändert.
-[Bedienung und Grenzen](docs/web/de/anleitung.md#räumliche-schnitte-erweitert)
+[Bedienung und Grenzen](docs/web/de/anleitung.md#räumliche-schnitte-forschung)
 
 ## Gespeicherte Ausgaben im Schnitt erschließen (11.12.2026)
 
@@ -1318,7 +1326,7 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/de/
 | Gemessener Antrieb | Stationsexport Technikerschule Steinmühle plus DWD 01639 (Strahlung, Druck) mit Herkunft; FOX, SIMX, Messreihe für PALM | `antrieb_bauen.py`, [Methode 4.5](docs/palm/methode-les-tagesgang.md) |
 | Länderrezepte | Hessen und NRW (WFS, WMS, WCS, Kachelverzeichnisse), Lizenzen live geprüft | `site/gemeinsam/laender/`, `laender_pruefen.py` |
 | Weboberfläche | Projektablage vor Altablage; im Erweitert-Modus alle ausgeführten Kommandozeilenbefehle (Statuszeile, Reiter „Logs“, `/api/befehle`); georeferenzierter Plan (GeoTIFF) als Zeichenvorlage in „Hof bearbeiten“, Zoom, Spalten an den Rand klappen, Herunterladen je Fall (Ergebnisse, Rohpaket), Wurzel- und Erbprojekte | `web/starten.sh`, [Anleitung](docs/web/de/anleitung.md), [Plan als Vorlage](docs/web/de/anleitung.md#plan-als-vorlage) |
-| Räumliche Schnitte (Branch) | XY/XZ/YZ aus 3D-NetCDF, nur fertige LES und Expertenmodus; neue LES speichern Luftvolumen über die vollständige Rechendomain, Anzeige über die volle gespeicherte Höhe und native X/Y-Auflösung im Kern. Analytische künstliche Felder, API und Browser geprüft; echter PALM-Endlauf und reale Ergebnisdatei mit dieser Ausgabe noch ungeprüft | `web/klimacheck_web/schnitte.py`, [Anleitung](docs/web/de/anleitung.md#räumliche-schnitte-erweitert) |
+| Räumliche Schnitte (Branch) | XY/XZ/YZ aus 3D-NetCDF, nur fertige LES und Expertenmodus; neue LES speichern Luftvolumen über die vollständige Rechendomain, Anzeige über die volle gespeicherte Höhe und native X/Y-Auflösung im Kern. Analytische künstliche Felder, API und Browser geprüft; echter PALM-Endlauf und reale Ergebnisdatei mit dieser Ausgabe noch ungeprüft | `web/klimacheck_web/schnitte.py`, [Anleitung](docs/web/de/anleitung.md#räumliche-schnitte-forschung) |
 | Unterrichtsprofile (Branch) | Darstellung, fachliche Auswahl und Webrechte getrennt; JSON und Adminformular mit eigenem Passwort; zunächst offener Modus für bestehende Aufrufe. API- und isolierte Browsertests mit künstlichen Daten; keine Umstellung der laufenden Installation vorgenommen | [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md) |
 | Individueller Tokenzugang (Branch) | Optional mit `KC_PUBLIC_MODE=1`: Person/Gruppe zu Profil, einem oder mehreren Projekten sowie Startprojekt und Startszenario; weitere Projekte öffnen mit Ist-Zustand, Szenarien gemäß Profil. Zusätzliche Projektgrenze auch bei offenen Profilen an der API. Adminübersicht „Zuletzt gesehen“ und separat persistierter Besuchsverlauf aus bestehender Profilabfrage. LAN-Modus bleibt Standard. Künstliche ASGI- und Browserprüfungen; keine Inbetriebnahme am Tunnel | [Tokenzugang](docs/web/de/zugaenge.md#zugangsdatei-und-modell-1) |
 | Standort und Projekt | Erbprojekte (`"standort"` in `projekt.json`) nutzen Basismodell, Pläne und kuratiertes Klima eines Standorts; Varianten, Fälle, Ergebnisse eigen; **+ Projekt** in der Oberfläche | [Ablage](docs/ablage.md#standort-und-projekt) |

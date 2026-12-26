@@ -73,9 +73,17 @@ Revision aus der jeweils letzten Antwort die Leitung setzen und ein Mitglied ein
    Rolle sind grau, abweichende markiert mit **Abweichung zurücknehmen**.
    **Nutzer speichern** schreibt nur die Abweichungen; die Rolle bleibt
    unverändert.
-6. Den **PALM-Expertenmodus** vergibt nur der Admin beim Nutzer, und nur in einer
-   Rolle mit Expertenmodus (Forschung). Der Nutzer kann ihn ausblenden und nach
-   einer Warnung wieder einblenden.
+6. **Höchste Stufe** (Einfach, Unterricht oder Forschung) und **Wechsel zu niedrigeren Stufen** stehen unter
+   Darstellung. Höhere Stufen enthalten die niedrigeren. LES gibt es nur in Forschung; der Server prüft immer die
+   höchste Stufe, die gewählte ist nur Ansicht. Die Vorlagen: Primarstufe, Beteiligung und SuS Einfach, Lehrkraft
+   Unterricht, Forschung Forschung.
+7. **Forschung freigeben** in **Admin → Nutzer** gibt einem einzelnen Zugang die Stufe Forschung mit freier
+   Rechnung. Nimmt der Admin das Häkchen weg, entfällt nur, was die Freigabe gesetzt hat; andere Abweichungen des
+   Zugangs bleiben. Hat die Rolle schon Forschung, ist das Häkchen gesetzt und gesperrt. Der i-Knopf daneben erklärt
+   die Freigabe. Vorhandene Ergebnisse bleiben sichtbar, eingereihte Läufe rechnen weiter.
+8. Den **PALM-Expertenmodus** vergibt nur der Admin beim Nutzer, nur in einer Rolle mit Expertenmodus und nur mit
+   Forschung. Wird Forschung zurückgenommen, entfällt er mit. Der Nutzer sieht die PALM-Parameter zugeklappt; beim
+   ersten Aufklappen je Sitzung erscheint eine Warnung.
 
 <details>
 <summary>API-Beispiel</summary>
@@ -544,6 +552,6 @@ Log „Herunterladen“. Schritt für Schritt: [Netzbetrieb](netzbetrieb.md).
 
 Impressum: `web/starten.sh --name "…" --web "…" --kontakt "…"` schreibt die drei Angaben in
 `KC_IMPRESSUM` und zeigt sie in der Fußzeile; fehlende Angaben bleiben, wie sie in der Datei
-stehen. Mit „Erweitert“ erscheint oben „Werkzeuge“: alle Werkzeuge aus
+stehen. In der Stufe Forschung erscheint oben „Werkzeuge“: alle Werkzeuge aus
 [docs/werkzeuge.md](../../werkzeuge.md) und die Standort-Rezepte mit kopierbaren Aufrufen, filterbar.
 Die Seite startet nichts.

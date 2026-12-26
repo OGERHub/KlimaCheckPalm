@@ -153,16 +153,20 @@ kennen die zusätzlichen Schlüssel nicht. Die versionierte Vorlage allein
 
 ## Aktivieren und pflegen
 
-### Drei Arbeitsabläufe
+### Drei Stufen
 
-Unter **Profile → Darstellung → Arbeitsablauf** kann die Lehrkraft drei Einstiege
-zur Wahl anbieten oder einen festlegen:
+Unter **Profile → Darstellung → Höchste Stufe** legt die Lehrkraft die höchste Stufe fest; mit **Wechsel zu
+niedrigeren Stufen** dürfen Nutzende eine niedrigere Stufe wählen und wieder zurück. Höhere Stufen enthalten die
+niedrigeren. Gespeichert ist die Stufe in `darstellung.ablauf` (entdecken = Einfach, unterricht = Unterricht,
+wissenschaft = Forschung; ein alter Wert `wahl` gilt als Forschung).
 
-| Ablauf | Bedienung | Vorbereitung durch Lehrkraft / Administration |
+| Stufe | Bedienung | Vorbereitung durch Lehrkraft / Administration |
 | --- | --- | --- |
-| Forschung | vollständige Fall-GUI, Details geöffnet; Modell, Wetter, Rechnung und Ausgabe prüfen | geeignete Projekte/Daten und freigegebene Parameter festlegen |
-| Unterricht – Lehrkräfte und SuS | geführte Tabs, verständliche Vorgaben, weitere Parameter unter Details; Untersuchungsgebiet ansehen, Maßnahmen erproben und Ist/Plan vergleichen | Profil kopieren, Fragestellung, Vorlagen, Wetter und veränderbare Parameter auswählen |
-| Entdecken | Beispielhof, wenige große Aktionen, Bäume pflanzen und Boden verändern; Wetter und Rechendetails im Hintergrund | genau einen Beispielhof/Projektzugang zuweisen, wenige Werkzeuge und Materialien freigeben, Wetter und Rechnung festlegen |
+| Forschung | vollständiges Fallformular mit LES; Modell, Wetter, Rechnung und Ausgabe prüfen | geeignete Projekte/Daten und freigegebene Parameter festlegen |
+| Unterricht | nur Oberflächenrechnung; Tag, Wetter, Umgebung, Reihen, OpenData und Materialien nach Rechten; Untersuchungsgebiet ansehen, Maßnahmen erproben und Ist/Plan vergleichen | Profil kopieren, Fragestellung, Vorlagen, Wetter und veränderbare Parameter auswählen |
+| Einfach | nur Oberflächenrechnung; Gebiet, Szenario und Gestaltungswerkzeuge, alles andere fest mit kurzem Text | genau einen Beispielhof/Projektzugang zuweisen, wenige Werkzeuge und Materialien freigeben, Wetter und Rechnung festlegen |
+
+Kurse behalten ihren Wechsel; ein Kurs mit einer Stufe zeigt kein Auswahlfeld.
 
 Die mitgelieferte Konfiguration enthält zusätzlich die Muster `wissenschaft`
 und `entdecken`. Bestehende lokale Profil-Dateien werden nicht automatisch
@@ -174,8 +178,8 @@ Diagnose, Projekte verwalten und Wetter bearbeiten weglassen. Vor dem Unterricht
 Ausgangsfall und gewünschte Vergleichsfälle vorbereiten. Neue Ideen brauchen
 zunächst eine Rechnung; die Oberfläche erzeugt keine fiktiven Temperaturergebnisse.
 
-Die Rechenartauswahl nennt **Oberflächenrechnung zuerst, LES danach**. Entdecken
-verwendet ausschließlich die Oberflächenrechnung: LES wird in den Auswahlen
+Die Rechenartauswahl nennt **Oberflächenrechnung zuerst, LES danach**. Einfach und Unterricht
+verwenden ausschließlich die Oberflächenrechnung: LES wird in den Auswahlen
 entfernt und auch an der API zurückgewiesen. Für dieses Lehrprofil wird die
 wirksame Rechenart auf Oberflächenrechnung und die Ensemblekennung auf null
 gesetzt. Vorhandene Fälle und laufende Prozesse werden nicht umgestellt.
@@ -228,12 +232,12 @@ die [PALM-Expertenfreigabe am einzelnen Zugang](zugaenge.md#verwaltung) voraus.
 
 Adminrechte gelten auch beim Wechsel zur normalen Oberfläche, bis zur Abmeldung
 oder bis das Cookie abläuft. Der Admin arbeitet dort ohne Unterrichtsprofil:
-Die Titelleiste zeigt „Admin“, die Darstellung beginnt einfach und bleibt frei
-umschaltbar, die Rechenwerte sind die Vorgaben des Servers. Wie ein Zugang die
+Die Titelleiste zeigt „Admin“, alle drei Stufen sind wählbar
+(ohne frühere Wahl Forschung, `profile.stufe`), die Rechenwerte sind die Vorgaben des Servers. Wie ein Zugang die
 Oberfläche sieht, zeigt **Ansicht als** in der Zugangsverwaltung.
 Adminrechte lassen sämtliche Auswertungsgruppen zu. Die einfache Darstellung zeigt weiterhin
 nur die drei bisherigen Kartenplätze unter „Ausgewählte Simulation“, soweit freigegeben;
-weitere Kartenpanels erscheinen ausschließlich mit eingeschaltetem „Erweitert“.
+weitere Kartenpanels erscheinen nur in der Stufe Forschung.
 Nach dem Speichern führt **Abmelden** direkt zurück zur normalen Oberfläche.
 Zum Prüfen der Schüleransicht einen anderen Browser oder ein privates Fenster
 verwenden. Ein Zugang verleiht keine Adminrechte;
@@ -256,8 +260,8 @@ nächsten Anfrage gelesen. Eine beschädigte Datei muss direkt berichtigt werden
 | --- | --- |
 | `version` | Strukturversion, derzeit `1` |
 | `profile` | Benannte Profile; Kennung mit a–z, 0–9, Unterstrich |
-| `darstellung.modus` | `einfach` oder `ausfuehrlich` als Vorgabe |
-| `darstellung.wechsel` | Ob Nutzende die Detailanzeige selbst wechseln dürfen |
+| `darstellung.ablauf` | Höchste Stufe: `entdecken` (Einfach), `unterricht`, `wissenschaft` (Forschung) |
+| `darstellung.wechsel` | Ob Nutzende zu niedrigeren Stufen wechseln dürfen |
 | `unterricht.werkzeuge` | Maßnahmentypen des vorhandenen Szenariomoduls |
 | `unterricht.materialien` | Erlaubte Bodenmaterialien aus dem vorhandenen Katalog |
 | `unterricht.baumvorlagen` | Benannte Parameterbäume oder PALM-Bäume ohne Position; die Position wird auf der Karte gewählt |
@@ -460,8 +464,8 @@ physikalische Validierung und kein Nachweis anhand echter laufender Jobs.
 `web/tests/test_ergebnis_ui.py` prüft zusätzlich die Ergebnisoberfläche im Browser mit
 künstlichen Feldern: Adminzugriff trotz eingeschränktem Profil, UTCI/PT/Tₘᵣₜ, beide Vergleiche,
 fehlende und später verfügbare Ausgabezeitpunkte, aktive Wechsel, manuelles Neuladen und
-Statusabfragen ohne Kartenreload. Die Zusatzkarten sind im Expertenmodus verfügbar und
-im einfachen beziehungsweise gesperrten Modus verborgen. Kein Test startet PALM.
+Statusabfragen ohne Kartenreload. Die Zusatzkarten sind in der Stufe Forschung verfügbar und
+in den anderen Stufen beziehungsweise im gesperrten Modus verborgen. Kein Test startet PALM.
 
 ## Eigenständige Lernpfade
 

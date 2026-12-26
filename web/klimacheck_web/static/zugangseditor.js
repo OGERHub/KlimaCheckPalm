@@ -3,7 +3,8 @@
    Dieselben Felder und Regeln wie zugaenge.PROFILFELDER und zugaenge.wirksames_profil im Server. */
 'use strict';
 var KCZugangseditor=(()=>{
- const PROFILFELDER={darstellung:['modus','wechsel','ablauf','assistent','kartentitel','lernpfad'],
+ // darstellung.modus wertet seit Teil 4a-C (D1) niemand mehr aus; der Editor zeigt und vergleicht es nicht
+ const PROFILFELDER={darstellung:['wechsel','ablauf','assistent','kartentitel','lernpfad'],
   unterricht:['werkzeuge','materialien','baumvorlagen','wetter','auswertungen','baumparameter_frei'],
   rechnung:['profil','werte','veraenderbar']};
  const ENTFERNEN={$entfernen:true};
@@ -17,8 +18,9 @@ var KCZugangseditor=(()=>{
  const entfernt=v=>objekt(v)&&gleich(v,ENTFERNEN);
  // Fehlende optionale Felder wirken wie ihr Standardwert; so erzeugt das Formular keine Scheinabweichungen.
  function wert(p,bereich,feld){
+  if(bereich==='darstellung'&&feld==='ablauf'&&p.darstellung.ablauf==='wahl')return 'wissenschaft';   // gleiche Stufe Forschung
   if(feld in p[bereich])return p[bereich][feld];
-  if(bereich==='darstellung'&&feld==='ablauf')return 'wahl';
+  if(bereich==='darstellung'&&feld==='ablauf')return 'wissenschaft';
   if(bereich==='darstellung'&&feld==='kartentitel')return 'study_area';
   if(bereich==='unterricht'&&feld==='baumparameter_frei')return p.unterricht.baumvorlagen===null;
   return undefined;
@@ -68,7 +70,7 @@ var KCZugangseditor=(()=>{
  // Zugang gibt; der PALM-Expertenmodus ist ein eigenes Feld.
  const NUR_AM_ZUGANG=['palm_bearbeiten'];
  const FELDER=[['rechte','Rechte'],['rechte.palm_bearbeiten','PALM-Expertenmodus'],
-  ['darstellung.modus','Darstellung'],['darstellung.wechsel','Wechsel der Detailanzeige'],['darstellung.ablauf','Arbeitsablauf'],
+  ['darstellung.wechsel','Wechsel zu niedrigeren Stufen'],['darstellung.ablauf','Höchste Stufe'],
   ['darstellung.kartentitel','Kartentitel'],['darstellung.assistent','Simulationsassistent'],['darstellung.lernpfad','Lernpfad'],
   ['unterricht.werkzeuge','Werkzeuge'],['unterricht.materialien','Materialien'],['unterricht.baumvorlagen','Baumvorlagen'],
   ['unterricht.wetter','Wetterlagen'],['unterricht.auswertungen','Auswertungen'],['unterricht.baumparameter_frei','Freie Baumparameter'],

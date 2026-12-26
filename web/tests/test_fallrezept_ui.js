@@ -190,13 +190,13 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  const ctx=vm.createContext({document,setTimeout:fn=>zeitgeber.push(fn),clearTimeout:()=>{},Event:function(type){this.type=type},Option:function(text,value){this.textContent=text;this.value=value},
   KCSprache:{sprache:()=>sprache,auswahl:()=>el('select'),bereitstellen:async()=>{},t:(key,args={})=>
    (kataloge[sprache][key]??key).replace(/\{(\w+)\}/g,(_,name)=>args[name])}});
- vm.runInContext(code.replace('return {oeffnen,entfernen,lernpfadOeffnen,karten,editor,',
-  'return {feld,beschriften,palmFelder,rechenarten,oeffnen,entfernen,lernpfadOeffnen,karten,editor,'),ctx);
+ vm.runInContext(code.replace('return {oeffnen,entfernen,lernpfadOeffnen,editor,',
+  'return {feld,beschriften,palmFelder,rechenarten,oeffnen,entfernen,lernpfadOeffnen,editor,'),ctx);
  const formular=ctx.KCFallformular;
  const modi=(ablauf,erlaubt)=>Array.from(formular.rechenarten(ablauf,erlaubt),o=>o.value);
  assert.deepEqual(modi('wissenschaft',true),['oberflaeche','les','rans']);
  assert.deepEqual(modi('wissenschaft',false),['oberflaeche','les']);
- assert.deepEqual(modi('unterricht',true),['oberflaeche','les']);
+ assert.deepEqual(modi('unterricht',true),['oberflaeche']);   // LES nur in Forschung (Teil 4a-C)
  assert.deepEqual(modi('entdecken',true),['oberflaeche']);
  const panel=el('section');
  const model={palm_bearbeiten:true,standardfaelle:{"school_lab":{"modus":"oberflaeche","ablaeufe":["unterricht","wissenschaft"],"palm":{"output_level":"minimal","output_interval_s":3600},"pflicht":[]},"urban_adaptation":{"modus":"les","ablaeufe":["unterricht","wissenschaft"],"palm":{"output_level":"standard","output_interval_s":3600},"pflicht":[]},"forest_stand":{"modus":"les","ablaeufe":["wissenschaft"],"palm":{"output_level":"standard","output_interval_s":3600},"pflicht":["soil_moisture"]},"expert":{"modus":null,"ablaeufe":["wissenschaft"],"palm":{},"pflicht":[]}},palm_parameter:{
@@ -292,8 +292,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  /* Öffnen und Speichern durchlaufen denselben Assistenten wie die Oberfläche. */
  (async()=>{
   const requests=[];
-  let erweitert=false;
-  const optionen={ablauf:'wissenschaft',erweitert:()=>erweitert,werte:{standort:'hof',szenario:'ist',modus:'les',
+  // Stufe oben (Teil 4a-C): stufe() statt Erweitert und Kacheln
+  let stufe='unterricht';
+  const optionen={ablauf:'wissenschaft',stufe:()=>stufe,werte:{standort:'hof',szenario:'ist',modus:'les',
    antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
    api:async url=>String(url).startsWith('/api/ortszeit')?(sprache==='en'?{utc_versatz:2,kuerzel:'CEST',anzeige:'CEST, UTC+2',umstellungstag:false}:{utc_versatz:2,kuerzel:'MESZ',anzeige:'MESZ, UTC+2',umstellungstag:false}):({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{vorlauf_verfahren:null},
@@ -304,11 +305,11 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
      glocke2025:{werte_c:{bare_soil:{sommer:21.665,winter:12.501}},tiefe_m:2}}}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
   const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
-  assert.match(kopfwerkzeuge,/<label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox">/);
+  assert.match(kopfwerkzeuge,/<select id="stufe">/);assert(!kopfwerkzeuge.includes('palmexperte'));
   const einfach=await formular.oeffnen(optionen);
   assert(einfach.querySelector('#ff-palm-expertenmodus').hidden);
-  assert.deepEqual(Array.from(einfach.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche','les']);
-  assert.deepEqual(Array.from(einfach.querySelector('#ff-standardfall').options,o=>o.value),['','school_lab','urban_adaptation']);
+  assert.deepEqual(Array.from(einfach.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche']);
+  assert.deepEqual(Array.from(einfach.querySelector('#ff-standardfall').options,o=>o.value),['','school_lab']);
   einfach.remove();
   let karte={standort:'hof',szenario:'bestand',opendata_import:{},szenarien:['ist','bestand','variante'],
    bestaetigte_kartierungen:['bestand'],kartierung_bestaetigt:{zeit:'2026-12-05'},gebaeude_hoehe:[[0]],zeilen:1,spalten:1};
@@ -332,7 +333,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(stand.textContent,kataloge.de['ui.case_form.model_scenario']);
   assert.equal(requests.length,0,'Die Übergabe startet und speichert keinen Fall');
   ausModellbau.remove();
-  erweitert=true;
+  stufe='forschung';
   const ohneFreigabe=await formular.oeffnen({...optionen,
    api:async()=>({...await optionen.api(),palm_bearbeiten:false})});
   assert(ohneFreigabe.querySelector('#ff-palm-expertenmodus').hidden);
@@ -350,14 +351,16 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.deepEqual(Array.from(dialog.querySelector('#ff-standardfall').options,o=>o.value),['','school_lab','urban_adaptation','forest_stand','expert']);
   assert.equal(modus.value,'les');modus.value='rans';modus.dispatchEvent({type:'change'});
   assert(dialog.querySelector('#ff-feld-ensemble').parentElement.hidden);
-  const weg=name=>dialog.querySelectorAll('[data-ablauf]').find(k=>k.dataset.ablauf===name).click();
-  weg('unterricht');assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche','les']);
-  assert.equal(modus.value,'les');
-  weg('wissenschaft');modus.value='rans';modus.dispatchEvent({type:'change'});
-  erweitert=false;dialog.dispatchEvent({type:'kc-palmexperte'});
+  // Stufenwechsel oben: dasselbe Formular, Unterricht nur Oberfläche und kein PALM-Abschnitt (Teil 4a-C)
+  const weg=name=>{stufe={entdecken:'einfach',unterricht:'unterricht',wissenschaft:'forschung'}[name];dialog.dispatchEvent({type:'kc-stufe'})};
+  weg('unterricht');assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche']);
+  assert.equal(modus.value,'oberflaeche');assert.equal(dialog.dataset.ablauf,'unterricht');
   assert(dialog.querySelector('#ff-palm-expertenmodus').hidden);
-  assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche','les']);
-  erweitert=true;dialog.dispatchEvent({type:'kc-palmexperte'});
+  weg('entdecken');assert(!dialog.querySelector('#ff-fest').hidden);assert(!dialog.querySelector('#ff-szenario').disabled);
+  // Datum im Text der Sprache der Oberfläche (creu 26.12.2026): de TT.MM.JJJJ, kein ISO-Datum
+  const festText=dialog.querySelector('#ff-fest').textContent;
+  assert.match(festText,/Tag \d{2}\.\d{2}\.\d{4}/,festText);assert.doesNotMatch(festText,/\d{4}-\d{2}-\d{2}/,festText);
+  weg('wissenschaft');assert(dialog.querySelector('#ff-fest').hidden);
   assert(!dialog.querySelector('#ff-palm-expertenmodus').hidden);
   modus.value='rans';modus.dispatchEvent({type:'change'});
   dialog.querySelector('#ff-tab-pruefen').click();
@@ -558,12 +561,13 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    assert.equal(gesendet.richtung_fest,bedarf?200:undefined);assert(!('richtung_fest' in gesendet.rechnung));
    rf.remove();
   }
-  /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
-  erweitert=false;
+  /* Standardfall: im Unterricht nur das Schülerlabor (die Stadt rechnet LES, nur in Forschung, Teil 4a-C), setzt die
+     Rechenart, nur standard_case im Rezept. */
+  stufe='unterricht';
   const schule=await formular.oeffnen({...optionen,ablauf:'unterricht'});
   assert.equal(schule.querySelector('#ff-aktion-ansehen').textContent,'View study area');
   const wahl=schule.querySelector('#ff-standardfall');
-  assert.deepEqual(Array.from(wahl.options,o=>o.value),['','school_lab','urban_adaptation']);
+  assert.deepEqual(Array.from(wahl.options,o=>o.value),['','school_lab']);
   wahl.value='school_lab';wahl.dispatchEvent({type:'change'});
   assert.equal(schule.querySelector('#ff-feld-modus').value,'oberflaeche');
   schule.querySelector('#ff-tab-pruefen').click();
@@ -572,6 +576,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.deepEqual(JSON.parse(JSON.stringify(requests[1].daten.rechnung.palm)),{standard_case:'school_lab'});
   assert.equal(requests[1].daten.rechnung.modus,'oberflaeche');
   console.log('Fallformular: Standardfall im Unterricht gewählt und gespeichert');
+  stufe='forschung';
   /* Rezept bearbeiten (Auftrag „Ein Formular“ Teil 1 Punkte 1, 4, 5 und 7, creu 25.12.2026): ein Faktor außerhalb der
      Stufen und winddamp aus bleiben stehen, fft_unten geht unverändert mit (fehlte bis 25.12. in FELDER und lesen()),
      der Abstand der Ausgaben steht bei LES in den Grundeinstellungen (mit palm_bearbeiten in Minuten frei, ohne das
@@ -706,18 +711,18 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
     await new Promise(r=>setImmediate(r));
     assert.equal(tag.value,'2016-08-01');assert.equal(tage.at(-1),'2016-08-01');
     f.remove();console.log('Fallformular: Datum aus der Wetterwahl bestimmt die Ortszeit neu')}
-   // Prüfbericht C10 (creu 25.12.2026): Umgebung nur in der erweiterten Ansicht (Klasse adv), Umgebung je Seite aus
+   // Prüfbericht C10 (creu 25.12.2026): Umgebung ab der Stufe Unterricht (Klasse ab-unterricht, 4a-C), Umgebung je Seite aus
    // dem Paket, höchstens die schmalste Seite; Paket ohne Umgebung: Feld aus mit einem Satz
    {const f=await formular.oeffnen({...optionen,modell:{...optionen.modell,umgebung_m:{west:30,sued:30,ost:30,nord:20}}});
     const k=f.querySelector('#ff-feld-kontext'),r=f.querySelector('#ff-feld-kontext-rahmen')||k.parentElement;
-    assert(r.classList.contains('adv'));assert.equal(k.max,'20');assert.equal(k.disabled,false);
+    assert(r.classList.contains('ab-unterricht'));assert.equal(k.max,'20');assert.equal(k.disabled,false);
     assert.equal(f.querySelector('#ff-umgebung-info').textContent,kataloge[sprache]['ui.case_form.context.available']
      .replace('{west}','30').replace('{sued}','30').replace('{ost}','30').replace('{nord}','20').replace('{max}','20'));
     f.remove();
     const g=await formular.oeffnen({...optionen,modell:{...optionen.modell,umgebung_m:{west:0,sued:0,ost:0,nord:0}}});
     const k2=g.querySelector('#ff-feld-kontext');assert.equal(k2.disabled,true);
     assert.equal(g.querySelector('#ff-umgebung-info').textContent,kataloge[sprache]['ui.case_form.context.none']);
-    g.remove();console.log('Fallformular: Umgebung nur erweitert, höchstens im Paket vorhanden')}
+    g.remove();console.log('Fallformular: Umgebung ab Unterricht, höchstens im Paket vorhanden')}
    const vorher=requests.length;
    const festProfil=await formular.oeffnen({...optionen,werte:{...optionen.werte,winddamp:false},api:async url=>{const m=await optionen.api(url);
     return String(url).startsWith('/api/fall/formular')?{...m,veraenderbar:Object.keys(formular.felder).filter(k=>!['pufferart','puffer','modus','winddamp'].includes(k))}:m}});
@@ -737,9 +742,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    const api=url=>String(url).startsWith('/api/fall/formular')?new Promise((ok,nein)=>warten.push(()=>fehlerBeimLaden?nein(Error('Testausfall')):optionen.api(url).then(ok)))
     :optionen.api(url);
    const freigeben=async()=>{for(let i=0;i<20;i++){await new Promise(r=>setImmediate(r));const w=warten;warten=[];w.forEach(f=>f())}};
-   const basis={...optionen,api,ort,wetterAnhang:anhang,vorAustausch:()=>ablage.append(anhang),aktuell:()=>({standort:projekt,szenario:'ist'}),bestaetigen:async()=>true};
+   const basis={...optionen,stufe:undefined,api,ort,wetterAnhang:anhang,vorAustausch:()=>ablage.append(anhang),aktuell:()=>({standort:projekt,szenario:'ist'}),bestaetigen:async()=>true};
    const formulare=()=>ort.children.filter(k=>k.id==='fallformular');
-   const wissenschaft=f=>f.querySelectorAll('[data-ablauf]').find(k=>k.dataset.ablauf==='wissenschaft')?.attrs['aria-pressed']==='true';
+   const wissenschaft=f=>f.dataset.ablauf==='wissenschaft';
    // 1. Expertenmodus während des automatischen Einhängens: ein Formular, das des Expertenmodus
    const still1=formular.oeffnen({...basis,still:true,werte:{standort:'hof',szenario:'ist'}});
    const experte=formular.oeffnen({...basis,experte:true,werte:{standort:'hof',szenario:'ist'}});

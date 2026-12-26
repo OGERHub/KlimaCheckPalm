@@ -4,7 +4,6 @@
   "offen": {
    "titel": "Offener Arbeitsmodus (bisheriger Funktionsumfang)",
    "darstellung": {
-    "modus": "einfach",
     "wechsel": true
    },
    "unterricht": {
@@ -38,9 +37,9 @@
   "unterricht": {
    "titel": "Schulhof gestalten",
    "darstellung": {
-    "modus": "einfach",
     "wechsel": false,
-    "kartentitel": "schoolyard"
+    "kartentitel": "schoolyard",
+    "ablauf": "unterricht"
    },
    "unterricht": {
     "werkzeuge": [
@@ -81,13 +80,14 @@
     ],
     "auswertungen": [
      "utci",
-     "pt",
-     "mrt"
+     "mrt",
+     "ofl",
+     "schatten"
     ],
     "projekte": null
    },
    "rechnung": {
-    "profil": "les_standard",
+    "profil": "oberflaeche_standard",
     "werte": {},
     "veraenderbar": []
    },
@@ -99,7 +99,6 @@
   "wissenschaft": {
    "titel": "Wissenschaft (ausführliche Darstellung)",
    "darstellung": {
-    "modus": "ausfuehrlich",
     "wechsel": true,
     "ablauf": "wissenschaft"
    },
@@ -134,7 +133,6 @@
   "bachelor_modellieren_2026": {
    "titel": "Bachelor Modellieren 2026 – vom Hotspot zur Maßnahme",
    "darstellung": {
-    "modus": "einfach",
     "wechsel": true,
     "ablauf": "unterricht",
     "assistent": {
@@ -245,7 +243,6 @@
   "entdecken": {
    "titel": "Unser Beispielhof – Entdecken",
    "darstellung": {
-    "modus": "einfach",
     "wechsel": false,
     "ablauf": "entdecken",
     "kartentitel": "schoolyard"
@@ -280,12 +277,13 @@
     "auswertungen": [
      "utci",
      "mrt",
+     "ofl",
      "schatten"
     ],
     "projekte": []
    },
    "rechnung": {
-    "profil": "les_standard",
+    "profil": "oberflaeche_standard",
     "werte": {},
     "veraenderbar": []
    },
@@ -297,7 +295,6 @@
   "primarstufe": {
    "titel": "Primarstufe",
    "darstellung": {
-    "modus": "einfach",
     "wechsel": false,
     "ablauf": "entdecken",
     "kartentitel": "schoolyard"
@@ -349,9 +346,8 @@
   "beteiligung": {
    "titel": "Beteiligung",
    "darstellung": {
-    "modus": "einfach",
     "wechsel": false,
-    "ablauf": "wahl",
+    "ablauf": "entdecken",
     "kartentitel": "study_area"
    },
    "unterricht": {
@@ -402,9 +398,8 @@
   "sus": {
    "titel": "Schülerinnen und Schüler",
    "darstellung": {
-    "modus": "einfach",
     "wechsel": false,
-    "ablauf": "unterricht",
+    "ablauf": "entdecken",
     "kartentitel": "schoolyard"
    },
    "unterricht": {
@@ -446,13 +441,14 @@
     ],
     "auswertungen": [
      "utci",
-     "pt",
-     "mrt"
+     "mrt",
+     "ofl",
+     "schatten"
     ],
     "projekte": null
    },
    "rechnung": {
-    "profil": "les_standard",
+    "profil": "oberflaeche_standard",
     "werte": {},
     "veraenderbar": []
    },
@@ -465,9 +461,8 @@
   "lehrkraft": {
    "titel": "Lehrkraft",
    "darstellung": {
-    "modus": "einfach",
     "wechsel": true,
-    "ablauf": "wahl",
+    "ablauf": "unterricht",
     "kartentitel": "study_area"
    },
    "unterricht": {
@@ -504,20 +499,22 @@
       }
      }
     ],
-    "wetter": [
-     "heisser_tag"
-    ],
-    "auswertungen": [
-     "utci",
-     "pt",
-     "mrt"
-    ],
+    "wetter": null,
+    "auswertungen": null,
     "projekte": null
    },
    "rechnung": {
     "profil": "oberflaeche_standard",
     "werte": {},
-    "veraenderbar": []
+    "veraenderbar": [
+     "tag",
+     "antrieb",
+     "antrieb_reihe",
+     "kontext",
+     "boden_quelle",
+     "boden_tief_c",
+     "boden_begruendung"
+    ]
    },
    "rechte": [
     "materialien_bearbeiten",
@@ -531,12 +528,12 @@
     "wetter_bearbeiten",
     "laeufe_loeschen",
     "diagnose"
-   ]
+   ],
+   "expertenmodus": true
   },
   "forschung": {
    "titel": "Forschung",
    "darstellung": {
-    "modus": "ausfuehrlich",
     "wechsel": true,
     "ablauf": "wissenschaft",
     "kartentitel": "study_area"

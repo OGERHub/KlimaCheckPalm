@@ -89,6 +89,44 @@ class Strukturfehler(ValueError):
 # Rechte, die keine Nutzervorlage (Profil) trägt, nur eine Abweichung am Zugang (DECISIONS 12.12., Schritt 1).
 NUR_AM_ZUGANG = frozenset({"palm_bearbeiten"})
 
+# Stufen (Teil 4a-C, creu 25.12.2026): Einfach, Unterricht, Forschung. Kein eigenes Datenfeld: darstellung.ablauf
+# nennt die höchste erlaubte Stufe (entdecken = Einfach, unterricht = Unterricht, wissenschaft oder wahl = Forschung);
+# höhere Stufen enthalten die niedrigeren, mit darstellung.wechsel sind sie wählbar. darstellung.modus gilt nicht mehr.
+STUFEN = ("einfach", "unterricht", "forschung")
+ABLAUF_STUFE = {"entdecken": "einfach", "unterricht": "unterricht", "wissenschaft": "forschung", "wahl": "forschung"}
+STUFE_ABLAUF = {"einfach": "entdecken", "unterricht": "unterricht", "forschung": "wissenschaft"}
+
+
+def stufe(p) -> str:
+    """Höchste erlaubte Stufe eines Profils; der Admin (p None) hat Forschung."""
+    if p is None:
+        return "forschung"
+    return ABLAUF_STUFE.get(p.get("darstellung", {}).get("ablauf", "wahl"), "forschung")
+
+
+def stufen(p) -> list[str]:
+    """Wählbare Stufen: mit darstellung.wechsel die höchste und alle darunter, sonst nur die höchste."""
+    hoechste = stufe(p)
+    if p is not None and not p.get("darstellung", {}).get("wechsel", False):
+        return [hoechste]
+    return list(STUFEN[:STUFEN.index(hoechste) + 1])
+
+
+def stufe_erlaubt(p, gewuenscht: str) -> bool:
+    return STUFEN.index(gewuenscht) <= STUFEN.index(stufe(p))
+
+
+def rechenart_pruefen(p, modus, *, palm=False, palm_recht=False) -> None:
+    """Eine Prüfung für alle Wege (Formular, Kopie, Bau, Einreihen, Weiterrechnen, Batch, /api/fall, /api/berechnen;
+    Teil 4a-C D4): Maßstab ist die Rechenart im Rezept und die höchste erlaubte Stufe des Zugangs, nicht die gewählte
+    Ansicht. LES und RANS nur mit erlaubter Forschung; RANS und PALM-Werte zusätzlich mit palm_bearbeiten."""
+    if p is not None and modus in ("les", "rans") and stufe(p) != "forschung":
+        raise Verbotenmeldung("msg.case_recipe.les_research_only",
+                              "LES und RANS sind nur in der Stufe Forschung freigegeben")
+    if (modus == "rans" or palm) and not palm_recht:
+        raise Verbotenmeldung("msg.case_recipe.expert_access_required",
+                              "Für diesen PALM-Fall muss der Expertenmodus am Zugang freigegeben sein")
+
 
 def rechenfeld(k):
     return "simulation." + RECHNUNGSFELDER.get(k, {
@@ -258,7 +296,8 @@ def pruefe(d):
         if not isinstance(p["titel"], str) or not 1 <= len(p["titel"]) <= 200:
             raise Meldung("msg.teaching_profile.title_length", f"{name}: Titel nötig (bis 200 Zeichen)", profile_id=name, max_length=200)
         a, u, r = p["darstellung"], p["unterricht"], p["rechnung"]
-        _objekt(a, ("modus", "wechsel") + tuple(k for k in ("ablauf", "assistent", "kartentitel", "lernpfad") if k in a),
+        # darstellung.modus gilt nicht mehr (Teil 4a-C D1); alte Dateien mit dem Feld bleiben lesbar
+        _objekt(a, ("wechsel",) + tuple(k for k in ("modus", "ablauf", "assistent", "kartentitel", "lernpfad") if k in a),
                 name + ".darstellung")
         if "lernpfad" in a:
             try:
@@ -272,7 +311,7 @@ def pruefe(d):
             assistent_pruefen(a["assistent"])
         if a.get("ablauf", "wahl") not in ("wahl", "wissenschaft", "unterricht", "entdecken"):
             raise Strukturfehler("Unbekannter Arbeitsablauf")
-        if a["modus"] not in ("einfach", "ausfuehrlich") or type(a["wechsel"]) is not bool:
+        if a.get("modus", "einfach") not in ("einfach", "ausfuehrlich") or type(a["wechsel"]) is not bool:
             raise Strukturfehler("Darstellung: einfach/ausfuehrlich und wechsel = true/false")
         felder = ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen", "projekte")
         _objekt(u, felder + (("baumparameter_frei",) if "baumparameter_frei" in u else ()), name + ".unterricht")
@@ -603,9 +642,8 @@ def _fft_gleich(k, v, fest, modus) -> bool:
 def einstellungen(p, geliefert, *, rans_erlaubt=False):
     from klimacheck_core.fallrezept import von_aussen_ablehnen
     von_aussen_ablehnen(geliefert)        # Pufferstufe, Wind-/Pufferregel: dieselbe Meldung wie ohne Profil
-    if geliefert.get("modus") == "rans" and not rans_erlaubt:
-        raise Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
     if p is None:
+        rechenart_pruefen(None, geliefert.get("modus"), palm_recht=rans_erlaubt)
         return geliefert
     werte = rechenwerte(p)
     frei = p["rechnung"]["veraenderbar"]
@@ -633,6 +671,7 @@ def einstellungen(p, geliefert, *, rans_erlaubt=False):
         for k in ("fft_anpassung", "fft_unten"):
             if werte.get(k) == vorgabe.get(k):
                 werte[k] = None
+    rechenart_pruefen(p, werte.get("modus"), palm_recht=rans_erlaubt)   # Stufe und Expertenrecht (Teil 4a-C)
     wetter = werte.get("antrieb_reihe") or werte.get("antrieb")
     if p["darstellung"].get("ablauf") == "entdecken" and (werte["modus"] != "oberflaeche" or werte["ensemble"]):
         raise Verbotenmeldung("msg.case_recipe.explore_surface_mode_only", "Entdecken verwendet ausschließlich die Oberflächenrechnung")

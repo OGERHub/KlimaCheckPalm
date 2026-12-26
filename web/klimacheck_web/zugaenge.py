@@ -198,6 +198,38 @@ def profil_abweichen(z: dict, nutzervorlage: dict, profil, lernpfade: dict | Non
     return neu
 
 
+# Forschung je Zugang freigeben (Teil 4a-C Punkt 6, creu 25.12.2026): höchste Stufe Forschung mit Wechsel und freien
+# Rechenwerten in einem Schritt; die Zurücknahme entfernt dieselben Abweichungen und den Expertenmodus.
+FORSCHUNG = {("darstellung", "ablauf"): "wissenschaft", ("darstellung", "wechsel"): True,
+             ("rechnung", "veraenderbar"): None}
+
+
+def forschung_freigegeben(nutzervorlage: dict, abweichungen: dict) -> bool:
+    """True, wenn der Zugang über eine Abweichung (nicht schon die Rolle) die Stufe Forschung hat."""
+    return (profile_modul.stufe(nutzervorlage) != "forschung"
+            and profile_modul.stufe(wirksames_profil(nutzervorlage, abweichungen)) == "forschung")
+
+
+def forschung_setzen(z: dict, nutzervorlage: dict, an: bool, lernpfade: dict | None = None) -> None:
+    """Forschung am Zugang setzen oder zurücknehmen. Zurückgenommen wird nur, was die Freigabe gesetzt hat: nur wenn
+    Forschung über den Zugang freigegeben war (`forschung_freigegeben`) und nur Felder mit genau dem Wert aus
+    FORSCHUNG; andere Abweichungen (etwa ablauf entdecken, veraenderbar ["tag"]) bleiben (creu 26.12.2026)."""
+    if profile_modul.stufe(nutzervorlage) == "forschung":     # die Rolle hat Forschung schon: nichts abweichen
+        return
+    if not an and not forschung_freigegeben(nutzervorlage, z["abweichungen"]):
+        return
+    profil = copy.deepcopy(z["abweichungen"].get("profil", {}))
+    for (bereich, feld), wert in FORSCHUNG.items():
+        if an:
+            profil.setdefault(bereich, {})[feld] = wert
+        elif feld in profil.get(bereich, {}) and profil[bereich][feld] == wert:
+            profil[bereich].pop(feld)
+    profil = {b: f for b, f in profil.items() if f}
+    profil_abweichen(z, nutzervorlage, profil, lernpfade)
+    if not an:
+        rechte_abweichen(z, nutzervorlage, {"palm_bearbeiten": False})
+
+
 def rechte_abweichen(z: dict, nutzervorlage: dict, rechte: dict) -> dict:
     """Rechte am Zugang setzen; ein Eintrag gleich der Nutzervorlage entfällt. Rückgabe: geänderte Rechte."""
     if not isinstance(rechte, dict) or any(k not in profile_modul.RECHTE or type(v) is not bool
@@ -484,7 +516,8 @@ def zuordnung(d: dict, z: dict, nutzervorlage: dict, alle: list[str], szenarien)
     gast = z.get("gast", False)
     if gast:
         p["rechte"] = []
-    if gast or not z.get("aktiv", True):                       # Expertenmodus nur für aktive Bearbeiter
+    # Expertenmodus nur für aktive Bearbeiter und nur mit freigegebener Forschung (Teil 4a-C C3)
+    if gast or not z.get("aktiv", True) or profile_modul.stufe(p) != "forschung":
         p["rechte"] = [r for r in p["rechte"] if r not in profile_modul.NUR_AM_ZUGANG]
     return {"kennung": z["login"], "id": z["nutzervorlage"], "profil": p, "zugangs_id": z["id"],
             "alias": z.get("alias") or z["login"], "konto": True, "modell": VERSION, "gast": gast,
@@ -567,12 +600,25 @@ def verwalten(d: dict, aktion: str, q: dict, profile: dict, *, eigene_rechte: se
                 aus["palm_freigabe"] = {"zugang_id": z["id"], "palm_bearbeiten": geaendert["palm_bearbeiten"]}   # Protokoll ohne Login
         if "profil" in q:
             profil_abweichen(z, profile[profil_ok(z["nutzervorlage"])], q["profil"], lernpfade)
-        if (("nutzervorlage" in q or q.get("rechte", {}).get("palm_bearbeiten") is True)
-                and z["abweichungen"].get("rechte", {}).get("palm_bearbeiten") is True
-                and not profile[z["nutzervorlage"]].get("expertenmodus", False)):
-            # Expertenmodus nur in Rollen, die ihn vorsehen (Forschung); Bestand bleibt bis zur nächsten Änderung.
-            raise Meldung("msg.access.expert_mode_role", "Der Expertenmodus ist in dieser Rolle nicht wählbar",
-                          role=z["nutzervorlage"])
+        if "forschung" in q:
+            if eigene_rechte is not None:
+                raise profile_modul.Verbotenmeldung("msg.access.research_admin_only",
+                                                    "Forschung gibt nur der Admin frei")
+            if type(q["forschung"]) is not bool:
+                raise Meldung("msg.common.boolean_required", "forschung: wahr oder falsch",
+                              field="ui.access_admin.research")
+            forschung_setzen(z, profile[profil_ok(z["nutzervorlage"])], q["forschung"], lernpfade)
+        if (("nutzervorlage" in q or "forschung" in q or "profil" in q
+             or q.get("rechte", {}).get("palm_bearbeiten") is True)
+                and z["abweichungen"].get("rechte", {}).get("palm_bearbeiten") is True):
+            nv = profile[z["nutzervorlage"]]
+            if not nv.get("expertenmodus", False):
+                # Expertenmodus nur in Rollen, die ihn vorsehen (Forschung, Lehrkraft); Bestand bis zur nächsten Änderung.
+                raise Meldung("msg.access.expert_mode_role", "Der Expertenmodus ist in dieser Rolle nicht wählbar",
+                              role=z["nutzervorlage"])
+            if profile_modul.stufe(wirksames_profil(nv, z["abweichungen"])) != "forschung":
+                raise Meldung("msg.access.expert_mode_requires_research",
+                              "Den Expertenmodus gibt es nur mit freigegebener Forschung")
         for feld in ("aktiv", "gast"):
             if feld in q:
                 if type(q[feld]) is not bool:

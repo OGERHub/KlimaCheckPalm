@@ -113,11 +113,6 @@
   },
   {
    "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/admin.html: select#darstellung",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/admin.html: select#kartentitel",
    "text": "Eingabe ohne i-Knopf"
   },
@@ -334,11 +329,6 @@
   {
    "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: input#gruenanteil",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: input#palmexperte",
    "text": "Eingabe ohne i-Knopf"
   },
   {
@@ -914,11 +904,6 @@
   {
    "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/zugaenge.js: feld: input var alias",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/zugaenge.js: feld: input var experte",
    "text": "Eingabe ohne i-Knopf"
   },
   {

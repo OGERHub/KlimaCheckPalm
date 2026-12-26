@@ -33,7 +33,8 @@ erklärt, was du in der Projektauswahl siehst.
   eine persönliche Arbeitsübersicht verfügbar ist. In der Werkzeugzeile springt
   **Fall planen** zum Fallformular in **Simulation planen**, sofern du dort rechnen darfst.
   **Lernpfad öffnen** führt zu deiner Aufgabe, wenn ein zugewiesener Lernpfad
-  verfügbar ist. **Erweitert** erscheint, wenn das Profil das Umschalten erlaubt.
+  verfügbar ist. **Stufe** wählt Einfach, Unterricht oder Forschung; die Wahl erscheint nur,
+  wenn dein Zugang mehr als eine Stufe hat.
 - Links in **Untersuchungsgebiet** oder **Schulhof** wählst du Projekt und
   Szenario. Klappe **Szenario** oder **Maßnahmen** auf. **Ansicht** wählt, welche
   Eingabe die Karte zeigt: Material, Bodenprofile, Herkunft, offene Belagszuweisungen
@@ -56,9 +57,27 @@ erklärt, was du in der Projektauswahl siehst.
 
 **Darstellung und Freigaben.** Das Profil steuert Werkzeuge, Recheneinstellungen
 und Ansichten. Deine Rolle im Projekt (Leitung, Mitglied, geteilt) begrenzt, wo Änderungen
-möglich sind. **Erweitert** blendet verfügbare Details ein. Auch in der einfachen Ansicht
-können Werkzeuge wie Neubau oder Abriss freigegeben sein. Der Browser merkt sich
-die gewählte Darstellung.
+möglich sind. Auch in der Stufe Einfach können Werkzeuge wie Neubau oder Abriss freigegeben sein.
+
+**Stufen.** Die Stufe legt fest, wie viel du einstellen kannst. Höhere Stufen enthalten die niedrigeren.
+
+| Stufe | Was du tust | Rechnung |
+|---|---|---|
+| Einfach | Gebiet und Szenario wählen und mit Werkzeugen und Materialien gestalten; mit dem Ist-Lauf vergleichen. Tag, Wetter, Rand und Rechenwerte sind fest und stehen als kurzer Text im Formular | nur Oberflächenrechnung |
+| Unterricht | dazu Tag, Wetter (Idealtag oder Messreihe) und Umgebung wählen; eigene Messreihen, offene Daten, Materialien und Lernpfade, soweit deine Rechte es erlauben | nur Oberflächenrechnung |
+| Forschung | alle Einstellungen, dazu die LES (Large-Eddy-Simulation: sie berechnet die Luftströmung selbst) | Oberfläche und LES |
+
+Die Oberflächenrechnung gibt Luft und Wind vor und berechnet Strahlung, Oberflächen und Boden.
+Die höchste Stufe legt die Administration an deinem Zugang fest. Darfst du wechseln, wählst du oben
+eine niedrigere Stufe und wieder zurück. Der Browser merkt sich deine Wahl; ist sie nicht mehr erlaubt,
+gilt die höchste erlaubte. Die Wahl ändert nur die Ansicht: Was du speichern, bauen und starten darfst,
+prüft der Server nach deiner höchsten Stufe. Ergebnisse vorhandener LES-Läufe siehst du in jeder Stufe,
+soweit du den Lauf sehen darfst.
+
+In Einfach und Unterricht stehen Fachbegriffe kürzer da, Baumarten mit deutschem Namen. Lange Hilfetexte
+und die i-Knöpfe an Messgrößen erscheinen ab Unterricht. Nur in Forschung erscheinen die Expertengrößen der
+Ergebnisse, die räumlichen Schnitte, oben **Werkzeuge** und die ausgeführten Befehle. **Log** in der
+Laufliste erscheint ab Unterricht mit dem Recht Diagnose.
 
 **Felder ein- und ausklappen.** Die Spalte **Simulation planen** ist beim ersten Öffnen der Seite eingeklappt.
 Mit **einklappen** verkleinerst du eine Spalte auf einen
@@ -773,7 +792,7 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist
   beim gleichmäßigen Puffer immer ein.
 - **Umgebung m:** Ring echter Umgebung um das Untersuchungsgebiet (Nachbargebäude, Flächen), den PALM mitrechnet,
   damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur das Untersuchungsgebiet. Nur so weit, wie das
-  Standortpaket reicht. Das Feld steht nur in den erweiterten Einstellungen (Oberfläche und LES), Vorgabe 0. Daneben
+  Standortpaket reicht. Das Feld gibt es ab der Stufe Unterricht (Oberfläche und LES), Vorgabe 0. Daneben
   steht, wie viele Meter Umgebung das Paket je Seite hat; mehr als die kleinste Seite lässt das Formular nicht zu.
   Hat das Paket keine Umgebung, ist das Feld aus. Bei der Oberflächenrechnung kommt außen der schmale Rand aus Rasen
   dazu (mindestens 2 m je Seite). Faustregel für Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd
@@ -798,7 +817,7 @@ Ausgabeintervall passend zur Fragestellung ein ([ADR 0006](../../adr/0006-palm-k
 | Standardfall | Rechenart | Ausgabe | Wählbar | Besonderheit |
 | --- | --- | --- | --- | --- |
 | Schülerlabor | Oberfläche | minimal, stündlich | Unterricht, Forschung | keine |
-| Klimaanpassung Stadt | LES, volle Physik | standard, stündlich | Unterricht, Forschung | Pflanzenmodell nur, wenn der Standort Kronen hat |
+| Klimaanpassung Stadt | LES, volle Physik | standard, stündlich | Forschung (LES gibt es nur dort) | Pflanzenmodell nur, wenn der Standort Kronen hat |
 | Bestandsklima Wald | LES, volle Physik | standard, stündlich | Forschung | Bodenfeuchte als acht Schichtwerte im PALM-Expertenmodus (Pflicht); ohne Kronen bricht der Fallbau ab |
 | Experte | frei | frei | Forschung | alle Einstellungen im PALM-Expertenmodus |
 
@@ -819,11 +838,11 @@ Transpiration der Kronen mit fester Bodenfeuchte rechnet ([Eigene Physik](../../
 
 ### PALM-Parameter für Forschungsläufe
 
-Wenn die Administration deinen Zugang freigegeben hat, setze oben **Erweitert**
-und dann das Häkchen **PALM-Expertenmodus (experimentell)**.
-Der Assistent öffnet die Recheneinstellungen. Ist das Fallformular schon offen, blendet das Häkchen dort den Abschnitt
-**PALM-Parameter im Detail** ein; es öffnet kein zweites Fenster, und deine Eingaben bleiben stehen. Admins sehen das
-Häkchen im eigenen Zugang.
+Die PALM-Parameter gibt es nur in der Stufe **Forschung** und nur, wenn die Administration an deinem Zugang
+zusätzlich den **PALM-Expertenmodus** freigegeben hat. Dann steht im Schritt Rechnung der zugeklappte Abschnitt
+**PALM-Parameter im Detail**. Beim ersten Aufklappen in einer Sitzung fragt eine Warnung nach: Die Einstellungen sind
+experimentell und können Läufe verlängern oder abbrechen lassen. Ohne Zustimmung bleibt der Abschnitt zu. Admins haben
+den Abschnitt im eigenen Zugang.
 Wähle zuerst die Rechenart. Die kleine **i**-Schaltfläche neben einer
 Feldbeschriftung öffnet die Erklärung. Sie steht bei Wetter- und Rechenfeldern
 sowie unter **PALM-Parameter im Detail** zur Verfügung.
@@ -915,10 +934,10 @@ stehen in der [Laufverwaltung](../../laufverwaltung.md).
 
 ### Fallrezept: Modellgestaltung und Rechnung verbinden
 
-Die anklickbaren Einstiegskarten bieten **Forschung**, **Unterricht** und
-**Entdecken** an, soweit das Lehrprofil die Wahl erlaubt. Sie erscheinen im Simulationsassistenten mit den vorhandenen Erklärgrafiken
-und führen zu Karte, Maßnahmen und Vergleich. Auch bei Entdecken steht das Formular
-fest unter **Simulation planen**; das Beispiel-Untersuchungsgebiet und seine Aktionen sind dort erreichbar.
+Das Fallformular folgt der oben gewählten **Stufe** (Einfach, Unterricht oder Forschung, siehe Abschnitt 3).
+Wechselst du die Stufe, bleibt das Formular mit deinen Eingaben stehen und zeigt die Felder der neuen Stufe.
+Auch in Einfach steht das Formular fest unter **Simulation planen**; das Beispiel-Untersuchungsgebiet und seine
+Aktionen sind dort erreichbar.
 **Baum pflanzen** oder **Boden verändern** legt bei Bedarf eine eigene Variante
 an. Ein Temperaturvergleich braucht tatsächlich berechnete Ergebnisse.
 
@@ -929,8 +948,9 @@ Es hat keinen Knopf zum Schließen. **Fall planen** in der oberen Werkzeugzeile,
 Modellfluss, die Lernpfadaktion **Fall planen**, **Dieses Rezept im Assistenten bearbeiten** und **Mit größerem
 Puffer neu anlegen** führen alle zu diesem Formular. Untertabs: Überblick → Modell → Wetter → Rechnung → Prüfen.
 Projekt und Szenario, ideale Wettertage oder Messreihen, Datum und Rechenparameter werden über Felder und
-Auswahllisten eingestellt. Weitere Parameter stehen unter Details. Festgelegte Werte sind sichtbar gesperrt. Bei
-Entdecken bleiben Wetter und Rechentechnik im Hintergrund; die Lehrkraft gibt sie vor. **Weiter/Zurück** und die
+Auswahllisten eingestellt. Weitere Parameter stehen unter Details. Festgelegte Werte sind sichtbar gesperrt. In
+Einfach bleiben Wetter und Rechnung im Hintergrund; ein kurzer Satz im Überblick nennt Tag, Wetter und den schmalen
+Rand. Das Szenario wählst du auch dort. **Weiter/Zurück** und die
 Tabs behalten Eingaben. Vor dem Speichern erscheint eine verständliche Zusammenfassung.
 
 - **Startwerte:** Ein neuer Fall beginnt mit den Vorgaben des Servers. Sie kommen aus dem Rechenprofil und dem
@@ -958,11 +978,12 @@ entsprechender Freigabe geändert werden. Für einen anderen Tag/Mindestwind ein
 eingefrorenen Messreihe einen neuen Fall aus der Reihe anlegen.
 
 Im Auswahlfeld **Gespeichertes Fallrezept** stehen die noch nicht gebauten Rezepte oben, das neueste zuerst; darunter
-folgen die gebauten. Öffnest du ein Rezept, das den PALM-Expertenmodus braucht, während er aus ist (etwa über **Dieses
-Rezept im Assistenten bearbeiten**), merkt sich KlimaCheck das Rezept.
-Schaltest du den Expertenmodus danach ein, öffnet sich dieses Rezept, kein leerer neuer Fall. Ungespeicherte Eingaben
-im offenen Formular verwirft das erst nach der üblichen Rückfrage. Ein Rezept, dessen Mittelungsfenster gleich dem
-Abstand der Ausgaben ist (etwa beide 30 Minuten), braucht keinen Expertenmodus; ein anderes Mittelungsfenster schon.
+folgen die gebauten. Öffnest du ein Rezept mit PALM-Parametern (etwa über **Dieses Rezept im Assistenten
+bearbeiten**) und hast du Forschung und den PALM-Expertenmodus, wechselt die Seite in die Stufe Forschung und öffnet
+das Rezept mit aufgeklapptem Abschnitt **PALM-Parameter im Detail**. Ohne diese Freigabe erscheint eine Meldung, und
+das Formular bleibt, wie es ist. Ungespeicherte Eingaben im offenen Formular verwirft das erst nach der üblichen
+Rückfrage. Ein Rezept, dessen Mittelungsfenster gleich dem Abstand der Ausgaben ist (etwa beide 30 Minuten), braucht
+keinen Expertenmodus; ein anderes Mittelungsfenster schon.
 
 #### Rand, Ausgaben und Modellzeit im Fallformular
 
@@ -995,8 +1016,9 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
     beim Bearbeiten mit dem Zusatz „aus der Vorlage“ und speichert sie unverändert. Oberflächenrechnung und RANS
     behalten das Faktorfeld.
 - **Abstand der Ausgaben (nur LES):** in den Grundeinstellungen. Vorgabe 60 Minuten, wählbar sind auch 30 Minuten;
-  das ergibt doppelt so viele Ausgaben. Gemittelt wird jeweils über den Abstand. Mit freigegebenem
-  PALM-Expertenmodus ist jeder Abstand von 0,5 bis 120 Minuten möglich; ein eigenes Mittelungsfenster gibt es nur
+  das ergibt doppelt so viele Ausgaben (frei wählbar in der Stufe Forschung). Gemittelt wird jeweils über den
+  Abstand. Mit freigegebenem PALM-Expertenmodus ist jeder Abstand von 0,5 bis 120 Minuten möglich; ein eigenes
+  Mittelungsfenster gibt es nur
   unter **PALM-Parameter im Detail**. Ein Lehrprofil mit festen Rechenwerten sperrt das Feld.
 - **Modellzeit im Schritt Prüfen:** Beim Sonnenfenster nennt der Schritt die Stunden, die der Fallbau rechnet, etwa
   „0–22 Uhr“ für Liebig am 10.07.2015 bei Sonne über 1,5°. Die Stunden kommen vom Server, nicht aus einer eigenen
@@ -1010,7 +1032,7 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
   nicht, sonst würde sie den größeren Puffer wieder verkleinern; **Dieses Rezept im Assistenten bearbeiten** behält
   sie. Auf der größten Stufe fehlt der Knopf.
 
-Einrichtung der drei Zielgruppen: [Unterrichtsprofile](unterrichtsprofile.md#drei-arbeitsabläufe).
+Einrichtung der drei Stufen: [Unterrichtsprofile](unterrichtsprofile.md#drei-stufen).
 Eigene Lernpfade und ihre Zuordnung zu Zugängen verwaltet die Administration.
 
 Ein Lernpfadschritt kann Knöpfe für Kartenaktionen anbieten; der Lernpfad bleibt dabei geöffnet. **Ort auf der
@@ -1020,8 +1042,9 @@ Werkzeug; zum Entsiegeln ist Rasen gewählt. **Vorhandene Ergebnisse vergleichen
 der Variante der Basis gegenüber; es startet keine Simulation. **Fall planen** öffnet die Fallplanung. **Messung und
 Modell öffnen** öffnet die Seite „Messung und Modell“ in einem neuen Tab. Was das Lehrprofil nicht freigibt, fehlt.
 [Admin-Hilfe](adminhilfe.md#lernpfad-anlegen-und-einem-kurs-zuweisen)
-Oberflächenrechnung steht in der Auswahl vor LES. Entdecken bietet ausschließlich
-Oberflächenrechnung an; bestehende Simulationen werden nicht verändert.
+Oberflächenrechnung steht in der Auswahl vor LES. Einfach und Unterricht bieten ausschließlich
+Oberflächenrechnung an, LES gibt es nur in Forschung, RANS dazu nur mit PALM-Expertenmodus; bestehende Simulationen
+werden nicht verändert, ihre Ergebnisse bleiben in jeder Stufe sichtbar.
 
 Du verbindest zwei Aufgaben: **Standort/Szenario** beschreibt das räumliche
 Modell; **Simulation** wählt Wetter, Datum, Zeitfenster, Rechenart und Einstellungen.
@@ -1199,9 +1222,9 @@ Hover und Rechtsklick verwenden ausschließlich bereits geladene Daten und löse
 keine neue Feldabfrage aus. Falls die Zwischenablage im Browser gesperrt ist,
 bleibt der Text unter der Karte zum Markieren und Kopieren stehen.
 
-### Räumliche Schnitte (Erweitert)
+### Räumliche Schnitte (Forschung)
 
-Unter „Ausgewählte Simulation“ steht im Expertenmodus oberhalb von Tagesgang und Karten
+Unter „Ausgewählte Simulation“ steht in der Stufe Forschung oberhalb von Tagesgang und Karten
 der Bereich **Räumlicher Schnitt**. Er ist anfangs eingeklappt; ein Klick auf
 die Überschrift öffnet Auswahl und Schnittgrafik. Geschlossen werden keine Schnittfelder geladen.
 Es liest ausschließlich fertige LES-Fälle mit Abschlussmarker `FERTIG` und passenden 3D-Dateien.
@@ -1471,7 +1494,7 @@ dem Anfangsprofil (siehe [Methode, Ausgabe](../../palm/methode-les-tagesgang.md)
 beschriftet.
 
 Bei passendem Fall und Profil verfügbar sind T_mrt, UTCI, Wind und **Lufttemperatur 2 m** (PALM `ta_2m*`: Temperatur 2 m über der jeweiligen
-Oberfläche, mit dem Druck dieser Höhe) und Oberflächentemperatur. Mit „Erweitert“ zusätzlich die
+Oberfläche, mit dem Druck dieser Höhe) und Oberflächentemperatur. In der Stufe Forschung zusätzlich die
 potentielle Temperatur Θ. **PALM-Originalfelder** zeigt die dafür unterstützten XY- und Maskenfelder
 in ihrer gespeicherten Einheit. Die Luftvolumenfelder theta, q, u, v und w
 werden separat unter **Räumlicher Schnitt** ausgewertet. Die Bezeichnung nennt Lage und Zeitbezug:
@@ -1511,7 +1534,7 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Meine Arbeit | Als eigenes Projekt kopieren | Projekt aus einer erlaubten Vorlage anlegen |
 | Werkzeugzeile | Lernpfad öffnen | Zugewiesene Aufgabe öffnen |
 | Kopf | Fall planen | zum Fallformular in Simulation planen springen |
-| Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
+| Kopf | Stufe | Einfach, Unterricht oder Forschung wählen; nur mit mehr als einer erlaubten Stufe |
 | Jede Spalte | einklappen / Griff am Rand | Spalte an den Rand klappen bzw. wieder aufklappen |
 | Kopf | Hilfe | diese Seite |
 | Kopf | Abmelden / Zugang wechseln | Zugang dieses Browsers beenden; Projekte und Simulationen bleiben erhalten |
@@ -1550,7 +1573,7 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |
 | Tabelle | Bericht | Vorhandenen Laufbericht in einem neuen Tab öffnen |
 | Tabelle | Notiz | Zweck, Tags und Text zum Lauf nachträglich festhalten (`<fall>_notiz.md`) |
-| Tabelle | Log (erweitert) / Warum? | Logs zeigen / Fehlerzeilen eines Abbruchs |
+| Tabelle | Log (ab Unterricht mit Diagnose) / Warum? | Logs zeigen / Fehlerzeilen eines Abbruchs |
 | Tabelle | Archivieren / Wiederherstellen | Eigene inaktive Läufe ausblenden oder wieder in die aktive Übersicht aufnehmen |
 | Logs | Neu laden / Herunterladen | Anzeige aktualisieren oder vorhandene Logdatei herunterladen, wenn Diagnose erlaubt ist |
 | Ergebnis | Simulation, Mittelwerte, Zeit | Simulation und Uhrzeit wählen |

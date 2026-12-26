@@ -66,7 +66,7 @@ async function zugangsanzeige(){
  const daten={modell:3,revision:'test',
   zugaenge:[{login:'eigner',nutzervorlage:'offen',abweichungen:{profil:{darstellung:{modus:'ausfuehrlich'}}},gast:false,startprojekt:'hof'},
    {login:'zweit',nutzervorlage:'sus',abweichungen:{},gast:true}],
-  profile:[{id:'offen',titel:'KAM-Liebig',expertenmodus:true,nutzer:1,abweichend:1},{id:'sus',titel:'Schülerinnen und Schüler',expertenmodus:false,nutzer:1,abweichend:0}],
+  profile:[{id:'offen',titel:'KAM-Liebig',expertenmodus:true,stufe:'forschung',nutzer:1,abweichend:1},{id:'sus',titel:'Schülerinnen und Schüler',expertenmodus:false,stufe:'einfach',nutzer:1,abweichend:0}],
   projekte:{hof:{titel:'Hof',projektleitung:'eigner',mitglieder:['eigner'],geteilt_mit:[],variantenauswahl:{},kopie_von:null,ist_bestaetigt:null}},
   katalog:[{id:'hof',name:'Hof',szenarien:['ist','west']},{id:'park',name:'Park',szenarien:['ist']}],
   staende:{hof:[{name:'ist',ersteller:null,kopie_von:null},{name:'west',ersteller:'eigner',kopie_von:'ist'}],park:[{name:'ist',ersteller:null,kopie_von:null}]},
@@ -101,12 +101,23 @@ async function zugangsanzeige(){
  assert.equal(start['aria-label'],'Start project');
  assert.deepEqual(start.children.map(o=>o.value),['hof','park']);assert.equal(start.value,'hof');
  assert.equal(kopf()[2].children[0].textContent,'Member of: Hof (hof) · lead');
- const [gastLabel,,expertLabel]=kopf()[3].children;const gast=gastLabel.children[0],experte=expertLabel.children[0];
+ const [gastLabel,,forschGruppe,expertGruppe]=kopf()[3].children;const gast=gastLabel.children[0],forschung=forschGruppe.children[0].children[0],experte=expertGruppe.children[0].children[0];
+ // i-Knöpfe neben Forschung und Expertenmodus: Text eingeklappt, ein Klick klappt ihn auf und wieder zu (creu 26.12.2026)
+ for(const [gruppe,schluessel,anfang] of [[forschGruppe,'research_info','This account may also run LES'],[expertGruppe,'palm_expert_info','This account may run RANS']]){
+  const [,knopf,erkl]=gruppe.children;assert.equal(knopf.className,'ibtn');assert.equal(knopf.getAttribute?.('data-erkl')??knopf['data-erkl'],schluessel);
+  assert.equal(erkl.hidden,true);assert.ok(erkl.textContent.startsWith(anfang),erkl.textContent);
+  knopf.onclick();assert.equal(erkl.hidden,false);knopf.onclick();assert.equal(erkl.hidden,true);
+ }
+ // Forschung freigeben: in einer Rolle mit Forschung gesetzt und gesperrt (Teil 4a-C)
+ assert.equal(forschung['aria-label'],'Release Research for eigner');assert.equal(forschung.checked,true);assert.equal(forschung.disabled,true);
  assert.equal(gast['aria-label'],'Guest setting for eigner');assert.equal(gast.checked,false);
  assert.equal(experte.checked,false);assert.equal(experte.disabled,false);
  assert.equal(experte['aria-label'],'PALM expert mode for eigner');
  // Expertenmodus nur in Rollen mit Expertenmodus
  rolle.value='sus';rolle.onchange();assert.equal(experte.disabled,true);assert.equal(experte.checked,false);
+ assert.equal(forschung.disabled,false);assert.equal(forschung.checked,false);
+ forschung.checked=true;forschung.onchange();assert.equal(experte.disabled,true);   // sus hat keinen Expertenmodus
+ forschung.checked=false;forschung.onchange();
  rolle.value='offen';rolle.onchange();assert.equal(experte.disabled,false);
  start.value='park';experte.checked=true;
  await feld('nutzer_speichern').onclick();
@@ -117,7 +128,16 @@ async function zugangsanzeige(){
  assert.equal(aenderung.daten.gast,false);
  for(const alt of ['bereich','beobachter','nur_zugewiesen','alias'])assert.equal(alt in aenderung.daten,false,alt);
  assert.deepEqual(aenderung.daten.rechte,{palm_bearbeiten:true});
+ assert.equal('forschung' in aenderung.daten,false);   // Rolle mit Forschung: Häkchen gesperrt, nichts mitgeschickt
  assert.equal(feld('za_nutzer').children.find(z=>z.dataset.login==='eigner').children[5].textContent,'✓');
+ // Rolle ohne Forschung: unbedientes Häkchen wird nicht mitgeschickt, bedientes schon
+ // Rolle ohne Forschung: unbedientes Häkchen wird nicht mitgeschickt, bedientes schon (nach dem Speichern neu aufgebaut)
+ const letzteDaten=()=>aufrufe.filter(a=>a.options?.body).map(a=>JSON.parse(a.options.body)).filter(b=>b.aktion==='zugang_aendern').at(-1).daten;
+ const neuGeholt=()=>{const [r]=kopf()[1].children.map(l=>l.children[1]);const f=kopf()[3].children[2].children[0].children[0];return [r,f]};
+ let [rolle2,forschung2]=neuGeholt();rolle2.value='sus';rolle2.onchange();
+ await feld('nutzer_speichern').onclick();assert.equal(letzteDaten().nutzervorlage,'sus');assert.equal('forschung' in letzteDaten(),false);
+ [rolle2,forschung2]=neuGeholt();rolle2.value='sus';rolle2.onchange();forschung2.checked=true;forschung2.onchange();
+ await feld('nutzer_speichern').onclick();assert.equal(letzteDaten().forschung,true,JSON.stringify(letzteDaten()));
  assert.equal(feld('za_detail').hidden,false);                    // Auswahl bleibt nach dem Speichern
  assert.doesNotMatch(html,/za-zugriffshilfe|id="za_klon"|id="za_zugaenge"|id="neuekennung"|id="profilvorlage"|id="kopieren"|id="za_projekte"|id="za_bereiche"|id="za_legacy"/);
  console.log('Nutzerverwaltung: Titel (Kennung), Auswahl, Expertenmodus je Rolle, Gast, Mitglied in, Startprojekt und Speichern geprüft.');

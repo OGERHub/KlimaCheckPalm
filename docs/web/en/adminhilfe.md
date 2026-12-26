@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 37d2de166bfd4738e503247ae747398523728278ec1f03903c603b1d37425ecd -->
+<!-- source-sha256: 01274ce44a45e68d8ce9c17fe39225520957bfc4e1889c05928e7b2a2ce4746f -->
 
 ## Everyday admin recipes
 
@@ -72,8 +72,16 @@ revision from the latest response, set the lead and add a member.
    the user opens the same editor; the role's fields are grey, deviating ones are
    marked with **Revert deviation**. **Save user** saves only the deviations; the
    role stays unchanged.
-6. Only the admin grants **PALM expert mode** to a user, and only in a role with
-   expert mode (Research). The user can hide it and show it again after a warning.
+6. **Highest level** (Simple, Teaching or Research) and **Users can switch to lower levels** are under Display. Higher
+   levels include the lower ones. LES is only available at Research; the server always checks the highest level,
+   the selected one is only a view. The templates: Primary school, Participation and Students Simple, Teacher
+   Teaching, Research Research.
+7. **Release Research** in **Admin → Users** gives a single account the Research level with free computation
+   settings. Unticking it removes only what the release set; other deviations of the account stay. If the role
+   already has Research, the box is ticked and locked. The i button next to it explains the release. Existing results stay visible and queued runs keep running.
+8. Only the admin grants **PALM expert mode** to a user, only in a role with expert mode and only with Research.
+   If Research is taken back, expert mode goes with it. The user sees the PALM parameters collapsed; a warning
+   appears the first time they are opened in a session.
 
 <details>
 <summary>API example</summary>
@@ -530,6 +538,6 @@ The following environment variables set the directories and other defaults.
 
 The command `web/starten.sh --name "…" --web "…" --kontakt "…"` writes the operator’s details to
 `KC_IMPRESSUM` and shows them in the footer. The file retains existing values for any omitted options.
-**Advanced** shows the **Tools** link at the top. The tools page lists commands from
+At the Research level the **Tools** link appears at the top. The tools page lists commands from
 [docs/werkzeuge.md](../../werkzeuge.md) and from site recipes. Use the filter to find and copy a command.
 Commands run separately from this page.

@@ -12,7 +12,8 @@ richtet den Zugang ein, weist das Profil zu und stellt das Passwort bereit.
 
 Das **Profil** legt fest, welche Werkzeuge und Ansichten du grundsätzlich
 verwenden kannst. Deine **Rolle im Projekt** (Leitung, Mitglied, geteilt) bestimmt, in welchen
-Projekten und Varianten du sie nutzen darfst. **Erweitert** ändert die Detailanzeige.
+Projekten und Varianten du sie nutzen darfst. **Stufe** (Einfach, Unterricht, Forschung) bestimmt, wie viel du
+einstellen kannst; die Wahl erscheint nur, wenn dein Zugang mehr als eine Stufe hat.
 Ein Gastzugang und die Admin-Vorschau **Ansicht als** arbeiten lesend.
 
 | Gruppe in der Projektauswahl | Was du dort tun kannst |

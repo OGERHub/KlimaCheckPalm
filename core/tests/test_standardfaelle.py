@@ -60,7 +60,12 @@ class Ausgabeabstand(unittest.TestCase):
         frei = sf.eingabe_ohne_freigabe
         for palm in (None, {}, {"output_interval_s": 1800}, {"output_interval_s": 3600},
                      {"standard_case": "urban_adaptation", "output_interval_s": 1800}):
-            self.assertTrue(frei(palm, "unterricht", "les"), palm)
+            self.assertTrue(frei(palm, "wissenschaft", "les"), palm)
+        # Teil 4a-C D4: der freie Ausgabeabstand gilt nur in der Stufe Forschung (Ablauf wissenschaft)
+        for ablauf in ("unterricht", "entdecken"):
+            self.assertFalse(frei({"output_interval_s": 1800}, ablauf, "les"), ablauf)
+        self.assertTrue(frei(None, "unterricht", "oberflaeche"))
+        self.assertTrue(frei({"standard_case": "school_lab"}, "unterricht", "oberflaeche"))
         for palm, ablauf, modus in (({"output_interval_s": 600}, "wissenschaft", "les"),
                                     ({"output_interval_s": 1800, "averaging_interval_s": 900}, "wissenschaft", "les"),
                                     ({"output_interval_s": 1800}, "wissenschaft", "oberflaeche"),
