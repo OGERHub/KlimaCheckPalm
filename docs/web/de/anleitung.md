@@ -293,7 +293,11 @@ führt ebenfalls zurück zur Kernkarte.
 - **Rechnen als Mitglied:** Mit dem Recht zu rechnen rechnest du deine eigenen Varianten, ab der Stufe Unterricht auch
   das Ist. In der Stufe Einfach heißt der Knopf **Meine Idee berechnen**: Er speichert und rechnet in einem Schritt und
   zeigt danach in einfachen Worten, ob die Rechnung wartet, läuft oder fertig ist. In der Stufe Einfach hat jeder
-  Zugang höchstens eine wartende oder laufende Rechnung.
+  Zugang höchstens eine wartende oder laufende Rechnung. Lädst du die Seite neu, zeigt sie den Stand deiner Rechnung
+  wieder an.
+- **Neue Idee in der Stufe Einfach:** Unter **Szenario** gibst du deiner Idee einen Namen, zum Beispiel „Bäume am
+  Zaun“. Umlaute und Leerzeichen sind erlaubt. Wähle, wovon du startest: vom Ist (dem heutigen Zustand) oder von einer
+  Variante, die du siehst. Dann klickst du **Neue Idee**. Typ und Tags brauchst du hier nicht.
 - **Speichern und zurücknehmen:** Maßnahmen werden automatisch gespeichert.
   Ungültige Eingaben werden abgewiesen. Mit **Letzte Maßnahme zurücknehmen**
   entfernst du den letzten Schritt. **Beschreibung** und **Lernziel** haben

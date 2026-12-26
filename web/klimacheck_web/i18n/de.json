@@ -5028,5 +5028,18 @@
  "ui.simple.running_share": "{percent} % sind geschafft.",
  "ui.simple.done": "Fertig. Mit „Vergleichen“ siehst du, was deine Idee verändert.",
  "ui.simple.failed": "Die Rechnung hat nicht geklappt. Sag deiner Lehrkraft Bescheid.",
- "ui.simple.preparing": "Deine Rechnung wird vorbereitet."
+ "ui.simple.preparing": "Deine Rechnung wird vorbereitet.",
+ "msg.scenario.title_invalid": "Der Name der Idee hat 1 bis {max_length} Zeichen.",
+ "ui.idea.name": "Name deiner Idee",
+ "ui.idea.name_example": "z. B. Bäume am Zaun",
+ "ui.idea.start_from": "Start von",
+ "ui.idea.new": "Neue Idee",
+ "ui.idea.name_required": "Gib deiner Idee einen Namen.",
+ "ui.idea.created": "Deine Idee „{title}“ ist angelegt. Ändere jetzt zuerst nur eine Sache.",
+ "ui.idea.name_taken": "Diesen Namen gibt es schon. Wähle einen anderen.",
+ "ui.case_form.open_simple": "Idee berechnen",
+ "ui.case_form.your_idea": "Deine Idee",
+ "ui.case_form.review_save_simple": "„Meine Idee berechnen“ speichert deine Idee und startet die Rechnung.",
+ "ui.idea.info_title": "Neue Idee",
+ "ui.idea.info": "Eine Idee ist eine Kopie, in der du etwas änderst, zum Beispiel Bäume oder einen Belag. Gib ihr einen Namen, den du wiedererkennst; Umlaute und Leerzeichen sind erlaubt. Mit „Start von“ wählst du, was kopiert wird: das Ist ist der heutige Zustand, eine Variante ist eine Idee, die du schon siehst."
 }

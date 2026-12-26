@@ -37,9 +37,10 @@ NAMEN = {"sus": "SuS", "lehrkraft": "Lehrkraft", "lehrkraft_f": "Lehrkraft mit F
 # ohne Bezug. Login → (Rolle, Gast)
 ZUGAENGE_4B = {"k_leitung": ("lehrkraft", False), "k_gruppe_a": ("sus", False), "k_gruppe_b": ("sus", False),
                "k_lehrkraft": ("lehrkraft", False), "k_geteilt": ("sus", False), "k_gast": ("sus", True),
-               "k_aussen": ("sus", False)}
+               "k_aussen": ("sus", False), "k_gast_m": ("sus", True)}
 NAMEN_4B = {"k_gruppe_a": "Gruppe A (Einfach)", "k_gruppe_b": "Gruppe B (Einfach)", "k_lehrkraft": "Lehrkraft als Mitglied",
-            "k_leitung": "Projektleitung", "k_geteilt": "Geteilter Zugang", "k_gast": "Gast", "k_aussen": "Außenstehend"}
+            "k_leitung": "Projektleitung", "k_geteilt": "Geteilter Zugang", "k_gast": "Gast (geteilt)",
+            "k_gast_m": "Gast als Mitglied", "k_aussen": "Außenstehend"}
 
 
 class Antwort:
@@ -98,7 +99,8 @@ class RechteHTTP(unittest.TestCase):
             d["zugaenge"][login] = z
         k = {login: d["zugaenge"][login]["id"] for login in ZUGAENGE_4B}
         d["projekte"]["klasse"] = {**za.projekt_neu("Klasse", k["k_leitung"]),
-                                   "mitglieder": [k["k_leitung"], k["k_gruppe_a"], k["k_gruppe_b"], k["k_lehrkraft"]]}
+                                   "mitglieder": [k["k_leitung"], k["k_gruppe_a"], k["k_gruppe_b"], k["k_lehrkraft"],
+                                                  k["k_gast_m"]]}
         d["projekte"]["vorlage"] = {**za.projekt_neu("Vorlage", k["k_leitung"]),
                                     "geteilt_mit": [k["k_geteilt"], k["k_gast"]]}
         (cls.r / "benutzer_profile.json").write_text(json.dumps(za.pruefe(d)))
@@ -347,7 +349,7 @@ class RechteHTTP(unittest.TestCase):
             self.pruefen("Variante von Gruppe B ansehen (privat)", wer, "GET", z.format("klasse", "v_gruppe_b"), None,
                          wer in ("k_gruppe_b", "k_leitung"))
             self.pruefen("Ist von klasse ansehen", wer, "GET", z.format("klasse", "ist"), None,
-                         wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung"))
+                         wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung", "k_gast_m"))
             self.pruefen("Ist von vorlage ansehen (geteilt)", wer, "GET", z.format("vorlage", "ist"), None,
                          wer in ("k_geteilt", "k_gast", "k_leitung"))
         for wer in alle:                             # fremde Variante nie ändern, freigeben nur Ersteller und Leitung
@@ -363,7 +365,7 @@ class RechteHTTP(unittest.TestCase):
                      {"standort": "klasse", "szenario": "v_gruppe_b", "freigegeben": True}, True)
         for wer in alle:
             a = self.pruefen("freigegebene Variante von B ansehen", wer, "GET", z.format("klasse", "v_gruppe_b"), None,
-                             wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung"))
+                             wer in ("k_gruppe_a", "k_gruppe_b", "k_lehrkraft", "k_leitung", "k_gast_m"))
             if a.code == 200:
                 self.assertEqual(a.json()["szenario_bearbeitbar"], wer == "k_gruppe_b", wer)
             self.pruefen("Maßnahme in freigegebener Variante von B", wer, "POST", "/api/massnahme",
@@ -419,6 +421,13 @@ class RechteHTTP(unittest.TestCase):
         self.tabelle_4b.setdefault("zweiter Lauf in Einfach, solange einer wartet", {})["k_gruppe_a"] = f"abgewiesen ({a.code})"
         self.assertEqual((a.code, a.meldung), (409, "msg.run.one_run_simple_waiting"), a.text[:300])
         self.assertIn(a1["fall"], a.json()["message"]["text"])
+        # zweiter Klick auf „Meine Idee berechnen“: abgewiesen vor dem Anlegen, kein Jobordner bleibt (4b-1b Punkt 3)
+        jobs = sorted(p.name for p in (self.r / "daten/jobs").iterdir())
+        a = self.anfrage("POST", "/api/fall/formular", {**self.rezept("k_gruppe_a", "oberflaeche", "klasse"),
+                                                        "szenario": "v_gruppe_a"}, "k_gruppe_a")
+        self.tabelle_4b.setdefault("neues Rezept in Einfach, solange einer wartet", {})["k_gruppe_a"] = f"abgewiesen ({a.code})"
+        self.assertEqual((a.code, a.meldung), (409, "msg.run.one_run_simple_waiting"), a.text[:300])
+        self.assertEqual(sorted(p.name for p in (self.r / "daten/jobs").iterdir()), jobs)
         self.pruefen("fremden Lauf abbrechen", "k_gruppe_b", "POST", "/api/lauf/abbrechen", {"fall": a1["fall"]}, False)
         (self.r / "daten/jobs" / a1["fall"] / "FERTIG").write_text("")
         self.pruefen("zweiter Lauf, nachdem der erste fertig ist", "k_gruppe_a", "POST", "/api/lauf",

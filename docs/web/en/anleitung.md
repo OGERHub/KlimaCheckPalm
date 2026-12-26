@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 90463e7f30c4b532951e0fe5746d3bd899374e57b5ba98cb46f570a5ae916592 -->
+<!-- source-sha256: 45fb0083090064f458c7d8931a9eff7ec02cfbf36b174cc3fb3df1a98f04b386 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -283,7 +283,10 @@ a layer under **Imported features** also returns to that map.
 - **Computing as a member:** With the right to compute you compute your own variants, from the Teaching level also the
   baseline. At the Simple level the button is called **Compute my idea**: it saves and computes in one step and then
   says in simple words whether the computation is waiting, running or done. At the Simple level each account has at
-  most one waiting or running computation.
+  most one waiting or running computation. If you reload the page, it shows the state of your computation again.
+- **New idea at the Simple level:** Under **Scenario** you give your idea a name, for example “Trees by the fence”.
+  Umlauts and spaces are allowed. Choose where to start from: the baseline (today's state) or a variant you can see.
+  Then click **New idea**. You do not need a type or tags here.
 - **Save and undo.** Interventions are saved automatically. Invalid inputs
   are rejected. **Undo last intervention** removes the last change. Use
   **Save** for **Description** and **Learning objective**.

@@ -293,9 +293,11 @@ class Zuordnung(unittest.TestCase):
         s = self.sicht("gast")
         self.assertEqual(s["projekte"], ["legacy_hof", "liebig"])
         self.assertEqual(s["szenarien"], {"legacy_hof": {"sichtbar": ["ist"], "bearbeitbar": []},
-                                          "liebig": {"sichtbar": ["ist", "a", "b"], "bearbeitbar": []}})
+                                          "liebig": {"sichtbar": ["ist"], "bearbeitbar": []}})   # 4b-1b: keine privaten
         self.assertEqual(s["profil"]["rechte"], [])
         self.assertEqual(self.profil["rechte"], ["rechnen", "exportieren"])
+        self.d["szenarioeigentum"] = {"liebig/b": {"ersteller_id": self.d["zugaenge"]["schicke"]["id"], "freigegeben": True}}
+        self.assertEqual(self.sicht("gast")["szenarien"]["liebig"]["sichtbar"], ["ist", "b"])      # freigegebene ja
         z = self.d["zugaenge"]["gast"]
         self.assertTrue(za.lauf_sichtbar(self.d, z, "legacy_hof_ist_les", "legacy_hof", "ist", True))
         self.assertFalse(za.lauf_sichtbar(self.d, z, "kc_legacy_hof_ist_3", "legacy_hof", "ist", True))   # Mitglied, aber

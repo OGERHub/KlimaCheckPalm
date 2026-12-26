@@ -178,6 +178,10 @@ Stand 25.12.2026, Auftrag „Ein Formular“ (creu; ersetzt den Auftrag „Puffe
   berechnen“ in Einfach mit Stand in einfachen Worten. Umstellung bestehender Zugangsdateien mit
   `scripts/varianten_umstellen.py`: noch nicht ausgeführt, nur Trockenlauf in Tests (creu entscheidet). Offen aus
   Schritt 4: Stand als neues Ist bestätigen (Mitglieder), delegierte Verwaltung (Schritt 5), Grenzen je Rolle.
+- 4b-1b umgesetzt (creu 26.12.2026): Einfach ohne „Rezept“, „Fall“ und „LES“; „Neue Idee“ mit freiem Namen; kein
+  Restrezept bei einem wartenden Lauf; Gäste als Mitglied sehen nur Ist, Freigegebenes und eine vorhandene Auswahl
+  (in `varianten_umstellen.py` aufgenommen); Stand eines eigenen Laufs nach dem Neuladen. Browserprüfung des ganzen
+  Wegs mit SuS-Zugang bei 1280 und 360 px (`web/tests/test_einfach_weg_browser.py`, Attrappe statt PALM).
 - Hinweis für 4b-2: SuS-Läufe übernehmen Tag, Wetter, Rand und Rechenwerte aus dem Basislauf.
 - Offen vor 8008 (Prüfbericht, creu 25.12.2026): JS-Tests mit einfachem DOM.
 

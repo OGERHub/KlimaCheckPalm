@@ -27,7 +27,12 @@
 @media(prefers-reduced-motion:reduce){.opendata-klotzreihe i{animation:none}}
 .ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feldbild{display:block;width:100%;max-width:420px;height:auto;margin:2px 0 6px;border:1px solid #d5dfe0;border-radius:6px;background:#fff}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
 .fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken #batchbox{display:none!important}
-.kc-entdecken #rezeptansicht,.kc-entdecken #rezeptdownload,.kc-entdecken #rezeptauswahl,.kc-entdecken #rechenhinweis{display:none!important}
+/* Stufe Einfach ohne Rezeptbegriffe (4b-1b Punkt 1, creu 26.12.2026): „Meine Idee berechnen“ speichert und rechnet */
+.kc-entdecken #rezeptwahllabel,.kc-entdecken #rezepthinweis,.kc-entdecken #rezeptbearbeiten,.kc-entdecken #rezeptansicht,.kc-entdecken #rezepteingabewerte,.kc-entdecken #rezeptdownload,.kc-entdecken #modellexport,.kc-entdecken #rezeptstart,.kc-entdecken #rezeptbau,.kc-entdecken #rechenhinweis,.kc-entdecken #rezeptreihenhinweis,.kc-entdecken [data-rezept]{display:none!important}
+/* Einfach: „Neue Idee“ statt Name, Typ, Tags und Versionskopie (4b-1b Punkt 2) */
+/* Kopfknopf zum Formular in Einfach ohne „Fall“ (4b-1b Punkt 6) */
+.kc-entdecken .nicht-einfach,body:not(.kc-entdecken) .nur-einfach{display:none!important}
+.kc-entdecken #szneueinstellungen,.kc-entdecken #szversionskopie,body:not(.kc-entdecken) #szneueidee{display:none!important}
 /* Pufferkarten im Fallformular (Auftrag „Ein Formular“, creu 25.12.2026): Risiko orange mit Symbol und Wort, nie Farbe allein;
    Text #7a3e00 auf #fff1e0 7,5 : 1, Rand #b35900 auf Weiß 4,8 : 1 (WCAG AA) */
 .ff-pufferwahl{border:1px solid #c9d6d8;border-radius:6px;padding:8px 10px;margin:12px 0}.ff-pufferkarten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -219,7 +224,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   </nav>
  </div>
  <div class="kopfwerkzeuge">
-  <button id="falleinstellen" type="button" hidden data-i18n="ui.case_form.open">Fall planen</button>
+  <button id="falleinstellen" type="button" hidden><span class="nicht-einfach" data-i18n="ui.case_form.open">Fall planen</span><span class="nur-einfach" data-i18n="ui.case_form.open_simple">Idee berechnen</span></button>
   <a id="kursleitunglink" href="/unterricht" hidden data-i18n="ui.course.title">Unterricht vorbereiten</a>
   <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad öffnen</button>
  <label class="kopf-erweitert" id="stufebox" title="Einfach: nur gestalten und vergleichen. Unterricht: Tag, Wetter und Umgebung wählen. Forschung: alle Einstellungen und LES." data-i18n-title="ui.level.title"><span data-i18n="ui.level.label">Stufe</span> <select id="stufe"><option value="einfach" data-i18n="ui.level.simple">Einfach</option><option value="unterricht" data-i18n="ui.level.teaching">Unterricht</option><option value="forschung" data-i18n="ui.level.research">Forschung</option></select> <button class="ibtn" type="button" data-erkl="?stufe" title="Was bedeuten die Stufen?" data-i18n-title="ui.level.help_title">i</button></label>
@@ -302,6 +307,9 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <div id="s_szenario" class="flaechenwerkzeug">
   <p id="referenzhinweis" class="hint" hidden><span data-i18n="ui.scenario.reference_protected">Diese Vorlage ist geschützt.</span> <button id="referenzarbeit" type="button" data-i18n="ui.page.referenzarbeit">Als eigenes Projekt kopieren</button></p>
   <p id="szzuweisungshinweis" class="hint" hidden data-i18n="ui.scenario.assigned_creation_hint">Du bist Mitglied dieses Projekts. Deine Varianten gehören dir. Sie sehen nur du und die Projektleitung, bis du sie freigibst.</p>
+  <div id="szneueidee" class="row" hidden><label><span data-i18n="ui.idea.name">Name deiner Idee</span> <input id="szideename" type="text" maxlength="60" size="18" placeholder="z. B. Bäume am Zaun" data-i18n-placeholder="ui.idea.name_example"></label> <button class="ibtn" type="button" data-erkl="!ui.idea.info" title="Erklärung" data-i18n-title="ui.page.t_erklarung">i</button>
+   <label><span data-i18n="ui.idea.start_from">Start von</span> <select id="szideekopie"></select></label> <button class="ibtn" type="button" data-erkl="!ui.idea.info" title="Erklärung" data-i18n-title="ui.page.t_erklarung">i</button>
+   <button id="szideeneu" type="button" data-i18n="ui.idea.new">Neue Idee</button></div>
   <div id="szneueinstellungen" hidden>
   <div class="row"><input id="szname" type="text" placeholder="neuer_name" data-i18n-placeholder="ui.scenario.name_example" size="12" title="1–24 Zeichen a–z, 0–9, _" data-i18n-title="ui.page.szname_title">
    <label><span data-i18n="ui.scenario.copy_from">Kopie von</span> <select id="szkopie" title="Maßnahmen dieses Szenarios werden übernommen." data-i18n-title="ui.page.szkopie_title"></select></label>
@@ -569,7 +577,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <h3 data-i18n="ui.page.t_simulationen_dieses_standorts">Simulationen dieses Standorts</h3>
   <div class="row"><label><span data-i18n="ui.runs.overview">Übersicht</span> <select id="laufansicht"><option value="aktiv" data-i18n="ui.page.t_aktive_ubersicht">Aktive Übersicht</option><option value="eigene" data-i18n="ui.page.t_eigene_arbeiten">Eigene Arbeiten</option><option value="referenzen" data-i18n="ui.page.t_freigegebene_ergebnisse">Freigegebene Ergebnisse</option><option value="archiv" data-i18n="ui.page.t_archiv">Archiv</option><option value="alle" data-i18n="ui.page.t_alle_sichtbaren">Alle sichtbaren</option></select></label><label><span data-i18n="ui.runs.search">Suchen</span> <input id="laufsuche" type="search" placeholder="Fall, Szenario oder Ersteller" data-i18n-placeholder="ui.runs.search_example"></label></div>
   <table id="faelle"></table>
-  <p class="hint" data-i18n="ui.runs.unbuilt_recipes_first">Noch nicht gebaute Rezepte stehen oben im Auswahlfeld „Gespeichertes Fallrezept“.</p>
+  <p class="hint" id="rezeptreihenhinweis" data-i18n="ui.runs.unbuilt_recipes_first">Noch nicht gebaute Rezepte stehen oben im Auswahlfeld „Gespeichertes Fallrezept“.</p>
   <div id="profilbox" class="schwebend" style="display:none" role="dialog" aria-label="Randprofile" data-i18n-aria-label="ui.runs.profile_dialog">
    <div id="profilkopf" class="schwebkopf"><b data-i18n="ui.page.t_randprofile">Randprofile</b> <span id="profilfall" class="hint"></span><span style="flex:1"></span><button id="profilzu" title="Schließen (Esc)" data-i18n-title="ui.page.profilzu_title">✕</button></div>
    <div class="row"><label><span data-i18n="ui.simulation.hour">Stunde</span> <select id="profilstunde"></select></label><label><span data-i18n="ui.map.view">Ansicht</span> <select id="profilart"><option value="grafik" data-i18n="ui.page.t_grafik">Grafik</option><option value="tabelle" data-i18n="ui.page.t_tabelle">Tabelle</option></select></label></div>
@@ -938,6 +946,7 @@ async function laden(sz,{zustand,luftbild=false}={}){
   if(luftbild)void $('luftbild').onclick();
   if(standortNeu)void planeLaden();
   await faelleLaden();meldung(seitentext('ui.scenario.loaded',`Szenario ${Z.szenario} geladen.`,{scenario:Z.szenario}));
+  if(standortNeu)einfachLaufZeigen();
  }catch(e){meldung(e.message,1)}
 }
 function startstandort(vorgabe,verlinkt,ersteAuswahl=$('standort').value){
@@ -1304,6 +1313,7 @@ function zeigen(){
  const option=n=>`<option value="${besc(n)}" ${n===Z.szenario?'selected':''}>${besc(kartierungsname(n))}${Z.szenario_organisation?.[n]?.freigegeben?' · '+besc(seitentext('ui.scenario.shared_mark','freigegeben')):''}</option>`;
  $('szenario').innerHTML=Object.entries(gruppen).map(([g,ns])=>`<optgroup label="${besc(seitentext('ui.scenario.group.'+g,{archive:'Archiv',own:'Eigene Arbeiten',references:'Referenzen'}[g]))}">${ns.map(option).join('')}</optgroup>`).join('');
  $('szkopie').innerHTML=Z.szenarien.map(option).join('');$('szkopie').value=Z.szenario;
+ $('szideekopie').innerHTML=Z.szenarien.filter(n=>!Z.szenario_organisation?.[n]?.archiviert).map(option).join('');$('szideekopie').value=Z.szenario;
  $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
  $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · ${kartierungsname(Z.szenario)}${erbText()}`;
  kartierungsanzeige();
@@ -1382,6 +1392,22 @@ function szenarioKennzeichnung(){if(KCProfil.aktuell()?.szenarioschutz!==1)throw
  if(!typ||!tags.length)throw Error(seitentext("ui.scenario.type_and_tags_required","Typ und mindestens einen Tag angeben."));return {typ,tags}}
 $('szneu').onclick=async()=>{try{const version=$('szversion').value;if(version&&$('szversion').dataset.quelle!==$('szkopie').value)throw Error(seitentext("ui.scenario.template_changed","Die gesicherte Version gehört zur zuvor gewählten Vorlage. Versionen erneut laden."));Z=await post('/api/szenario',{standort:Z.standort,name:$('szname').value.trim(),kopie_von:$('szkopie').value,version:version||null,...szenarioKennzeichnung()});zeigen();meldung(seitentext("ui.scenario.private_copy_created","Eigene private Kopie {scenario} angelegt.",{scenario:Z.szenario}))}catch(e){meldung(e.message,1)}};
 $('szloeschen').onclick=async()=>{if(Z.szenario==='ist')return;try{const archiviert=!Z.szenario_organisation?.[Z.szenario]?.archiviert;await post('/api/szenario/archiv',{standort:Z.standort,szenario:Z.szenario,archiviert});Z=await api(`/api/zustand?standort=${Z.standort}&szenario=${Z.szenario}`);zeigen();meldung(archiviert?seitentext("ui.scenario.archived","Szenario archiviert; Dateien bleiben erhalten."):seitentext("ui.scenario.restored","Szenario wieder in der Übersicht."))}catch(e){meldung(e.message,1)}};
+// Kennung aus dem Namen der Idee (4b-1b): Kleinbuchstaben, Umlaute umschrieben, sonst „_“, höchstens 24 Zeichen
+function ideeKennung(titel,vorhanden){
+ let k=titel.toLocaleLowerCase('de').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+  .normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,20)||'idee';
+ if(k==='ist')k='idee_ist';let n=2,name=k;while(vorhanden.includes(name))name=k.slice(0,20)+'_'+n++;return name}
+$('szideeneu').onclick=async()=>{const titel=$('szideename').value.trim().replace(/\s+/g,' ');
+ if(!titel){meldung(seitentext('ui.idea.name_required','Gib deiner Idee einen Namen.'),1);$('szideename').focus();return}
+ // Kennungen privater Ideen anderer sieht der Zugang nicht: bei gleicher Kennung mit der nächsten Nummer erneut
+ try{const belegt=[...Z.szenarien];let neu=null;
+  for(let i=0;i<8&&!neu;i++){const name=ideeKennung(titel,belegt);
+   try{neu=await post('/api/szenario',{standort:Z.standort,name,titel,kopie_von:$('szideekopie').value||'ist',typ:'unterricht',tags:[Z.standort]})}
+   catch(e){if(!['msg.scenario.scenario_exists','msg.access.scenario_creator_exists'].includes(e.daten?.message?.code))throw e;belegt.push(name)}}
+  if(!neu)throw Error(seitentext('ui.idea.name_taken','Diesen Namen gibt es schon. Wähle einen anderen.'));
+  Z=neu;$('szideename').value='';zeigen();void fallFormularEinhaengen();   // Formular kennt die neue Idee
+  meldung(seitentext('ui.idea.created','Deine Idee „{title}“ ist angelegt. Ändere jetzt zuerst nur eine Sache.',{title:titel}))}
+ catch(e){meldung(e.message,1)}};
 $('szfreigabe').onchange=async()=>{const freigegeben=$('szfreigabe').checked;
  try{await post('/api/szenario/freigabe',{standort:Z.standort,szenario:Z.szenario,freigegeben});Z=await api(`/api/zustand?standort=${Z.standort}&szenario=${Z.szenario}`);zeigen();
   meldung(freigegeben?seitentext('ui.scenario.shared_done','Freigegeben. Alle Mitglieder des Projekts können die Variante ansehen und kopieren.'):seitentext('ui.scenario.unshared_done','Freigabe zurückgenommen. Die Variante sehen wieder nur du und die Projektleitung.'))}
@@ -2808,15 +2834,20 @@ function einfachStand(st){const z=st?.zustand;
  if(z==='fertig')return seitentext('ui.simple.done','Fertig. Mit „Vergleichen“ siehst du, was deine Idee verändert.');
  if(z==='abgebrochen')return seitentext('ui.simple.failed','Die Rechnung hat nicht geklappt. Sag deiner Lehrkraft Bescheid.');
  return seitentext('ui.simple.preparing','Deine Rechnung wird vorbereitet.')}
-async function einfachRechnen(d,anzeigen=()=>{}){const nr=++einfachAuftrag,zeige=t=>{anzeigen(t);meldung(t)};
+async function einfachRechnen(d,anzeigen=()=>{}){const zeige=t=>{anzeigen(t);meldung(t)};
  zeige(seitentext('ui.simple.preparing','Deine Rechnung wird vorbereitet.'));
  const f=await post('/api/fall/ausfuehren',{fall:d.fall,sha256:d.sha256,starten:true});
- d.gebaut=!f.ausstehend;let st=f.status||{};const text=einfachStand(st);zeige(text);await faelleLaden();
- (async()=>{while(nr===einfachAuftrag&&!['fertig','abgebrochen'].includes(st.zustand)){
-   await new Promise(r=>setTimeout(r,5000));if(nr!==einfachAuftrag)return;
-   try{st=await api('/api/lauf?fall='+encodeURIComponent(d.fall))}catch(e){return}
-   const t=einfachStand(st);zeige(t);if(['fertig','abgebrochen'].includes(st.zustand))await faelleLaden()}})();
- return text}
+ d.gebaut=!f.ausstehend;const st=f.status||{},text=einfachStand(st);zeige(text);await faelleLaden();
+ einfachVerfolgen(d.fall,st,zeige);return text}
+function einfachVerfolgen(fall,st,zeige=meldung){const nr=++einfachAuftrag,sid=Z.standort;
+ (async()=>{while(nr===einfachAuftrag&&Z.standort===sid&&!['fertig','abgebrochen'].includes(st.zustand)){
+   await new Promise(r=>setTimeout(r,5000));if(nr!==einfachAuftrag||Z.standort!==sid)return;
+   try{st=await api('/api/lauf?fall='+encodeURIComponent(fall))}catch(e){return}
+   const t=einfachStand(st);zeige(t);if(['fertig','abgebrochen'].includes(st.zustand))await faelleLaden()}})()}
+// Nach dem Laden (4b-1b Punkt 5): ein eigener wartender oder laufender Lauf erscheint wieder in einfachen Worten
+function einfachLaufZeigen(){if(stufeAktiv!=='einfach')return;
+ const f=faelle.find(f=>f.organisation?.eigen&&['wartet','laeuft'].includes(f.status?.zustand));
+ if(!f)return;meldung(einfachStand(f.status));einfachVerfolgen(f.fall,f.status)}
 function laufText(fs){const sprache=globalThis.KCSprache?.sprache()||'de';
  return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):fs.phase==='rans'?'RANS':seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
   +(fs.rest_h==null?'':fs.rest_h<1?seitentext('ui.runs.remaining_min',' · noch ca. {minutes} min',{minutes:Math.round(fs.rest_h*60)})
@@ -3506,7 +3537,9 @@ function modellMaterialText(m){
  return [belagSprache('model_values','Hinterlegte Modellwerte. Nicht angegebene Parameter folgen dem jeweiligen PALM-Typ.'),
   w.herkunft,zeilen(w),...(w.schichten||[]).map((s,i)=>belagSprache('profile_layer','Bodenschicht {number}',{number:i+1})+'\n'+zeilen(s))].filter(Boolean).join('\n\n');
 }
-const ERKLTEXT={'ui.scenario.share_info_title':'Variante freigeben',
+const ERKLTEXT={'ui.idea.info_title':'Neue Idee',
+ 'ui.idea.info':'Eine Idee ist eine Kopie, in der du etwas änderst, zum Beispiel Bäume oder einen Belag. Gib ihr einen Namen, den du wiedererkennst; Umlaute und Leerzeichen sind erlaubt. Mit „Start von“ wählst du, was kopiert wird: das Ist ist der heutige Zustand, eine Variante ist eine Idee, die du schon siehst.',
+ 'ui.scenario.share_info_title':'Variante freigeben',
  'ui.scenario.share_info':'Eine Variante ist ein Entwurf: eine Kopie des Ist-Zustands mit deinen Änderungen. Zuerst sehen sie nur du und die Projektleitung. Freigegeben sehen sie alle Mitglieder des Projekts. Sie können sie ansehen und als eigene Variante kopieren, aber nicht ändern. Nimmst du die Freigabe zurück, sehen sie sie nicht mehr. Ihre Kopien bleiben ihnen.'};
 function erklaeren(quelle){
  $('erklaernotiz').textContent='';

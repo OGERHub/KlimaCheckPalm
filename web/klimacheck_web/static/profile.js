@@ -94,6 +94,7 @@ var KCProfil = (() => {
   const kopieAnlegen=neuesSzenario&&recht('szenarien_bearbeiten');
   if(elem('szneueinstellungen'))elem('szneueinstellungen').hidden=!kopieAnlegen&&!(neuesSzenario&&!zugewiesen&&recht('importieren'));
   if(elem('szversionskopie'))elem('szversionskopie').hidden=!kopieAnlegen||elem('szversionenladen').disabled;
+  if(elem('szneueidee'))elem('szneueidee').hidden=!kopieAnlegen;   // nur in Einfach sichtbar (CSS .kc-entdecken)
   if(elem('szzuweisungshinweis'))elem('szzuweisungshinweis').hidden=!zugewiesen;
   if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.gast&&recht('szenarien_bearbeiten'));
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));

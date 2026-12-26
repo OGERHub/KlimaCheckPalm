@@ -146,7 +146,7 @@ class Batch(unittest.TestCase):
         self.assertEqual([(r["fall"], r["gebaut"]) for r in self.sp.fall_rezepte("hof")],
                          [("kc_d", False), ("kc_b", False), ("kc_c", True), ("kc_a", True)])
         html = (Path(__file__).resolve().parents[1] / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<table id="faelle"></table>\n  <p class="hint" data-i18n="ui.runs.unbuilt_recipes_first">', html)
+        self.assertIn('<table id="faelle"></table>\n  <p class="hint" id="rezeptreihenhinweis" data-i18n="ui.runs.unbuilt_recipes_first">', html)
 
     def test_sichtbares_rezept_und_bau_desselben_plans(self):
         v = self.sp.fall_vorbereiten("hof", "plan", von=11, bis=14, sonne_ab=None)

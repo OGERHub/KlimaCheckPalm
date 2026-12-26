@@ -71,9 +71,12 @@ class Varianten(unittest.TestCase):
         self.assertEqual(a["vorher"], KATALOG["hof"])
         self.assertEqual(a["nachher"], ["ist", "gruppe_a_idee"])
         self.assertEqual(a["verliert"], ["lehrer_plan", "alt"])
-        # Gruppe B behält ihre Auswahl (gilt weiter), Gast ist unverändert und steht nicht in der Liste
-        self.assertEqual([e["login"] for e in liste["zugaenge"]], ["gruppe_a"])
-        self.assertEqual(liste["freigeben"], [{"projekt": "hof", "varianten": ["alt", "lehrer_plan"]}])
+        # Gruppe B behält ihre Auswahl (gilt weiter); der Gast als Mitglied verlöre wie A (4b-1b) und steht in der Liste
+        self.assertEqual([e["login"] for e in liste["zugaenge"]], ["gruppe_a", "gast"])
+        g = liste["zugaenge"][1]
+        self.assertTrue(g["gast"])
+        self.assertEqual((g["nachher"], g["verliert"]), (["ist"], ["lehrer_plan", "gruppe_a_idee", "alt"]))
+        self.assertEqual(liste["freigeben"], [{"projekt": "hof", "varianten": ["alt", "gruppe_a_idee", "lehrer_plan"]}])
         self.assertEqual(liste["leitung_nur_kopie"][0]["nur_kopie"], ["gruppe_a_idee"])
         self.assertNotIn("gruppe_a", aus.replace("gruppe_a_idee", ""), "Konsole nur mit Kennung")
         self.assertIn("Trockenlauf", aus)
@@ -87,9 +90,10 @@ class Varianten(unittest.TestCase):
         self.assertTrue(d["szenarioeigentum"]["hof/lehrer_plan"]["freigegeben"])
         self.assertTrue(d["szenarioeigentum"]["hof/alt"]["freigegeben"])
         self.assertEqual(d["szenarioeigentum"]["hof/alt"]["ersteller_id"], "altbestand")
-        self.assertNotIn("freigegeben", d["szenarioeigentum"]["hof/gruppe_a_idee"])
-        z = d["zugaenge"]["gruppe_a"]
-        self.assertEqual([n for n in KATALOG["hof"] if za.szenario_sichtbar(d, z, "hof", n)], KATALOG["hof"])
+        self.assertTrue(d["szenarioeigentum"]["hof/gruppe_a_idee"]["freigegeben"])     # damit der Gast sie behält
+        for login in ("gruppe_a", "gast"):
+            z = d["zugaenge"][login]
+            self.assertEqual([n for n in KATALOG["hof"] if za.szenario_sichtbar(d, z, "hof", n)], KATALOG["hof"])
         self.assertTrue(list((self.dir / "sicherungen").rglob("*")), "Sicherung angelegt")
         code, aus, _ = self.lauf()
         self.assertIn("Freigaben: 0", aus, "Danach nichts mehr vorzuschlagen")

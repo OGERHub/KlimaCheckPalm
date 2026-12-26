@@ -389,9 +389,8 @@ def szenario_sichtbar(d: dict, z: dict, sid: str, name: str) -> bool:
         return True
     if r == "mitglied":
         w = _auswahl(d, z, sid)
-        if z.get("gast"):                    # Gäste unverändert (Schritt 4 Punkt 6): Auswahl, sonst alle
-            return w is None or name in w["sichtbar"]
-        # Schritt 4 (creu 26.12.2026): Ist, eigene und freigegebene; eine vorhandene Auswahl gilt weiter
+        # Schritt 4 (creu 26.12.2026): Ist, eigene und freigegebene; eine vorhandene Auswahl gilt weiter.
+        # Gäste als Mitglied ebenso (4b-1b Punkt 4); sie legen nichts an, haben also keine eigenen
         return (name == "ist" or szenario_eigen(d, z, sid, name) or szenario_freigegeben(d, sid, name)
                 or (w is not None and name in w["sichtbar"]))
     if r == "geteilt":

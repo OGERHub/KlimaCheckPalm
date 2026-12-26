@@ -494,7 +494,7 @@ globalThis.KCFallformular=(()=>{
   const aktionen=el('div',undefined,'row');
   for(const [id,[key,text]] of Object.entries({ansehen:['view','Untersuchungsgebiet ansehen'],baum:['tree','Baum pflanzen'],rechteck:['ground','Boden verändern'],vergleichen:['compare','Vergleichen']})){
    if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
-   const b=knopf(text,async()=>{try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error(U('ui.case_form.project_changed','Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt.'));await ctx.kartenAktion?.(id);const z=ctx.modellAktuell?.();if(!d&&z?.standort===sid){sz.replaceChildren(...z.szenarien.map(s=>new Option(s,s)));sz.value=z.szenario;modellstandZeigen()}}catch(e){status.textContent=e.message}});
+   const b=knopf(text,async()=>{try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error(U('ui.case_form.project_changed','Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt.'));await ctx.kartenAktion?.(id);const z=ctx.modellAktuell?.();if(!d&&z?.standort===sid){sz.replaceChildren(...z.szenarien.map(s=>new Option(z.szenario_titel?.[s]||s,s)));sz.value=z.szenario;modellstandZeigen()}}catch(e){status.textContent=e.message}});
    lokalisieren(b,'ui.case_form.action.'+key,text);b.id='ff-aktion-'+id;aktionen.append(b);
   }panels.ueberblick.append(aktionen);
   const vorschau=el('canvas');vorschau.width=300;vorschau.height=180;lokalisieren(vorschau,'ui.case_form.yard_preview','Vorschau des gewählten Untersuchungsgebiets',{},'aria-label');
@@ -527,7 +527,7 @@ globalThis.KCFallformular=(()=>{
   sz.addEventListener('change',modellstandZeigen);
   // Szenariowechsel der Hauptseite: Auswahl übernehmen, alle anderen Eingaben bleiben (Teil 2, creu 25.12.2026)
   dialog.addEventListener('kc-modellstand',()=>{const z=ctx.modellAktuell?.();
-   if(!d&&z?.standort===sid&&Array.isArray(z.szenarien)){const alt=sz.value;sz.replaceChildren(...z.szenarien.map(s=>new Option(s,s)));sz.value=z.szenarien.includes(z.szenario)?z.szenario:alt}
+   if(!d&&z?.standort===sid&&Array.isArray(z.szenarien)){const alt=sz.value;sz.replaceChildren(...z.szenarien.map(s=>new Option(z.szenario_titel?.[s]||s,s)));sz.value=z.szenarien.includes(z.szenario)?z.szenario:alt}
    modellstandZeigen()});
   modellstandZeigen();
   panels.modell.append(d?F('p','frozen_geometry',"Die eingefrorene Geometrie dieser Vorlage bleibt erhalten. Für ein anderes Modell einen neuen Fall einstellen."):F('p','map_interventions',"Maßnahmen wie Bäume und Beläge bearbeitest du auf der Karte. Wähle oben zuerst das gewünschte Projekt."));
@@ -936,8 +936,11 @@ globalThis.KCFallformular=(()=>{
     .then(o=>{if(nr===pruefNr&&o.rechenfenster)zeit.textContent=art+' · '+fenster(o.rechenfenster.von,o.rechenfenster.bis)}).catch(()=>{});
    const puffer=v.modus!=='les'||!KARTEN.length?null:el('p',U('ui.case_form.review_buffer','Puffer: {card}, {stage}',{card:kk[karte].titelEl.textContent,stage:stufeText(karte,stufen[karte])})
     +((kk[karte].vorschau?.gewaehlt||kk[karte].vorschau?.varianten?.kleiner)?.risiko?' · ⚠ '+U('ui.case_form.buffer_card.risk','Risiko'):''));
-   summary.replaceChildren(F('h3','your_case',"Dein Fall"),el('p',sid+' / '+sz.value+' · '+v.tag),zeit,...(puffer?[puffer]:[]),
-   d?F('p','review_template',"Vorlage: {case}. Geometrie und Quellen bleiben eingefroren.",{case:d.fall}):F('p','review_weather',"Wetter: {weather}",{weather:weather.selectedOptions[0]?.textContent||'–'}),F('p','review_save',"Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten."));}
+   // Stufe Einfach ohne „Fall“ und mit dem Namen der Idee statt ihrer Kennung (4b-1b Punkt 6, creu 26.12.2026)
+   const einfach=modus==='entdecken',name=sz.selectedOptions[0]?.textContent||sz.value;
+   summary.replaceChildren(einfach?F('h3','your_idea',"Deine Idee"):F('h3','your_case',"Dein Fall"),el('p',einfach?name+' · '+v.tag:sid+' / '+sz.value+' · '+v.tag),zeit,...(puffer?[puffer]:[]),
+   d?F('p','review_template',"Vorlage: {case}. Geometrie und Quellen bleiben eingefroren.",{case:d.fall}):F('p','review_weather',"Wetter: {weather}",{weather:weather.selectedOptions[0]?.textContent||'–'}),
+   einfach?F('p','review_save_simple',"„Meine Idee berechnen“ speichert deine Idee und startet die Rechnung."):F('p','review_save',"Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten."));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
   form.append(nav,...Object.values(panels),status,back,next,save);
   // Stufenwechsel oben (Teil 4a-C): im selben Formular den Ablauf wechseln, Eingaben bleiben stehen

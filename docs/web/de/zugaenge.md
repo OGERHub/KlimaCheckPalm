@@ -28,7 +28,7 @@ Stand: 14.12.2026 (Nutzerverwaltung Schritt 3b). Die Regeln stehen im Modul `web
 | Projektleitung | alle | alle | eigene, vom Admin angelegte und solche ohne Ersteller; Varianten anderer nur über eine Kopie; das Ist nur, solange das Projekt nicht geteilt und keine Kopie ist; Varianten anlegen, freigeben, archivieren |
 | Mitglied | Ist, eigene, freigegebene und laut Variantenauswahl | eigene und fertige Läufe sichtbarer Varianten | eigene Varianten (und laut Auswahl **bearbeitbare**); anlegen als Kopie von Sichtbarem; rechnen für eigene Varianten, ab Stufe Unterricht auch für das Ist; in Stufe Einfach ein Lauf zur Zeit; Import, Upload, Pläne und Batch bleiben bei der Leitung |
 | Geteilt | Ist | eigene und fertige Ist-Läufe | nichts; kopieren in ein eigenes Projekt |
-| Gast als Mitglied | alle oder laut Variantenauswahl (unverändert) | fertige Läufe sichtbarer Varianten | nichts |
+| Gast als Mitglied | Ist, freigegebene und laut Variantenauswahl | fertige Läufe sichtbarer Varianten | nichts |
 | Gast, geteilt | Ist | fertige Ist-Läufe | nichts |
 | sonst | – | – | – |
 

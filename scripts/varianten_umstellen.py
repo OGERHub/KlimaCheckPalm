@@ -6,7 +6,8 @@
 
 Bis Schritt 4 sah ein Mitglied ohne ``variantenauswahl`` alle Varianten seines Projekts. Danach sieht es das Ist,
 eigene Varianten (Ersteller in ``szenarioeigentum``) und für das Projekt freigegebene (``freigegeben``); eine vorhandene
-Auswahl gilt weiter (web/klimacheck_web/zugaenge.szenario_sichtbar). Gäste sehen wie bisher.
+Auswahl gilt weiter (web/klimacheck_web/zugaenge.szenario_sichtbar). Gäste als Mitglied ebenso (4b-1b); sie stehen
+mit Kennzeichen in der Liste und im Vorschlag.
 
 Die Änderungsliste nennt je Zugang (nur Kennung) und Projekt, was er heute sieht und danach, und welche Varianten er
 verlöre. Der Vorschlag gibt genau diese Varianten für ihr Projekt frei, damit niemand still etwas verliert
@@ -58,14 +59,14 @@ def plan_erstellen(d: dict, varianten: dict[str, list[str]]) -> dict:
         namen = varianten.get(sid, [])
         for zid in p.get("mitglieder", []):
             z = za.nach_id(d, zid)
-            if z is None or za.rolle(d, z, sid) != "mitglied" or z.get("gast"):
+            if z is None or za.rolle(d, z, sid) != "mitglied":        # Gäste als Mitglied eingeschlossen (4b-1b)
                 continue
             vorher = [n for n in namen if sicht_vorher(d, z, sid, n)]
             nachher = [n for n in namen if za.szenario_sichtbar(d, z, sid, n)]
             weg = [n for n in vorher if n not in nachher]
             neu = [n for n in nachher if n not in vorher]
             if weg or neu:
-                zugaenge.append({"kennung": z["id"][:8], "login": z["login"], "projekt": sid,
+                zugaenge.append({"kennung": z["id"][:8], "login": z["login"], "projekt": sid, "gast": bool(z.get("gast")),
                                  "vorher": vorher, "nachher": nachher, "verliert": weg, "gewinnt": neu})
             for n in weg:
                 freigeben.setdefault(sid, set()).add(n)
@@ -101,10 +102,12 @@ def markdown(plan: dict) -> str:
     l = plan["liste"]
     z = ["# Änderungsliste Varianten (Schritt 4)", "", f"Freigabe (SHA-256): `{plan['freigabe']}`", "",
          "## Mitglieder: Sicht heute und danach", "",
-         "| Kennung | Login | Projekt | heute | danach | verliert ohne Freigabe | gewinnt |", "|---|---|---|---|---|---|---|"]
-    z += ["| " + " | ".join([e["kennung"], e["login"], e["projekt"], ", ".join(e["vorher"]), ", ".join(e["nachher"]),
+         "| Kennung | Login | Projekt | Gast | heute | danach | verliert ohne Freigabe | gewinnt |",
+         "|---|---|---|---|---|---|---|---|"]
+    z += ["| " + " | ".join([e["kennung"], e["login"], e["projekt"], "ja" if e["gast"] else "nein",
+                             ", ".join(e["vorher"]), ", ".join(e["nachher"]),
                              ", ".join(e["verliert"]) or "–", ", ".join(e["gewinnt"]) or "–"]) + " |"
-          for e in l["zugaenge"]] or ["| – | – | – | – | – | – | – |"]
+          for e in l["zugaenge"]] or ["| – | – | – | – | – | – | – | – |"]
     z += ["", "## Vorschlag: für das Projekt freigeben", ""]
     z += [f"- `{e['projekt']}`: " + ", ".join(e["varianten"]) for e in l["freigeben"]] or ["- nichts"]
     z += ["", "## Projektleitung: nur noch über eine Kopie (keine Änderung durch das Skript)", ""]
@@ -117,7 +120,7 @@ def konsole(plan: dict) -> None:
     """Zugänge nur mit Kennung."""
     l = plan["liste"]
     for e in l["zugaenge"]:
-        print(f"{e['kennung']} {e['projekt']}: heute [{', '.join(e['vorher'])}] danach [{', '.join(e['nachher'])}]"
+        print(f"{e['kennung']}{' (Gast)' if e['gast'] else ''} {e['projekt']}: heute [{', '.join(e['vorher'])}] danach [{', '.join(e['nachher'])}]"
               f" verliert [{', '.join(e['verliert'])}]")
     for e in l["freigeben"]:
         print(f"Freigeben {e['projekt']}: {', '.join(e['varianten'])}")

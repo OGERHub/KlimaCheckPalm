@@ -205,8 +205,13 @@ def zuordnung_v2(request, d):
     if zu["ansicht_als"]:
         for grenze in zu["szenarien"].values():
             grenze["bearbeitbar"] = []
+    # Eigene Varianten zählen nicht zur Revision (4b-1b, creu 26.12.2026): sonst lädt die Seite nach jeder neuen
+    # eigenen Idee binnen 20 s neu (profile.js) und verliert ihren Stand; Freigaben anderer laden weiter neu
+    eigen = {k for k, e in d.get("szenarioeigentum", {}).items() if e.get("ersteller_id") == z["id"]}
+    fremd = {sid: {art: [n for n in namen if sid + "/" + n not in eigen] for art, namen in g.items()}
+             for sid, g in zu["szenarien"].items()}
     zu["revision"] = profile.revision({"profile": konfig, "zugang": {k: v for k, v in z.items() if k != "passwort"},
-                                       "szenarien": zu["szenarien"], "rollen": zu["rollen"]})
+                                       "szenarien": fremd, "rollen": zu["rollen"]})
     return zu
 
 
@@ -1657,12 +1662,13 @@ class NeuesSzenario(BaseModel):
     typ: str
     tags: list[str]
     version: str | None = None
+    titel: str | None = None              # Anzeigename (Stufe Einfach, 4b-1b); die Kennung ist name
 
 
 @app.post("/api/szenario")
 def szenario_neu(q: NeuesSzenario, request: Request):
     return _fehler(lambda: szenario_anlegen_antwort(request, q.standort, q.name,
-                         lambda: sp.neues_szenario(q.standort, q.name, q.kopie_von) if q.version is None else
+                         lambda: sp.neues_szenario(q.standort, q.name, q.kopie_von, q.titel) if q.version is None else
                          sp.szenario_import(q.standort, q.name, sp.szenario_version(q.standort, q.kopie_von, q.version),
                                             kopie_von=q.kopie_von, vorlagenversion=q.version), typ=q.typ, tags=q.tags))
 
@@ -2738,7 +2744,12 @@ def formular_speichern(q: RezeptFormular, request: Request):
             m = json.loads(meta.read_text());m["wetter_bearbeitet"] = True
             meta.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\n")
         return lauf_erfassen(d)
-    return _fehler(speichern)
+
+    def gesperrt():
+        # Stufe Einfach (4b-1b Punkt 3): kein Restrezept, solange ein eigener Lauf wartet oder rechnet
+        with ein_lauf_einfach():
+            return speichern()
+    return _fehler(gesperrt)
 
 
 @app.get("/api/fall/rezept")

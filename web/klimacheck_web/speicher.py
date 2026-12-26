@@ -4,7 +4,8 @@ Ablage (Pfade über Umgebungsvariablen, siehe Konfig):
 
   KC_PAKETE/<standort>/paket.json ...      Standortpakete (spec/standortpaket.md)
   KC_SZENARIEN/<standort>/<szenario>.json   {"name", "basis", "erstellt", "massnahmen": [...],
-                                             "beschreibung", "fokus"}  (Beschreibung und Lernziel, optional)
+                                             "beschreibung", "fokus", "titel"}  (Beschreibung, Lernziel und
+                                             Anzeigename, optional; titel seit 4b-1b, creu 26.12.2026)
   KC_JOBS/<fall>/                           PALM-Jobordner aus validation/palm/les_tag/fall_bauen.py
 
 Das Szenario "ist" verweist auf den Standort oder ein ausdrücklich benanntes Basisszenario.
@@ -708,7 +709,12 @@ class Speicher:
                 raise Meldung("msg.scenario.backup_checksum_mismatch", "Sicherung verändert: Prüfsumme stimmt nicht")
         return json.loads(d.read_text(encoding="utf-8"))
 
-    def neues_szenario(self, sid: str, name: str, kopie_von: str = "ist") -> dict:
+    def neues_szenario(self, sid: str, name: str, kopie_von: str = "ist", titel: str | None = None) -> dict:
+        """titel: Anzeigename mit Umlauten und Leerzeichen (Stufe Einfach, 4b-1b); die Kennung ist name."""
+        if titel is not None:
+            titel = " ".join(titel.split())
+            if not 0 < len(titel) <= 60 or any(ord(c) < 32 for c in titel):
+                raise Meldung("msg.scenario.title_invalid", "Name der Idee: 1 bis 60 Zeichen", max_length=60)
         with self._sperre:
             if name == "ist" or self._sz_datei(sid, name).exists():
                 raise Meldung("msg.scenario.scenario_exists", f"Szenario {name!r} existiert bereits",
@@ -716,7 +722,7 @@ class Speicher:
             alt = self.szenario(sid, kopie_von)
             sz = {"name": name, "basis": sid, "kopie_von": kopie_von,
                   "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                  "massnahmen": list(alt["massnahmen"])}
+                  "massnahmen": list(alt["massnahmen"]), **({"titel": titel} if titel else {})}
             self._speichern(sid, sz)
         self.protokolliere("szenario_angelegt", standort=sid, szenario=name, kopie_von=kopie_von)
         return sz
@@ -1026,7 +1032,10 @@ class Speicher:
 
         return {
             "standort": sid, "szenario": name, "szenarien": sichtbar,
-            "szenario_titel": kopf.get("szenario_titel", {}),
+            # Paketnamen, dazu Anzeigenamen eigener Ideen aus der Szenariodatei (4b-1b)
+            "szenario_titel": {**kopf.get("szenario_titel", {}),
+                               **{n: t for n in sichtbar if n != "ist"
+                                  and (t := (sz if n == name else self.szenario(sid, n, kopf)).get("titel"))}},
             "leerprojekt": kopf.get("leerprojekt") is True,
             "importquellen": opendata.kartierung(self.standort_ordner(sid)) is not None
                 or any(vektorvorlagen.ordner(self._projekt(sid)).glob('gpkg_*/kartenausschnitt.json')),

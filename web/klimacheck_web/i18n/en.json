@@ -5028,5 +5028,18 @@
  "ui.simple.running_share": "{percent} % is done.",
  "ui.simple.done": "Done. Use “Compare” to see what your idea changes.",
  "ui.simple.failed": "The computation did not work. Tell your teacher.",
- "ui.simple.preparing": "Your computation is being prepared."
+ "ui.simple.preparing": "Your computation is being prepared.",
+ "msg.scenario.title_invalid": "The name of the idea has 1 to {max_length} characters.",
+ "ui.idea.name": "Name of your idea",
+ "ui.idea.name_example": "e.g. trees by the fence",
+ "ui.idea.start_from": "Start from",
+ "ui.idea.new": "New idea",
+ "ui.idea.name_required": "Give your idea a name.",
+ "ui.idea.created": "Your idea “{title}” has been created. First change only one thing.",
+ "ui.idea.name_taken": "This name already exists. Choose another one.",
+ "ui.case_form.open_simple": "Compute idea",
+ "ui.case_form.your_idea": "Your idea",
+ "ui.case_form.review_save_simple": "“Compute my idea” saves your idea and starts the calculation.",
+ "ui.idea.info_title": "New idea",
+ "ui.idea.info": "An idea is a copy in which you change something, for example trees or a surface. Give it a name you will recognise; umlauts and spaces are allowed. With “Start from” you choose what is copied: the baseline is today's state, a variant is an idea you can already see."
 }
