@@ -3,6 +3,7 @@
 set -euo pipefail
 H="$(cd "$(dirname "$0")" && pwd)"
 source "$H/lib.sh"
+system_text >&2       # System und Stand aus install/systeme.txt; anderes System nur ein Hinweis (creu 26.12.2026)
 
 hilfe() {
   cat <<'HILFE'

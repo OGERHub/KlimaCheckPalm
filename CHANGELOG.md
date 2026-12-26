@@ -8,6 +8,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Unterstützte Systeme (26.12.2026): Debian 13 und Ubuntu 24.04 LTS gleichwertig, ohne Empfehlung. Tabelle in
+  README.md und install/README.md aus der Liste `install/systeme.txt`; `installieren.sh` und `pruefen.sh` zeigen
+  System und Stand aus `/etc/os-release`, ein anderes System nur mit Hinweis. Der Abschnitt „Linux-Empfehlung“
+  entfällt; Hinweis für Debian ohne sudo-Recht.
+
 - Installer (Installationstest 0.2.0-rc1): `installieren.sh` liest den Schrittplan über einen eigenen
   Deskriptor; vorher verbrauchte `mpirun` in `02b_palm_parallel.sh` den Rest des Plans, und PALM-meteo,
   KlimaCheck-venv, Umgebung, Zugangsdatei und Prüfung entfielen trotz Meldung „Installation geprüft“. Die

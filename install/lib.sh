@@ -117,3 +117,30 @@ fehler() { log "FEHLER: $*"; exit 1; }
 # Befehl protokollieren und ausführen; Ausgabe ins Installationsprotokoll
 lauf() { log "\$ $*"; "$@" >> "$KC_INSTALL_LOG" 2>&1 || fehler "Befehl fehlgeschlagen: $* (siehe $KC_INSTALL_LOG)"; }
 gibt() { command -v "$1" > /dev/null 2>&1; }
+
+# System aus /etc/os-release (KC_OS_RELEASE für Tests) mit Stand aus install/systeme.txt (creu 26.12.2026). Ein
+# anderes System bekommt nur einen Hinweis, keine Sperre.
+system_text() {
+  local datei="${KC_OS_RELEASE:-/etc/os-release}" liste id="" ver="" name="" bekannt=""
+  local s_id s_ver s_name s_cc s_py s_stand s_datum
+  liste="$(dirname "${BASH_SOURCE[0]}")/systeme.txt"
+  if [ -r "$datei" ]; then
+    id=$(sed -n 's/^ID=//p' "$datei" | tr -d '"' | head -n 1)
+    ver=$(sed -n 's/^VERSION_ID=//p' "$datei" | tr -d '"' | head -n 1)
+    name=$(sed -n 's/^PRETTY_NAME=//p' "$datei" | tr -d '"' | head -n 1)
+  fi
+  while IFS='|' read -r s_id s_ver s_name s_cc s_py s_stand s_datum; do
+    case "$s_id" in ''|\#*) continue;; esac
+    if [ "$s_id" = "$id" ] && [ "$s_ver" = "$ver" ]; then
+      if [ "$s_datum" = "–" ]; then
+        echo "System: $s_name ($s_cc, $s_py), Stand: $s_stand"
+      else
+        echo "System: $s_name ($s_cc, $s_py), Stand: $s_stand, letzter vollständiger Durchlauf $s_datum"
+      fi
+      return 0
+    fi
+    bekannt="${bekannt:+$bekannt, }$s_name"
+  done < "$liste"
+  echo "Hinweis: ${name:-${id:-unbekanntes System}} steht nicht in der Liste der unterstützten Systeme ($bekannt;" \
+       "install/systeme.txt). Die Einrichtung läuft weiter, ist auf diesem System aber nicht geprüft."
+}

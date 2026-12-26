@@ -29,6 +29,7 @@ patch_pruefen() {
 }
 
 log "Prüfung KlimaCheck-Installation ($KC_ROLLE), Repository $KC_REPO ($(git -C "$KC_REPO" describe --always --dirty 2>/dev/null || true))"
+log "$(system_text)"   # System und Stand aus install/systeme.txt; anderes System nur ein Hinweis (creu 26.12.2026)
 pruef "Umgebungsdatei $KC_UMGEBUNG" test -f "$KC_UMGEBUNG"
 for w in python3 git; do pruef "$w" command -v "$w"; done
 if [ "$KC_ROLLE" != web ]; then

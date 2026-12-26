@@ -1,7 +1,7 @@
 # KlimaCheck auf einem anderen Rechner einrichten
 
 Die Installationsskripte unterstützen KlimaCheck auf einem Einzelrechner oder getrennt als Web- und
-Rechenknoten. Zielsysteme sind Debian und Ubuntu.
+Rechenknoten. Unterstützt sind Debian 13 und Ubuntu 24.04 LTS ([Unterstützte Systeme](#unterstützte-systeme)).
 
 ## Textgrafischer Installationsassistent
 
@@ -53,13 +53,30 @@ einen ausdrücklich festgelegten gesicherten Transport.
 
 Vollständige Bedienfolge und Grenzen: [Netzeinrichtung](../docs/installations-netz.md).
 
-## Linux-Empfehlung
+## Unterstützte Systeme
 
-Für eine Neuinstallation auf x86-64 empfehlen wir **Ubuntu Server 24.04 LTS (Noble Numbat)** auf beiden
-Knoten. Für einen Rechenknoten, der auch als grafischer Arbeitsplatz dient, eignet sich **Ubuntu Desktop
-24.04 LTS** mit derselben Paketbasis. Die Empfehlung orientiert sich an der Noble-Toolchain des
-bisherigen Arbeitsrechners. Ubuntu 24.04 LTS erhält reguläre Sicherheitswartung bis Mai 2029.
-[Ubuntu-Veröffentlichungshinweise](../docs/literatur/literatur.md#ubuntu2404release)
+KlimaCheck unterstützt Debian 13 und Ubuntu 24.04 LTS auf x86-64, gleichwertig nebeneinander. Eines davon
+wird nicht empfohlen.
+
+| System | Compiler | Python | Stand | Letzter vollständiger Durchlauf |
+| --- | --- | --- | --- | --- |
+| Debian 13 | GCC 14 | Python 3.13 | in Prüfung | – |
+| Ubuntu 24.04 LTS | GCC 13 | Python 3.12 | in Prüfung | – |
+
+**Geprüft** steht nur nach einer vollständigen Installation mit `bash install/pruefen.sh --installation` und
+`bash install/rauchtest.sh`, mit dem Datum dieses Durchlaufs; sonst steht **in Prüfung**. Compiler und Python sind
+die Pakete der Distribution. Die Tabelle folgt der Liste `install/systeme.txt`. `installieren.sh` und `pruefen.sh`
+lesen `/etc/os-release` und zeigen System und Stand aus dieser Liste. Auf einem anderen System zeigen sie nur einen
+Hinweis; die Einrichtung läuft weiter.
+
+**Debian ohne sudo:** Der Installer ruft fehlende Pakete über `sudo apt` ab. Hat der Benutzer kein sudo-Recht,
+zuerst als root `sudo` installieren und den Benutzer in die Gruppe `sudo` aufnehmen, danach neu anmelden:
+
+```bash
+su -
+apt install sudo
+usermod -aG sudo BENUTZERNAME
+```
 
 ## Getrennter Betrieb
 

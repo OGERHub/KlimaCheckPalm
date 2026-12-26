@@ -1,0 +1,8 @@
+# Unterstützte Systeme (creu 26.12.2026), gleichwertig nebeneinander, ohne Empfehlung. Gemeinsame Liste für
+# install/installieren.sh und install/pruefen.sh (lib.sh, system_text) und die Tabellen in README.md und
+# install/README.md (install/tests/test_systeme.py vergleicht sie). Stand „geprüft“ nur nach vollständiger
+# Installation mit pruefen.sh --installation und rauchtest.sh, sonst „in Prüfung“; Datum des letzten vollständigen
+# Durchlaufs, sonst „–“.
+# ID|VERSION_ID|System|Compiler|Python|Stand|Datum
+debian|13|Debian 13|GCC 14|Python 3.13|in Prüfung|–
+ubuntu|24.04|Ubuntu 24.04 LTS|GCC 13|Python 3.12|in Prüfung|–

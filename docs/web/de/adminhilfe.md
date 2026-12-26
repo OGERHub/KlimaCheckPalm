@@ -532,7 +532,9 @@ venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
 `palmrun` auch ohne geladene PALM-Umgebung gefunden wird. PALM wird konservativ übersetzt und läuft so auf jedem
 x86-64-Rechner. Eine schnellere Fassung für die CPU dieses Rechners (`v2`, `v3`, `v4` oder `nativ`) baut die
 Installation nur nach ausdrücklicher Bestätigung; konservativ bleibt Vorgabe, bis auch das bestätigt ist
-([PALM-Übersetzung nach CPU-Stufe](../../../install/README.md#palm-übersetzung-nach-cpu-stufe)). Dann:
+([PALM-Übersetzung nach CPU-Stufe](../../../install/README.md#palm-übersetzung-nach-cpu-stufe)). Unterstützt sind
+Debian 13 und Ubuntu 24.04 LTS; Stand und Datum der Prüfung stehen unter
+[Unterstützte Systeme](../../../install/README.md#unterstützte-systeme). Dann:
 
 ```bash
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008

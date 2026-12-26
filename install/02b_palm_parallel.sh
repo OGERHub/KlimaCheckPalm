@@ -3,12 +3,14 @@
 # als zweite Konfiguration gfortran_parallel übersetzen. Der serielle Build gfortran_default bleibt unverändert.
 #
 # Warum: Die PALM-Flächenausgabe (surface_data_output_mod.f90 Z. 1297–1300) legt ihre Datei immer mit
-# NF90_NETCDF4 + NF90_MPIIO an. Das Ubuntu-NetCDF (libnetcdf19t64, libnetcdff7) ist gegen serielles HDF5 gebaut
-# (nc-config --has-parallel4: no); PALM brach deshalb mit NCF5550 ab (Ausgabetest 07.12.2026).
+# NF90_NETCDF4 + NF90_MPIIO an. Das NetCDF-Paket der Distribution ist gegen serielles HDF5 gebaut (beobachtet unter
+# Ubuntu 24.04: libnetcdf19t64, libnetcdff7, nc-config --has-parallel4: no); PALM brach deshalb mit NCF5550 ab
+# (Ausgabetest 07.12.2026). Unterstützte Systeme: install/systeme.txt.
 #
-# Voraussetzung (Ubuntu 24.04, mit Administratorrechten):  sudo apt install libnetcdf-mpi-dev libhdf5-mpi-dev
-# Ubuntu liefert damit NetCDF-C parallel (4.9.0, Quellpaket netcdf-parallel) und HDF5 mit OpenMPI, aber keine
-# parallele Fortran-Schnittstelle; die baut dieses Skript aus dem Unidata-Quellarchiv in einen eigenen Ordner.
+# Voraussetzung (Debian oder Ubuntu, mit Administratorrechten):  sudo apt install libnetcdf-mpi-dev libhdf5-mpi-dev
+# Die Pakete liefern NetCDF-C parallel (Quellpaket netcdf-parallel; unter Ubuntu 24.04 Version 4.9.0) und HDF5 mit
+# OpenMPI, aber keine parallele Fortran-Schnittstelle; die baut dieses Skript aus dem Unidata-Quellarchiv in einen
+# eigenen Ordner.
 #
 #   bash install/02b_palm_parallel.sh            # baut, prüft paralleles Schreiben, legt gfortran_parallel an
 #                                                  (Teil von install/installieren.sh für Rechen- und Einzelknoten)
@@ -24,7 +26,7 @@ H="$(cd "$(dirname "$0")" && pwd)"
 source "$H/lib.sh"
 install_vorgaben
 
-NETCDFF_VERSION="4.5.4"   # wie das serielle Ubuntu-Paket libnetcdff7 (4.6.0+really4.5.4)
+NETCDFF_VERSION="4.5.4"   # wie das serielle Distributionspaket libnetcdff7 unter Ubuntu 24.04 (4.6.0+really4.5.4)
 NETCDFF_URL="https://downloads.unidata.ucar.edu/netcdf-fortran/${NETCDFF_VERSION}/netcdf-fortran-${NETCDFF_VERSION}.tar.gz"
 NETCDFF_SHA256="${NETCDFF_SHA256:-0a19b26a2b6e29fab5d29d7d7e08c24e87712d09a5cafeea90e16e0a2ab86b81}"   # Abruf 2026-12-07, Unidata
 NC_MPI_INC="${KC_NC_MPI_INC:-/usr/lib/x86_64-linux-gnu/netcdf/mpi/include}"   # dpkg -L libnetcdf-mpi-dev

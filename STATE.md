@@ -11,6 +11,10 @@ Browser-Abnahme 3b bestanden).
   er ein Wartungsfenster mit Rollen-Zusammenlegung (`scripts/rollen_zusammenlegen.py`) und
   Mitgliedschaftsumstellung (`scripts/mitgliedschaft_umstellen.py`); das Runbook ist noch zu schreiben. Ohne
   Umstellung bricht der Start mit diesem Stand ab (Zugangsmodell 3).
+- Unterstützte Systeme (creu 26.12.2026): Debian 13 und Ubuntu 24.04 LTS stehen in `install/systeme.txt` beide auf
+  „in Prüfung“. Debian 13: creu installiert als Nächstes. Ubuntu 24.04: kein Beleg für einen vollständigen Durchlauf
+  mit `pruefen.sh --installation` und `rauchtest.sh` gefunden (siehe Bericht); creu entscheidet. Nach einem
+  vollständigen Durchlauf Stand und Datum in `install/systeme.txt` und in den beiden Tabellen setzen.
 - Nutzerverwaltung Schritte 4–6 im neuen Jahr (Auftrag (internes Archiv)).
 - Cloudflare Access für `/admin`.
 - Drop-in `60-klimacheck-main.conf` entfernen.

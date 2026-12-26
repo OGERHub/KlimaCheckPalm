@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: e7d594efded02ad9f7257ad81f05f038e1c465773710bd3cdfab6fa6f56cbc8b -->
+<!-- source-sha256: 0b3ee3b5b7c9380ff53e3d035ec225d06ad4e5b76995d1072e7572944d991368 -->
 
 ## Everyday admin recipes
 
@@ -518,6 +518,8 @@ file, so it can find `palmrun` even when the PALM environment has yet to be load
 and so runs on every x86-64 computer. The installation builds a faster version for this computer’s CPU (`v2`, `v3`,
 `v4` or `nativ`) only after explicit confirmation; conservative stays the default until that is confirmed as well
 ([PALM compilation by CPU level](../../../install/README.md#palm-compilation-by-cpu-level-english)).
+Debian 13 and Ubuntu 24.04 LTS are supported; status and date of testing are listed under
+[Supported systems](../../../install/README.md#unterstützte-systeme) (German).
 
 ```bash
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008

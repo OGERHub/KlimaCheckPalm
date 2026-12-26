@@ -66,6 +66,13 @@ Alle Skripte mit Zweck, Standardaufruf und Doku: [docs/werkzeuge.md](docs/werkze
 Einrichtung auf einem anderen Rechner (PALM, PALM-meteo, venv, Prüfung):
 [install/README.md](install/README.md), kurz `bash install/installieren.sh --ja`.
 
+Unterstützte Systeme, gleichwertig nebeneinander ([Einzelheiten](install/README.md#unterstützte-systeme)):
+
+| System | Compiler | Python | Stand | Letzter vollständiger Durchlauf |
+| --- | --- | --- | --- | --- |
+| Debian 13 | GCC 14 | Python 3.13 | in Prüfung | – |
+| Ubuntu 24.04 LTS | GCC 13 | Python 3.12 | in Prüfung | – |
+
 ## Dokumentation pflegen
 
 Literaturangaben werden in `docs/literatur/literatur.bib` gepflegt; sie ist die Gesamtreferenz (Festlegung
