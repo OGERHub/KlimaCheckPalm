@@ -534,7 +534,10 @@ x86-64-Rechner. Eine schnellere Fassung für die CPU dieses Rechners (`v2`, `v3`
 Installation nur nach ausdrücklicher Bestätigung; konservativ bleibt Vorgabe, bis auch das bestätigt ist
 ([PALM-Übersetzung nach CPU-Stufe](../../../install/README.md#palm-übersetzung-nach-cpu-stufe)). Unterstützt sind
 Debian 13 und Ubuntu 24.04 LTS; Stand und Datum der Prüfung stehen unter
-[Unterstützte Systeme](../../../install/README.md#unterstützte-systeme). Dann:
+[Unterstützte Systeme](../../../install/README.md#unterstützte-systeme). Rechnen geht ohne Internet und ohne
+Netzwerkverbindung; das Laufskript stellt Open MPI dafür auf die interne Schnittstelle `lo`, wenn nichts anderes
+eingestellt ist (geprüft mit Open MPI 4.1.6, unter Debian 13 noch nicht geprüft;
+[Rechnen ohne Netz](../../laufverwaltung.md#rechnen-ohne-netz)). Der Ruhezustand des Rechners hält eine Rechnung an. Dann:
 
 ```bash
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008

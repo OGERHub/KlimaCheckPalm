@@ -42,6 +42,7 @@ for w in mpif90 mpicc mpirun curl make sha256sum; do gibt "$w" || fehler "$w feh
   || fehler "Paralleles NetCDF-C fehlt: sudo apt install libnetcdf-mpi-dev libhdf5-mpi-dev"
 [ -f "$CFG_SER" ] || fehler "Serielle PALM-Konfiguration fehlt: $CFG_SER (install/02_palm.sh)"
 export PATH="$KC_PALM_BUILD/bin:$PATH"
+mpi_ohne_netz           # Probe mit mpirun auch ohne Netz (lib.sh, laufzeit.MPI_OHNE_NETZ)
 gibt palmbuild || fehler "palmbuild fehlt (install/02_palm.sh)"
 
 palm="$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_parallel/palm"

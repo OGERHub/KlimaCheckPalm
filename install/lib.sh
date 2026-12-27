@@ -118,6 +118,12 @@ fehler() { log "FEHLER: $*"; exit 1; }
 lauf() { log "\$ $*"; "$@" >> "$KC_INSTALL_LOG" 2>&1 || fehler "Befehl fehlgeschlagen: $* (siehe $KC_INSTALL_LOG)"; }
 gibt() { command -v "$1" > /dev/null 2>&1; }
 
+# mpirun ohne Netzwerkverbindung: Einstellung aus core/klimacheck_core/laufzeit.py (MPI_OHNE_NETZ, mit Begründung);
+# ein schon gesetzter Wert gilt weiter (creu 27.12.2026)
+mpi_ohne_netz() {
+  eval "$(python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/core/klimacheck_core/laufzeit.py" mpi-ohne-netz)"
+}
+
 # System aus /etc/os-release (KC_OS_RELEASE für Tests) mit Stand aus install/systeme.txt (creu 26.12.2026). Ein
 # anderes System bekommt nur einen Hinweis, keine Sperre.
 system_text() {

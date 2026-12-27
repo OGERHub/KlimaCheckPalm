@@ -218,6 +218,9 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
         gesichert = ""
     t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
           (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
+          # mpirun ohne Netzwerkverbindung (laufzeit.MPI_OHNE_NETZ, creu 27.12.2026); für LES, RANS, Oberfläche,
+          # Batch und Weiterrechnen, alle über diesen Block (warteschlange und rechenknoten)
+          f"{laufzeit.mpi_ohne_netz()}   # Open MPI: Start ohne Netz über lo\n" +
           f"cd {q(str(palm_arbeit))}\n" + start +
           f"{gesichert}if grep -q 'palmrun finished' {j}/palmrun.log{pruefung}; then "
           # Zuschnitt (ADR 0006, Schritt 4): ein Fehler lässt die Rohdateien unverändert (Rückleseprüfung vor dem

@@ -11,6 +11,10 @@ Browser-Abnahme 3b bestanden).
   er ein Wartungsfenster mit Rollen-Zusammenlegung (`scripts/rollen_zusammenlegen.py`) und
   Mitgliedschaftsumstellung (`scripts/mitgliedschaft_umstellen.py`); das Runbook ist noch zu schreiben. Ohne
   Umstellung bricht der Start mit diesem Stand ab (Zugangsmodell 3).
+- PALM ohne Netz (creu 27.12.2026): Laufskript, Probe, Rauchtest und Ausgabetest setzen
+  `OMPI_MCA_oob_tcp_if_include=lo`, wenn kein Wert gesetzt ist (`laufzeit.MPI_OHNE_NETZ`). Die laufende LES
+  `kc_palm_liebig_ist_ist_v0_2_0_4` hat noch ihr altes Laufskript; die Einstellung gilt für sie erst beim
+  Weiterrechnen. Open MPI 5 (Debian 13): offen, welche Einstellung dort gilt (Bericht 27.12.).
 - Compileroptionen (creu 26.12.2026): Neue Installationen bauen PALM mit den Optionen des Arbeitsrechners ohne
   `-Werror` (`install/konfiguration.py`, `PALM_COMPILEROPTIONEN`), dazu `-D__netcdf4 -D__netcdf4_parallel` in
   `%cpp_options` und ohne `-Ofast` in den Linkerzeilen (Nachtrag 26.12.); noch an keiner echten Neuinstallation

@@ -78,6 +78,16 @@ apt install sudo
 usermod -aG sudo BENUTZERNAME
 ```
 
+**Rechnen ohne Netz:** Eine Rechnung braucht weder Internet noch Netzwerkverbindung; das Laufskript setzt dafür
+`OMPI_MCA_oob_tcp_if_include=lo`, wenn nichts anderes gesetzt ist ([Rechnen ohne Netz](../docs/laufverwaltung.md#rechnen-ohne-netz)).
+Geprüft mit Open MPI 4.1.6, unter Debian 13 (Open MPI 5) noch nicht. Test bei getrenntem Netz (NetworkManager):
+
+```bash
+nmcli networking off; sleep 3; OMPI_MCA_oob_tcp_if_include=lo mpirun -n 2 hostname; nmcli networking on
+```
+
+Startet `mpirun` und gibt zweimal den Rechnernamen aus, geht der Start ohne Netz.
+
 ### Supported systems (English)
 
 KlimaCheck supports Debian 13 and Ubuntu 24.04 LTS on x86-64, side by side and on equal terms; neither is
@@ -93,6 +103,16 @@ the date of that run; otherwise **in Prüfung** (being tested).
 The table follows `install/systeme.txt`. `installieren.sh` and `pruefen.sh` read `/etc/os-release` and show system
 and status from that list; on any other system they only show a note and the setup continues. Debian without sudo
 rights: first, as root, install `sudo` and add the user to the group `sudo`, then log in again.
+
+Computing without a network: a run needs neither the internet nor a network connection; the run script sets
+`OMPI_MCA_oob_tcp_if_include=lo` unless something else is set
+([Computing without a network](../docs/laufverwaltung.en.md#computing-without-a-network)). Tested with Open MPI 4.1.6,
+not yet under Debian 13 (Open MPI 5). Test with the network switched off (NetworkManager); if `mpirun` prints the host
+name twice, starting without a network works:
+
+```bash
+nmcli networking off; sleep 3; OMPI_MCA_oob_tcp_if_include=lo mpirun -n 2 hostname; nmcli networking on
+```
 
 ## Getrennter Betrieb
 

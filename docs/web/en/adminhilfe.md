@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 0b3ee3b5b7c9380ff53e3d035ec225d06ad4e5b76995d1072e7572944d991368 -->
+<!-- source-sha256: e6940002f7281cbf7aa51771b37c9d51b4d4666e31e77cbe4b4b9f6af738044a -->
 
 ## Everyday admin recipes
 
@@ -519,7 +519,11 @@ and so runs on every x86-64 computer. The installation builds a faster version f
 `v4` or `nativ`) only after explicit confirmation; conservative stays the default until that is confirmed as well
 ([PALM compilation by CPU level](../../../install/README.md#palm-compilation-by-cpu-level-english)).
 Debian 13 and Ubuntu 24.04 LTS are supported; status and date of testing are listed under
-[Supported systems](../../../install/README.md#supported-systems-english).
+[Supported systems](../../../install/README.md#supported-systems-english). Computing works without the internet
+and without a network connection; for this, the run script sets Open MPI to the internal interface `lo` unless
+something else is set (tested with Open MPI 4.1.6, not yet tested under Debian 13;
+[Computing without a network](../../laufverwaltung.en.md#computing-without-a-network)). Suspending the computer pauses
+a run.
 
 ```bash
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008

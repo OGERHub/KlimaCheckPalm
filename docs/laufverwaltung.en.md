@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 601624d32f80e8e75d7ec6fcd389a15d68c1b85da94e1745abb7aabc201d5b6e -->
+<!-- source-sha256: c6397e1683aa7a752372bed1b62d89149377755a3b02bf9761d132bfd574ad8a -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -188,6 +188,17 @@ place, tests), the case is built and `fall.json` gives the reason in `palm_quell
 before the start. `warteschlange einreihen` and `warteschlange weiterrechnen` on the command line also add missing
 files before the start script (since 25 December 2026); with an existing save point `einreihen` requires
 `--sicherung-verwerfen`. By hand: `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> --optionen "<KC_PALMRUN_OPTIONEN>"`. RANS and surface runs stay unchanged. Reasons: [DECISIONS](../DECISIONS.md).
+
+## Computing without a network
+
+A run needs neither the internet nor a network connection. When `mpirun` starts, Open MPI 4.1 looks for a network
+interface and does not accept the internal interface `lo` on its own; without a network the start fails (“No network
+interfaces were found for out-of-band communications”). An LES starts PALM anew for each part and would be affected
+at every part. The run script therefore sets `OMPI_MCA_oob_tcp_if_include=lo` before the PALM start if the value is
+not set yet; a value already set stays (`core/klimacheck_core/laufzeit.py`, `MPI_OHNE_NETZ`;
+`web/klimacheck_web/batch.py`, `lauf_block`). This applies to LES, RANS, surface runs, batches and continued runs.
+Tested with Open MPI 4.1.6 (creu, 27 December 2026); not yet tested under Debian 13 (Open MPI 5). A run started before
+this change keeps its run script until it is continued. Suspending the computer pauses a run.
 
 ## Checking the PALM build
 

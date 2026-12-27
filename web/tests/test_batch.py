@@ -359,6 +359,38 @@ class Batch(unittest.TestCase):
                         if modus == "les":                                       # GESICHERT-Zweig davor, ohne Zuschnitt
                             self.assertLess(t.index(f"touch {shlex.quote(str(job))}/GESICHERT"), z)
 
+    def test_mpirun_ohne_netz_vor_dem_palm_start(self):
+        """PALM ohne Netzwerkverbindung (creu 27.12.2026): Das Laufskript setzt OMPI_MCA_oob_tcp_if_include=lo vor
+        dem PALM-Start, bei neuem Lauf und bei Weiterrechnen, in jedem Modus; ein gesetzter Wert bleibt."""
+        from klimacheck_core import laufzeit
+        zeile = 'export OMPI_MCA_oob_tcp_if_include="${OMPI_MCA_oob_tcp_if_include:-lo}"'
+        self.assertEqual(laufzeit.mpi_ohne_netz(), zeile)
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp) / "kc_n_1"
+            job.mkdir()
+            for modus in (None, "oberflaeche", "rans", "les"):
+                if modus:
+                    (job / "kc_n_1_fall.json").write_text(json.dumps({"modus": modus}), encoding="utf-8")
+                for pmeteo, fortsetzen in ((False, False), (True, False), (False, True)):
+                    with self.subTest(modus=modus, pmeteo=pmeteo, fortsetzen=fortsetzen):
+                        t = lauf_block("kc_n_1", job, Path("/p"), "-c x", Path("/v"), pmeteo,
+                                       palmrun="/b/bin/palmrun", fortsetzen=fortsetzen)
+                        self.assertEqual(t.count(zeile), 1)
+                        start = t.index("klimacheck_web.palmteile") if modus == "les" else t.index("/b/bin/palmrun -r")
+                        self.assertLess(t.index(zeile), start)
+                        self.assertLess(t.index("export PATH=/b/bin:"), t.index(zeile))
+            # ausgeführt: ohne Wert lo, ein gesetzter Wert gilt weiter
+            (job / "kc_n_1_fall.json").write_text(json.dumps({"modus": "oberflaeche"}), encoding="utf-8")
+            palmrun = job / "palmrun-test"
+            palmrun.write_text('#!/usr/bin/env bash\necho "oob=$OMPI_MCA_oob_tcp_if_include"\n')
+            palmrun.chmod(0o700)
+            skript = lauf_block("kc_n_1", job, job, "", job, False, palmrun=str(palmrun))
+            env = {k: v for k, v in os.environ.items() if k != "OMPI_MCA_oob_tcp_if_include"}
+            for gesetzt, erwartet in ((None, "lo"), ("enp3s0", "enp3s0")):
+                e = env if gesetzt is None else {**env, "OMPI_MCA_oob_tcp_if_include": gesetzt}
+                subprocess.run(["bash", "-c", skript], env=e, capture_output=True)
+                self.assertIn(f"oob={erwartet}", (job / "palmrun.log").read_text(encoding="utf-8"))
+
     def test_rans_abschluss_prueft_modellzeit_und_frische_windausgaben(self):
         from netCDF4 import Dataset
         from klimacheck_web.batch import rans_lauf_fertig

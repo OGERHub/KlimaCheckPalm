@@ -10,6 +10,7 @@ install_vorgaben
 PY="$KC_VENV/bin/python"
 export PYTHONPATH="$KC_REPO/core:$KC_REPO/web${PYTHONPATH:+:$PYTHONPATH}"
 export PATH="$KC_PALM_BUILD/bin:$PATH"
+mpi_ohne_netz           # palmrun startet mpirun auch ohne Netz (lib.sh, laufzeit.MPI_OHNE_NETZ)
 
 projekt=klimacheck_testhof
 if [ -f "$KC_DATEN/projekte/klimacheck_schulhof/paket/paket.json" ]; then

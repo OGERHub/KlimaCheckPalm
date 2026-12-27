@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- PALM ohne Netzwerkverbindung (27.12.2026): Das Laufskript setzt vor dem PALM-Start
+  `OMPI_MCA_oob_tcp_if_include=lo`, wenn kein Wert gesetzt ist (Open MPI 4.1.6 brach ohne Netz beim Start ab, LES
+  `kc_palm_liebig_ist_ist_v0_2_0_4` Teil 14); ebenso Probe in `02b_palm_parallel.sh`, `rauchtest.sh` und
+  `validation/palm/ausgabe_test.sh`. Einstellung an einer Stelle (`laufzeit.MPI_OHNE_NETZ`).
 - Compileroptionen der Neuinstallation (26.12.2026): Eine neue `.palm.config.gfortran_default` erhält die
   Optionen aus PALMs Testbau-Vorlage `tests/builds/gfortran_default/build_config.yml` (`-O3`,
   `-ffpe-trap=invalid,zero,overflow`, Warnoptionen) ohne `-Werror`, statt `-Ofast`; Include-Pfade bleiben, das

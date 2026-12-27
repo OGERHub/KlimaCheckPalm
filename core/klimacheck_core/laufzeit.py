@@ -92,6 +92,21 @@ def palmrun_optionen(n: int | None = None) -> str:
     return f'-c {PALM_KONFIG} -a "d3#" -X {n or kerne()} -v -z'
 
 
+# PALM ohne Netzwerkverbindung starten (creu 27.12.2026). Open MPI 4.1 sucht bei jedem Start von mpirun eine
+# Netzwerkschnittstelle für die Kommunikation außerhalb der Rechnung (out-of-band) und lässt die interne Schnittstelle
+# lo von sich aus nicht gelten; ohne Netz bricht der Start ab („No network interfaces were found for out-of-band
+# communications“, LES kc_palm_liebig_ist_ist_v0_2_0_4, Teil 14, 26.12.2026). Eine LES startet PALM je Teil neu. Mit
+# dieser Einstellung startet mpirun bei getrenntem Netz (geprüft von creu am 27.12.2026, Open MPI 4.1.6). Ein schon
+# gesetzter Wert gilt weiter. Open MPI 5 (Debian 13): nicht geprüft. Einzige Stelle für Laufskript und Shellskripte.
+MPI_OHNE_NETZ = ("OMPI_MCA_oob_tcp_if_include", "lo")
+
+
+def mpi_ohne_netz() -> str:
+    """Shellzeile: setzt :data:`MPI_OHNE_NETZ`, wenn der Wert noch nicht gesetzt ist."""
+    name, wert = MPI_OHNE_NETZ
+    return f'export {name}="${{{name}:-{wert}}}"'
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kerne"]:                    # Shell: install/lib.sh
         print(kerne())
@@ -99,5 +114,7 @@ if __name__ == "__main__":
         print(PALM_KONFIG)
     elif sys.argv[1:] == ["palmrun-optionen"]:
         print(palmrun_optionen())
+    elif sys.argv[1:] == ["mpi-ohne-netz"]:          # Shell: eval "$(python3 …/laufzeit.py mpi-ohne-netz)"
+        print(mpi_ohne_netz())
     else:
-        sys.exit("Aufruf: python3 core/klimacheck_core/laufzeit.py kerne|palm-konfig|palmrun-optionen")
+        sys.exit("Aufruf: python3 core/klimacheck_core/laufzeit.py kerne|palm-konfig|palmrun-optionen|mpi-ohne-netz")

@@ -16,6 +16,7 @@
 set -euo pipefail
 U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"; [ -f "$U" ] && . "$U"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+eval "$(python3 "$REPO/core/klimacheck_core/laufzeit.py" mpi-ohne-netz)"   # mpirun ohne Netz (laufzeit.MPI_OHNE_NETZ)
 P="${1:-humf}"; AUSWAHL="${2:-standard}"; KERNE="${KERNE:-4}"; MINUTEN="${MINUTEN:-2}"; PUFFER="${PUFFER:-1}"
 VORLAUF_H="${VORLAUF_H:-1}"; VON="${VON:-12}"; BIS="${BIS:-13}"
 R="${KC_PALM_ARBEIT:-$HOME/dev/_palm_runs}"; J="${KC_JOBS:-$R/JOBS}"

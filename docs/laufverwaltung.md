@@ -209,6 +209,18 @@ Dateien vor dem Startskript nach (seit 25.12.2026); `einreihen` verlangt bei vor
 `--sicherung-verwerfen`. Von Hand: `PYTHONPATH=../core $PY -m klimacheck_core.palm_quelltext <job> --palm-arbeit <KC_PALM_ARBEIT> --optionen "<KC_PALMRUN_OPTIONEN>"`.
 RANS und Oberfläche bleiben unverändert. Begründung: [DECISIONS](../DECISIONS.md).
 
+## Rechnen ohne Netz
+
+Eine Rechnung braucht weder Internet noch eine Netzwerkverbindung. Open MPI 4.1 sucht beim Start von `mpirun` eine
+Netzwerkschnittstelle und lässt die interne Schnittstelle `lo` von sich aus nicht gelten; ohne Netz bricht der Start
+ab („No network interfaces were found for out-of-band communications“). Eine LES startet PALM je Teil neu und wäre
+davon bei jedem Teil betroffen. Das Laufskript setzt deshalb vor dem PALM-Start
+`OMPI_MCA_oob_tcp_if_include=lo`, falls der Wert noch nicht gesetzt ist; ein schon gesetzter Wert gilt weiter
+(`core/klimacheck_core/laufzeit.py`, `MPI_OHNE_NETZ`; `web/klimacheck_web/batch.py`, `lauf_block`). Das gilt für LES,
+RANS, Oberflächenrechnung, Batch und Weiterrechnen. Geprüft mit Open MPI 4.1.6 (creu 27.12.2026); unter Debian 13
+(Open MPI 5) noch nicht geprüft. Ein Lauf, der vor dieser Änderung gestartet wurde, behält sein Laufskript bis zum
+Weiterrechnen. Der Ruhezustand des Rechners hält eine Rechnung an.
+
 ## PALM-Fassung prüfen
 
 PALM kann neben der konservativen Fassung in einer schnelleren Fassung für die CPU übersetzt sein
