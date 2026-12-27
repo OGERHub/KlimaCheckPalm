@@ -75,7 +75,7 @@ class UmgebungAbleiten(unittest.TestCase):
         self.assertIn(f"%base_data            {erw_jobs}", cfg_neu)
         self.assertIn(f"%output_data_path     {erw_jobs}", cfg_neu)
         self.assertIn(f"%fast_io_catalog      {erw_tmp}", cfg_neu)
-        self.assertIn(f"%restart_data_path    {erw_tmp}", cfg_neu)
+        self.assertIn(f"%restart_data_path    {erw_jobs}", cfg_neu)   # Sicherungen im Fallordner (28.12.2026)
         self.assertEqual((self.arbeit / ".palm.config.gfortran_parallel").read_text(encoding="utf-8"), vorlage_vorher)
         link = self.arbeit / "MAKE_DEPOSITORY_gfortran_parallel_0_2"
         self.assertTrue(link.is_symlink())
@@ -95,8 +95,29 @@ class UmgebungAbleiten(unittest.TestCase):
             install_konfig.palm_konfiguration("palm-schreiben", ziel_cfg, vorlage=vorlage)
         inhalt = ziel_cfg.read_text(encoding="utf-8")
         self.assertIn(f"%fast_io_catalog      {self.daten / 'palm_tmp'}", inhalt)
-        self.assertIn(f"%restart_data_path    {self.daten / 'palm_tmp'}", inhalt)
+        self.assertIn(f"%restart_data_path    {jobs}", inhalt)
         self.assertTrue((self.daten / "palm_tmp").is_dir())
+
+    def test_restart_data_path_ist_der_ordner_von_palmteile_sicherungen(self):
+        """BINOUT liegt unter $restart_data_path/<fall>/RESTART; palmteile.sicherungen muss genau dort suchen."""
+        import re
+        import sys
+        from unittest.mock import patch
+        sys.path.insert(0, str(REPO / "install"))
+        sys.path.insert(0, str(REPO / "web"))
+        sys.path.insert(0, str(REPO / "core"))
+        import konfiguration as install_konfig
+        from klimacheck_web import palmteile
+        ziel_cfg = self.arbeit / ".palm.config.sicherung"
+        jobs = self.daten / "jobs"
+        with patch.dict(os.environ, {"KC_ROLLE": "gesamt", "KC_JOBS": str(jobs), "KC_PALM_ARBEIT": str(self.arbeit)}):
+            install_konfig.palm_konfiguration("palm-schreiben", ziel_cfg, vorlage=self.arbeit / ".palm.config.gfortran_parallel")
+        pfad = re.search(r"^%restart_data_path\s+(\S+)", ziel_cfg.read_text(encoding="utf-8"), re.M)[1]
+        fall = "kc_test_sicherung"
+        datei = Path(pfad) / fall / "RESTART" / f"{fall}_d3d.000"
+        datei.parent.mkdir(parents=True)
+        datei.write_bytes(b"x")
+        self.assertEqual(palmteile.sicherungen(jobs / fall, fall), [datei])
 
     def test_ohne_palm_arbeitsordner_fallback_auf_standardkonfig(self):
         self.quelle.write_text(

@@ -212,6 +212,8 @@ cp "$0" "MAKE_DEPOSITORY_$k/palm"
         config = cfg.read_text()
         for wunsch in (self.daten / "JOBS", arbeit / "tmp"):
             self.assertIn(str(wunsch), config)
+        # Rolle rechner: Sicherungen bleiben unter fast_io (in:lnpe ohne Kopierersatz, creu 28.12.2026)
+        self.assertRegex(config, rf"(?m)^%restart_data_path\s+{arbeit / 'tmp'}\s*$")
         self.assertIn("%compiler_options -O3", config)
         parallel = (arbeit / ".palm.config.gfortran_parallel").read_text()       # 02b: aus der seriellen abgeleitet
         self.assertIn(f"-I {nf}/include -I {nc_inc} -I /usr/include", parallel)

@@ -359,12 +359,18 @@ def palm_konfiguration(aktion, ziel, vorlage=None, *, fast_io=None, compiler_vor
         fast_io = str(fast_io)
     if aktion != "palm-pruefen":
         Path(fast_io).mkdir(parents=True, exist_ok=True)
+    # Sicherungen im Fallordner (creu 28.12.2026): PALM schreibt BINOUT und SVFOUT nach
+    # $restart_data_path/<fall>/RESTART und SVF; palmteile.sicherungen sucht in KC_JOBS/<fall>. Daher
+    # restart_data_path = KC_JOBS; %fast_io_catalog liegt oben schon auf demselben Dateisystem (Hardlinks BININ/SVFIN).
+    # Rolle rechner: fast_io kann auf einem anderen Dateisystem liegen, und palmrun bindet einzelne Eingabedateien
+    # (BININ, SVFIN) mit ln ohne Kopie ein (out:lnpe kopiert ersatzweise, in:lnpe nur bei Ordnern); dort unverändert.
+    restart = fast_io if os.environ.get("KC_ROLLE") == "rechner" else jobs
     werte = {
         "base_directory": arbeit,
         "base_data": jobs,
         "user_source_path": jobs + "/$run_identifier/USER_CODE",
         "fast_io_catalog": fast_io,
-        "restart_data_path": fast_io,
+        "restart_data_path": restart,
         "output_data_path": jobs,
         "local_jobcatalog": jobs + "/$run_identifier/LOG_FILES",
     }
