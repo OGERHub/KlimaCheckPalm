@@ -12,6 +12,8 @@
 # Ausgabezeiten der xy-Schnitte und Mittel sowie Profile und Zeitreihen.
 set -euo pipefail
 U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"; [ -f "$U" ] && . "$U"
+REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
+eval "$(python3 "$REPO/core/klimacheck_core/laufzeit.py" mpi-ohne-netz)"   # mpirun ohne Netz (laufzeit.MPI_OHNE_NETZ)
 F="${1:?Fallname angeben}"
 R="${KC_PALM_ARBEIT:-$HOME/dev/_palm_runs}"
 J="${KC_JOBS:-$R/JOBS}/$F"
