@@ -204,7 +204,7 @@
   const vergleichsfaelle=new Map(d.faelle.map(f=>[f.fall,titel(f)+' ['+f.fall+']']));
   for(const id of ['pipeline_vergleich_a','pipeline_vergleich_b'])auswahl(id,vergleichsfaelle,uebersetzen('select_run','Lauf auswählen'));
   vergleichen();
-  el('pipeline_ressourcen').textContent=uebersetzen('resources',`Physische Kerne: ${r.physische_kerne??uebersetzen('unknown','unbekannt')}, Budget nach Abzug von zwei Kernen: ${r.kerne_budget??uebersetzen('unknown','unbekannt')}. Aktuell ${r.palm_prozesse} PALM-Prozesse. RAM jetzt verfügbar: ${gib(r.ram_verfuegbar_bytes)}; davon mindestens 20 % Reserve: ${gib(r.ram_mindestreserve_bytes)}.`,{physical:r.physische_kerne??uebersetzen('unknown','unbekannt'),budget:r.kerne_budget??uebersetzen('unknown','unbekannt'),processes:r.palm_prozesse,free_ram:gib(r.ram_verfuegbar_bytes),reserve:gib(r.ram_mindestreserve_bytes)});
+  el('pipeline_ressourcen').textContent=uebersetzen('resources',`Physische Kerne: ${r.physische_kerne??uebersetzen('unknown','unbekannt')}. Alle Läufe zusammen dürfen bis ${r.kerne_budget??uebersetzen('unknown','unbekannt')} Kerne nutzen. Aktuell ${r.palm_prozesse} PALM-Prozesse. RAM jetzt verfügbar: ${gib(r.ram_verfuegbar_bytes)}; davon mindestens 20 % Reserve: ${gib(r.ram_mindestreserve_bytes)}.`,{physical:r.physische_kerne??uebersetzen('unknown','unbekannt'),single:r.kerne_einzellauf??uebersetzen('unknown','unbekannt'),budget:r.kerne_budget??uebersetzen('unknown','unbekannt'),processes:r.palm_prozesse,free_ram:gib(r.ram_verfuegbar_bytes),reserve:gib(r.ram_mindestreserve_bytes)});
   el('pipeline_fehler').textContent=d.fehler.join('\n');
   const basis=d.faelle.filter(f=>f.offen||el('pipeline_archiv').checked);
   const domains=new Map(basis.map(f=>{const g=domain(f);return [g.key,g]}));

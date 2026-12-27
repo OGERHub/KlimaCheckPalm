@@ -173,6 +173,26 @@ class Assistent(unittest.TestCase):
         m.ausfuehren(fortsetzen=True,ausgabe=lambda z:None)
         self.assertEqual(spur,['venv','venv'])
 
+    def test_datenordner_zuerst_sonst_abbruch_mit_befehlen(self):
+        """Rolle gesamt: KC_DATEN vor dem ersten Schritt anlegen; geht das nicht, Abbruch mit sudo-Befehlen."""
+        p = a.plan_erzeugen(self.kontext())
+        a.Manager(p,laeufer=lambda *args: 0).ausfuehren(beenden=lambda:True)
+        self.assertTrue((self.ort/'daten').is_dir())
+        gesperrt = self.ort/'gesperrt'
+        gesperrt.mkdir()
+        gesperrt.chmod(0o500)
+        self.addCleanup(gesperrt.chmod, 0o700)
+        ziel = gesperrt/'klimacheck daten'
+        p = a.plan_erzeugen(self.kontext(KC_DATEN=str(ziel)))
+        with self.assertRaises(ValueError) as fehler:
+            a.Manager(p,laeufer=lambda *args: self.fail('Darf nicht laufen')).ausfuehren()
+        self.assertIn(f"sudo mkdir -p '{ziel}'", str(fehler.exception))
+        self.assertIn("sudo chown ", str(fehler.exception))
+        self.assertFalse(ziel.exists())
+        p = a.plan_erzeugen(self.kontext(KC_ROLLE='web', KC_DATEN=str(ziel)))
+        a.daten_zuerst(p)                                    # web: unverändert, kein Anlegen, kein Abbruch
+        self.assertFalse(ziel.exists())
+
     def test_exklusive_sperre_und_anhalten_ohne_ausfuehrung(self):
         p = a.plan_erzeugen(self.kontext())
         m = a.Manager(p,laeufer=lambda *args: self.fail('Darf nicht laufen'))

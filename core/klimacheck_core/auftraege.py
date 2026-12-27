@@ -228,6 +228,9 @@ def knoten_lesen(wurzel: Path, jetzt: int | None = None, max_alter: int = HERZSC
 
 
 def passt(knoten: list[dict], kerne_noetig: int, art: str) -> bool:
-    """Gibt es einen erreichbaren Knoten, der diese Art ausführt und genug Kerne hat (Kerne minus zwei)?"""
-    return any(k["erreichbar"] and art in k.get("arten", ()) and k.get("kerne", 0) - 2 >= kerne_noetig
+    """Gibt es einen erreichbaren Knoten, der diese Art ausführt und genug Kerne hat?
+
+    Ein einzelner Lauf darf alle physischen Kerne eines Knotens nutzen; ob er dort gleich startet oder wartet, prüft
+    der Knoten selbst (ressourcen.zulassung, Kernregel creu 27.12.2026)."""
+    return any(k["erreichbar"] and art in k.get("arten", ()) and k.get("kerne", 0) >= kerne_noetig
                for k in knoten)

@@ -8,6 +8,21 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Zwei Läufe nebeneinander (27.12.2026): Mehrere Läufe zusammen dürfen alle physischen Kerne nutzen; der MPI-Start
+  setzt zusätzlich `PRTE_MCA_hwloc_default_binding_policy=none` (Open MPI 5 heftete jeden Lauf an die ersten Kerne).
+- Open MPI 5 ohne Netz (27.12.2026): Das Laufskript setzt zusätzlich `PMIX_MCA_ptl_tcp_if_include=lo`, wenn kein
+  Wert gesetzt ist; sonst hing `MPI_FINALIZE` nach Netzausfall rund 940 s und brach ab
+  (`kc_palm_liebig_ist_ist_v0_2_0_5`). Debian 13 wieder in Prüfung, bis eine LES durchgelaufen ist.
+- Fallformular (27.12.2026): Rezept „Als Kopie bearbeiten“ (frei änderbar, heutiger Stand) oder „Unverändert
+  wiederholen“; Bodenquelle folgt dem Wetter (TRY, HOSTRADA); ein abgebrochener Bau räumt seine Reste vor dem nächsten
+  Versuch weg; Startknopf immer sichtbar, grau mit Grund.
+- Spaltenbreiten (27.12.2026): ab 821 px zwischen je zwei offenen Spalten ein Trenner in jeder Kombination, Breite je
+  Kombination gemerkt, Doppelklick setzt zurück, mit Pfeiltasten bedienbar.
+- Kernregel und Debian 13 (27.12.2026): Ein einzelner Lauf darf alle physischen Kerne nutzen, wenn nichts rechnet;
+  sonst gilt für die Summe „physische Kerne minus zwei“ mit Warten, abgelehnt wird nur über der Kernzahl des
+  Rechners. Der MPI-Start setzt zusätzlich `HWLOC_LIBXML=0` (SIGFPE in `MPI_INIT` unter Open MPI 5.0.7). Frage nach
+  der PALM-Stufe ohne Abbruch, Datenordner bei der Einrichtung zuerst angelegt, Umzug per rsync in
+  `install/README.md`; Debian 13 geprüft.
 - PALM ohne Netzwerkverbindung (27.12.2026): Das Laufskript setzt vor dem PALM-Start
   `OMPI_MCA_oob_tcp_if_include=lo`, wenn kein Wert gesetzt ist (Open MPI 4.1.6 brach ohne Netz beim Start ab, LES
   `kc_palm_liebig_ist_ist_v0_2_0_4` Teil 14); ebenso Probe in `02b_palm_parallel.sh`, `rauchtest.sh` und

@@ -341,6 +341,23 @@ def bericht(a: dict, text) -> str:
     return "\n".join(zeilen)
 
 
+def antwort_lesen(zeile):
+    """Antwort auf die Frage nach der PALM-Stufe: Groß- und Kleinschreibung und Leerzeichen egal; leere Zeile oder
+    Ende der Eingabe (zeile == "") = konservativ (creu 27.12.2026)."""
+    return "".join(zeile.split()).lower() or "konservativ"
+
+
+def stufe_erfragen(stufen, T, lesen=None):
+    """Fragt, bis eine angebotene Stufe genannt ist; bei unbekannter Eingabe Hinweis und erneute Frage."""
+    lesen = lesen or sys.stdin.readline
+    while True:
+        print(T("cli.palm_level.question", levels=", ".join(stufen)), end=" ", file=sys.stderr, flush=True)
+        stufe = antwort_lesen(lesen())
+        if stufe in stufen:
+            return stufe
+        print(T("cli.palm_level.unknown_answer", levels=", ".join(stufen)), file=sys.stderr)
+
+
 def main(argv=None) -> int:
     import argparse
     sm = _texte()
@@ -382,12 +399,11 @@ def main(argv=None) -> int:
             stufe = a.stufe
             bestaetigt = a.bestaetigt
             if stufe is None and sys.stdin.isatty() and len(angeboten(erg)) > 1:
-                print(T("cli.palm_level.question", levels=", ".join(angeboten(erg))), end=" ", file=sys.stderr, flush=True)
-                stufe = (sys.stdin.readline().strip() or "konservativ")
+                stufe = stufe_erfragen(angeboten(erg), T)
                 if stufe != "konservativ" and stufe in angeboten(erg):
                     print(bestaetigungstext(erg, stufe, T), file=sys.stderr)
                     print(T("cli.palm_level.confirm_prompt", level=stufe), end=" ", file=sys.stderr, flush=True)
-                    bestaetigt = sys.stdin.readline().strip() == stufe
+                    bestaetigt = antwort_lesen(sys.stdin.readline()) == stufe   # wie die Frage (creu 27.12.2026)
                     if not bestaetigt:
                         print(T("cli.palm_level.kept_conservative"), file=sys.stderr)
                         stufe = "konservativ"

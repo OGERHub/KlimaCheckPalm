@@ -28,7 +28,7 @@
 /* Aufklappbare Bereiche im Fallformular wie die Ergebniskarten (creu 26.12.2026) */.ff-bereich{border:1px solid #d5dfe2;border-radius:6px;margin:10px 0;padding:0 10px}.ff-bereich>summary{cursor:pointer;padding:7px 0}.ff-bereich>summary:focus-visible{outline:2px solid #2a6f80;outline-offset:2px}.ff-bereichtitel{font-size:1rem}.ff-geaendert{font-size:.8rem;color:#8a4b00;font-weight:600}.ff-felder>.ff-untergruppe{grid-column:1/-1}.ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feldbild{display:block;width:100%;max-width:420px;height:auto;margin:2px 0 6px;border:1px solid #d5dfe0;border-radius:6px;background:#fff}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
 .fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken #batchbox{display:none!important}
 /* Stufe Einfach ohne Rezeptbegriffe (4b-1b Punkt 1, creu 26.12.2026): „Meine Idee berechnen“ speichert und rechnet */
-.kc-entdecken #rezeptwahllabel,.kc-entdecken #rezepthinweis,.kc-entdecken #rezeptbearbeiten,.kc-entdecken #rezeptansicht,.kc-entdecken #rezepteingabewerte,.kc-entdecken #rezeptdownload,.kc-entdecken #modellexport,.kc-entdecken #rezeptstart,.kc-entdecken #rezeptbau,.kc-entdecken #rechenhinweis,.kc-entdecken #rezeptreihenhinweis,.kc-entdecken [data-rezept]{display:none!important}
+.kc-entdecken #rezeptwahllabel,.kc-entdecken #rezepthinweis,.kc-entdecken #rezeptbearbeiten,.kc-entdecken #rezeptkopie,.kc-entdecken #rezeptansicht,.kc-entdecken #rezepteingabewerte,.kc-entdecken #rezeptdownload,.kc-entdecken #modellexport,.kc-entdecken #rezeptstart,.kc-entdecken #rezeptbau,.kc-entdecken #rechenhinweis,.kc-entdecken #rezeptreihenhinweis,.kc-entdecken [data-rezept]{display:none!important}
 /* Einfach: „Neue Idee“ statt Name, Typ, Tags und Versionskopie (4b-1b Punkt 2) */
 /* Kopfknopf zum Formular in Einfach ohne „Fall“ (4b-1b Punkt 6) */
 .kc-entdecken .nicht-einfach,body:not(.kc-entdecken) .nur-einfach{display:none!important}
@@ -58,7 +58,7 @@
 .seitenfuss a{color:#25505b;text-underline-offset:.18em}.seitenfuss>a{font-weight:650}.seitenfuss #impressum:empty{display:none}
 @media(max-width:900px){.kopfnavigation{margin-inline-start:0}}
 @media(max-width:560px){.kopfzeile,.kopfwerkzeuge{gap:6px 10px;padding:6px 10px}.kopfnavigation{width:100%}}
-main{display:grid;grid-template-columns:var(--bl,minmax(280px,.85fr)) 8px var(--bm,370px) 8px minmax(340px,1.15fr);gap:4px;padding:12px;align-items:start}
+main{display:grid;grid-template-columns:minmax(200px,.85fr) 12px minmax(240px,370px) 12px minmax(240px,1.15fr);gap:4px;padding:12px;align-items:start}
 
 .weg{display:none!important}
 .kartenrahmen{position:relative}.kartenleiste{position:absolute;top:4px;right:18px;z-index:3;display:flex;flex-wrap:wrap;gap:3px;align-items:center;max-width:calc(100% - 30px);padding:2px 4px;border-radius:6px;background:rgba(255,255,255,.82);font-size:.8rem}.kartenleiste button{padding:0 6px;min-height:24px}.kartenleiste label{display:flex;align-items:center;gap:3px;margin:0}.kartenleiste input[type=range]{width:5em!important}
@@ -84,8 +84,8 @@ main{display:grid;grid-template-columns:var(--bl,minmax(280px,.85fr)) 8px var(--
 .klapp{position:absolute;top:-19px;z-index:4;min-height:17px;height:17px;line-height:15px;padding:0 7px;font-size:.72rem;border-radius:6px;opacity:.6}.klapp:hover{opacity:1}
 .links>.klapp{left:2px}.rechts>.klapp{right:2px}.mitte>.klapp{top:4px;right:4px}   /* .mitte scrollt selbst: Knopf innen, sonst abgeschnitten */.zu>.klapp{display:none!important}
 main{padding-top:22px}
-@media(max-width:1250px){.zu>.griff{writing-mode:horizontal-tb;min-height:0;position:static}}
-.trenner{align-self:stretch;cursor:col-resize;touch-action:none;border-radius:4px;min-height:200px;background:#e1eaeb}.trenner:hover,.trenner.zieht{background:#c9d8da}
+@media(max-width:820px){.zu>.griff{writing-mode:horizontal-tb;min-height:0;position:static}}
+.trenner{align-self:stretch;cursor:col-resize;touch-action:none;border-radius:4px;min-height:200px;background:linear-gradient(90deg,transparent 4px,#c3d3d5 4px,#c3d3d5 8px,transparent 8px),#eef3f4}.trenner:hover,.trenner.zieht,.trenner:focus-visible{background:linear-gradient(90deg,transparent 3px,#7f9ea3 3px,#7f9ea3 9px,transparent 9px),#dfe9ea;outline:none}
 .panel{background:#fff;border:1px solid #dce4e5;border-radius:10px;padding:12px;box-shadow:0 1px 6px #0000000b;margin-bottom:12px}
 .panel h2{font-size:.95rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .rechts>section:first-of-type h2{margin-bottom:6px}
@@ -193,19 +193,10 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 #arbeitsdialog section{margin-top:1rem;border-top:1px solid #dce4e5;padding-top:.6rem}
 #arbeitsdialog h2,#arbeitsdialog h3,#arbeitsdialog h4{margin:.35rem 0}
 #arbeitsdialog li{margin:.25rem 0}
-@media(max-width:1250px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.mitte{grid-column:2;grid-row:1}.rechts{grid-column:1/-1;grid-row:2}.trenner{display:none}}
-@media(min-width:821px) and (max-width:1250px){
- main:has(.mitte.zu):not(.zwei-spalten){grid-template-columns:minmax(0,.85fr) 30px minmax(0,1.15fr)}
- main:has(.mitte.zu):not(.zwei-spalten) .rechts{grid-column:3;grid-row:1}
- .mitte.zu>.griff{writing-mode:vertical-rl;min-height:10rem}
-}
-@media(min-width:821px){
- main.zwei-spalten{grid-template-columns:clamp(240px,var(--bl-zwei,44%),calc(100% - 360px)) 8px 30px minmax(0,1fr)}
- main.zwei-spalten .trenner[data-t="1"]{display:block;grid-column:2;grid-row:1}
- main.zwei-spalten .mitte{grid-column:3;grid-row:1}
- main.zwei-spalten .rechts{grid-column:4;grid-row:1}
-}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.mitte,.rechts{grid-column:1;grid-row:auto}.mitte{position:static;max-height:none}}
+/* Spaltenbreiten (creu 27.12.2026): ab 821 px immer nebeneinander, Spuren setzt felderSetzen (spaltenVorlage) */
+@media(min-width:821px){.links{grid-column:1}.trenner[data-t="1"]{grid-column:2}.mitte{grid-column:3}.trenner[data-t="2"]{grid-column:4}.rechts{grid-column:5}
+ .links,.mitte,.rechts,.trenner{grid-row:1}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.links,.mitte,.rechts{grid-column:1;grid-row:auto}.trenner{display:none}.mitte{position:static;max-height:none}}
 </style>
 </head>
 <body>
@@ -559,7 +550,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="hint" id="rechenhinweis"></div>
   <label id="rezeptwahllabel" hidden><span data-i18n="ui.simulation.saved_recipe">Gespeichertes Fallrezept</span> <select id="rezeptwahl"><option value="" data-i18n="ui.page.t_noch_kein_rezept_ausgewahlt">Noch kein Rezept ausgewählt</option></select></label>
   <div id="rezepthinweis" class="hint" data-i18n="ui.recipe.start_hint">Im Fallformular oben mit „Fallrezept speichern“ die Eingaben festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.</div>
-  <button id="rezeptbearbeiten" hidden data-i18n="ui.page.rezeptbearbeiten">Dieses Rezept im Assistenten bearbeiten</button>
+  <button id="rezeptkopie" hidden data-i18n="ui.page.rezeptkopie">Als Kopie bearbeiten</button>
+  <button id="rezeptbearbeiten" hidden data-i18n="ui.page.rezeptbearbeiten">Unverändert wiederholen</button>
   <details id="rezeptansicht" hidden><summary data-i18n="ui.page.t_technische_json_ansicht">Technische JSON-Ansicht</summary><pre id="rezeptinhalt" style="max-height:24em;overflow:auto;white-space:pre-wrap"></pre></details>
   <details id="rezepteingabewerte" hidden>
    <summary data-i18n="ui.palm.built_values">Erzeugte PALM-Eingabewerte</summary>
@@ -571,7 +563,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
     Das vollständige Eingabearchiv enthält zusätzlich Fallsteuerung und Meteodaten; bei LES erst mit erzeugtem Meteotreiber, vor dem Start oder nach Laufende.</p>
    <div class="row"><button id="modellgpkg" disabled data-i18n="ui.page.modellgpkg">Domain für QGIS (.gpkg)</button><button id="modelldomain" disabled data-i18n="ui.page.modelldomain">Domain (.nc)</button><button id="modellnetcdf" disabled data-i18n="ui.page.modellnetcdf">Alle Modelleingaben (.nc)</button></div>
   </details>
-  <div class="row" id="rezeptstart" hidden><button id="rechnen" class="haupt" disabled title="Genau das ausgewählte Rezept bauen und in die Warteschlange einreihen." data-i18n-title="ui.page.rechnen_title" data-i18n="ui.page.rechnen">Mit diesem Rezept starten</button></div>
+  <div class="row" id="rezeptstart" hidden><button id="rechnen" class="haupt" disabled title="Genau das ausgewählte Rezept bauen und in die Warteschlange einreihen." data-i18n-title="ui.page.rechnen_title" data-i18n="ui.page.rechnen">Mit diesem Rezept starten</button><span id="rezeptstartgrund" class="hint"></span></div>
   <div class="row" id="rezeptbau" hidden><button id="nurbauen" disabled title="Modell-Eingabedateien aus dem ausgewählten Rezept bauen, ohne Simulation zu starten." data-i18n-title="ui.page.nurbauen_title" data-i18n="ui.page.nurbauen">Nur Eingaben bauen</button></div>
   <div id="belegt" class="hint warn"></div>
   <h3 data-i18n="ui.page.t_simulationen_dieses_standorts">Simulationen dieses Standorts</h3>
@@ -2378,62 +2370,66 @@ function spaltenBeschriften(){
  z.title=seitentext('ui.panels.collapse_title',panel+' an den Rand klappen',{panel});
  z.textContent=k==='links'?'‹ '+text:k==='mitte'?'‹ '+text+' ›':text+' ›';
 }}
-function felderSetzen(){const m=document.querySelector('main'),an=SPALTEN.filter(k=>FELDER[k]),alle=an.length===3;
+// Spaltenbreiten (creu 27.12.2026): ab 821 px liegen die offenen Spalten nebeneinander. Zwischen zwei offenen Spalten
+// (auch über eine eingeklappte hinweg) steht ein Trenner: data-t 1 ändert die linke, data-t 2 die mittlere Spalte. Die
+// Breite gilt je Kombination offener Spalten (kc_spalten; bl, bm und blZwei wie bisher). Mindestbreiten so, dass keine
+// Spalte verschwindet und bei 821 px kein waagerechter Rollbalken entsteht (Summe in spaltenVorlage().min).
+const SPALTEN_MIN={links:200,mitte:240,rechts:240},GRIFF_PX=30,TRENNER_PX=12,SPALTEN_ABSTAND=4,MAIN_RAND=24;
+const BREITE_SCHLUESSEL={lmr:['bl','bm'],lm:['bl_lm',null],mr:[null,'bm_mr'],lr:['blZwei',null]};
+let SPALTEN_BREITEN=null;
+function spaltenBreiten(){if(SPALTEN_BREITEN)return SPALTEN_BREITEN;SPALTEN_BREITEN={};
+ try{const g=JSON.parse(localStorage.getItem('kc_spalten')||'null');for(const [k,v] of Object.entries(g||{}))if(Number.isFinite(v)&&v>0)SPALTEN_BREITEN[k]=v}catch(e){}
+ return SPALTEN_BREITEN}
+function spaltenVorlage(felder,breiten){
+ const an=SPALTEN.filter(k=>felder[k]),kombi=an.map(k=>k[0]).join(''),schluessel=BREITE_SCHLUESSEL[kombi]||[null,null];
+ const trenner=[!!(felder.links&&(felder.mitte||felder.rechts)),!!(felder.mitte&&felder.rechts)];
+ const extra=SPALTEN.filter(k=>!felder[k]).length*GRIFF_PX+trenner.filter(Boolean).length*TRENNER_PX+4*SPALTEN_ABSTAND;
+ const breite=k=>{const i=k==='links'?0:k==='mitte'?1:-1,w=i<0?null:breiten[schluessel[i]];return w>0?Math.max(SPALTEN_MIN[k],w):null};
+ const spur=k=>{if(!felder[k])return GRIFF_PX+'px';const w=breite(k);
+  // gemerkte Breite: höchstens so breit, dass die übrigen Spalten ihre Mindestbreite behalten
+  if(w!=null&&(k==='links'?trenner[0]:trenner[1])){const rest=extra+an.filter(x=>x!==k).reduce((s,x)=>s+(x==='mitte'&&k==='links'?breite('mitte')??SPALTEN_MIN.mitte:SPALTEN_MIN[x]),0);
+   return `clamp(${SPALTEN_MIN[k]}px,${Math.round(w)}px,calc(100% - ${rest}px))`}
+  if(an.length===1)return 'minmax(0,1fr)';
+  return k==='links'?`minmax(${SPALTEN_MIN.links}px,.85fr)`:k==='mitte'?(felder.rechts&&felder.links?`minmax(${SPALTEN_MIN.mitte}px,370px)`:`minmax(${SPALTEN_MIN.mitte}px,1fr)`):`minmax(${SPALTEN_MIN.rechts}px,1.15fr)`};
+ return {vorlage:[spur('links'),trenner[0]?TRENNER_PX+'px':'0px',spur('mitte'),trenner[1]?TRENNER_PX+'px':'0px',spur('rechts')].join(' '),
+  trenner,schluessel,min:an.reduce((s,k)=>s+SPALTEN_MIN[k],0)+extra+MAIN_RAND}}
+function felderSetzen(){const m=document.querySelector('main'),an=SPALTEN.filter(k=>FELDER[k]);
  SPALTEN.forEach(k=>document.querySelector('.'+k).classList.toggle('zu',!FELDER[k]));
  document.querySelectorAll('.klapp').forEach(b=>b.disabled=an.length===1);
- const zwei=FELDER.links&&!FELDER.mitte&&FELDER.rechts;
- m.classList.toggle('zwei-spalten',zwei);
- document.querySelectorAll('.trenner').forEach(t=>t.classList.toggle('weg',!alle&&!(zwei&&t.dataset.t==='1')));
- if(alle||zwei||innerWidth<=1250)m.style.removeProperty('grid-template-columns');
- else m.style.gridTemplateColumns=SPALTEN.map(k=>FELDER[k]?'minmax(0,1fr)':'30px').join(' ');
+ const v=spaltenVorlage(FELDER,spaltenBreiten());
+ document.querySelectorAll('.trenner').forEach(t=>t.classList.toggle('weg',!v.trenner[Number(t.dataset.t)-1]));
+ if(innerWidth<=820)m.style.removeProperty('grid-template-columns');else m.style.gridTemplateColumns=v.vorlage;
  try{localStorage.setItem('kc_felder_v2',JSON.stringify(FELDER))}catch(e){}
  if(Z)zeichnen();try{KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()}catch(e){}}
 try{const f=JSON.parse(localStorage.getItem('kc_felder_v2')||'null');if(f&&Object.values(f).some(Boolean))FELDER=Object.assign(FELDER,f)}catch(e){}
 addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTimeout(felderSetzen,200)});
 
-// ---------- Spaltenbreiten (ziehbar, im Browser gespeichert) ----------
-(()=>{const m=document.querySelector('main'),L=document.querySelector('.links'),M=document.querySelector('.mitte');
- const variablen={bl:'--bl',bm:'--bm',blZwei:'--bl-zwei'},breiten={};
- const zweiSpalten=()=>m.classList.contains('zwei-spalten');
- try{
-  const gespeichert=JSON.parse(localStorage.getItem('kc_spalten')||'null');
-  for(const [k,v] of Object.entries(variablen))if(Number.isFinite(gespeichert?.[k])&&gespeichert[k]>0){
-   breiten[k]=gespeichert[k];m.style.setProperty(v,breiten[k]+'px')
-  }
- }catch(e){}
- function speichern(){try{
-  if(Object.keys(breiten).length)localStorage.setItem('kc_spalten',JSON.stringify(breiten));
-  else localStorage.removeItem('kc_spalten')
- }catch(e){}}
+// ---------- Spaltenbreiten (ziehbar, mit Pfeiltasten, im Browser gespeichert) ----------
+(()=>{const L=document.querySelector('.links'),M=document.querySelector('.mitte');
+ function speichern(){try{const b=spaltenBreiten();
+  if(Object.keys(b).length)localStorage.setItem('kc_spalten',JSON.stringify(b));else localStorage.removeItem('kc_spalten')}catch(e){}}
  function neuZeichnen(){if(Z)zeichnen();KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()}
  document.querySelectorAll('.trenner').forEach(tr=>{
-  const links=tr.dataset.t==='1',spalte=links?L:M;
+  const nr=Number(tr.dataset.t)-1,spalte=nr===0?L:M,min=SPALTEN_MIN[nr===0?'links':'mitte'];
+  const schluessel=()=>spaltenVorlage(FELDER,spaltenBreiten()).schluessel[nr];
+  const setzen=w=>{const k=schluessel();if(!k)return;spaltenBreiten()[k]=Math.max(min,Math.round(w));felderSetzen();
+   tr.setAttribute('aria-valuenow',String(Math.round(spalte.getBoundingClientRect().width)))};
+  tr.tabIndex=0;tr.setAttribute('role','separator');tr.setAttribute('aria-orientation','vertical');
   let zug=null;
   tr.addEventListener('pointerdown',e=>{
    if(e.button!==0)return;
-   zug={x:e.clientX,breite:spalte.getBoundingClientRect().width,schluessel:zweiSpalten()?'blZwei':links?'bl':'bm'};
+   zug={x:e.clientX,breite:spalte.getBoundingClientRect().width};
    tr.classList.add('zieht');tr.setPointerCapture(e.pointerId)
   });
-  tr.addEventListener('pointermove',e=>{
-   if(!zug)return;
-   m.style.setProperty(variablen[zug.schluessel],Math.max(links?240:300,zug.breite+e.clientX-zug.x)+'px')
-  });
-  tr.addEventListener('pointerup',()=>{
-   if(!zug)return;
-   breiten[zug.schluessel]=spalte.getBoundingClientRect().width;
-   zug=null;tr.classList.remove('zieht');speichern();neuZeichnen()
-  });
-  tr.addEventListener('pointercancel',()=>{
-   if(!zug)return;
-   const k=zug.schluessel;
-   if(k in breiten)m.style.setProperty(variablen[k],breiten[k]+'px');
-   else m.style.removeProperty(variablen[k]);
-   zug=null;tr.classList.remove('zieht');neuZeichnen()
-  });
-  tr.addEventListener('dblclick',()=>{
-   for(const k of zweiSpalten()?['blZwei']:['bl','bm']){delete breiten[k];m.style.removeProperty(variablen[k])}
-   speichern();neuZeichnen()
-  })
+  tr.addEventListener('pointermove',e=>{if(zug)setzen(zug.breite+e.clientX-zug.x)});
+  const fertig=()=>{if(!zug)return;zug=null;tr.classList.remove('zieht');
+   const k=schluessel();if(k)spaltenBreiten()[k]=Math.round(spalte.getBoundingClientRect().width);   // tatsächliche Breite merken
+   speichern();felderSetzen();neuZeichnen()};
+  tr.addEventListener('pointerup',fertig);tr.addEventListener('pointercancel',fertig);
+  // Tastatur: Pfeil links und rechts um 16 px, mit Umschalt um 64 px
+  tr.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
+   setzen(spalte.getBoundingClientRect().width+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?64:16));speichern();neuZeichnen()});
+  tr.addEventListener('dblclick',()=>{const k=schluessel();if(k)delete spaltenBreiten()[k];speichern();felderSetzen();neuZeichnen()})
  })
 })();
 
@@ -2563,14 +2559,15 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
  // Rezept); der Abstand der Ausgaben von 60 oder 30 Minuten bei LES braucht keine Freigabe (creu 25.12.2026)
  // Mit dem Recht öffnet es sich direkt in Forschung mit aufgeklapptem Abschnitt; ohne Recht eine Meldung (Teil 4a-C
  // Punkt 4; das gemerkte Rezept aus C11b entfällt)
- const expertenrezept=!!vorlage?.palm_freigabe;
+ const expertenrezept=!!(vorlage||art.kopie)?.palm_freigabe;
  if(expertenrezept&&!palmExperteAktiv()){
   if(!KCProfil.aktuell()?.palm_bearbeiten||!KCProfil.stufen().includes('forschung')){
    meldung(seitentext('ui.palm.recipe_needs_expert','Dieses Rezept enthält PALM-Parameter. Bearbeiten kann es nur ein Zugang mit Forschung und PALM-Expertenmodus.'),1);return;
   }
   stufeSetzen('forschung');
  }
- const form=await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,stufe:stufeAktuell,modell:Z,modellAktuell:()=>Z,werte:{standort:Z.standort,szenario:Z.szenario},ort:$('fallformularort'),still:!!art.still,neu:!!art.neu,
+ const form=await KCFallformular.oeffnen({api,post,lernpfad,startschritt,pufferStufe,fallPlanenErlaubt,experte:experte||expertenrezept,stufe:stufeAktuell,modell:Z,modellAktuell:()=>Z,werte:art.kopie?kopieWerte(art.kopie):{standort:Z.standort,szenario:Z.szenario},kopie:art.kopie?{fall:art.kopie.fall,wetter:art.kopie.rezept.notizen?.antrieb_name}:null,
+  zweck:art.kopie?.rezept.laufkennzeichnung?.zweck,tags:art.kopie?.rezept.laufkennzeichnung?.tags,ort:$('fallformularort'),still:!!art.still,neu:!!art.neu,
   neuerFall:()=>fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{neu:true}),
   bestaetigen:async t=>confirm(t),wetterAnhang:$('wetterwerkzeuge'),wetterGeaendert,reiheTagsSpeichern:istAdmin()?reiheTagsSpeichern:null,vorAustausch:wetterWerkzeugeAblegen,aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil?.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),
  gespeichert:async(d,o)=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);
@@ -2595,13 +2592,24 @@ $('schulhoflernpfad').onclick=async()=>{
 function palmExperteAktiv(){return stufeAktuell()==='forschung'&&!!KCProfil.aktuell()?.palm_bearbeiten}
 $('falleinstellen').onclick=()=>Z&&fallFormularOeffnen(null,false,palmExperteAktiv());
 $('modellflussplanen').onclick=()=>Z&&!$('falleinstellen').hidden&&fallFormularOeffnen(null,false,palmExperteAktiv(),'modell');
+// Unverändert wiederholen: eingefrorene Eingaben (ctx.vorlage); Als Kopie bearbeiten: neuer Fall mit allen Werten des
+// Rezepts, heutiger Stand von Variante, Materialien und Reihen (creu 27.12.2026). Rezept und Lauf bleiben unverändert.
 $('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
+$('rezeptkopie').onclick=()=>rezeptPlan&&fallFormularOeffnen(null,false,palmExperteAktiv(),null,'',null,{neu:true,kopie:rezeptPlan});
+function kopieWerte(d){const r=d.rezept,name=r.notizen?.antrieb_name||'',{hmax,...rechnung}=r.rechnung;   // hmax bildet der Server neu
+ // Wetter des Rezepts: Idealtag nach Namen, Messreihe nach ihrem Namen (antrieb_name „reihe_<name>“), zuerst im eigenen Projekt
+ const reihen=name.startsWith('reihe_')?REIHEN.filter(a=>'reihe_'+a.name===name):[];
+ const reihe=reihen.find(a=>a.projekt===r.projekt.kennung)||reihen.find(a=>a.projekt==='gemeinsam')||reihen[0];
+ return {...rechnung,standort:Z.standort,szenario:r.projekt.szenario,
+  antrieb:!name.startsWith('reihe_')&&ANTRIEBE.some(a=>a.name===name)?name:null,antrieb_reihe:reihe?.id??null}}
 function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
- $('rezeptbearbeiten').hidden=!d;
+ $('rezeptbearbeiten').hidden=$('rezeptkopie').hidden=!d;
  $('rezeptansicht').hidden=!d;$('modellexport').hidden=!d||!d.gebaut;
  $('rezepteingabewerte').hidden=!d?.palm_eingaben;
  $('rezepteingabetabelle').replaceChildren(...(d?.palm_eingaben?[KCFallformular.palmEingabetabelle(d.palm_eingaben)]:[]));
- $('rezeptstart').hidden=$('rezeptbau').hidden=!d||d.gebaut||!!d.rezept.notizen?.batch;
+ // Startknopf immer sichtbar, sobald es Rezepte gibt; geht der Start nicht, grau mit Grund (creu 27.12.2026)
+ $('rezeptstart').hidden=$('rezeptwahllabel').hidden;
+ $('rezeptbau').hidden=!d||d.gebaut||!!d.rezept.notizen?.batch;
  $('rezeptinhalt').textContent=d?JSON.stringify(d.rezept,null,2):'';
  $('rezeptdownload').hidden=!d;
  if(d)$('rezeptdownload').href='/api/fall/rezept/datei?fall='+encodeURIComponent(d.fall);
@@ -2619,11 +2627,14 @@ function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
   $('rezepthinweis').textContent=[d.fall,r.projekt.szenario,tag,verfahren,fenster].join(' · ')+'. '+stand;
  }else $('rezepthinweis').textContent=seitentext('ui.recipe.start_hint','Mit „Fallrezept erstellen und prüfen“ die aktuellen Einstellungen festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.');
  $('rechnen').disabled=$('nurbauen').disabled=!d||d.gebaut||!!r?.notizen?.batch||rezeptBeschaeftigt;
+ $('rezeptstartgrund').textContent=!d?seitentext('ui.recipe.start_reason.none','Kein Rezept gewählt.')
+  :d.gebaut?seitentext('ui.recipe.start_reason.built','Schon gebaut. Start unten in der Tabelle.')
+  :r?.notizen?.batch?seitentext('ui.recipe.start_reason.batch','Gehört zu einem Batch.'):'';
  ['modellgpkg','modelldomain','modellnetcdf'].forEach(k=>$(k).disabled=!d||!d.gebaut);
 }
 async function rezepteLaden(wahl=null){const sid=Z.standort,alt=wahl||(rezeptProjekt===sid?$('rezeptwahl').value:'');
  const liste=await api('/api/fall/rezepte?standort='+encodeURIComponent(sid));if(Z.standort!==sid)return;
- $('rezeptwahllabel').hidden=liste.length===0;
+ $('rezeptwahllabel').hidden=$('rezeptstart').hidden=liste.length===0;
  const gebaut=seitentext('ui.recipe.built_short','gebaut');
  $('rezeptwahl').replaceChildren(new Option((globalThis.kcD??String)('Rezept auswählen …'),''),...liste.map(r=>new Option(`${r.szenario} · ${r.fall}${r.gebaut?' ('+gebaut+')':''}`,r.fall)));
  $('rezeptwahl').value=liste.some(r=>r.fall===alt)?alt:'';

@@ -135,9 +135,10 @@ ein älterer Desktop mit vier Kernen und ausreichend RAM und Platte; Rechenknote
 
 - **Der Rechenknoten misst sich selbst.** Der vorhandene Ressourcenplaner (`core/klimacheck_core/ressourcen.py`)
   liest zur Laufzeit die physischen Kerne (sysfs) und den verfügbaren Speicher (`/proc/meminfo`) und lässt
-  einen Lauf nur zu, wenn er in „physische Kerne minus zwei“ und eine RAM-Reserve von mindestens 20 % passt
-  (Festlegung 18.11.). Das gilt unverändert auf jedem Rechner; seine Sperrdatei liegt künftig auf der lokalen
-  Platte des Knotens, nicht auf der Freigabe.
+  einen Lauf nach der Kernregel vom 27.12.2026 (creu, ersetzt die Festlegung vom 18.11.) zu: Ein Lauf und auch
+  mehrere Läufe zusammen dürfen alle physischen Kerne nutzen; passt die Summe nicht, wartet der Lauf. Abgelehnt wird nur, wer mehr Kerne verlangt, als
+  der Rechner hat. Dazu kommt eine RAM-Reserve von mindestens 20 %. Das gilt unverändert auf jedem Rechner; seine
+  Sperrdatei liegt künftig auf der lokalen Platte des Knotens, nicht auf der Freigabe.
 - **Knotenprofil statt fester Werte:** Kerne je PALM-Lauf (`-X` in `KC_PALMRUN_OPTIONEN`, heute fest 8),
   Pfade zu palmrun und PALM-meteo, lokaler PALM-Arbeitsordner stehen in der Umgebung des Knotens, nicht im
   Rezept. Der Herzschlag meldet Kerne, RAM und Kerne je Lauf; die Oberfläche zeigt vor dem Start, ob ein Fall

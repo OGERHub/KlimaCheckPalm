@@ -865,6 +865,28 @@ def reihenkopie_mit_mindestwind(pfad, werte: dict, paket=None, feste_richtung=No
     return aus
 
 
+def bau_reste_entfernen(job: Path, fall: str) -> list[str]:
+    """Reste eines abgebrochenen Baus dieses Falls vor dem neuen Bauversuch entfernen (creu 27.12.2026).
+
+    Nur ohne <fall>_fall.json, also nie bei einem fertig gebauten Fall; nur die Ausgaben dieses Baus (Liste oben im
+    Modulkopf), nicht das Rezept und seine eingefrorenen Eingaben. Sonst meldete jeder weitere Versuch nur „Exportziel
+    bereits vorhanden“ (modellexport.neue_datei für <fall>_domain.nc) statt des eigentlichen Fehlers."""
+    import shutil
+    if (job / f"{fall}_fall.json").exists():
+        return []
+    entfernt = []
+    for p in (job / f"{fall}_domain.nc", job / "INPUT" / f"{fall}_static", job / "INPUT" / f"{fall}_p3d",
+              job / f"{fall}.yaml", job / f"{fall}_kern.npy", job / f"{fall}_paketstand"):
+        if p.is_dir() and not p.is_symlink():
+            shutil.rmtree(p)
+        elif p.exists() or p.is_symlink():
+            p.unlink()
+        else:
+            continue
+        entfernt.append(p.name)
+    return entfernt
+
+
 def main(argv=None) -> dict:
     from klimacheck_core import fallrezept, palm_ausgabe, palm_parameter, standardfaelle
     raw = list(sys.argv[1:] if argv is None else argv)
@@ -1114,6 +1136,7 @@ def main(argv=None) -> dict:
                                  "Zusatzzellen für Zerlegung und gerade Punktzahl in den Rasen")
         fft_zell = rand_angabe["zellen"]
     job = Path(a.jobs).expanduser() / a.fall
+    bau_reste_entfernen(job, a.fall)
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
     domain_export = None
     if a.paket:

@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: c6397e1683aa7a752372bed1b62d89149377755a3b02bf9761d132bfd574ad8a -->
+<!-- source-sha256: 1f4657f69699036a000f049201d7dceff5cb5c42996aab436494dcd84b72394d -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -44,7 +44,13 @@ flowchart TD
   G --> F[("FERTIG, GESICHERT or ABGEBROCHEN<br/>for result readers")]
 ```
 
-Several runs compute at the same time when cores and RAM suffice for all of them. On hal2 (core budget 22) two runs
+**Core rule** (creu 27.12.2026, replaces the rule of 18.11.; `ressourcen.zulassung`): one run and also several runs
+together may use all physical cores. Physical cores are the real compute cores without hyperthreads. If the sum does
+not fit, a further run waits (`msg.run.wait_cores`) until cores are free. A run is rejected only if it asks for more cores than the machine has
+(`msg.run.cores_exceed_budget`). A set `KC_RECHNER_KERNE` is a fixed upper limit for both. The RAM rules stay as
+they are.
+
+Several runs compute at the same time when cores and RAM suffice for all of them. On hal2 (core budget 24) two runs
 with `-X 8` fit if there is enough RAM; on hal there is room for one. The PALM processes of a run count towards that
 run through its session, even when mpirun puts them into separate process groups. The limits per computer come from
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` and `KC_RAM_RESERVE_GIB`.
@@ -197,7 +203,10 @@ interfaces were found for out-of-band communications”). An LES starts PALM ane
 at every part. The run script therefore sets `OMPI_MCA_oob_tcp_if_include=lo` before the PALM start if the value is
 not set yet; a value already set stays (`core/klimacheck_core/laufzeit.py`, `MPI_OHNE_NETZ`;
 `web/klimacheck_web/batch.py`, `lauf_block`). This applies to LES, RANS, surface runs, batches and continued runs.
-Tested with Open MPI 4.1.6 (creu, 27 December 2026); not yet tested under Debian 13 (Open MPI 5). A run started before
+Tested with Open MPI 4.1.6 (creu, 27 December 2026). Under Open MPI 5 (Debian 13) the PALM processes otherwise keep
+their PMIx connection to `prterun` over the network card, and a run fails at its end if the network goes off
+meanwhile; the run script therefore also sets `PMIX_MCA_ptl_tcp_if_include=lo` (`MPI_PMIX_OHNE_NETZ`,
+creu 27.12.2026). A run started before
 this change keeps its run script until it is continued. Suspending the computer pauses a run.
 
 ## Checking the PALM build

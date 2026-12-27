@@ -216,6 +216,27 @@ class Fassung(unittest.TestCase):
         self.assertEqual(rc, 3)                   # ohne Bestätigung, oder hier: ohne Compiler nicht angeboten
         self.assertIn("PALM level v3", fehler.getvalue())
 
+    def test_frage_nach_der_stufe(self):
+        """Groß-/Kleinschreibung und Leerzeichen egal, unbekannt = erneute Frage, Enter oder Eingabeende = konservativ."""
+        import contextlib
+        import io
+        stufen = ["konservativ", "v2", "v3"]
+        T = lambda code, **p: code
+        for eingaben, erwartet, hinweise in (([" V3 \n"], "v3", 0), (["Konser vativ\n"], "konservativ", 0),
+                                             (["\n"], "konservativ", 0), ([""], "konservativ", 0),
+                                             (["v9\n", "abc\n", "v2\n"], "v2", 2), (["x\n", ""], "konservativ", 1)):
+            with self.subTest(eingaben=eingaben):
+                zeilen, fehler = iter(eingaben), io.StringIO()
+                with contextlib.redirect_stderr(fehler):
+                    self.assertEqual(ps.stufe_erfragen(stufen, T, lambda: next(zeilen)), erwartet)
+                self.assertEqual(fehler.getvalue().count("cli.palm_level.unknown_answer"), hinweise)
+
+    def test_bestaetigung_ohne_schreibweise(self):
+        """Bestätigung: Groß- und Kleinschreibung und Leerzeichen egal, leer bestätigt nicht (creu 27.12.2026)."""
+        for eingabe, bestaetigt in ((" V3 \n", True), ("v 3", True), ("v3", True), ("\n", False), ("", False), ("v2", False)):
+            with self.subTest(eingabe=eingabe):
+                self.assertEqual(ps.antwort_lesen(eingabe) == "v3", bestaetigt)
+
     def test_bestaetigungstext_nennt_cpu_optionen_und_folgen(self):
         a = ps.abfrage(self.avx2, probe_fn=ok_probe)
         import sys

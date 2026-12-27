@@ -80,7 +80,9 @@ usermod -aG sudo BENUTZERNAME
 
 **Rechnen ohne Netz:** Eine Rechnung braucht weder Internet noch Netzwerkverbindung; das Laufskript setzt dafür
 `OMPI_MCA_oob_tcp_if_include=lo`, wenn nichts anderes gesetzt ist ([Rechnen ohne Netz](../docs/laufverwaltung.md#rechnen-ohne-netz)).
-Geprüft mit Open MPI 4.1.6, unter Debian 13 (Open MPI 5) noch nicht. Test bei getrenntem Netz (NetworkManager):
+Geprüft mit Open MPI 4.1.6. Für Open MPI 5 (Debian 13) setzt es zusätzlich `PMIX_MCA_ptl_tcp_if_include=lo`, sonst
+bricht ein Lauf beim Ende ab, wenn das Netz währenddessen ausgeht, und `PRTE_MCA_hwloc_default_binding_policy=none`,
+damit zwei Läufe nicht auf denselben Kernen liegen. Test bei getrenntem Netz (NetworkManager):
 
 ```bash
 nmcli networking off; sleep 3; OMPI_MCA_oob_tcp_if_include=lo mpirun -n 2 hostname; nmcli networking on
@@ -106,8 +108,9 @@ rights: first, as root, install `sudo` and add the user to the group `sudo`, the
 
 Computing without a network: a run needs neither the internet nor a network connection; the run script sets
 `OMPI_MCA_oob_tcp_if_include=lo` unless something else is set
-([Computing without a network](../docs/laufverwaltung.en.md#computing-without-a-network)). Tested with Open MPI 4.1.6,
-not yet under Debian 13 (Open MPI 5). Test with the network switched off (NetworkManager); if `mpirun` prints the host
+([Computing without a network](../docs/laufverwaltung.en.md#computing-without-a-network)). Tested with Open MPI 4.1.6.
+For Open MPI 5 (Debian 13) it also sets `PMIX_MCA_ptl_tcp_if_include=lo`; otherwise a run fails at its end if the
+network goes off meanwhile. Test with the network switched off (NetworkManager); if `mpirun` prints the host
 name twice, starting without a network works:
 
 ```bash
@@ -259,6 +262,63 @@ im Installer für die bestehende Datenablage setzen.
 
 Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 `--archiv DATEI` verwenden. Der Quellstand und seine Prüfsumme sind festgelegt.
+
+#### Umzug per rsync vom alten zum neuen Rechner
+
+Statt des Archivs lassen sich die Daten auch mit `rsync` holen (creu 27.12.2026). Die Befehle laufen auf dem neuen
+Rechner, nachdem der Installer dort durchgelaufen ist. `ALT` ist der Zugang zum alten Rechner, `ALTE_DATEN` sein
+`KC_DATEN`, `ALTE_JOBS` sein Jobordner (`KC_JOBS`); `KC_DATEN` und `KC_JOBS` stehen in der Umgebung des neuen Rechners.
+
+```bash
+ALT=benutzer@alter-rechner; ALTE_DATEN=/datadisk/klimacheck_daten; ALTE_JOBS=/home/benutzer/dev/_palm_runs/JOBS
+# Projekte und gemeinsame Daten, ohne die Sicherungen
+rsync -a "$ALT:$ALTE_DATEN/projekte/" "$KC_DATEN/projekte/"
+rsync -a --exclude=/sicherungen/ "$ALT:$ALTE_DATEN/gemeinsam/" "$KC_DATEN/gemeinsam/"
+# Zugangsdatei (KC_BENUTZER)
+rsync -a "$ALT:.config/klimacheck/benutzer_profile.json" "$HOME/.config/klimacheck/"
+# ausgewählte Läufe, ohne Sicherungsdaten
+rsync -a --exclude=RESTART/ "$ALT:$ALTE_JOBS/FALL" "$ALT:$ALTE_JOBS/FALL_*" "$KC_JOBS/"
+```
+
+Nicht kopiert werden die Instanzordner (etwa `0.2`), `warteschlange`, `batches`, `protokoll` und
+`gemeinsam/sicherungen`; sie gehören zum Betrieb des alten Rechners. `FALL` steht für die Kennung eines Laufs; die
+Dateien mit dieser Kennung am Anfang gehören dazu. Ohne `RESTART/` lässt sich ein übernommener Lauf nicht
+weiterrechnen, nur ansehen oder neu starten.
+
+- `~/.config/klimacheck/umgebung.sh` **nicht** kopieren: Sie beschreibt Pfade, PALM-Fassung und Kernzahl des alten
+  Rechners. Der Installer schreibt sie am neuen Rechner neu.
+- Der alte Rechner bleibt bis zum Wechsel gültig. Was dort nach dem Kopieren entsteht, fehlt am neuen Rechner.
+- Ein Fall behält die Kernzahl aus seinem Rezept. Auf einem Rechner mit mehr Kernen rechnet ein übernommener Fall
+  also mit der alten Zahl.
+
+#### Moving to a new machine with rsync (English)
+
+Instead of the archive, the data can be fetched with `rsync` (creu 27.12.2026). Run the commands on the new machine
+after the installer has finished there. `ALT` is the login to the old machine, `ALTE_DATEN` its `KC_DATEN`,
+`ALTE_JOBS` its job folder (`KC_JOBS`); `KC_DATEN` and `KC_JOBS` come from the environment of the new machine. The
+commands are the same as in the German block above:
+
+```bash
+ALT=user@old-machine; ALTE_DATEN=/datadisk/klimacheck_daten; ALTE_JOBS=/home/user/dev/_palm_runs/JOBS
+# projects and shared data, without the backups
+rsync -a "$ALT:$ALTE_DATEN/projekte/" "$KC_DATEN/projekte/"
+rsync -a --exclude=/sicherungen/ "$ALT:$ALTE_DATEN/gemeinsam/" "$KC_DATEN/gemeinsam/"
+# access file (KC_BENUTZER)
+rsync -a "$ALT:.config/klimacheck/benutzer_profile.json" "$HOME/.config/klimacheck/"
+# selected runs, without restart data
+rsync -a --exclude=RESTART/ "$ALT:$ALTE_JOBS/FALL" "$ALT:$ALTE_JOBS/FALL_*" "$KC_JOBS/"
+```
+
+Do not copy the instance folders (such as `0.2`), `warteschlange`, `batches`, `protokoll` and
+`gemeinsam/sicherungen`; they belong to the operation of the old machine. `FALL` is the identifier of a run; the
+files starting with this identifier belong to it. Without `RESTART/` a copied run cannot be continued, only viewed or
+started again.
+
+- Do **not** copy `~/.config/klimacheck/umgebung.sh`: it describes paths, PALM build and core count of the old
+  machine. The installer writes it anew on the new machine.
+- The old machine stays valid until the switch. Anything created there after copying is missing on the new machine.
+- A case keeps the core count from its recipe. On a machine with more cores, a copied case therefore runs with the
+  old number.
 
 ## Compileroptionen von PALM
 

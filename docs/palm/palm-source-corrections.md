@@ -112,6 +112,19 @@ Reason: `stg_a33_sqrt_vectorized`.
   options of the palmrun configuration and compares them for eddy sizes of 3, 30 and 90 points: at most 1E-12 relative
   difference.
 
+## Known platform issues
+
+Not an error in PALM; documented here, not reported to the PALM developers (creu 27.12.2026).
+
+- **SIGFPE in `MPI_INIT` under Debian 13 (Open MPI 5.0.7).** Open MPI 5.0.7 loads libxml2 through hwloc. libxml2
+  divides by zero while it sets itself up (open-mpi/ompi #13291). PALM is compiled with
+  `-ffpe-trap=invalid,zero,overflow` (`install/konfiguration.py`, `PALM_COMPILEROPTIONEN`), so every process stops
+  with SIGFPE inside `MPI_INIT`, before PALM writes any output (smoke test
+  `kc_klimacheck_testhof_rauchtest_20261227101630_156534`, 16 of 16 processes at the same address).
+  **Remedy:** `HWLOC_LIBXML=0` makes hwloc use its own XML reader. The run script and the shell scripts set it before
+  every MPI start; a value that is already set is kept (`laufzeit.MPI_HWLOC_XML`, `laufzeit.mpi_ohne_netz`). Checked
+  by creu on 27.12.2026 under Debian 13 (smoke test `kc_klimacheck_testhof_rauchtest_20261227102348_162903`).
+
 ## Notes
 
 - The evidence run for the boundary errors, `kc_palm_liebig_ist_ist_v0_2_0_3`, already contained the three older

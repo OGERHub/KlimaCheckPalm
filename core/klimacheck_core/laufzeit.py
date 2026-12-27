@@ -97,14 +97,35 @@ def palmrun_optionen(n: int | None = None) -> str:
 # lo von sich aus nicht gelten; ohne Netz bricht der Start ab („No network interfaces were found for out-of-band
 # communications“, LES kc_palm_liebig_ist_ist_v0_2_0_4, Teil 14, 26.12.2026). Eine LES startet PALM je Teil neu. Mit
 # dieser Einstellung startet mpirun bei getrenntem Netz (geprüft von creu am 27.12.2026, Open MPI 4.1.6). Ein schon
-# gesetzter Wert gilt weiter. Open MPI 5 (Debian 13): nicht geprüft. Einzige Stelle für Laufskript und Shellskripte.
+# gesetzter Wert gilt weiter. Einzige Stelle für Laufskript und Shellskripte.
 MPI_OHNE_NETZ = ("OMPI_MCA_oob_tcp_if_include", "lo")
+
+# Open MPI 5 ohne Netz (creu 27.12.2026, nachgestellt mit Open MPI 5.0.7, Debian 13): Die MPI-Prozesse halten ihre
+# PMIx-Verbindung zu prterun über die Netzwerkkarte, auch mit OMPI_MCA_oob_tcp_if_include=lo. Geht das Netz während
+# des Laufs aus, hängt MPI_FINALIZE rund 940 s und bricht mit „exiting improperly“ ab (kc_palm_liebig_ist_ist_v0_2_0_5).
+# Mit PMIX_MCA_ptl_tcp_if_include=lo endet derselbe Test sauber; Open MPI 4.1.6 läuft damit ebenfalls. Ein schon
+# gesetzter Wert gilt weiter.
+MPI_PMIX_OHNE_NETZ = ("PMIX_MCA_ptl_tcp_if_include", "lo")
+
+# Zwei Läufe nebeneinander (creu 27.12.2026, nachgestellt mit Open MPI 5.0.7): Open MPI 5 heftet jeden Lauf an die
+# ersten Kerne; zwei Läufe lägen sonst auf denselben Kernen. Ohne Bindung verteilt Linux die Prozesse. Open MPI 4.1.6
+# läuft mit dieser und der PMIx-Einstellung ebenfalls. Ein schon gesetzter Wert gilt weiter.
+MPI_OHNE_BINDUNG = ("PRTE_MCA_hwloc_default_binding_policy", "none")
+
+# XML-Absturz beim MPI-Start (creu 27.12.2026). Open MPI 5.0.7 (Debian 13) lädt über hwloc die Bibliothek libxml2; sie
+# teilt beim Einrichten durch null (open-mpi/ompi #13291). PALM ist mit -ffpe-trap=invalid,zero,overflow übersetzt
+# (install/konfiguration.py, PALM_COMPILEROPTIONEN), dadurch bricht jeder Prozess schon in MPI_INIT mit SIGFPE ab
+# (Rauchtest kc_klimacheck_testhof_rauchtest_20261227101630_156534). Mit HWLOC_LIBXML=0 nimmt hwloc seinen eigenen
+# XML-Leser; geprüft von creu am 27.12.2026 unter Debian 13 (Rauchtest …_20261227102348_162903 durchgelaufen). Ein schon
+# gesetzter Wert gilt weiter. Kein Fehler in PALM (docs/palm/palm-source-corrections.md, Known platform issues).
+MPI_HWLOC_XML = ("HWLOC_LIBXML", "0")
 
 
 def mpi_ohne_netz() -> str:
-    """Shellzeile: setzt :data:`MPI_OHNE_NETZ`, wenn der Wert noch nicht gesetzt ist."""
-    name, wert = MPI_OHNE_NETZ
-    return f'export {name}="${{{name}:-{wert}}}"'
+    """Shellzeile für den MPI-Start: setzt :data:`MPI_OHNE_NETZ`, :data:`MPI_PMIX_OHNE_NETZ`, :data:`MPI_OHNE_BINDUNG`
+    und :data:`MPI_HWLOC_XML`, jeweils nur, wenn der Wert noch nicht gesetzt ist."""
+    return "export " + " ".join(f'{name}="${{{name}:-{wert}}}"' for name, wert in
+                                (MPI_OHNE_NETZ, MPI_PMIX_OHNE_NETZ, MPI_OHNE_BINDUNG, MPI_HWLOC_XML))
 
 
 if __name__ == "__main__":

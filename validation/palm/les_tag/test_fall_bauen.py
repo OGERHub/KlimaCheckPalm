@@ -35,6 +35,30 @@ def hof():
 
 
 class PaketStatic(unittest.TestCase):
+    def test_abgebrochener_bau_raeumt_eigene_reste(self):
+        """Neuer Bauversuch ohne <fall>_fall.json entfernt die Reste des abgebrochenen Baus (creu 27.12.2026); der
+        zweite Versuch meldet wieder den eigentlichen Fehler, nicht „Exportziel bereits vorhanden“."""
+        from unittest import mock
+        from klimacheck_core.standort import schreibe_paket
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            schreibe_paket(hof(), r / "paket")
+            argv = ["--paket", str(r / "paket"), "--jobs", str(r / "jobs"), "--fall", "kc_abbruch",
+                    "--modus", "oberflaeche", "--von", "8", "--bis", "10"]
+            with mock.patch.object(fb, "wasser_tagesmittel", side_effect=RuntimeError("Fehler nach dem Domainexport")), \
+                 mock.patch.object(fb, "wasser_aus_antrieb", side_effect=RuntimeError("Fehler nach dem Domainexport")):
+                for versuch in range(2):
+                    with self.subTest(versuch=versuch), self.assertRaisesRegex(RuntimeError, "nach dem Domainexport"):
+                        fb.main(argv)
+            job = r / "jobs" / "kc_abbruch"
+            self.assertTrue((job / "kc_abbruch_domain.nc").is_file())
+            self.assertTrue((job / "kc_abbruch_rezept.json").is_file())
+            f = fb.main(argv)                                    # danach baut derselbe Fall durch
+            self.assertEqual(f["fall"], "kc_abbruch")
+            vorher = (job / "kc_abbruch_domain.nc").stat().st_mtime_ns
+            self.assertEqual(fb.bau_reste_entfernen(job, "kc_abbruch"), [])   # fertig gebaut: nichts entfernen
+            self.assertEqual((job / "kc_abbruch_domain.nc").stat().st_mtime_ns, vorher)
+
     def test_forschungsparameter_erreichen_namelist_und_treiber(self):
         from klimacheck_core.ablage import sha256
         from klimacheck_core.standort import schreibe_paket

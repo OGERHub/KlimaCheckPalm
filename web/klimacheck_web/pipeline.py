@@ -348,17 +348,22 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
         for name in fehlende_patches(konfig.pmeteo_venv):
             m = Meldung("msg.install.pmeteo_patch_missing", "PALM-meteo-Patch nicht angewendet", patch=name)
             meldungen.append({**m.objekt(), "text": sprachmodul.meldungstext(m.code, m.params, sprache)})
-    from klimacheck_core.ressourcen import physische_kerne
+    from klimacheck_core.ressourcen import Grenzen, kernobergrenze, physische_kerne, summenbudget
     try:
         physisch = len(physische_kerne())
     except OSError:
         physisch = None
+    try:
+        grenzen = Grenzen.umgebung()
+    except ValueError:                                       # ungültige Grenzen meldet die Warteschlange selbst
+        grenzen = Grenzen()
     return {"zeit_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "warteschlange_verwaltbar": lokal,
             "faelle": faelle, "batches": batchliste, "zaehler": dict(Counter(f["status"] for f in faelle)),
             "offene_faelle": sum(f["offen"] for f in faelle), "jobordner": len(ordner),
             "fehler": [m["text"] for m in meldungen], "messages": meldungen,
-            "ressourcen": {"physische_kerne": physisch, "kerne_budget": max(0, physisch-2) if physisch is not None else None,
+            "ressourcen": {"physische_kerne": physisch, "kerne_budget": summenbudget(physisch, grenzen) if physisch is not None else None,
+                            "kerne_einzellauf": kernobergrenze(physisch, grenzen) if physisch is not None else None,
                             "palm_prozesse": sum(len(p["pids"]) for p in palm.values()),
                             "ram_gesamt_bytes": mem.get("MemTotal"), "ram_verfuegbar_bytes": mem.get("MemAvailable"),
                             "ram_mindestreserve_bytes": (mem["MemAvailable"]+4)//5 if "MemAvailable" in mem else None},

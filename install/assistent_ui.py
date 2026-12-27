@@ -305,7 +305,7 @@ def palm_stufe_dialog(k, ui, abfrage=None):
             k.setzen(name, wert)
         return
     ui.zeigen(T('palm_level_dialog'), palm_stufe.bestaetigungstext(a, stufe, text))
-    if ui.eingabe(text('cli.palm_level.confirm_prompt', level=stufe)) != stufe:
+    if palm_stufe.antwort_lesen(ui.eingabe(text('cli.palm_level.confirm_prompt', level=stufe)) or '') != stufe:   # creu 27.12.2026
         ui.zeigen(T('palm_level_dialog'), text('cli.palm_level.kept_conservative'))
         return
     vorgabe = ui.waehlen(T('palm_level_default_question', level=stufe),

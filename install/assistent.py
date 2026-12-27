@@ -319,6 +319,27 @@ class Plan:
                 raise ValueError(T('new_target', path=cfg))
 
 
+def daten_zuerst(plan):
+    """Rolle gesamt: KC_DATEN vor Paketen und PALM-Bau anlegen, wie installieren.sh (creu 27.12.2026). Geht das nicht,
+    Abbruch mit den fertigen Befehlen für genau diesen Pfad. web und rechner nutzen die bereitgestellte Ablage."""
+    w = plan.kontext.werte
+    if plan.aktion != 'installation' or w.get('KC_ROLLE', 'gesamt') != 'gesamt':
+        return
+    ziel = Path(w['KC_DATEN'])
+    try:
+        ziel.mkdir(parents=True, exist_ok=True)
+        beschreibbar = os.access(ziel, os.W_OK)
+    except OSError:
+        beschreibbar = False
+    if not beschreibbar:
+        import grp
+        import pwd
+        pfad = shlex.quote(str(ziel))
+        besitzer = f'{pwd.getpwuid(os.getuid()).pw_name}:{grp.getgrgid(os.getgid()).gr_name}'   # wie id -un:id -gn
+        raise ValueError(T('data_folder', path=ziel, mkdir=f'sudo mkdir -p {pfad}',
+                           chown=f'sudo chown {shlex.quote(besitzer)} {pfad}'))
+
+
 def plan_erzeugen(kontext, aktion='installation', ziel='', instanz='0.2'):
     if aktion not in AKTIONEN:
         raise ValueError(T('invalid_plan'))
@@ -401,6 +422,7 @@ class Manager:
 
     def ausfuehren(self, *, fortsetzen=False, ausgabe=None, beenden=None):
         self.plan.pruefen()
+        daten_zuerst(self.plan)
         ausgabe = ausgabe or (lambda zeile: print(zeile, flush=True) if zeile is not None else None)
         with self.sperre() as sperr_fd:
             alter = self.lesen()

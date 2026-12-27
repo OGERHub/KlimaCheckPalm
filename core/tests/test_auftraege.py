@@ -78,7 +78,8 @@ class Auftraege(unittest.TestCase):
         a.herzschlag(self.w, "klein", kerne=4, ram_gib=16, kerne_je_lauf=2, arten=("paket_bauen",), jetzt=1000)
         k = a.knoten_lesen(self.w, jetzt=1100)
         self.assertTrue(a.passt(k, 8, "lauf"))
-        self.assertFalse(a.passt(k, 16, "lauf"))                 # 16 Kerne minus zwei reichen nicht
+        self.assertTrue(a.passt(k, 16, "lauf"))                  # Einzellauf darf alle Kerne nutzen (creu 27.12.2026)
+        self.assertFalse(a.passt(k, 17, "lauf"))
         self.assertFalse(a.passt(a.knoten_lesen(self.w, jetzt=1000 + a.HERZSCHLAG_S + 1), 2, "paket_bauen"))
 
     def test_schluessel(self):

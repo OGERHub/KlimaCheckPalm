@@ -490,8 +490,9 @@ du Besuche prüfen. Zeitfilter wirken auf den betrachteten Zeitraum.
 **Übersicht aktualisieren** liest ausschließlich Metadaten und Prozesszustände.
 Verwaiste Prozessnummern werden nicht als laufende Batches gezählt.
 Datenfehler bleiben sichtbar. Die Übersicht zeigt auch physische Kerne, die
-Obergrenze nach Abzug von zwei Kernen, PALM-Prozesszahl sowie aktuell verfügbaren
-RAM und dessen Mindestreserve. API: `GET /api/admin/pipeline`, nur mit gültiger
+Obergrenze für alle Läufe zusammen (alle physischen Kerne), PALM-Prozesszahl sowie aktuell verfügbaren
+RAM und dessen Mindestreserve. Die Regel steht in der
+[Laufverwaltung](../../laufverwaltung.md#ablauf-eines-laufs). API: `GET /api/admin/pipeline`, nur mit gültiger
 Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im
 [Pipelinebericht](../../pipeline-pruefung.md).
 

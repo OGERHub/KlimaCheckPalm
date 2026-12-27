@@ -361,9 +361,13 @@ class Batch(unittest.TestCase):
 
     def test_mpirun_ohne_netz_vor_dem_palm_start(self):
         """PALM ohne Netzwerkverbindung (creu 27.12.2026): Das Laufskript setzt OMPI_MCA_oob_tcp_if_include=lo vor
-        dem PALM-Start, bei neuem Lauf und bei Weiterrechnen, in jedem Modus; ein gesetzter Wert bleibt."""
+        dem PALM-Start, bei neuem Lauf und bei Weiterrechnen, in jedem Modus; ein gesetzter Wert bleibt. Ebenso
+        PMIX_MCA_ptl_tcp_if_include=lo (Open MPI 5) und HWLOC_LIBXML=0 gegen den XML-Absturz in MPI_INIT unter Open MPI 5.0.7 (creu 27.12.2026)."""
         from klimacheck_core import laufzeit
-        zeile = 'export OMPI_MCA_oob_tcp_if_include="${OMPI_MCA_oob_tcp_if_include:-lo}"'
+        zeile = ('export OMPI_MCA_oob_tcp_if_include="${OMPI_MCA_oob_tcp_if_include:-lo}" '
+                 'PMIX_MCA_ptl_tcp_if_include="${PMIX_MCA_ptl_tcp_if_include:-lo}" '
+                 'PRTE_MCA_hwloc_default_binding_policy="${PRTE_MCA_hwloc_default_binding_policy:-none}" '
+                 'HWLOC_LIBXML="${HWLOC_LIBXML:-0}"')
         self.assertEqual(laufzeit.mpi_ohne_netz(), zeile)
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp) / "kc_n_1"
@@ -382,14 +386,17 @@ class Batch(unittest.TestCase):
             # ausgeführt: ohne Wert lo, ein gesetzter Wert gilt weiter
             (job / "kc_n_1_fall.json").write_text(json.dumps({"modus": "oberflaeche"}), encoding="utf-8")
             palmrun = job / "palmrun-test"
-            palmrun.write_text('#!/usr/bin/env bash\necho "oob=$OMPI_MCA_oob_tcp_if_include"\n')
+            palmrun.write_text('#!/usr/bin/env bash\necho "oob=$OMPI_MCA_oob_tcp_if_include pmix=$PMIX_MCA_ptl_tcp_if_include bind=$PRTE_MCA_hwloc_default_binding_policy xml=$HWLOC_LIBXML"\n')
             palmrun.chmod(0o700)
             skript = lauf_block("kc_n_1", job, job, "", job, False, palmrun=str(palmrun))
-            env = {k: v for k, v in os.environ.items() if k != "OMPI_MCA_oob_tcp_if_include"}
-            for gesetzt, erwartet in ((None, "lo"), ("enp3s0", "enp3s0")):
-                e = env if gesetzt is None else {**env, "OMPI_MCA_oob_tcp_if_include": gesetzt}
-                subprocess.run(["bash", "-c", skript], env=e, capture_output=True)
-                self.assertIn(f"oob={erwartet}", (job / "palmrun.log").read_text(encoding="utf-8"))
+            env = {k: v for k, v in os.environ.items() if k not in ("OMPI_MCA_oob_tcp_if_include", "PMIX_MCA_ptl_tcp_if_include",
+                                                          "PRTE_MCA_hwloc_default_binding_policy", "HWLOC_LIBXML")}
+            for gesetzt, erwartet in (({}, "oob=lo pmix=lo bind=none xml=0"),
+                                      ({"OMPI_MCA_oob_tcp_if_include": "enp3s0", "PMIX_MCA_ptl_tcp_if_include": "enp3s0",
+                                        "PRTE_MCA_hwloc_default_binding_policy": "core", "HWLOC_LIBXML": "1"},
+                                       "oob=enp3s0 pmix=enp3s0 bind=core xml=1")):
+                subprocess.run(["bash", "-c", skript], env={**env, **gesetzt}, capture_output=True)
+                self.assertIn(erwartet, (job / "palmrun.log").read_text(encoding="utf-8"))
 
     def test_rans_abschluss_prueft_modellzeit_und_frische_windausgaben(self):
         from netCDF4 import Dataset

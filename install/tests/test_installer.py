@@ -378,6 +378,21 @@ chmod +x "$v/bin/python"''')
         self.assertIn("KC_KNOTENSCHLUESSEL", ausgabe)
         self.assertFalse(self.spur.exists())
 
+    def test_gesamt_datenordner_zuerst_sonst_abbruch_mit_befehlen(self):
+        """Rolle gesamt legt KC_DATEN vor Paketen und PALM-Bau an; geht das nicht, Abbruch mit sudo-Befehlen."""
+        gesperrt = self.ort / "gesperrt"
+        gesperrt.mkdir()
+        gesperrt.chmod(0o500)
+        self.addCleanup(gesperrt.chmod, 0o700)
+        ziel = gesperrt / "klimacheck daten"
+        ausgabe = self.aufruf("installieren.sh", "--rolle", "gesamt",
+                              env=self.env | {"KC_DATEN": str(ziel)}, erwartet=1)
+        self.assertIn(f"sudo mkdir -p {gesperrt}/klimacheck\\ daten", ausgabe)
+        self.assertIn(f"sudo chown ", ausgabe)
+        self.assertFalse(ziel.exists())
+        self.assertFalse(self.umgebung.exists())
+        self.assertFalse(self.spur.exists())                 # kein Paket-, Bau- oder Dienstschritt
+
     def test_falsche_archivpruefsumme(self):
         archiv = self.ort / "kein_palm.tar.gz"
         archiv.write_bytes(b"kein PALM")

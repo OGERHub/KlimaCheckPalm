@@ -1526,14 +1526,14 @@ class ProfilAPI(unittest.TestCase):
                 self.assertEqual(status["message"]["text"], text)
             bild = {"physische_kerne": 8, "belegte_kerne": 5, "ram_gesamt": 64*GIB,
                     "ram_verfuegbar": 16*GIB, "ram_offen_reserviert": 0}
-            info = zulassung(bild, Grenzen(), 2)
+            info = zulassung(bild, Grenzen(), 4)   # 5+4 > 8 Kerne (ohne Abzug, creu 27.12.2026)
             wartemarker(job / WAITING, {"reasons": info["reasons"]})
             for sprache, text in (("de", "belegt"), ("en", "in use")):
                 code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache2={sprache}"})
                 self.assertEqual((code, status["zustand"]), (200, "wartet"))
                 self.assertEqual([m["code"] for m in status["reasons"]],
                                  ["msg.run.wait_cores", "msg.run.wait_ram"])
-                self.assertEqual(status["reasons"][0]["params"], {"cores_busy": 5, "cores": 2, "budget": 6})
+                self.assertEqual(status["reasons"][0]["params"], {"cores_busy": 5, "cores": 4, "budget": 8})
                 self.assertIn(text, status["reasons"][0]["text"])
         (job / WAITING).unlink()
         (job / "ABGEBROCHEN").touch()
@@ -1542,7 +1542,7 @@ class ProfilAPI(unittest.TestCase):
         code, _, status = self.api("GET", pfad, headers={"cookie": "kc_sprache2=en"})
         self.assertEqual((code, status["zustand"]), (200, "abgebrochen"))
         self.assertEqual(status["message"], {"code": "msg.run.cores_exceed_budget",
-            "params": {"cores": 8, "budget": 6}, "text": "This run requires 8 cores. The machine budget allows 6."})
+            "params": {"cores": 8, "budget": 6}, "text": "This run requires 8 cores. The machine allows at most 6."})
 
     def test_neuigkeiten_meldungen_und_ausgangsentwurf_in_beiden_sprachen(self):
         pfad = "/api/admin/neuigkeiten"

@@ -14,6 +14,7 @@ const c={$,URLSearchParams,location:{hash:''},Z:{standort:'hof',szenario:'ist'},
 vm.createContext(c);vm.runInContext(html.slice(html.indexOf('let rezeptPlan='),html.indexOf('const ZUSTAND=')),c);
 vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
 (async()=>{
+ $('rezeptwahllabel').hidden=true;   // wie im HTML: ohne Rezepte verborgen
  c.rezeptAnzeigen(null);assert($('rechnen').disabled);
  assert($('rezeptansicht').hidden&&$('modellexport').hidden&&$('rezeptstart').hidden,'Keine leeren Details oder unbrauchbaren Aktionen');
  await c.rezepteLaden('fall_a');assert.equal($('rezeptwahl').options.at(-1).text,'ist · fall_b (built)');
@@ -28,7 +29,25 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  assert($('rechnen').disabled,'Batchplanung wird hier nur angezeigt');
  await c.rechne(false);assert.equal(calls.length,1,'Batchfall wird ausschließlich im Batch gebaut');
  c.Z.standort='anders';await c.rechne(false);assert.equal(calls.length,1,'Projektwechsel verwirft die ausführbare Auswahl');
- console.log('Fallrezept-UI: Auswahl, Download, eingefrorener Bau und Projektwechsel geprüft');
+ // Startknopf (creu 27.12.2026): sichtbar, sobald es Rezepte gibt; grau mit Grund
+ c.Z.standort='hof';await c.rezepteLaden();c.rezeptAnzeigen(null);
+ assert(!$('rezeptstart').hidden&&$('rechnen').disabled);assert.equal($('rezeptstartgrund').textContent,texte['ui.recipe.start_reason.none']);
+ c.rezeptAnzeigen({...plan,gebaut:true,rezept:{...plan.rezept,notizen:{}}});
+ assert(!$('rezeptstart').hidden&&$('rechnen').disabled);assert.equal($('rezeptstartgrund').textContent,texte['ui.recipe.start_reason.built']);
+ c.rezeptAnzeigen({...plan,gebaut:false,rezept:{...plan.rezept,notizen:{batch:'b'}}});
+ assert.equal($('rezeptstartgrund').textContent,texte['ui.recipe.start_reason.batch']);
+ const frei={...plan,gebaut:false,rezept:{...plan.rezept,notizen:{}}};c.rezeptAnzeigen(frei);
+ assert(!$('rechnen').disabled);assert.equal($('rezeptstartgrund').textContent,'');
+ assert(!$('rezeptkopie').hidden&&!$('rezeptbearbeiten').hidden,'Kopie und Wiederholen nebeneinander');
+ // Als Kopie bearbeiten: alle Werte des Rezepts, Wetter nach Namen, h_max bildet der Server neu
+ c.ANTRIEBE=[{name:'heiss'}];c.REIHEN=[{id:'projekte/anders/r_protokoll.json',name:'r',projekt:'anders'},{id:'projekte/hof/r_protokoll.json',name:'r',projekt:'hof'}];
+ const rk=(name,extra={})=>({fall:'kc_alt',rezept:{projekt:{kennung:'hof',szenario:'baum'},notizen:{antrieb_name:name},
+  rechnung:{tag:'2026-07-20',modus:'les',von:8,bis:18,hmax:12,puffer:2,palm:{dz_m:2}},...extra}});
+ assert.deepEqual(JSON.parse(JSON.stringify(c.kopieWerte(rk('heiss')))),{tag:'2026-07-20',modus:'les',von:8,bis:18,puffer:2,palm:{dz_m:2},
+  standort:'hof',szenario:'baum',antrieb:'heiss',antrieb_reihe:null});
+ assert.equal(c.kopieWerte(rk('reihe_r')).antrieb_reihe,'projekte/hof/r_protokoll.json','Reihe zuerst im eigenen Projekt');
+ const weg=c.kopieWerte(rk('gibtsnicht'));assert.equal(weg.antrieb,null);assert.equal(weg.antrieb_reihe,null);
+ console.log('Fallrezept-UI: Auswahl, Download, eingefrorener Bau, Projektwechsel, Startknopf mit Grund und Kopie geprüft');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 /* Lernpfad: gespeicherte Fälle bewusst auswählen, fehlende Daten niemals erfinden. */
@@ -713,6 +732,35 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
     await new Promise(r=>setImmediate(r));
     assert.equal(tag.value,'2016-08-01');assert.equal(tage.at(-1),'2016-08-01');
     f.remove();console.log('Fallformular: Datum aus der Wetterwahl bestimmt die Ortszeit neu')}
+   // Bodenquelle folgt dem Wetter (creu 27.12.2026): TRY-Reihe „try“, HOSTRADA-Reihe „hostrada“, eigene Reihe nach
+   // Präferenz; eine selbst gewählte Bodenquelle bleibt beim Wetterwechsel
+   {const reihe=(id,art)=>({id,name:id,tags:[],tage:['2015-07-10'],station:'S',zuordnung_fehlt:false,quelle_art:art});
+    const f=await formular.oeffnen({...optionen,neu:true,werte:{...optionen.werte,modus:'oberflaeche',antrieb:null,antrieb_reihe:'t1'},
+     messreihen:[reihe('t1','TRY'),reihe('h1','HOSTRADA'),reihe('e1','Station')]});
+    const w=f.querySelector('#ff-wetter'),bq=f.querySelector('#ff-feld-boden_quelle');
+    assert.equal(w.value,'reihe:t1');assert.equal(bq.value,'try');
+    w.value='reihe:h1';w.dispatchEvent({type:'change'});assert.equal(bq.value,'hostrada');
+    w.value='reihe:e1';w.dispatchEvent({type:'change'});assert.equal(bq.value,'hostrada');   // eigene Reihe: Präferenz
+    w.value='reihe:t1';w.dispatchEvent({type:'change'});assert.equal(bq.value,'try');
+    bq.value='messung';bq.dispatchEvent({type:'change'});
+    w.value='reihe:h1';w.dispatchEvent({type:'change'});assert.equal(bq.value,'messung','selbst gewählt bleibt');
+    f.remove();console.log('Fallformular: Bodenquelle folgt dem Wetter, bis sie selbst gewählt ist')}
+   // Als Kopie bearbeiten (creu 27.12.2026): neuer Fall mit den Werten des Rezepts, alles änderbar; fehlendes
+   // Szenario und Wetter: Hinweis und freie Wahl
+   {const text=k=>texte[k];
+    const f=await formular.oeffnen({...optionen,neu:true,kopie:{fall:'kc_alt',wetter:'verschwunden'},zweck:'Vergleich',tags:['hitze'],
+     werte:{...optionen.werte,szenario:'weg',antrieb:null,antrieb_reihe:null,modus:'oberflaeche',tag:'2026-07-21',von:9,bis:17}});
+    const alle=n=>[n.textContent||'',...(n.children||[]).flatMap(alle)];
+    const modell=alle(f.querySelector('#ff-panel-modell')).join(' '),wetterText=alle(f.querySelector('#ff-panel-wetter')).join(' ');
+    assert(modell.includes(text('ui.case_form.copy_current_state').replace('{case}','kc_alt')));
+    assert(modell.includes(text('ui.case_form.copy_scenario_missing').replace('{scenario}','weg')));
+    assert(wetterText.includes(text('ui.case_form.copy_weather_missing').replace('{weather}','verschwunden')));
+    const sz=f.querySelector('#ff-szenario'),w=f.querySelector('#ff-wetter');
+    assert.equal(sz.value,'ist');assert(!sz.disabled);assert.equal(w.value,'heute');   // Wetter frei wählbar, soweit das Profil antrieb freigibt
+    assert.equal(f.querySelector('#ff-feld-tag').value,'2026-07-21');
+    assert.equal(f.querySelector('#ff-zweck').value,'Vergleich');assert.equal(f.querySelector('#ff-tags').value,'hitze');
+    assert.equal(f.dataset.vorlage,'','kein eingefrorenes Rezept');
+    f.remove();console.log('Fallformular: Kopie eines Rezepts frei bearbeitbar, fehlendes Szenario und Wetter mit Hinweis')}
    // Prüfbericht C10 (creu 25.12.2026): Umgebung ab der Stufe Unterricht (Klasse ab-unterricht, 4a-C), Umgebung je Seite aus
    // dem Paket, höchstens die schmalste Seite; Paket ohne Umgebung: Feld aus mit einem Satz
    {const f=await formular.oeffnen({...optionen,modell:{...optionen.modell,umgebung_m:{west:30,sued:30,ost:30,nord:20}}});
@@ -817,4 +865,35 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    assert.equal(frei.querySelector('#ff-kursbasis'),null);assert.equal(frei.querySelector('#ff-feld-tag').disabled,false);frei.remove()}
   console.log('Fallformular: im Kurs Werte des Basislaufs gesperrt angezeigt');
  })().catch(e=>{console.error(e);process.exitCode=1});
+}
+
+/* Spaltenbreiten (creu 27.12.2026): bei 1000, 1280 und 1920 px in jeder Kombination aus zwei oder drei offenen Spalten
+   ein Trenner zwischen offenen Spalten, Mindestbreiten ohne waagerechten Rollbalken, auch mit großen gemerkten Breiten. */
+{
+ const c=vm.createContext({});
+ vm.runInContext("const SPALTEN=['links','mitte','rechts'];"+html.slice(html.indexOf('const SPALTEN_MIN='),html.indexOf('function felderSetzen(){')),c);
+ const {spaltenVorlage,SPALTEN_MIN}=vm.runInContext('({spaltenVorlage,SPALTEN_MIN})',c);
+ // Spurbreiten ohne Browser: px fest, clamp(a,w,calc(100% - r)) aufgelöst, minmax(a,…) mit der Untergrenze
+ const spuren=(vorlage,inhalt)=>vorlage.match(/clamp\([^()]*\([^()]*\)\)|minmax\([^()]*\)|\d+px/g).map(t=>{
+  const z=t.match(/\d+(\.\d+)?/g).map(Number);
+  return t.startsWith('clamp')?Math.max(z[0],Math.min(z[1],inhalt-z[3])):t.startsWith('minmax')?z[0]:z[0]});
+ const kombis=[{links:1,mitte:1,rechts:1},{links:1,mitte:1,rechts:0},{links:0,mitte:1,rechts:1},{links:1,mitte:0,rechts:1}];
+ for(const breite of [1000,1280,1920])for(const f of kombis)for(const gemerkt of [{},{bl:5000,bm:5000,blZwei:5000,bl_lm:5000,bm_mr:5000}]){
+  const felder=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,!!v])),v=spaltenVorlage(felder,gemerkt),offen=Object.values(f).filter(Boolean).length;
+  const t=spuren(v.vorlage,breite-24);
+  assert.equal(t.length,5,v.vorlage);
+  assert.equal(v.trenner.filter(Boolean).length,offen-1,'ein Trenner zwischen je zwei offenen Spalten: '+JSON.stringify(f));
+  assert.deepEqual([t[1],t[3]],Array.from(v.trenner,x=>x?12:0));
+  ['links','mitte','rechts'].forEach((k,i)=>assert(felder[k]?t[i*2]>=SPALTEN_MIN[k]:t[i*2]===30,k+' sichtbar'));
+  assert(t.reduce((a,b)=>a+b,0)+16+24<=breite,'kein waagerechter Rollbalken bei '+breite+' px: '+v.vorlage);
+  assert(v.min<=821,'Mindestbreiten passen ab 821 px');
+ }
+ // je Kombination eigener Schlüssel; die bisherigen Schlüssel bl, bm und blZwei gelten weiter
+ assert.deepEqual(Array.from(spaltenVorlage({links:true,mitte:true,rechts:true},{}).schluessel),['bl','bm']);
+ assert.deepEqual(Array.from(spaltenVorlage({links:true,mitte:false,rechts:true},{}).schluessel),['blZwei',null]);
+ assert.match(spaltenVorlage({links:true,mitte:true,rechts:true},{bl:400}).vorlage,/^clamp\(200px,400px,/);
+ // Tastatur und Doppelklick: Trenner fokussierbar, Pfeiltasten und Zurücksetzen im Code verdrahtet
+ const block=html.slice(html.indexOf('// ---------- Spaltenbreiten (ziehbar'),html.indexOf('})();',html.indexOf('// ---------- Spaltenbreiten (ziehbar')));
+ assert(block.includes("tr.tabIndex=0")&&block.includes("'separator'")&&block.includes('ArrowLeft')&&block.includes('dblclick'));
+ console.log('Spaltenbreiten: alle Kombinationen bei 1000, 1280 und 1920 px mit Trenner und ohne Rollbalken');
 }

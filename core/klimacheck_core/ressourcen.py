@@ -135,17 +135,29 @@ def momentaufnahme(eintraege, grenzen, proc=Path("/proc")):
             "ram_offen_reserviert": sum(max(0, e["ram"]-nutzung[e["id"]]) for e in eintraege),
             "ram_reserve_laufend": max((e.get("reserve", 0) for e in eintraege), default=0)}
 
+def kernobergrenze(physisch, grenzen):
+    """Höchste Kernzahl eines einzelnen Laufs, wenn kein Kern belegt ist (creu 27.12.2026)."""
+    return physisch if grenzen.kerne is None else min(physisch, grenzen.kerne)
+
+
+def summenbudget(physisch, grenzen):
+    """Höchste Summe der Kerne aller Läufe: alle physischen Kerne, ohne Abzug (creu 27.12.2026)."""
+    return kernobergrenze(physisch, grenzen)
+
+
 def zulassung(bild, grenzen, kerne):
     if isinstance(kerne, bool) or not isinstance(kerne, int) or kerne < 1:
         raise Meldung("msg.run.core_count_invalid", "Kernzahl muss eine positive ganze Zahl sein")
-    budget = max(0, bild["physische_kerne"]-2)
-    if grenzen.kerne is not None:
-        budget = min(budget, grenzen.kerne)
+    # Kernregel (creu 27.12.2026, ersetzt „physische Kerne minus zwei“ vom 18.11.2026): Ein Lauf und auch mehrere Läufe
+    # zusammen dürfen alle physischen Kerne nutzen; passt die Summe nicht, wartet der Lauf. Abgelehnt wird nur, wer mehr
+    # verlangt, als der Rechner hat. Ein gesetztes KC_RECHNER_KERNE (grenzen.kerne) ist eine feste Obergrenze.
+    hoechstens = kernobergrenze(bild["physische_kerne"], grenzen)
+    budget = summenbudget(bild["physische_kerne"], grenzen)
     # Reale verfügbare Bytes; einmal gesetzte Reserve während einer laufenden Periode nicht abbauen.
     reserve = max(grenzen.ram_reserve, (bild["ram_verfuegbar"]+4)//5, bild.get("ram_reserve_laufend", 0))
-    if kerne > budget:
-        raise Meldung("msg.run.cores_exceed_budget", f"{kerne} Kerne angefordert, Rechnerbudget nur {budget}",
-                      cores=kerne, budget=budget)
+    if kerne > hoechstens:
+        raise Meldung("msg.run.cores_exceed_budget", f"{kerne} Kerne angefordert, der Rechner erlaubt höchstens {hoechstens}",
+                      cores=kerne, budget=hoechstens)
     if grenzen.ram_lauf+grenzen.ram_reserve > bild["ram_gesamt"]*4//5:
         raise Meldung("msg.run.ram_never_sufficient", "Geschätzter RAM-Bedarf passt grundsätzlich nicht neben die Mindestreserve")
     gruende = []
@@ -157,7 +169,7 @@ def zulassung(bild, grenzen, kerne):
     bereit = Meldung("msg.run.resources_available", "Kerne und RAM verfügbar")
     return {**bild, "startbar": not gruende, "hinweis": "; ".join(map(str, gruende)) or str(bereit),
             "reasons": [g.objekt() for g in gruende], "message": None if gruende else bereit.objekt(),
-            "kerne_budget": budget, "ram_lauf": grenzen.ram_lauf, "ram_reserve": reserve}
+            "kerne_budget": budget, "kerne_einzellauf": hoechstens, "ram_lauf": grenzen.ram_lauf, "ram_reserve": reserve}
 
 class Planer:
     def __init__(self, ordner, grenzen=None, aufnehmen=momentaufnahme):

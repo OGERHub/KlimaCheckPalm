@@ -42,7 +42,13 @@ flowchart TD
   G --> F[("FERTIG, GESICHERT oder ABGEBROCHEN<br/>für Ergebnisleser")]
 ```
 
-Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Auf hal2 (Kernbudget 22) passen
+**Kernregel** (creu 27.12.2026, ersetzt die Regel vom 18.11.; `ressourcen.zulassung`): Ein Lauf und auch mehrere
+Läufe zusammen dürfen alle physischen Kerne nutzen. Physische Kerne sind die echten Rechenkerne ohne Hyperthreads.
+Passt die Summe nicht, wartet ein weiterer Lauf (`msg.run.wait_cores`), bis Kerne frei sind. Abgelehnt wird ein Lauf nur, wenn er mehr Kerne verlangt,
+als der Rechner hat (`msg.run.cores_exceed_budget`). Ein gesetztes `KC_RECHNER_KERNE` ist eine feste Obergrenze für
+beides. Die RAM-Regeln bleiben, wie sie sind.
+
+Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Auf hal2 (Kernbudget 24) passen
 zwei Läufe mit `-X 8`, sofern der RAM reicht; auf hal reicht es für einen. Die PALM-Prozesse eines Laufs zählen
 über seine Sitzung zum Lauf, auch wenn mpirun sie in eigene Prozessgruppen setzt. Die Grenzen je Rechner kommen aus
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` und `KC_RAM_RESERVE_GIB`.
@@ -217,8 +223,10 @@ ab („No network interfaces were found for out-of-band communications“). Eine
 davon bei jedem Teil betroffen. Das Laufskript setzt deshalb vor dem PALM-Start
 `OMPI_MCA_oob_tcp_if_include=lo`, falls der Wert noch nicht gesetzt ist; ein schon gesetzter Wert gilt weiter
 (`core/klimacheck_core/laufzeit.py`, `MPI_OHNE_NETZ`; `web/klimacheck_web/batch.py`, `lauf_block`). Das gilt für LES,
-RANS, Oberflächenrechnung, Batch und Weiterrechnen. Geprüft mit Open MPI 4.1.6 (creu 27.12.2026); unter Debian 13
-(Open MPI 5) noch nicht geprüft. Ein Lauf, der vor dieser Änderung gestartet wurde, behält sein Laufskript bis zum
+RANS, Oberflächenrechnung, Batch und Weiterrechnen. Geprüft mit Open MPI 4.1.6 (creu 27.12.2026). Unter Open MPI 5
+(Debian 13) halten die PALM-Prozesse ihre PMIx-Verbindung zu `prterun` sonst über die Netzwerkkarte, und ein Lauf
+bricht beim Ende ab, wenn das Netz währenddessen ausgeht; deshalb setzt das Laufskript zusätzlich
+`PMIX_MCA_ptl_tcp_if_include=lo` (`MPI_PMIX_OHNE_NETZ`, creu 27.12.2026). Ein Lauf, der vor dieser Änderung gestartet wurde, behält sein Laufskript bis zum
 Weiterrechnen. Der Ruhezustand des Rechners hält eine Rechnung an.
 
 ## PALM-Fassung prüfen

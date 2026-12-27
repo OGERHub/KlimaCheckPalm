@@ -103,6 +103,18 @@ if [ "$dialog" -eq 1 ]; then
   case "$bestaetigt" in j|J|ja|Ja|JA) ;; *) echo "Einrichtung abgebrochen."; exit 0;; esac
 fi
 
+# Datenordner gleich zu Beginn anlegen, vor Systempaketen und PALM-Bau (creu 27.12.2026): Fehlt das Schreibrecht, soll
+# die Einrichtung nicht erst nach dem Bau scheitern. Nur Rolle gesamt; web und rechner nutzen die bereitgestellte Ablage.
+if [ "$KC_ROLLE" = gesamt ] && { ! mkdir -p "$KC_DATEN" 2>/dev/null || [ ! -w "$KC_DATEN" ]; }; then
+  {
+    echo "Der Datenordner $KC_DATEN lässt sich nicht anlegen oder ist nicht beschreibbar."
+    echo "Bitte mit Administratorrechten anlegen und dann die Einrichtung erneut starten:"
+    printf '  sudo mkdir -p %q\n' "$KC_DATEN"
+    printf '  sudo chown %q %q\n' "$(id -un):$(id -gn)" "$KC_DATEN"
+  } >&2
+  exit 1
+fi
+
 # Der Assistent und die klassische Schnittstelle verwenden denselben Schrittplan.
 plan_datei=$(mktemp)
 trap 'rm -f "$plan_datei"' EXIT

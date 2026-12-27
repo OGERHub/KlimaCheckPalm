@@ -24,10 +24,11 @@ def konkurrierender_start(ordner,nummer,fertig,ergebnis):
 class Ressourcen(unittest.TestCase):
     def test_physisch_minus_zwei_und_reale_available_reserve(self):
         info=r.zulassung(bild(),r.Grenzen(),8)
-        self.assertEqual(info["kerne_budget"],22)
+        self.assertEqual(info["kerne_budget"],24)   # alle physischen Kerne, ohne Abzug (creu 27.12.2026)
         self.assertEqual(info["ram_reserve"],14*r.GIB)  # 20 % von wirklich verfügbaren 70 GiB.
         self.assertTrue(info["startbar"])
-        self.assertFalse(r.zulassung(dict(bild(),belegte_kerne=16),r.Grenzen(),8)["startbar"])
+        self.assertTrue(r.zulassung(dict(bild(),belegte_kerne=16),r.Grenzen(),8)["startbar"])
+        self.assertFalse(r.zulassung(dict(bild(),belegte_kerne=17),r.Grenzen(),8)["startbar"])
         self.assertFalse(r.zulassung(dict(bild(),ram_verfuegbar=19*r.GIB),r.Grenzen(),8)["startbar"])
         self.assertFalse(r.zulassung(dict(bild(),ram_offen_reserviert=60*r.GIB),r.Grenzen(),8)["startbar"])
 
@@ -38,13 +39,49 @@ class Ressourcen(unittest.TestCase):
         self.assertFalse(r.zulassung(dict(b,ram_verfuegbar=29*r.GIB),r.Grenzen(),8)["startbar"])
 
     def test_unmoegliche_anforderung(self):
-        with self.assertRaisesRegex(ValueError,"budget"):
-            r.zulassung(dict(bild(),physische_kerne=8),r.Grenzen(),8)
+        # Kernregel creu 27.12.2026: abgelehnt wird nur, wer mehr Kerne verlangt, als der Rechner hat (Regel vom 18.11.:
+        # schon 8 von 8 Kernen wurden abgelehnt).
+        self.assertTrue(r.zulassung(dict(bild(),physische_kerne=8,belegte_kerne=0),r.Grenzen(),8)["startbar"])
+        with self.assertRaisesRegex(ValueError,"höchstens 8"):
+            r.zulassung(dict(bild(),physische_kerne=8),r.Grenzen(),9)
+        with self.assertRaisesRegex(ValueError,"höchstens 6"):  # KC_RECHNER_KERNE bleibt feste Obergrenze
+            r.zulassung(dict(bild(),physische_kerne=8,belegte_kerne=0),r.Grenzen(6),8)
         with self.assertRaises(ValueError):
             r.zulassung(dict(bild(),ram_gesamt=4*r.GIB),r.Grenzen(),4)
         for n in (0,-1,2.5,True):
             with self.subTest(n=n),self.assertRaises(ValueError):
                 r.zulassung(bild(),r.Grenzen(),n)
+
+    def test_einzellauf_mit_allen_kernen_zweiter_wartet(self):
+        """laufzeit.kerne() auf 4, 8, 16, 32 gleichen Kernen und auf 8 P- plus 16 E-Kernen (creu 27.12.2026)."""
+        from klimacheck_core import laufzeit
+        for p_kerne,e_kerne in ((4,0),(8,0),(16,0),(32,0),(8,16)):
+            with self.subTest(p=p_kerne,e=e_kerne),tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+                sysfs=Path(tmp)
+                for c in range(p_kerne+e_kerne):
+                    t=sysfs/"system"/"cpu"/f"cpu{c}"/"topology"
+                    t.mkdir(parents=True)
+                    (t/"physical_package_id").write_text("0\n")
+                    (t/"core_id").write_text(f"{c}\n")
+                (sysfs/"system"/"cpu"/"online").write_text(f"0-{p_kerne+e_kerne-1}\n")
+                if e_kerne:
+                    (sysfs/"cpu_core").mkdir()
+                    (sysfs/"cpu_core"/"cpus").write_text(f"0-{p_kerne-1}\n")
+                with mock.patch.dict("os.environ",{"KC_KERNE":""}):
+                    n=laufzeit.kerne(sysfs=sysfs)
+                self.assertEqual(n,p_kerne)
+                b=dict(bild(),physische_kerne=p_kerne+e_kerne,belegte_kerne=0)
+                info=r.zulassung(b,r.Grenzen(),n)
+                self.assertTrue(info["startbar"],info["hinweis"])
+                self.assertEqual(info["kerne_einzellauf"],p_kerne+e_kerne)
+                self.assertEqual(info["kerne_budget"],p_kerne+e_kerne)
+                zweiter=r.zulassung(dict(b,belegte_kerne=n),r.Grenzen(),n)
+                if 2*n>p_kerne+e_kerne:
+                    self.assertFalse(zweiter["startbar"])
+                    self.assertEqual([g["code"] for g in zweiter["reasons"]],["msg.run.wait_cores"])
+                else:                                          # 8+8 passt auf 24 Kerne, 17+8 nicht
+                    self.assertTrue(zweiter["startbar"])
+                    self.assertFalse(r.zulassung(dict(b,belegte_kerne=17),r.Grenzen(),n)["startbar"])
 
     def test_hyperthreads_zaehlen_nicht_doppelt(self):
         with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
@@ -114,9 +151,9 @@ class Ressourcen(unittest.TestCase):
             datei=Path(tmp)/"reservierungen.json";e=json.loads(datei.read_text())[0]
             e.update(start="falsche-startzeit",gruppe=8877);datei.write_text(json.dumps([e]))
             with mock.patch.object(r,"_prozesse",return_value=iter([(Path("/proc/123"),123,8877)])):
-                self.assertFalse(p.reservieren("neu",16,"neu")["startbar"])
+                self.assertFalse(p.reservieren("neu",17,"neu")["startbar"])   # 8+17 > 24 (alle Kerne, 27.12.2026)
             with mock.patch.object(r,"_prozesse",return_value=iter([])):
-                self.assertTrue(p.reservieren("neu",16,"neu")["startbar"])
+                self.assertTrue(p.reservieren("neu",17,"neu")["startbar"])
 
     def test_doppelter_lauf_und_defekte_tabelle(self):
         with tempfile.TemporaryDirectory(dir="/tmp") as tmp:

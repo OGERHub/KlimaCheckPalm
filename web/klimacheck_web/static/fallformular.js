@@ -474,7 +474,11 @@ globalThis.KCFallformular=(()=>{
   const alt=document.getElementById('fallformular');if(alt){ctx.vorAustausch?.();alt.remove()}
   // Kurs eines Mitglieds (Korrektur C1, creu 26.12.2026): Werte des Basislaufs, gesperrt; gerechnet wird damit
   const kb=!ctx.vorlage&&meta.kursbasis||null;
-  const d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:{...ctx.werte,...(kb?.rechnung||{})})},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
+  // Als Kopie bearbeiten (creu 27.12.2026): ctx.kopie = {fall, wetter} und alle Werte des Rezepts in ctx.werte; das
+  // Formular ist ein neuer Fall. Vom Profil feste Rechenwerte bleiben bei der Vorgabe, Profil und Rechte gelten wie sonst.
+  const kopie=!ctx.vorlage&&ctx.kopie||null,startWerte=kopie?Object.fromEntries(Object.entries(ctx.werte).filter(([k])=>
+   !(k in (meta.vorgaben||{}))||meta.veraenderbar.includes(k))):ctx.werte;
+  const d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:{...startWerte,...(kb?.rechnung||{})})},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
   const dialog=el('section',undefined,'ff-dialog ff-formular ff-fest');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.dataset.werte=d?'':startwerte(ctx.werte);dialog.dataset.geaendert='false';dialog.setAttribute('aria-labelledby','ff-titel');
   let aenderungen=0;const geaendert=()=>{aenderungen++;dialog.dataset.geaendert='true'};   // Zähler für das Speichern (C3)
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
@@ -547,6 +551,10 @@ globalThis.KCFallformular=(()=>{
   else panels.modell.append(vorschau,vorschautext);
   panels.modell.append(d?F('p','project_domain',"Projekt / Domain: {project} / {domain}",{project:sid,domain:d.rezept.projekt.domain}):F('p','project',"Projekt: {project}",{project:sid}));
   const sz=el('select');sz.id='ff-szenario';for(const name of d?[d.rezept.projekt.szenario]:ctx.modell.szenarien)sz.append(new Option(name,name));sz.value=d?d.rezept.projekt.szenario:ctx.werte.szenario;sz.disabled=!!d||modus==='entdecken';const szlabel=el('label');szlabel.append(F('span','scenario',"Szenario"),' ',sz);panels.modell.append(szlabel);
+  if(kopie){panels.modell.append(F('p','copy_current_state',"Kopie von {case}: Es gilt der heutige Stand von Variante, Materialien und Messreihen, nicht der Stand beim Anlegen des Rezepts.",{case:kopie.fall}));
+   // Szenario gibt es nicht mehr: Hinweis und freie Auswahl, kein Abbruch
+   if(!ctx.modell.szenarien.includes(ctx.werte.szenario)){sz.value=ctx.modell.szenarien[0]??'';
+    panels.modell.append(F('p','copy_scenario_missing',"Das Szenario „{scenario}“ des Rezepts gibt es nicht mehr. Bitte ein Szenario wählen.",{scenario:ctx.werte.szenario}))}}
   const modellstand=el('p',undefined,'ff-modellstand');modellstand.id='ff-modellstand';modellstand.setAttribute('role','status');
   if(!d)panels.modell.append(modellstand);
   function modellstandZeigen(){
@@ -594,8 +602,11 @@ globalThis.KCFallformular=(()=>{
   // wenn er sie ausdrücklich mitgibt
   const wv={...(meta.wetter_vorgabe||{}),...Object.fromEntries(['antrieb','antrieb_reihe'].filter(k=>ctx.werte?.[k]!==undefined).map(k=>[k,ctx.werte[k]]))};
   if(!d)wetterListe(wv.antrieb_reihe?'reihe:'+wv.antrieb_reihe:wv.antrieb);
+  // Kopie: Wetter oder Reihe des Rezepts gibt es nicht mehr (ctx.werte ohne antrieb und antrieb_reihe): Hinweis, freie Wahl
+  const kopieOhneWetter=kopie&&!ctx.werte.antrieb&&!ctx.werte.antrieb_reihe?F('p','copy_weather_missing',
+   "Das Wetter „{weather}“ des Rezepts gibt es nicht mehr. Bitte ein Wetter wählen.",{weather:kopie.wetter||'–'}):null;
   weather.disabled=!!d||!!kb||(!meta.veraenderbar.includes('antrieb')&&!meta.veraenderbar.includes('antrieb_reihe'));
-  const wl=el('label');wl.append(F('span','choose_weather',"Wetter auswählen"),' ',weather);panels.wetter.append(wl,F('p','ideal_day',"Ein Idealtag beschreibt einen vereinfachten Tagesgang. Eine Messreihe verwendet vorbereitete Messdaten."));
+  const wl=el('label');wl.append(F('span','choose_weather',"Wetter auswählen"),' ',weather);panels.wetter.append(wl,F('p','ideal_day',"Ein Idealtag beschreibt einen vereinfachten Tagesgang. Eine Messreihe verwendet vorbereitete Messdaten."));if(kopieOhneWetter)panels.wetter.append(kopieOhneWetter);
   // Tags der Messreihe (Teil 3 A, creu 25.12.2026): vorn in der Auswahl und hier zu lesen; ändern nur die Verwaltung
   // (ctx.reiheTagsSpeichern, POST /api/admin/messreihe/tags). Beim Anlegen friert der Server sie im Fall ein.
   const tagBox=el('div',undefined,'ff-reihetags');tagBox.id='ff-reihetags';panels.wetter.append(tagBox);
@@ -716,12 +727,17 @@ globalThis.KCFallformular=(()=>{
   // (Potsdam-Monatsmittel 2 m des Monats des Vorlaufbeginns wie im Fallbau, vorlaufBeginn; heissler2021 Tab. B-9; glocke2025 Tab. 3)
   const bodenVorschlag=el('p',undefined,'hint');bodenVorschlag.id='ff-boden-vorschlag';controls.boden_tief_c?.hilfe.rahmen.append(bodenVorschlag);
   const bodenIdeal=el('p',undefined,'hint');bodenIdeal.id='ff-boden-idealtag';controls.boden_quelle?.hilfe.rahmen.append(bodenIdeal);
+  // Vorauswahl (creu 27.12.2026): Reihe aus dem Testreferenzjahr (quelle_art TRY) „try“, aus HOSTRADA „hostrada“, eigene
+  // Messreihe nach meta.boden_praeferenz wie bisher. Sie folgt dem Wetter, bis jemand die Bodenquelle selbst wählt.
+  let bodenSelbst=false;
+  function bodenVorauswahl(){const art=String(ctx.messreihen.find(a=>'reihe:'+a.id===weather.value)?.quelle_art||'').toUpperCase();
+   return art==='TRY'?'try':art==='HOSTRADA'?'hostrada':(meta.boden_praeferenz||['hostrada'])[0]}
   function bodenZeigen(){if(!controls.boden_quelle)return;
    const reihe=d?!!d.rezept.eingaben.antrieb_reihe:String(weather.value).startsWith('reihe:'),hand=reihe&&controls.boden_quelle.lesen()==='handwert';
    controls.boden_quelle.input.disabled=!reihe||!meta.veraenderbar.includes('boden_quelle')||!!d;
    bodenIdeal.textContent=reihe?'':U('ui.case_form.soil_source.ideal_day','Idealtag: Bodenstart automatisch aus dem Potsdam-Monatsmittel in 2 m (standortfremde Ersatzparametrisierung).');
    if(!reihe)controls.boden_quelle.setzen(null);
-   else if(controls.boden_quelle.lesen()===null&&!d)controls.boden_quelle.setzen((meta.boden_praeferenz||['hostrada'])[0]);   // Vorauswahl nach Präferenz
+   else if(controls.boden_quelle.lesen()===null&&!d)controls.boden_quelle.setzen(bodenVorauswahl());   // Vorauswahl nach Reihe und Präferenz
    for(const k of ['boden_tief_c','boden_begruendung'])if(controls[k]){controls[k].hilfe.rahmen.hidden=!hand;
     if(!hand)controls[k].setzen(null);else if(controls[k].lesen()===null)controls[k].setzen('')}   // Handwert: Eingabe frei, leer = Pflichtmeldung
    // Monat des Vorlaufbeginns exakt wie im Fallbau (Startzeit, UTC-Versatz, Vorlaufdauer; B4)
@@ -732,7 +748,7 @@ globalThis.KCFallformular=(()=>{
     {month:v.monat,potsdam:v.potsdam.wert_c,potsdam_source:v.potsdam.quelle,glocke:Object.entries(v.glocke2025.werte_c).map(([o,w])=>o+' '+w.sommer+'/'+w.winter+' °C').join('; ')+' '+U('ui.case_form.soil_source.summer_winter','(Sommer/Winter)')}):'';
   }
   let palmRef=null;
-  weather.addEventListener('change',()=>{vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();richtungBedarf()});controls.boden_quelle?.input.addEventListener('change',bodenZeigen);
+  weather.addEventListener('change',()=>{vorlaufVorgabeZeigen();windminZeigen();if(!bodenSelbst&&!d)controls.boden_quelle?.setzen(null);bodenZeigen();richtungBedarf()});controls.boden_quelle?.input.addEventListener('change',()=>{bodenSelbst=true;bodenZeigen()});
   // Tag: Ortszeit neu; Tag, Rechenart und Mindestwind: Bedarf einer festen Richtung neu (ein Listener je Ereignis)
   const nachAenderung=(k,ev)=>()=>{bodenZeigen();if(ev!=='change')return;if(k==='tag')ortszeitZeigen();if(k==='tag'||k==='modus')richtungBedarf()};
   for(const k of ['tag','modus','von','bis','sonne_ab'])for(const ev of ['change','input'])controls[k]?.input.addEventListener(ev,nachAenderung(k,ev));

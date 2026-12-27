@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: e6940002f7281cbf7aa51771b37c9d51b4d4666e31e77cbe4b4b9f6af738044a -->
+<!-- source-sha256: 44d587015c0d6a9d68f86db329c29f74231f5632b8c445f0f0dcc3b446868445 -->
 
 ## Everyday admin recipes
 
@@ -478,8 +478,9 @@ the selected period.
 
 **Refresh overview** reads metadata and process states only. An orphaned process ID is excluded
 from the running-batch count.
-Data errors remain visible. The overview also shows physical cores, the budget after reserving
-two cores, the number of PALM processes, available RAM and the minimum reserve. The endpoint
+Data errors remain visible. The overview also shows physical cores, the limit for all runs
+together (all physical cores), the number of PALM processes, available RAM and the minimum reserve. The rule is described in
+[run administration](../../laufverwaltung.en.md#how-a-run-proceeds). The endpoint
 `GET /api/admin/pipeline` requires a valid admin sign-in. See the
 [pipeline assessment](../../pipeline-pruefung.md) for an inventory and its limitations.
 
