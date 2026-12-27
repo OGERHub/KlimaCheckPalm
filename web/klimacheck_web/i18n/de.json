@@ -2334,6 +2334,7 @@
  "ui.simulation.fft_preview.cells": "Zellen",
  "ui.simulation.fft_preview.time": "Zeit je Zeitschritt",
  "ui.simulation.fft_preview.narrow": "Puffer unter 1 h_max: {sides}. Die LES kann am Rand gestört werden oder abbrechen.",
+ "ui.simulation.fft_preview.cores": "Gebiet {nx} x {ny} Punkte, {n} Kerne",
  "ui.simulation.fft_preview.down": "Weiter nach unten, Achse {axis}:",
  "ui.simulation.purpose": "Zweck",
  "ui.simulation.purpose.baseline": "Bezugsfall",

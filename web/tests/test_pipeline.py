@@ -55,7 +55,7 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(snapshot(),vorher)
             self.assertEqual(d['zaehler'],{'laeuft':1,'wartet':1,'geplant':2,'vorbereitet':1,'fertig':1,'eingabeartefakt':1})
             self.assertEqual(d['offene_faelle'],5)
-            self.assertEqual(d['ressourcen']['kerne_budget'],22)
+            self.assertEqual(d['ressourcen']['kerne_budget'],24)
             self.assertEqual(d['ressourcen']['ram_mindestreserve_bytes'],10000*1024)
             warte=next(f for f in d['faelle'] if f['fall']=='wartend')
             self.assertIn('Streuung',warte['zweck'])

@@ -240,7 +240,17 @@ class Batch(unittest.TestCase):
         e = d["eintraege"][0];job = self.r / "jobs" / e["fall"]
         self.sp.k.palmrun_optionen = "-c geaendert -X 99"
         fk = fall_konfig(self.sp.k, e["fall"], job, e["fallrezept"])
-        self.assertEqual(fk.palmrun_optionen, "-c test -X 8")
+        self.assertEqual(fk.palmrun_optionen, "-c test -X 8")      # alter Fall ohne palm_prozesse behält seine Zahl
+        fj = job / f'{e["fall"]}_fall.json'
+        alt = fj.read_text() if fj.exists() else None
+        fj.write_text(json.dumps({**(json.loads(alt) if alt else {}), "palm_prozesse": 4}))
+        self.assertEqual(fall_konfig(self.sp.k, e["fall"], job, e["fallrezept"]).palmrun_optionen, "-c test -X 4")
+        fj.write_text(json.dumps({**(json.loads(alt) if alt else {}), "palm_prozesse": 64}))   # nie größer als -X
+        self.assertEqual(fall_konfig(self.sp.k, e["fall"], job, e["fallrezept"]).palmrun_optionen, "-c test -X 8")
+        if alt is None:
+            fj.unlink()
+        else:
+            fj.write_text(alt)
         p = Path(e["fallrezept"]["datei"])
         r = json.loads(p.read_text());r["rechnung"]["bis"] = 14;p.write_text(json.dumps(r))
         with self.assertRaisesRegex(ValueError, "verändert"):

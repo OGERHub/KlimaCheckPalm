@@ -124,6 +124,12 @@ Not an error in PALM; documented here, not reported to the PALM developers (creu
   **Remedy:** `HWLOC_LIBXML=0` makes hwloc use its own XML reader. The run script and the shell scripts set it before
   every MPI start; a value that is already set is kept (`laufzeit.MPI_HWLOC_XML`, `laufzeit.mpi_ohne_netz`). Checked
   by creu on 27.12.2026 under Debian 13 (smoke test `kc_klimacheck_testhof_rauchtest_20261227102348_162903`).
+- **`MPI_ERR_ARG` in `MPI_Type_create_subarray` while writing the view factors (small subdomains).** If the
+  subdomains are too small, one process gets no surface elements in `rd_mpi_io_surface_filetypes`
+  (`restart_data_mpi_io_mod.f90`) and passes the size 0 (`kc_klimacheck_testhof_ist_v0_2_0_3` and `_5`,
+  129 x 129 points, 16 processes). Occurs with Open MPI 4.1.6 and 5.0.7. Only documented, not reported to the PALM
+  developers (creu 28.12.2026). **Remedy:** the number of processes follows the domain size
+  (`laufzeit.kerne_fuer_gebiet`, [run management](../laufverwaltung.en.md)).
 
 ## Notes
 

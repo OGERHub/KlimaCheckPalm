@@ -48,6 +48,15 @@ Passt die Summe nicht, wartet ein weiterer Lauf (`msg.run.wait_cores`), bis Kern
 als der Rechner hat (`msg.run.cores_exceed_budget`). Ein gesetztes `KC_RECHNER_KERNE` ist eine feste Obergrenze für
 beides. Die RAM-Regeln bleiben, wie sie sind.
 
+**Kernzahl nach Gebietsgröße** (creu 28.12.2026; `laufzeit.kerne_fuer_gebiet`): Der Fallbau trägt in
+`<fall>_fall.json` das Feld `palm_prozesse` ein. Das ist die größte Zweierpotenz bis zur Zahl bei `-X`, bei der
+jeder Prozess mindestens `PUNKTE_JE_PROZESS` = 4000 Gitterpunkte (nx · ny) behält, mindestens 1. Der Wert ist ein
+Startwert aus einer Nachrechnung der Aufteilung, nicht aus der Literatur; eine Messung folgt. Der Start ersetzt
+nur die Zahl bei `-X` (`batch.prozesse_fuer_fall`, nie größer); Warteschlange, Batch und Rechenknoten reservieren
+diese Zahl. Fälle ohne das Feld rechnen wie bisher, auch beim Fortsetzen. Grund: Bei zu kleinen Teilgebieten bricht
+PALM beim Schreiben der Sichtfaktoren ab ([Known platform issues](palm/palm-source-corrections.md#known-platform-issues)).
+Die Gittervorschau im Fallformular nennt Gebiet und Kernzahl.
+
 Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Auf hal2 (Kernbudget 24) passen
 zwei Läufe mit `-X 8`, sofern der RAM reicht; auf hal reicht es für einen. Die PALM-Prozesse eines Laufs zählen
 über seine Sitzung zum Lauf, auch wenn mpirun sie in eigene Prozessgruppen setzt. Die Grenzen je Rechner kommen aus

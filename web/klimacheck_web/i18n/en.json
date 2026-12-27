@@ -2334,6 +2334,7 @@
  "ui.simulation.fft_preview.cells": "Cells",
  "ui.simulation.fft_preview.time": "Time per time step",
  "ui.simulation.fft_preview.narrow": "Buffer below 1 h_max: {sides}. The LES may be disturbed at the edge or abort.",
+ "ui.simulation.fft_preview.cores": "Domain {nx} x {ny} points, {n} cores",
  "ui.simulation.fft_preview.down": "Further down, axis {axis}:",
  "ui.simulation.purpose": "Purpose",
  "ui.simulation.purpose.baseline": "Baseline case",

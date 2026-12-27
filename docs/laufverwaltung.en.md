@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 1f4657f69699036a000f049201d7dceff5cb5c42996aab436494dcd84b72394d -->
+<!-- source-sha256: 1bed2ccc834388ceffbcf9a7d5cb285ced9de14a78d3ec876e8deed7327aab52 -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -49,6 +49,15 @@ together may use all physical cores. Physical cores are the real compute cores w
 not fit, a further run waits (`msg.run.wait_cores`) until cores are free. A run is rejected only if it asks for more cores than the machine has
 (`msg.run.cores_exceed_budget`). A set `KC_RECHNER_KERNE` is a fixed upper limit for both. The RAM rules stay as
 they are.
+
+**Core count by domain size** (creu 28.12.2026; `laufzeit.kerne_fuer_gebiet`): the case build writes the field
+`palm_prozesse` into `<fall>_fall.json`. It is the largest power of two up to the number at `-X` for which every
+process keeps at least `PUNKTE_JE_PROZESS` = 4000 grid points (nx · ny), at least 1. The value is a starting value
+from recalculating the decomposition, not from the literature; a measurement follows. The start replaces only the
+number at `-X` (`batch.prozesse_fuer_fall`, never larger); queue, batch and compute node reserve this number. Cases
+without the field run as before, also when resuming. Reason: with too small subdomains PALM aborts while writing the
+view factors ([Known platform issues](palm/palm-source-corrections.md#known-platform-issues)). The grid preview in
+the case form shows the domain and the core count.
 
 Several runs compute at the same time when cores and RAM suffice for all of them. On hal2 (core budget 24) two runs
 with `-X 8` fit if there is enough RAM; on hal there is room for one. The PALM processes of a run count towards that

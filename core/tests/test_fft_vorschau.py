@@ -133,6 +133,16 @@ class Schaetzung(unittest.TestCase):
             self.assertTrue(s["schaetzung"])
             self.assertLess(abs(s["s_je_zeitschritt"] - l["s_je_zeitschritt"]) / l["s_je_zeitschritt"], 0.10, l["fall"])
 
+    def test_kerne_je_variante(self):
+        """Gittervorschau: Gebiet nx x ny und Kernzahl nach laufzeit.kerne_fuer_gebiet (creu 28.12.2026)."""
+        from klimacheck_core.laufzeit import kerne_fuer_gebiet
+        v = fft_vorschau.vorschau((329, 162), 1.0, fft_vorschau.breiten_gleichmaessig(2.0, 25.0), 25.0, 88)
+        self.assertNotIn("kerne", fft_vorschau.kerne_eintragen(v, None)["gewaehlt"])
+        g = fft_vorschau.kerne_eintragen(v, 16)["gewaehlt"]
+        self.assertEqual((g["kerne"]["nx"], g["kerne"]["ny"], g["kerne"]["n"]), (261, 421, 16))
+        self.assertEqual(g["kerne"], {"nx": g["punkte"]["x"], "ny": g["punkte"]["y"],
+                                      "n": kerne_fuer_gebiet(g["punkte"]["x"], g["punkte"]["y"], 16)})
+
     def test_ungünstige_laenge_kostet_mehr(self):
         """264 × 456 (alte Regel, FFT-Länge x 263 Primzahl) gegen 261 × 421: mehr FFT-Zeit je Schritt."""
         alt, neu = rechenzeit.schaetzen(264, 456, 88), rechenzeit.schaetzen(261, 421, 88)

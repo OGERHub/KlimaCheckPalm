@@ -10,6 +10,13 @@ class Laufzeit(unittest.TestCase):
     def test_je_puffer(self):
         self.assertAlmostEqual(lz.rate(2), 1.6)
         self.assertAlmostEqual(lz.rate(5.0), 2.1)
+
+    def test_kerne_fuer_gebiet(self):
+        # creu 28.12.2026: größte Zweierpotenz <= hoechstens mit mindestens PUNKTE_JE_PROZESS Punkten je Prozess
+        for nx, ny, hoechstens, n in ((129, 129, 16, 4), (211, 379, 32, 16), (296, 488, 32, 32), (296, 488, 16, 16),
+                                      (211, 379, 8, 8), (20, 20, 16, 1), (129, 129, 1, 1)):
+            with self.subTest(nx=nx, ny=ny, hoechstens=hoechstens):
+                self.assertEqual(lz.kerne_fuer_gebiet(nx, ny, hoechstens), n)
         self.assertAlmostEqual(lz.rate(3.0), lz.WAND_JE_LES_MIN)        # ungemessen: Vorgabe
         self.assertAlmostEqual(lz.rate(None), lz.WAND_JE_LES_MIN)
 

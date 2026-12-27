@@ -242,7 +242,9 @@ class Laufauftraege:
         from .batch import lauf_block
 
         fall = job.name
-        k = self.k
+        from dataclasses import replace
+        from .batch import prozesse_fuer_fall
+        k = replace(self.k, palmrun_optionen=prozesse_fuer_fall(self.k.palmrun_optionen, job, fall))
         speicher.palmrun_pruefen(k)
         # PALM-Quelltextkorrektur mit der Konfiguration dieses Rechners, falls der Bau sie nicht schreiben konnte
         speicher.palm_quelltext_nachtragen(fall, k)

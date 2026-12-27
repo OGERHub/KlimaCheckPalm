@@ -1027,7 +1027,12 @@ class Speicher:
                                       dauer_s=fenster and fenster["dauer_s"], anpassung=e.get("fft_anpassung"),
                                       unten=e.get("fft_unten"))
         aus["rechenfenster"] = fenster
-        return aus
+        try:                                       # Kernzahl nach Gebietsgröße, höchstens -X dieses Servers
+            from klimacheck_core import ressourcen
+            hoechstens = ressourcen.kernanforderung(self.k.palmrun_optionen)
+        except (Meldung, TypeError):
+            hoechstens = None
+        return fft_vorschau.kerne_eintragen(aus, hoechstens)
 
     def hmax(self, sid: str) -> float:
         basis = self.szenario(sid, "ist")["name"]

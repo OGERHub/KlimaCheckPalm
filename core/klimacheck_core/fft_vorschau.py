@@ -215,6 +215,17 @@ def vorschau(form: tuple[int, int], zelle: float, breite_m: dict, hm: float, nz:
             "hinweis_abweichung_ueber": FFT_HINWEIS_ABWEICHUNG}
 
 
+def kerne_eintragen(aus: dict, hoechstens: int | None) -> dict:
+    """Je Variante „kerne“: Gebiet nx x ny und Kernzahl nach laufzeit.kerne_fuer_gebiet; ohne hoechstens nichts."""
+    from .laufzeit import kerne_fuer_gebiet
+    if hoechstens:
+        for v in (aus["gewaehlt"], *aus["varianten"].values()):
+            if not v.get("ungueltig"):
+                v["kerne"] = {"nx": v["punkte"]["x"], "ny": v["punkte"]["y"],
+                              "n": kerne_fuer_gebiet(v["punkte"]["x"], v["punkte"]["y"], hoechstens)}
+    return aus
+
+
 def fuer_paket(paket: str | Path, *, pufferart: str, faktor: float, hm: float, kontext_m: float = 0.0,
                verfeinerung: int = 1, palm: dict | None = None, prot: dict | None = None,
                rechnung: dict | None = None, ideal: tuple[float, float | None] | None = None,

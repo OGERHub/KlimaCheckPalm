@@ -121,6 +121,21 @@ MPI_OHNE_BINDUNG = ("PRTE_MCA_hwloc_default_binding_policy", "none")
 MPI_HWLOC_XML = ("HWLOC_LIBXML", "0")
 
 
+# Kernzahl nach Gebietsgröße (creu 28.12.2026): Bei zu kleinen Teilgebieten geht in PALM 25.10.1 ein Prozess beim
+# Schreiben der Sichtfaktoren leer aus (restart_data_mpi_io_mod.f90, rd_mpi_io_surface_filetypes: Größe 0 an
+# MPI_Type_create_subarray, MPI_ERR_ARG; kc_klimacheck_testhof_ist_v0_2_0_3 und _5, 129 x 129 Punkte, 16 Prozesse).
+# Startwert aus einer Nachrechnung der Aufteilung, nicht aus der Literatur; Messung folgt.
+PUNKTE_JE_PROZESS = 4000
+
+
+def kerne_fuer_gebiet(nx: int, ny: int, hoechstens: int) -> int:
+    """Größte Zweierpotenz n <= hoechstens mit nx*ny/n >= PUNKTE_JE_PROZESS, mindestens 1 (einzige Stelle der Regel)."""
+    n = 1
+    while 2 * n <= hoechstens and nx * ny / (2 * n) >= PUNKTE_JE_PROZESS:
+        n *= 2
+    return n
+
+
 def mpi_ohne_netz() -> str:
     """Shellzeile für den MPI-Start: setzt :data:`MPI_OHNE_NETZ`, :data:`MPI_PMIX_OHNE_NETZ`, :data:`MPI_OHNE_BINDUNG`
     und :data:`MPI_HWLOC_XML`, jeweils nur, wenn der Wert noch nicht gesetzt ist."""

@@ -1383,6 +1383,14 @@ def main(argv=None) -> dict:
         "namelist_sha256": fallrezept.sha256(p3d_datei),
         "palm_meteo_sha256": fallrezept.sha256(yaml_datei) if a.modus == "les" else None,
     }
+    if palm_konfig is not None:                # Kernzahl nach Gebietsgröße (laufzeit.kerne_fuer_gebiet, creu 28.12.2026)
+        from klimacheck_core import laufzeit, ressourcen
+        try:
+            hoechstens = ressourcen.kernanforderung(palm_konfig[1])
+        except Meldung:                            # ohne gültiges -X kein Feld; der Start meldet es wie bisher
+            hoechstens = None
+        if hoechstens is not None:
+            zusammen["palm_prozesse"] = laufzeit.kerne_fuer_gebiet(nx, ny, hoechstens)
     fremd = set(notizen) & set(zusammen)
     if fremd:
         raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")

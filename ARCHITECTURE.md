@@ -184,7 +184,7 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   Redaktionelle Hinweise getrennt unter `KC_DATEN/gemeinsam/neuigkeiten.json`,
   Veröffentlichung durch Admin, lokale Lesemarkierung ohne Serverseitenstatistik.
   [Betriebsanleitung](docs/web/de/betriebsanleitung.md).
-- Neue Einzelstarts und Batchfälle über gemeinsamen Ressourcenscheduler: parallele Ausführung bis physische Kerne minus zwei,
+- Neue Einzelstarts und Batchfälle über gemeinsamen Ressourcenscheduler: parallele Ausführung bis alle physischen Kerne (creu 27.12.2026),
   mit realer RAM-Verfügbarkeitsprüfung und freizuhaltender Reserve. Keine automatische Speicherbeendigung.
   Rein lesende Gesamtübersicht im Adminbereich. Bestehende Skripte werden nicht nachträglich geändert.
   Jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche. [Betrieb und Grenzen](docs/web/de/anleitung.md#ressourcenscheduler).

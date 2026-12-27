@@ -904,7 +904,8 @@ globalThis.KCFallformular=(()=>{
    for(const a of arten){const c=el(a===fftArt()?'th':'td',U(...FFT_NAME[a]));kopf.append(c)}
    for(const [n,[t,f]] of zeilen.entries()){const z=el('tr');
     z.append(el('td',t),...arten.map(a=>{const g=v.varianten[a];return el('td',g.ungueltig?(n?'–':ungueltigText(g)):f(g))}));tab.append(z)}
-   fftBox.replaceChildren(tab,el('p',U('ui.simulation.fft_preview.estimate_note','Geschätzt für PALM mit der Korrektur des Turbulenzgenerators, die jede neue LES erhält; der Generator ist dann vernachlässigbar.')));
+   const kern=v.varianten[fftArt()]?.kerne;
+   fftBox.replaceChildren(tab,...(kern?[el('p',U('ui.simulation.fft_preview.cores','Gebiet {nx} x {ny} Punkte, {n} Kerne',kern))]:[]),el('p',U('ui.simulation.fft_preview.estimate_note','Geschätzt für PALM mit der Korrektur des Turbulenzgenerators, die jede neue LES erhält; der Generator ist dann vernachlässigbar.')));
    const warn=v.varianten[fftArt()].warnung_unter_haushoehe||[];
    if(warn.length)fftBox.append(el('p',U('ui.simulation.fft_preview.narrow','Puffer unter 1 h_max: {sides}. Die LES kann am Rand gestört werden oder abbrechen.',{sides:warn.map(k=>U(...SEITE[k])).join(', ')})));
    if(fftArt()!=='kleiner'||v.varianten.kleiner.ungueltig)return;

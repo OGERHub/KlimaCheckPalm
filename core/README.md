@@ -27,7 +27,7 @@ ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
 | `laufzeit.py` | Laufzeitschätzung je Puffer für Burntest und Batch | `test_laufzeit.py` |
 | `fallrezept.py` | Vollständiger vorgelagerter Fallvertrag, Eingabekopien/Prüfsummen, gemeinsame CLI-/Web-/Batchvorgaben | `test_fallrezept.py` |
 | `laufkennzeichnung.py` | Organisatorische Domain-/Zweck-/Tagzuordnung; von Rechenparametern getrennt | `test_laufkennzeichnung.py` |
-| `ressourcen.py` | Gemeinsame Zulassung bis physische Kerne minus zwei, Schätzung von Speicherblöcken und Prüfung real verfügbaren RAMs; keine automatische Speicherbeendigung | `test_ressourcen.py` |
+| `ressourcen.py` | Gemeinsame Zulassung bis alle physischen Kerne (creu 27.12.2026), Schätzung von Speicherblöcken und Prüfung real verfügbaren RAMs; keine automatische Speicherbeendigung | `test_ressourcen.py` |
 | `zuschnitt.py` | Nachbearbeitung fertiger PALM-Ausgaben (ADR 0006 Schritt 4): Horizontalschnitt auf Kern + Rahmen (`≤ 10 m`), Höhenschnitt `relief + 3 · h_max` (`zs_3d`/`zlad` ungeschnitten), NetCDF4-classic (`zlib` Stufe 4), Manifest `<fall>_ausgabe.json` mit R1-Rand-/Pufferprofilen und `rtm_rad_inswdir_up`-Gebietsmaximum bei unveränderter `<fall>_kern.npy` | `test_zuschnitt.py` |
 
 Wer die Module aufruft: `validation/palm/les_tag/fall_bauen.py` (Fallbau), die Weboberfläche

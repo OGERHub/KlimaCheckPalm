@@ -33,8 +33,30 @@ from . import warteschlange as ws  # noqa: E402
 WEB = Path(__file__).resolve().parents[1]          # web/: von dort findet python -m klimacheck_web
 
 
+def prozesse_fuer_fall(optionen, job, fall):
+    """palmrun-Optionen mit der Prozesszahl des Falls (<fall>_fall.json: palm_prozesse, laufzeit.kerne_fuer_gebiet):
+    nur die Zahl bei -X wird ersetzt, nie größer als die vorhandene. Ohne das Feld unverändert."""
+    from klimacheck_core import ressourcen
+    try:
+        n = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8")).get("palm_prozesse")
+    except (OSError, ValueError):
+        return optionen
+    if n is None or not optionen:
+        return optionen
+    n = min(int(n), ressourcen.kernanforderung(optionen))
+    return re.sub(r"(?<!\S)-X(\s*)\d+(?!\S)", lambda m: f"-X{m[1]}{n}", optionen, count=1)
+
+
 def fall_konfig(k, fall, job, rezeptinfo=None, *, start_erforderlich=True):
-    """Neue Fälle starten mit ihrer eingefrorenen Konfiguration; Altfälle unverändert."""
+    """Neue Fälle starten mit ihrer eingefrorenen Konfiguration; Altfälle unverändert. Die Prozesszahl folgt
+    palm_prozesse aus <fall>_fall.json, falls vorhanden (prozesse_fuer_fall)."""
+    from dataclasses import replace
+    fk = _fall_konfig(k, fall, job, rezeptinfo, start_erforderlich=start_erforderlich)
+    neu = prozesse_fuer_fall(fk.palmrun_optionen, job, fall)
+    return fk if neu == fk.palmrun_optionen else replace(fk, palmrun_optionen=neu)
+
+
+def _fall_konfig(k, fall, job, rezeptinfo=None, *, start_erforderlich=True):
     from dataclasses import replace
     from klimacheck_core import fallrezept
     p = job / f"{fall}_rezept.json"

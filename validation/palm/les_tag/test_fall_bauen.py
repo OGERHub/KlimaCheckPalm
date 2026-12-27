@@ -1642,6 +1642,9 @@ class PalmQuelltextFall(unittest.TestCase):
                 fj = json.loads((job / f"kc_pq_{modus}_fall.json").read_text())
                 self.assertEqual(fj["palm_quelltext"], f["palm_quelltext"])
                 self.assertNotIn("palm_quelltext_offen", fj)
+                nx, ny = fj["zellen"][:2]                      # Kernzahl nach Gebietsgröße, höchstens -X 8
+                from klimacheck_core.laufzeit import kerne_fuer_gebiet
+                self.assertEqual(fj["palm_prozesse"], kerne_fuer_gebiet(nx, ny, 8))
                 if modus == "les":
                     ziel = job / "USER_CODE" / pq.DATEI
                     self.assertEqual(ziel.read_text(), pq.datei_korrigieren(self.quelle, pq.DATEI)[0])
@@ -1663,6 +1666,7 @@ class PalmQuelltextFall(unittest.TestCase):
     def test_ohne_konfiguration_baut_weiter_und_nennt_den_grund(self):
         f = self.bauen("kc_pq_ohne", "les")
         self.assertEqual((f["palm_quelltext"], f["palm_quelltext_offen"]), ([], "konfiguration_unbekannt"))
+        self.assertNotIn("palm_prozesse", json.loads((self.jobs / "kc_pq_ohne" / "kc_pq_ohne_fall.json").read_text()))
         f = self.bauen("kc_pq_fehlt", "les", "--palm-arbeit", str(self.r / "kein_palm"), "--palmrun-optionen", "-c x")
         self.assertEqual((f["palm_quelltext"], f["palm_quelltext_offen"]), ([], "konfiguration_fehlt"))
         self.assertFalse((self.jobs / "kc_pq_fehlt" / "USER_CODE").exists())
