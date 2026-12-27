@@ -78,6 +78,22 @@ apt install sudo
 usermod -aG sudo BENUTZERNAME
 ```
 
+### Supported systems (English)
+
+KlimaCheck supports Debian 13 and Ubuntu 24.04 LTS on x86-64, side by side and on equal terms; neither is
+recommended over the other. The status column uses the same entries as the German table: **geprüft** (tested) only
+after a complete installation with `bash install/pruefen.sh --installation` and `bash install/rauchtest.sh`, with
+the date of that run; otherwise **in Prüfung** (being tested).
+
+| System | Compiler | Python | Status | Last complete run |
+| --- | --- | --- | --- | --- |
+| Debian 13 | GCC 14 | Python 3.13 | in Prüfung | – |
+| Ubuntu 24.04 LTS | GCC 13 | Python 3.12 | in Prüfung | – |
+
+The table follows `install/systeme.txt`. `installieren.sh` and `pruefen.sh` read `/etc/os-release` and show system
+and status from that list; on any other system they only show a note and the setup continues. Debian without sudo
+rights: first, as root, install `sudo` and add the user to the group `sudo`, then log in again.
+
 ## Getrennter Betrieb
 
 Auf jedem Knoten im jeweiligen KlimaCheck-Checkout den Assistenten starten.
@@ -224,6 +240,31 @@ im Installer für die bestehende Datenablage setzen.
 Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 `--archiv DATEI` verwenden. Der Quellstand und seine Prüfsumme sind festgelegt.
 
+## Compileroptionen von PALM
+
+Eine neue `.palm.config.gfortran_default` übernimmt die Compileroptionen aus PALMs Testbau-Vorlage (PALM 25.10.1,
+`packages/palm/model/tests/builds/gfortran_default/build_config.yml`), wie auf dem bisherigen Arbeitsrechner:
+
+- `%compiler_options`: `options.default`, also `-cpp -O3 -ffpe-trap=invalid,zero,overflow -fimplicit-none -g
+  -fbacktrace` mit allen Warnoptionen (`-Wall -Wextra -pedantic -Wno-…`) und `-ffree-line-length-none`;
+- `%compiler_options_rrtmg`: `rrtmg_options.default`, also `-cpp -O3 -ffpe-trap=invalid,zero,overflow -g -fbacktrace`.
+
+PALMs eigener Installer schreibt in `.palm.config.default` stattdessen `-Ofast`. Das entfällt in beiden Zeilen; die
+Include-Pfade (`-I …`) des Rechners bleiben. Mit `-ffpe-trap` bricht PALM bei einer ungültigen Rechenoperation
+(Division durch null, Überlauf, ungültiger Wert) ab, statt weiterzurechnen. **`-Werror` entfällt**: Es macht aus
+jeder Warnung beim Übersetzen einen Fehler; neuere GCC-Fassungen können neue Warnungen melden, und Warnungen ändern
+das Ergebnis nicht. Die Optionen stehen an einer Stelle (`PALM_COMPILEROPTIONEN` in `install/konfiguration.py`); das
+Installationsprotokoll nennt sie. Ebenfalls wie auf dem Arbeitsrechner:
+
+- `%cpp_options` erhält `-D__netcdf4` und `-D__netcdf4_parallel`, falls sie fehlen; die übrigen Angaben bleiben.
+  Ohne `__netcdf4_parallel` bricht PALM ab, sobald die Flächenausgabe nach NetCDF schreibt (Meldung `SDO0004`);
+  jede LES von KlimaCheck fordert diese Ausgabe an.
+- In `%linker_options` und `%linker_options_rrtmg` entfällt `-Ofast`; die Bibliotheken bleiben. Mit `-Ofast` bindet
+  gcc beim Linken `crtfastmath.o` ein, das sehr kleine Zahlen auf null setzt.
+
+`%c_compiler_options` bleibt. `02b_palm_parallel.sh` und die CPU-Stufen leiten davon ab. Eine vorhandene
+Konfiguration bleibt, wie sie ist.
+
 ## PALM-Übersetzung nach CPU-Stufe
 
 Vorgabe bleibt die konservative Übersetzung: gfortran ohne `-march`, also mit seiner Vorgabe
@@ -262,6 +303,23 @@ Fassung für die CPU bauen (`core/klimacheck_core/palm_stufe.py`, creu 25.12.202
   nennen Konfiguration, Stufe und Optionen. `pruefen.sh` prüft die Fassung der Stufe und die der Vorgabe,
   `rauchtest.sh` rechnet mit `KC_PALM_STUFE` die Fassung der Stufe, `umgebung_ableiten.sh` mit `STUFE=<stufe>` eine
   Instanz auf ihr. Die PALM-Quelltextkorrektur je LES liest die Quelle aus dem Depository der jeweiligen Konfiguration.
+
+### PALM compiler options (English)
+
+A new `.palm.config.gfortran_default` takes its compiler options from PALM's test build template (PALM 25.10.1,
+`packages/palm/model/tests/builds/gfortran_default/build_config.yml`), as on the previous work computer:
+`%compiler_options` from `options.default` (`-cpp -O3 -ffpe-trap=invalid,zero,overflow -fimplicit-none -g
+-fbacktrace`, all warning options and `-ffree-line-length-none`), `%compiler_options_rrtmg` from
+`rrtmg_options.default` (`-cpp -O3 -ffpe-trap=invalid,zero,overflow -g -fbacktrace`). PALM's own `-Ofast` is dropped
+in both lines; the computer's include paths stay. With `-ffpe-trap`, PALM stops at an invalid floating-point
+operation instead of computing on. **`-Werror` is dropped**: it turns every compiler warning into an error; newer GCC
+versions can report new warnings, and warnings do not change the result. The options are kept in one place
+(`PALM_COMPILEROPTIONEN` in `install/konfiguration.py`) and named in the installation log. Also as on the work
+computer: `%cpp_options` gets `-D__netcdf4` and `-D__netcdf4_parallel` if they are missing (without
+`__netcdf4_parallel`, PALM stops as soon as the surface output writes to NetCDF, message `SDO0004`; every KlimaCheck
+LES requests this output), and `-Ofast` is dropped from `%linker_options` and `%linker_options_rrtmg` (with
+`-Ofast`, gcc links `crtfastmath.o`, which sets very small numbers to zero); the libraries stay.
+`%c_compiler_options` stays. An existing configuration stays as it is.
 
 ### PALM compilation by CPU level (English)
 

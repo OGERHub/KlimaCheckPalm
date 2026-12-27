@@ -73,6 +73,10 @@ class Systeme(unittest.TestCase):
             text = (REPO / datei).read_text(encoding="utf-8")
             for _id, _ver, name, cc, py, stand, datum in liste():
                 self.assertIn(f"| {name} | {cc} | {py} | {stand} | {datum} |", text, datei)
+            if datei == "install/README.md":       # englischer Abschnitt mit derselben Tabelle
+                englisch = text.split("### Supported systems (English)", 1)[1].split("\n## ", 1)[0]
+                for _id, _ver, name, cc, py, stand, datum in liste():
+                    self.assertIn(f"| {name} | {cc} | {py} | {stand} | {datum} |", englisch)
             self.assertNotIn("Linux-Empfehlung", text)
             self.assertNotIn("empfehlen wir", text)
         for _id, _ver, _name, _cc, _py, stand, datum in liste():

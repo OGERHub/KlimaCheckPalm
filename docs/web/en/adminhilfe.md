@@ -519,7 +519,7 @@ and so runs on every x86-64 computer. The installation builds a faster version f
 `v4` or `nativ`) only after explicit confirmation; conservative stays the default until that is confirmed as well
 ([PALM compilation by CPU level](../../../install/README.md#palm-compilation-by-cpu-level-english)).
 Debian 13 and Ubuntu 24.04 LTS are supported; status and date of testing are listed under
-[Supported systems](../../../install/README.md#unterstützte-systeme) (German).
+[Supported systems](../../../install/README.md#supported-systems-english).
 
 ```bash
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008

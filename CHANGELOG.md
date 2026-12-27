@@ -8,6 +8,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Compileroptionen der Neuinstallation (26.12.2026): Eine neue `.palm.config.gfortran_default` erhält die
+  Optionen aus PALMs Testbau-Vorlage `tests/builds/gfortran_default/build_config.yml` (`-O3`,
+  `-ffpe-trap=invalid,zero,overflow`, Warnoptionen) ohne `-Werror`, statt `-Ofast`; Include-Pfade bleiben, das
+  Installationsprotokoll nennt die Optionen. `%cpp_options` erhält `-D__netcdf4 -D__netcdf4_parallel`, falls sie
+  fehlen (sonst bricht die NetCDF-Flächenausgabe ab, SDO0004); in den Linkerzeilen entfällt `-Ofast`
+  (`crtfastmath.o`). Vorhandene Konfigurationen bleiben unverändert. Englischer Abschnitt
+  „Supported systems“ in install/README.md.
 - Unterstützte Systeme (26.12.2026): Debian 13 und Ubuntu 24.04 LTS gleichwertig, ohne Empfehlung. Tabelle in
   README.md und install/README.md aus der Liste `install/systeme.txt`; `installieren.sh` und `pruefen.sh` zeigen
   System und Stand aus `/etc/os-release`, ein anderes System nur mit Hinweis. Der Abschnitt „Linux-Empfehlung“

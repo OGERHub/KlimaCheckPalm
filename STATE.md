@@ -11,6 +11,10 @@ Browser-Abnahme 3b bestanden).
   er ein Wartungsfenster mit Rollen-Zusammenlegung (`scripts/rollen_zusammenlegen.py`) und
   Mitgliedschaftsumstellung (`scripts/mitgliedschaft_umstellen.py`); das Runbook ist noch zu schreiben. Ohne
   Umstellung bricht der Start mit diesem Stand ab (Zugangsmodell 3).
+- Compileroptionen (creu 26.12.2026): Neue Installationen bauen PALM mit den Optionen des Arbeitsrechners ohne
+  `-Werror` (`install/konfiguration.py`, `PALM_COMPILEROPTIONEN`), dazu `-D__netcdf4 -D__netcdf4_parallel` in
+  `%cpp_options` und ohne `-Ofast` in den Linkerzeilen (Nachtrag 26.12.); noch an keiner echten Neuinstallation
+  übersetzt.
 - Unterstützte Systeme (creu 26.12.2026): Debian 13 und Ubuntu 24.04 LTS stehen in `install/systeme.txt` beide auf
   „in Prüfung“. Debian 13: creu installiert als Nächstes. Ubuntu 24.04: kein Beleg für einen vollständigen Durchlauf
   mit `pruefen.sh --installation` und `rauchtest.sh` gefunden (siehe Bericht); creu entscheidet. Nach einem

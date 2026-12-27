@@ -95,7 +95,9 @@ mkdir -p "$KC_JOBS" "$KC_PALM_ARBEIT/tmp"
 if [ -f "$cfg" ] && [ "$KC_ROLLE" = gesamt ]; then
   log "Konfiguration vorhanden: $cfg"
 else
-  lauf python3 "$H/konfiguration.py" palm-schreiben "$cfg" "$KC_PALM_BUILD/.palm.config.default"
+  # neue Datei: Compileroptionen nach install/konfiguration.py (PALM_COMPILEROPTIONEN), ohne -Werror; die verwendeten
+  # Optionen stehen im Installationsprotokoll (creu 26.12.2026)
+  lauf python3 "$H/konfiguration.py" palm-schreiben "$cfg" "$KC_PALM_BUILD/.palm.config.default" --compileroptionen
 fi
 [ -f "$KC_PALM_ARBEIT/.palm.iofiles" ] || [ ! -f "$KC_PALM_BUILD/.palm.iofiles" ] || lauf cp "$KC_PALM_BUILD/.palm.iofiles" "$KC_PALM_ARBEIT/"
 if [ -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm" ]; then

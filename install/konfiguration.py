@@ -22,6 +22,28 @@ GEMEINSAM = ("KC_DATEN", "KC_JOBS", "KC_BATCHES", "KC_PAKETE", "KC_SZENARIEN")
 # Entfallen mit Schritt A der Nutzerverwaltung (DECISIONS 13.12.2026): kein Modus ohne Anmeldung, kein LAN-Schlüssel.
 # Zeilen damit werden nicht geduldet (web/starten.sh, Installer); scripts/umgebung_bereinigen.py entfernt sie.
 ENTFALLEN = ("KC_PUBLIC_MODE", "KC_ZUGANG")
+# Compileroptionen einer neuen .palm.config.gfortran_default (creu 26.12.2026): wie auf dem Arbeitsrechner aus PALMs
+# Testbau-Vorlage, PALM 25.10.1, packages/palm/model/tests/builds/gfortran_default/build_config.yml:
+# compiler_options = options.default ohne -Werror (neuere GCC-Fassungen können neue Warnungen melden; Warnungen ändern
+# das Ergebnis nicht), compiler_options_rrtmg = rrtmg_options.default. Statt PALMs -Ofast aus .palm.config.default;
+# die Include-Pfade (-I) des Rechners bleiben. Nur beim Anlegen durch install/02_palm.sh; vorhandene Dateien bleiben.
+PALM_VORLAGE = "PALM 25.10.1, packages/palm/model/tests/builds/gfortran_default/build_config.yml"
+PALM_COMPILEROPTIONEN = {
+    "compiler_options": "-cpp -O3 -ffpe-trap=invalid,zero,overflow -fimplicit-none -g -fbacktrace -Wall -Wextra "
+                        "-pedantic -Wno-maybe-uninitialized -Wno-conversion -Wno-compare-reals -Wno-do-subscript "
+                        "-Wno-surprising -ffree-line-length-none",
+    "compiler_options_rrtmg": "-cpp -O3 -ffpe-trap=invalid,zero,overflow -g -fbacktrace",
+}
+# Ebenfalls wie auf dem Arbeitsrechner (Nachtrag creu 26.12.2026), nur in einer neuen Datei:
+# - %cpp_options: -D__netcdf4 und -D__netcdf4_parallel ergänzen, falls sie fehlen; vorhandene Angaben bleiben. Ohne
+#   __netcdf4_parallel bricht PALM 25.10.1 ab, sobald die Flächenausgabe nach NetCDF schreibt
+#   (surface_data_output_mod.f90:3224 ff., SDO0004), und check_parameters.f90:2431–2449 schaltet das Ausgabeformat
+#   zurück (PAC0145, PAC0146).
+# - %linker_options und %linker_options_rrtmg: -Ofast entfällt, Bibliotheken und übrige Angaben bleiben. Mit -Ofast
+#   bindet gcc beim Linken crtfastmath.o ein (gcc -dumpspecs), das sehr kleine Zahlen auf null setzt.
+# %c_compiler_options bleibt (auf dem Arbeitsrechner gleich).
+PALM_CPP_SCHALTER = ("-D__netcdf4", "-D__netcdf4_parallel")
+PALM_LINKER_OHNE = {"linker_options": ("-Ofast",), "linker_options_rrtmg": ("-Ofast",)}
 _ALTZEILE = re.compile(r"^\s*(?:export\s+)?(" + "|".join(ENTFALLEN) + r")=")
 SPRACHE: str | None = None
 
@@ -281,7 +303,49 @@ def _geraet(ordner: Path) -> int:
     return p.stat().st_dev
 
 
-def palm_konfiguration(aktion, ziel, vorlage=None, *, fast_io=None):
+def _includes(wert: str) -> list[str]:
+    """Die -I-Angaben einer Optionszeile in ihrer Reihenfolge (``-I pfad`` oder ``-Ipfad``)."""
+    teile, aus = wert.split(), []
+    for i, t in enumerate(teile):
+        if t == "-I" and i + 1 < len(teile):
+            aus += [t, teile[i + 1]]
+        elif t.startswith("-I") and t != "-I":
+            aus.append(t)
+    return aus
+
+
+def palm_compileroptionen(zeilen: list[str]) -> list[str]:
+    """Setzt :data:`PALM_COMPILEROPTIONEN` in die Zeilen einer neuen PALM-Konfiguration, mit den Include-Pfaden der
+    Vorlage, ergänzt :data:`PALM_CPP_SCHALTER` in %cpp_options und streicht -Ofast in den Linkerzeilen
+    (:data:`PALM_LINKER_OHNE`); meldet alles fürs Installationsprotokoll. Andere Zeilen bleiben."""
+    aus = []
+    for zeile in zeilen:
+        treffer = re.match(r"^\s*%(\w+)\s+(.*)$", zeile)
+        if treffer and (name := treffer[1]) in PALM_COMPILEROPTIONEN:
+            inc = _includes(treffer[2])
+            neu = " ".join([PALM_COMPILEROPTIONEN[name], *inc])
+            weg = [t for t in treffer[2].split() if t not in neu.split()]
+            zeile = f"{'%' + name:<24} {neu}"
+            print(T("palm_compiler", name=name, options=neu, source=PALM_VORLAGE, dropped=" ".join(weg) or "-"))
+        elif treffer and treffer[1] == "cpp_options":
+            teile = treffer[2].split()
+            dazu = [s for s in PALM_CPP_SCHALTER if s not in teile]
+            zeile = f"{'%cpp_options':<24} {' '.join(teile + dazu)}"
+            print(T("palm_cpp", options=" ".join(teile + dazu), added=" ".join(dazu) or "-"))
+        elif treffer and (name := treffer[1]) in PALM_LINKER_OHNE:
+            teile = treffer[2].split()
+            weg = [t for t in teile if t in PALM_LINKER_OHNE[name]]
+            zeile = f"{'%' + name:<24} {' '.join(t for t in teile if t not in PALM_LINKER_OHNE[name])}"
+            print(T("palm_linker", name=name, dropped=" ".join(weg) or "-"))
+        aus.append(zeile)
+    for name in PALM_COMPILEROPTIONEN:
+        if not any(re.match(rf"^\s*%{name}\s", z) for z in zeilen):
+            print(T("palm_compiler_missing", name=name))
+    print(T("palm_werror_dropped"))
+    return aus
+
+
+def palm_konfiguration(aktion, ziel, vorlage=None, *, fast_io=None, compiler_vorgabe=False):
     jobs = os.environ["KC_JOBS"]
     arbeit = os.environ["KC_PALM_ARBEIT"]
     if fast_io is None:
@@ -306,6 +370,8 @@ def palm_konfiguration(aktion, ziel, vorlage=None, *, fast_io=None):
     }
     quelle = ziel if ziel.exists() or vorlage is None else vorlage
     zeilen = quelle.read_text(encoding="utf-8").splitlines()
+    if compiler_vorgabe and quelle != ziel and aktion == "palm-schreiben":
+        zeilen = palm_compileroptionen(zeilen)          # nur eine neue Datei; eine vorhandene bleibt, wie sie ist
     gesetzt = set()
     aenderungen = []
     for i, zeile in enumerate(zeilen):
@@ -443,6 +509,8 @@ def main(argv=None):
     parser.add_argument("palm_ziel", nargs="?", type=Path, help=sprachmodul.text("cli.config.palm_target", sprache=sprache))
     parser.add_argument("palm_vorlage", nargs="?", type=Path, help=sprachmodul.text("cli.config.palm_template", sprache=sprache))
     parser.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
+    parser.add_argument("--compileroptionen", action="store_true",
+                        help=sprachmodul.text("cli.config.compiler_options", sprache=sprache))
     args = parser.parse_args(argv)
     SPRACHE = args.sprache
     try:
@@ -472,7 +540,8 @@ def main(argv=None):
         else:
             if args.palm_ziel is None:
                 parser.error(T("palm_file_missing"))
-            palm_konfiguration(args.aktion, args.palm_ziel, args.palm_vorlage)
+            palm_konfiguration(args.aktion, args.palm_ziel, args.palm_vorlage,
+                               compiler_vorgabe=args.compileroptionen)
     except (OSError, ValueError) as e:
         print(T("error", error=str(e)), file=sys.stderr)
         return 1
