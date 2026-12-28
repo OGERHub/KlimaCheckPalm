@@ -13,6 +13,10 @@
   berichtigt.
 - Fallformular: „Als Kopie bearbeiten“ und „Unverändert wiederholen“, Bodenquelle folgt dem Wetter, abgebrochener
   Bau räumt seine Reste, Startknopf mit Grund, Spaltenbreiten.
+- Fortsetzungsteile ohne Sichtfaktordatei: jeder LES-Teil berechnet die Sichtfaktoren selbst
+  (`palmteile.aktivierung`), weil `svfin` in Fortsetzungsteilen mit `RAD0058` abbrach
+  (`kc_palm_liebig_ist_ist_v0_2_0_5`, Teil 1).
+- Stufenwahl im Kopf und zwei Felder beim Hochladen von Messreihen mit nur einem i-Knopf.
 
 **Offen:**
 - Eine LES über mehrere Teile und eine LES mit Netzausfall sind auf diesem Rechner noch nicht nachgewiesen; Debian 13

@@ -108,21 +108,25 @@ Festlegung 06.12.2026: Ein Lauf, der nach Tagen verloren geht, darf nicht passie
 
 ```mermaid
 flowchart LR
-  T0["Teil 0<br/>palmrun -a 'd3# restart svfout'"] --> W{"60 min Wandzeit<br/>oder sichern"}
+  T0["Teil 0<br/>palmrun -a 'd3# restart'"] --> W{"60 min Wandzeit<br/>oder sichern"}
   W -->|"DO_STOP_NOW im Arbeitsordner"| S[("RESTART/&lt;fall&gt;_d3d.NNN<br/>nur die jüngste bleibt")]
-  S --> T1["Teil n<br/>palmrun -a 'd3r restart svfin'<br/>INPUT/&lt;fall&gt;_p3dr"]
+  S --> T1["Teil n<br/>palmrun -a 'd3r restart'<br/>INPUT/&lt;fall&gt;_p3dr"]
   T1 --> W
   T0 --> E["end_time erreicht"]
   T1 --> E
-  E --> D["Restart-Daten und Sichtfaktoren löschen, FERTIG"]
+  E --> D["Restart-Daten und alte Sichtfaktordateien löschen, FERTIG"]
 ```
 
-- Jeder LES-Teil schreibt Restart-Daten (`restart`) und beim ersten Start Sichtfaktoren (`svfout`; liegen `SVF/<fall>_svf*`
-  bereits vor, nutzt auch Teil 0 `svfin`). Weil PALM 25.10.1 laufende RTM-Mittelungssummen nicht in Restart-Dateien
+- Jeder LES-Teil schreibt Restart-Daten (`restart`). Die Sichtfaktoren berechnet jeder Teil selbst; kein Teil
+  bekommt `svfout` oder `svfin`, auch wenn alte Dateien unter `SVF/` liegen (creu 28.12.2026, `palmteile.aktivierung`).
+  Grund: `radiation_presimulate_solar_pos` zählt die Sonnenstände bis `end_time`. Teil 0 hat das volle `end_time`,
+  die Fortsetzungsteile ein gekürztes (`_p3dr`); die Zahl weicht je nach Tag ab, und das Lesen der Sichtfaktordatei
+  bricht dann mit `RAD0058` (`ndsidir`) ab (`kc_palm_liebig_ist_ist_v0_2_0_5`, Teil 1; nachgerechnet für Marburg,
+  21 h Lauf, Mai bis September: 126 von 153 Tagen betroffen). Weil PALM 25.10.1 laufende RTM-Mittelungssummen nicht in Restart-Dateien
   speichert, liegen Sicherungspunkte immer an Vorlauf- und Ausgabeslot-Grenzen (`average_count_3d == 0`,
   Präzisierung 08.12.2026): Teil 0 lässt `INPUT/<fall>_p3d` unverändert und sichert direkt nach Vorlaufende
   (`DO_STOP_NOW` während des Vorlaufs, ohne `CONTINUE_RUN`).
-- Jeder Fortsetzungsteil liest die jüngste Sicherung (`d3r`) und die Sichtfaktoren (`svfin`). `INPUT/<fall>_p3dr`
+- Jeder Fortsetzungsteil liest die jüngste Sicherung (`d3r`). `INPUT/<fall>_p3dr`
   setzt `initializing_actions = 'read_restart_data'` und begrenzt `end_time` auf das nächste Ziel-Vielfache des
   Ausgabeintervalls (`dt_data_output_av`, bei schnellen Gebieten mehrere Slots bis `KC_SICHERUNG_MIN` Minuten
   Wandzeit, Vorgabe 60); einen zweiten Vorlauf gibt es nicht (`parin.f90`). Auch `sichern` beendet erst den
@@ -140,7 +144,7 @@ flowchart LR
   Initialisierung 1 s statt 6,5 s, palmrun rund 5 s. Eine Sicherung sind 225 MiB; für MOF (320×328×128) grob
   1,3 GiB. Eine Sicherung je Stunde kostet damit unter 1 % Rechenzeit.
 - Behalten wird nur die jüngste Sicherung; die ältere wird erst gelöscht, wenn die neue vollständig geschrieben
-  ist. Nach dem Ende des Laufs werden Restart-Daten und Sichtfaktoren gelöscht. Nach Abbruch, Absturz oder
+  ist. Nach dem Ende des Laufs werden Restart-Daten und alte Sichtfaktordateien unter `SVF/` gelöscht. Nach Abbruch, Absturz oder
   `sichern` bleibt die letzte Sicherung.
 - Nach Übernahme der Endzeitkorrektur kann ein wegen dieses Überlaufs abgebrochener Lauf mit
   **Ab Sicherung weiterrechnen** fortgesetzt werden. Dabei wird `_p3dr` aus der ursprünglichen

@@ -326,7 +326,14 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
      glocke2025:{werte_c:{bare_soil:{sommer:21.665,winter:12.501}},tiefe_m:2}}}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
   const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
-  assert.match(kopfwerkzeuge,/<select id="stufe">/);assert(!kopfwerkzeuge.includes('palmexperte'));
+  assert.match(kopfwerkzeuge,/<select id="stufe" data-ihilfe="1">/);   // nur das feste i, parameterHilfe übergeht das Feld
+  {const box=kopfwerkzeuge.match(/<label[^>]*id="stufebox"[\s\S]*?<\/label>/)[0];assert.equal((box.match(/class="ibtn/g)||[]).length,1)}
+  {// festes i mit data-erkl="?id" und Eintrag in parameter.json: parameterHilfe darf kein zweites anhängen
+   const felder=JSON.parse(fs.readFileSync(__dirname+'/../klimacheck_web/parameter.json','utf8')).felder;let n=0;
+   for(const id of Object.keys(felder)){if(!html.includes(`data-erkl="?${id}"`))continue;
+    const tag=html.match(new RegExp(`<[^>]*id="${id}"[^>]*>`));if(tag){n++;assert.match(tag[0],/data-ihilfe="1"/,id)}}
+   assert.equal(n,3)}
+  assert(!kopfwerkzeuge.includes('palmexperte'));
   const einfach=await formular.oeffnen(optionen);
   assert(einfach.querySelector('#ff-palm-expertenmodus').hidden);
   assert.deepEqual(Array.from(einfach.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche']);

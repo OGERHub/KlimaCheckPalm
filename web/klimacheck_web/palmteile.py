@@ -1,14 +1,18 @@
 """PALM-LES in Teilen rechnen: Sicherungspunkte an Ausgabeslots, „Anhalten und sichern“, Fortsetzen ab Sicherung.
 
-Jeder LES-Lauf schreibt Restart-Daten (palmrun -a "d3# restart svfout" bzw. "svfin" bei vorhandenen Sichtfaktoren;
-palmrun setzt write_binary, PALM schreibt am Ende jedes Teils RESTART/<fall>_d3d.<zyklus>, palm.f90).
+Jeder LES-Lauf schreibt Restart-Daten (palmrun -a "d3# restart"; palmrun setzt write_binary, PALM schreibt am Ende
+jedes Teils RESTART/<fall>_d3d.<zyklus>, palm.f90). Sichtfaktoren berechnet jeder Teil selbst, kein Teil bekommt
+svfout oder svfin (creu 28.12.2026): radiation_presimulate_solar_pos zählt die Sonnenstände bis end_time; Teil 0 hat
+das volle end_time, die Fortsetzungsteile ein gekürztes (_p3dr), die Zahl weicht je nach Tag ab, und das Lesen der
+Sichtfaktordatei bricht dann mit RAD0058 (ndsidir) ab (kc_palm_liebig_ist_ist_v0_2_0_5, Teil 1; nachgerechnet für
+Marburg, 21 h Lauf, Mai bis September: 126 von 153 Tagen betroffen).
 Weil PALM 25.10.1 die laufenden Mittelungssummen des Strahlungsmodells (RTM *_av, radiation_model_mod.f90) nicht in
 Restart-Dateien sichert (und USM-Teilsummen verwirft), müssen Sicherungspunkte immer bei average_count_3d == 0 liegen:
 - Teil 0 (d3#) nutzt INPUT/<fall>_p3d unverändert (namelist_sha256 bleibt gültig). Bei Vorlauf (spinup_time > 0) oder
   mehreren Ausgabeslots setzt dieser Treiber DO_STOP_NOW schon während des Vorlaufs: PALM beendet den Vorlauf
   vollständig, stoppt nach dem ersten LES-Zeitschritt (vor dt_averaging_input, average_count_3d == 0) und sichert
   d3d.000.
-- Jeder Fortsetzungsteil (d3r) liest die jüngste Sicherung (-a "d3r restart svfin") über INPUT/<fall>_p3dr mit
+- Jeder Fortsetzungsteil (d3r) liest die jüngste Sicherung (-a "d3r restart") über INPUT/<fall>_p3dr mit
   initializing_actions = 'read_restart_data' und setzt end_time deterministisch auf das nächste Ziel-Vielfache des
   Ausgabeintervalls (dt_data_output_av bzw. dt_data_output, ggf. mehrere Slots bis KC_SICHERUNG_MIN Wandzeit). PALM
   schreibt die Ausgabe des Slots, setzt average_count_3d = 0 zurück und beendet den Teil sauber mit neuer Sicherung.
@@ -54,8 +58,8 @@ def sicherung_min() -> float:
     return w if w > 0 else SICHERUNG_MIN_VORGABE
 
 
-def aktivierung(optionen: str, fortsetzung: bool, svf_vorhanden: bool | None = None) -> list[str]:
-    """palmrun-Optionen eines Teils: Aktivierung d3# bzw. d3r, dazu restart und svfout bzw. svfin."""
+def aktivierung(optionen: str, fortsetzung: bool) -> list[str]:
+    """palmrun-Optionen eines Teils: Aktivierung d3# bzw. d3r, dazu restart; nie svfout oder svfin (RAD0058, Kopftext)."""
     teile = shlex.split(optionen)
     if "-a" in teile:
         i = teile.index("-a")
@@ -64,11 +68,7 @@ def aktivierung(optionen: str, fortsetzung: bool, svf_vorhanden: bool | None = N
     else:
         alt = ["d3#"]
     neu = [w for w in alt if w not in ("d3#", "d3r", "restart", "svfout", "svfin")]
-    if fortsetzung:
-        svf = True if svf_vorhanden is None else bool(svf_vorhanden)
-        neu = ["d3r", *neu, "restart"] + (["svfin"] if svf else [])
-    else:
-        neu = ["d3#", *neu, "restart", "svfin" if svf_vorhanden else "svfout"]
+    neu = ["d3r" if fortsetzung else "d3#", *neu, "restart"]
     return [*teile, "-a", " ".join(neu)]
 
 
@@ -149,7 +149,7 @@ def sicherungen(job: Path, fall: str) -> list[Path]:
 
 
 def _altlasten_bereinigen(job: Path, fall: str) -> None:
-    """Vor einem frischen Start (ohne --fortsetzen) alte Teil-Reste entfernen; SVF/<fall>_svf* bleibt erhalten."""
+    """Vor einem frischen Start (ohne --fortsetzen) alte Teil-Reste entfernen; SVF/ bleibt bis zum Laufende liegen."""
     (job / "INPUT" / f"{fall}_p3dr").unlink(missing_ok=True)
     for ordner, muster in (
         ("RESTART", f"{fall}_d3d*"),
@@ -278,7 +278,6 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
 
     modus = "a" if fortsetzen else "w"
     while True:
-        svf = any((job / "SVF").glob(f"{fall}_svf*"))
         ziel_ende: float | None = None
         anzahl_slots = 1
         stopp_vorlauf = False
@@ -302,7 +301,7 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
         elif teil:
             p3dr_schreiben(job, fall)
 
-        befehl = [palmrun, "-r", fall, *aktivierung(optionen, teil > 0, svf)]
+        befehl = [palmrun, "-r", fall, *aktivierung(optionen, teil > 0)]
         start_ns = time.time_ns()
         with log.open(modus) as f:
             f.write(T("part_start", part=teil, command=shlex.join(befehl), minutes=f"{minuten:g}") + "\n")

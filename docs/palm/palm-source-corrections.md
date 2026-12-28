@@ -141,7 +141,9 @@ Not errors in PALM; documented here, not reported to the PALM developers (creu 2
   elements in `rd_mpi_io_surface_filetypes` (`restart_data_mpi_io_mod.f90`) and passes the size 0
   (`kc_klimacheck_testhof_ist_v0_2_0_3` and `_5`, 129 x 129 points, 16 processes). Occurs with Open MPI 4.1.6 and
   5.0.7. Only documented, not reported to the PALM developers (creu 28.12.2026). **Remedy:** the number of processes follows the domain size
-  (`laufzeit.kerne_fuer_gebiet`, [run management](../laufverwaltung.en.md)).
+  (`laufzeit.kerne_fuer_gebiet`, [run management](../laufverwaltung.en.md)). Since 28.12.2026 the view factor file
+  is no longer written at all: every part computes the view factors itself (`palmteile.aktivierung`, RAD0058 in
+  continuation parts). The core count by domain size stays.
 
 ## Notes
 

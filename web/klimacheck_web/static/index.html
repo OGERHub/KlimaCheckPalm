@@ -218,7 +218,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <button id="falleinstellen" type="button" hidden><span class="nicht-einfach" data-i18n="ui.case_form.open">Fall planen</span><span class="nur-einfach" data-i18n="ui.case_form.open_simple">Idee berechnen</span></button>
   <a id="kursleitunglink" href="/unterricht" hidden data-i18n="ui.course.title">Unterricht vorbereiten</a>
   <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad öffnen</button>
- <label class="kopf-erweitert" id="stufebox" title="Einfach: nur gestalten und vergleichen. Unterricht: Tag, Wetter und Umgebung wählen. Forschung: alle Einstellungen und LES." data-i18n-title="ui.level.title"><span data-i18n="ui.level.label">Stufe</span> <select id="stufe"><option value="einfach" data-i18n="ui.level.simple">Einfach</option><option value="unterricht" data-i18n="ui.level.teaching">Unterricht</option><option value="forschung" data-i18n="ui.level.research">Forschung</option></select> <button class="ibtn" type="button" data-erkl="?stufe" title="Was bedeuten die Stufen?" data-i18n-title="ui.level.help_title">i</button></label>
+ <label class="kopf-erweitert" id="stufebox" title="Einfach: nur gestalten und vergleichen. Unterricht: Tag, Wetter und Umgebung wählen. Forschung: alle Einstellungen und LES." data-i18n-title="ui.level.title"><span data-i18n="ui.level.label">Stufe</span> <select id="stufe" data-ihilfe="1"><option value="einfach" data-i18n="ui.level.simple">Einfach</option><option value="unterricht" data-i18n="ui.level.teaching">Unterricht</option><option value="forschung" data-i18n="ui.level.research">Forschung</option></select> <button class="ibtn" type="button" data-erkl="?stufe" title="Was bedeuten die Stufen?" data-i18n-title="ui.level.help_title">i</button></label>
  <label class="kopf-hilfe" title="Blendet die Erklärknöpfe (i) überall ein oder aus" data-i18n-title="ui.page.help_buttons_title"><input id="hilfeknoepfe" type="checkbox" checked> <span data-i18n="ui.page.help_buttons">Hilfeknöpfe</span> </label>
  </div>
 </header>
@@ -500,11 +500,11 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
       <a id="reihevorlage" href="/api/messreihe/vorlage" download="reihe_vorlage.csv" data-i18n="ui.series_upload.template">CSV-Vorlage herunterladen</a></p>
      <div class="row"><label><span data-i18n="ui.series_upload.file">Datei</span> <input name="csvdatei" type="file" accept=".csv,text/csv"></label>
       <label><span data-i18n="ui.series_upload.name">Name der Reihe (a–z, 0–9, _ und -)</span> <input name="name" maxlength="80" pattern="[a-z0-9_\-]+" style="width:12em"></label></div>
-     <div class="row" id="reihespalten" hidden><span id="reihespaltentext"></span>
+     <div class="row" id="reihespalten" data-ihilfe="1" hidden><span id="reihespaltentext"></span>
       <label><input type="checkbox" name="spaltenok"> <span data-i18n="ui.series_upload.columns_confirm">Diese Spalten nicht verwenden</span></label>
       <button class="ibtn" type="button" data-erkl="?reihespalten" title="Nicht verwendete Spalten" data-i18n-title="field.series_upload.unused_columns.title">i</button></div>
      <p class="hint" id="reihedruckvorab" hidden data-i18n="ui.series_upload.pressure_missing">Die CSV hat keine Spalte p_hpa: angenommen werden 1000 hPa in allen Stunden.</p>
-     <div class="row" id="reihezeitbezug"><span data-i18n="ui.series_upload.time_reference">Zeitbezug der Werte (Pflicht):</span>
+     <div class="row" id="reihezeitbezug" data-ihilfe="1"><span data-i18n="ui.series_upload.time_reference">Zeitbezug der Werte (Pflicht):</span>
       <label><input type="radio" name="zeitbezug" value="mittel_um"> <span data-i18n="ui.series_upload.time_reference_around">Mittel um die volle Stunde oder Augenblickswert</span></label>
       <label><input type="radio" name="zeitbezug" value="stunde_davor"> <span data-i18n="ui.series_upload.time_reference_before">Mittel der Stunde davor</span></label>
       <label><input type="radio" name="zeitbezug" value="stunde_danach"> <span data-i18n="ui.series_upload.time_reference_after">Mittel der Stunde danach</span></label>

@@ -8,6 +8,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Fortsetzungsteile ohne Sichtfaktordatei (28.12.2026): Jeder LES-Teil berechnet die Sichtfaktoren selbst, kein Teil
+  liest oder schreibt sie (sonst `RAD0058` in Fortsetzungsteilen, `kc_palm_liebig_ist_ist_v0_2_0_5`).
 - Sicherungen im Fallordner (28.12.2026): Die Installation setzt `%restart_data_path` auf `KC_JOBS`, damit
   Fortsetzungsteile die Sicherung finden; vorher endete jede LES nach Teil 0. Rolle rechner unverändert.
 - Kernzahl nach Gebietsgröße (28.12.2026): Jeder neue Fall rechnet mit so vielen Prozessen, dass jeder mindestens

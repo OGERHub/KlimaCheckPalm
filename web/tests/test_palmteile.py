@@ -66,12 +66,12 @@ echo " --> palmrun finished"
 class Aktivierung(unittest.TestCase):
     def test_anfang_und_fortsetzung(self):
         o = '-c gfortran_default -a "d3#" -X 8 -v -z'
-        self.assertEqual(pt.aktivierung(o, False), ["-c", "gfortran_default", "-X", "8", "-v", "-z", "-a", "d3# restart svfout"])
-        self.assertEqual(pt.aktivierung(o, False, svf_vorhanden=True)[-1], "d3# restart svfin")
-        self.assertEqual(pt.aktivierung(o, True)[-1], "d3r restart svfin")
-        self.assertEqual(pt.aktivierung(o, True, svf_vorhanden=False)[-1], "d3r restart")
-        self.assertEqual(pt.aktivierung("-X 4", False)[-2:], ["-a", "d3# restart svfout"])
-        self.assertEqual(pt.aktivierung('-a "d3# restart svfout"', True)[-1], "d3r restart svfin")   # nichts doppelt
+        # Ohne Sichtfaktordatei (creu 28.12.2026, RAD0058): jeder Teil berechnet die Sichtfaktoren selbst
+        self.assertEqual(pt.aktivierung(o, False), ["-c", "gfortran_default", "-X", "8", "-v", "-z", "-a", "d3# restart"])
+        self.assertEqual(pt.aktivierung(o, True)[-1], "d3r restart")
+        self.assertEqual(pt.aktivierung("-X 4", False)[-2:], ["-a", "d3# restart"])
+        self.assertEqual(pt.aktivierung('-a "d3# restart svfout"', True)[-1], "d3r restart")   # alte Angabe entfällt
+        self.assertEqual(pt.aktivierung('-a "d3r restart svfin"', False)[-1], "d3# restart")
 
     def test_p3dr_und_endzeit(self):
         with tempfile.TemporaryDirectory() as d:
@@ -128,7 +128,7 @@ class Teile(unittest.TestCase):
         self.assertEqual(self.rechnen(minuten=60), 0)
         log = (self.job / "palmrun.log").read_text()
         self.assertEqual(log.count("palmrun finished"), 1)
-        self.assertIn("aktivierung: d3# restart svfout", log)
+        self.assertIn("aktivierung: d3# restart\n", log)
         self.assertEqual(pt.sicherungen(self.job, "f"), [])          # nach dem Ende gelöscht
         self.assertEqual(list((self.job / "SVF").iterdir()), [])
 
@@ -138,7 +138,8 @@ class Teile(unittest.TestCase):
         log = (self.job / "palmrun.log").read_text()
         teile = log.count("palmrun finished")
         self.assertGreater(teile, 1)
-        self.assertEqual(log.count("aktivierung: d3r restart svfin"), teile - 1)
+        self.assertEqual(log.count("aktivierung: d3r restart\n"), teile - 1)
+        self.assertNotIn("svf", log)
         self.assertEqual((self.job / ".t").read_text().strip(), "300")   # Modellzeit lückenlos bis end_time
         self.assertTrue((self.job / "INPUT" / "f_p3dr").exists())
         self.assertEqual(pt.sicherungen(self.job, "f"), [])
@@ -156,7 +157,8 @@ class Teile(unittest.TestCase):
         self.assertEqual(pt.modellzeit_s(self.job, "f"), float(stand))
         self.assertEqual(self.rechnen(fortsetzen=True, minuten=60), 0)
         log = (self.job / "palmrun.log").read_text()
-        self.assertIn("aktivierung: d3r restart svfin", log)
+        self.assertIn("aktivierung: d3r restart\n", log)
+        self.assertNotIn("svf", log)
         self.assertEqual((self.job / ".t").read_text().strip(), "300")
         self.assertEqual(pt.sicherungen(self.job, "f"), [])
 
@@ -172,7 +174,7 @@ class Teile(unittest.TestCase):
             self.assertEqual(self.rechnen(minuten=0.15 / 60), 1)
         self.assertEqual(len(pt.sicherungen(self.job, "f")), 1)
 
-    def test_slot_sicherung_nach_vorlauf_und_svf_wiederverwendung(self):
+    def test_slot_sicherung_nach_vorlauf_ohne_sichtfaktordatei(self):
         """Mit spinup_time und dt_data_output_av sichert Teil 0 nach Vorlauf (t=0) und Folgeteile an Ausgabeslots."""
         p3d = self.job / "INPUT" / "f_p3d"
         p3d.write_text(
@@ -192,7 +194,11 @@ class Teile(unittest.TestCase):
             self.assertEqual(self.rechnen(minuten=0.04 / 60), 0)
         self.assertEqual(p3d.read_bytes(), p3d_vorher)               # Original-Namelist (SHA-256) unverändert
         log = (self.job / "palmrun.log").read_text()
-        self.assertIn("aktivierung: d3# restart svfin", log)         # vorhandenes SVF in Teil 0 wiederverwendet
+        # Kein Teil liest oder schreibt Sichtfaktoren, auch mit alter SVF-Datei im Fallordner (RAD0058, 28.12.2026)
+        akt = [z.split("aktivierung: ", 1)[1] for z in log.splitlines() if "aktivierung: " in z]
+        self.assertEqual(akt, ["d3# restart", "d3r restart", "d3r restart"])
+        self.assertFalse(any("svfout" in a or "svfin" in a for a in akt))
+        self.assertEqual(list((self.job / "SVF").iterdir()), [])     # alte Datei am Laufende aufgeräumt
         self.assertEqual(log.count("palmrun finished"), 3)           # Teil 0 (Vorlauf) + Slot 180 s + Slot 360 s
         self.assertEqual((self.job / ".t").read_text().strip(), "360")
         self.assertEqual(pt.sicherungen(self.job, "f"), [])

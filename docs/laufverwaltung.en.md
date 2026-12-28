@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 13b5efa8206b5ccac5fda7183b5ef2f13e90260a81483d8a02eeab94e6804a67 -->
+<!-- source-sha256: f09c84d4095d800db181762ebf14564fd266bf612b41dbc1bd3ec9a19c8bd8e1 -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -100,21 +100,25 @@ in parts by [palmteile](../web/klimacheck_web/palmteile.py). Surface and RANS ru
 
 ```mermaid
 flowchart LR
-  T0["Part 0<br/>palmrun -a 'd3# restart svfout'"] --> W{"60 min wall time<br/>or save"}
+  T0["Part 0<br/>palmrun -a 'd3# restart'"] --> W{"60 min wall time<br/>or save"}
   W -->|"DO_STOP_NOW in the working folder"| S[("RESTART/&lt;case&gt;_d3d.NNN<br/>only the latest is kept")]
-  S --> T1["Part n<br/>palmrun -a 'd3r restart svfin'<br/>INPUT/&lt;case&gt;_p3dr"]
+  S --> T1["Part n<br/>palmrun -a 'd3r restart'<br/>INPUT/&lt;case&gt;_p3dr"]
   T1 --> W
   T0 --> E["end_time reached"]
   T1 --> E
-  E --> D["Delete restart data and view factors, FERTIG"]
+  E --> D["Delete restart data and old view factor files, FERTIG"]
 ```
 
-- Every LES part writes restart data (`restart`) and, on the initial run, sky view factors (`svfout`; if
-  `SVF/<case>_svf*` already exist, part 0 reuses `svfin`). Because PALM 25.10.1 does not save running RTM averaging
+- Every LES part writes restart data (`restart`). Every part computes the view factors itself; no part gets
+  `svfout` or `svfin`, even if old files lie under `SVF/` (creu 28.12.2026, `palmteile.aktivierung`). Reason:
+  `radiation_presimulate_solar_pos` counts the sun positions up to `end_time`. Part 0 has the full `end_time`, the
+  continuation parts a shortened one (`_p3dr`); the number differs depending on the day, and reading the view factor
+  file then aborts with `RAD0058` (`ndsidir`) (`kc_palm_liebig_ist_ist_v0_2_0_5`, part 1; recalculated for Marburg,
+  21 h run, May to September: 126 of 153 days affected). Because PALM 25.10.1 does not save running RTM averaging
   sums in restart files, save points always lie on spin-up and output-slot boundaries (`average_count_3d == 0`,
   refinement of 8 December 2026): part 0 keeps `INPUT/<case>_p3d` unchanged and saves right after spin-up
   (`DO_STOP_NOW` during spin-up, without `CONTINUE_RUN`).
-- Every continuation part reads the latest save point (`d3r`) and the view factors (`svfin`). `INPUT/<case>_p3dr`
+- Every continuation part reads the latest save point (`d3r`). `INPUT/<case>_p3dr`
   sets `initializing_actions = 'read_restart_data'` and advances `end_time` to the next target multiple of the
   output interval (`dt_data_output_av`, grouping multiple slots up to `KC_SICHERUNG_MIN` minutes of wall time on
   fast domains, default 60); there is no second spin-up (`parin.f90`). `sichern` likewise finishes the current
@@ -124,7 +128,7 @@ flowchart LR
   2 min), initialisation 1 s instead of 6.5 s, palmrun about 5 s. One save point is 225 MiB; for MOF
   (320×328×128) roughly 1.3 GiB. One save point per hour therefore costs less than 1 % of computing time.
 - Only the latest save point is kept; the older one is deleted only after the new one has been written completely.
-  When the run ends, restart data and view factors are deleted. After a cancel, a crash or `sichern`, the last save
+  When the run ends, restart data and old view factor files under `SVF/` are deleted. After a cancel, a crash or `sichern`, the last save
   point remains.
 - `sichern` (interface: “Stop and save”) ends a running LES run after the next save point; unlike `anhalten`, cores
   and memory are released. `weiterrechnen` (“Continue from save point”) queues it again from the last save point,

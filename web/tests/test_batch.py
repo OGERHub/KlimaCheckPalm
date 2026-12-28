@@ -756,7 +756,8 @@ class Batch(unittest.TestCase):
         self.assertTrue(ws.status(job)["teile"])                         # palmteile markiert den Lauf
         self.assertEqual(self.sp.lauf_status(fall)["zustand"], "fertig")
         self.assertIn("klimacheck_web.palmteile", (job / "ausfuehren.sh").read_text())
-        self.assertIn("d3# restart svfout", (job / "palmrun.log").read_text())
+        self.assertIn("d3# restart", (job / "palmrun.log").read_text())
+        self.assertNotIn("svf", (job / "palmrun.log").read_text())          # keine Sichtfaktordatei (28.12.2026)
         with self.assertRaises(ws.Meldung):
             ws.weiterrechnen(self.sp.k, fall)                            # fertig bleibt fertig
         (job / "FERTIG").unlink()
