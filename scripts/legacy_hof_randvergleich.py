@@ -81,8 +81,8 @@ def trockenlauf(w: dict) -> dict:
     with tempfile.TemporaryDirectory(prefix="kc_randvergleich_") as tmp:
         jobs = Path(tmp) / "jobs"
         jobs.mkdir()
-        from klimacheck_web.version import fallkennung
-        stamm = f"kc_{PROJEKT}_{SZENARIO}_ofl_{fallkennung()}_"
+        # alte (kc_<projekt>_<szenario>_ofl_<fassung>_<n>) und neue Namen mit Wetter und Tag (creu 28.12.2026)
+        stamm = f"kc_{PROJEKT}_{SZENARIO}_ofl_"
         platzhalter = [p.name for p in echt.jobs.glob(stamm + "*") if p.is_dir()] if echt.jobs.is_dir() else []
         for n in platzhalter:                           # gleiche Fallnummern wie in der echten Ablage
             (jobs / n).mkdir()

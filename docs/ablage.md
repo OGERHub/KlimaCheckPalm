@@ -84,6 +84,11 @@ Entscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Umzug:
     ergebnisse/       eigene Fälle (Fallnamen tragen das Projekt: kc_sus1_…)
   ```
 
+Fallname und Jobordner (creu 28.12.2026, `speicher._freier_fall`):
+`kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n>`, Wetter als Kurzform
+(`speicher.wetter_kurzform`), `<JJJJMMTT>` der gerechnete Tag, `<n>` je Kombination ab 1. Läufe vor dem 28.12.2026 heißen
+ohne Wetter und Tag und behalten ihre Namen.
+
 - **Lageplan für fiktive Standorte in der Altablage.** Der GeoTIFF-Plan liegt in
   `gemeinsam/standortplaene/<standort>/eingaben/planung/`. Projekte am selben Standort
   zeigen diesen Plan ebenfalls.

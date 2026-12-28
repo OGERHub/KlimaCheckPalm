@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: f09c84d4095d800db181762ebf14564fd266bf612b41dbc1bd3ec9a19c8bd8e1 -->
+<!-- source-sha256: 77f97b7f530d18e9ea9b705fd899b507a03c816485542711147c2719305abb9f -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -27,6 +27,10 @@ flowchart LR
 ```
 
 ## How a run proceeds
+
+Each run has its own job directory `KC_JOBS/<fall>/`. New runs are named
+`kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n>` (creu 28.12.2026, `speicher._freier_fall`;
+layout in [storage](ablage.md), German). Older runs without weather and day in the name stay valid.
 
 ```mermaid
 flowchart TD

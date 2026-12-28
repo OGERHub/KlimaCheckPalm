@@ -12,6 +12,7 @@ const J=x=>JSON.parse(JSON.stringify(x));   // Werte aus dem vm-Kontext vergleic
 const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
 function stueck(anfang,ende){const a=html.indexOf(anfang),e=html.indexOf(ende,a);assert.ok(a>=0&&e>a,anfang);return html.slice(a,e)}
 const code=stueck('function falltabelleZeigen(){','// Notiz zum Lauf (<fall>_notiz.md');
+const tagCode=stueck('function tagText(','function fallText(');   // Tag hinter dem Wetter (creu 28.12.2026)
 
 function umgebung(faelle,antworten){
  const el={},fragen=[],posts=[],meldungen=[];
@@ -25,6 +26,7 @@ function umgebung(faelle,antworten){
   post:async(p,b)=>{posts.push([p,b]);const a=antworten.shift();if(a instanceof Error)throw a;return {}},
   KCSprache:{sprache:()=>'de'}};
  vm.createContext(ctx);
+ vm.runInContext(tagCode,ctx);
  vm.runInContext(code.replace('function falltabelleZeigen(){','globalThis.falltabelleZeigen=function(){')
   .replace('async function laufNeuStarten(fl){','globalThis.laufNeuStarten=async function(fl){'),ctx);
  return {ctx,el,$,fragen,posts,meldungen};

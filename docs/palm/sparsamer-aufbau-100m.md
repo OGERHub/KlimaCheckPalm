@@ -77,7 +77,7 @@ Die PALM-Testfälle für städtische Situationen sind technische Tests mit sehr 
    - Mechanismus: `palmrun -a "... spinout"`, danach `initializing_actions = '... read_spinup_data'` mit `spinup_time = 0` (`initializing_actions`).
    - Damit spart man den Spinup bei Läufen mit gleicher Geometrie, etwa bei Varianten der Anströmung.
    - Bei einer neuen Maßnahme (Baum, Segel) ändert sich die Verschattung. Dann ist ein neuer Spinup nötig. Er kostet allerdings nur Sekunden bis Minuten (Messreihe 2026-11-10).
-4. **Sichtfaktoren wiederverwenden:** `svfout`/`svfin`, bereits genutzt.
+4. **Sichtfaktoren wiederverwenden:** `svfout`/`svfin` wird seit 28.12.2026 nicht mehr genutzt; jeder Teil berechnet die Sichtfaktoren selbst, weil Fortsetzungsteile mit gelesener Sichtfaktordatei mit `RAD0058` (`ndsidir`) abbrachen.
 
 ## 5. Vorschlag: kleine Testmatrix statt Festlegung
 

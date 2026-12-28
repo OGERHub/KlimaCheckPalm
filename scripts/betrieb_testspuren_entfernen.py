@@ -66,7 +66,10 @@ def vorkommen(o, werte, pfad=""):
 
 
 def lauf_muster(sid: str, name: str) -> str:
-    """Jobordner eines Szenarios wie speicher._freier_fall: kc_<modell>_<szenario>[_ofl|_rans]_<fassung>_<n>."""
+    """Jobordner eines Szenarios wie speicher._freier_fall: alt kc_<modell>_<szenario>[_ofl|_rans]_<fassung>_<n>, neu
+    (creu 28.12.2026) kc_<modell>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fassung>_<n>. Das Muster trifft beide;
+    es kann auch Läufe eines Szenarios treffen, dessen Name so beginnt. Ein Treffer bricht nur ab, gelöscht wird
+    nichts."""
     return f"kc_{re.sub(r'[^a-z0-9_]', '', sid.lower()) or 'ort'}_{name}_*"
 
 

@@ -137,17 +137,110 @@ class Ablage(unittest.TestCase):
         v = fallkennung()                                                  # Versionskennung mit Unterversion
         self.assertEqual(v, "v" + VERSION.replace(".", "_"))
         self.assertEqual(fallkennung("0.2.1"), "v0_2_1")
-        self.assertEqual(self.sp._freier_fall("hof", "ist"), f"kc_hof_ist_{v}_1")
-        (self.sp.k.jobs / f"kc_hof_ist_{v}_1").mkdir(parents=True)
-        self.assertEqual(self.sp._freier_fall("hof", "ist"), f"kc_hof_ist_{v}_2")
-        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche"), f"kc_legacy_hof_plan_a_ofl_{v}_1")
+        # Wetter und Tag im Namen (creu 28.12.2026); <n> zählt je ganzer Kombination
+        self.assertEqual(self.sp._freier_fall("hof", "ist", "les", "heisser_tag", "2026-07-20"),
+                         f"kc_hof_ist_heisser_tag_20260720_{v}_1")
+        (self.sp.k.jobs / f"kc_hof_ist_heisser_tag_20260720_{v}_1").mkdir(parents=True)
+        self.assertEqual(self.sp._freier_fall("hof", "ist", "les", "heisser_tag", "2026-07-20"),
+                         f"kc_hof_ist_heisser_tag_20260720_{v}_2")
+        self.assertEqual(self.sp._freier_fall("hof", "ist", "les", "heisser_tag", "2026-07-21"),
+                         f"kc_hof_ist_heisser_tag_20260721_{v}_1")
+        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche", "reihe_try2015_somm_508068087732",
+                                              "2015-07-10"), f"kc_legacy_hof_plan_a_ofl_try2015_sommer_20150710_{v}_1")
+        # Zu lang: nur das Wetter wird von rechts gekürzt, der Tag bleibt ganz; reicht das nicht, Meldung
+        lang = self.sp._freier_fall("hof", "ist", "les", "reihe_" + "abcdefghij_" * 8, "2026-07-20")
+        self.assertEqual(len(lang), 80)
+        self.assertTrue(lang.startswith("kc_hof_ist_abcdefghij_"), lang)
+        self.assertTrue(lang.endswith(f"_20260720_{v}_1"), lang)
+        self.assertNotIn("__", lang)
         with self.assertRaises(ValueError):
-            self.sp._freier_fall("x" * 75, "ist")                          # PALM: höchstens 80 Zeichen
+            self.sp._freier_fall("x" * 75, "ist", "les", "heisser_tag", "2026-07-20")   # PALM: höchstens 80 Zeichen
+        # alter Name ohne Wetter und Tag bleibt lesbar
+        (self.sp.k.jobs / f"kc_hof_ist_{v}_1").mkdir(parents=True)
         self.assertEqual(self.sp.lauf_status(f"kc_hof_ist_{v}_1")["zustand"], "unbekannt")
         (self.sp.k.jobs / f"kc_hof_ist_{v}_1" / "FERTIG").touch()
         self.assertEqual(self.sp.lauf_status(f"kc_hof_ist_{v}_1")["zustand"], "fertig")
         with self.assertRaises(ValueError):
             self.sp.lauf_status("../x")
+
+
+class Wetterkurzform(unittest.TestCase):
+    def test_kurzform(self):
+        from klimacheck_web.speicher import wetter_kurzform as w
+        for name, kurz in (("reihe_try2015_somm_508068087732", "try2015_sommer"),
+                           ("reihe_try2045_somm_508068087732", "try2045_sommer"),
+                           ("reihe_try2015_jahr_507694087595", "try2015_mittel"),
+                           ("reihe_try2045_wint_507694087595", "try2045_winter"),
+                           ("reihe_try2015_hitze_still", "try2015_hitze_still"),
+                           ("reihe_steinmuehle_hitze_20260626-27", "steinmuehle_hitze"),
+                           ("reihe_mofwiese_20180623", "mofwiese"),
+                           ("heisser_tag", "heisser_tag"), ("fallwetter", "fallwetter"),
+                           ("Reihe_Hof-Messung  2026_", "hof_messung_2026"),
+                           ("reihe_20180623", "reihe_20180623")):        # bleibt nichts: bereinigter Originalname
+            with self.subTest(name=name):
+                self.assertEqual(w(name), kurz)
+
+
+class Laufnamen(unittest.TestCase):
+    """Wetter und Tag im Laufnamen (creu 28.12.2026) über fall_vorbereiten und rezept_kopieren."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        (r / "pakete" / "hof").mkdir(parents=True)
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"zeitzone": "Europe/Berlin", "name": "hof", "spalten": 30, "zeilen": 20}))
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r), lader=hof)
+        import datetime as dt
+        t0 = dt.datetime(2015, 7, 1, 1)
+        st = [{"modellzeit": (t0 + dt.timedelta(hours=h)).isoformat(), "utc": (t0 + dt.timedelta(hours=h - 1)).isoformat(),
+               "t_c": 20.0 + (h % 24) / 2, "rh": 60.0, "wind_gemessen": 0.5, "wind": 0.5, "richtung_gemessen": 90.0,
+               "p_hpa": 1000.0} for h in range(10 * 24)]
+        self.reihen = {}
+        for jahr in ("2015", "2045"):
+            name = f"try{jahr}_somm_508068087732"
+            k = r / "gemeinsam" / "klima" / "try" / "508068087732" / "reihen" / name
+            k.mkdir(parents=True)
+            (k / f"{name}_protokoll.json").write_text(json.dumps({
+                "quelle": {"art": "TRY"}, "station": "TRY x", "gesamt": True, "richtung": 180.0,
+                "richtung_herkunft": "Vektormittel", "tage": [f"2015-07-{d:02d}" for d in range(3, 10)], "stunden": st}))
+            self.reihen[jahr] = str(k / f"{name}_protokoll.json")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_try2015_und_try2045_verschieden_gleiche_kombination_zaehlt(self):
+        from klimacheck_web.version import fallkennung
+        v = fallkennung()
+        a = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2015"],
+                                     wind_min=0.0, boden_quelle="try")["fall"]
+        b = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2045"],
+                                     wind_min=0.0, boden_quelle="try")["fall"]
+        self.assertEqual(a, f"kc_hof_ist_try2015_sommer_20150705_{v}_1")
+        self.assertEqual(b, f"kc_hof_ist_try2045_sommer_20150705_{v}_1")
+        c = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2015"],
+                                     wind_min=0.0, boden_quelle="try")["fall"]
+        self.assertEqual(c, f"kc_hof_ist_try2015_sommer_20150705_{v}_2")
+        # neue und alte Namen nebeneinander in der Fallliste
+        alt = self.sp.k.jobs / f"kc_hof_ist_{v}_1"
+        alt.mkdir()
+        (alt / f"{alt.name}_fall.json").write_text(json.dumps({"fall": alt.name, "standort_id": "hof", "szenario_name": "ist"}))
+        self.assertIn(alt.name, [f["fall"] for f in self.sp.faelle("hof")])
+        self.assertNotIn("lauftag", {f["fall"]: f for f in self.sp.faelle("hof")}[alt.name])   # nichts geraten
+        (self.sp.k.jobs / a / f"{a}_fall.json").write_text(json.dumps({"fall": a, "standort_id": "hof", "szenario_name": "ist"}))
+        self.assertEqual({f["fall"]: f for f in self.sp.faelle("hof")}[a]["lauftag"], "2015-07-05")   # aus dem Rezept
+
+    def test_kopie_mit_anderem_tag_und_eigenem_wetter(self):
+        from klimacheck_web.version import fallkennung
+        v = fallkennung()
+        ideal = self.sp.fall_vorbereiten("hof", "ist", tag="2026-07-20")
+        self.assertEqual(ideal["fall"], f"kc_hof_ist_heisser_tag_20260720_{v}_1")
+        rz = self.sp.fall_rezept(ideal["fall"])["rezept"]
+        neu = self.sp.rezept_kopieren(ideal["fall"], ideal["fallrezept"]["sha256"], {**rz["rechnung"], "tag": "2026-08-03"})
+        self.assertEqual(neu["fall"], f"kc_hof_ist_heisser_tag_20260803_{v}_1")
+        werte = self.sp.antrieb("heisser_tag")["werte"]
+        eigen = self.sp.rezept_kopieren(ideal["fall"], ideal["fallrezept"]["sha256"], dict(rz["rechnung"]),
+                                        wetter_werte=dict(werte, t_max=werte["t_max"] + 1))
+        self.assertEqual(eigen["fall"], f"kc_hof_ist_fallwetter_20260720_{v}_1")
+        self.assertEqual(eigen["rezept"]["notizen"]["antrieb_name"], "fallwetter")
 
 
 class Befehle(unittest.TestCase):

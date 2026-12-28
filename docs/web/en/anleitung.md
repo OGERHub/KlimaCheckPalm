@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 3626f5ac690297ae9b9455046f79eb1eed9a60962943fd01ffd566b91ece05eb -->
+<!-- source-sha256: f5c45cc3be66cb7e769e30bbeb6bd9a02b6b4f66a681cba90bf0f753f0033dc2 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -657,7 +657,10 @@ reserves a new job directory `KC_JOBS/<fall>` and freezes the input. Below the f
 recipe to inspect it or download it as JSON. **Build inputs only**
 generates the model files. **Start with this recipe** builds them and adds the case to the queue
 ([run management](../../laufverwaltung.md), German). The scheduler waits for free cores and memory when the host is busy. Case names follow
-`kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, e.g. `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
+`kc_<standort>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_v<version>_<n>`, e.g.
+`kc_palm_liebig_ist_ist_try2045_sommer_20450812_v0_2_0_1`. `<wetter>` is a short form of the weather name, `fallwetter` for
+edited weather values; `<JJJJMMTT>` is the computed day. Runs before 28.12.2026 are named without weather and day, e.g.
+`kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
 
 **Three computation modes.** The mode decides how PALM treats the airflow.
 

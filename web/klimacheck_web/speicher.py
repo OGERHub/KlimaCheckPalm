@@ -164,6 +164,26 @@ def lade_standort_datei(ordner: Path):
     return s, kopf
 
 
+_TRY = re.compile(r"^try\d{4}(?:_|$)")
+_TRY_VARIANTE = {"somm": "sommer", "jahr": "mittel", "wint": "winter"}
+
+
+def wetter_kurzform(antrieb_name: str) -> str:
+    """Kurzform des Wetters für den Laufnamen (creu 28.12.2026), nur aus dem vorhandenen Namen: Vorsatz reihe_ weg,
+    Datumsangaben (JJJJMMTT, auch JJJJMMTT-TT) weg, Kleinschreibung, nur a-z, 0-9 und _; bei TRY-Reihen
+    (reihen_import.TRY_REIHEN: try<jahr>_<jahr|somm|wint>_<kachel>) die zwölfstellige Zellnummer weg und
+    somm/jahr/wint als sommer/mittel/winter. Bleibt nichts übrig, der bereinigte Originalname."""
+    def sauber(t):
+        return re.sub(r"_+", "_", re.sub(r"[^a-z0-9_]", "_", t.lower())).strip("_")
+    roh = str(antrieb_name or "")
+    roh = roh[len("reihe_"):] if roh.lower().startswith("reihe_") else roh
+    ohne_datum = re.sub(r"(?<!\d)\d{8}(?:-\d{2})?(?!\d)", "", roh)
+    teile = [t for t in sauber(ohne_datum).split("_") if t]
+    if teile and _TRY.match(teile[0]):
+        teile = [_TRY_VARIANTE.get(t, t) for t in teile if not re.fullmatch(r"\d{12}", t)]
+    return "_".join(teile) or sauber(antrieb_name or "")
+
+
 class Speicher:
     def __init__(self, konfig: Konfig | None = None, lader=lade_standort_datei):
         self.k = konfig or Konfig()
@@ -1196,6 +1216,13 @@ class Speicher:
                     pass
             f["gebaut_utc"] = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
             f["wetter_art"] = self._wetter_art(f, p.parent / f"{p.parent.name}_antrieb_reihe.json")
+            # Gerechneter Tag für die Anzeige (creu 28.12.2026): rechnung.tag des Rezepts im Jobordner; ohne Rezept
+            # (alte Läufe) kein Feld, nichts geraten
+            try:
+                f["lauftag"] = json.loads((p.parent / f"{p.parent.name}_rezept.json").read_text(
+                    encoding="utf-8"))["rechnung"]["tag"]
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
             # Puffer (Karte, Stufe, schmalste Seite) und fehlende Generatorkorrektur für die Ergebnisangabe (Teil 3 B)
             from klimacheck_core import pufferangabe
             f["puffer_angabe"] = pufferangabe.angabe(f)
@@ -1614,22 +1641,37 @@ class Speicher:
         return {"simulierte_zeit_s": t, "vorlauf": t < 0, "anteil": max(0.0, min(1.0, anteil)), "phase": phase,
                 "rest_h": rest_h, "ortszeit_h": f.get("zeit_null_ortszeit", f["les_ortszeit"][0]) + t / 3600.0}
 
-    def _freier_fall(self, sid: str, name: str, modus: str = "les") -> str:
-        # volle Modellkennung im Namen (bis 13.11.2026 auf 8 Zeichen gekürzt, z. B. kc_legacyho_…);
-        # Versionskennung mit Unterversion vor der Laufnummer (ab 0.2.0, DECISIONS 07.12.2026), z. B.
-        # kc_liebig_ist_ofl_v0_2_0_1: Läufe verschiedener Stände bleiben auch in der gemeinsamen Ablage getrennt;
-        # PALM nimmt höchstens 80 Zeichen (run_identifier, LEN=80 in modules.f90)
+    def _freier_fall(self, sid: str, name: str, modus: str = "les", wetter: str | None = None,
+                     tag: str | None = None) -> str:
+        # kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n> (creu 28.12.2026): Wetter und Tag
+        # gehören in den Namen, sonst trugen verschiedene Wetter denselben Namen (kc_palm_liebig_ist_ist_v0_2_0_3 für
+        # try2015_hitze_still und try2015_somm_508068087732; TRY 2015 und TRY 2045 am Namen nicht zu unterscheiden).
+        # <wetter> ist wetter_kurzform(antrieb_name), <JJJJMMTT> der Tag des Falls; <n> zählt je ganzer Kombination.
+        # Volle Modellkennung (bis 13.11.2026 auf 8 Zeichen gekürzt); Versionskennung mit Unterversion vor der
+        # Laufnummer (ab 0.2.0, DECISIONS 07.12.2026). PALM nimmt höchstens 80 Zeichen (run_identifier, LEN=80 in
+        # modules.f90): zu lang, wird nur <wetter> von rechts gekürzt, der Tag bleibt ganz; reicht das nicht, Meldung.
+        # Alte Namen ohne Wetter und Tag bleiben, wie sie sind.
         from .version import fallkennung
         modell = re.sub(r"[^a-z0-9_]", "", sid.lower()) or "ort"
         zus = {"oberflaeche": "_ofl", "rans": "_rans"}.get(modus, "")
-        stamm = f"kc_{modell}_{name}{zus}_{fallkennung()}"
+        w = wetter_kurzform(wetter) if wetter else ""
+        datum = re.sub(r"\D", "", tag or "")[:8]
+        def bilden(n, w):
+            mitte = "".join(f"_{t}" for t in (w, datum) if t)
+            return f"kc_{modell}_{name}{zus}{mitte}_{fallkennung()}_{n}"
         n = 1
-        while (self.k.jobs / f"{stamm}_{n}").exists():
+        while True:
+            kurz = w
+            fall = bilden(n, kurz)
+            if len(fall) > 80 and kurz:
+                kurz = kurz[:max(0, len(kurz) - (len(fall) - 80))].rstrip("_")
+                fall = bilden(n, kurz) if kurz else None
+            if fall is None or len(fall) > 80:
+                lang = bilden(n, w)
+                raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {lang} länger als 80 Zeichen (PALM run_identifier)", case_id=lang, max_length=80)
+            if not (self.k.jobs / fall).exists():
+                return fall
             n += 1
-        fall = f"{stamm}_{n}"
-        if len(fall) > 80:
-            raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)", case_id=fall, max_length=80)
-        return fall
 
     # utc_versatz ist keine Einstellung: bestimmt aus der Paketzeitzone (ortszeit, creu 24.12.2026)
     EINSTELLUNGEN = ("von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
@@ -1729,7 +1771,7 @@ class Speicher:
             profil = {"name": "fallwetter", "werte": wetter_werte}
         kennzeichnung = erstellen(self.standort_von(sid), zweck=zweck, tags=tags, szenario=name, ensemble=ensemble,
                                   typen=[m["typ"] for m in (sz or {}).get("massnahmen", [])])
-        fall = self._freier_fall(sid, name, modus)
+        fall = self._freier_fall(sid, name, modus, profil["name"], rechnung["tag"])
         job = self.k.jobs / fall
         job.mkdir(parents=True)
         kenn_datei = job / f"{fall}_kennzeichnung.json"
@@ -1833,8 +1875,10 @@ class Speicher:
         # Wind- und Pufferregel der Kopie bestimmt fallrezept.vorbereiten (wind_regeln) nach der Rechenart der Kopie;
         # eine LES-Kopie ohne richtung_fall erhält dort die Richtung je Stunde in der neuen Reihenkopie (F-c), die
         # Prüfsummen bilden sich aus den neuen Dateien. Vorlage und ihre Kopie bleiben unverändert.
+        # Name mit Wetter und Tag der Kopie (creu 28.12.2026): geänderter Tag, „fallwetter“ bei eigenen Wetterwerten
+        wetter = "fallwetter" if wetter_werte is not None else alt["notizen"].get("antrieb_name")
         with self._sperre:
-            neu = self._freier_fall(sid, name, r["modus"])
+            neu = self._freier_fall(sid, name, r["modus"], wetter, r["tag"])
             (self.k.jobs / neu).mkdir(parents=True)
         entwurf = fallrezept.vorbereiten(fall=neu,jobs=self.k.jobs,eingaben=alt["eingaben"],werte=r,
             notizen=notizen,kennzeichnung=kenn,projekt=alt["projekt"],ausfuehrung=alt["ausfuehrung"])
@@ -1891,8 +1935,8 @@ class Speicher:
         notizen.update(szenario_name=name, kursbasis=basis)
         if ablauf is not None:
             notizen["arbeitsablauf"] = ablauf
-        with self._sperre:
-            neu = self._freier_fall(sid, name, r["modus"])
+        with self._sperre:                        # Wetter und Tag des Basislaufs (creu 28.12.2026)
+            neu = self._freier_fall(sid, name, r["modus"], alt["notizen"].get("antrieb_name"), r["tag"])
             (self.k.jobs / neu).mkdir(parents=True)
         eingaben = {**alt["eingaben"], "szenario": None}
         if sz is not None:

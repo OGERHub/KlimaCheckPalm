@@ -144,6 +144,8 @@ class Testspuren(unittest.TestCase):
             self.benutzer.write_text(json.dumps(d))
         def jobordner():
             (self.jobs / 'kc_legacy_hof_zweit_ofl_v0_2_0_1').mkdir()
+        def jobordner_neuer_name():                                    # mit Wetter und Tag (creu 28.12.2026)
+            (self.jobs / 'kc_legacy_hof_zweit_ofl_try2045_sommer_20450710_v0_2_0_1').mkdir()
         def andere_basis():
             (self.daten / 'szenarien/legacy_hof/neu.json').write_text(json.dumps(dict(
                 name='neu', basis='anderes_projekt', massnahmen=[])))
@@ -160,6 +162,7 @@ class Testspuren(unittest.TestCase):
         def fremdes_im_ordner():
             (self.daten / 'gemeinsam/materialien' / mp.sha256(ZWEIT) / 'notiz.txt').write_text('x')
         for erwartet, aendern in (('gehören Läufe', laufordnung), ('Läufe zum Szenario', jobordner),
+                                  ('Läufe zum Szenario', jobordner_neuer_name),
                                   ('Name oder Basis', andere_basis), ('Weitere Verweise', fremder_verweis),
                                   ('außerhalb der Testspuren verwendet', szenario_aussen),
                                   ('Anderer Bibliothekseintrag verwendet', bibliothek_aussen),

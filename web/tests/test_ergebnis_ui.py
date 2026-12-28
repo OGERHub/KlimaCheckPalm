@@ -137,10 +137,12 @@ class ErgebnisUI(unittest.TestCase):
               const imRahmen=(s)=>rahmen.contentDocument.querySelector(s);
               const klein=k=>imRahmen('.'+k).getBoundingClientRect();
               ok(klein('mitte').left>klein('links').left&&klein('rechts').top>=klein('links').bottom,'Umbruch bei geöffneter Mitte verändert');
-              imRahmen('main').className='zwei-spalten';imRahmen('.mitte').classList.add('zu');
-              imRahmen('[data-t="2"]').classList.add('weg');
-              ok(imRahmen('[data-t="1"]').getBoundingClientRect().width===8&&klein('rechts').left>=klein('mitte').right,'Karte und Ergebnisse fehlen nebeneinander');
-              rahmen.style.width='700px';await new Promise(r=>setTimeout(r,30));
+              // Raster wie felderSetzen (spaltenVorlage seit 0eec671): ab 821 px als Stil, bis 820 px aus dem Stylesheet
+              imRahmen('.mitte').classList.add('zu');imRahmen('[data-t="2"]').classList.add('weg');
+              imRahmen('main').style.gridTemplateColumns=spaltenVorlage({links:true,mitte:false,rechts:true},{}).vorlage;
+              await new Promise(r=>setTimeout(r,30));
+              ok(imRahmen('[data-t="1"]').getBoundingClientRect().width===TRENNER_PX&&klein('rechts').left>=klein('mitte').right,'Karte und Ergebnisse fehlen nebeneinander');
+              rahmen.style.width='700px';imRahmen('main').style.removeProperty('grid-template-columns');await new Promise(r=>setTimeout(r,30));
               ok(!imRahmen('[data-t="1"]').getClientRects().length&&klein('mitte').top>=klein('links').bottom&&klein('rechts').top>=klein('mitte').bottom,'Schmale Ansicht bleibt nicht gestapelt');
               rahmen.remove();
               stufeSetzen('einfach');await ergebnisseLaden(false);

@@ -2718,7 +2718,7 @@ function falltabelleZeigen(){
   const weiter=darf&&(st==='gesichert'||st==='abgebrochen')&&f.status.sicherung;
   const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString(globalThis.KCSprache?.sprache()||'de',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   const verfahren=f.modus==='oberflaeche'?t('surface_mode','Oberflächenrechnung'):f.modus==='les'?'LES':f.modus==='rans'?'RANS':t('unknown_mode','Verfahren unbekannt');
-  const wetter=f.antrieb_name?besc(f.antrieb_name):t('weather_missing','Wetter nicht angegeben');
+  const wetter=(f.antrieb_name?besc(f.antrieb_name):t('weather_missing','Wetter nicht angegeben'))+(tagText(f.lauftag)?', '+besc(tagText(f.lauftag)):'');
   const zeit=f.les_ortszeit?.join('–');
   // Knöpfe in einer eigenen Zeile unter dem Lauf über die ganze Breite (creu 24.12.2026): brechen um, kein
   // waagerechtes Scrollen in der schmalen Spalte; die Gruppe trägt den Fallnamen für Tastatur und Vorleseprogramm.
@@ -2823,7 +2823,7 @@ async function faelleAktualisieren(sid){
  // Laufende und gerade beendete Fälle beim nächsten aktiven Wechsel frisch lesen.
  // Die angezeigte Zeitachse wird bei reinen Statusabfragen unten separat erneuert.
  for(const f of faelle)if((f.status.zustand==='laeuft'||vorher.some(v=>v.fall===f.fall&&v.status.zustand==='laeuft'))&&(faelleMitErgebnissen||f.fall!==alt))delete metaCache[f.fall];
- const opt=f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} [${besc(f.fall)}]</option>`;
+ const opt=laufOption;
  $('efall').innerHTML=mitAusgabe.length?mitAusgabe.map(opt).join(''):`<option value="">${besc(seitentext('ui.runs.no_finished','noch keine fertige Simulation'))}</option>`;
  if(alt&&mitAusgabe.some(f=>f.fall===alt))$('efall').value=alt;
  if(logFall&&faelle.some(f=>f.fall===logFall&&f.status.zustand==='laeuft'))logLaden();
@@ -3010,12 +3010,17 @@ function ergebnisseNeuLaden(){
  return ergebnisLadung;
 }
 $('ergebnisneu').onclick=ergebnisseNeuLaden;
+// Gerechneter Tag (creu 28.12.2026): aus lauftag (rechnung.tag des Rezepts), Schreibweise der Sprache; fehlt er, nichts
+function tagText(tag){if(!/^\d{4}-\d{2}-\d{2}$/.test(tag||''))return'';const en=(globalThis.KCSprache?.sprache?.()||'de')==='en';
+ return new Date(tag+'T12:00:00Z').toLocaleDateString(en?'en-GB':'de-DE',en?{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}:{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'})}
+function wetterUndTag(f){const t=tagText(f.lauftag);return [f.antrieb_name,t].filter(Boolean).join(', ')}
+function laufOption(f){const z=wetterUndTag(f);return `<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))}${z?' · '+besc(z):''} [${besc(f.fall)}]</option>`}
 function fallText(f){if(!f)return'';
  const range=f.les_ortszeit?.join('–'),w=range?seitentext('ui.runs.model_time',`Modellzeit ${range} Uhr`,{range}):'';
  const modus=f.modus==='oberflaeche'?seitentext('ui.results.surface_summary','Oberflächenmodus (schnell, nur relativ)'):f.modus==='rans'?'RANS':'LES';
  const wetter=f.antrieb_name||'heisser_tag';
  const tags=f.reihe_tags?seitentext('ui.results.series_tags',`Tags der Reihe: ${f.reihe_tags}`,{tags:f.reihe_tags}):'';   // eingefroren (Teil 3 A)
- const details=[modus,seitentext('ui.results.weather',`Wetter ${wetter}`,{name:wetter}),tags,w].filter(Boolean);
+ const details=[modus,seitentext('ui.results.weather',`Wetter ${wetter}`,{name:wetter})+(tagText(f.lauftag)?', '+tagText(f.lauftag):''),tags,w].filter(Boolean);
  return `<b>${besc(f.szenario_name)}</b> · ${details.map(besc).join(' · ')}`+(f.fokus?` · <i>${besc(seitentext('ui.results.learning_goal',`Lernziel: ${f.fokus}`,{goal:f.fokus}))}</i>`:'')
   +laufArtText(f)+pufferText(f)}
 // Puffer des Laufs (Teil 3 B, creu 25.12.2026): Karte, Stufe und schmalste Seite aus fall.json (pufferangabe.angabe),
@@ -3488,7 +3493,7 @@ function vgListen(m){const L=mitAusgabeListe();
  $('vggroesse').value=sichtbar.some(([g])=>g===altG)?altG:(groesseFuer('utci',m)||sichtbar[0]?.[0]||'');
  const akt=L.find(f=>f.fall===$('efall').value)||{},gleich=(a,b)=>(a.modus||'les')===(b.modus||'les')&&(a.antrieb_name||'heisser_tag')===(b.antrieb_name||'heisser_tag')&&JSON.stringify(a.antrieb||{})===JSON.stringify(b.antrieb||{});
  const altB=$('vgbasis').value,ist=L.find(f=>f.szenario_name==='ist'&&gleich(f,akt))||L.find(f=>f.szenario_name==='ist');
- $('vgbasis').innerHTML=L.map(f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} [${besc(f.fall)}]</option>`).join('');
+ $('vgbasis').innerHTML=L.map(laufOption).join('');
  $('vgbasis').value=L.some(f=>f.fall===altB)?altB:((ist&&ist.fall)||(L[0]&&L[0].fall)||'');
  const alt=new Set([...document.querySelectorAll('#vgwahl input')].filter(i=>i.checked).map(i=>i.value)),neu=!document.querySelector('#vgwahl input');
  const b=L.find(f=>f.fall===$('vgbasis').value);
@@ -3720,7 +3725,7 @@ function vergleichbarkeit(a,b){let h='';if(!a||!b)return h;if((a.modus||'les')!=
  if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag')||JSON.stringify(a.antrieb||{})!==JSON.stringify(b.antrieb||{}))h+=seitentext('ui.comparison.weather_diff','Verschiedenes Wetter.')+' ';
  if(Math.abs(a.h_max_m-b.h_max_m)>0.05)h+=seitentext('ui.comparison.grid_diff','Verschiedenes Gitter (h_max).')+' ';return h}
 function svListen(m){const L=mitAusgabeListe(),A=$('efall').value,alt=svWunsch||$('svb').value;svWunsch=null;
- $('svb').innerHTML=L.filter(f=>f.fall!==A).map(f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} [${besc(f.fall)}]</option>`).join('');
+ $('svb').innerHTML=L.filter(f=>f.fall!==A).map(laufOption).join('');
  if([...$('svb').options].some(o=>o.value===alt))$('svb').value=alt;
  if(!$('svgruppen').innerHTML&&KATALOG)$('svgruppen').innerHTML=besc(seitentext('ui.results.group_filters','Gruppen:'))+' '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${besc(g)}" checked> ${besc(gruppenTitel(g))}</label>`).join(' ')}
 // Größenliste für den Vergleich: je Größe Mittel oder Momentanwert nach „Mittel“, nur Größen mit Katalogeintrag

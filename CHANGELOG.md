@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Wetter und Tag im Laufnamen (28.12.2026): neue Läufe heißen
+  `kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n>`, etwa
+  `kc_palm_liebig_ist_ist_try2045_sommer_20450812_v0_2_0_1`; vorhandene Läufe behalten ihre Namen. Laufliste und
+  Laufauswahl zeigen den gerechneten Tag hinter dem Wetter.
 - Oberflächenläufe schneller (28.12.2026): `dt_averaging_input_pr` = 60 s (höchstens die Hälfte des
   Mittelungsintervalls); bisher rief PALM `flow_statistics` in jedem Schritt auf (20 bis 46 % der Rechenzeit).
 - Fortsetzungsteile ohne Sichtfaktordatei (28.12.2026): Jeder LES-Teil berechnet die Sichtfaktoren selbst, kein Teil

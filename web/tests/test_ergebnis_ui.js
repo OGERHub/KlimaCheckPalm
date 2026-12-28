@@ -23,6 +23,7 @@ function umgebung(aktiv='C'){
  vm.runInContext(abschnitt('function sprachPfad(','async function meta('),c);
  vm.runInContext(abschnitt('function seitentext(','const gruppenTitel='),c);
  vm.runInContext(abschnitt('const ZUSTAND=','// ---------- Batch ----------'),c);
+ vm.runInContext(abschnitt('function tagText(','function fallText('),c);   // Tag hinter dem Wetter (28.12.2026)
  vm.runInContext(abschnitt('function zeitAchseSetzen(','async function ergebnisseLaden('),c);
  return {c,$,timer,zaehler,m};
 }
@@ -257,12 +258,16 @@ async function testen(){
   vm.runInContext(abschnitt('let FELDER=', '// ---------- Spaltenbreiten'),c);
   c.felderSetzen();
   assert(spalten.mitte.classList.zu,'Simulation startet eingeklappt');
-  assert(main.classList['zwei-spalten'],'Zweispaltiges Layout der Karte und Ergebnisse fehlt');
+  // Raster aus spaltenVorlage (seit 0eec671, creu 27.12.2026); Spurbreiten je Kombination prüft test_fallrezept_ui.js
+  const spuren=()=>(breite.spalten||'').match(/clamp\([^()]*\([^()]*\)\)|minmax\([^()]*\)|\d+px/g)||[];
+  assert.deepEqual([spuren().length,spuren()[2],spuren()[3]],[5,'30px','0px'],'Raster für Karte und Ergebnisse nicht gesetzt: '+breite.spalten);
   assert(!trenner[0].classList.weg&&trenner[1].classList.weg,'Ein Trenner muss bei eingeklappter Mitte sichtbar sein');
   const griff=spalten.mitte.querySelector('.griff'),klapp=spalten.mitte.querySelector('.klapp');
   griff.onclick();
   assert.equal(spalten.mitte.classList.zu,false);
-  assert(!main.classList['zwei-spalten']&&trenner.every(t=>!t.classList.weg),'Zwei Trenner bei geöffneter Mitte');
+  assert(trenner.every(t=>!t.classList.weg)&&spuren()[2]!=='30px'&&spuren()[3]==='12px','Zwei Trenner bei geöffneter Mitte: '+breite.spalten);
+  c.innerWidth=800;c.felderSetzen();
+  assert.equal(breite.spalten,undefined,'Bis 820 px gilt das Raster aus dem Stylesheet');c.innerWidth=1600;c.felderSetzen();
   assert.equal(fokus,klapp);
   assert.equal(JSON.parse(abl.get('kc_felder_v2')).mitte,true);
   klapp.onclick();
@@ -273,32 +278,50 @@ async function testen(){
   assert.equal(spalten.links.classList.zu,false,'Kartenaktion öffnet eine eingeklappte Untersuchungsfläche');
   assert(werkzeug.open,'Kartenaktion öffnet das zugehörige Werkzeug');
  }
- {
-  const werte={},ereignisse={},ablage=new Map([['kc_spalten',JSON.stringify({bl:320,bm:370})]]);
-  let zwei=false;
-  const haupt={classList:{contains:()=>zwei},style:{setProperty:(k,v)=>werte[k]=v,removeProperty:k=>delete werte[k]}};
-  const L={getBoundingClientRect:()=>({width:parseFloat(werte[zwei?'--bl-zwei':'--bl'])||320})},M={getBoundingClientRect:()=>({width:parseFloat(werte['--bm'])||370})};
-  const trenner=['1','2'].map(t=>({dataset:{t},classList:{add:()=>{},remove:()=>{}},setPointerCapture:()=>{},addEventListener:(k,f)=>ereignisse[t+k]=f}));
-  const c={document:{querySelector:s=>s==='main'?haupt:s==='.links'?L:M,querySelectorAll:()=>trenner},
-   localStorage:{getItem:k=>ablage.get(k),setItem:(k,v)=>ablage.set(k,v),removeItem:k=>ablage.delete(k)},Z:null,KK:[],reiheZeichnen:()=>{}};
-  vm.createContext(c);vm.runInContext(abschnitt("(()=>{const m=document.querySelector('main'),L=",'// ---------- Rechnen ----------'),c);
-  assert.equal(werte['--bm'],'370px','Gespeicherte Breite bleibt an der Simulationsspalte');
-  ereignisse['1pointerdown']({button:0,clientX:320,pointerId:1});ereignisse['1pointermove']({clientX:370});
-  assert.equal(werte['--bl'],'370px');ereignisse['1pointerup']();
-  ereignisse['2pointerdown']({button:0,clientX:1200,pointerId:2});ereignisse['2pointermove']({clientX:1250});
-  assert.equal(werte['--bm'],'420px','Die mittlere Simulationsspalte wird beim Ziehen nach rechts breiter');ereignisse['2pointerup']();
-  assert.equal(JSON.parse(ablage.get('kc_spalten')).bm,420);
-  zwei=true;
-  ereignisse['1pointerdown']({button:0,clientX:320,pointerId:1});ereignisse['1pointermove']({clientX:420});ereignisse['1pointerup']();
-  assert.equal(werte['--bl-zwei'],'420px','Breite zwischen Karte und Ergebnissen lässt sich ändern');
-  assert.deepEqual(JSON.parse(ablage.get('kc_spalten')),{bl:370,bm:420,blZwei:420});
-  ereignisse['1pointerdown']({button:0,clientX:420,pointerId:1});ereignisse['1pointermove']({clientX:620});ereignisse['1pointercancel']();
-  assert.equal(werte['--bl-zwei'],'420px','Abgebrochener Ziehvorgang setzt die Breite zurück');
+ {// Spaltenbreiten ziehen (seit 0eec671, creu 27.12.2026): Breite je Kombination offener Spalten (bl, bm, blZwei),
+  // Ziehen, Pfeiltasten, Mindestbreite, Abbruch, Doppelklick; Raster und Mindestbreiten prüft test_fallrezept_ui.js
+  const breite={},ereignisse={},abl=new Map([['kc_spalten',JSON.stringify({bl:320,bm:370})],
+   ['kc_felder_v2',JSON.stringify({links:true,mitte:true,rechts:true})]]);
+  const main={classList:{toggle(){}},style:{set gridTemplateColumns(v){breite.spalten=v},removeProperty(){delete breite.spalten}}};
+  // Breite einer Spalte wie im Browser: gemerkte Breite aus clamp(…), feste px, sonst die Breite ohne Merkwert
+  const spur=(i,vorgabe)=>{const s=((breite.spalten||'').match(/clamp\([^()]*\([^()]*\)\)|minmax\([^()]*\)|\d+px/g)||[])[i]||'';
+   return s.startsWith('clamp')?parseFloat(s.split(',')[1]):/^\d+px$/.test(s)?parseFloat(s):vorgabe};
+  const spalten=Object.fromEntries(['links','mitte','rechts'].map((k,i)=>[k,{kinder:[],classList:{toggle(n,w){this[n]=w}},
+   prepend(...k){this.kinder.unshift(...k)},querySelector(s){return this.kinder.find(e=>'.'+e.className===s)},
+   getBoundingClientRect:()=>({width:spur(i*2,[320,370,600][i])})}]));
+  const trenner=['1','2'].map(t=>({dataset:{t},attr:{},classList:{add(){},remove(){},toggle(n,w){this[n]=w}},
+   setAttribute(k,v){this.attr[k]=v},setPointerCapture(){},addEventListener:(k,f)=>ereignisse[t+k]=f}));
+  const c={innerWidth:1600,Z:null,KK:[],felder:{},reiheZeichnen:()=>{},addEventListener:()=>{},$:()=>({closest:()=>({})}),
+   localStorage:{getItem:k=>abl.get(k),setItem:(k,v)=>abl.set(k,v),removeItem:k=>abl.delete(k)},
+   document:{createElement:()=>({className:'',focus(){}}),querySelector:s=>s==='main'?main:spalten[s.slice(1)],
+    querySelectorAll:s=>s==='.klapp'?Object.values(spalten).map(x=>x.querySelector(s)).filter(Boolean):trenner}};
+  vm.createContext(c);vm.runInContext(abschnitt('let FELDER=','// ---------- Rechnen ----------'),c);
+  c.felderSetzen();
+  const gemerkt=()=>JSON.parse(abl.get('kc_spalten')||'null');
+  const ziehen=(t,von,bis,ende='pointerup')=>{ereignisse[t+'pointerdown']({button:0,clientX:von,pointerId:1});
+   ereignisse[t+'pointermove']({clientX:bis});ereignisse[t+ende]()};
+  const taste=(key,shiftKey)=>ereignisse['1keydown']({key,shiftKey,preventDefault(){}});
+  assert.match(breite.spalten,/^clamp\(200px,320px,.* clamp\(240px,370px,/,'Gemerkte Breiten gelten beim Laden: '+breite.spalten);
+  ziehen('1',320,370);
+  assert.equal(spalten.links.getBoundingClientRect().width,370,'Kartenbreite folgt dem Ziehen nicht');
+  ziehen('2',1200,1250);
+  assert.deepEqual(gemerkt(),{bl:370,bm:420},'Die mittlere Simulationsspalte wird beim Ziehen nach rechts breiter');
+  taste('ArrowRight',false);assert.equal(gemerkt().bl,386,'Pfeiltaste: 16 px');
+  taste('ArrowLeft',true);assert.equal(gemerkt().bl,322,'Umschalt und Pfeiltaste: 64 px');
+  ziehen('1',322,-1000);assert.equal(gemerkt().bl,200,'Nicht schmaler als die Mindestbreite');
+  ziehen('1',200,370);
+  vm.runInContext('FELDER.mitte=false;felderSetzen()',c);       // Karte und Ergebnisse: eigener Schlüssel blZwei
+  ziehen('1',320,420);
+  assert.deepEqual(gemerkt(),{bl:370,bm:420,blZwei:420},'Breite zwischen Karte und Ergebnissen lässt sich ändern');
+  ziehen('2',1200,1300);
+  assert.deepEqual(gemerkt(),{bl:370,bm:420,blZwei:420},'Eingeklappte Mitte: zweiter Trenner merkt keine Breite');
+  ziehen('1',420,480,'pointercancel');
+  assert.equal(gemerkt().blZwei,480,'Abgebrochener Ziehvorgang endet wie Loslassen und merkt die erreichte Breite');
   ereignisse['1dblclick']();
-  assert.equal(werte['--bl-zwei'],undefined);
-  assert.deepEqual(JSON.parse(ablage.get('kc_spalten')),{bl:370,bm:420},'Doppelklick setzt nur die aktuelle Ansicht zurück');
-  zwei=false;
-  ereignisse['2dblclick']();assert.equal(werte['--bm'],undefined);assert.equal(ablage.has('kc_spalten'),false);
+  assert.deepEqual(gemerkt(),{bl:370,bm:420},'Doppelklick setzt nur die aktuelle Ansicht zurück');
+  vm.runInContext('FELDER.mitte=true;felderSetzen()',c);
+  ereignisse['2dblclick']();ereignisse['1dblclick']();
+  assert.equal(abl.has('kc_spalten'),false,'Ohne gemerkte Breite kein Eintrag');
  }
  {
   const panel={open:false},ablage=new Map([['kc_mp_gespeichert','[{"name":"P1","i":0,"j":1}]']]);
@@ -456,4 +479,17 @@ async function testen(){
   console.log('Ergebnis-UI: schmaler Rand in der Ergebnisangabe geprüft.')}
  console.log('Ergebnis-UI: Status ohne Datenreload, ein Timer, Fehlererhalt, aktive Wechsel und manuelles Aktualisieren geprüft.');
 }
+{// Gerechneter Tag hinter dem Wetter (creu 28.12.2026): Schreibweise der Sprache, fehlt er, nichts
+ for(const [sprache,erwartet] of [['de','10.07.2045'],['en','10 Jul 2045']]){
+  const c=vm.createContext({globalThis:{KCSprache:{sprache:()=>sprache}},besc:s=>String(s),seitentext:(k,d)=>d,Date});
+  c.globalThis.KCSprache={sprache:()=>sprache};
+  vm.runInContext(abschnitt('function tagText(','function fallText('),c);
+  assert.equal(c.tagText('2045-07-10'),erwartet,sprache);
+  assert.equal(c.tagText(undefined),'');assert.equal(c.tagText('kaputt'),'');
+  assert.equal(c.wetterUndTag({antrieb_name:'reihe_try2045_somm_508068087732',lauftag:'2045-07-10'}),'reihe_try2045_somm_508068087732, '+erwartet);
+  assert.equal(c.wetterUndTag({antrieb_name:'heisser_tag'}),'heisser_tag');           // alter Lauf ohne Tag
+  assert.match(c.laufOption({fall:'kc_a',szenario_name:'ist',antrieb_name:'heisser_tag',lauftag:'2045-07-10'}),
+   new RegExp('>ist · heisser_tag, '+erwartet.replace('.','\\.')+' \\[kc_a\\]<'));
+  assert.match(c.laufOption({fall:'kc_alt',szenario_name:'ist'}),/>ist \[kc_alt\]</)}
+ console.log('Ergebnis-UI: Tag hinter dem Wetter in de und en, alte Läufe ohne Tag geprüft.')}
 testen().catch(e=>{console.error(e);process.exitCode=1});

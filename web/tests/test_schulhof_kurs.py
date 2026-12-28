@@ -128,6 +128,9 @@ class Kurs(unittest.TestCase):
         self.assertEqual(n["rechnung"]["modus"], "oberflaeche")
         self.assertEqual(n["notizen"]["kursbasis"], basis["fall"])
         self.assertEqual(n["projekt"]["szenario"], "idee")
+        # Name mit Wetter und Tag des Basislaufs, nicht der Anfrage (creu 28.12.2026)
+        from klimacheck_web.speicher import wetter_kurzform
+        self.assertIn(f'_idee_ofl_{wetter_kurzform(b["notizen"]["antrieb_name"])}_20260615_', neu["fall"])
         from pathlib import Path
         for k in ("antrieb", "antrieb_reihe"):            # Wetter samt eingefrorener Reihe wie im Basislauf
             alt_k, neu_k = b["eingaben"].get(k), n["eingaben"].get(k)
