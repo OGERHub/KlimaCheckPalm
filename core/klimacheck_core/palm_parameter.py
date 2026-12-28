@@ -133,6 +133,18 @@ def _fortran(wert):
     return str(wert)
 
 
+# Oberflächenläufe (creu 28.12.2026): Ohne dt_averaging_input_pr setzt PALM (check_parameters) es auf
+# dt_averaging_input = 0, und time_integration_spinup.f90 ruft flow_statistics in jedem Schritt auf (gemessen
+# 83077 Aufrufe, 20 bis 46 % der Zeit). Abtastung 60 s, höchstens die Hälfte des Mittelungsintervalls (PAC0108:
+# kleiner als averaging_interval_pr). LES und RANS unverändert.
+PROFIL_ABTASTUNG_S = 60.0
+
+
+def profil_abtastung(mittel):
+    """dt_averaging_input_pr der Oberflächenläufe: 60 s, höchstens die Hälfte von averaging_interval_pr."""
+    return min(PROFIL_ABTASTUNG_S, float(mittel) / 2)
+
+
 def _setzen(text, gruppe, name, wert):
     """Setzt eine vom Fallbauer kontrollierte Zuweisung in einer bekannten Gruppe."""
     block = re.compile(rf'(^\s*&{gruppe}\n)(.*?)(^\s*/[ \t]*$)', re.M | re.S)
@@ -187,6 +199,8 @@ def namelist(text, werte, modus, dauer_s):
             text = _setzen(text, lauf, name, intervall)
         # PALM PAC0106–PAC0108: Profilmittel <= Ausgabeintervall, Abtastung < Mittelungsfenster.
         text = _setzen(text, lauf, 'averaging_interval_pr', 0 if modus == 'rans' else mittel)
+        if modus == 'oberflaeche' and mittel:
+            text = _setzen(text, lauf, 'dt_averaging_input_pr', profil_abtastung(mittel))
         if modus == 'les':
             for name in ('dt_data_output_av', 'dt_domask'):
                 text = _setzen(text, lauf, name, intervall)

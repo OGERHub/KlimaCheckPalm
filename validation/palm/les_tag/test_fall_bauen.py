@@ -112,6 +112,7 @@ class PaketStatic(unittest.TestCase):
                         self.assertRegex(text, r"\baveraging_interval\s*= 10,")
                         self.assertRegex(text, r"\baveraging_interval_pr\s*= 10,")
                         self.assertRegex(text, r"\bdt_averaging_input\s*= 5\.0,")
+                        self.assertNotIn("dt_averaging_input_pr", text)                   # LES unverändert
                         self.assertRegex(text, r"\bturbulence_closure\s*= '1.5-order-dai',")
                         yaml = (job / "les.yaml").read_text()
                         self.assertIn("    dz: 2", yaml)
@@ -119,6 +120,7 @@ class PaketStatic(unittest.TestCase):
                         self.assertIn("[0.2000, 0.2000", yaml)
                     else:
                         self.assertRegex(text, r"\baveraging_interval_pr\s*= 900,")
+                        self.assertRegex(text, r"\bdt_averaging_input_pr\s*= 60\.0,")    # nicht jeder Schritt (28.12.)
                         self.assertIn("293.15, 292.15, 291.15", text)
                         self.assertRegex(text, r"\bsoil_moisture\s*= 0\.2,")
 
@@ -413,6 +415,25 @@ class Oberflaechenmodus(unittest.TestCase):
         self.assertEqual(palm_parameter.ausgabe({}, "rans", 36000)[0], 300)
         self.assertEqual(palm_parameter.FELDER["output_interval_s"]["standard"], 3600)
 
+    def test_oberflaeche_profilabtastung_auch_bei_kurzem_intervall(self):
+        """dt_averaging_input_pr: 60 s, höchstens die Hälfte von averaging_interval_pr (PAC0108, creu 28.12.2026)."""
+        import re
+        from klimacheck_core import palm_parameter
+        self.assertEqual(palm_parameter.profil_abtastung(3600), 60.0)
+        self.assertEqual(palm_parameter.profil_abtastung(120), 60.0)
+        self.assertEqual(palm_parameter.profil_abtastung(60), 30.0)
+        for intervall, mittel, erwartet in ((3600, 3600, 60), (300, 60, 30), (60, 20, 10)):
+            with self.subTest(mittel=mittel):
+                vorlage = (" &runtime_parameters\n    dt_data_output      = 3600.0,\n"
+                           "    dt_dopr             = 3600.0, averaging_interval_pr = 3600.0,\n"
+                           "    dt_averaging_input_pr = 60.0,\n /\n")
+                text = palm_parameter.namelist(vorlage, {"output_interval_s": intervall, "averaging_interval_s": mittel},
+                                               "oberflaeche", 86400)
+                wert = float(re.search(r"\bdt_averaging_input_pr\s*=\s*([0-9.]+)", text)[1])
+                self.assertEqual(wert, erwartet)
+                self.assertLess(wert, mittel)
+                self.assertEqual(text.count("dt_averaging_input_pr"), 1)
+
     def test_stufe_minimal_ist_die_oberflaechenvorlage(self):
         """palm_ausgabe minimal entspricht genau der Ausgabeliste von P3D_PROFILE."""
         import re
@@ -557,6 +578,11 @@ class GemessenerAntrieb(unittest.TestCase):
                 np.testing.assert_allclose(self.namelist_liste(text, "v_profile"), w["v"], atol=5e-5)
                 self.assertEqual(self.namelist_liste(text, "u_profile")[0], 0.0)
                 self.assertIn("ug_surface", text)
+                if modus == "oberflaeche":       # flow_statistics nicht in jedem Schritt (creu 28.12.2026)
+                    self.assertRegex(text, r"\baveraging_interval_pr\s*= 3600\.0, *\n\s*dt_averaging_input_pr\s*= 60\.0,")
+                else:                            # RANS unverändert
+                    self.assertNotIn("dt_averaging_input_pr", text)
+                    self.assertRegex(text, r"\baveraging_interval_pr\s*= 0\.0,")
         datei = self.jobs / "tief.json"
         datei.write_text(json.dumps({"deep_soil_temperature_c": 9.0}))
         z = fb.main(["--quelle", self.static, "--utc-versatz", "2", "--jobs", str(self.jobs), "--fall", "kc_boden_tief", "--tag", "2026-06-27",

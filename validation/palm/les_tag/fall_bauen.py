@@ -437,7 +437,7 @@ P3D_PROFILE = """! {profilhinweis}
 {stoerungen}    dt_run_control      = {run_control:.1f},
     dt_dots             = 60.0,
     dt_data_output      = {ausgabe:.1f},
-    dt_dopr             = {ausgabe:.1f}, averaging_interval_pr = {profilmittel:.1f},
+    dt_dopr             = {ausgabe:.1f}, averaging_interval_pr = {profilmittel:.1f},{profilabtastung}
     data_output_pr      = {profile},
     section_xy          = 1, 2,
     data_output         = 'theta_xy', 'q_xy', 'u_xy', 'v_xy',
@@ -1235,6 +1235,9 @@ def main(argv=None) -> dict:
             stoerungen="    create_disturbances = .F.,\n" if rans else "",
             run_control=0 if rans else 60,
             ausgabe=intervall, profilmittel=0 if rans else mittel,
+            # Oberfläche: flow_statistics nicht in jedem Schritt (palm_parameter.profil_abtastung, creu 28.12.2026)
+            profilabtastung="" if rans or not mittel else
+            f"\n    dt_averaging_input_pr = {palm_parameter.profil_abtastung(mittel):.1f},",
             profile="'#u', '#v', '#theta', '#q', 'e'" if rans else "'#theta', '#q'",
             nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
             lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
