@@ -222,7 +222,8 @@ Fall an. Dazu gehören ein gültiges Fallrezept und das zugehörige Bauprotokoll
 Webserver signiert die Fallkennung und die Prüfsummen beider Dateien. Der
 Rechenknoten prüft den Auftrag, übernimmt ihn atomar und startet die vorhandene
 Ressourcenplanung. PALM-Pfad, Prozesszahl und Arbeitsordner stammen aus der
-lokalen Konfiguration des Rechenknotens. Die Befehle werden dort aus dem
+lokalen Konfiguration des Rechenknotens; ein Fall mit `palm_prozesse` rechnet mit dieser kleineren Zahl
+(`batch.prozesse_fuer_fall`). Die Befehle werden dort aus dem
 installierten Code erzeugt. Startskripte aus dem gemeinsamen Jobordner sind
 für diesen Ablauf ohne Funktion.
 

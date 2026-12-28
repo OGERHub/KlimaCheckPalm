@@ -58,7 +58,7 @@ PALM beim Schreiben der Sichtfaktoren ab ([Known platform issues](palm/palm-sour
 Die Gittervorschau im Fallformular nennt Gebiet und Kernzahl.
 
 Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Auf hal2 (Kernbudget 24) passen
-zwei Läufe mit `-X 8`, sofern der RAM reicht; auf hal reicht es für einen. Die PALM-Prozesse eines Laufs zählen
+zwei Läufe mit `-X 8` (bei kleinem Gebiet mit weniger Prozessen, siehe oben), sofern der RAM reicht; auf hal reicht es für einen. Die PALM-Prozesse eines Laufs zählen
 über seine Sitzung zum Lauf, auch wenn mpirun sie in eigene Prozessgruppen setzt. Die Grenzen je Rechner kommen aus
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` und `KC_RAM_RESERVE_GIB`.
 

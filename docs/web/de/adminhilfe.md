@@ -537,7 +537,8 @@ Installation nur nach ausdrücklicher Bestätigung; konservativ bleibt Vorgabe, 
 Debian 13 und Ubuntu 24.04 LTS; Stand und Datum der Prüfung stehen unter
 [Unterstützte Systeme](../../../install/README.md#unterstützte-systeme). Rechnen geht ohne Internet und ohne
 Netzwerkverbindung; das Laufskript stellt Open MPI dafür auf die interne Schnittstelle `lo`, wenn nichts anderes
-eingestellt ist (geprüft mit Open MPI 4.1.6, unter Debian 13 noch nicht geprüft;
+eingestellt ist, unter Open MPI 5 (Debian 13) auch PMIx (geprüft mit Open MPI 4.1.6; unter Open MPI 5.0.7 ist eine
+LES mit Netzausfall noch nicht nachgewiesen;
 [Rechnen ohne Netz](../../laufverwaltung.md#rechnen-ohne-netz)). Der Ruhezustand des Rechners hält eine Rechnung an. Dann:
 
 ```bash

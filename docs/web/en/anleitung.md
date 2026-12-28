@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 52a822770e30528788633f790d9d4bfc444d9cad603f7bebf21a0311271396d3 -->
+<!-- source-sha256: 3626f5ac690297ae9b9455046f79eb1eed9a60962943fd01ffd566b91ece05eb -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -947,7 +947,7 @@ separate variant if needed. Comparing temperatures requires computed results.
 
 The **case form** stays fixed under **Plan simulation**, above the saved recipes and the run list. It has no close
 button. **Plan a case** in the top toolbar, **Plan simulation** in the model flow, the learning path action **Plan a
-case**, **Edit this recipe in the assistant** and **Create again with a larger buffer** all lead to this form. Tabs:
+case**, **Edit as a copy**, **Repeat unchanged** and **Create again with a larger buffer** all lead to this form. Tabs:
 Overview → Model → Weather → Computation → Review. The fields and lists cover project and scenario, ideal-day weather
 or measurement series, date and simulation parameters. Additional parameters are under **Details**. Fixed values are
 shown as locked. At Simple, weather and computation stay in the background; a short sentence in the overview names
@@ -970,14 +970,20 @@ day, weather and the narrow margin. You can still choose the scenario there. **N
   input the form is rebuilt for the new project.
 - Without the right to compute in the project the form is not shown; saved recipes and runs stay visible.
 
-Use **Edit this recipe in the assistant** to open a saved recipe and **Save as a new recipe** to create
-a copy. The form then shows the template; **New case** at the top of the form leaves it and starts with the
+A saved recipe has two buttons:
+
+- **Edit as a copy** opens a new case with the values of the recipe; all values can be changed. A note names the
+  template: the current state of the variant, materials and measurement series applies, not the state when the
+  recipe was created. If the recipe's scenario or weather no longer exists, a note says so and the choice is free.
+- **Repeat unchanged** opens the recipe as a template; use **Save as a new recipe** to create a copy.
+
+With **Repeat unchanged** the form shows the template; **New case** at the top of the form leaves it and starts with the
 defaults. Frozen geometry, source files and the original recipe are preserved. You need permission to
 edit ideal-day weather values. For a different day or minimum wind from a frozen measurement series,
 create a new case from that series.
 
 In the list **Saved case recipe**, recipes not yet built are at the top, the newest first; the built ones follow.
-If you open a recipe with PALM parameters (for example with **Edit this recipe in the assistant**) and you have
+If you open a recipe with PALM parameters (with **Repeat unchanged** or **Edit as a copy**) and you have
 Research and PALM expert mode, the page switches to the Research level and opens the recipe with the section **PALM
 parameters in detail** open. Without this permission a message appears and the form stays as it is. Unsaved input in
 the open form is discarded only after the usual question.
@@ -1009,7 +1015,9 @@ needs the margin to settle.
     orange and show ⚠ with the word “Risk”. A reduction by the FFT adjustment of up to 0.1 building heights below a
     requested buffer of 1 building height does not count. The level remains selectable.
   - **Fine-tune** contains the FFT adjustment, the table of the three choices and, for “smaller”, “Further down” per
-    direction. This choice is saved in the recipe and kept when you edit the recipe.
+    direction. This choice is saved in the recipe and kept when you edit the recipe. Below it, “Domain … x …
+    points, … cores” shows how many PALM processes the case gets for this domain, at most the configured number
+    ([Run management](../../laufverwaltung.en.md)).
   - A recipe with values outside the levels (for example uniform 3 building heights or winddamp off) shows these values
     with the note “from the template” when you edit it and saves them unchanged. Surface run and RANS keep the factor
     field.
@@ -1027,7 +1035,7 @@ needs the margin to settle.
   form with the next level of the same card. Before that, the interface explains: the new case runs from the start,
   the old restart data do not fit the new grid, and this only helps if the boundary caused the abort. A new case is
   saved; nothing is started. The button does not take over a choice under “Further down”, otherwise it would
-  shrink the larger buffer again; **Edit this recipe in the assistant** keeps it. At the largest level the button
+  shrink the larger buffer again; **Repeat unchanged** keeps it. At the largest level the button
   is not shown.
 
 See [Teaching profiles](../de/unterrichtsprofile.md#drei-stufen) for setting up the three levels.
@@ -1549,6 +1557,8 @@ cross-project logs and queue management.
 | Interventions | PALM tree / Remove PALM tree | Use palm_csd for a tree of a given genus (level 3) |
 | Case form, Weather step | Weather, Daily cycle | Choose a weather profile and plot its daily cycle |
 | Case form | New case | Leave the template and start a new case with the defaults |
+| Simulation | Edit as a copy | Open a saved recipe as a new case that can be changed freely (current state) |
+| Simulation | Repeat unchanged | Open a saved recipe as a template and save it as a new recipe |
 | Simulation | Build inputs only / Start with this recipe | Build the displayed recipe and optionally add it to the queue |
 | Table | Continue from save point | Queue a saved or aborted LES again from the last save point |
 | Table | Start / Restart | Start a prepared or aborted simulation from the beginning; with a save point only after confirmation |

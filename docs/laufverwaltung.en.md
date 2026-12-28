@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 1bed2ccc834388ceffbcf9a7d5cb285ced9de14a78d3ec876e8deed7327aab52 -->
+<!-- source-sha256: 13b5efa8206b5ccac5fda7183b5ef2f13e90260a81483d8a02eeab94e6804a67 -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -60,7 +60,7 @@ view factors ([Known platform issues](palm/palm-source-corrections.md#known-plat
 the case form shows the domain and the core count.
 
 Several runs compute at the same time when cores and RAM suffice for all of them. On hal2 (core budget 24) two runs
-with `-X 8` fit if there is enough RAM; on hal there is room for one. The PALM processes of a run count towards that
+with `-X 8` (with fewer processes for a small domain, see above) fit if there is enough RAM; on hal there is room for one. The PALM processes of a run count towards that
 run through its session, even when mpirun puts them into separate process groups. The limits per computer come from
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` and `KC_RAM_RESERVE_GIB`.
 

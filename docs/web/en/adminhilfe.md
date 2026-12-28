@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 44d587015c0d6a9d68f86db329c29f74231f5632b8c445f0f0dcc3b446868445 -->
+<!-- source-sha256: cf1e2f766a2d8ccbd4c4d029d568ae6cc499f65424c480173a31a82cde8213f4 -->
 
 ## Everyday admin recipes
 
@@ -522,7 +522,8 @@ and so runs on every x86-64 computer. The installation builds a faster version f
 Debian 13 and Ubuntu 24.04 LTS are supported; status and date of testing are listed under
 [Supported systems](../../../install/README.md#supported-systems-english). Computing works without the internet
 and without a network connection; for this, the run script sets Open MPI to the internal interface `lo` unless
-something else is set (tested with Open MPI 4.1.6, not yet tested under Debian 13;
+something else is set, under Open MPI 5 (Debian 13) also PMIx (tested with Open MPI 4.1.6; under Open MPI 5.0.7 a
+LES with a network outage is not yet shown;
 [Computing without a network](../../laufverwaltung.en.md#computing-without-a-network)). Suspending the computer pauses
 a run.
 

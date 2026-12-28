@@ -1,5 +1,28 @@
 # STATE – Stand der Umsetzung
 
+## Stand 28.12.2026, neuer Rechner (Debian 13, Open MPI 5.0.7)
+
+**Erledigt:**
+- MPI-Start (`laufzeit.mpi_ohne_netz`, jeweils nur ohne gesetzten Wert): `HWLOC_LIBXML=0` (sonst SIGFPE in
+  `MPI_INIT`), `PMIX_MCA_ptl_tcp_if_include=lo` (PMIx sonst über die Netzwerkkarte),
+  `PRTE_MCA_hwloc_default_binding_policy=none` (sonst jeder Lauf auf den ersten Kernen).
+- Mehrere Läufe zusammen dürfen alle physischen Kerne nutzen (`ressourcen.summenbudget`).
+- Kernzahl nach Gebietsgröße: `palm_prozesse` in `<fall>_fall.json`, `PUNKTE_JE_PROZESS` = 4000
+  (`laufzeit.kerne_fuer_gebiet`, `batch.prozesse_fuer_fall`).
+- `%restart_data_path` im Fallordner (`KC_JOBS`, `install/konfiguration.py`); auf diesem Rechner von creu von Hand
+  berichtigt.
+- Fallformular: „Als Kopie bearbeiten“ und „Unverändert wiederholen“, Bodenquelle folgt dem Wetter, abgebrochener
+  Bau räumt seine Reste, Startknopf mit Grund, Spaltenbreiten.
+
+**Offen:**
+- Eine LES über mehrere Teile und eine LES mit Netzausfall sind auf diesem Rechner noch nicht nachgewiesen; Debian 13
+  bleibt bis dahin „in Prüfung“.
+- Messung zu `PUNKTE_JE_PROZESS` (Startwert aus einer Nachrechnung, nicht gemessen).
+- Der Rauchtest rechnet noch keine LES.
+- Rolle rechner: `palmteile.sicherungen` sucht in `KC_JOBS/<fall>`, die Sicherung liegt dort weiter unter
+  `fast_io` (palmrun bindet einzelne Eingabedateien mit `ln` ohne Kopierersatz ein).
+- „Weiter überspringt Wetter“ im Fallformular ließ sich nicht nachstellen.
+
 ## Stand 14.12.2026 (Übergabe, Funktionsstopp für Release 0.2.0)
 
 **Erledigt:** Betriebsumstellung 8008 auf den Nachfolger von `c714e8a`; Watchdogs neu; Liebig-Neuaufbau;
@@ -17,7 +40,6 @@ Browser-Abnahme 3b bestanden).
   Weiterrechnen. Entschieden (creu 27.12.2026): Von den Mess- und Testskripten bekommt nur
   `validation/palm/les_tag/ausgabe_retten.sh` die Einstellung (über `laufzeit.py mpi-ohne-netz`); die übrigen
   bleiben unverändert. Protokoll und Anzeige der Laufbefehle (`batch.lauf_befehle`) bleiben ohne die Zeile.
-  Offen: Open MPI 5 unter Debian 13, welche Einstellung dort gilt (Bericht 27.12.).
 - Compileroptionen (creu 26.12.2026): Neue Installationen bauen PALM mit den Optionen des Arbeitsrechners ohne
   `-Werror` (`install/konfiguration.py`, `PALM_COMPILEROPTIONEN`), dazu `-D__netcdf4 -D__netcdf4_parallel` in
   `%cpp_options` und ohne `-Ofast` in den Linkerzeilen (Nachtrag 26.12.); noch an keiner echten Neuinstallation

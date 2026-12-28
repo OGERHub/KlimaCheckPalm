@@ -975,8 +975,8 @@ an. Ein Temperaturvergleich braucht tatsächlich berechnete Ergebnisse.
 
 Das **Fallformular** steht fest unter **Simulation planen**, oberhalb der gespeicherten Rezepte und der Laufliste.
 Es hat keinen Knopf zum Schließen. **Fall planen** in der oberen Werkzeugzeile, **Simulation planen** im
-Modellfluss, die Lernpfadaktion **Fall planen**, **Dieses Rezept im Assistenten bearbeiten** und **Mit größerem
-Puffer neu anlegen** führen alle zu diesem Formular. Untertabs: Überblick → Modell → Wetter → Rechnung → Prüfen.
+Modellfluss, die Lernpfadaktion **Fall planen**, **Als Kopie bearbeiten**, **Unverändert wiederholen** und **Mit
+größerem Puffer neu anlegen** führen alle zu diesem Formular. Untertabs: Überblick → Modell → Wetter → Rechnung → Prüfen.
 Projekt und Szenario, ideale Wettertage oder Messreihen, Datum und Rechenparameter werden über Felder und
 Auswahllisten eingestellt. Weitere Parameter stehen unter Details. Festgelegte Werte sind sichtbar gesperrt. In
 Einfach bleiben Wetter und Rechnung im Hintergrund; ein kurzer Satz im Überblick nennt Tag, Wetter und den schmalen
@@ -1000,16 +1000,23 @@ Tabs behalten Eingaben. Vor dem Speichern erscheint eine verständliche Zusammen
   gespeichert wird. Ohne Eingaben baut sich das Formular für das neue Projekt neu auf.
 - Ohne das Recht, im Projekt zu rechnen, fehlt das Formular; gespeicherte Rezepte und Läufe bleiben sichtbar.
 
-Ein gespeichertes Rezept lässt sich über **Dieses Rezept im Assistenten bearbeiten**
-öffnen und **als neues Rezept speichern**. Das Formular zeigt dann die Vorlage; **Neuer Fall** oben im Formular
+Ein gespeichertes Rezept hat zwei Knöpfe:
+
+- **Als Kopie bearbeiten** öffnet einen neuen Fall mit den Werten des Rezepts; alle Werte sind frei änderbar. Ein
+  Hinweis nennt die Vorlage: Es gilt der heutige Stand von Variante, Materialien und Messreihen, nicht der Stand beim
+  Anlegen des Rezepts. Gibt es Szenario oder Wetter des Rezepts nicht mehr, steht ein Hinweis da und die Auswahl ist
+  frei.
+- **Unverändert wiederholen** öffnet das Rezept als Vorlage; es lässt sich **als neues Rezept speichern**.
+
+Bei **Unverändert wiederholen** zeigt das Formular die Vorlage; **Neuer Fall** oben im Formular
 verlässt sie und beginnt mit den Vorgaben. Dabei bleiben eingefrorene Geometrie,
 Quelldateien und das Originalrezept erhalten. Ideale Wetterwerte dürfen nur mit
 entsprechender Freigabe geändert werden. Für einen anderen Tag/Mindestwind einer
 eingefrorenen Messreihe einen neuen Fall aus der Reihe anlegen.
 
 Im Auswahlfeld **Gespeichertes Fallrezept** stehen die noch nicht gebauten Rezepte oben, das neueste zuerst; darunter
-folgen die gebauten. Öffnest du ein Rezept mit PALM-Parametern (etwa über **Dieses Rezept im Assistenten
-bearbeiten**) und hast du Forschung und den PALM-Expertenmodus, wechselt die Seite in die Stufe Forschung und öffnet
+folgen die gebauten. Öffnest du ein Rezept mit PALM-Parametern (über **Unverändert wiederholen** oder
+**Als Kopie bearbeiten**) und hast du Forschung und den PALM-Expertenmodus, wechselt die Seite in die Stufe Forschung und öffnet
 das Rezept mit aufgeklapptem Abschnitt **PALM-Parameter im Detail**. Ohne diese Freigabe erscheint eine Meldung, und
 das Formular bleibt, wie es ist. Ungespeicherte Eingaben im offenen Formular verwirft das erst nach der üblichen
 Rückfrage. Ein Rezept, dessen Mittelungsfenster gleich dem Abstand der Ausgaben ist (etwa beide 30 Minuten), braucht
@@ -1042,6 +1049,8 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
     unter einen gewünschten Puffer von 1 Haushöhe zählt nicht. Die Stufe bleibt wählbar.
   - **Genauer einstellen** enthält die FFT-Anpassung, die Tabelle der drei Wahlen und bei „kleiner“ je Richtung
     „Weiter nach unten“. Diese Wahl wird im Rezept gespeichert und beim Bearbeiten des Rezepts übernommen.
+    Darunter steht „Gebiet … x … Punkte, … Kerne“: so viele PALM-Prozesse bekommt der Fall bei diesem Gebiet,
+    höchstens die eingestellte Zahl ([Laufverwaltung](../../laufverwaltung.md)).
   - Ein Rezept mit Werten außerhalb der Stufen (etwa gleichmäßig 3 Haushöhen oder winddamp aus) zeigt diese Werte
     beim Bearbeiten mit dem Zusatz „aus der Vorlage“ und speichert sie unverändert. Oberflächenrechnung und RANS
     behalten das Faktorfeld.
@@ -1059,8 +1068,7 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
   Rezept im Fallformular, mit der nächsten Stufe derselben Karte. Vorher sagt die Oberfläche: Der neue Fall rechnet
   von vorn, die alte Sicherung passt nicht zum neuen Gitter, und das hilft nur, wenn der Rand die Ursache war.
   Gespeichert wird ein neuer Fall, gestartet wird nichts. Eine Wahl unter „Weiter nach unten“ übernimmt der Knopf
-  nicht, sonst würde sie den größeren Puffer wieder verkleinern; **Dieses Rezept im Assistenten bearbeiten** behält
-  sie. Auf der größten Stufe fehlt der Knopf.
+  nicht, sonst würde sie den größeren Puffer wieder verkleinern; **Unverändert wiederholen** behält sie. Auf der größten Stufe fehlt der Knopf.
 
 Einrichtung der drei Stufen: [Unterrichtsprofile](unterrichtsprofile.md#drei-stufen).
 Eigene Lernpfade und ihre Zuordnung zu Zugängen verwaltet die Administration.
@@ -1607,6 +1615,8 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Maßnahmen | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Stufe 3) |
 | Fallformular, Schritt Wetter | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
 | Fallformular | Neuer Fall | Vorlage verlassen und einen neuen Fall mit den Vorgaben beginnen |
+| Simulation | Als Kopie bearbeiten | gespeichertes Rezept als neuen, frei änderbaren Fall öffnen (heutiger Stand) |
+| Simulation | Unverändert wiederholen | gespeichertes Rezept als Vorlage öffnen und als neues Rezept speichern |
 | Simulation | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional in die Warteschlange einreihen |
 | Tabelle | Ab Sicherung weiterrechnen | gesicherte oder abgebrochene LES ab der letzten Sicherung wieder einreihen |
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation von vorn starten; mit Sicherung erst nach Rückfrage |

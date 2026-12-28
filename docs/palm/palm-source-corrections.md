@@ -114,7 +114,7 @@ Reason: `stg_a33_sqrt_vectorized`.
 
 ## Known platform issues
 
-Not an error in PALM; documented here, not reported to the PALM developers (creu 27.12.2026).
+Not errors in PALM; documented here, not reported to the PALM developers (creu 27.12.2026 and 28.12.2026).
 
 - **SIGFPE in `MPI_INIT` under Debian 13 (Open MPI 5.0.7).** Open MPI 5.0.7 loads libxml2 through hwloc. libxml2
   divides by zero while it sets itself up (open-mpi/ompi #13291). PALM is compiled with
@@ -124,11 +124,23 @@ Not an error in PALM; documented here, not reported to the PALM developers (creu
   **Remedy:** `HWLOC_LIBXML=0` makes hwloc use its own XML reader. The run script and the shell scripts set it before
   every MPI start; a value that is already set is kept (`laufzeit.MPI_HWLOC_XML`, `laufzeit.mpi_ohne_netz`). Checked
   by creu on 27.12.2026 under Debian 13 (smoke test `kc_klimacheck_testhof_rauchtest_20261227102348_162903`).
-- **`MPI_ERR_ARG` in `MPI_Type_create_subarray` while writing the view factors (small subdomains).** If the
-  subdomains are too small, one process gets no surface elements in `rd_mpi_io_surface_filetypes`
-  (`restart_data_mpi_io_mod.f90`) and passes the size 0 (`kc_klimacheck_testhof_ist_v0_2_0_3` and `_5`,
-  129 x 129 points, 16 processes). Occurs with Open MPI 4.1.6 and 5.0.7. Only documented, not reported to the PALM
-  developers (creu 28.12.2026). **Remedy:** the number of processes follows the domain size
+- **`MPI_FINALIZE` hangs after a network outage (Open MPI 5.0.7).** Under Open MPI 5 the PALM processes keep their
+  PMIx connection to `prterun` over the network card, even with `OMPI_MCA_oob_tcp_if_include=lo`. If the network
+  goes down during the run, `MPI_FINALIZE` hangs for about 940 s and the run ends with “exiting improperly”
+  (`kc_palm_liebig_ist_ist_v0_2_0_5`, reproduced by creu with 5.0.7). **Remedy:** `PMIX_MCA_ptl_tcp_if_include=lo`
+  before every MPI start; a value that is already set is kept (`laufzeit.MPI_PMIX_OHNE_NETZ`,
+  `laufzeit.mpi_ohne_netz`). Open MPI 4.1.6 also runs with it. During a LES on 27.12.2026 all palm–`prterun`
+  connections ran over 127.0.0.1 (`ss -tnp`); a LES with a network outage is not yet shown.
+- **Two runs on the same cores (Open MPI 5.0.7).** Open MPI 5 binds every run to the first cores, so two runs
+  started next to each other share the same cores (reproduced by creu with 5.0.7). **Remedy:**
+  `PRTE_MCA_hwloc_default_binding_policy=none`; Linux then distributes the processes. A value that is already set is
+  kept (`laufzeit.MPI_OHNE_BINDUNG`). Open MPI 4.1.6 also runs with it. Two LES with 16 processes each ran on
+  27.12.2026 on 32 different physical cores at about 100 % each.
+- **Abort with `MPI_ERR_ARG` in `MPI_Type_create_subarray` while writing the view factors (unhandled edge case:
+  subdomains smaller than PALM provides for).** If the subdomains are too small, one process gets no surface
+  elements in `rd_mpi_io_surface_filetypes` (`restart_data_mpi_io_mod.f90`) and passes the size 0
+  (`kc_klimacheck_testhof_ist_v0_2_0_3` and `_5`, 129 x 129 points, 16 processes). Occurs with Open MPI 4.1.6 and
+  5.0.7. Only documented, not reported to the PALM developers (creu 28.12.2026). **Remedy:** the number of processes follows the domain size
   (`laufzeit.kerne_fuer_gebiet`, [run management](../laufverwaltung.en.md)).
 
 ## Notes

@@ -144,7 +144,7 @@ benannte automatische Ableitungen ersetzen die JSON-Handbearbeitung. Technische
 Pfade, Ausgabeprofil und Prüfsummen verwaltet die Anwendung. Das Standard-
 Ausgabeprofil bleibt fest; zusätzliche Ausgabeprofile werden nicht vorgetäuscht.
 
-**Dieses Rezept im Assistenten bearbeiten** verwendet die gespeicherten
+**Unverändert wiederholen** verwendet die gespeicherten
 Rechenparameter und eingefrorenen Eingaben als Vorlage. **Als neues Rezept
 speichern** erzeugt einen neuen Fall; vorhandene Rezepte und Ergebnisse bleiben
 unverändert. Auch Batchrezepte können so eine eigenständige Kopie liefern.

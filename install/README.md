@@ -449,8 +449,8 @@ in `protokoll/` neben der Umgebungsdatei und bei `gesamt` unter `$KC_DATEN/proto
 
 Vorgaben über Umgebungsvariablen vor dem Aufruf änderbar (`install/lib.sh`):
 `KC_DEV` (`~/dev`), `KC_PALM_SRC`, `KC_PALM_BUILD`, `KC_PALM_ARBEIT` (`~/dev/_palm_runs`),
-`KC_PMETEO`, `KC_DATEN` (`~/klimacheck_daten`; Wurzel des Datenordners, frei wählbar; [Ablage](../docs/ablage.md)), `KC_VENV`, `KC_KERNE` (8, Zahl der
-PALM-Prozesse). `04_klimacheck.sh` schreibt sie nach `~/.config/klimacheck/umgebung.sh`
+`KC_PMETEO`, `KC_DATEN` (`~/klimacheck_daten`; Wurzel des Datenordners, frei wählbar; [Ablage](../docs/ablage.md)), `KC_VENV`, `KC_KERNE` (8, höchste Zahl der
+PALM-Prozesse je Lauf; kleine Gebiete rechnen mit weniger, [Laufverwaltung](../docs/laufverwaltung.md)). `04_klimacheck.sh` schreibt sie nach `~/.config/klimacheck/umgebung.sh`
 (`KC_UMGEBUNG`); `web/starten.sh` liest diese Datei, damit gelten sie auch für Batchläufe.
 Für Burntest und Hand-Starts vorher `source ~/.config/klimacheck/umgebung.sh`.
 
