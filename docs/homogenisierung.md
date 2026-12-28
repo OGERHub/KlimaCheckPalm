@@ -94,7 +94,7 @@ Festlegung 21.11.2026 ([DECISIONS](../DECISIONS.md)): Parametrisierung für PALM
 Literatur; ENVI-met-Datenbankwerte und -Belege nur lokal; Gebäude-z0, Fenster und Emissivität von
 Vegetation und Wasser nach PALM; nicht belegbare Materialien erhalten die nächste PALM-Klasse. Für einen
 späteren Rückweg nach ENVI-met steht je ersetztem Wert der Ausgangswert in
-`<KC_DATEN>/gemeinsam/envimet/rueckuebertrag_2026-11-21.csv` ([Rückübertrag](envimet-adapter.md#rückübertrag-in-die-envi-met-projektdatenbank)).
+`<KC_DATEN>/gemeinsam/envimet/rueckuebertrag_2026-11-21.csv`.
 
 Umgesetzt: Adapter (`0966c20`, `4b48aa4`, `a58c41f`), Parameterliste `material_quellen.csv` (Ersatzwerte aus
 PALM und [Kotthaus et al. 2014](literatur/literatur.md#kotthaus2014)), Pakete `projekte/liebig/paket` und
@@ -131,7 +131,7 @@ OpenData-Läufe sind nicht betroffen.
 2. Datenordner committen (Liste und Pakete vom 21.11.).
 
 Lage: Liebig vom Projektleiter manuell bestätigt; Stonemill auf denselben offenen Daten wie OpenData
-Steinmühle, Drehung aus ENVI-met (Angabe 21.11.2026, [ENVI-met-Adapter, Offen](envimet-adapter.md#offen)).
+Steinmühle, Drehung aus ENVI-met (Angabe 21.11.2026).
 
 ## Erledigte Korrekturen
 
@@ -208,7 +208,7 @@ oder eine prozentuale Ergebnisabweichung wäre deshalb nicht belegt.
 Die bereits dokumentierten Modellreduktionen bleiben relevant: Legacy-Namen werden
 als PALM-Klassen übernommen ([R01 im Nutzungsabgleich](materialdatenbank.md#r01-dokumentierte_modellreduktion));
 1D-Pflanzen und Begrünungen werden nach eigenen Adapterregeln reduziert, und die wirksame Zelloptik kann von der
-isolierten Profiloptik abweichen ([R02, R03 im archivierten Import](envimet-adapter.md#archivierter-import-reduktionen-und-schichtübersetzung-aus-der-materialdatenbank)).
+isolierten Profiloptik abweichen (frühere Befunde R02, R03 des archivierten Imports, [Materialdatenbank](materialdatenbank.md#konsistenz-der-aktuellen-nutzung)).
 Diese Unterschiede sind Bestandsverhalten, keine nachgewiesenen neuen Laufänderungen
 durch den v2-Commit.
 

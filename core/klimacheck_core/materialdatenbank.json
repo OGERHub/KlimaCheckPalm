@@ -8301,6 +8301,86 @@
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle."
    }
   },
+  "material:glas": {
+   "id": "material:glas",
+   "kategorie": "material",
+   "name": "Glas",
+   "eigenschaften": {
+    "spezifische_waermekapazitaet": {
+     "wert": 750.0,
+     "einheit": "J/(kg K)",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: Glass 2, Quelle [4] ISO 12524:2000",
+       "datenstatus": "Korrektur",
+       "schluessel": "johra2021"
+      }
+     ]
+    },
+    "waermeleitfaehigkeit": {
+     "wert": 1.0,
+     "einheit": "W/(m K)",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: Glass 2, Quelle [4] ISO 12524:2000",
+       "datenstatus": "Korrektur",
+       "schluessel": "johra2021"
+      }
+     ]
+    },
+    "dichte": {
+     "wert": 2500.0,
+     "einheit": "kg/m3",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: Glass 2, Quelle [4] ISO 12524:2000",
+       "datenstatus": "Korrektur",
+       "schluessel": "johra2021"
+      }
+     ]
+    },
+    "volumetrische_waermekapazitaet": {
+     "wert": 1875000.0,
+     "einheit": "J/(m3 K)",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: Glass 2, Quelle [4] ISO 12524:2000",
+       "datenstatus": "Korrektur",
+       "ableitung": "rho*c",
+       "weitere_belege": [
+        {
+         "quelle": "repository:docs/literatur/literatur.bib",
+         "zeile": 2163,
+         "literatur": "Johra (2021) Datensatz [johra2021]: Glass 2, Quelle [4] ISO 12524:2000",
+         "datenstatus": "Korrektur",
+         "schluessel": "johra2021"
+        }
+       ],
+       "schluessel": "johra2021"
+      }
+     ]
+    }
+   },
+   "quellparameter": {},
+   "belege": [],
+   "zuordnungen": {}
+  },
   "material:legacy_default_brick_burned": {
    "id": "material:legacy_default_brick_burned",
    "kategorie": "material",
@@ -9017,6 +9097,61 @@
        "schluessel": "johra2021"
       }
      ]
+    },
+    "spezifische_waermekapazitaet": {
+     "wert": 1500.0,
+     "einheit": "J/(kg K)",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: PMMA, Quelle [4] ISO 12524:2000",
+       "datenstatus": "Korrektur",
+       "schluessel": "johra2021"
+      }
+     ]
+    },
+    "dichte": {
+     "wert": 1180.0,
+     "einheit": "kg/m3",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: PMMA, Quelle [4] ISO 12524:2000",
+       "datenstatus": "Korrektur",
+       "schluessel": "johra2021"
+      }
+     ]
+    },
+    "volumetrische_waermekapazitaet": {
+     "wert": 1770000.0,
+     "einheit": "J/(m3 K)",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: PMMA, Quelle [4] ISO 12524:2000",
+       "datenstatus": "Korrektur",
+       "ableitung": "rho*c",
+       "weitere_belege": [
+        {
+         "quelle": "repository:docs/literatur/literatur.bib",
+         "zeile": 2163,
+         "literatur": "Johra (2021) Datensatz [johra2021]: PMMA, Quelle [4] ISO 12524:2000",
+         "datenstatus": "Korrektur",
+         "schluessel": "johra2021"
+        }
+       ],
+       "schluessel": "johra2021"
+      }
+     ]
     }
    },
    "quellparameter": {},
@@ -9583,6 +9718,86 @@
     ],
     "hinweis": "Belegte Projektwerte; Material und Aufbau sind die Quelle."
    }
+  },
+  "material:vollziegel": {
+   "id": "material:vollziegel",
+   "kategorie": "material",
+   "name": "Vollziegel",
+   "eigenschaften": {
+    "spezifische_waermekapazitaet": {
+     "wert": 840.0,
+     "einheit": "J/(kg K)",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14",
+       "datenstatus": "Korrektur",
+       "schluessel": "johra2021"
+      }
+     ]
+    },
+    "waermeleitfaehigkeit": {
+     "wert": 1.1,
+     "einheit": "W/(m K)",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14",
+       "datenstatus": "Korrektur",
+       "schluessel": "johra2021"
+      }
+     ]
+    },
+    "dichte": {
+     "wert": 2100.0,
+     "einheit": "kg/m3",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14",
+       "datenstatus": "Korrektur",
+       "schluessel": "johra2021"
+      }
+     ]
+    },
+    "volumetrische_waermekapazitaet": {
+     "wert": 1764000.0,
+     "einheit": "J/(m3 K)",
+     "status": "Korrektur",
+     "literaturpruefung": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft",
+     "belege": [
+      {
+       "quelle": "repository:docs/literatur/literatur.bib",
+       "zeile": 2163,
+       "literatur": "Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14",
+       "datenstatus": "Korrektur",
+       "ableitung": "rho*c",
+       "weitere_belege": [
+        {
+         "quelle": "repository:docs/literatur/literatur.bib",
+         "zeile": 2163,
+         "literatur": "Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14",
+         "datenstatus": "Korrektur",
+         "schluessel": "johra2021"
+        }
+       ],
+       "schluessel": "johra2021"
+      }
+     ]
+    }
+   },
+   "quellparameter": {},
+   "belege": [],
+   "zuordnungen": {}
   },
   "palm:albedo_pars:1": {
    "id": "palm:albedo_pars:1",

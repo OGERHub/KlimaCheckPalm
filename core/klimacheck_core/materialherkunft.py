@@ -11,9 +11,9 @@ Laufmappe, Exporte, API): :func:`anzeige`. Dieselben Regeln schreibt ``scripts/p
 Pakete. Zahlenwerte ändern sich nie; geändert werden nur Texte, die Kennung einer Schicht und die Zusatzangaben
 ``emissivity_envimet``, ``fenster_envimet`` und ``quellkennung``, die kein Code liest.
 
-Quellen: docs/envimet-adapter.md, Abschnitt „Freie Quellen der Parameterliste“ (Wärmewerte der Schichten: Tabelle
-und Zeile „Unverändert und bestätigt“; Albedo und Emissivität von Belägen und Außenmaterialien: Tabelle nach
-Kotthaus et al. 2014, Tab. C.1, und PALM-Klassen). Eine Quelle gilt nur, wenn die Werte des Satzes gleich den Werten
+Quellen: Einträge der Materialdatenbank (core/klimacheck_core/materialdatenbank.json, Regeln in
+docs/materialdatenbank.md, „Regeln für Materialwerte“): Wärmewerte der Schichten aus den Einträgen ``material:*``;
+Albedo und Emissivität von Belägen und Außenmaterialien nach Kotthaus et al. 2014, Tab. C.1, und PALM-Klassen). Eine Quelle gilt nur, wenn die Werte des Satzes gleich den Werten
 der Tabelle sind; sonst „Quelle nicht angegeben“ (Quellen nicht raten). Die neue Kennung einer Schicht ist der
 Materialname der Wärmetabelle in Kleinschreibung.
 """
@@ -36,7 +36,7 @@ BODENKLASSE = {1: "grob", 2: "mittel", 3: "mittelfein", 4: "fein", 5: "sehr fein
 _KOTTHAUS = "Kotthaus et al. 2014, Tab. C.1"
 _METALL = "PALM-Klasse metal (Oke 1987; Mandanici et al. 2016), nicht gemessen"
 _DACH_HELL = "PALM-Klasse roof bright, nicht gemessen; ε PALM-Dach (building_type 5)"
-# docs/envimet-adapter.md, Wärmetabelle (Material, λ, ρ, c, Quelle) und Zeile „Unverändert und bestätigt“;
+# Wärmewerte (Material, λ, ρ, c, Quelle) wie in den Einträgen material:* der Materialdatenbank;
 # Albedo und Emissivität aus der Tabelle der Außenmaterialien.
 # alte Kennung -> (neue Kennung, Name, λ W/(m·K), ρc J/(m³·K), Quelle der Wärmewerte, (Albedo, ε, Quelle) oder None)
 SCHICHTMATERIAL = {
@@ -69,7 +69,7 @@ SCHICHTMATERIAL = {
                (0.30, 0.93, _DACH_HELL)),
 }
 # Beläge und Böden (PROFILE): (Albedo, ε, Quelle beider, Quelle der Albedo, Quelle der ε); None: kein Wert.
-# Tabelle der Flächen in docs/envimet-adapter.md. Albedo und ε werden einzeln geprüft (creu 26.12.2026); nennt die
+# Werte und Belege wie in der Materialdatenbank (Rangfolge: docs/materialdatenbank.md). Albedo und ε werden einzeln geprüft (creu 26.12.2026); nennt die
 # Tabelle für beide eine gemeinsame Herkunft, gilt sie für jeden der zwei Werte.
 _PFL = "PALM Pflastersteine (Oke 1987; Göttsche & Hulley 2012)"
 _KIES = "PALM-Klasse Kies, Material nicht gemessen"
@@ -101,7 +101,7 @@ PROFILOPTIK = {
 FREIGABE_ALBEDO = {"A1": 0.13, "A2": 0.12, "A3": 0.28, "A4": 0.30, "A5": 0.25, "A6": 0.42, "A7": 0.42, "A8": 0.25,
                    "A9": 0.40, "A10": 0.50, "PDF": 0.22}
 _FREIGABE = re.compile(r"Liebig-Freigabe 09\.12\.2026 (A\d+|PDF)")
-# LAI der Oberflächenvegetation nach Pocock et al. 2010, Tab. 3 (docs/envimet-adapter.md, Tabelle der KC_Klasse).
+# LAI der Oberflächenvegetation nach Pocock et al. 2010, Tab. 3 (docs/materialdatenbank.md, Regel pocock_lai).
 # Belegt ist nur die Klasse je alter Pflanzenkennung: Entscheidung Projektleiter 12.11.2026,
 # <KC_DATEN>/archiv/envimet/gemeinsam/listen/pflanzen_zuordnung.csv, Parameter KC_Klasse (creu 26.12.2026).
 # Eine Pflanzenhöhe ist nicht belegt und wird nicht angezeigt; ohne Klasse „Quelle nicht angegeben“.

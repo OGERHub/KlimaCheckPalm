@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Materialdatenbank als einzige Belegstelle (28.12.2026): neue Einträge Glas und Vollziegel, Dichte und
+  Wärmekapazität für Plexiglas (Johra 2021); die geltenden Regeln für Materialwerte stehen in
+  [docs/materialdatenbank.md](docs/materialdatenbank.md#regeln-für-materialwerte). Die Dokumente zum ENVI-met-Adapter
+  und zur Materialwirksamkeit entfallen (Git-Geschichte).
 - Schneller Drucklöser für neue LES (28.12.2026): Neue LES-Rezepte rechnen ab 8 Prozessen mit
   `psolver = 'poisfft_sm'`, darunter mit `poisfft`. Das Verfahren ist dasselbe, `poisfft_sm` braucht 2 statt 6
   Transpositionen. Der Bau schreibt den Löser in die Namelist und nach `<fall>_fall.json`; Laufbericht und Laufdetails
@@ -293,8 +297,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   [Anleitung](docs/web/de/anleitung.md)).
 
 - Absturz bei Belagmaßnahmen auf ENVI-met-Paketen behoben (SIGFPE im LSM-Spinup): Katalogbeläge ohne eigene
-  Schichten bekommen im Treiber PALMs Vorgabeaufbau ihres `pavement_type`
-  ([ENVI-met-Adapter](docs/envimet-adapter.md)). Alte Fälle mit solchen Maßnahmen neu bauen.
+  Schichten bekommen im Treiber PALMs Vorgabeaufbau ihres `pavement_type`.
+  Alte Fälle mit solchen Maßnahmen neu bauen.
 
 - Schutz hinter dem Tunnel: Anfragen mit Tunnelköpfen gelten nie als lokal; Sperren und Protokoll mit der
   Absenderadresse aus `Cf-Connecting-Ip`; eigener Sitzungsschlüssel und Adminpasswort als Hash
@@ -326,7 +330,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   nach `<KC_DATEN>/gemeinsam/envimet/belege/` verschoben. Test gegen ENVI-met-Inhalte im Repository.
 - Materialliste (lokal): 65 Albedo-, Emissivitäts- und Kies-Hydraulikwerte der KAM-Modelle aus der
   ENVI-met-Datenbank durch PALM-Werte bzw. Kotthaus et al. (2014) ersetzt, nicht belegbare durch die
-  nächste PALM-Klasse; Rückübertragungstabelle für ENVI-met lokal (`docs/envimet-adapter.md`).
+  nächste PALM-Klasse; Rückübertragungstabelle für ENVI-met lokal.
 
 ## 0.1.0 – veröffentlicht
 

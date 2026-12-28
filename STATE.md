@@ -1411,7 +1411,7 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/de/
 | Standort und Projekt | Erbprojekte (`"standort"` in `projekt.json`) nutzen Basismodell, Pläne und kuratiertes Klima eines Standorts; Varianten, Fälle, Ergebnisse eigen; **+ Projekt** in der Oberfläche | [Ablage](docs/ablage.md#standort-und-projekt) |
 | Fallnamen | Modellkennung im Namen: `kc_<standort>_…`, `kb_legacy_hof_…`; höchstens 80 Zeichen (PALM) | |
 | Burntest | Stufe A gerechnet (12 Fälle, Jobordner `kb_a_*`), noch nicht ausgewertet; Ergebnisse tragen Code-Stand und Paket | [Burntest](docs/palm/burntest.md) |
-| Koordinaten | alle Pakete in EPSG:25832 (ENVI-met-Lagen in 32632 werden umgestellt) | [ENVI-met-Adapter](docs/envimet-adapter.md) |
+| Koordinaten | alle Pakete in EPSG:25832 (ENVI-met-Lagen in 32632 werden umgestellt) | Git-Geschichte (früheres Adapter-Dokument) |
 | Lizenz | Code AGPL-3.0-or-later, Doku CC BY 4.0 | [README](README.md#lizenz) |
 | Ergebnisse je Fall | Szenario-Paket (GIS-Fassung), Lauf- und Vergleichsbericht (einmalig, Prüfsummen), Ablage in drei Schichten: Ergebnisse nach `projekte/<p>/ergebnisse/<fall>/` nach jedem Lauf, Rohausgabe auf dem Server, Rohpaket mit Prüfung | [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgabe), [Werkzeuge](docs/werkzeuge.md) |
 | Modellanpassungen | sichtbar je Fall (`palm_anpassungen`, Log, Bericht, Oberfläche): Rauigkeitsgrenze (LSM0048), Gründach-Unterbau auf Metalldächern | [Methode §9](docs/palm/methode-les-tagesgang.md) |
@@ -1497,7 +1497,7 @@ Weiter offen, ohne feste Reihenfolge:
   die SIMX, PALM rechnet die Richtung selbst um.
 - Lage Liebig vom Projektleiter manuell bestätigt, Stonemill aus denselben offenen Daten wie OpenData Steinmühle,
   Drehung aus ENVI-met (21.11.); Meridiankonvergenz bewusst hingenommen (todo-analyse (internes Archiv));
-  Mineralgemisch `–` genähert ([ENVI-met-Adapter](docs/envimet-adapter.md), „Offen“).
+  Mineralgemisch `–` genähert (früheres Adapter-Dokument, „Offen“).
 - Rauschschwellen für Ist gegen Plan (Burntest B, C), Laufzeit eines vollen Tages, zeitlich
   gemittelte T_mrt und UTCI, Sonnensegel als Maßnahme ([Methode](docs/palm/methode-les-tagesgang.md),
   Abschnitt 11).
@@ -1520,7 +1520,7 @@ Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
 | Bereich | Inhalt | Beschreibung |
 |---|---|---|
 | `core/klimacheck_core` | Standortpaket, statischer Treiber, Vegetation und palm_csd-Bäume, Szenarien, Antrieb (ideal und gemessen), Gitter und Puffer, UTCI, Daten- und Arbeitsordner, Laufzeitschätzung | [core/README.md](core/README.md) |
-| `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](site/README.md), [Ablage](docs/ablage.md), [ENVI-met-Adapter](docs/envimet-adapter.md) |
+| `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](site/README.md), [Ablage](docs/ablage.md) |
 | `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
 | `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |
 | `web/` | Weboberfläche 1.0.0 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/de/anleitung.md) |

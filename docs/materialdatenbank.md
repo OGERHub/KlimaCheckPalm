@@ -28,7 +28,7 @@ Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist. Quellp
 | begruenung | 2 |
 | boden | 37 |
 | initialisierung | 1 |
-| material | 277 |
+| material | 279 |
 | modellparameter | 14 |
 | oberflaeche | 80 |
 | optik | 44 |
@@ -80,7 +80,7 @@ Beleg: [validation/palm/legacy_standort.py:33](../validation/palm/legacy_standor
 
 Konsequenz: Die gleiche Hofgeometrie ist bisher kein Beleg fuer materialgleiche Legacy-/PALM-Rechnungen. Die Datenbank behaelt die Ausgangswerte und diese Zuordnung getrennt nachvollziehbar.
 
-Die früheren Befunde R02 und R03 und die Regel `uebersetzung_schichten` beschrieben den archivierten ENVI-met-Import; ihr Wortlaut steht seit 23.12.2026 im [Adapter](envimet-adapter.md#archivierter-import-reduktionen-und-schichtübersetzung-aus-der-materialdatenbank).
+Die früheren Befunde R02 und R03 und die Regel `uebersetzung_schichten` beschrieben den archivierten Modellimport, nicht den Bestand der Datenbank; ihr Wortlaut steht in der Archivkopie `<KC_DATEN>/archiv/envimet/materialdatenbank_bb16976cb48d.json`.
 
 Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimmen mit den gelesenen PALM-Tabellen ueberein. Das ist ein Konsistenznachweis, keine Modellvalidierung.
 
@@ -111,6 +111,95 @@ Schichten und Werte unverändert (Putz 0,01 m, Dämmung 0,12 m, Beton 0,18 m); B
 ## Auswahl und Nachweis
 
 Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise der früheren Projektlisten sind als direkte Belege auf die Originalquelle uebernommen (Literaturschlüssel in `docs/literatur/literatur.bib`, 23.12.2026) und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus einer fremden Modelldatenbank sind nicht enthalten. Keine fremden Programmdateien wurden ins Repository kopiert.
+
+## Regeln für Materialwerte
+
+Diese Regeln gelten für Pakete, Maßnahmen und den Fallbau; die Zahlen stehen in den Einträgen. Übernommen am
+28.12.2026 aus der früheren Beschreibung des Modellimports (Entscheidungen des Projektleiters vom 12.11. und
+21.11.2026). Die Datenbank ist die einzige Belegstelle.
+
+**Rangfolge der Quellen.** Albedo und Emissivität: zuerst die passende PALM-Klasse
+([PALM-Quellstand 25.10.1](literatur/literatur.md#palm_source25101), `pavement_pars`, `albedo_pars`,
+`vegetation_pars`, `building_pars`, mit den dort im Code genannten Quellen), sonst Messwerte nach Material und Farbe
+aus [Kotthaus et al. 2014](literatur/literatur.md#kotthaus2014), Tab. C.1 (Breitband-Albedo 300–2500 nm, Emissivität
+8–14 µm; Mittel über die genannten Proben), sonst die nächste PALM-Klasse mit dem Vermerk „PALM-Klasse, Material nicht
+gemessen“. Baustoffwerte (λ, ρ, c) vorrangig aus dem Datensatz von [Johra 2021](literatur/literatur.md#johra2021)
+(CC BY-SA 4.0), der je Wert die Primärquelle nennt; fehlt dort ein Material, aus der
+[SEAI-Tabelle](literatur/literatur.md#seai_deap), [AccuRate](literatur/literatur.md#nathers_accurate) oder
+[IES VE](literatur/literatur.md#iesve_tabelle6), für Abdichtungen aus [ubakus](literatur/literatur.md#ubakus_bitumen).
+Datenbankwerte anderer Stadtklimamodelle werden nicht übernommen: Die Modelle sind unterschiedlich kalibriert, und ob
+sie ihre Werte intern anpassen, ist ohne Quellcode nicht prüfbar.
+
+**Bitumenbahn.** `material:asphalt_bitumen_dark` und die beiden Flachdachbahnen tragen den ubakus-Datensatz
+„Dichtbahn, Bitumen“ (Schweißbahn, Daten nach DIN EN ISO 10456:2010-05, konservativer Mittelwert). Zum Vergleich:
+[IBO](literatur/literatur.md#ibo_abdichtungen) führt die Polymerbitumen-Dichtungsbahn mit 0,17 W/(m·K); gemessen an
+bitumengetränkter Dachpappe sind es 1496 J/(kg·K) trocken bei 20 °C
+([FSRI](literatur/literatur.md#fsri_dachpappe)), ein anderes Produkt (699 kg/m³).
+
+**Tartan und Kunstrasen.** Die Deckschichten tragen PALMs Werte der `pavement_type` 13 und 14 mit den dort genannten
+Quellen: Tartan λ 0,12 W/(m·K), ρc 2,12 MJ/(m³·K) (`boden:tartan_pu_epdm`, dort Heldens 2010), Albedo 0,31,
+Emissivität 0,91; Kunstrasen λ 0,42 W/(m·K), ρc 0,63 MJ/(m³·K) (`boden:kunstrasen_fasern_verfuellung`, dort Yaghoobian
+et al. 2009), Albedo 0,08, Emissivität 0,95 (`klimacheck:oberflaeche:tartan`, `klimacheck:oberflaeche:kunstrasen`).
+Schichtdicken der Aufbauten sind Annahmen.
+
+**Bodenklassen.** Natürliche Bodenschichten erhalten die ganze Bodenklasse aus PALMs `soil_pars`
+(`palm:soil_pars:<n>`): van-Genuchten-Parameter, Feldkapazität und Welkepunkt (Entscheidung des Projektleiters,
+12.11.2026). PALMs Feldkapazität und Welkepunkt sind der Wassergehalt bei −10 kPa und −1500 kPa auf der eigenen
+Retentionskurve der Klasse (nachgerechnet: Klassen 1, 3–6 auf ±0,006; Klasse 2 „medium“ weicht ab, 0,347/0,151 in der
+Tabelle gegen 0,306/0,086 gerechnet). Feldkapazitäten aus anderen Retentionskurven passen nicht zu PALMs Kurven. Die
+Zuordnung folgt den FAO-Texturklassen der [HWSD](literatur/literatur.md#hwsd2012) (coarse: unter 18 % Ton und über
+65 % Sand): Sand und lehmiger Sand → Klasse 1 coarse, sandiger Lehm und Lehm → Klasse 2 medium, Kies, Schotter und
+Tragschicht → Klasse 1 coarse (Ks 6,94 · 10⁻⁶ m/s, θs 0,403; PALM-Klasse, nicht gemessen). Sandiger Lehm ist ein
+Grenzfall, weil die USDA-Klasse über die 65-%-Sandgrenze reicht.
+
+**Belag ohne eigene Schichten.** Mit Belagflächen aus dem Treiber nutzt PALM nur die Vorgabeschichtung
+`dz_soil_default` (1, 2, 4, 6, 14, 26, 54, 186 cm; eine andere `dz_soil` lehnt PALM dann ab, Meldung LSM0029).
+Katalogbeläge in einem Paket haben keine eigenen Schichten. Sobald der Treiber `pavement_subsurface_pars` enthält, setzt
+PALM für jede Belagfläche `nzt_pavement` auf die unterste Bodenschicht und übernimmt nur definierte Werte; eine Zelle
+ganz ohne Werte behält λ = 0, und der Lauf bricht im Vorlauf ab (SIGFPE in `lsm_timestep`;
+`land_surface_model_mod.f90`, Z. 3217–3263 und 5992, [PALM-Quellstand 25.10.1](literatur/literatur.md#palm_source25101)).
+Der Treiber füllt diese Zellen deshalb mit PALMs Vorgabeaufbau ihres `pavement_type` (`palm:belagaufbau:<typ>`,
+`palm_treiber.belag_unterbau` und `unterbau_ergaenzen`); der Bericht nennt die Anzahl (`belag_unterbau_ergaenzt`).
+
+**z0 der Gebäude.** Ohne Angabe im Gebäudesatz des Pakets gilt PALMs Wert für Gebäudeflächen, 0,001 m (`building_pars`
+Parameter 18/36, in allen sieben `building_type` gleich; `urban_surface_mod.f90`, PALM 25.10.1); der Treiber setzt
+`building_roughness_length` nur bei gesetztem `z0` (`palm_treiber.parameterfelder`). Grund: An senkrechten Wänden geht
+z0 in PALM linear als relative Rauigkeit rw = z0 / 0,001 m in den Wärmeübergang nach TUF3D ein
+(httc = rw · (11,8 + 4,2 · Ueff) − 4, `usm_surface_energy_balance`); 0,02 m ergäbe dort etwa den 20-fachen konvektiven
+Übergang. Auf Dachflächen wirkt z0 über die Monin-Obukhov-Formulierung nur logarithmisch.
+
+**LAI und Hecken.** Der LAI flächiger Vegetation und der Hecken folgt
+[Pocock et al. 2010](literatur/literatur.md#pocock2010), Tab. 3 (Sommermonate); Koeffizienten und Messbereich stehen in
+der Regel `pocock_lai`, gerechnet in `core/klimacheck_core/hecken.py`:
+
+| Klasse | Darstellung in PALM | LAI | Messbereich |
+| --- | --- | --- | --- |
+| `gras` | Oberflächenvegetation, LAI → `vegetation_pars[1]` | 7,06 + 4,05 · log₁₀ h | h 0,05–1,45 m |
+| `halbnatuerlich` | Oberflächenvegetation, LAI → `vegetation_pars[1]` | 4,31 + 3,33 · log₁₀ h | h 0,05–1,70 m |
+| `hecke_alt` (alt, jährlich geschnitten) | aufgelöste LAD-Säule, LAD = LAI/h | 10,27 − 0,58 · s | s 1,5–5,5 m |
+| `hecke_neu` (2–20 Jahre) | aufgelöste LAD-Säule, LAD = LAI/h | 2,54 + 1,34 · s | s 1,0–3,0 m |
+
+s = Höhe + halbe Breite. Der Hecken-LAI bezieht sich auf die senkrechte Projektion der Hecke (dort um 10 % Holzanteil
+reduziert). Die Vorzeichen der Steigungen fehlen im Textauszug des Artikels; sie sind an Tab. 1 geprüft (mittlere alte
+Hecke 4,1 m hoch, 3,6 m breit → 6,85, Tab. 1: 6,8; neue Hecke 1,9 m, 1,3 m → 5,96, Tab. 1: 5,9). Annahmen: konstante
+LAD über die Höhe (Pocock gibt kein Profil); die Heckenbreite ist der kürzere zusammenhängende Lauf gleich hoher
+Heckenzellen in Zeile bzw. Spalte; außerhalb des Messbereichs gilt der LAI am Bereichsrand (keine Extrapolation).
+
+**Baum-LAI.** Einzelbäume erhalten je Parameter den Wert der Maßnahme, sonst den Literaturwert der Gattung
+(`pflanze:palm:<Gattung>`, nur Eigenschaften mit Literaturbeleg), sonst die palm_csd-Vorgabe
+(`palm_baum.bibliothek`). Sommer-LAI nach [Moser-Reischl et al. 2025](literatur/literatur.md#mosereischl2025)
+(Tab. 3, LAI = b · BHD^a beim mittleren BHD der Stichprobe aus Tab. 1) für *Tilia cordata* (3,64),
+*Robinia pseudoacacia* (3,84), *Acer platanoides* (3,03), *Prunus avium* (2,72), *Corylus colurna* (3,05),
+*Carpinus betulus* (2,70), *Fagus sylvatica* (3,10), *Gleditsia triacanthos* (1,42) und *Quercus robur* (2,45);
+Kronenform Kugel bzw. Ellipsoid für Linde, Robinie und Spitzahorn nach
+[Franceschi et al. 2022](literatur/literatur.md#franceschi2022) (Tab. 5). Ohne Literaturwert bisher unter anderem
+*Picea*, *Juglans*, *Salix*, *Malus* und *Populus*.
+
+**Laubstreu als PALM-Näherung.** Laubstreu auf Lehm (MOF-Bodenkarte, Code 12) rechnet als `vegetation_type` 1 mit
+`soil_type` 2. Albedo 0,08, Emissivität 0,94 und z0 0,005 m sind PALMs Werte für unbewachsenen Boden
+(`palm:vegetation_pars:1`, bare soil, wie die Katalogoberfläche `kultisol_offen`). Das ist eine Näherung für die
+Oberflächenwerte, keine Messung der Streu; ihre Dämmwirkung und Wasserspeicherung sind nicht abgebildet. Das Paket führt
+je Wert Quelle, Einheit und räumlichen Geltungsbereich (`parameter_quellen`).
 
 ## Verzeichnis aller Definitionen
 
@@ -205,18 +294,20 @@ Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Wert
 | `material:default_concrete_eternit` | material | default concrete_eternit | 6 | 0 |
 | `material:default_insulation` | material | Default Insulation | 4 | 0 |
 | `material:default_plaster` | material | Default Plaster | 6 | 0 |
+| `material:glas` | material | Glas | 4 | 0 |
 | `material:legacy_default_brick_burned` | material | LEGACY: Default Brick: burned | 6 | 0 |
 | `material:naeherung_dunkel_beschichtetes_stahlblech` | material | Naeherung: dunkel beschichtetes Stahlblech | 6 | 0 |
 | `material:naeherung_graue_flachdachbahn` | material | Naeherung: graue Flachdachbahn | 6 | 0 |
 | `material:naeherung_helle_flachdachbahn` | material | Naeherung: helle Flachdachbahn | 6 | 0 |
 | `material:naeherung_helles_stahlblech` | material | Naeherung: helles Stahlblech | 6 | 0 |
 | `material:naeherung_rohes_stahlblech` | material | Naeherung: rohes Stahlblech | 6 | 0 |
-| `material:plexiglass` | material | Plexiglass | 1 | 0 |
+| `material:plexiglass` | material | Plexiglass | 4 | 0 |
 | `material:pvc` | material | PVC | 5 | 0 |
 | `material:roofing_tile` | material | Roofing: tile | 6 | 0 |
 | `material:roofing_tile_dark` | material | roofing_tile_dark | 6 | 0 |
 | `material:roofing_tile_slate` | material | roofing_tile_slate | 6 | 0 |
 | `material:steel` | material | Steel | 6 | 0 |
+| `material:vollziegel` | material | Vollziegel | 4 | 0 |
 | `palm:albedo_pars:1` | optik | PALM albedo_pars, Typ 1 | 4 | 0 |
 | `palm:albedo_pars:10` | optik | PALM albedo_pars, Typ 10 | 4 | 0 |
 | `palm:albedo_pars:11` | optik | PALM albedo_pars, Typ 11 | 4 | 0 |
@@ -934,6 +1025,7 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 | `material:default_plaster` | albedo | PALM 25.10.1 [palm_source25101] radiation_model_mod albedo_pars Typ 35 (building wall - bright facade; Quelle im Code nicht genannt); PALM-Klasse, Material nicht gemessen |
 | `material:default_plaster` | emissivitaet | PALM 25.10.1 [palm_source25101] urban_surface_mod building_pars Parameter 14 (wall emissivity, alle building_type) |
 | `material:default_plaster` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: plaster 1, Quelle [10] CSTB RT 2012 |
+| `material:glas` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: Glass 2, Quelle [4] ISO 12524:2000 |
 | `material:legacy_default_brick_burned` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Ziegelton rot B004/B011/B013, Mittel 0,327 |
 | `material:legacy_default_brick_burned` | emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Ziegelton rot B004/B011/B013, Mittel 0,937 |
 | `material:legacy_default_brick_burned` | spezifische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: Ziegel, Quelle [2] IEA Annex 14 |
@@ -956,7 +1048,7 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 | `material:naeherung_rohes_stahlblech` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 7 (metal); radiation_model_mod albedo_pars; dort zitiert: Mandanici et al. (2016); PALM-Klasse, Material nicht gemessen |
 | `material:naeherung_rohes_stahlblech` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
 | `material:naeherung_rohes_stahlblech` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 |
-| `material:plexiglass` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: PMMA, Quelle [4] ISO 12524:2000 |
+| `material:plexiglass` | waermeleitfaehigkeit, spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: PMMA, Quelle [4] ISO 12524:2000 |
 | `material:pvc` | albedo, emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: V002 PVC-Dachbahn hellgrau, neu |
 | `material:pvc` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte | Johra (2021) Datensatz [johra2021]: PVC, Quelle IEA Annex 14 |
 | `material:roofing_tile` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Keramik rot R001/R004/R010/R012/R013, Mittel 0,198 |
@@ -975,6 +1067,7 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 | `material:steel` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 7 (metal); radiation_model_mod albedo_pars; dort zitiert: Mandanici et al. (2016); PALM-Klasse, Material nicht gemessen |
 | `material:steel` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
 | `material:steel` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 |
+| `material:vollziegel` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14 |
 | `palm:albedo_pars:1` | albedo, albedo_langwellig, albedo_kurzwellig, albedo_uv | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `palm:albedo_pars:10` | albedo, albedo_langwellig, albedo_kurzwellig, albedo_uv | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `palm:albedo_pars:11` | albedo, albedo_langwellig, albedo_kurzwellig, albedo_uv | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |

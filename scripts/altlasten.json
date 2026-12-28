@@ -1278,11 +1278,6 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/opendata-abruf.md: ](../site/gemeinsam/laender/he.json) · [ENVI-met-Adapter](envimet-adapter.md) · [OpenDat",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "docs/opendata-abruf.md: ie Steinmühle zuerst auf dem getrennten ENVI-met-Weg geprüft. Der Browser-Patch `f6aa8f4",
    "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
@@ -1393,52 +1388,12 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: --bis 2026-06-28 [--csv auszug.csv]` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "docs/werkzeuge.md: -Testreferenzjahr (TRY) als CSV für den ENVI-met-Import (Detailed Weather → Select CSV,",
    "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: DB> [--inx-epsg 32632] [--anwenden]` | [ENVI-met-Adapter](envimet-adapter.md#mof-sapflow",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: U-Wert, Speicher, Tagesgang je Bauteil: ENVI-met alt, korrigiert, PALM | `$PY site/gemei",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: am/scripts/envimet_import.py` | eigenes ENVI-met-Modell (INX) über die Parameterliste na",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: echen roof_sources --json lage.json` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: emeinsam/scripts/envimet_standort.py` | ENVI-met-Modell als Standortpaket bauen, prüfen",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "docs/werkzeuge.md: et, drei PALM-Static-Driver und je drei ENVI-met-INX und Projekt-EDB für 5.9 und 6.0 übe",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: n> --lage lage.json --ziel <ordner>` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: tere Listen] --bericht bericht.json` | [ENVI-met-Adapter](envimet-adapter.md) | | `site/",
    "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
   {

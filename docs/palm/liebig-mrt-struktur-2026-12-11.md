@@ -54,7 +54,8 @@ Die grobe kantige Pflanzengeometrie und die zugehörigen Strahlungsunterschiede
 sind damit im Modellbestand nachvollziehbar. Das bestätigt weder die
 Realitätsnähe der Heckenhöhen und Blattdichten noch die Genauigkeit jedes
 Schattenrandes. Die Heckenparameter stammen aus dem
-[ENVI-met-Adapter und seinen Zuordnungen](../envimet-adapter.md), nicht aus
+ENVI-met-Adapter und seinen Zuordnungen (Regeln heute in der
+[Materialdatenbank](../materialdatenbank.md#regeln-für-materialwerte)), nicht aus
 einer Messung dieser konkreten Hecken. Ein zusätzlicher Einfluss der
 Strahlungsdiskretisierung ist mit dieser Diagnose nicht quantifiziert.
 
