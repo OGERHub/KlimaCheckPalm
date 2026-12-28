@@ -8,9 +8,17 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
-- Vergleiche nach Ortszeit (28.12.2026): Der Vergleichsbericht paart die Ausgaben nach Ortszeit (höchstens 936 s,
-  jede Ausgabe von B einmal) statt nach Listenposition und nennt Ausgaben ohne Partner; `time_pairing` heißt
-  `local_time`. Karte, Tagesgang, Bericht und QGIS-Export weisen darauf hin, wenn die Läufe verschiedene Tage rechnen
+- Prüfbefunde Teil 2 (28.12.2026): Laub über Dächern sitzt an der richtigen Höhe, Kronenformen 2 bis 6 enden an
+  der gerechneten Höhe, überlappende PALM-Bäume als Maximum, Gelände bei `kronen_lad.tif` genau einmal (kein
+  `lad_vertical_reference`), extensives Gründach mit extensivem Boden, geänderte Hecken mit LAD nach Pocock, Heckenhöhe
+  mit gleichem Blattflächenindex, Startfeuchte höchstens Sättigung, Prüfung der Fensteroptik in Fallbau und
+  Materialeditor. Neue Läufe sind in diesen Fällen mit älteren nicht vergleichbar.
+- Vergleiche nach Ortszeit (28.12.2026): Der Vergleichsbericht und die Differenzbänder des QGIS-Exports paaren
+  die Ausgaben nach Ortszeit (gegenseitig nächste Ausgabe, höchstens 936 s, jede einmal) statt nach Listenposition
+  und nennen Ausgaben ohne Partner; `time_pairing` heißt `local_time`. Im selben Lauf wählt der Zeitregler nur
+  Ausgaben höchstens 60 s von der Reglerzeit. Flächen speichern ihre Außenkanten und meinen in jedem Gitter dieselbe
+  Fläche. Heben sich gemessene Winde auf, heißt das nicht mehr Windstille. Der Export-Begleittext nennt bei festem
+  Versatz „UTC+x“. Karte, Tagesgang, Bericht und QGIS-Export weisen darauf hin, wenn die Läufe verschiedene Tage rechnen
   (keine Sperre). Der QGIS-Export nimmt die Lage nur aus dem gespeicherten Fall (sonst Meldung mit Grund), läuft
   auch bei verfeinertem Gitter und rechnet die Ortszeit mit dem festen Versatz des Laufs. Der Zeitregler meint eine
   Uhrzeit: fehlt eine Größe zu dieser Zeit, steht „keine Ausgabe um hh:mm Uhr“ statt eines Nachbarwerts. Messpunkte

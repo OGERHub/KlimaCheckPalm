@@ -326,7 +326,7 @@ async function testen(){
  {
   const panel={open:false},ablage=new Map([['kc_mp_gespeichert','[{"name":"P1","i":0,"j":1}]']]);
   // A6 (creu 28.12.2026): alte Einträge (i, j im Paketgitter) werden beim Laden in Weltkoordinaten umgerechnet
-  const c={$:()=>panel,Z:{standort:'leer',zelle_m:2,zeilen:4,spalten:6},modellZuWelt:(u,v)=>[1000+u,2000+v],
+  const c={$:()=>panel,Z:{standort:'leer',zelle_m:2,zeilen:4,spalten:6},modellZuWelt:(u,v)=>[1000+u,2000+v],weltZuModell:(x,y)=>[x-1000,y-2000],
    localStorage:{getItem:k=>ablage.get(k),setItem:(k,v)=>ablage.set(k,v)}};
   vm.createContext(c);
   vm.runInContext(abschnitt('let messpunkte=', '// Fortschritt je Phase'),c);
@@ -339,29 +339,44 @@ async function testen(){
   c.Z={standort:'gespeichert',zelle_m:2,zeilen:4,spalten:6};c.mpLaden();
   assert(panel.open,'Vorhandene Messpunkte öffnen den Tagesgang beim Standortwechsel');
   assert.deepEqual(JSON.parse(ablage.get('kc_mp_gespeichert')),[{name:'P1',x:1003,y:2007}],'alter Punkt in Weltkoordinaten');
+  // N4: alte Fläche (i, j) und Fläche aus Teil 1 (Mitten der Eckzellen) werden zu Außenkanten
+  ablage.set('kc_mp_alt',JSON.stringify([{name:'F1',i0:0,j0:0,i1:1,j1:2},{name:'F2',x0:1001,y0:2007,x1:1005,y1:2005}]));
+  c.Z={standort:'alt',zelle_m:2,zeilen:4,spalten:6};c.mpLaden();
+  assert.deepEqual(JSON.parse(ablage.get('kc_mp_alt')),[{name:'F1',kante:true,x0:1000,y0:2008,x1:1006,y1:2004},
+   {name:'F2',kante:true,x0:1000,y0:2008,x1:1006,y1:2004}],'alte Flächen mit Außenkanten');
  }
  {
   // A6: Weltkoordinaten je Lauf in Zeile und Spalte; verfeinertes Gitter; außerhalb nicht verschoben
   const c={};vm.createContext(c);
   vm.runInContext(abschnitt('function grossZuWelt(','function koppelAnteil('),c);
-  vm.runInContext(abschnitt('function feldBezug(','function mpNeu('),c);
+  vm.runInContext(abschnitt('function feldBezug(','function mpSpeichern('),c);
   const fein={r:{x0:1000,y0:2000,dx_m:1,drehung_grad:0},ny:8,nx:12},grob={r:{x0:1000,y0:2000,dx_m:2,drehung_grad:0},ny:4,nx:6};
   assert.deepEqual({...c.mpZelle({name:'P1',x:1003.5,y:2006.5},fein)},{i:1,j:3});
   assert.deepEqual({...c.mpZelle({name:'P1',x:1003.5,y:2006.5},grob)},{i:0,j:1});
   assert.equal(c.mpZelle({name:'P2',x:990,y:2006},fein),null,'außerhalb: null, nicht an den Rand geschoben');
   assert.deepEqual({...c.mpZelle({name:'F1',x0:1000.5,y0:2007.5,x1:1002.5,y1:2005.5},fein)},{i0:0,j0:0,i1:2,j1:2});
   assert.deepEqual([...c.zelleZuWelt(1,3,fein)],[1003.5,2006.5]);
+  // N4: Fläche 2 x 2 Zellen bei 1 m ergibt bei 0,5 m 4 x 4 Zellen und bei 1 m wieder dieselben 2 x 2, auch gedreht
+  for(const dreh of [0,74]){
+   const m1={r:{x0:1000,y0:2000,dx_m:1,drehung_grad:dreh},ny:4,nx:6},m05={r:{x0:1000,y0:2000,dx_m:.5,drehung_grad:dreh},ny:8,nx:12};
+   const f=c.mpNeu(true,1,{i:0,j:0},{i:1,j:1},m1);assert.equal(f.kante,true);
+   assert.deepEqual({...c.mpZelle(f,m05)},{i0:0,j0:0,i1:3,j1:3},'0,5 m: 4 x 4');
+   assert.deepEqual({...c.mpZelle(f,m1)},{i0:0,j0:0,i1:1,j1:1},'1 m: 2 x 2')}
+  // N4: Zellkante bei 74 Grad wie ergebnisse.orte_im_lauf (Python-Test mit demselben Punkt)
+  const dreh={r:{x0:483210.4,y0:5627310.7,dx_m:1,drehung_grad:74},ny:8,nx:12};
+  assert.deepEqual({...c.weltZuZelle(483213.5594224436,5627310.565650372,dreh)},{i:4,j:1});
  }
  {
   // A1 und A2 (creu 28.12.2026): Toleranz nur aus /api/groessen; der Zeitregler meint eine Uhrzeit, je Größe
   // die Ausgabe zu dieser Zeit; fehlt sie (Sonne um 6:30), keine Nachbarausgabe
   const felder={efall:{value:'A'},ezeit:{value:'2'}},anfragen=[];
   const m={groessen:{utci:'UTCI',sw_dir:'Sonne'},art:{utci:'xy',sw_dir:'3d'},zeiten:{xy:[0,3600,7200,10800],'3d':[0,7200,10800]}};
-  const c={$:id=>felder[id],KATALOG:{vergleichstoleranz_s:936},faelle:[{fall:'A',zeit_null_ortszeit:5.5,les_ortszeit:[5.5,9]}],
+  const c={$:id=>felder[id],KATALOG:{vergleichstoleranz_s:936,zeitabstand_lauf_s:60},faelle:[{fall:'A',zeit_null_ortszeit:5.5,les_ortszeit:[5.5,9]},{fall:'C',zeit_null_ortszeit:12}],
    metaCache:{A:m},groesseFuer:()=> 'utci',seitentext:(k,d,w)=>w?d.replace(/\{(\w+)\}/g,(x,n)=>w[n]):d,
    api:async p=>{anfragen.push(p);return {}}};
   vm.createContext(c);
   vm.runInContext(zeile('function vergleichsToleranzH('),c);
+  vm.runInContext(zeile('function laufAbstandH('),c);
   vm.runInContext(zeile('function uhr('),c);
   vm.runInContext(abschnitt('function nullzeit(','function naechsterZeitindex('),c);
   vm.runInContext(abschnitt('function zeitAchse(','function ausgabeArtText('),c);
@@ -373,6 +388,13 @@ async function testen(){
   felder.ezeit.value='1';
   await assert.rejects(c.feldHolen('A','sw_dir',m),/Keine Ausgabe um 06:30 Uhr/);
   await c.feldHolen('A','sw_dir',m,0);assert.equal(anfragen.at(-1).split('zeit=')[1],'0','ausdrücklicher Index bleibt');
+  // N3: im Lauf höchstens 60 s; Regler 12:00, Größe erst ab 12:15: keine Ausgabe
+  const mc={groessen:{utci:'UTCI',spaet:'Spät'},art:{utci:'xy',spaet:'3d'},zeiten:{xy:[0,900],'3d':[900,1800]}};
+  felder.efall.value='C';felder.ezeit.value='0';c.metaCache.C=mc;
+  await assert.rejects(c.feldHolen('C','spaet',mc),/Keine Ausgabe um 12:00 Uhr/);
+  await c.feldHolen('C','utci',mc);assert.equal(anfragen.at(-1).split('zeit=')[1],'0');
+  c.faelle.push({fall:'D',zeit_null_ortszeit:12.1});const md={groessen:{utci:'UTCI'},art:{utci:'xy'},zeiten:{xy:[0]}};
+  await c.feldHolen('D','utci',md);assert.equal(anfragen.at(-1),'/api/ergebnis?fall=D&groesse=utci&zeit=0','anderer Lauf (12:06): Vergleichstoleranz');
   c.KATALOG=null;assert.equal(c.vgIndex('A','utci',m,5.5),-1,'ohne Toleranz aus dem Server kein Treffer');
  }
  {

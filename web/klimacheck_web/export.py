@@ -111,6 +111,24 @@ def utc_versatz(bau: dict) -> float | None:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and np.isfinite(v) else None
 
 
+def _paarzeiten(bau: dict, zeitwerte) -> list[float | None]:
+    """Ortszeit (h) je Ausgabe ohne Modulo 24 für die Paarung (Ortszeit der Modellzeit 0 + Modellzeit), wie
+    bericht._ortszeit_paarung; ohne Ortszeit der Modellzeit 0 None (kein Paar). Nachbesserung N2 (creu 28.12.2026)."""
+    null = bau.get("zeit_null_ortszeit", (bau.get("les_ortszeit") or [None])[0])
+    if not (isinstance(null, (int, float)) and not isinstance(null, bool) and np.isfinite(null)):
+        return [None] * len(zeitwerte)
+    return [float(null) + float(t) / 3600.0 for t in zeitwerte]
+
+
+def _zonentext(bau: dict, zone, unbekannt: str) -> str:
+    """Zeitbezug für README: bei festem Versatz des Laufs „UTC+x“, sonst die Zeitzone des Pakets (N7, 28.12.2026)."""
+    v = utc_versatz(bau)
+    if v is None:
+        return zone.key if zone else unbekannt
+    minuten = round(abs(v) * 60)
+    return f"UTC{'+' if v >= 0 else '-'}{minuten // 60}" + (f":{minuten % 60:02d}" if minuten % 60 else "")
+
+
 def _zeitzone(sp, bau):
     if not hasattr(sp, "paket_ordner"):
         return None
@@ -189,15 +207,19 @@ def _tif(pfad: Path, baender: list[np.ndarray], bandtags: list[dict], transform,
 
 def _orte_geometrie(s, orte: list[dict]):
     from shapely.geometry import Point, Polygon
-    from klimacheck_core.standort import modell_zu_welt
+    from klimacheck_core.standort import modell_zu_welt, welt_zu_modell
     z, ny = s.zelle, s.form[0]
+
+    def rechteck(xa, ya, xb, yb):                     # Fläche mit der Drehung des Gitters (N5, 28.12.2026)
+        u, v = welt_zu_modell(s, [float(xa), float(xb)], [float(ya), float(yb)])
+        (u0, u1), (v0, v1) = sorted(u), sorted(v)
+        return Polygon([tuple(float(c) for c in modell_zu_welt(s, a, b))
+                        for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))])
     welt = lambda i, j: tuple(float(c) for c in modell_zu_welt(s, j * z, (ny - i) * z))   # Zellecke
     aus = []
     for o in orte:
         if o.get("ausserhalb"):                      # außerhalb des Laufs: an der eingegebenen Stelle, nicht verschoben
-            aus.append(Point(float(o["x"]), float(o["y"])) if "x" in o else
-                       Polygon([(float(o["x0"]), float(o["y0"])), (float(o["x1"]), float(o["y0"])),
-                                (float(o["x1"]), float(o["y1"])), (float(o["x0"]), float(o["y1"]))]))
+            aus.append(Point(float(o["x"]), float(o["y"])) if "x" in o else rechteck(o["x0"], o["y0"], o["x1"], o["y1"]))
         elif "i0" in o:
             i0, i1 = sorted((int(o["i0"]), int(o["i1"]))); j0, j1 = sorted((int(o["j0"]), int(o["j1"])))
             aus.append(Polygon([welt(i0, j0), welt(i0, j1 + 1), welt(i1 + 1, j1 + 1), welt(i1 + 1, j0)]))
@@ -280,6 +302,11 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
             if artv not in vergleichsachsen:
                 vergleichsachsen[artv] = _bandzeiten(vjob, vergleich, artv, mv["zeiten"][artv], vbau, vzone)
             zeitv = vergleichsachsen[artv]
+            # Paarung wie im Vergleichsbericht (bericht.zeitpaare, Ortszeit ohne Modulo 24), immer über alle Zeiten,
+            # damit eine einzelne Zeit dieselbe Zuordnung bekommt wie der Export aller Zeiten (N2, 28.12.2026)
+            from .bericht import zeitpaare
+            ha, hb = _paarzeiten(bau, m["zeiten"][art]), _paarzeiten(vbau, mv["zeiten"][artv])
+            paare = dict(zeitpaare(ha, hb, VERGLEICHSTOLERANZ_S))
         werte, diff, bandtags, difftags = [], [], [], []
         for k in ks:
             f, _ = ergebnisse.feld(job, fall, g, k)
@@ -290,12 +317,11 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
             bandtags.append(tag)
             h = tag.get("local_time_h")
             if gv:
-                kandidaten = [(abs(w["local_time_h"] - h), w["local_time_h"], i)
-                              for i, w in enumerate(zeitv) if h is not None and "local_time_h" in w]
-                abstand, _, iv = min(kandidaten, default=(np.inf, None, None))
+                iv = paare.get(k % len(baender))
                 dtag = {**tag, "comparison_status": "no_matching_local_time"}
                 df = np.full_like(f, np.nan)
-                if abstand * 3600 <= VERGLEICHSTOLERANZ_S + 1e-8:
+                if iv is not None:
+                    abstand = abs(ha[k % len(baender)] - hb[iv])
                     fb, _ = ergebnisse.feld(vjob, vergleich, gv, iv)
                     trv, epsgv, _ = georeferenz(sp, vergleich, fb.shape)
                     if f.shape == fb.shape and epsg == epsgv and transform.almost_equals(trv, precision=1e-7):
@@ -344,11 +370,11 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
         liste.extend(text(key) for key in ("locations", "diurnal_cycle"))
     kopf = [text("title", stamp=stempel), text("case", case_id=fall)]
     if vergleich:
-        kopf.append(text("comparison_case", case_id=vergleich, zone=vzone.key if vzone else text("zone_unknown")))
+        kopf.append(text("comparison_case", case_id=vergleich, zone=_zonentext(vbau, vzone, text("zone_unknown"))))
         if tag_a and tag_b and tag_a != tag_b:               # nur Hinweis, keine Sperre (creu 28.12.2026)
             kopf.append(ergebnisse.hinweistext({"code": "day_differs", "a": tag_a, "b": tag_b}, sprache))
     kopf.extend((text("geometry", epsg=epsg, code_version=code),
-                 text("time", zone=zone.key if zone else text("zone_unknown")),
+                 text("time", zone=_zonentext(bau, zone, text("zone_unknown"))),
                  text("time_interval"), text("symbology"), text("values")))
     inhalt = "\n".join(kopf) + "\n\n" + "\n".join(liste)
     if fehlt:

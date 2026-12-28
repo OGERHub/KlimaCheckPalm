@@ -43,7 +43,20 @@ class RichtungDesFalls(unittest.TestCase):
         self.assertIsNone(antrieb.richtungsmittel([90.0, 270.0, 0.0, 180.0], [1.0, 1.0, 3.0, 3.0]))
         self.assertIsNone(antrieb.richtungsmittel([None, None], [1.0, 1.0]))
         self.assertEqual(antrieb.richtungsmittel([0.0, 180.0], [2.0, 1.0]), 0.0)
-        self.assertIn(antrieb.richtungsmittel([350.0, 10.0], [1.0, 1.0]), (0.0, 360.0))   # Rundung nach Modulo, unverändert
+        self.assertEqual(antrieb.richtungsmittel([350.0, 10.0], [1.0, 1.0]), 0.0)     # N6 c: nicht 360,0
+
+    def test_aufgehobene_winde_nicht_windstille(self):
+        """N6 a (creu 28.12.2026): heben sich die Winde auf (Rechenwind über 0), „Winde heben sich auf“, Richtung
+        None; LES rechnet mit der Richtung je Stunde weiter."""
+        def wind(t):
+            return 0.0 if t.hour in (18, 19) else 2.0
+        def richtung(t):                    # 6–20 Uhr Ortszeit (UTC 4–18) und alle Stunden heben sich genau auf
+            h = t.hour
+            return 0.0 if 4 <= h <= 10 else 180.0 if 11 <= h <= 17 else None if h in (18, 19) else (90.0 if h % 2 else 270.0)
+        r = reihe(wind=wind, richtung=richtung, herkunft="Vektormittel")
+        kopie, _, _ = fallrezept.reihenkopie(r, rechnung("les"))
+        self.assertEqual((kopie["richtung"], kopie["richtung_herkunft"]), (None, antrieb.RICHTUNG_AUFGEHOBEN))
+        self.assertTrue(all(h.get("richtung_fall") is not None for h in kopie["stunden"] if h["wind"] > 0))
 
     def test_windstille_les_ohne_richtung(self):
         kopie, wmin, _ = fallrezept.reihenkopie(reihe(), rechnung("les"))

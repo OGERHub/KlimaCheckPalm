@@ -207,6 +207,19 @@ class Ortszeitpaarung(unittest.TestCase):
         self.assertEqual(b.zeitpaare([12.0], [12.27], 936), [])
         self.assertEqual(b.zeitpaare([23.5, None], [23.5, 0.0], 936), [(0, 0)])          # ohne Modulo 24
 
+    def test_zeitpaare_gegenseitig_naechste(self):
+        """N1 (creu 28.12.2026): ein Paar nur, wenn beide gegenseitig die nächste Ausgabe sind."""
+        ha, hb = [12.0, 12.25, 12.5, 12.75], [12.25, 12.5, 12.75, 13.0]
+        paare = b.zeitpaare(ha, hb, 936)
+        self.assertEqual(paare, [(1, 0), (2, 1), (3, 2)])
+        self.assertEqual([abs(ha[i] - hb[j]) for i, j in paare], [0.0, 0.0, 0.0])    # 12:00 (A), 13:00 (B) ohne
+        minuten_a = [12 + k / 60 for k in range(61)]                                # 12:00 bis 13:00
+        minuten_b = [12 + (k + 5) / 60 for k in range(61)]                          # 12:05 bis 13:05
+        paare = b.zeitpaare(minuten_a, minuten_b, 936)
+        self.assertEqual(len(paare), 56)
+        self.assertEqual(paare[0], (5, 0)); self.assertEqual(paare[-1], (60, 55))
+        self.assertTrue(all(abs(minuten_a[i] - minuten_b[j]) * 3600 < 1e-6 for i, j in paare))
+
     @mock.patch.object(ergebnisse, "raumbezug", mock.Mock(return_value=RAUM))
     @mock.patch.object(ergebnisse, "feld", feld_nach_ortszeit)
     @mock.patch.object(ergebnisse, "meta", meta_zeiten)
@@ -336,6 +349,23 @@ class Vergleichsgitter(unittest.TestCase):
         self.assertTrue(orte[1]["ausserhalb"]); self.assertNotIn("i", orte[1])
         self.assertEqual((orte[2]["i0"], orte[2]["j0"], orte[2]["i1"], orte[2]["j1"]), (0, 0, 1, 2))
         self.assertEqual(orte[3], {"name": "alt", "i": 0, "j": 0})
+
+    def test_flaeche_mit_aussenkanten_je_gitter(self):
+        """N4 (creu 28.12.2026): Fläche mit Außenkanten; je Lauf alle Zellen mit Mitte darin; Zellkanten 1e-9."""
+        def raum(dx, ny, nx, dreh=0.0, x0=1000.0, y0=2000.0):
+            return mock.Mock(return_value={"x0": x0, "y0": y0, "dx_m": dx, "drehung_grad": dreh, "epsg": 25832,
+                                           "form": (ny, nx)})
+        f = {"name": "F1", "kante": True, "x0": 1000.0, "y0": 2004.0, "x1": 1002.0, "y1": 2002.0}   # 2 x 2 zu 1 m
+        with mock.patch.object(ergebnisse, "raumbezug", raum(0.5, 8, 12)):
+            o = ergebnisse.orte_im_lauf(Path("."), "fein", [f])[0]
+        self.assertEqual((o["i0"], o["j0"], o["i1"], o["j1"]), (0, 0, 3, 3))
+        with mock.patch.object(ergebnisse, "raumbezug", raum(1.0, 4, 6)):
+            o = ergebnisse.orte_im_lauf(Path("."), "grob", [f])[0]
+        self.assertEqual((o["i0"], o["j0"], o["i1"], o["j1"]), (0, 0, 1, 1))
+        # Punkt auf der Zellkante bei 74 Grad Drehung: dieselbe Zelle wie index.html weltZuZelle (Test in JavaScript)
+        with mock.patch.object(ergebnisse, "raumbezug", raum(1.0, 8, 12, 74.0, 483210.4, 5627310.7)):
+            o = ergebnisse.orte_im_lauf(Path("."), "dreh", [{"name": "P1", "x": 483213.5594224436, "y": 5627310.565650372}])[0]
+        self.assertEqual((o["i"], o["j"]), (4, 1))
 
     def test_identischer_kern_auch_bei_verschiedenem_puffer(self):
         a = self.fall("ist", 303.)

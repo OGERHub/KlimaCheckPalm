@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 695d098684d6b1a18d945cf17f56b1032c5cf2c193dfb8985b680e98e4610e6e -->
+<!-- source-sha256: 07b5377618f5f5978a0c0f7293b2e0173b38f6fca95de8ed460e418b110b1673 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -343,7 +343,7 @@ density (BAD) for PALM.
 
 | Level | Tool | Inputs | Representation in PALM |
 | --- | --- | --- | --- |
-| 1, simple | Paint vegetation | Tree cells, hedge or remove, height and brush radius | Legacy rule. Trees use LAD 1.0 m²/m³ from 40 % of the height upwards. Hedges use 2.0 m²/m³ from the ground to the top. These values are assumptions without measurements. |
+| 1, simple | Paint vegetation | Tree cells, hedge or remove, height and brush radius | Legacy rule. Trees use LAD 1.0 m²/m³ from 40 % of the height upwards. Hedges use 2.0 m²/m³ from the ground to the top. These values are assumptions without measurements. If the package has its own hedge LAD, new and changed hedges get the LAD after Pocock et al. (2010), class new hedge. They use whole layers, the leaf area index stays the same and the interface shows the computed height. |
 | 2, intermediate | Parametric tree | Height, crown base height, crown radius and density class | Ellipsoid of revolution. The density class in the material catalogue supplies the assumed LAD. |
 | 3, detailed | PALM tree | Genus, optional height, crown diameter and LAI | Tree generator in [palm_csd](../../literatur/literatur.md#palm_csd_25_10) |
 
@@ -358,6 +358,9 @@ from the intervention, the project tree library (literature values per genus in 
 `core/klimacheck_core/materialdatenbank.json`), and the palm_csd defaults (`tree_defaults.csv`). The Berlin tree inventory supplies the
 default crown diameter, height and trunk diameter. LAI, crown ratio and profile parameters are marked
 “missing” in that source. The case report records provenance in `palm_baeume`, field `herkunft`.
+For crown shapes 2 to 6, KlimaCheck rounds the height to whole layers so that the crown ends at that height. The
+case report gives the entered and the computed height (`hoehe_gerechnet`). Where trees overlap, each cell takes the
+larger density. Foliage above a roof is written as PALM counts it above the roof.
 KlimaCheck loads the GPLv3 palm_csd generator from the PALM installation at run time. This workflow
 uses the sources listed above and excludes plant data from the legacy ENVI-met import.
 
@@ -444,6 +447,15 @@ outlines green facades in green. **Info** lists the fractions. In PALM, the `bui
 values per building column satisfy wall + window + greenery = 1. The building type determines the
 window fraction. Facade greenery can cover at most 1 minus the window fraction.
 See [Greenery](../../palm/begruenung.md). PALM applies facade greenery to all walls of a column.
+PALM takes the soil values of the greenery only from the first building surface of each computing process. If there
+are only extensive roofs and no facade greenery, KlimaCheck therefore sets all buildings to extensive. If different
+kinds or facade greenery occur, the case build and the run report point this out.
+
+KlimaCheck checks windows before the run. PALM needs a transmissivity above 0, and albedo plus transmissivity must
+not exceed 1. Without a transmissivity of its own, the value of the building type applies (0.57 to 0.70). Without a
+window profile, the window inherits the wall albedo. The materials editor checks a given transmissivity when saving;
+the case build checks every set with the building types of the model. If a message appears, change the window
+profile or choose PALM windows.
 
 ### Map a schoolyard from aerial imagery
 
@@ -830,7 +842,8 @@ and output interval to suit the question ([ADR 0006](../../adr/0006-palm-konfigu
 “Full physics” means offline nesting with the turbulence generator, radiation with reflections,
 land and urban surfaces, the plant canopy model with transpiration, and biometeorology, without
 cloud physics or rain. Your own values in PALM expert mode take precedence over the defaults. After
-the build, all values are recorded in the case recipe.
+the build, all values are recorded in the case recipe. A soil moisture above the saturation of the soil type is
+allowed; as in PALM, the saturation is used and the interface points this out.
 
 The **output scope** (`output_level`) sets what PALM stores. **minimal** (surface mode and RANS)
 stores surfaces, 2 m and 10 m values, radiant temperature and shade. **standard** (LES) also stores

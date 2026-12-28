@@ -95,11 +95,23 @@ def lad_bad_feld(s, katalog: dict, dz: float):
     bad = np.zeros((nz, ny, nx), dtype=np.float32)
 
     # Stufe 1: Zellen
+    hecken_hoehen = []
     if s.veg_typ is not None:
         vt, vh = s.veg_typ, s.veg_hoehe
+        # B7 (creu 28.12.2026): Hecken mit eigenem veg_lad rechnen ganze Schichten (Schichtmitte <= Höhe, mindestens
+        # eine) mit LAD · eingegebene / gerechnete Höhe, damit der Blattflächenindex bleibt; ohne veg_lad unverändert
+        eigen = (vt == VEG_HECKE) & (s.veg_lad > 0) if s.veg_lad is not None else np.zeros(s.form, bool)
+        n_eigen = np.where(eigen, np.maximum(np.floor(vh / dz + 0.5 + 1e-9), 1), 0).astype(int)
+        for hh in sorted(set(vh[eigen].tolist())):
+            sel = eigen & (vh == hh)
+            hecken_hoehen.append({"hoehe_m": float(hh), "hoehe_gerechnet_m": float(n_eigen[sel][0] * dz),
+                                  "zellen": int(sel.sum())})
         for k, z in enumerate(zlad):
             baum = (vt == VEG_BAUM) & (z >= LEGACY_BAUM_ANSATZ * vh) & (z <= vh)
-            hecke = (vt == VEG_HECKE) & (z <= vh)
+            hecke = (vt == VEG_HECKE) & (z <= vh) & ~eigen
+            eigen_k = eigen & (k <= n_eigen)
+            if eigen_k.any():
+                lad[k][eigen_k] = np.maximum(lad[k][eigen_k], (s.veg_lad * vh / np.maximum(n_eigen * dz, dz))[eigen_k])
             lad[k][baum] = np.maximum(lad[k][baum], LEGACY_BAUM_LAD)
             hl = np.where(s.veg_lad > 0, s.veg_lad, LEGACY_HECKE_LAD) if s.veg_lad is not None else LEGACY_HECKE_LAD
             lad[k][hecke] = np.maximum(lad[k][hecke], (hl[hecke] if np.ndim(hl) else hl))
@@ -137,7 +149,7 @@ def lad_bad_feld(s, katalog: dict, dz: float):
     ueber = zlad[:, None] > geb[geb > 0][None, :]
     lad[:, geb > 0] = np.where(ueber, lad[:, geb > 0], 0.0)
     bad[:, geb > 0] = np.where(ueber, bad[:, geb > 0], 0.0)
-    return zlad, lad, bad, {"palm_baeume": berichte}
+    return zlad, lad, bad, {"palm_baeume": berichte, "hecken_hoehen": hecken_hoehen}
 
 
 def lad_feld(s, katalog: dict, dz: float):

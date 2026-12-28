@@ -110,9 +110,27 @@ def aufgeloest(p: dict) -> tuple[dict, dict]:
     return werte, herkunft
 
 
+# Kronenformen, deren Krone palm_csd eine Schicht zu tief setzt (vegetation.py 878, 899, 929, 957, 975: k_max =
+# int(Kronenoberkante/dz) ohne die oberste Schicht); B2 (creu 28.12.2026)
+FORMEN_SCHICHTKORREKTUR = (2, 3, 4, 5, 6)
+
+
+def gerechnete_hoehe(hoehe: float, form: int, dz: float) -> float:
+    """Höhe, mit der KlimaCheck einen PALM-Baum rechnet: bei den Formen 2 bis 6 auf ganze Schichten gerundet (halbe
+    aufwärts, mindestens eine Schicht), sonst die eingegebene Höhe (B2)."""
+    if int(form) not in FORMEN_SCHICHTKORREKTUR:
+        return float(hoehe)
+    return max(1, int(np.floor(float(hoehe) / dz + 0.5 + 1e-9))) * dz
+
+
 def lad_bad(baeume: list[dict], ny: int, nx: int, dz: float, zelle: float, x0: float, y0: float):
     """LAD und BAD [z, y, x] in PALM-Orientierung (Zeile 0 = Süden) aus palm_csd.
 
+    B4 (creu 28.12.2026): jeder Baum für sich, LAD und BAD zellweise als Maximum zusammengeführt (palm_csd
+    überschreibt sonst); die Reihenfolge der Bäume ändert nichts. B2: Formen 2 bis 6 mit gerundeter Höhe + dz an
+    generate_tree, damit die Krone an der gerechneten Höhe endet; der Stamm endet wie bei palm_csd an der Mitte der
+    gerechneten Krone (die eine Schicht darüber wird auf den Kronenwert zurückgesetzt). Bericht: eingegebene und
+    gerechnete Höhe, nie die um dz erhöhte.
     Rückgabe (lad, bad, nz_benoetigt, berichte); Felder als float32, 0 = leer.
     """
     import numpy.ma as ma
@@ -124,22 +142,44 @@ def lad_bad(baeume: list[dict], ny: int, nx: int, dz: float, zelle: float, x0: f
         i, j = int(np.floor((p["x"] - x0) / zelle)), int(np.floor((p["y"] - y0) / zelle))
         if not (0 <= i < nx and 0 <= j < ny):
             raise Meldung("msg.case_build.palm_tree_outside_domain", f"PALM-Baum bei ({p['x']}, {p['y']}) außerhalb des Gebiets", x_m=float(p["x"]), y_m=float(p["y"]))
-        t = gen.generate_tree(i=i, j=j, type=w["typ"], shape=w["form"], height=w["hoehe"], lai=w["lai"],
+        form = int(w["form"])
+        rechen = gerechnete_hoehe(w["hoehe"], form, dz)
+        an_csd = rechen + dz if form in FORMEN_SCHICHTKORREKTUR else w["hoehe"]
+        t = gen.generate_tree(i=i, j=j, type=w["typ"], shape=form, height=an_csd, lai=w["lai"],
                               crown_diameter=w["kronendurchmesser"], trunk_diameter=w["stammdurchmesser"])
         if t is None:
             berichte.append({"x": p["x"], "y": p["y"], "verworfen": "palm_csd: zu niedrig"})
             continue
-        objekte.append(t)
+        objekte.append((t, form, rechen))
         berichte.append({"x": p["x"], "y": p["y"], "gattung": veg.tree_defaults[w["typ"]].species.strip(),
-                         "werte": {k: w[k] for k in PARAMETER}, "herkunft": h})
+                         "werte": {k: w[k] for k in PARAMETER}, "hoehe_gerechnet": float(rechen), "herkunft": h})
     if not objekte:
         return np.zeros((1, ny, nx), np.float32), np.zeros((1, ny, nx), np.float32), 1, berichte
-    nz = max(int(t.height / dz) + 2 for t in objekte)
-    lad = ma.masked_all((nz, ny, nx)); bad = ma.masked_all((nz, ny, nx))
+    nz = max(int(t.height / dz) + 2 for t, _, _ in objekte)
+    lad = np.zeros((nz, ny, nx), np.float32); bad = np.zeros((nz, ny, nx), np.float32)
+    s_lad = ma.masked_all((nz, ny, nx)); s_bad = ma.masked_all((nz, ny, nx))
     tid = ma.masked_all((nz, ny, nx), dtype=int); ttyp = ma.masked_all((nz, ny, nx), dtype=int)
-    for t in objekte:
-        gen.add_tree_to_3d_fields(t, lad, bad, tid, ttyp)
-    return (ma.filled(lad, 0.0).astype(np.float32), ma.filled(bad, 0.0).astype(np.float32), nz, berichte)
+    z = np.r_[0.0, (np.arange(1, nz) - 0.5) * dz]
+    for t, form, rechen in objekte:
+        gen.add_tree_to_3d_fields(t, s_lad, s_bad, tid, ttyp)
+        def_l, def_b = ~ma.getmaskarray(s_lad), ~ma.getmaskarray(s_bad)
+        l, b = ma.filled(s_lad, 0.0).astype(np.float32), ma.filled(s_bad, 0.0).astype(np.float32)
+        if form in FORMEN_SCHICHTKORREKTUR and def_l.any():
+            # Stamm (palm_csd: z <= Kronenmitte) bis zur Mitte der gerechneten Krone; die Schicht zwischen ihr und der
+            # um dz höheren Mitte bekommt in den Stammzellen den Kronenwert von palm_csd zurück
+            kh = min(t.crown_ratio * t.crown_diameter, t.height)
+            mitte_csd = t.height - kh * 0.5
+            mitte = rechen - min(t.crown_ratio * t.crown_diameter, rechen) * 0.5
+            lmax = float(l[def_l].max())
+            r = 1 if t.trunk_diameter > zelle else 0
+            js, is_ = slice(max(t.j - r, 0), t.j + r + 1), slice(max(t.i - r, 0), t.i + r + 1)
+            for k in np.flatnonzero((z > mitte + 1e-9) & (z <= mitte_csd + 1e-9)):
+                lk = l[k, js, is_]
+                b[k, js, is_] = np.where(lk > 0, (1.0 - lk / (lmax + 0.01)) * 0.1, 0.0)
+        lad = np.maximum(lad, l); bad = np.maximum(bad, b)
+        s_lad[def_l] = ma.masked; s_bad[def_b] = ma.masked
+        tid[:] = ma.masked; ttyp[:] = ma.masked
+    return lad, bad, nz, berichte
 
 
 def lad_flaeche(hoehe, lai, dz: float, zelle: float):

@@ -23,7 +23,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from .antrieb import (STRAHLUNG_MIN_W_M2, lage_wgs84, richtungsmittel, strahlung_pruefen, strahlung_rechenwerte,
+from .antrieb import (RICHTUNG_AUFGEHOBEN, STRAHLUNG_MIN_W_M2, lage_wgs84, richtungsmittel, strahlung_pruefen, strahlung_rechenwerte,
                       strahlung_text)
 from .meldungen import Meldung
 
@@ -489,10 +489,13 @@ def protokoll(stunden: list[dict], richtung: float | None, tage: list[dt.date], 
         r = richtungsmittel([s["richtung_gemessen"] for s in stunden], [s["wind_gemessen"] for s in stunden])
         herkunft = RICHTUNG_ALLE
     if r is None:
-        if any((s["wind_gemessen"] or 0) > 0 for s in stunden):
+        windig = any((s["wind_gemessen"] or 0) > 0 for s in stunden)
+        # Feste Richtung nur, wenn wirklich keine Richtung in den Daten steht; heben sich gemessene Richtungen auf,
+        # bleibt die Richtung je Stunde (N6, creu 28.12.2026)
+        if windig and not any(s.get("richtung_gemessen") is not None for s in stunden):
             raise Meldung("msg.series_import.direction_required", "Keine Windrichtung in den Daten: feste Richtung angeben "
                           "(--richtung)")
-        herkunft = RICHTUNG_WINDSTILLE
+        herkunft = RICHTUNG_AUFGEHOBEN if windig else RICHTUNG_WINDSTILLE
     aus = []
     for s in stunden:
         e = {"modellzeit": s["mez"].isoformat(), "utc": (s["mez"] - MEZ).isoformat(), "t_c": s["t_c"], "rh": s["rh"],
@@ -529,13 +532,17 @@ def als_gesamtreihe(prot: dict, richtung: float | None) -> dict:
         prot["richtung_herkunft"] = "--richtung"
     elif prot["richtung_herkunft"] == RICHTUNG_ALLE:
         prot["richtung_herkunft"] = RICHTUNG_ALLE + " (Übersicht); jeder Fall mittelt für seinen Tag neu"
-    elif prot["richtung_herkunft"] != RICHTUNG_WINDSTILLE:
+    elif prot["richtung_herkunft"] not in (RICHTUNG_WINDSTILLE, RICHTUNG_AUFGEHOBEN):
         prot["richtung_herkunft"] = RICHTUNG_GESAMT
     return prot
 
 
 def annahmen(prot: dict) -> str:
-    if prot.get("richtung") is None:      # durchgehend windstill ohne Angabe (creu 24.12.2026)
+    if prot.get("richtung") is None and prot.get("richtung_herkunft") == RICHTUNG_AUFGEHOBEN:     # N6, 28.12.2026
+        fest, zusatz = "", (" Die gemessenen Winde heben sich im Vektormittel auf; die Reihe hat keine Übersichtsrichtung "
+                            "(richtung null). LES rechnet mit der Richtung je Stunde; ein Fall mit fester Richtung "
+                            "braucht eine im Fall vorgegebene Richtung.")
+    elif prot.get("richtung") is None:      # durchgehend windstill ohne Angabe (creu 24.12.2026)
         fest, zusatz = "", (" Die Reihe ist durchgehend windstill und hat keine Richtung (richtung null); ein Fall, "
                             "dessen Rechenwind über 0 liegt (Mindestwind in Oberfläche oder RANS), braucht eine im Fall "
                             "vorgegebene feste Richtung.")
@@ -565,7 +572,7 @@ def zusammenfassung(name: str, prot: dict) -> str:
     return (f"{name}: {len(st)} Stunden {st[0]['modellzeit']} bis {st[-1]['modellzeit']} (MEZ), Tage {tage}; "
             f"T {min(t)}–{max(t)} °C; Richtung "
             + (f"{prot['richtung']}° ({prot['richtung_herkunft']}); " if prot["richtung"] is not None else
-               "keine (Windstille); ") +
+               f"keine ({prot.get('richtung_herkunft') or RICHTUNG_WINDSTILLE}); ") +
             f"Wind wie gemessen (Mindestwind je Fall); Strahlung {prot['strahlung']}")
 
 

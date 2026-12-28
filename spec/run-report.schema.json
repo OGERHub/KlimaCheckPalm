@@ -472,6 +472,17 @@
           "minItems": 1,
           "title": "Times",
           "type": "array"
+        },
+        "mask_times": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaskTimes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -625,6 +636,28 @@
       "type": "object"
     },
     "JsonValue": {},
+    "MaskTimes": {
+      "additionalProperties": false,
+      "description": "Die Karte nimmt die bodenfolgende Maske nur bei einem Teil der Ausgabezeiten (ergebnisse.maske_zeitindex);\nder Bericht nennt dann die Methode ohne Maske und diese Zahl (creu 28.12.2026).",
+      "properties": {
+        "used": {
+          "minimum": 1,
+          "title": "Used",
+          "type": "integer"
+        },
+        "total": {
+          "minimum": 2,
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "used",
+        "total"
+      ],
+      "title": "MaskTimes",
+      "type": "object"
+    },
     "MaterialLayer": {
       "additionalProperties": false,
       "properties": {
@@ -2160,7 +2193,8 @@
           "pcm_transpiration_fixed_soil_moisture",
           "plant_canopy_outputs_omitted",
           "palm_bio_air_temperature_without_pressure",
-          "built_before_pressure_theta_correction"
+          "built_before_pressure_theta_correction",
+          "green_roof_soil_first_surface"
         ],
         "type": "string"
       },

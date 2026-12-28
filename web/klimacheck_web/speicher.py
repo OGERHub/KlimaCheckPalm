@@ -278,7 +278,9 @@ class Speicher:
             i = reihe.index(datetime.fromisoformat(f["origin_utc"]))
             zeilen = range(i, i + len(stunden))
         else:
-            p = stundenprofile(antrieb)
+            from klimacheck_core.antrieb import RICHTUNG_OHNE_WIRKUNG_OFL      # Ergänzung zu W2 (28.12.2026)
+            p = stundenprofile(antrieb, rechenachse=modus == "oberflaeche"
+                               and f.get("richtung_herkunft") == RICHTUNG_OHNE_WIRKUNG_OFL)
             zeilen = [h % 24 for h in stunden]
         oben = f.get("gitter", {}).get("oberrand", 300.0)
         sel = p["z"] <= max(oben, 10.0) + 1e-6

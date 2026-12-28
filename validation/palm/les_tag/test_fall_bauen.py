@@ -4,6 +4,7 @@
 """
 import sys
 import json
+import re
 import tempfile
 import math
 import unittest
@@ -123,6 +124,28 @@ class PaketStatic(unittest.TestCase):
                         self.assertRegex(text, r"\bdt_averaging_input_pr\s*= 60\.0,")    # nicht jeder Schritt (28.12.)
                         self.assertIn("293.15, 292.15, 291.15", text)
                         self.assertRegex(text, r"\bsoil_moisture\s*= 0\.2,")
+
+    def test_startfeuchte_ueber_saettigung(self):
+        """B10 (creu 28.12.2026): Eingabe bleibt erlaubt, gerechnet wird mit der Sättigung des Bodentyps."""
+        from klimacheck_core.boden import M_SAT
+        from klimacheck_core.standort import schreibe_paket
+        from klimacheck_web.sprachmodul import fallanpassungstexte
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            schreibe_paket(hof(), r / "paket")
+            datei = r / "parameter.json"
+            datei.write_text(json.dumps({"soil_moisture": [0.55] * 8}))   # Grenze der Eingabe 0,6
+            f = fb.main(["--paket", str(r / "paket"), "--jobs", str(r / "jobs"), "--fall", "nass",
+                         "--modus", "oberflaeche", "--von", "8", "--bis", "10", "--palm-parameter", str(datei)])
+            b = f["boden"]
+            sat = M_SAT[b["bodentyp"]]
+            self.assertEqual(b["feuchte_m3m3"], [0.55] * 8)
+            self.assertLess(sat, 0.55)
+            self.assertEqual(b["feuchte_gerechnet_m3m3"], [sat] * 8)
+            self.assertTrue(b["feuchte_begrenzt"])
+            self.assertIn("msg.case_build.soil_moisture_capped", [m["code"] for m in f["palm_anpassungen"]])
+            self.assertTrue(any("Sättigung" in t for t in fallanpassungstexte(f, "de")))
+            self.assertTrue(any("saturation" in t for t in fallanpassungstexte(f, "en")))
 
     def test_standardfall_wald(self):
         """forest_stand: Vorgaben im Rezept, Bodenfeuchte Pflicht, ohne Kronen Abbruch (ADR 0006)."""
@@ -1812,6 +1835,46 @@ class WindstilleUndDruckFall(unittest.TestCase):
             self.bauen("kc_mit_fest", self.reihe_mit("mitr", stunde=lambda i, h: dict(h, richtung_gemessen=250.0)),
                        "--richtung-fall", "90", modus="oberflaeche")
         self.assertEqual(m.exception.code, "msg.forcing.case_direction_not_allowed")
+
+    def aufgehoben(self):
+        """Reihe mit 2 m/s, deren Richtungen sich im Fenster 6–20 Uhr Ortszeit und im ganzen Ausschnitt genau
+        aufheben (Dreiergruppen 0/120/240 Grad, Rest paarweise 90/270 Grad)."""
+        from klimacheck_core import antrieb, fallrezept
+        r = {"tag": "2026-06-27", "modus": "oberflaeche", "wind_min": None, "utc_versatz": 2, "palm": {}}
+        d = json.loads(self.reihe.read_text())
+        for h in d["stunden"]:
+            h.update(wind=2.0, wind_gemessen=2.0, richtung_gemessen=0.0)
+        kopie = fallrezept.reihenkopie(d, r)[0]["stunden"]
+        fenster = [h["utc"] for h in antrieb._ortstag(kopie, "2026-06-27", 2)]
+        rest = [h["utc"] for h in kopie if h["utc"] not in fenster]
+        richtung = {u: 120.0 * (k % 3) for k, u in enumerate(fenster)}
+        drei = 3 if len(rest) % 2 else 0
+        richtung.update({u: 120.0 * k for k, u in enumerate(rest[:drei])})
+        richtung.update({u: 90.0 if k % 2 else 270.0 for k, u in enumerate(rest[drei:])})
+        self.assertEqual(len(fenster) % 3, 0)
+        return self.reihe_mit("aufg", {"richtung": None, "richtung_herkunft": "Winde heben sich auf"},
+                              lambda i, h: dict(h, wind=2.0, wind_gemessen=2.0, richtung_gemessen=richtung.get(h["utc"], 0.0)))
+
+    def test_aufgehobene_winde_oberflaeche_ohne_richtung_rans_meldet(self):
+        """Ergänzung zu W2 (creu 28.12.2026): Oberflächenfall mit aufgehobenen Winden und 2 m/s lässt sich anlegen
+        und bauen; Stärke 2 m/s auf der Rechenachse u, v = 0, keine Richtung. Derselbe Wind als RANS meldet weiter."""
+        from klimacheck_core.antrieb import RICHTUNG_OHNE_WIRKUNG_OFL
+        from klimacheck_core.meldungen import Meldung
+        reihe = self.aufgehoben()
+        z = self.bauen("kc_aufg_ofl", reihe, "--wind-min", "0", modus="oberflaeche")
+        self.assertIsNone(z["richtung_geografisch"])
+        self.assertEqual(z["richtung_herkunft"], RICHTUNG_OHNE_WIRKUNG_OFL)
+        self.assertIsNone(z["antrieb"]["richtung"])
+        p3d = (self.jobs / "kc_aufg_ofl" / "INPUT" / "kc_aufg_ofl_p3d").read_text()
+        werte = lambda name: [float(x) for x in re.search(rf"{name}\s*=\s*([^\n]+),\n", p3d).group(1).split(",")]
+        u, v, hoehen = werte("u_profile"), werte("v_profile"), werte("uv_heights")
+        self.assertTrue(all(x == 0.0 for x in v))
+        self.assertAlmostEqual(np.interp(10.0, hoehen, u), z["antrieb"]["wind_10m"], places=3)
+        self.assertAlmostEqual(z["antrieb"]["wind_10m"], 2.0, places=3)
+        with self.assertRaises(Meldung) as m:
+            self.bauen("kc_aufg_rans", reihe, "--wind-min", "0", modus="rans")
+        self.assertEqual(m.exception.code, "msg.forcing.wind_without_direction")     # vorhandene Prüfung W2
+        self.assertFalse((self.jobs / "kc_aufg_rans" / "INPUT" / "kc_aufg_rans_p3d").exists())
 
     def test_druck_gefuellt_und_angenommen(self):
         z = self.bauen("kc_druck_mess", self.reihe)

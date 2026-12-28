@@ -381,10 +381,16 @@ def anfangszustand(vorlauf_beginn_utc: datetime, bodentyp_zellen: tuple[int, dic
     RANS); in der LES setzt PALM den Rand gleich der untersten Schicht (land_surface_model_mod.f90:3589).
     """
     typ, zellen = bodentyp_zellen
-    m = float(np.mean(feuchte))
+    # B10 (creu 28.12.2026): PALM begrenzt die Startfeuchte auf die Sättigung (land_surface_model_mod.f90 3620,
+    # LSM0045); ebenso hier für die Wärmeleitung. Eingabe bleibt erlaubt, beide Werte stehen im Fall.
+    m_sat = M_SAT.get(int(typ))
+    gerechnet = [min(float(x), m_sat) if m_sat is not None else float(x) for x in feuchte]
+    m = float(np.mean(gerechnet))
     tag = tag_im_jahr(vorlauf_beginn_utc)
     aus = {"vorlauf_beginn_utc": vorlauf_beginn_utc.isoformat(), "tag_im_jahr": round(tag, 4),
            "bodentyp": typ, "bodentyp_zellen": zellen, "feuchte_m3m3": [float(x) for x in feuchte],
+           "feuchte_gerechnet_m3m3": gerechnet, "feuchte_saettigung_m3m3": m_sat,
+           "feuchte_begrenzt": gerechnet != [float(x) for x in feuchte],
            "tiefen_m": list(SCHICHTMITTEN_M)}
     if reihe is not None:
         w = waermeleitung(typ, m)

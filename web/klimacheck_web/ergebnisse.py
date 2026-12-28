@@ -694,10 +694,14 @@ def raumbezug(job: Path, fall: str, *, mit_form=False) -> dict:
 
 
 def orte_im_lauf(job: Path, fall: str, orte: list[dict]) -> list[dict]:
-    """Messpunkte und Flächen in Weltkoordinaten (Punkt x, y; Fläche x0, y0, x1, y1 = Mitten der Eckzellen, EPSG
-    des Laufs) in Zeile und Spalte des Kerngitters dieses Laufs (Zeile 0 = Norden), mit dem gespeicherten Raumbezug
-    (raumbezug mit Form, creu 28.12.2026). Außerhalb des Kerns: {"name", "ausserhalb": True, ...}, nicht verschoben.
-    Einträge mit Zeile und Spalte (i, j oder i0 … j1) bleiben unverändert (alte Aufrufe)."""
+    """Messpunkte und Flächen in Weltkoordinaten (EPSG des Laufs) in Zeile und Spalte des Kerngitters dieses Laufs
+    (Zeile 0 = Norden), mit dem gespeicherten Raumbezug (raumbezug mit Form, creu 28.12.2026).
+
+    Punkt x, y: die Zelle, in der er liegt (Zellkanten mit 1e-9 wie index.html weltZuZelle). Fläche mit „kante“:
+    x0, y0, x1, y1 sind gegenüberliegende Außenkanten; dazu gehören alle Zellen, deren Mitte in der Fläche liegt
+    (Nachbesserung N4); enthält sie keine Zellmitte, die Zelle mit der Flächenmitte. Fläche ohne „kante“ (Stand
+    Teil 1): Mitten der Eckzellen. Liegt eine Ecke außerhalb des Kerns: {"name", "ausserhalb": True, ...}, nicht
+    verschoben. Einträge mit Zeile und Spalte (i, j oder i0 … j1) bleiben unverändert (alte Aufrufe)."""
     from klimacheck_core.meldungen import Meldung
     if not any("x" in o or "x0" in o for o in orte):
         return [dict(o) for o in orte]
@@ -708,16 +712,37 @@ def orte_im_lauf(job: Path, fall: str, orte: list[dict]) -> list[dict]:
     ny, nx = r["form"]
     t, dx = np.radians(r["drehung_grad"]), r["dx_m"]
 
-    def zelle(x, y):
+    e = 1e-9                                          # Rundung an Zellkanten wie index.html
+
+    def einheiten(x, y):                              # Modellkoordinaten in Zellen (u nach Osten, v nach Norden)
         ex, ey = float(x) - r["x0"], float(y) - r["y0"]
-        u, v = ex * np.cos(t) - ey * np.sin(t), ex * np.sin(t) + ey * np.cos(t)
-        j, unten = int(np.floor(u / dx + 1e-9)), int(np.floor(v / dx + 1e-9))
+        return (ex * np.cos(t) - ey * np.sin(t)) / dx, (ex * np.sin(t) + ey * np.cos(t)) / dx
+
+    def zelle(x, y):
+        u, v = einheiten(x, y)
+        j, unten = int(np.floor(u + e)), int(np.floor(v + e))
         i = ny - 1 - unten
         return (i, j) if 0 <= i < ny and 0 <= j < nx else None
 
+    def flaeche(o):
+        (ua, va), (ub, vb) = einheiten(o["x0"], o["y0"]), einheiten(o["x1"], o["y1"])
+        if any(not (-e <= u <= nx + e and -e <= v <= ny + e) for u, v in ((ua, va), (ub, vb))):
+            return None
+        (u0, u1), (v0, v1) = sorted((ua, ub)), sorted((va, vb))
+        j0, j1 = int(np.ceil(u0 - 0.5 - e)), int(np.floor(u1 - 0.5 + e))
+        k0, k1 = int(np.ceil(v0 - 0.5 - e)), int(np.floor(v1 - 0.5 + e))
+        if j0 > j1:
+            j0 = j1 = min(nx - 1, int(np.floor((u0 + u1) / 2 + e)))
+        if k0 > k1:
+            k0 = k1 = min(ny - 1, int(np.floor((v0 + v1) / 2 + e)))
+        return {"i0": ny - 1 - k1, "j0": j0, "i1": ny - 1 - k0, "j1": j1}
+
     aus = []
     for o in orte:
-        if "x0" in o:
+        if "x0" in o and o.get("kante"):
+            z = flaeche(o)
+            aus.append({**o, "ausserhalb": True} if z is None else {**o, **z})
+        elif "x0" in o:
             a, b = zelle(o["x0"], o["y0"]), zelle(o["x1"], o["y1"])
             aus.append({**o, "ausserhalb": True} if a is None or b is None
                        else {**o, "i0": a[0], "j0": a[1], "i1": b[0], "j1": b[1]})

@@ -755,6 +755,11 @@ def reihenkopie(prot: dict, r: dict, *, paket=None, feste_richtung: float | None
     versatz = versatz_fuer_fall(paket, r["tag"], r.get("utc_versatz"))["utc_versatz"]
     aus = reihe_ausschnitt(prot, r["tag"], wind_min, herkunft, (r.get("palm") or {}).get("surface_spinup_h", 24), versatz)
     aus = richtung_des_falls(aus, r["tag"], versatz, feste_richtung)
+    # Ergänzung zu W2 (creu 28.12.2026): Oberflächenmodus, Richtungen heben sich auf, Wind über 0: Richtung ohne
+    # Wirkung, der Fall läuft mit der Stärke (antrieb.RICHTUNG_OHNE_WIRKUNG_OFL); RANS und LES unverändert
+    from .antrieb import RICHTUNG_AUFGEHOBEN, RICHTUNG_OHNE_WIRKUNG_OFL
+    if r["modus"] == "oberflaeche" and aus.get("richtung") is None and aus.get("richtung_herkunft") == RICHTUNG_AUFGEHOBEN:
+        aus["richtung_herkunft"] = RICHTUNG_OHNE_WIRKUNG_OFL
     return reihenkopie_richtung(aus, r["modus"]), wind_min, herkunft
 
 

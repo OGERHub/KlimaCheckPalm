@@ -22,7 +22,16 @@
   Ausgabe zur Uhrzeit; Hinweis bei verschiedenen gerechneten Tagen; QGIS-Export nur mit gespeichertem Raumbezug (auch
   verfeinertes Gitter) und festem Versatz des Laufs; Messpunkte in Weltkoordinaten; Windrichtungsmittel ohne Richtung,
   wenn sich die Vektoren aufheben; Steckbrief mit geografischer Windrichtung und aufgelösten Katalogkennungen;
-  Laufbericht nennt die Methode nach derselben Maskenregel wie die Karte.
+  Laufbericht nennt die Methode nach derselben Maskenregel wie die Karte. Nachbesserung N1 bis N7: gegenseitig
+  nächste Ausgaben als Paar, dieselbe Paarung im Export, 60 s im selben Lauf, Flächen mit Außenkanten, gedrehte
+  Fläche außerhalb des Laufs, aufgehobene Winde nicht als Windstille, „UTC+x“ im Export-Begleittext.
+- Prüfbefunde Teil 2 (B1 bis B7, B10, B20): Laub über Dächern an der richtigen Höhe, Kronenformen 2 bis 6 an der
+  gerechneten Höhe, überlappende PALM-Bäume als Maximum, Gelände bei `kronen_lad.tif` genau einmal, extensives
+  Gründach mit extensivem Boden, geänderte Hecken mit LAD nach Pocock, Heckenhöhe mit gleichem Blattflächenindex,
+  Startfeuchte höchstens Sättigung, Prüfung der Fensteroptik. **Neue Läufe sind mit Läufen vor dieser Korrektur
+  (28.12.2026) nicht vergleichbar**, wenn sie Laub über Dächern, PALM-Bäume der Formen 2 bis 6, überlappende
+  PALM-Bäume, `kronen_lad.tif` mit Gelände, extensive Gründächer, geänderte oder eigene Hecken oder eine Startfeuchte
+  über der Sättigung enthalten. Gespeicherte Fälle und Berichte bleiben unverändert.
 
 **Offen:**
 - Eine LES über mehrere Teile und eine LES mit Netzausfall sind auf diesem Rechner noch nicht nachgewiesen; Debian 13

@@ -553,6 +553,19 @@ class SingleRunReport(unittest.TestCase):
         self.assertEqual(earlier.schema_version, 1)
         self.assertIn("quantity-tsurf", run_report.render(earlier, "de"))
 
+    def test_gruendach_bodenwerte_erste_flaeche(self):
+        """B3 (creu 28.12.2026): verschiedene Gründacharten oder Fassadengrün -> Hinweis im Laufbericht."""
+        self.prepare()
+        report = self.read_report(run_report.create_report(self.job, "demo", self.output))
+        self.assertNotIn("green_roof_soil_first_surface", report.limitations)
+        build = json.loads(self.build_record.read_text())
+        build.setdefault("puffer", {}).setdefault("treiber", {})["gruendach_bodenwerte"] = "erste_flaeche"
+        self.build_record.write_text(json.dumps(build))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports_b3"))
+        self.assertIn("green_roof_soil_first_surface", report.limitations)
+        for sprache, text in (("de", "ersten Gebäudefläche je Prozess"), ("en", "first building surface per process")):
+            self.assertIn(text, run_report.render(report, sprache))
+
     def test_pressure_and_spinup_air_in_sheet_and_limitations(self):
         """DECISIONS 21.12., S0-2 to S0-4 and S0-7: case pressure and spinup air in the run sheet; LES notes
         PALM-BIO without pressure; cases built before S0 are marked."""
@@ -741,6 +754,11 @@ class SingleRunReport(unittest.TestCase):
         fields = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports_alt")).run_sheet.weather.fields
         self.assertNotIn("wind_direction_deg", fields)
         self.assertEqual(fields["wind_direction_model_deg"], 228.27)
+        # Ergänzung zu W2: Oberfläche mit aufgehobenen Winden, 2 m/s ohne Richtung: keine Richtung im Bericht
+        build.update(antrieb={"richtung": None, "wind_10m": 2.0}, richtung_geografisch=None)
+        self.build_record.write_text(json.dumps(build))
+        fields = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports_ofl")).run_sheet.weather.fields
+        self.assertFalse({"wind_direction_deg", "wind_direction_model_deg"} & set(fields))
 
     def test_catalogue_code_in_intervention_is_listed(self):
         """A9 (creu 28.12.2026): katalog:<code> wird wie szenario._code aufgelöst und steht im Steckbrief."""
@@ -758,17 +776,25 @@ class SingleRunReport(unittest.TestCase):
         theta = np.zeros((2, 2, 2, 2)); theta[:, 1] = 300.0; theta[:, 0] = 280.0
         self.add_air(average, ("theta_xy", "u_xy", "v_xy"), (theta, np.full((2, 2, 2, 2), 3.0), np.full((2, 2, 2, 2), 4.0)))
         mask = self.job / "OUTPUT/demo_av_masked.000.nc"
-        for versatz, methode in ((120.0, "xy_level"), (30.0, "masked_above_ground")):
+        for versatz, methode in (((120.0, 120.0), "xy_level"), ((30.0, 30.0), "masked_above_ground"),
+                                 ((30.0, 120.0), "xy_level")):
             with self.subTest(versatz=versatz):
                 with Dataset(mask, "w") as nc:
                     for name, size in (("time", 2), ("ku_above_surf", 3), ("y", 2), ("x", 2)):
                         nc.createDimension(name, size)
-                    nc.createVariable("time", "f8", ("time",))[:] = [600 + versatz, 1200 + versatz]
+                    nc.createVariable("time", "f8", ("time",))[:] = [600 + versatz[0], 1200 + versatz[1]]
                     for name, wert in (("theta", 301.0), ("q", 0.01), ("u", 0.0), ("v", 0.0)):
                         nc.createVariable(name, "f8", ("time", "ku_above_surf", "y", "x"))[:] = wert
-                report = self.read_report(run_report.create_report(self.job, "demo", self.root / f"reports_m{int(versatz)}"))
+                report = self.read_report(run_report.create_report(self.job, "demo", self.root / f"reports_m{versatz[0]:.0f}_{versatz[1]:.0f}"))
                 theta_q = report.metrics.quantities.theta
                 self.assertEqual(theta_q.method, methode)
+                gemischt = versatz == (30.0, 120.0)        # Antwort 1 (creu 28.12.2026): Zahl der Zeiten mit Maske
+                self.assertEqual((theta_q.mask_times.used, theta_q.mask_times.total) if theta_q.mask_times else None,
+                                 (1, 2) if gemischt else None)
+                if gemischt:
+                    for lang, text in (("de", "bei 1 von 2 Ausgabezeiten"), ("en", "at 1 of 2 output times")):
+                        self.assertIn(text, run_report.render(report, lang))
+                    continue
                 erwartet = 27.85 if methode == "masked_above_ground" else 26.85      # Karte und Bericht gleich
                 self.assertAlmostEqual(theta_q.times[0].statistics.mean, erwartet)
 

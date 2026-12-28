@@ -161,7 +161,7 @@ def antrieb_aus_fall(a: dict) -> SimpleForcing:
     return SimpleForcing(**w)
 
 
-def windprofil_namelist(f: SimpleForcing) -> dict:
+def windprofil_namelist(f: SimpleForcing, rechenachse: bool = False) -> dict:
     """u_profile, v_profile, uv_heights für PALM (Oberflächenmodus und RANS, DECISIONS S0-6): Form und Höhen wie
     _profile bis z_log_max (z_log_max selbst als letzte Höhe, darüber hält PALM den letzten Wert,
     check_parameters.f90:687–696), Betrag f.wind_10m, Richtung wie ug/vg; uv_heights(1) = 0 mit u = v = 0 (:659–662).
@@ -172,14 +172,18 @@ def windprofil_namelist(f: SimpleForcing) -> dict:
     if z[-1] < f.z_log_max:
         z.append(float(f.z_log_max))
     betrag = f.wind_10m * windform(z, f)
-    u, v = wind_komponenten(betrag, f.richtung)
+    u, v = wind_komponenten(betrag, f.richtung, rechenachse)
     return dict(z=z, u=list(u), v=list(v))
 
 
-def wind_komponenten(betrag, richtung):
+def wind_komponenten(betrag, richtung, rechenachse: bool = False):
     """u, v aus Betrag und fester Richtung (Grad, meteorologisch). Ohne Richtung (Windstille ohne Richtung,
-    Grundsatz W2, creu 24.12.2026) nur bei Betrag 0: u = v = 0; sonst Meldung, nie ein Ersatzwert."""
+    Grundsatz W2, creu 24.12.2026) nur bei Betrag 0: u = v = 0; sonst Meldung, nie ein Ersatzwert.
+    rechenachse (nur Oberflächenmodus mit RICHTUNG_OHNE_WIRKUNG_OFL, Ergänzung zu W2, creu 28.12.2026): ohne
+    Richtung die ganze Stärke auf u, v = 0; das ist eine Rechenachse, keine Windrichtung."""
     b = np.asarray(betrag, dtype=float)
+    if richtung is None and rechenachse:
+        return b + 0.0, np.zeros_like(b)
     if richtung is None:
         if np.any(b != 0):
             raise Meldung("msg.forcing.wind_without_direction", "Wind über 0 ohne Richtung", hours=int(np.count_nonzero(b)))
@@ -188,7 +192,7 @@ def wind_komponenten(betrag, richtung):
     return -b * math.sin(rad), -b * math.cos(rad)
 
 
-def _profile(f: SimpleForcing, t, rh, p, wind, theta_0, richtung=None):
+def _profile(f: SimpleForcing, t, rh, p, wind, theta_0, richtung=None, rechenachse: bool = False):
     """Profile pt, qv, u, v je Zeitpunkt aus T (°C), rH (%), p (Pa), Wind (m/s) und Θ0 (K).
 
     Θ der Mischungsschicht aus T mit dem Bodendruck des Falls f.p_boden (derselbe Wert wie p_surf an PALM-meteo
@@ -206,18 +210,20 @@ def _profile(f: SimpleForcing, t, rh, p, wind, theta_0, richtung=None):
     qv = np.repeat(np.asarray(mischungsverhaeltnis(t, rh, p))[:, None], z.size, axis=1)
     betrag = wind[:, None] * windform(z, f)[None, :]
     if richtung is None:
-        u, v = wind_komponenten(betrag, f.richtung)
+        u, v = wind_komponenten(betrag, f.richtung, rechenachse)
         return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=u + 0.0, v=v + 0.0)
     rad = np.radians(np.nan_to_num(np.asarray(richtung, dtype=float), nan=0.0))[:, None]   # Wind 0: u = v = 0
     # + 0.0: bei Wind 0 keine negative Null in der YAML („-0.000“)
     return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=-betrag * np.sin(rad) + 0.0, v=-betrag * np.cos(rad) + 0.0)
 
 
-def stundenprofile(f: SimpleForcing):
-    """Stündliche Profile pt, qv, u, v auf den Höhen f.hoehen; außerdem z_i und T, rH."""
+def stundenprofile(f: SimpleForcing, rechenachse: bool = False):
+    """Stündliche Profile pt, qv, u, v auf den Höhen f.hoehen; außerdem z_i und T, rH. rechenachse wie
+    wind_komponenten (Oberflächenmodus, Richtung ohne Wirkung)."""
     t = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
     rh = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
-    return _profile(f, t, rh, np.full(24, f.p_boden), np.full(24, f.wind_10m), np.full(24, theta_aus_t(f.t_min, f.p_boden)))
+    return _profile(f, t, rh, np.full(24, f.p_boden), np.full(24, f.wind_10m), np.full(24, theta_aus_t(f.t_min, f.p_boden)),
+                    rechenachse=rechenachse)
 
 
 @dataclass
@@ -259,7 +265,7 @@ def richtungsmittel(rs, ws) -> float | None:
     summe = sum(abs(w) for _, w in paare)
     if summe == 0 or math.hypot(x, y) < 1e-9 * summe:
         return None
-    return round(math.degrees(math.atan2(x, y)) % 360.0, 1)
+    return round(math.degrees(math.atan2(x, y)) % 360.0, 1) % 360.0        # 359,96 ergibt 0,0, nicht 360,0 (N6)
 
 
 def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_herkunft: str | None = None,
@@ -310,6 +316,11 @@ def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None, wind_min_he
 RICHTUNG_IM_FALL = "im Fall vorgegeben"
 RICHTUNG_VORGEGEBEN = ("--richtung", RICHTUNG_IM_FALL)
 RICHTUNG_WINDSTILLE = "Windstille"
+RICHTUNG_AUFGEHOBEN = "Winde heben sich auf"          # Rechenwind über 0, Vektormittel null (N6, creu 28.12.2026)
+# Ergänzung zu W2 (creu 28.12.2026): im Oberflächenmodus rechnet PALM keine Strömung; der Wind wirkt nur als Stärke
+# (Wärmeübergang, UTCI). Heben sich die Richtungen auf, läuft der Fall mit der Stärke auf der Rechenachse u (v = 0),
+# ohne Richtung (richtung None). Nur für Reihenkopien mit dieser Herkunft, nicht für RANS und LES.
+RICHTUNG_OHNE_WIRKUNG_OFL = "Winde heben sich auf, Richtung im Oberflächenmodus ohne Wirkung"
 RICHTUNG_TAG = "Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, Falltag 6–20 Uhr Ortszeit"
 RICHTUNG_TAG_INTERPOLIERT = ("Vektormittel der nach W2 zeitlich interpolierten Richtungen der Reihenkopie, Falltag "
                              "6–20 Uhr Ortszeit (der Tag hat keine gemessene Richtung)")
@@ -389,8 +400,9 @@ def richtung_des_falls(prot: dict, tag, utc_versatz: int, feste_richtung: float 
         r, herkunft = rf(_ortstag(kopie, tag, utc_versatz)), RICHTUNG_TAG_INTERPOLIERT
         if r is None:
             r, herkunft = rf(kopie), RICHTUNG_KOPIE_INTERPOLIERT
-        if r is None:                               # Rechenwind überall 0
-            p.update(richtung=None, richtung_herkunft=RICHTUNG_WINDSTILLE)
+        if r is None:                               # Rechenwind überall 0, oder die Winde heben sich auf (N6)
+            windig = any(float(h.get("wind") or 0.0) > 0 for h in kopie)
+            p.update(richtung=None, richtung_herkunft=RICHTUNG_AUFGEHOBEN if windig else RICHTUNG_WINDSTILLE)
             return p
         p["richtung_tag_vermerk"] = herkunft
     p.update(richtung=r, richtung_herkunft=herkunft)

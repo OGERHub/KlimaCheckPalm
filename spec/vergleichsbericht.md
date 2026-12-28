@@ -19,9 +19,13 @@ der ausgewertete Kern identisch ist.
 
 Der Bericht paart nach Ortszeit (seit 28.12.2026, `bericht.zeitpaare`): Ortszeit
 einer Ausgabe ist `ortszeit_null_h + zeit_s/3600`, ohne Modulo 24, wie die Karte
-in `server.ergebnis`. Zu jeder Ausgabe des Basislaufs gilt die nächstliegende
-des Szenariolaufs, höchstens `ergebnisse.VERGLEICHSTOLERANZ_S` (936 s) entfernt;
-jede Ausgabe des Szenariolaufs wird höchstens einmal verwendet. Jede Zeile trägt
+in `server.ergebnis`. Ein Paar entsteht nur, wenn beide Ausgaben gegenseitig die
+nächsten sind (bei Gleichstand die frühere) und höchstens
+`ergebnisse.VERGLEICHSTOLERANZ_S` (936 s) auseinanderliegen; jede Ausgabe wird
+höchstens einmal verwendet. Beispiel: Basis 12:00, 12:15, 12:30, 12:45 gegen
+Szenario 12:15, 12:30, 12:45, 13:00 ergibt drei Paare mit Abstand 0; 12:00 und
+13:00 bleiben ohne Partner. Die Differenzbänder des QGIS-Exports paaren mit
+derselben Funktion. Jede Zeile trägt
 beide Indizes (`index_a`, `index_b`) und beide Modellortszeiten. Ausgaben ohne
 Partner bekommen keine Kennzahlen; der Bericht nennt ihre Zahl und Uhrzeiten je
 Größe (JSON `unterschiede.ohne_partner`). Ohne ein einziges Paar steht ein Text

@@ -2902,24 +2902,37 @@ const KK=Object.keys(KARTEN);
 const UTCI_KLASSEN=[[-1e9,26,'keine','#a5d27a','none'],[26,32,'mäßig','#ffe45c','moderate'],[32,38,'stark','#ffa63d','strong'],[38,46,'sehr stark','#e8483a','very_strong'],[46,1e9,'extrem','#7b1f8f','extreme']];
 const MPFARBE=['#d62728','#1f77b4','#2ca02c','#9467bd','#ff7f0e','#17becf','#8c564b','#e377c2'];
 let messpunkte=[],mpStandort=null,reihe=null,reiheSchluessel='',zug2=null;
-// Messpunkte in Weltkoordinaten (EPSG des Laufs; Punkt x, y, Fläche x0, y0, x1, y1 = Mitten der Eckzellen), je Lauf
-// in Zeile und Spalte umgerechnet (creu 28.12.2026). Alte Einträge (i, j) gelten im unverfeinerten Paketgitter
-// und werden beim Laden umgerechnet.
-function mpAltUmrechnen(o){if('x' in o||'x0' in o||!Z)return o;const w=(i,j)=>modellZuWelt((j+.5)*Z.zelle_m,(Z.zeilen-i-.5)*Z.zelle_m);
- if('i0' in o){const [x0,y0]=w(o.i0,o.j0),[x1,y1]=w(o.i1,o.j1);return{name:o.name,x0,y0,x1,y1}}
+// Messpunkte in Weltkoordinaten (EPSG des Laufs; Punkt x, y; Fläche kante, x0, y0, x1, y1 = gegenüberliegende
+// Außenkanten), je Lauf in Zeile und Spalte umgerechnet (creu 28.12.2026, N4). Ältere Einträge werden beim Laden
+// umgerechnet: Zeile und Spalte (i, j) im unverfeinerten Paketgitter, Flächen aus Teil 1 mit den Mitten der Eckzellen.
+function mpAltUmrechnen(o){if('x' in o||o.kante||!Z)return o;const d=Z.zelle_m,w=(i,j)=>modellZuWelt((j+.5)*d,(Z.zeilen-i-.5)*d);
+ if('x0' in o){const [ua,va]=weltZuModell(o.x0,o.y0),[ub,vb]=weltZuModell(o.x1,o.y1),
+  [x0,y0]=modellZuWelt(Math.min(ua,ub)-d/2,Math.max(va,vb)+d/2),[x1,y1]=modellZuWelt(Math.max(ua,ub)+d/2,Math.min(va,vb)-d/2);
+  return{name:o.name,kante:true,x0,y0,x1,y1}}
+ if('i0' in o){const i0=Math.min(o.i0,o.i1),i1=Math.max(o.i0,o.i1),j0=Math.min(o.j0,o.j1),j1=Math.max(o.j0,o.j1),
+  [x0,y0]=modellZuWelt(j0*d,(Z.zeilen-i0)*d),[x1,y1]=modellZuWelt((j1+1)*d,(Z.zeilen-i1-1)*d);return{name:o.name,kante:true,x0,y0,x1,y1}}
  if('i' in o){const [x,y]=w(o.i,o.j);return{name:o.name,x,y}}return o}
 function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;try{messpunkte=JSON.parse(localStorage.getItem('kc_mp_'+Z.standort)||'[]')}catch(e){messpunkte=[]}
  const alt=JSON.stringify(messpunkte);messpunkte=messpunkte.map(mpAltUmrechnen);if(JSON.stringify(messpunkte)!==alt)mpSpeichern();
  $('mpdetails').open=messpunkte.length>0}
 function feldBezug(e){const r=e?.raumbezug;return r?.dx_m&&e.feld?.length?{r,ny:e.feld.length,nx:e.feld[0].length}:null}
 function zelleZuWelt(i,j,b){return grossZuWelt((j+.5)/b.nx,(i+.5)/b.ny,b)}
-function weltZuZelle(x,y,b){if(!b)return null;const [fx,fy]=weltZuGross(x,y,b),j=Math.floor(fx*b.nx),i=Math.floor(fy*b.ny);
+// Modellkoordinaten in Zellen (u nach Osten, v nach Norden); Zellkanten mit 1e-9 wie ergebnisse.orte_im_lauf
+function zellEinheiten(x,y,b){const [fx,fy]=weltZuGross(x,y,b);return[fx*b.nx,(1-fy)*b.ny]}
+function weltZuZelle(x,y,b){if(!b)return null;const [u,v]=zellEinheiten(x,y,b),j=Math.floor(u+1e-9),i=b.ny-1-Math.floor(v+1e-9);
  return i>=0&&i<b.ny&&j>=0&&j<b.nx?{i,j}:null}
+// Fläche: alle Zellen, deren Mitte darin liegt; ohne Zellmitte die Zelle der Flächenmitte; Ecke außerhalb: null
+function flaecheZellen(o,b){if(!b)return null;const e=1e-9,p=[zellEinheiten(o.x0,o.y0,b),zellEinheiten(o.x1,o.y1,b)];
+ if(p.some(([u,v])=>u<-e||u>b.nx+e||v<-e||v>b.ny+e))return null;
+ const u0=Math.min(p[0][0],p[1][0]),u1=Math.max(p[0][0],p[1][0]),v0=Math.min(p[0][1],p[1][1]),v1=Math.max(p[0][1],p[1][1]);
+ let j0=Math.ceil(u0-.5-e)+0,j1=Math.floor(u1-.5+e),k0=Math.ceil(v0-.5-e)+0,k1=Math.floor(v1-.5+e);   // +0: kein -0
+ if(j0>j1)j0=j1=Math.min(b.nx-1,Math.floor((u0+u1)/2+e));if(k0>k1)k0=k1=Math.min(b.ny-1,Math.floor((v0+v1)/2+e));
+ return{i0:b.ny-1-k1,j0,i1:b.ny-1-k0,j1}}
 // Zeile und Spalte eines Messpunkts in diesem Raster; außerhalb oder ohne Raumbezug null (nicht verschoben)
-function mpZelle(o,b){if('x0' in o){const a=weltZuZelle(o.x0,o.y0,b),c=weltZuZelle(o.x1,o.y1,b);return a&&c?{i0:a.i,j0:a.j,i1:c.i,j1:c.j}:null}
- if('x' in o)return weltZuZelle(o.x,o.y,b);return null}
+function mpZelle(o,b){if('x0' in o)return flaecheZellen(o,b);if('x' in o)return weltZuZelle(o.x,o.y,b);return null}
 function mpNeu(flaeche,n,a,q,b){if(!b){meldung(seitentext('ui.measurement.no_georeference','Diese Karte hat keinen Raumbezug; hier lässt sich kein Messpunkt setzen.'),1);return null}
- if(flaeche){const [x0,y0]=zelleZuWelt(a.i,a.j,b),[x1,y1]=zelleZuWelt(q.i,q.j,b);return{name:'F'+n,x0,y0,x1,y1}}
+ if(flaeche){const i0=Math.min(a.i,q.i),i1=Math.max(a.i,q.i),j0=Math.min(a.j,q.j),j1=Math.max(a.j,q.j),
+  [x0,y0]=grossZuWelt(j0/b.nx,i0/b.ny,b),[x1,y1]=grossZuWelt((j1+1)/b.nx,(i1+1)/b.ny,b);return{name:'F'+n,kante:true,x0,y0,x1,y1}}
  const [x,y]=zelleZuWelt(a.i,a.j,b);return{name:'P'+n,x,y}}
 function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringify(messpunkte))}catch(e){}}
 function mpHinzufuegen(punkt){
@@ -3080,10 +3093,11 @@ function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.g
 function vergleichsgroesse(m,g){if(m.groessen[g])return g;const v=(m.entsprechungen||{})[g];return v&&m.groessen[v]?v:null}
 async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B),quantity=m.groessen[g]||g;
  return vergleichsgroesse(mb,g)?'':seitentext('ui.comparison.quantity_unavailable',`Vergleich ${B} hat „${quantity}“ nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO)`,{case_id:B,quantity})}catch(e){return''}}
-// Der Zeitregler meint eine Ortszeit, keinen Index (creu 28.12.2026): je Größe die Ausgabe zu dieser Zeit
-// (vgIndex, Toleranz wie beim Vergleich); fehlt sie, „keine Ausgabe um hh:mm Uhr“ statt eines Nachbarwerts
+// Der Zeitregler meint eine Ortszeit, keinen Index (creu 28.12.2026): je Größe die Ausgabe zu dieser Zeit; im
+// gewählten Lauf höchstens ergebnisse.MASKE_ZEITABSTAND_S entfernt (N3), zu einem anderen Lauf die Vergleichstoleranz;
+// fehlt sie, „keine Ausgabe um hh:mm Uhr“ statt eines Nachbarwerts
 async function feldHolen(fall,g,m,index){let idx=index;
- if(idx===undefined){const h=ortszeitJetzt();idx=h===null?-1:vgIndex(fall,g,m,h);
+ if(idx===undefined){const h=ortszeitJetzt(),tol=fall===$('efall').value?laufAbstandH():vergleichsToleranzH();idx=h===null?-1:vgIndex(fall,g,m,h,tol);
   if(idx<0)throw new Error(h===null?seitentext('ui.results.quantity_missing','Diese Größe fehlt in der Ausgabe.'):seitentext('ui.results.no_output_at','Keine Ausgabe um {time} Uhr.',{time:uhr(h)}))}
  return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`)}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent=(globalThis.kcD??String)('lade …');
@@ -3395,6 +3409,7 @@ function reiheSerien(){if(!reihe||reihe.tiefe)return[];if(reihe.bilanz)return re
   else{aus.push({name:o.name,f,x:S.ortszeit,y:S.werte[n]});if(V)aus.push({name:seitentext("ui.display.series_comparison","{point} Vergleich",{point:o.name}),f,x:V.ortszeit,y:V.werte[n],strich:true})}});return aus}
 // Größter Zeitabstand für Vergleiche (ergebnisse.VERGLEICHSTOLERANZ_S über /api/groessen, creu 28.12.2026); ohne Angabe kein Treffer
 function vergleichsToleranzH(){const t=KATALOG?.vergleichstoleranz_s;return typeof t==='number'?t/3600:NaN}
+function laufAbstandH(){const t=KATALOG?.zeitabstand_lauf_s;return typeof t==='number'?t/3600:NaN}
 function wertBei(s,h){if(h===null||!s.x.length)return null;let b=0;s.x.forEach((x,i)=>{if(Math.abs(x-h)<Math.abs(s.x[b]-h))b=i});return Math.abs(s.x[b]-h)<=vergleichsToleranzH()?s.y[b]:null}
 const MP_GRAFIK={breite:900,hoehe:230};
 let ganglinienZeitfeld=null;
@@ -3523,7 +3538,7 @@ function vgListen(m){const L=mitAusgabeListe();
  const b=L.find(f=>f.fall===$('vgbasis').value);
  $('vgwahl').innerHTML=besc(seitentext('ui.comparison.variants','Varianten:'))+' '+L.filter(f=>f.fall!==$('vgbasis').value).map((f,n)=>{const an=neu?(!b||gleich(f,b)):alt.has(f.fall);
   return `<label style="font-weight:400"><input type="checkbox" value="${besc(f.fall)}" ${an?'checked':''}> ${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} <span class="hint">${besc(f.fall)}</span></label>`}).join(' ')}
-function vgIndex(f,g,m,h){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[];let b=-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(nullzeit(f)+s/3600-h);if(x<d){d=x;b=i}});return d<=vergleichsToleranzH()?b:-1}
+function vgIndex(f,g,m,h,tol){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[];let b=-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(nullzeit(f)+s/3600-h);if(x<d){d=x;b=i}});return d<=(tol??vergleichsToleranzH())?b:-1}
 function ausgabeHinweis(f,g,m,h){
  if(vgIndex(f,g,m,h)>=0)return'';
  const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],letzte=t.length?nullzeit(f)+t[t.length-1]/3600:null;

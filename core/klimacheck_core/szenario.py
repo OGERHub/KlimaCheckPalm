@@ -546,6 +546,29 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
         if festgelegt is not None and (m['typ'] in ('gebaeude', 'abriss', 'gebaeude_aendern')
                                       or m['typ'] == 'belag' and m.get('material') is not None):
             festgelegt[sel] = True
-    return (replace(s, boden_code=boden, boden_typ=boden_typ, boden_profil_code=profil_code, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh,
+    # B6 (creu 28.12.2026): nach der letzten Maßnahme, nur mit veg_lad im Paket: neue und in der Höhe geänderte
+    # Heckenzellen nach Pocock et al. (2010), Klasse hecke_neu, Breite aus der fertigen Heckenmaske; unveränderte
+    # behalten ihren Wert; entfernte Hecken und andere Vegetation 0. Ohne veg_lad bleibt der Wert 2,0.
+    veg_lad, hecken_bericht = s.veg_lad, None
+    if s.veg_lad is not None and vt is not None:
+        from . import hecken
+        from .vegetation import VEG_HECKE
+        neu = (vt == VEG_HECKE) & (vh > 0)
+        alt = (s.veg_typ == VEG_HECKE) if s.veg_typ is not None else np.zeros(s.form, bool)
+        alt_h = s.veg_hoehe if s.veg_hoehe is not None else np.zeros(s.form)
+        geaendert = neu & ~(alt & (vh == alt_h))
+        veg_lad = np.where(neu, s.veg_lad, 0.0).astype(s.veg_lad.dtype)
+        if geaendert.any():
+            lad_neu, _ = hecken.hecken_lad(neu, np.where(neu, vh, 0.0), s.zelle, "hecke_neu")
+            veg_lad[geaendert] = lad_neu[geaendert]
+            breite = hecken.heckenbreite(neu, np.where(neu, vh, 0.0), s.zelle)
+            draussen = sum(not hecken.pocock_lai("hecke_neu", float(vh[i, j]), float(breite[i, j]))[1]
+                           for i, j in zip(*np.nonzero(geaendert)))
+            werte = lad_neu[geaendert]
+            hecken_bericht = {"klasse": "hecke_neu", "zellen": int(geaendert.sum()),
+                              "lad": [float(werte.min()), float(np.median(werte)), float(werte.max())],
+                              "ausserhalb_messbereich": int(draussen)}
+    return (replace(s, boden_code=boden, boden_typ=boden_typ, boden_profil_code=profil_code, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh, veg_lad=veg_lad,
                     pflanzen=pflanzen, gebaeude_hoehe=gf["hoehe"], gebaeude_typ=gf["typ"],
-                    wand_code=gf["wand_code"], dach_code=gf["dach_code"], **gruen), {"massnahmen": bericht})
+                    wand_code=gf["wand_code"], dach_code=gf["dach_code"], **gruen),
+            {"massnahmen": bericht, **({"hecken_lad": hecken_bericht} if hecken_bericht else {})})

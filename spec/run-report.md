@@ -47,7 +47,10 @@ Alle Fassungen lassen sich einlesen. [Roadmap für Schicht 3](../docs/i18n/roadm
   Wind aus `antrieb.wind_10m` des Bauprotokolls. Fehlt der Eintrag, steht dort
   `default_wind_10m` für den Ersatzwert des Ergebnislesers. `utci` trägt
   `algorithm: klimacheck_komfort_utci`. Zeit und Mittelungsfenster stammen aus der
-  Zeitachse der Datei unter `output`.
+  Zeitachse der Datei unter `output`. Die Maske gilt nach `ergebnisse.maske_zeitindex`
+  (höchstens 60 s Abstand) nur, wenn sie zu jeder Ausgabezeit passt; passt sie nur
+  zu einem Teil, nennt `mask_times` (`used`, `total`), bei wie vielen Ausgabezeiten
+  die Karte die Maske nimmt (seit 28.12.2026).
 - `time_s` gibt die gespeicherte Modellzeit in Sekunden an. Die absolute
   Zeitachse ist durch `axis_origin_utc` und `timestamp_utc` belegt. Die Zeitreferenz
   des Bauprotokolls steht separat unter `run.case.origin_utc`. Die Ortszeit
@@ -132,7 +135,11 @@ Eingaben, die Materialgrundlagen und eine Übersicht der Ausgaben.
   soweit verfügbar. Die Zuordnung erfolgt über das gespeicherte Webprofil oder
   einen eindeutigen Namen der Messreihe. Die Kopie der Messreihe im Job belegt
   die verwendeten Werte. Übernommene Herkunftstexte und Paketnotizen erscheinen
-  in der Originalsprache.
+  in der Originalsprache. `wind_direction_deg` ist seit 28.12.2026 die geografische
+  Windrichtung (`richtung_geografisch`), `wind_direction_model_deg` zusätzlich die
+  Richtung im Modellrahmen. In Berichten vor dem 28.12.2026 bedeutet
+  `wind_direction_deg` die Modellrichtung; erkennbar am fehlenden
+  `wind_direction_model_deg`.
 - `materials` enthält die Materialangaben des zugeordneten Paketstands und
   gegebenenfalls ausgewiesene Referenzwerte aus dem Materialkatalog. Der
   gespeicherte PALM-Treiber ist der Beleg für die verwendeten Modellwerte.

@@ -125,6 +125,28 @@ def bestand(wurzel: Path) -> dict:
             for p in sorted(wurzel.rglob("*"))} if wurzel.exists() else {}
 
 
+
+class AufgehobeneRichtung(unittest.TestCase):
+    def test_gemessene_richtungen_heben_sich_auf(self):
+        """N6 b (creu 28.12.2026): heben sich gemessene Richtungen auf, keine feste Richtung verlangen."""
+        import datetime as dt
+        from klimacheck_core import reihen_import
+        tag = dt.date(2026, 7, 20)
+        stunden = []
+        for k in range(24):
+            mez = dt.datetime.combine(tag, dt.time()) + dt.timedelta(hours=k)
+            h = mez.hour                    # 6–20 Uhr MESZ = 5–19 Uhr MEZ und alle Stunden heben sich genau auf
+            w = 0.0 if h in (19, 20) else 2.0
+            r = 0.0 if 5 <= h <= 11 else 180.0 if 12 <= h <= 18 else None if h in (19, 20) else (90.0 if h % 2 else 270.0)
+            stunden.append({"mez": mez, "t_c": 20.0, "rh": 60.0, "wind_gemessen": w, "richtung_gemessen": r, "p_hpa": 1000.0})
+        p = reihen_import.protokoll(stunden, None, [tag], {"art": "test", "datei": "t.csv"})
+        self.assertEqual((p["richtung"], p["richtung_herkunft"]), (None, "Winde heben sich auf"))
+        for s in stunden:
+            s["richtung_gemessen"] = None
+        with self.assertRaises(Meldung) as m:
+            reihen_import.protokoll(stunden, None, [tag], {"art": "test", "datei": "t.csv"})
+        self.assertEqual(m.exception.code, "msg.series_import.direction_required")
+
 class UploadAPI(unittest.TestCase):
     """Zeilen 1 bis 6, 8 und 9 über den Server; Testzugang wie in test_profile.ProfilAPI (leitet alle Projekte)."""
     setUpClass = hilfe.ProfilAPI.__dict__["setUpClass"]

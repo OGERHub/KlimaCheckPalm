@@ -20,6 +20,7 @@ Kennzahlen brauchen netCDF4 (venv); fehlt es, steht der Grund im Bericht und der
 from __future__ import annotations
 
 import argparse
+import bisect
 import html
 import json
 import re
@@ -133,18 +134,31 @@ def kennzahlen(job: Path, fall: str) -> dict:
 
 
 def zeitpaare(ha: list[float | None], hb: list[float | None], toleranz_s: float) -> list[tuple[int, int]]:
-    """Paare (i, j) nach Ortszeit (h, ohne Modulo 24): zu jeder Ausgabe i von A die nächstliegende noch freie Ausgabe
-    j von B, höchstens ``toleranz_s`` entfernt; jede Ausgabe von B höchstens einmal (creu 28.12.2026). None: keine
-    Zeit, kein Paar."""
-    frei = {j for j, h in enumerate(hb) if h is not None}
+    """Paare (i, j) nach Ortszeit (h, ohne Modulo 24): ein Paar nur, wenn i und j gegenseitig die nächste Ausgabe
+    sind (bei Gleichstand die frühere) und höchstens ``toleranz_s`` auseinanderliegen (creu 28.12.2026,
+    Nachbesserung N1). Jede Ausgabe höchstens einmal. None: keine Zeit, kein Paar. Dieselbe Funktion paart den
+    QGIS-Export (export.exportieren)."""
+    def naechste(ziel):
+        werte = sorted({h for h in ziel if h is not None})
+        erster: dict[float, int] = {}
+        for k, h in enumerate(ziel):
+            if h is not None:
+                erster.setdefault(h, k)
+
+        def finde(h):
+            p = bisect.bisect_left(werte, h)
+            return erster[min(werte[max(p - 1, 0):p + 1], key=lambda w: (round(abs(w - h) * 3600.0, 6), w))]
+        return finde if werte else None
+    zu_b, zu_a = naechste(hb), naechste(ha)
+    if zu_a is None or zu_b is None:
+        return []
     paare = []
     for i, h in enumerate(ha):
-        if h is None or not frei:
+        if h is None:
             continue
-        j = min(frei, key=lambda k: (abs(hb[k] - h), k))
-        if abs(hb[j] - h) * 3600.0 <= toleranz_s + 1e-8:
+        j = zu_b(h)
+        if zu_a(hb[j]) == i and abs(hb[j] - h) * 3600.0 <= toleranz_s + 1e-8:
             paare.append((i, j))
-            frei.discard(j)
     return paare
 
 

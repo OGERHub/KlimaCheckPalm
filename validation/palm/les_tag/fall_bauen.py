@@ -483,9 +483,10 @@ def namelist_liste(werte, n: int, je_zeile: int = 10) -> str:
     return (",\n" + " " * 27).join(zeilen)
 
 
-def windprofil_text(f: SimpleForcing) -> tuple[str, dict]:
-    """u_profile, v_profile, uv_heights für Oberflächenmodus und RANS (DECISIONS S0-6) und die Fallangabe."""
-    w = windprofil_namelist(f)
+def windprofil_text(f: SimpleForcing, rechenachse: bool = False) -> tuple[str, dict]:
+    """u_profile, v_profile, uv_heights für Oberflächenmodus und RANS (DECISIONS S0-6) und die Fallangabe.
+    rechenachse: Oberflächenmodus, Richtung ohne Wirkung (antrieb.wind_komponenten, Ergänzung zu W2, 28.12.2026)."""
+    w = windprofil_namelist(f, rechenachse)
     text = "".join(f"    {name:<20} = {namelist_liste(w[k], n)},\n"
                    for name, k, n in (("uv_heights", "z", 1), ("u_profile", "u", 4), ("v_profile", "v", 4)))
     return text, {"form": "logarithmisch wie antrieb._profile (0 unter z0, log bis z_log_max, darueber konstant)",
@@ -1066,9 +1067,15 @@ def main(argv=None) -> dict:
                           "Richtung je Stunde ohne richtung_fall in der Reihenkopie",
                           field="simulation.direction_rule", value="var")
         richtung_stunden = richtung_modellrahmen(reihe.richtung_fall, drehung)
-    # Grundsatz W2 (creu 24.12.2026): keine Stunde mit Rechenwind über 0 ohne Richtung, für alle Wege vor dem Bau
-    richtung_grundsatz_pruefen(reihe.wind if reihe is not None else [f.wind_10m], f.richtung,
-                               richtung_stunden if a.richtung_regel == "var" else None)
+    # Grundsatz W2 (creu 24.12.2026): keine Stunde mit Rechenwind über 0 ohne Richtung, für alle Wege vor dem Bau.
+    # Ergänzung (creu 28.12.2026): im Oberflächenmodus mit aufgehobenen Richtungen wirkt die Richtung nicht; der Fall
+    # läuft mit der Stärke auf der Rechenachse u (antrieb.RICHTUNG_OHNE_WIRKUNG_OFL).
+    from klimacheck_core.antrieb import RICHTUNG_OHNE_WIRKUNG_OFL
+    rechenachse = (a.modus == "oberflaeche" and f.richtung is None and reihenkopf is not None
+                   and reihenkopf.get("richtung_herkunft") == RICHTUNG_OHNE_WIRKUNG_OFL)
+    if not rechenachse:
+        richtung_grundsatz_pruefen(reihe.wind if reihe is not None else [f.wind_10m], f.richtung,
+                                   richtung_stunden if a.richtung_regel == "var" else None)
     windregel = windregel_angabe(a, reihenkopf)
     stetig = None
     pufferart = getattr(a, "pufferart", "wind") or "wind"
@@ -1222,10 +1229,10 @@ def main(argv=None) -> dict:
         rh_tag = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
         q = float(np.mean(mischungsverhaeltnis(t_tag, rh_tag, f.p_boden)))       # Tagesmittel
         from klimacheck_core.antrieb import wind_komponenten
-        ug, vg = (float(x) for x in wind_komponenten(wind_in_10m(f), f.richtung))
+        ug, vg = (float(x) for x in wind_komponenten(wind_in_10m(f), f.richtung, rechenachse))
         origin_profil = origin if rans else (tag + timedelta(hours=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
         pt_surface = float(theta_aus_t((f.t_max + f.t_min) / 2, f.p_boden))   # Θ des Tagesmittels
-        windprofil, wind_angabe = windprofil_text(f)                          # DECISIONS S0-6
+        windprofil, wind_angabe = windprofil_text(f, rechenachse)             # DECISIONS S0-6
         intervall, mittel, _ = palm_parameter.ausgabe(a.palm, a.modus, dauer_s)
         p3d = P3D_PROFILE.format(
             profilhinweis=("RANS tke-l: konstante Anfangsprofile, periodische Seitenraender, kein dynamischer Treiber."
@@ -1328,6 +1335,20 @@ def main(argv=None) -> dict:
     treiber = info.get("treiber") or {}
     anpassungen = [rauigkeit_meldung(b, gitter["dz"]) for b in treiber.get("rauigkeit_begrenzt", [])]
     anpassungen.extend(gruendach_meldung(b) for b in (treiber.get("paket_materialien") or {}).get("gruendach_unterbau", []))
+    # Prüfbefunde Teil 2 (creu 28.12.2026): Hinweise in Oberfläche und Fall (B3, B7, B10)
+    from klimacheck_core.meldungen import Meldung as _M
+    if treiber.get("gruendach_bodenwerte") == "erste_flaeche":
+        anpassungen.append(_M("msg.case_build.green_roof_soil_first_surface",
+                              "PALM nimmt die Bodenwerte der Begrünung von der ersten Gebäudefläche je Prozess"))
+    for hh in treiber.get("hecken_hoehen") or []:
+        if hh["hoehe_gerechnet_m"] != hh["hoehe_m"]:
+            anpassungen.append(_M("msg.case_build.hedge_height_layers",
+                                  f"Hecke {hh['hoehe_m']} m gerechnet als {hh['hoehe_gerechnet_m']} m",
+                                  height_m=hh["hoehe_m"], computed_height_m=hh["hoehe_gerechnet_m"], cell_count=hh["zellen"]))
+    if boden.get("feuchte_begrenzt"):
+        anpassungen.append(_M("msg.case_build.soil_moisture_capped", "Startfeuchte auf die Sättigung begrenzt",
+                              entered=max(boden["feuchte_m3m3"]), saturation=boden["feuchte_saettigung_m3m3"],
+                              soil_type=boden["bodentyp"]))
     zusammen = {
         "fallrezept": rezeptinfo,
         "laufkennzeichnung": kennzeichnung,

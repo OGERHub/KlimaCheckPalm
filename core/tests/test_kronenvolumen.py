@@ -32,16 +32,17 @@ class KronenvolumenTest(unittest.TestCase):
     def test_hang_erhaelt_blattsaeulen_und_bodenklassen(self):
         result = pids_felder(self.site, self.catalog)
         f = result["felder"]
-        np.testing.assert_array_equal(f["zlad"], [0, .5, 1.5, 2.5, 3.5])
-        self.assertEqual(f["lad"][2, 1, 0], 1.25)
-        self.assertEqual(f["lad"][4, 0, 2], 2.5)
-        self.assertAlmostEqual(float(f["bad"][3, 0, 2]), .2)
+        # B5 (creu 28.12.2026): Schichten über lokalem Boden unverschoben; PALM addiert das Gelände genau einmal
+        np.testing.assert_array_equal(f["zlad"], [0, .5, 1.5])
+        self.assertEqual(f["lad"][1, 1, 0], 1.25)
+        self.assertEqual(f["lad"][2, 0, 2], 2.5)
+        self.assertAlmostEqual(float(f["bad"][1, 0, 2]), .2)
         for var in ("lad", "bad"):
             data = np.where(f[var] == FILL_F, 0, f[var])
             np.testing.assert_array_equal(data.sum(axis=0)[::-1], getattr(self.site, "kronen_" + var).sum(axis=0))
         np.testing.assert_array_equal(f["soil_type"], np.full(self.site.form, 2))
         self.assertEqual(h_max([self.site]), 2.)
-        self.assertEqual(result["bericht"]["lad_vertikalbezug"], "model_grid")
+        self.assertNotIn("lad_vertikalbezug", result["bericht"])
 
     def test_neuschreiben_entfernt_optionale_altdateien(self):
         """Ein Standort ohne Kronen, Vegetation und Pflanzen, in denselben Ordner geschrieben, hinterlässt
@@ -83,8 +84,8 @@ class KronenvolumenTest(unittest.TestCase):
             static = root / "static"
             schreibe_static(static, pids_felder(geladen, self.catalog), "2026-11-25 06:00:00 +00")
             with Dataset(static) as nc:
-                self.assertEqual(nc.lad_vertical_reference, "model_grid")
-                self.assertEqual(nc["lad"][4, 0, 2], 2.5)
+                self.assertNotIn("lad_vertical_reference", nc.ncattrs())
+                self.assertEqual(nc["lad"][2, 0, 2], 2.5)
 
     def test_ausschnitt_und_puffer(self):
         selected = ausschneiden(self.site, 1, 2, 1, 3)

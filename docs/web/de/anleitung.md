@@ -354,7 +354,7 @@ Astflächendichte (BAD) macht allein `core/klimacheck_core/vegetation.py`.
 
 | Stufe | Werkzeug | Eingaben | Übersetzung nach PALM |
 | --- | --- | --- | --- |
-| 1 einfach | Vegetation malen | Baumzellen, Hecke oder entfernen; Höhe; Pinselradius | Legacy-Regel: Baum LAD 1,0 m²/m³ von 40 % der Höhe bis zur Höhe, Hecke 2,0 m²/m³ vom Boden bis zur Höhe (Annahmen ohne Messgrundlage) |
+| 1 einfach | Vegetation malen | Baumzellen, Hecke oder entfernen; Höhe; Pinselradius | Legacy-Regel: Baum LAD 1,0 m²/m³ von 40 % der Höhe bis zur Höhe, Hecke 2,0 m²/m³ vom Boden bis zur Höhe (Annahmen ohne Messgrundlage). Hat das Paket eigene Hecken-LAD, bekommen neue und geänderte Hecken das LAD nach Pocock et al. (2010), Klasse neue Hecke; sie rechnen ganze Schichten, der Blattflächenindex bleibt gleich, die Oberfläche nennt die gerechnete Höhe |
 | 2 mittel | Parameterbaum | Höhe, Kronenansatz, Kronenradius, Dichteklasse | Rotationsellipsoid, LAD aus der Dichteklasse des Materialkatalogs (Annahme) |
 | 3 ernsthaft | PALM-Baum | Gattung; optional Höhe, Kronendurchmesser, LAI | Baumgenerator von palm_csd ([palm_csd](../../literatur/literatur.md#palm_csd_25_10)) |
 
@@ -370,7 +370,10 @@ dieser Reihenfolge aus: Maßnahme, projekteigene Baumbibliothek
 (Literaturwerte je Gattung in der Materialdatenbank `core/klimacheck_core/materialdatenbank.json`), Vorgabetabelle
 von palm_csd (`tree_defaults.csv`; Kronendurchmesser, Höhe und Stammdurchmesser dort aus der
 Berliner Baumstatistik, LAI, Kronenverhältnis und Profilparameter als „missing“ markiert).
-Woher jeder Wert stammt, steht im Fallbericht (`palm_baeume`, Feld `herkunft`). palm_csd
+Woher jeder Wert stammt, steht im Fallbericht (`palm_baeume`, Feld `herkunft`). Bei den Kronenformen 2 bis 6
+rundet KlimaCheck die Höhe auf ganze Schichten, damit die Krone an dieser Höhe endet; der Fallbericht nennt
+eingegebene und gerechnete Höhe (`hoehe_gerechnet`). Überlappen sich Bäume, gilt je Zelle die größere Dichte.
+Laub über einem Dach steht im Treiber so, wie PALM es über dem Dach zählt. palm_csd
 wird zur Laufzeit aus der PALM-Installation geladen und ist nicht Teil des Repositorys
 (GPLv3). Die aus ENVI-met importierten Pflanzendaten der Legacy-Version werden nicht
 verwendet.
@@ -460,6 +463,15 @@ zeigt Gründächer grün gefüllt und begrünte Fassaden mit grünem Rand; die I
 Übersetzung nach PALM: `building_fraction` je Gebäudesäule, Wand + Fenster + Grün = 1, Fenster
 nach Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
 ([Begrünung](../../palm/begruenung.md)). In PALM gilt die Fassadenbegrünung für alle Wände der Säule.
+PALM nimmt die Bodenwerte der Begrünung nur von der ersten Gebäudefläche je Rechenprozess. Gibt es nur extensive
+Dächer und kein Fassadengrün, setzt KlimaCheck deshalb alle Gebäude auf extensiv. Kommen verschiedene Arten oder
+Fassadengrün vor, weisen Fallbau und Laufbericht darauf hin.
+
+Fenster prüft KlimaCheck vor dem Rechnen: PALM braucht einen Durchlass über 0, und Albedo plus Durchlass dürfen
+höchstens 1 ergeben. Ohne eigenen Durchlass gilt der Wert des Gebäudetyps (0,57 bis 0,70). Ohne Fensterprofil
+erbt das Fenster die Albedo der Wand. Der Materialeditor prüft beim Speichern einen angegebenen Durchlass, der
+Fallbau jeden Satz mit den Gebäudetypen des Modells. Ausweg bei einer Meldung: Fensterprofil ändern oder
+PALM-Fenster wählen.
 
 ### Schulhof am Luftbild kartieren
 
@@ -849,7 +861,8 @@ Ausgabeintervall passend zur Fragestellung ein ([ADR 0006](../../adr/0006-palm-k
 „Volle Physik“ heißt: Offline-Nesting mit Turbulenzgenerator, Strahlung mit Reflexionen,
 Land- und Stadtoberfläche, Pflanzenmodell mit Transpiration und Biometeorologie; ohne
 Wolkenphysik und Regen. Eigene Werte im PALM-Expertenmodus gehen den Vorgaben vor; nach dem Bau
-stehen alle Werte im Fallrezept.
+stehen alle Werte im Fallrezept. Eine Bodenfeuchte über der Sättigung des Bodentyps ist erlaubt; gerechnet wird
+wie in PALM mit der Sättigung, die Oberfläche weist darauf hin.
 
 Der **Ausgabeumfang** (`output_level`) legt fest, was PALM speichert:
 **minimal** (Oberflächenmodus und RANS) speichert Oberflächen, 2-m- und 10-m-Werte,

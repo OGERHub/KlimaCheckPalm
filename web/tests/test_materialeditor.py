@@ -107,6 +107,23 @@ class Editor(unittest.TestCase):
         self.assertEqual(float(roh['building_roughness_length'][0, 0, 0]), FILL_F)
         self.assertEqual(float(roh['building_fraction'][3, 0, 0]), FILL_F)
 
+    def test_fensteroptik_beim_speichern(self):
+        # B20 (creu 28.12.2026): angegebener Durchlass wird geprüft, wirksame Albedo 0,43 + 0,6 > 1
+        from klimacheck_core.meldungen import Meldung
+        d = self.editor.lesen('palm:gebaeudeaufbau:wall_agfl:1', sp=self.sp)
+        r = copy.deepcopy(d['stand']['eintraege'][d['stand']['wurzel']])
+        r.pop('paket_zusatz', None)
+        for k, w in (('albedo', 0.43), ('fensteranteil', 0.2), ('transmission', 0.6)):
+            r['eigenschaften'][k] = mp.eigenschaft(w, '1', 'Künstlicher Prüfwert')
+        with self.assertRaises(Meldung) as m:
+            self.editor.speichern(r, None, 'Fenster zu hell', self.sp)
+        self.assertEqual(m.exception.code, 'msg.material_editor.window_optics_invalid')
+        self.assertEqual(m.exception.params, {'albedo': 0.43, 'transmissivity': 0.6})
+        r['eigenschaften']['transmission'] = mp.eigenschaft(0.57, '1', 'Künstlicher Prüfwert')
+        e = self.editor.speichern(r, None, 'Summe genau 1', self.sp)
+        r['eigenschaften'].pop('transmission')                       # ohne Durchlass: prüft der Fallbau
+        self.editor.speichern(r, e['revision'], 'ohne Durchlass', self.sp)
+
     def test_unvollstaendiger_entwurf_wird_gespeichert_aber_nicht_zugewiesen(self):
         r = dict(name='Unvollständig', editor_typ='oberflaeche', kategorie='aufbau', eigenschaften={})
         d = self.editor.speichern(r, None, 'Entwurf', self.sp)

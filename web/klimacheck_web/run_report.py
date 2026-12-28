@@ -52,7 +52,7 @@ TEXT_KEYS = {
     "report.buffer.card.reduced", "report.buffer.card.before", "report.buffer.side.west", "report.buffer.side.south",
     "report.buffer.side.east", "report.buffer.side.north", "report.series_tags", "report.generator_missing",
     "report.generator_missing.value", "report.edge_strip", "report.edge_strip.value", "report.boundary_correction_missing",
-    "report.boundary_correction_missing.value",
+    "report.boundary_correction_missing.value", "report.mask_times",
 } | {f"report.method.{key}" for key in METHODS} | set(QUANTITY_TITLE_KEYS.values()) | {f"report.column.{key}" for key in COLUMNS} | {
     f"report.reason.{key}" for issue in (TimeIssue, AveragingIssue, QuantityIssue) for key in get_args(issue)
 } | SHEET_TEXT_KEYS
@@ -217,6 +217,8 @@ def render(report: RunReport, language: str) -> str:
             method = text(f"report.method.{metric.method}")
             if metric.algorithm is not None:
                 method += " · " + text(f"report.algorithm.{metric.algorithm}")
+            if getattr(metric, "mask_times", None) is not None:
+                method += " · " + text("report.mask_times", used=metric.mask_times.used, total=metric.mask_times.total)
             listed = "<br>".join(
                 f"<code>{escape(item.variable)}</code>"
                 + (f"[{item.level_index}]" if item.level_index is not None else "") + f" · {escape(item.source.path)}"

@@ -2249,6 +2249,7 @@ def groessen_katalog(sprache: Oberflaechensprache = "de"):
         if ort_key := eintrag.pop("ort_key", None):
             eintrag["ort"] = sprachmodul.text(ort_key, sprache=sprache)
     katalog["vergleichstoleranz_s"] = ergebnisse.VERGLEICHSTOLERANZ_S     # eine Stelle für die Oberfläche (28.12.2026)
+    katalog["zeitabstand_lauf_s"] = ergebnisse.MASKE_ZEITABSTAND_S        # innerhalb eines Laufs (N3, 28.12.2026)
     return katalog
 
 

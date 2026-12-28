@@ -98,8 +98,10 @@ in m²/m³, vom Boden aufwärts. Null ist eine leere Zelle. Alle Werte müssen
 endlich und nichtnegativ sein. NoData ist für diese Dateien unzulässig.
 `paket.json` gibt in `kronen_dz_m` die Schichtdicke in Metern an. Band 1 beginnt
 an der lokalen Geländeoberkante. Für PALM muss die Schichtdicke dem Modell-dz
-entsprechen. Der Adapter verschiebt die Schichten auf das Modellgitter über
-dem tiefsten Gelände und erhält die integrierte Fläche jeder Säule.
+entsprechen. Der Treiber schreibt die Schichten unverschoben über lokalem Boden:
+PALM zählt LAD und BAD ab der Oberkante der Topografie, das Gelände geht damit
+genau einmal ein (creu 28.12.2026, B5). In Gebäudesäulen rückt das Laub um die
+Schichten nach unten, die PALM dort mit Gebäude füllt (B1).
 
 Das gelieferte Volumen bestimmt die Vegetation des Szenarios. `veg_typ` und
 `veg_hoehe_m` können denselben Bestand für die Karte beschreiben.
@@ -108,10 +110,10 @@ Vegetation geometrisch ändert, braucht ein neues Volumen. Die GeoTIFFs gehen
 in die Fallrezept-Prüfsummen ein. Der NetCDF-Domainexport umfasst die Volumen
 und der GeoPackage-Export die zweidimensionalen Kartenlayer.
 
-Der PALM-Static-Driver kennzeichnet diesen Höhenbezug mit
-`lad_vertical_reference = "model_grid"`. Für LES mit Gelände benötigt
-PALM-meteo den dazugehörigen KlimaCheck-Installationspatch. Er berücksichtigt
-die Geländehöhe bei der Bestimmung der Kronenoberkante genau einmal.
+Seit 28.12.2026 schreibt der Static Driver kein `lad_vertical_reference` mehr.
+PALM-meteo addiert das Gelände bei der Kronenoberkante dann genau einmal. Der
+KlimaCheck-Installationspatch für PALM-meteo bleibt installiert, wirkt aber nur
+bei diesem Attribut und damit bei neuen Fällen nicht.
 
 ## Regeln
 

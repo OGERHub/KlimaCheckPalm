@@ -267,7 +267,16 @@ class Materialeditor:
             if elternrevision != erwartet:
                 raise Meldung('msg.material_editor.conflict', 'Die Definition wurde inzwischen geändert. Neu laden.')
             r.pop('revision_vorgaenger', None)
-            self.entwurf(r, sp, sid, szenario)  # prüfen, ohne den flüchtigen Vorschauhash zu speichern
+            stand = self.entwurf(r, sp, sid, szenario)  # prüfen, ohne den flüchtigen Vorschauhash zu speichern
+            # B20 (creu 28.12.2026): Fensteroptik mit angegebenem Durchlass; ohne Durchlass prüft der Fallbau
+            try:
+                bereich, definition = mp.paketdefinition(stand)
+            except (ValueError, KeyError, TypeError):
+                bereich = None  # unvollständige Entwürfe bleiben speicherbar
+            if bereich == 'gebaeude':
+                from klimacheck_core.palm_treiber import fenster_satz_befund
+                if (befund := fenster_satz_befund(definition)):
+                    raise befund
             d = dict(id=r['id'], eintrag=r, version=(arbeit['version']+1 if arbeit else 1),
                      zeit=datetime.now(timezone.utc).isoformat(), autor=autor, begruendung=begruendung.strip(),
                      zurueckgesetzt=_zuruecksetzen)

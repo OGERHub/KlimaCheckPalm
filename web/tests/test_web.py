@@ -1489,9 +1489,24 @@ class Export(unittest.TestCase):
 
 @unittest.skipUnless(HAT_NC and importlib.util.find_spec("rasterio") and importlib.util.find_spec("geopandas"),
                      "netCDF4, rasterio oder geopandas fehlt")
+class ExportFlaecheAusserhalb(unittest.TestCase):
+    def test_flaeche_ausserhalb_mit_drehung_des_gitters(self):
+        """N5 (creu 28.12.2026): Fläche außerhalb des Laufs entlang der Gitterachsen, nicht der Weltachsen."""
+        from klimacheck_core.standort import modell_zu_welt, welt_zu_modell
+        from klimacheck_web import export
+        s = export.Kerngitter(x0=1000.0, y0=2000.0, zelle=1.0, epsg=25832, drehung_grad=74.0, form=(4, 6))
+        (xa, ya), (xb, yb) = (tuple(float(c) for c in modell_zu_welt(s, u, v)) for u, v in ((-5.0, 1.0), (-2.0, 3.0)))
+        g = export._orte_geometrie(s, [{"name": "F1", "kante": True, "x0": xa, "y0": ya, "x1": xb, "y1": yb,
+                                        "ausserhalb": True}])[0]
+        u, v = welt_zu_modell(s, *np.asarray(g.exterior.coords).T)
+        self.assertEqual(sorted({round(float(x), 6) for x in u}), [-5.0, -2.0])
+        self.assertEqual(sorted({round(float(x), 6) for x in v}), [1.0, 3.0])
+        self.assertAlmostEqual(g.area, 6.0)
+
+
 class ExportGespeicherterRaumbezug(unittest.TestCase):
     """Lage, Zellgröße und Form aus dem gespeicherten Fall, auch bei horizontal_refinement=2 (creu 28.12.2026)."""
-    def bauen(self, jobs, fall, form, dx, *, tage=None, versatz=2):
+    def bauen(self, jobs, fall, form, dx, *, tage=None, versatz=2, zeiten=(1800.0,), werte=(300.0,)):
         from netCDF4 import Dataset
         ny, nx = form
         job = jobs / fall; (job / "OUTPUT").mkdir(parents=True); (job / "INPUT").mkdir()
@@ -1504,12 +1519,14 @@ class ExportGespeicherterRaumbezug(unittest.TestCase):
             nc.origin_x, nc.origin_y, nc.rotation_angle = 1000.0, 2000.0, -10.0
             nc.createVariable("crs", "i4").epsg_code = "EPSG:25832"
         with Dataset(job / "OUTPUT" / f"{fall}_xy.000.nc", "w") as nc:
-            for d, n in (("time", 1), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+            for d, n in (("time", len(zeiten)), ("zu1_xy", 1), ("y", ny), ("x", nx)):
                 nc.createDimension(d, n)
             time = nc.createVariable("time", "f8", ("time",))
             time.units = "seconds since 2026-07-20 10:00:00 +00:00"
-            time[:] = [1800.0]
-            nc.createVariable("tsurf*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 300.0
+            time[:] = list(zeiten)
+            v = nc.createVariable("tsurf*_xy", "f4", ("time", "zu1_xy", "y", "x"))
+            for k, w in enumerate(werte):
+                v[k] = w
 
     def test_verfeinert_und_unverfeinert(self):
         from types import SimpleNamespace
@@ -1565,6 +1582,16 @@ class ExportGespeicherterRaumbezug(unittest.TestCase):
             self.assertAlmostEqual(g.geometry.iloc[0].x, ecke_welt[0]); self.assertEqual(g.geometry.iloc[1].x, 0.0)
             readme = (z / "README.txt").read_text()
             self.assertIn("Die Läufe rechnen verschiedene Tage: 2026-07-20 gegenüber 2045-08-10.", readme)
+            self.assertIn("Zeitzone: UTC+2", readme)                       # N7: fester Versatz statt Europe/Berlin
+            # N2: zwei Läufe über 48 Stunden, Band Tag 2, 12 Uhr trifft Tag 2 (Ortszeit ohne Modulo 24), auch einzeln
+            for fall, werte in (("lang_a", (320.0, 330.0)), ("lang_b", (300.0, 310.0))):
+                self.bauen(jobs, fall, (2 * ny, 2 * nx), 1.0, tage="2026-07-20 10:00:00", zeiten=(3600.0, 90000.0),
+                           werte=werte)
+            for zeit, erwartet in ((None, [20.0, 20.0]), (1, [20.0])):
+                z = export.exportieren(sp, "lang_a", r / f"lang_{zeit}", "lang_b", ["tsurf"], zeit)
+                with rasterio.open(z / "tsurf_minus_comparison.tif") as t:
+                    self.assertEqual([float(t.read(k + 1)[0, 0]) for k in range(t.count)], erwartet)
+                    self.assertEqual(t.tags(t.count)["comparison_model_time_s"], "90000.0")
             z = export.exportieren(sp, "fein", r / "en", "fein", ["tsurf"], sprache="en")
             self.assertNotIn("different days", (z / "README.txt").read_text())
             # A4: fester Versatz des Laufs statt der Zeitzonenregel (Paket Europe/Berlin, Juli +2; Lauf +1)

@@ -335,6 +335,13 @@ class FieldInput(Record):
     level_index: int | None = Field(default=None, ge=0)
 
 
+class MaskTimes(Record):
+    """Die Karte nimmt die bodenfolgende Maske nur bei einem Teil der Ausgabezeiten (ergebnisse.maske_zeitindex);
+    der Bericht nennt dann die Methode ohne Maske und diese Zahl (creu 28.12.2026)."""
+    used: int = Field(ge=1)
+    total: int = Field(ge=2)
+
+
 class DerivedSeries(Record):
     """theta, wind and UTCI, read through the same path as the result map (ergebnisse.feld)."""
     unit: Literal["degC", "m_s"]
@@ -349,6 +356,7 @@ class DerivedSeries(Record):
     grid_selection: Literal["core"]
     core_mask: Source
     times: list[Sample] = Field(min_length=1)
+    mask_times: MaskTimes | None = None
 
     @model_validator(mode="after")
     def check_series(self):
@@ -469,7 +477,8 @@ class RunReport(Record):
     metrics: Metrics
     limitations: list[Literal["surface_mode_relative_only", "metrics_core_area_output_height",
                               "pcm_transpiration_fixed_soil_moisture", "plant_canopy_outputs_omitted",
-                              "palm_bio_air_temperature_without_pressure", "built_before_pressure_theta_correction"]]
+                              "palm_bio_air_temperature_without_pressure", "built_before_pressure_theta_correction",
+                              "green_roof_soil_first_surface"]]
     run_sheet: RunSheet | None = None
 
     @model_validator(mode="after")
@@ -903,6 +912,7 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
     build = run.case.source
     record = json.loads((job / build.path).read_text(encoding="utf-8"))
     profile_wind = "antrieb.wind_10m" if "wind_10m" in (record.get("antrieb") or {}) else "default_wind_10m"
+    extra: dict = {}
     mask = ergebnisse._datei(job, case_id, "mask_av" if art == "av" else "mask")
     mask_names = _variables(mask) if quantity != "utci" or art == "xy" else set()
     # Dieselbe Regel wie ergebnisse.feld (ergebnisse.maske_zeitindex, auch der Zeitabstand von höchstens 60 s): die
@@ -910,9 +920,11 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
     if mask_names and axis is not None:
         with ergebnisse.Dataset(axis) as nc:
             axis_times = np.asarray(nc["time"][:], dtype=float) if "time" in nc.variables else np.array([])
-        if not axis_times.size or not all(ergebnisse.maske_zeitindex(job, case_id, art == "av", float(t)) is not None
-                                          for t in axis_times):
+        passend = sum(ergebnisse.maske_zeitindex(job, case_id, art == "av", float(t)) is not None for t in axis_times)
+        if not axis_times.size or passend < axis_times.size:
             mask_names = set()
+            if passend:                                       # Karte nimmt die Maske nur bei einem Teil (creu 28.12.2026)
+                extra["mask_times"] = MaskTimes(used=int(passend), total=int(axis_times.size))
     mask_height = (ergebnisse.MASKE_EBENE - 0.5) * float((record.get("gitter") or {}).get("dz", 1.0))
     k = ergebnisse.MASKE_EBENE - 1
 
@@ -926,7 +938,7 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
     if quantity == "utci" and art == "ofl":
         if axis is None or xy is None or "rtm_mrt" not in names or not {"theta_xy", "q_xy"} <= _variables(xy):
             return None
-        return dict(axis=axis, kind="3d", method="surface_prescribed", height_reference="profile_10m", height_m=10.0,
+        return dict(**extra, axis=axis, kind="3d", method="surface_prescribed", height_reference="profile_10m", height_m=10.0,
                     inputs=[field(axis, "rtm_mrt"), field(xy, "theta_xy", 0), field(xy, "q_xy", 0),
                             field(job / build.path, profile_wind), *pressure])
     if axis is None:
@@ -939,32 +951,32 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
             inputs = [field(mask, name, k) for name in ("theta", "q", "u", "v")]
             if "w" in mask_names:                             # ergebnisse._maske: mean of w levels k-1 and k
                 inputs += [field(mask, "w", k - 1), field(mask, "w", k)]
-            return dict(axis=axis, kind=art, method="masked_above_ground", height_reference="above_ground",
+            return dict(**extra, axis=axis, kind=art, method="masked_above_ground", height_reference="above_ground",
                         height_m=mask_height, inputs=[*inputs, mrt, *pressure])
         if ergebnisse.UTCI_DIAGNOSEN <= names:
-            return dict(axis=axis, kind=art, method="les_diagnostics", height_reference="diagnostics_2m_10m",
+            return dict(**extra, axis=axis, kind=art, method="les_diagnostics", height_reference="diagnostics_2m_10m",
                         height_m=None, inputs=[field(axis, name) for name in ("ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy")] + [mrt, *pressure])
         level, height = _level(axis, 1.5)
         inputs = [field(axis, name, level) for name in ("theta_xy", "q_xy", "u_xy", "v_xy")]
         if {"w_xy", "zw_xy"} <= names:
             inputs.append(field(axis, "w_xy"))
-        return dict(axis=axis, kind=art, method="xy_level", height_reference="output_level", height_m=height,
+        return dict(**extra, axis=axis, kind=art, method="xy_level", height_reference="output_level", height_m=height,
                     inputs=[*inputs, mrt, *pressure])
     needed = {"theta"} if quantity == "theta" else {"u", "v"}
     if needed <= mask_names:                                  # same order as ergebnisse.feld: mask first
         inputs = [field(mask, name, k) for name in sorted(needed)]
         if quantity == "wind" and "w" in mask_names:          # ergebnisse._maske: mean of w levels k-1 and k
             inputs += [field(mask, "w", k - 1), field(mask, "w", k)]
-        return dict(axis=axis, kind=art, method="masked_above_ground", height_reference="above_ground",
+        return dict(**extra, axis=axis, kind=art, method="masked_above_ground", height_reference="above_ground",
                     height_m=mask_height, inputs=inputs)
     if quantity == "wind" and surface:
-        return dict(axis=axis, kind=art, method="surface_prescribed", height_reference="profile_10m", height_m=10.0,
+        return dict(**extra, axis=axis, kind=art, method="surface_prescribed", height_reference="profile_10m", height_m=10.0,
                     inputs=[field(job / build.path, profile_wind)])
     xy_names = {name + "_xy" for name in needed}
     if not xy_names <= names:
         return None
     level, height = _level(axis, None if surface else 1.5)
-    return dict(axis=axis, kind=art, method="surface_prescribed" if surface else "xy_level",
+    return dict(**extra, axis=axis, kind=art, method="surface_prescribed" if surface else "xy_level",
                 height_reference="output_level", height_m=height,
                 inputs=[field(axis, name, level) for name in sorted(xy_names)])
 
@@ -1091,6 +1103,9 @@ def collect(sources: JobSources, case_id: str, report_version: int) -> RunReport
         limitations.append("palm_bio_air_temperature_without_pressure")
     if "druck" not in build:
         limitations.append("built_before_pressure_theta_correction")
+    # B3 (creu 28.12.2026): verschiedene Gründacharten oder Fassadengrün: Bodenwerte der ersten Gebäudefläche je Prozess
+    if ((build.get("puffer") or {}).get("treiber") or {}).get("gruendach_bodenwerte") == "erste_flaeche":
+        limitations.append("green_roof_soil_first_surface")
     return RunReport(
         schema_version=SCHEMA_VERSION, report_version=report_version, created_at_utc=datetime.now(timezone.utc), run=run,
         metrics=read_metrics(sources, run), limitations=limitations, run_sheet=collect_sheet(sources, run),
