@@ -291,6 +291,52 @@ def normal_class(ring, global_min_z, global_max_z):
     return 'unclassified'
 
 
+def _eigene(obj):
+    """obj und seine Nachfahren ohne eingeschachtelte BuildingParts (B13, creu 28.12.2026: jeder Teil ist ein
+    eigenes Objekt, nichts doppelt)."""
+    yield obj
+    stapel=list(obj)[::-1]
+    while stapel:
+        n=stapel.pop()
+        if local(n.tag)=='BuildingPart':continue
+        yield n
+        stapel.extend(list(n)[::-1])
+
+
+def _objekte(obj):
+    """Gebäude und alle eingeschachtelten BuildingParts, je ein eigenes Objekt (B13)."""
+    return [obj,*(n for n in obj.iterdescendants() if local(n.tag)=='BuildingPart')]
+
+
+def _ringe(obj, source_crs):
+    """[(Ring UTM, Ring roh, KBS, Polygon, innen)] der eigenen LinearRings. Ringe unter gml:interior
+    (innerBoundaryIs) sind Löcher ihres gml:Polygon (B12, wie polygons_of_surface im NRW-Import)."""
+    aus=[]
+    for n in _eigene(obj):
+        if local(n.tag)!='posList':continue
+        vorfahren=list(n.iterancestors())
+        if 'LinearRing' not in {local(p.tag) for p in vorfahren}:continue
+        pts=poslist(n)
+        if not pts or len(pts)<4:continue
+        crs=_node_crs(n,source_crs)
+        ring=_utm_ring(pts,crs)
+        if not all(math.isfinite(v) for pt in ring for v in pt):continue
+        if not any(abs(p[0])>1 or abs(p[1])>1 for p in ring):continue
+        k=next((i for i,p in enumerate(vorfahren) if local(p.tag) in ('Polygon','PolygonPatch')),None)
+        innen=k is not None and any(local(p.tag) in ('interior','innerBoundaryIs') for p in vorfahren[:k])
+        aus.append((ring,pts,crs,vorfahren[k] if k is not None else n,innen))
+    return aus
+
+
+def _flaechen(ringe):
+    """[(Polygon mit Löchern, Außenring)] je gml:Polygon; Ringe ohne Polygon einzeln wie bisher (B12)."""
+    loecher={}
+    for ring,_,_,poly,innen in ringe:
+        if innen:loecher.setdefault(poly,[]).append([(p[0],p[1]) for p in ring])
+    return [(Polygon([(p[0],p[1]) for p in ring],loecher.get(poly,[])),ring)
+            for ring,_,_,poly,innen in ringe if not innen]
+
+
 def parse_inspire_gml(path, aoi_bounds, *, source_crs=None):
     """Read real polygons only; never reconstruct from null-coordinate INSPIRE GML.
 
@@ -313,67 +359,58 @@ def parse_inspire_gml(path, aoi_bounds, *, source_crs=None):
                              'This is a source/CRS failure, not missing buildings.')
     mask=box(*aoi_bounds);features=[];surfaces=[];warnings=[]
     for member in members:
-        for obj in member:
-            if local(obj.tag) not in ('Building','BuildingPart'):continue
-            bid=next((v for k,v in obj.attrib.items() if local(k)=='id'),f'wfs_{len(features):06d}')
-            transformed=[]
-            for n in obj.iter():
-                if local(n.tag)!='posList':continue
-                ancestor_names={local(p.tag) for p in n.iterancestors()}
-                if 'LinearRing' not in ancestor_names:continue
-                pts=poslist(n)
-                if not pts or len(pts)<4:continue
-                crs=_node_crs(n,source_crs)
-                ring=_utm_ring(pts,crs)
-                if not all(math.isfinite(v) for pt in ring for v in pt):continue
-                if not any(abs(p[0])>1 or abs(p[1])>1 for p in ring):continue
-                transformed.append((ring,pts,crs))
-            surface_polys=[]
-            for ring,_,_ in transformed:
-                poly=Polygon([(p[0],p[1]) for p in ring])
-                if not poly.is_valid:poly=poly.buffer(0)
-                if poly.area>.1 and not poly.is_empty:surface_polys.append(poly)
-            if not surface_polys:
-                warnings.append({'id':bid,'reason':'no nondegenerate polygon projection'})
-                continue
-            bounds=unary_union(surface_polys)
-            if not bounds.intersects(mask):continue
-            zs=[p[2] for ring,_,_ in transformed for p in ring if len(p)>2]
-            minz=min(zs) if zs else None; maxz=max(zs) if zs else None
-            candidates=[]
-            for ring,_,_ in transformed:
-                if minz is None or len(ring[0])<3:continue
-                if np.mean([p[2] for p in ring])<=minz+0.4:continue
-                poly=Polygon([(p[0],p[1]) for p in ring])
-                if poly.area>.1 and poly.is_valid:candidates.append(poly)
-            footprint=unary_union(candidates or surface_polys).intersection(mask)
-            if footprint.is_empty or footprint.area<=.1:continue
-            height=None;hsrc='missing'
-            # First prefer direct INSPIRE HeightAboveGround/value of the building.
-            for ch in obj:
-                if local(ch.tag)!='heightAboveGround':continue
-                for n in ch.iter():
-                    if local(n.tag)=='value' and n.text:
-                        try:
-                            v=float(n.text.strip())
-                            if .5<=v<=300:height=v;hsrc='INSPIRE_heightAboveGround';break
-                        except ValueError:pass
-                if height is not None:break
-            if height is None and zs and .5<=maxz-minz<=300:
-                height=maxz-minz;hsrc='source_xyz_range'
-            ft={'type':'Feature','id':bid,'geometry':mapping(transform(
-                Transformer.from_crs('EPSG:25832','EPSG:4326',always_xy=True).transform,footprint)),
-                'properties':{'measuredHeight':height,'footprint_source':'projected_INSPIRE_surface',
-                              'height_source':hsrc,'source_format':'INSPIRE_GML3',
-                              'requires_geometry_review':True}}
-            features.append(ft)
-            for ring,source_ring,crs in transformed:
-                surfaces.append({'building_id':bid,
-                    'kind':normal_class(ring,minz,maxz) if zs else 'unknown_2d',
-                    'ring_xyz':ring,'raw_source_ring':source_ring,
-                    'source_file':Path(path).name,'source_crs':crs,
-                    'output_crs':'EPSG:25832',
-                    'classification_quality':'heuristic_not_CityGML_semantics'})
+        for oben in member:
+            if local(oben.tag) not in ('Building','BuildingPart'):continue
+            objekte=_objekte(oben)
+            for obj in objekte:
+                bid=next((v for k,v in obj.attrib.items() if local(k)=='id'),f'wfs_{len(features):06d}')
+                transformed=_ringe(obj,source_crs)
+                if not transformed and obj is oben and len(objekte)>1:continue   # Gebäude nur aus Teilen (B13)
+                flaechen=_flaechen(transformed)
+                surface_polys=[]
+                for poly,_ in flaechen:
+                    if not poly.is_valid:poly=poly.buffer(0)
+                    if poly.area>.1 and not poly.is_empty:surface_polys.append(poly)
+                if not surface_polys:
+                    warnings.append({'id':bid,'reason':'no nondegenerate polygon projection'})
+                    continue
+                bounds=unary_union(surface_polys)
+                if not bounds.intersects(mask):continue
+                zs=[p[2] for ring,_,_,_,_ in transformed for p in ring if len(p)>2]
+                minz=min(zs) if zs else None; maxz=max(zs) if zs else None
+                candidates=[]
+                for poly,ring in flaechen:
+                    if minz is None or len(ring[0])<3:continue
+                    if np.mean([p[2] for p in ring])<=minz+0.4:continue
+                    if poly.area>.1 and poly.is_valid:candidates.append(poly)
+                footprint=unary_union(candidates or surface_polys).intersection(mask)
+                if footprint.is_empty or footprint.area<=.1:continue
+                height=None;hsrc='missing'
+                # First prefer direct INSPIRE HeightAboveGround/value of the building (part).
+                for ch in obj:
+                    if local(ch.tag)!='heightAboveGround':continue
+                    for n in ch.iter():
+                        if local(n.tag)=='value' and n.text:
+                            try:
+                                v=float(n.text.strip())
+                                if .5<=v<=300:height=v;hsrc='INSPIRE_heightAboveGround';break
+                            except ValueError:pass
+                    if height is not None:break
+                if height is None and zs and .5<=maxz-minz<=300:
+                    height=maxz-minz;hsrc='source_xyz_range'
+                ft={'type':'Feature','id':bid,'geometry':mapping(transform(
+                    Transformer.from_crs('EPSG:25832','EPSG:4326',always_xy=True).transform,footprint)),
+                    'properties':{'measuredHeight':height,'footprint_source':'projected_INSPIRE_surface',
+                                  'height_source':hsrc,'source_format':'INSPIRE_GML3',
+                                  'requires_geometry_review':True}}
+                features.append(ft)
+                for ring,source_ring,crs,_,_ in transformed:
+                    surfaces.append({'building_id':bid,
+                        'kind':normal_class(ring,minz,maxz) if zs else 'unknown_2d',
+                        'ring_xyz':ring,'raw_source_ring':source_ring,
+                        'source_file':Path(path).name,'source_crs':crs,
+                        'output_crs':'EPSG:25832',
+                        'classification_quality':'heuristic_not_CityGML_semantics'})
     return {'type':'FeatureCollection','features':features}, {
         'surfaces':surfaces,'warnings':warnings,'source_crs':source_crs}
 

@@ -198,6 +198,11 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None, sprache=None
             flaeche = (raster.read(1, window=Window(s0, z0, s1-s0, z1-z0)) == 3).sum() * dx ** 2
         kopf['opendata_import'] = {'kern_m': [(s1-s0)*dx, (z1-z0)*dx], 'fallback_m2': float(flaeche),
                                   'abrufe': abrufuebersicht(detail)}
+        # Stammzellen auf angenommenem Belag geöffnet (creu 29.12.2026, A3): Zahl als Hinweis in der Oberfläche
+        if (paket / 'export_bericht.json').is_file():
+            geoeffnet = json.loads((paket / 'export_bericht.json').read_text(encoding='utf-8')).get('stammzellen_geoeffnet')
+            if geoeffnet:
+                kopf['opendata_import']['stammzellen_geoeffnet'] = len(geoeffnet)
         _json(paket / 'paket.json', kopf)
         for datei in ('export_bericht.json', 'bericht.json'):
             if (paket / datei).is_file():

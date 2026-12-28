@@ -57,3 +57,9 @@ Unter **Simulationen vergleichen** lässt sich der Vergleichsbericht für A
 und in der gewählten Oberflächensprache öffnen (`GET /api/lauf/vergleichsbericht`,
 geprüft gegen die `.sha256`-Datei). Reine Lesezugänge (Beobachter, Gäste,
 Admin-Ansicht als Zugang) öffnen vorhandene Vergleichsberichte ohne Schreibzugriff.
+
+## Grenzen (28.12.2026)
+
+Die Bodenfeuchte steht je Lauf aus `<fall>_fall.json` (`boden.feuchte_gerechnet_m3m3`, bei Begrenzung auf die
+Sättigung auch die eingegebenen Werte), fehlt sie in alten Fällen: „nicht gespeichert“ (B19). Hat einer der Läufe
+PALM-BIO-Ausgaben, nennt der Bericht deren fehlerhafte Eingangswerte (`comparison_report.limit.palm_bio`, B21).

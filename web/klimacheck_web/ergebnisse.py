@@ -253,12 +253,60 @@ VORSCHAU = {   # Größe: (av, PALM-Name, Umrechnung K -> °C)
 BILANZ = ("rad_net", "shf", "qsws", "ghf")            # Energiebilanz: nur Erweitert einzeln, sonst im Tagesgang
 
 
-def groessentitel(groesse: str, sprache: str = "de", *, titel="title", zusatz=None) -> str:
+# B21 (creu 28.12.2026): PALM-BIO rechnet mit fehlerhaften Eingangswerten (biometeorology_mod.f90): a) Wind als Summe
+# der Komponentenbeträge |u|+|v|+|w| (Z. 1510-1512, 1524-1526), b) Lufttemperatur aus Θ ohne Druck (Z. 1499, 1517),
+# c) Luft und Wind in Zelle topo + bio_cell_level (Z. 1484), Strahlungstemperatur eine Zelle höher (Z. 1415, 1440,
+# Ausgabehöhe Z. 1041-1045). Nur kennzeichnen, keine Sperre.
+PALM_BIO = ("bio_utci", "bio_perct", "bio_pet")
+
+
+def palm_bio(groesse: str) -> bool:
+    """True für PALM-BIO-Größen (bio_utci, bio_utci_av, bio_perct, bio_pet) und ihre Rohgrößen 'roh|art|name|ebene'."""
+    name = groesse.split("|")[2] if groesse.startswith("roh|") and groesse.count("|") >= 2 else groesse
+    return name.startswith(PALM_BIO)
+
+
+def palm_bio_zusatz(sprache: str = "de") -> str:
+    return " – " + sprachmodul.text("quantity.variant.palm_bio_flawed", sprache=sprache)
+
+
+def groessentitel(groesse: str, sprache: str = "de", *, titel="title", zusatz=None, hoehe_m=None) -> str:
     text = sprachmodul.text(f"quantity.{groesse}.{titel}", sprache=sprache)
+    if hoehe_m is not None:                    # B18: tatsächliche Höhe statt „1,5 m“ (gilt nur bei dz 1 m)
+        neu = f"{hoehe_m:g} m"
+        text = text.replace("1,5 m", neu.replace(".", ",")) if sprache == "de" else text.replace("1.5 m", neu)
     beschriftung = f"{text} ({GROESSEN[groesse][2]})"
     if zusatz is not None:
         beschriftung += " – " + sprachmodul.text(zusatz, sprache=sprache)
+    if palm_bio(groesse):                                  # B21
+        beschriftung += palm_bio_zusatz(sprache)
     return beschriftung
+
+
+def luft_hoehe_m(job: Path, fall: str, art: str, t: float | None = None) -> float | None:
+    """Höhe von Θ und Wind in Karte, Tagesgang, Bericht und Export (B18, creu 28.12.2026/29.12.2026): Höhe der
+    Quelle, die feld() zur Zeit t (s) tatsächlich nimmt. Gilt die Maske nach maske_zeitindex (dieselbe Regel wie
+    feld), die Zellmitte der Ebene MASKE_EBENE über Grund, (MASKE_EBENE - 1/2) · dz, sonst zu der xy-Ausgabe nächst
+    1,5 m. Ohne t die letzte Ausgabezeit (Vorgabe der Karte, zeit=-1). None ohne Angabe."""
+    import json
+    d = _datei(job, fall, art)
+    if d is None:
+        return None
+    if t is None:
+        with Dataset(d) as nc:
+            zt = np.asarray(nc["time"][:], dtype=float)
+        t = float(zt[-1]) if zt.size else None
+    if art in ("xy", "av") and t is not None and maske_zeitindex(job, fall, art == "av", t) is not None:
+        try:
+            dz = float(json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8")).get("gitter", {}).get("dz", 1.0))
+        except (OSError, ValueError):
+            return None
+        return (MASKE_EBENE - 0.5) * dz
+    with Dataset(d) as nc:
+        if "zu_xy" not in nc.variables:
+            return None
+        zu = np.asarray(nc["zu_xy"][:], dtype=float)
+    return float(zu[int(np.argmin(np.abs(zu - 1.5)))]) if zu.size else None
 
 
 def vorschau_ordner(fall: str) -> Path | None:
@@ -368,6 +416,41 @@ def entsprechung(m: dict, groesse: str) -> str | None:
     return None
 
 
+def _titel(job: Path, fall: str, g: str, art: str, ofl, sprache: str, t: float | None = None) -> str:
+    """Titel einer Größe wie in meta(); Θ und Wind mit der Höhe der zur Zeit t verwendeten Quelle (B18)."""
+    standardart = GROESSEN[g][0]
+    titel = "title"
+    zusatz = {"3d": "radiation_model_spinup", "ofl": "surface_mode_prescribed_air"}.get(
+        art, "instantaneous" if art != standardart else None)
+    if art == "3d" and not ofl:
+        zusatz = "instantaneous"
+    if g == "sun_hours":
+        zusatz = "run_sum_wmo"
+    if g in ("utci", "utci_av") and art in ("xy", "av"):
+        zusatz = "recomputed_from_les"
+    if g == "wind" and art == "xy" and _ofl_wind(job, fall) is not None:
+        titel, zusatz = "title_prescribed", "prescribed_10m_wind"
+    if g == "theta" and art == "xy" and ofl:               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
+        titel, zusatz = "title_lowest_level", "prescribed_air"
+    if g == "wind" and art == "av" and zusatz is None:      # B17: Zeitmittel = Betrag des mittleren Vektors
+        zusatz = "wind_mean_vector"
+    # B18: tatsächliche Höhe; der Oberflächenmodus behält seine eigenen Titel
+    hoehe = luft_hoehe_m(job, fall, art, t) if g in ("theta", "wind") and titel == "title" else None
+    return groessentitel(g, sprache, titel=titel, zusatz=f"quantity.variant.{zusatz}" if zusatz else None,
+                         hoehe_m=hoehe)
+
+
+def feldtitel(job: Path, fall: str, groesse: str, t: float, *, sprache: str = "de") -> str | None:
+    """Titel von Θ und Wind zur gewählten Zeit t (s) mit der Höhe der dann verwendeten Quelle (B18); sonst None,
+    dann gilt der Titel aus meta()."""
+    if groesse not in ("theta", "wind") or _vorschau(job, fall) is not None:
+        return None
+    art = _art(job, fall, groesse)
+    if art not in ("xy", "av"):
+        return None
+    return _titel(job, fall, groesse, art, _oberflaeche(job, fall), sprache, t)
+
+
 def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
     v = _vorschau(job, fall)
     if v is not None:
@@ -391,21 +474,7 @@ def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
         if g in ("utci", "utci_av") and art in ("xy", "av") and not (UTCI_EINGAENGE <= da or UTCI_DIAGNOSEN <= da):
             continue                                     # ältere Läufe ohne q bzw. ohne gemittelte Eingänge
         if name in da:
-            titel = "title"
-            zusatz = {"3d": "radiation_model_spinup", "ofl": "surface_mode_prescribed_air"}.get(
-                art, "instantaneous" if art != standardart else None)
-            if art == "3d" and not ofl:
-                zusatz = "instantaneous"
-            if g == "sun_hours":
-                zusatz = "run_sum_wmo"
-            if g in ("utci", "utci_av") and art in ("xy", "av"):
-                zusatz = "recomputed_from_les"
-            if g == "wind" and art == "xy" and _ofl_wind(job, fall) is not None:
-                titel, zusatz = "title_prescribed", "prescribed_10m_wind"
-            if g == "theta" and art == "xy" and ofl:               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
-                titel, zusatz = "title_lowest_level", "prescribed_air"
-            aus["groessen"][g] = groessentitel(g, sprache, titel=titel,
-                                              zusatz=f"quantity.variant.{zusatz}" if zusatz else None)
+            aus["groessen"][g] = _titel(job, fall, g, art, ofl, sprache)
             aus["art"][g] = art
     if "ofl" in aus["art"].values():
         aus["zeiten"]["ofl"] = aus["zeiten"].get("3d", [])
@@ -474,6 +543,8 @@ def _rohliste(job: Path, fall: str, art: str, sprache: str) -> list[tuple[str, s
                 else:
                     lage = sprachmodul.text("quantity_raw.level", {"height": f"{h:g}"}, sprache)
                 label = f"{name} ({einheit}), {lage} – {zeitart}"
+                if palm_bio(name):                         # B21: auch Rohgrößen von PALM-BIO
+                    label += palm_bio_zusatz(sprache)
                 if ofl and name.replace("_xy", "").replace("_av", "") in OFL_ANFANGSWERT:
                     label += " – " + sprachmodul.text("quantity_raw.initial_profile", sprache=sprache)
                 aus.append((f"roh|{art}|{name}|{k}", label))

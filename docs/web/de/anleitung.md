@@ -381,14 +381,18 @@ verwendet.
 **Regeln für Bäume beim Speichern.** Ein Baum am Boden braucht eine offene Stammzelle: offenen Boden,
 Vegetation, Hecke, Wasser oder einen offenen Belag (Kies, Splitt, Schotter, Hackschnitzel, Tenne). Auf dichtem
 Belag (Asphalt, Beton, Pflaster, Tartan, Kunstrasen) und in Gebäuden wird er abgelehnt; zuerst die Stammzelle
-öffnen. Mit **Auf dem Dach** wird ein Baum zum Dachbaum: nur auf einem intensiven Gründach, höchstens 10 m (Grenze
+öffnen. Beim Open-Data-Import gilt eine Ausnahme: Steht ein Baum auf dem nur angenommenen Standardpflaster, wird
+genau seine Stammzelle offener Boden; das Ergebnis des Imports nennt die Zahl, das Paket jeden Baum mit Ort.
+Kartierter oder aus Quelldaten übernommener dichter Belag wird nicht geöffnet. Mit **Auf dem Dach** wird ein Baum zum Dachbaum: nur auf einem intensiven Gründach, höchstens 10 m (Grenze
 der Gehölzklasse für intensive Dachbegrünung nach [BuGG 2019](../../literatur/literatur.md#bugg2019_gehoelze)),
 Höhe ab Dachoberkante. Tragfähigkeit und Windsicherung sind nicht geprüft. Malst du dichten Belag unter vorhandene
 Bäume, behalten deren Stammzellen ihren Boden; die Meldung nennt die Zahl. Ein Abriss entfernt Dachbäume, ein Dach
 mit Dachbäumen darf erst extensiv werden oder sein Grün verlieren, wenn die Dachbäume entfernt sind. Ältere
 Szenarien mit solchen Bäumen laden und rechnen weiter; der Fallbericht nennt sie als Einschränkung. Die Karte zeigt
 die gerechnete Krone, an Gebäuden beschnitten; die Ablesung nennt neben den eingegebenen Maßen die gerechnete
-Oberkante und Kronenunterkante.
+Oberkante und Kronenunterkante. Als Krone zeigt die Karte nur Baumkronen; Hecken, Baumzellen und Bestand bleiben
+Zellen. Lassen sich die Kronen nicht berechnen, zeigt die Karte die eingegebenen Kreise mit dem Hinweis „Kronen nicht
+berechnet, gezeigt sind die eingegebenen Kreise.“; den Grund nennt das Serverprotokoll.
 
 Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) werden orange
 gestrichelt gezeigt und nicht ergänzt. Der Fallbau bricht dann ab, außer „unvollständige
@@ -1497,7 +1501,11 @@ nach Tiefe** zeigt weiterhin die Bodenschichten aus `t_soil`.
 - **Strahlung auf den Körper (T_mrt)** und **Oberflächentemperatur** mit Farbskala und Mittel.
 
 Jede weitere Ausgabe (Θ, Wind, Flüsse, PALM-BIO-UTCI …) steht unter den drei Ergebniskarten in
-aufklappbaren Gruppen, mit den verfügbaren Kronenumrissen.
+aufklappbaren Gruppen, mit den verfügbaren Kronenumrissen. Θ und Wind tragen die Höhe der zur gewählten Zeit verwendeten
+Ausgabe (1,5 m nur bei 1 m Schichtdicke). Wind als Zeitmittel ist der Betrag des mittleren Windvektors. PALM-BIO-Größen
+(bio_utci, bio_utci_av, bio_perct) sind als „PALM-BIO, fehlerhafte Eingangswerte“ gekennzeichnet: PALM-BIO nimmt den
+Wind als Summe der Komponentenbeträge, die Lufttemperatur ohne Luftdruck und Luft und Wind eine Zelle unter der
+Strahlungstemperatur; die Werte dienen nur zum Vergleich.
 
 **Messpunkte:** Klick in eine Ergebniskarte setzt einen Messpunkt (P1, P2 …), Ziehen eine Fläche
 (F1 …, Mittelwert der Zellen). Bis zu acht; sie bleiben für den Standort im Browser gespeichert, als

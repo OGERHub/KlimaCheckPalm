@@ -94,7 +94,10 @@ def utci(ta_c, tmrt_c, wind_10m, rh, wind_begrenzen=True):
     if wind_begrenzen:
         v = np.clip(v, *WIND_GRENZEN)
     aus = np.full(ta.shape, np.nan)
-    gut = np.isfinite(ta) & np.isfinite(tr) & np.isfinite(v) & np.isfinite(r) & (r >= 0) & (r <= 100)
+    # B16 (creu 28.12.2026): über 100 % auf 100 begrenzt wie PALM-BIO (biometeorology_mod.f90 1538, Dampfdruck
+    # höchstens Sättigung); fehlende und negative Werte bleiben leer
+    r = np.where(np.isfinite(r) & (r > 100), 100.0, r)
+    gut = np.isfinite(ta) & np.isfinite(tr) & np.isfinite(v) & np.isfinite(r) & (r >= 0)
     if gut.any():
         erg = _utci(tdb=ta[gut], tr=tr[gut], v=v[gut], rh=r[gut], limit_inputs=True, round_output=False)
         aus[gut] = np.asarray(getattr(erg, "utci", erg), dtype=float)

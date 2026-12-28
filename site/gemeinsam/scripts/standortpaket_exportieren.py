@@ -191,6 +191,30 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     unvollstaendig = [b for b in baeume if None in (b["hoehe_m"], b["kronenansatz_m"],
                                                     b["kronenradius_m"], b["dichteklasse"])]
 
+    # Stammzelle bei angenommenem Belag (creu 29.12.2026, A3): Steht ein Stamm am Boden auf dichtem Belag
+    # (standort.belag_klasse) und ist die Zelle nur angenommen (herkunft 3, basis_default), wird genau diese Zelle
+    # boden_offen; herkunft bleibt 3. Kartierter (1) und automatischer (2) Belag sowie Stämme im Gebäude bleiben und
+    # werden von der Erfassungsprüfung abgelehnt.
+    from types import SimpleNamespace
+    from klimacheck_core.standort import belag_klasse
+    ohne_paketmaterial = SimpleNamespace(materialien=None)
+    katalog_boden = lade_katalog()
+    namen = {c: n for n, c in mk.CODES.items()}
+    offen = mk.CODES["boden_offen"]
+    stammzellen_geoeffnet = []
+    for nr, b in enumerate(baeume, 1):
+        ze, sp = ny - 1 - int(np.floor((b["y"] - y0) / zelle)), int(np.floor((b["x"] - x0) / zelle))
+        if not (0 <= ze < ny and 0 <= sp < nx) or istgeb[ze, sp] or int(herkunft[ze, sp]) != 3:
+            continue
+        alt = int(boden[ze, sp])
+        if alt == 0 or belag_klasse(ohne_paketmaterial, katalog_boden, alt) != "dicht":
+            continue
+        boden[ze, sp] = offen
+        stammzellen_geoeffnet.append({"baum": nr, "art": b.get("art"), "x_m": round(float(b["x"]), 2),
+                                      "y_m": round(float(b["y"]), 2), "zeile": ze, "spalte": sp,
+                                      "belag_alt": namen.get(alt, str(alt)), "belag_alt_code": alt,
+                                      "belag_neu": "boden_offen", "belag_neu_code": offen})
+
     # Schreiben
     ziel.mkdir(parents=True, exist_ok=True)
     prof = dict(driver="GTiff", width=nx, height=ny, count=1, crs="EPSG:25832", transform=tr,
@@ -266,6 +290,11 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
                                'dgm1_sha256': dgm_beleg['sha256'], 'verfahren': 'dom1_minus_dgm1'}
         kopf['quellen'].append({'inhalt': 'Oberflächenhöhen (DOM1)', 'quelle': dom_beleg['source'],
                                'lizenz': dom_beleg['lizenz'], 'abruf': dom_beleg})
+    if stammzellen_geoeffnet:
+        kopf["quellen"].append({
+            "inhalt": f"Stammzellen von {len(stammzellen_geoeffnet)} Bäumen auf angenommenem Belag (herkunft 3) "
+                      "geöffnet (boden_offen), Erfassungsregel A3 (creu 29.12.2026)",
+            "quelle": "site/gemeinsam/scripts/standortpaket_exportieren.py", "baeume": stammzellen_geoeffnet})
     if kern:
         kx0, ky0, ks, kz = gitter(rahmen.bounds, kern, zelle)
         s0 = round((kx0 - x0) / zelle)
@@ -289,6 +318,7 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
         "baumquellen_im_ausschnitt": baumzahl, "referenzbaeume_uebernommen": referenzbaeume,
         "befunde_pruefe": befunde,
         "erfassung_verstoesse": verstoesse,
+        "stammzellen_geoeffnet": stammzellen_geoeffnet,
         "verwendbar": not befunde and not verstoesse,
     }
     if dgm1:

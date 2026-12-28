@@ -4,8 +4,8 @@
 Der Baum bleibt; die Zelle unter dem Stamm wird eine Baumscheibe mit einem vorhandenen offenen Boden des Pakets
 (Vorschlag: Code 105 „offener Lehm“). Ohne Schalter nur der Plan (schreibt nichts): je Baum Nummer, Gattung, Ort,
 Zelle, alter und neuer Boden, dazu die SHA-256 des Plans. Ausführung nur mit --ausfuehren --freigabe <SHA-256>;
-vorher Sicherung von boden_code.tif und paket.json unter <KC_DATEN>/.sicherung/, danach nur diese Zellen in
-boden_code.tif geändert und die Änderung in paket.json unter quellen vermerkt.
+neues Raster und Vermerk in paket.json (quellen) werden zuerst vollständig vorbereitet, dann ersetzt beide Dateien
+die alten (Sicherung unter <KC_DATEN>/.sicherung/); schlägt etwas fehl, bleibt der alte Stand (paket_ersetzen.py).
 
     python3 scripts/stammzellen_oeffnen.py --daten <KC_DATEN> [--material 105]
     python3 scripts/stammzellen_oeffnen.py --daten <KC_DATEN> --material 105 --ausfuehren --freigabe <SHA-256>
@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(WURZEL / "core")]
+sys.path[:0] = [str(WURZEL / "core"), str(WURZEL / "scripts")]
 
 from klimacheck_core.standort import (belag_klasse, erfassungsbefunde, lade_katalog, lade_paket,  # noqa: E402
                                       welt_zu_modell)
@@ -81,25 +81,36 @@ def main(argv=None) -> int:
         print("Nichts zu tun.")
         return 0
     import rasterio
+    from paket_ersetzen import ersetzen, json_format, json_text, vorbereiten
     stempel = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     sicherung = daten / ".sicherung" / f"stammzellen_{PROJEKT}_{stempel}"
-    sicherung.mkdir(parents=True)
-    for n in ("boden_code.tif", "paket.json"):
-        shutil.copy2(paket / n, sicherung / n)
+    # C1 (creu 28.12.2026): neues Raster und Vermerk zuerst vollständig vorbereiten, dann beide Dateien ersetzen;
+    # bei einem Fehler bleibt oder wird der alte Stand wiederhergestellt (paket_ersetzen)
+    raster_neu = vorbereiten(paket, "boden_code.tif")
+    json_neu = vorbereiten(paket, "paket.json")
+    try:
+        shutil.copy2(paket / "boden_code.tif", raster_neu)
+        with rasterio.open(raster_neu, "r+") as r:
+            b = r.read(1)
+            for z in p["zellen"]:
+                if int(b[z["zeile"], z["spalte"]]) != z["boden_alt"]:
+                    raise SystemExit(f"Zelle {z['zeile']},{z['spalte']} hat nicht mehr Boden {z['boden_alt']}, nichts geändert")
+                b[z["zeile"], z["spalte"]] = z["boden_neu"]
+            r.write(b, 1)
+        text = (paket / "paket.json").read_text(encoding="utf-8")
+        kopf = json.loads(text)
+        kopf.setdefault("quellen", []).append({
+            "inhalt": f"Stammzellen von {len(p['zellen'])} Bäumen auf dichtem Belag geöffnet (Baumscheibe, Boden "
+                      f"{o.material}), Erfassungsregel A3 (creu 28.12.2026)",
+            "quelle": f"scripts/stammzellen_oeffnen.py, Plan SHA-256 {p['sha256']}, Sicherung {sicherung.name}",
+            "abruf": {"zeit": datetime.now(timezone.utc).isoformat(timespec="seconds")}})
+        json_neu.write_text(json_text(kopf, *json_format(text)), encoding="utf-8")
+    except BaseException:
+        raster_neu.unlink(missing_ok=True)
+        json_neu.unlink(missing_ok=True)
+        raise
+    ersetzen(paket, ["boden_code.tif", "paket.json"], sicherung)
     (sicherung / "plan.json").write_text(json.dumps(p, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    with rasterio.open(paket / "boden_code.tif", "r+") as r:
-        b = r.read(1)
-        for z in p["zellen"]:
-            assert int(b[z["zeile"], z["spalte"]]) == z["boden_alt"]
-            b[z["zeile"], z["spalte"]] = z["boden_neu"]
-        r.write(b, 1)
-    kopf = json.loads((paket / "paket.json").read_text(encoding="utf-8"))
-    kopf.setdefault("quellen", []).append({
-        "inhalt": f"Stammzellen von {len(p[zellen])} Bäumen auf dichtem Belag geöffnet (Baumscheibe, Boden "
-                  f"{o.material}), Erfassungsregel A3 (creu 28.12.2026)",
-        "quelle": f"scripts/stammzellen_oeffnen.py, Plan SHA-256 {p[sha256]}, Sicherung {sicherung.name}",
-        "abruf": {"zeit": datetime.now(timezone.utc).isoformat(timespec="seconds")}})
-    (paket / "paket.json").write_text(json.dumps(kopf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rest = [m for _, m in erfassungsbefunde(lade_paket(paket), katalog)[0]]
     print(f"Ausgeführt, Sicherung {sicherung}; verbleibende Verstöße: {len(rest)}")
     return 0 if not rest else 1

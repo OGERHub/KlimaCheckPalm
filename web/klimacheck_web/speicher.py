@@ -1096,8 +1096,11 @@ class Speicher:
         return bool(z) and za.szenario_freigabe_aenderbar(d, z, sid, name)
 
     def _laub(self, a):
-        """(Laubmaske [Zeile][Spalte] 0/1, Bericht je Baum) aus vegetation.lad_bad_feld mit dz = Zellweite; ohne
-        palm_csd (None, None)."""
+        """(Kronenmaske [Zeile][Spalte] 0/1, Bericht je Baum, Fehlergrund) aus vegetation.lad_bad_feld wie im
+        Fallbau. Nur Baumkronen (PALM-Bäume, Ellipsoidbäume, kronen_lad; C2, creu 28.12.2026): Hecken,
+        Vegetationszellen und Bestand zeichnet die Karte wie vor a79756b als Zellen. Nicht berechenbar: (None, None,
+        Grund), der Grund steht einmal je Stand im Serverprotokoll (C3)."""
+        from dataclasses import replace
         from klimacheck_core.vegetation import lad_bad_feld
         h = hashlib.sha256()
         for teil in (json.dumps([a.pflanzen, [vars(b) for b in a.baeume], a.zelle, a.drehung_grad, a.x0, a.y0,
@@ -1111,13 +1114,17 @@ class Speicher:
             # dz wie im Fallbau: aufgelöste Kronen nur auf ihrem eigenen dz, sonst die Zellweite (die Grundrissmaske
             # hängt vom dz nur über die Schichtrundung ab)
             dz = a.kronen_dz_m if a.kronen_lad is not None and a.kronen_dz_m else a.zelle
+            # Stufe 1 (veg_typ) entfällt; die Kronen der Stufen 2 und 3 und kronen_lad hängen nicht von veg_typ ab
+            nur_kronen = a if a.veg_typ is None else replace(a, veg_typ=np.zeros_like(a.veg_typ))
             try:
-                _, lad, bad, vb = lad_bad_feld(a, self.katalog, dz)
-                cache[schluessel] = (((lad > 0) | (bad > 0)).any(axis=0).astype(int).tolist(), vb)
-            except Exception:                 # noqa: BLE001 – nur Anzeige; Fallbau prüft und meldet selbst
-                # nicht rechenbar (fehlendes palm_csd oder unvollständige Baumwerte): Karte zeigt Kreise wie bisher,
-                # der Fallbau meldet den Fehler selbst
-                return None, None
+                _, lad, bad, vb = lad_bad_feld(nur_kronen, self.katalog, dz)
+                cache[schluessel] = (((lad > 0) | (bad > 0)).any(axis=0).astype(int).tolist(), vb, None)
+            except Exception as e:            # noqa: BLE001 – nur Anzeige; Fallbau prüft und meldet selbst
+                # nicht rechenbar (fehlendes palm_csd oder unvollständige Baumwerte): Karte zeigt die eingegebenen
+                # Kreise mit Hinweis (C3), keine Sperre; der Fallbau meldet den Fehler selbst
+                grund = f"{type(e).__name__}: {e}"[:2000]
+                self.protokolliere("fehler", meldung=f"Kronen für die Karte nicht berechnet ({a.name}): {grund}")
+                cache[schluessel] = (None, None, grund)
             while len(cache) > 16:
                 cache.pop(next(iter(cache)))
         return cache[schluessel]
@@ -1129,7 +1136,7 @@ class Speicher:
         sz = self.szenario(sid, name, kopf)
         festgelegt = np.zeros(s.form, dtype=bool) if sz['massnahmen'] else None
         a, bericht = anwenden(s, sz["massnahmen"], self.katalog, festgelegt=festgelegt)
-        laub, gerechnet = self._laub(a)
+        laub, gerechnet, laub_fehler = self._laub(a)
         szenarien = self.szenarien(sid)
         sichtbar = [n for n in szenarien if profile.szenario_erlaubt(sid, n)]
         basis = kopf.get("basis_szenario") if self.standort_von(sid) == sid else None
@@ -1238,6 +1245,7 @@ class Speicher:
             # A5, A8 (creu 28.12.2026): Laubzellen aus derselben Funktion wie der Fallbau (vegetation.lad_bad_feld),
             # beschnittene Kronen; None, wenn palm_csd fehlt (dann Kronenkreise wie bisher)
             "laub": laub,
+            "laub_nicht_berechnet": laub_fehler is not None,       # C3: Hinweis in der Karte, Grund nur im Protokoll
             "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),
             "veg_hoehe": None if a.veg_hoehe is None else np.round(a.veg_hoehe, 1).tolist(),
             "veg_lad": raster(a.veg_lad), "veg_lai": raster(a.veg_lai),

@@ -25,7 +25,9 @@ GRUPPEN = {"Komfort": "comfort", "Luft": "air", "Oberfläche": "surface", "Strah
 VARIANTEN = {"quantity.variant.radiation_model_spinup", "quantity.variant.surface_mode_prescribed_air",
              "quantity.variant.instantaneous", "quantity.variant.recomputed_from_les",
              "quantity.variant.prescribed_10m_wind", "quantity.variant.prescribed_air",
-             "quantity.variant.run_sum_wmo"}
+             "quantity.variant.run_sum_wmo",
+             # B17 und B21 (creu 28.12.2026): Zeitmittel des Winds, PALM-BIO mit fehlerhaften Eingangswerten
+             "quantity.variant.wind_mean_vector", "quantity.variant.palm_bio_flawed"}
 SONDERTITEL = {"quantity.wind.title_prescribed", "quantity.theta.title_lowest_level"}
 
 

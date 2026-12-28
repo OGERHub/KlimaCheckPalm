@@ -33,14 +33,25 @@
   PALM-Bäume, `kronen_lad.tif` mit Gelände, extensive Gründächer, geänderte oder eigene Hecken oder eine Startfeuchte
   über der Sättigung enthalten. Gespeicherte Fälle und Berichte bleiben unverändert.
 
+- Nachbesserung (creu 29.12.2026): Stammzelle bei angenommenem Belag im Paketexport geöffnet (A3 ergänzt), damit
+  Open-Data-Importe mit Bäumen auf basis_default wieder Projekte anlegen (seit a79756b scheiterten sie; die vier
+  Tests in test_standortpaket wieder grün); B18-Titel je gewählter Zeit über maske_zeitindex; SCIENCE UTCI-Höhe.
+- Erfassung abschließen und Prüfbefunde Teil 3 (creu 28.12.2026): C1 bis C4 und B8 bis B19, B21, B23 (B22 entfällt).
+  Paketskripte mit gemeinsamem Ersetzen (`scripts/paket_ersetzen.py`), Merkmal für das Parkplatzpflaster
+  (`scripts/stammzelle_merkmal_setzen.py`, Plan 1 → 0 Verstöße, Treiberfelder von Ist und beiden Plänen gleich),
+  Kronenfläche nur aus Baumkronen, Hinweis bei nicht berechneten Kronen; Importe (Innenhöfe, BuildingParts, OSM-Wege)
+  nur für neue Importe; Feuchte, Windbenennung, Höhe, Bodenfeuchte und PALM-BIO-Kennzeichnung in Karte, Bericht und
+  Export. Neue Ergebnistitel nennen bei dz ≠ 1 m eine andere Höhe als „1,5 m“; die Werte selbst sind unverändert
+  außer UTCI-Zellen mit relativer Feuchte über 100 % (vorher leer, jetzt wie PALM mit 100 %).
+
 - Saubere Erfassung (creu 28.12.2026, A1 bis A11): gemeinsame Prüfung im Kern für alle Speicherwege, Dachbäume,
   beschnittene Kronen in der Karte, Fallbau mit Einschränkung statt Abbruch; Treiberfelder aller Projekte (Ist und
   Szenarien) vor und nach der Änderung gleich. Lesende Liste aller Verstöße: `scripts/erfassung_pruefen.py`.
 
 **Offen:**
 - Saubere Erfassung, Teil B: `scripts/stammzellen_oeffnen.py` für palm_steinmuehle_ist (3 Bäume auf Asphalt,
-  Vorschlag Boden 105 „offener Lehm“) führt creu nach Durchsicht auf hal2 aus; Merkmal `stammzelle: offen` für das
-  durchlässige Parkplatzpflaster (palm_liebig_ist, palm_liebig_v2) nur vorgeschlagen; liebig, palm_liebig_ist und
+  Boden 105 „offener Lehm“) und `scripts/stammzelle_merkmal_setzen.py` für palm_liebig_v2 (Material 111) führt creu
+  auf hal2 aus; palm_liebig_ist bleibt ohne Merkmal; liebig, palm_liebig_ist und
   steinmuehle bleiben unbereinigt; Szenarien in humf, opendata_steinmuehle, liebig (kliebig_sz1) und steinmuehle
   (baum_alein) mit Bäumen auf dichtem Belag nur aufgeführt. A6 für gespeicherte Belagsmaßnahmen: offene Frage.
 - Eine LES über mehrere Teile und eine LES mit Netzausfall sind auf diesem Rechner noch nicht nachgewiesen; Debian 13

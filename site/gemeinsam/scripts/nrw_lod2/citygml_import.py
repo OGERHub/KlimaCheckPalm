@@ -95,6 +95,63 @@ def ground_shape(coords, holes=()):
     return poly if not poly.is_empty and poly.area>0.1 else None
 
 
+def _eigene(obj):
+    """obj und seine Nachfahren ohne eingeschachtelte BuildingParts (B13, creu 28.12.2026: jeder Teil ist ein
+    eigenes Objekt mit eigenem Grundriss, eigener Kennung und Höhe; nichts doppelt)."""
+    yield obj
+    stapel=list(obj)[::-1]
+    while stapel:
+        n=stapel.pop()
+        if tag_name(n.tag)=='BuildingPart':continue
+        yield n
+        stapel.extend(list(n)[::-1])
+
+
+def _objekt(obj, bid, path, source_crs, transformer, site_mask):
+    """(Feature, Flächen) eines Gebäudes oder BuildingParts aus seinen eigenen Flächen; sonst (None, Warnung) oder
+    (None, None) außerhalb des Gebiets."""
+    groups={'ground':[],'roof':[],'wall':[]}
+    flaechen={'ground':[],'roof':[]}       # (Außenring, Innenringe) für die Grundrisse
+    building_surfaces=[]
+    for surf in _eigene(obj):
+        typ=tag_name(surf.tag)
+        if typ not in ('GroundSurface','RoofSurface','WallSurface'):continue
+        name={'GroundSurface':'ground','RoofSurface':'roof','WallSurface':'wall'}[typ]
+        if name in flaechen:
+            flaechen[name].extend(polygons_of_surface(surf))
+        for ring in rings_of_surface(surf):
+            groups[name].append(ring)
+            building_surfaces.append({'building_id':bid,'kind':name,'ring_xyz':ring,'source_crs':source_crs,'source_file':Path(path).name})
+    source_kind='GroundSurface'
+    paths=flaechen['ground'] or [(r,[]) for r in groups['ground']]
+    if not paths:
+        paths=flaechen['roof'] or [(r,[]) for r in groups['roof']];source_kind='projected_RoofSurface_CHECK'
+    polygons=[p for ring,holes in paths if (p:=ground_shape(ring,holes)) is not None]
+    if not polygons:
+        return None, {'building_id':bid,'error':'No usable ground/roof surface; skipped'}
+    geom=unary_union(polygons)
+    if not geom.is_valid:geom=geom.buffer(0)
+    if site_mask is not None and not geom.intersects(site_mask):
+        return None, None
+    geom4326=transform(transformer.transform, geom)
+    mh=None
+    for n in _eigene(obj):
+        if tag_name(n.tag)=='measuredHeight':
+            try:mh=float(n.text.strip());break
+            except (AttributeError,ValueError):pass
+    height_source='CityGML measuredHeight' if mh is not None else 'missing'
+    if mh is None and groups['ground'] and groups['roof']:
+        zr=[p[2] for ring in groups['roof'] for p in ring if len(p)>2]
+        zg=[p[2] for ring in groups['ground'] for p in ring if len(p)>2]
+        if zr and zg:
+            h=max(zr)-min(zg)
+            if 0.5 <= h <= 300:
+                mh=h;height_source='geometric_z_extent_from_roof_and_ground'
+    return {'type':'Feature','id':bid,'geometry':mapping(geom4326),
+            'properties':{'measuredHeight':mh,'height_source_citygml':height_source,
+                          'footprint_source':source_kind, 'source_file':Path(path).name}}, building_surfaces
+
+
 def parse_file(path, source_crs='EPSG:25832', aoi_bounds=None):
     """Reads GML in streaming mode; exports geographic footprint GeoJSON.
 
@@ -121,50 +178,15 @@ def parse_file(path, source_crs='EPSG:25832', aoi_bounds=None):
             print(f'CityGML {Path(path).name}: {gelesen} Gebäude gelesen', flush=True)
             zuletzt = jetzt
         bid=next((v for k,v in building.attrib.items() if tag_name(k)=='id'),f'building_{len(features)+1}')
-        groups={'ground':[],'roof':[],'wall':[]}
-        flaechen={'ground':[],'roof':[]}       # (Außenring, Innenringe) für die Grundrisse
-        building_surfaces=[]
-        for surf in building.iter():
-            typ=tag_name(surf.tag)
-            if typ not in ('GroundSurface','RoofSurface','WallSurface'):continue
-            name={'GroundSurface':'ground','RoofSurface':'roof','WallSurface':'wall'}[typ]
-            if name in flaechen:
-                flaechen[name].extend(polygons_of_surface(surf))
-            for ring in rings_of_surface(surf):
-                groups[name].append(ring)
-                building_surfaces.append({'building_id':bid,'kind':name,'ring_xyz':ring,'source_crs':source_crs,'source_file':Path(path).name})
-        source_kind='GroundSurface'
-        paths=flaechen['ground'] or [(r,[]) for r in groups['ground']]
-        if not paths:
-            paths=flaechen['roof'] or [(r,[]) for r in groups['roof']];source_kind='projected_RoofSurface_CHECK'
-        polygons=[p for ring,holes in paths if (p:=ground_shape(ring,holes)) is not None]
-        if not polygons:
-            warnings.append({'building_id':bid,'error':'No usable ground/roof surface; skipped'})
-            building.clear();continue
-        geom=unary_union(polygons)
-        if not geom.is_valid:geom=geom.buffer(0)
-        if site_mask is not None and not geom.intersects(site_mask):
-            building.clear()
-            while building.getprevious() is not None:del building.getparent()[0]
-            continue
-        surfaces.extend(building_surfaces)
-        geom4326=transform(transformer.transform, geom)
-        mh=None
-        for n in building.iter():
-            if tag_name(n.tag)=='measuredHeight':
-                try:mh=float(n.text.strip());break
-                except (AttributeError,ValueError):pass
-        height_source='CityGML measuredHeight' if mh is not None else 'missing'
-        if mh is None and groups['ground'] and groups['roof']:
-            zr=[p[2] for ring in groups['roof'] for p in ring if len(p)>2]
-            zg=[p[2] for ring in groups['ground'] for p in ring if len(p)>2]
-            if zr and zg:
-                h=max(zr)-min(zg)
-                if 0.5 <= h <= 300:
-                    mh=h;height_source='geometric_z_extent_from_roof_and_ground'
-        features.append({'type':'Feature','id':bid,'geometry':mapping(geom4326),
-            'properties':{'measuredHeight':mh,'height_source_citygml':height_source,
-                          'footprint_source':source_kind, 'source_file':Path(path).name}})
+        teile=[n for n in building.iterdescendants() if tag_name(n.tag)=='BuildingPart']
+        for k,obj in enumerate([building,*teile]):
+            oid=bid if obj is building else next((v for kk,v in obj.attrib.items() if tag_name(kk)=='id'),f'{bid}_part{k}')
+            ft,rest=_objekt(obj,oid,path,source_crs,transformer,site_mask)
+            if ft is None:
+                # Gebäude nur aus Teilen hat keine eigenen Flächen: keine Warnung (B13)
+                if rest and not (obj is building and teile):warnings.append(rest)
+                continue
+            features.append(ft);surfaces.extend(rest)
         building.clear()
         while building.getprevious() is not None:del building.getparent()[0]
     return {'type':'FeatureCollection','features':features}, {'surfaces':surfaces,'warnings':warnings,'source_crs':source_crs}

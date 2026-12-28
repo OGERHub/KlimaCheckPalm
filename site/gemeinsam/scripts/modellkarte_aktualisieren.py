@@ -35,6 +35,33 @@ def records(layer):
   return [(shape(f['geometry']),dict(f['properties'])) for f in db if f.get('geometry')]
 
 
+# B15 (creu 28.12.2026): Felder der QGIS-Ebenen, die keine Wirkung auf Modellkarte und Rechnung haben; nicht wirksam
+# machen, ausgefüllte Werte nur im Qualitätsbericht als „ohne Wirkung“ nennen, keine Sperre
+OHNE_WIRKUNG = {"belag_edit": ("albedo", "emissivitaet"), "basis_default": ("albedo", "emissivitaet"),
+                "gruen_edit": ("deckungsgrad",), "baeume_edit": ("stamm_m",)}
+
+
+def ohne_wirkung(ebenen: dict) -> list[dict]:
+ """[{ebene, objekt, feld, wert}] der ausgefüllten Felder ohne Wirkung; ebenen: Ebenenname -> [Eigenschaften]."""
+ aus=[]
+ for ebene,felder in OHNE_WIRKUNG.items():
+  for i,props in enumerate(ebenen.get(ebene) or []):
+   for feld in felder:
+    v=props.get(feld)
+    if v is None or str(v).strip().lower() in ('','nan','none'):continue
+    aus.append({'ebene':ebene,'objekt':i+1,'feld':feld,'wert':v,'status':'ohne Wirkung'})
+ return aus
+
+
+def _ebenen_eigenschaften():
+ vorhanden=set(fiona.listlayers(GPKG))
+ aus={}
+ for ebene in OHNE_WIRKUNG:
+  if ebene in vorhanden:
+   with fiona.open(GPKG,layer=ebene) as db:aus[ebene]=[dict(f['properties']) for f in db]
+ return aus
+
+
 def polygonize(geom):
  if geom.is_empty:return None
  if isinstance(geom,Polygon):return MultiPolygon([geom])
@@ -123,6 +150,7 @@ def effective_and_report():
   'material_gittercodes':CODES,
   'kollisionshinweise':overlaps,
   'datenpruefung':errors,
+  'ohne_wirkung':ohne_wirkung(_ebenen_eigenschaften()),
   'hinweis':'Manuelle Edits haben vor automatischer OSM-Klassifizierung Vorrang; letztere bleibt ungeprüft. Raster vollständig auf dem Boden modelliert, NICHT vollständig geprüft. Gebäude Code 0. Kronen separat; Modellparameter sind Annahmen.',
  }
  (OUT/'qualitaetsbericht.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

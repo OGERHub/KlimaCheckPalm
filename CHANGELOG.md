@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Nachbesserung (29.12.2026): Beim Open-Data-Import wird die Stammzelle eines Baums auf angenommenem Belag offener
+  Boden (nur diese Zelle, Hinweis mit der Zahl); kartierter und automatischer Belag wird weiter abgelehnt. Titel von Θ
+  und Wind nennen die Höhe der zur gewählten Zeit verwendeten Quelle.
+- Erfassung abschließen und Prüfbefunde Teil 3 (28.12.2026): Paketskripte ersetzen alle Dateien gemeinsam oder gar nicht; Merkmal offene Stammzelle für das durchlässige Parkplatzpflaster in palm_liebig_v2 (Skript, Ausführung auf hal2). Die Karte zeigt als Krone nur Baumkronen, nicht berechnete Kronen mit Hinweis. Innenhöfe und BuildingParts im Gebäudeimport, OSM-Ringstraßen nur mit area=yes als Fläche, wirkungslose QGIS-Felder im Qualitätsbericht. Feuchte über 100 % wie PALM begrenzt, Wind als Zeitmittel als Betrag des mittleren Vektors benannt, Θ und Wind mit tatsächlicher Höhe, Bodenfeuchte im Bericht aus dem Fall, PALM-BIO-Werte als fehlerhafte Eingangswerte gekennzeichnet, RANS-Text 24 h Vorlauf.
 - Saubere Erfassung (28.12.2026): Jeder Speicherweg prüft dieselben Regeln für Bäume: Stamm am Boden nicht auf
   dichtem Belag (nach `pavement_type`) und nicht im Gebäude, Dachbäume nur auf intensivem Gründach und höchstens
   10 m, Fensteroptik wie im Fallbau. Nur neue Verstöße werden abgelehnt; ältere Szenarien laden und rechnen

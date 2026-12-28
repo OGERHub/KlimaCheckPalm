@@ -3564,6 +3564,9 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
         f, t = ergebnisse.feld(sp.k.jobs / sp._fall(fall), fall, groesse, zeit)
         aus = {"fall": fall, "groesse": groesse, "zeit_s": t, "feld": _json(f),
                "raumbezug": ergebnisse.raumbezug(sp.k.jobs / sp._fall(fall), fall)}
+        # B18: Titel mit der Höhe der zur gewählten Zeit verwendeten Quelle (Maske oder xy-Ausgabe)
+        if (titel := ergebnisse.feldtitel(sp.k.jobs / sp._fall(fall), fall, groesse, t, sprache=sprache)):
+            aus["titel"] = titel
         if vergleich:
             null = _nullzeit
             ortszeit = null(fall) + t / 3600.0

@@ -255,6 +255,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
      </div>
      <details id="opendata_ergebnis" hidden><summary data-i18n="ui.opendata.result">OpenData-Import</summary>
       <p class="hint" id="opendata_kern"></p>
+      <p class="hint" id="opendata_stammzellen" hidden></p>
       <button id="opendata_offene_belaege" type="button" data-i18n="ui.opendata.show_open_surfaces">Offene Belagszuweisungen anzeigen</button>
       <ul id="opendata_abrufe"></ul>
       <p class="hint" id="opendata_vorgaben"></p>
@@ -1331,6 +1332,9 @@ function zeigen(){
  $('opendata_ergebnis').hidden=!importbeleg;
  if(importbeleg){
   $('opendata_kern').textContent=openDataKern(importbeleg);
+  // A3 (creu 29.12.2026): Stammzellen auf angenommenem Belag beim Import geöffnet
+  const geoeffnet=importbeleg.stammzellen_geoeffnet||0;$('opendata_stammzellen').hidden=!geoeffnet;
+  $('opendata_stammzellen').textContent=geoeffnet?quelltext('stem_cells_opened','{count} Stammzellen von Bäumen auf angenommenem Belag wurden als offener Boden angelegt (boden_offen).',{count:geoeffnet}):'';
   const typ=Z.gebaeude_typ_vorgabe;
   const terrain=Z.gelaende_ursprung_m_nhn!=null?quelltext('terrain_dgm1','DGM1-Gelände'):
    quelltext('terrain_flat','ebenes Gelände');
@@ -1883,7 +1887,7 @@ function zeichnen(){
    if(Z.laub)laubMalen(ctx,p,false);else{
    for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);ctx.beginPath();ctx.arc(cx,cy,(b.kronenradius||1)/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#1d5e24';ctx.stroke()}
    for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#0b4f6c';ctx.stroke()}}
-   malMesspunkte(ctx,p,feldBezug(e));globalThis.KCSchnitte?.linie(ctx,p);$('legende').innerHTML=r.leg+`<span class="hint" style="width:100%">${besc(e.titel||'')}${diffAn()?' – '+besc(seitentext('ui.map.difference',"Unterschied")):''}, ${$('ezeittext').textContent||''}; ${besc(seitentext('ui.map.crown_outlines',"Kronen als Umriss"))}</span>`;return}
+   malMesspunkte(ctx,p,feldBezug(e));globalThis.KCSchnitte?.linie(ctx,p);$('legende').innerHTML=r.leg+`<span class="hint" style="width:100%">${besc(e.titel||'')}${diffAn()?' – '+besc(seitentext('ui.map.difference',"Unterschied")):''}, ${$('ezeittext').textContent||''}; ${besc(seitentext('ui.map.crown_outlines',"Kronen als Umriss"))}</span>${Z.laub_nicht_berechnet?`<span class="hint" style="width:100%">${besc(seitentext('ui.map.crowns_not_computed','Kronen nicht berechnet, gezeigt sind die eingegebenen Kreise.'))}</span>`:''}`;return}
   ctx.fillStyle='#f4f4f0';ctx.fillRect(0,0,$('karte').width,$('karte').height);ctx.fillStyle='#50666b';ctx.font='14px system-ui';
   ctx.fillText(e?seitentext('ui.map.grid_mismatch',"Ergebnisgitter passt nicht zum Standort."):seitentext('ui.map.choose_result',"Erst rechts eine Simulation mit Ausgabe wählen."),12,24);$('legende').innerHTML='';return}Z.gebaeude_hoehe.forEach(r=>r.forEach(v=>hmax=Math.max(hmax,v)));
  for(let i=0;i<Z.zeilen;i++)for(let j=0;j<Z.spalten;j++){
@@ -1902,8 +1906,9 @@ function zeichnen(){
  const offeneFlaeche=offeneBelaege?offeneBelaegeMalen(ctx,Z,p):0;
  const bodenZahlen=a==='bodenprofile'&&bodenprofileMalen(ctx,Z,p,$('karte').clientWidth/Z.spalten);
  if(quellkarteOffen())KCQuellkarte.zeichnen(ctx,quelleAktiv(),ausgewaehlt(),aufKarte);
- // A5 (creu 28.12.2026): gerechnete, an Gebäuden beschnittene Kronen (vegetation.lad_bad_feld wie im Fallbau);
- // nur ohne palm_csd die eingegebenen Kreise. Unvollständige Bäume rechnet der Fallbau nicht: gestrichelter Kreis.
+ // A5 (creu 28.12.2026): gerechnete, an Gebäuden beschnittene Kronen (vegetation.lad_bad_feld wie im Fallbau),
+ // nur Baumkronen (C2), Hecken und Bestand bleiben Zellen; nicht berechnet: eingegebene Kreise mit Hinweis in der
+ // Legende (C3). Unvollständige Bäume rechnet der Fallbau nicht: gestrichelter Kreis.
  if(Z.laub)laubMalen(ctx,p,true);
  for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);
   if(Z.laub&&b.vollstaendig){stammMalen(ctx,cx,cy,p,'#1d5e24',b.auf_dach);continue}
@@ -1941,6 +1946,7 @@ function zeichnen(){
   symbol('background:#fff;border:2px solid #2e8b3a',seitentext('ui.map.green_facade','Fassadengrün'))+
   symbol('border:2px solid #1d5e24;border-radius:50%',seitentext('ui.map.tree','Baum'))+
   symbol('border:2px solid #0b4f6c;border-radius:50%',seitentext('ui.map.palm_tree','PALM-Baum'))+
+  `${Z.laub_nicht_berechnet?`<span class="hint" style="width:100%">${besc(seitentext('ui.map.crowns_not_computed','Kronen nicht berechnet, gezeigt sind die eingegebenen Kreise.'))}</span>`:''}`+
   (PLANBILD&&planAuswahl()?`<span class="hint" style="width:100%">${besc(planLuftbildAn
    ?seitentext('ui.plan.aerial_overlay','Luftbild als Zeichenvorlage · {source}',{source:seitentext(`ui.plan.source_${planQuelle}`,'Amtliches Luftbild')})
    :seitentext('ui.map.plan_overlay',`Plan ${$('plan').value} als Vorlage (nicht im Modell)`,{name:$('plan').value}))}</span>`:'');
@@ -3118,9 +3124,11 @@ async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B)
 async function feldHolen(fall,g,m,index){let idx=index;
  if(idx===undefined){const h=ortszeitJetzt(),tol=fall===$('efall').value?laufAbstandH():vergleichsToleranzH();idx=h===null?-1:vgIndex(fall,g,m,h,tol);
   if(idx<0)throw new Error(h===null?seitentext('ui.results.quantity_missing','Diese Größe fehlt in der Ausgabe.'):seitentext('ui.results.no_output_at','Keine Ausgabe um {time} Uhr.',{time:uhr(h)}))}
- return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`)}
+ // B18: Θ und Wind bekommen den Titel der gewählten Zeit in der Oberflächensprache (ergebnisse.feldtitel)
+ const sprache=g==='theta'||g==='wind'?`&sprache=${globalThis.KCSprache?.sprache()||'de'}`:'';
+ return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}${sprache}&zeit=${idx}`)}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent=(globalThis.kcD??String)('lade …');
- try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;$(KARTEN[k].c).dataset.gross=g;kartenZeichnen(k);$('meld_'+k).textContent=''}
+ try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=d.titel||m.groessen[g];felder[k]=d;$(KARTEN[k].c).dataset.gross=g;kartenZeichnen(k);$('meld_'+k).textContent=''}
  catch(e){felder[k]=null;$('meld_'+k).textContent=e.message}}
 async function linksLaden(){const fall=$('efall').value,m=metaCache[fall],g=$('ansicht').value.slice(4);if(!m||!m.groessen[g]){felder.links=null;zeichnen();return}
  try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder.links=d}catch(e){felder.links=null;meldung(e.message,1)}zeichnen()}
@@ -3172,7 +3180,10 @@ function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:
   `<span>· ${mittelText(mittel.toFixed(1),' °C')}</span>`}
  else{skala='linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)';
   leg=`<span>${lo.toFixed(1)}</span><span style="flex:1"></span><span>${mittelText(mittel.toFixed(1),ein)}</span><span style="flex:1"></span><span>${hi.toFixed(1)}</span><span class="hint" title="${quelle}">${aus}</span>`}
+ // B21 (creu 28.12.2026): PALM-BIO-Größen und ihre Rohgrößen mit fehlerhaften Eingangswerten, in jeder Karte
+ if(palmBio(e.g))leg+=`<span class="warn" style="width:100%">${besc(seitentext('ui.results.palm_bio_flawed','PALM-BIO rechnet mit fehlerhaften Eingangswerten: Wind als Summe der Komponentenbeträge, Lufttemperatur ohne Luftdruck, Luft und Wind eine Zelle tiefer als die Strahlungstemperatur. Nur zum Vergleich.'))}</span>`;
  return{leg,skala}}
+function palmBio(g){const n=String(g||'').startsWith('roh|')?String(g).split('|')[2]||'':String(g||'');return /^bio_(utci|perct|pet)/.test(n)}
 // Messpunkte als feines Fadenkreuz (Mitte frei, damit der Zellwert sichtbar bleibt), Flächen als dünner Rahmen;
 // Strichstärken in Bildpunkten des Rasters, damit sie beim Vergrößern schmal bleiben
 function malMesspunkte(g2d,p,bezug){const lw=Math.max(2,Math.round(p*.5)),arm=Math.round(Math.max(8,p*3.5)),luecke=Math.round(Math.max(3,p)),fs=Math.max(12,Math.round(p*4));

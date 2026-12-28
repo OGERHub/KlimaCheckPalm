@@ -20,7 +20,7 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "UTCI aus gemittelten meteorologischen Eingängen. Der Index dieser Eingänge kann vom Mittel einzelner UTCI-Werte über die Zeit abweichen.",
+   "erklaerung": "UTCI aus gemittelten meteorologischen Eingängen. Der Index dieser Eingänge kann vom Mittel einzelner UTCI-Werte über die Zeit abweichen. Sie rechnet mit dem Wind als Betrag des mittleren Windvektors.",
    "thema": "utci"
   },
   "bio_utci": {
@@ -31,7 +31,7 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck).",
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck). PALM-BIO rechnet mit fehlerhaften Eingangswerten: Wind als Summe der Komponentenbeträge |u|+|v|+|w|, Lufttemperatur aus Θ ohne Luftdruck, Luft und Wind eine Zelle tiefer als die Strahlungstemperatur.",
    "thema": "utci"
   },
   "bio_utci_av": {
@@ -42,7 +42,7 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck).",
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck). PALM-BIO rechnet mit fehlerhaften Eingangswerten: Wind als Summe der Komponentenbeträge |u|+|v|+|w|, Lufttemperatur aus Θ ohne Luftdruck, Luft und Wind eine Zelle tiefer als die Strahlungstemperatur.",
    "thema": "utci"
   },
   "bio_perct": {
@@ -53,7 +53,7 @@
     50
    ],
    "differenz": 5,
-   "erklaerung": "Gefühlte Temperatur nach dem Klima-Michel-Modell (PALM). Ähnlich wie UTCI, andere Rechenweise; nur in LES-Läufen.",
+   "erklaerung": "Gefühlte Temperatur nach dem Klima-Michel-Modell (PALM). Ähnlich wie UTCI, andere Rechenweise; nur in LES-Läufen. PALM-BIO rechnet mit fehlerhaften Eingangswerten: Wind als Summe der Komponentenbeträge |u|+|v|+|w|, Lufttemperatur aus Θ ohne Luftdruck, Luft und Wind eine Zelle tiefer als die Strahlungstemperatur.",
    "thema": "pt"
   },
   "bio_mrt": {
@@ -152,7 +152,7 @@
     5
    ],
    "differenz": 2,
-   "erklaerung": "Windgeschwindigkeit in Kopfhöhe. Mehr Wind kühlt Menschen, Gebäude und Bäume bremsen ihn.",
+   "erklaerung": "Windgeschwindigkeit in Kopfhöhe. Mehr Wind kühlt Menschen, Gebäude und Bäume bremsen ihn. Als Zeitmittel ist es der Betrag des mittleren Windvektors, nicht das Mittel der Beträge.",
    "thema": "wind"
   },
   "rad_net": {

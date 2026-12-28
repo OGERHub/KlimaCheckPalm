@@ -341,6 +341,8 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
                 "unit": EINHEITEN[e["einheit"]], "code_version": code, "time_basis": "local",
                 "time_zone": zone.key if zone else "unknown", "output_kind": art,
                 "utc_offset_h": utc_versatz(bau) if utc_versatz(bau) is not None else "unknown"}
+        if ergebnisse.palm_bio(g):                          # B21: Kennzeichnung im Raster, keine Sperre
+            tags["quality_note"] = sprachmodul.text("qgis.palm_bio_flawed", sprache="en")
         _tif(ziel / f"{g}.tif", werte, bandtags, transform, epsg, tags)
         (ziel / f"{g}.qml").write_text(qml(*e["skala"], False, e["einheit"]), encoding="utf-8")
         liste.append(text("raster", quantity=g, title=titel[g], count=len(werte)))
@@ -376,6 +378,8 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
     kopf.extend((text("geometry", epsg=epsg, code_version=code),
                  text("time", zone=_zonentext(bau, zone, text("zone_unknown"))),
                  text("time_interval"), text("symbology"), text("values")))
+    if any(ergebnisse.palm_bio(g) for g in groessen if g in m["groessen"]):
+        kopf.append(text("palm_bio_flawed"))                 # B21
     inhalt = "\n".join(kopf) + "\n\n" + "\n".join(liste)
     if fehlt:
         inhalt += "\n\n" + text("omitted") + "\n" + "\n".join(fehlt)

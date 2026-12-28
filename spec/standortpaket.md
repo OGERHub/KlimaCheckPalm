@@ -134,13 +134,29 @@ nennt alte Verstöße als Einschränkung und bricht nicht ab.
 - **Stammzelle**: Ein Baum am Boden (`baeume.gpkg`, `pflanzen.json`) steht nicht in einem Gebäude und nicht auf
   dichtem Belag. Dicht sind `pavement_type` 1–8, 13, 14, offen 9, 10, 11, 12, 15; Vegetation und Wasser sind
   offen. Ein Paketmaterial in `materialien.json` kann `"stammzelle": "offen"` oder `"dicht"` tragen; das Merkmal
-  gewinnt. Ohne `pavement_type` und ohne Merkmal: Hinweis.
+  gewinnt. Ohne `pavement_type` und ohne Merkmal: Hinweis. Beim Export (`standortpaket_exportieren.py`, creu
+  29.12.2026) wird die Stammzelle auf dichtem Belag mit `herkunft` 3 (angenommen, basis_default) `boden_offen`
+  (Katalog 12), nur diese Zelle, `herkunft` bleibt 3; `export_bericht.json` (`stammzellen_geoeffnet`: Baum, Ort,
+  Zeile, Spalte, alter und neuer Belag) und `paket.json` (`quellen`) nennen sie, der Open-Data-Import gibt die Zahl
+  in `opendata_import.stammzellen_geoeffnet` an die Oberfläche. `herkunft` 1 und 2 und Stamm im Gebäude: abgelehnt.
 - **Dachbaum**: `auf_dach: true` (Spalte in `baeume.gpkg`, Feld in `pflanzen.json`, Maßnahmen `baum` und
   `palm_baum`). Nur auf Zellen mit `gruen_dach` > 0 und `gruen_dach_art` 1 (intensiv), Höhe höchstens 10 m. Höhe
   und Kronenansatz zählen ab der Dachoberkante der Stammzelle, gerundet auf die Gebäudeschichten von PALM.
 - **Belagsmaßnahme** mit `"stammzellen": "behalten"` (beim Speichern gesetzt): Stammzellen vorhandener Bäume am
   Boden behalten bei dichtem Belag ihren Boden.
 - **Fensteroptik**: wie im Fallbau (B20), auch ohne angegebenen Durchlass mit dem Wert des Gebäudetyps.
+- **Merkmal `stammzelle`** am Paketmaterial (`"offen"` oder `"dicht"`) gewinnt über die Einstufung nach
+  `pavement_type`; es bleibt beim Laden, Schreiben, im Materialeditor (`paket_zusatz`) und in neuen Szenarien
+  erhalten (C4, 28.12.2026).
+
+### Importe (creu 28.12.2026, nur neue Importe)
+
+- Hessen (INSPIRE-GML): Innenringe (`gml:interior`) sind Löcher ihres Polygons (B12).
+- Hessen und NRW: Jeder `BuildingPart` ist ein eigenes Objekt mit eigenem Grundriss, eigener Kennung und Höhe (Angabe
+  am Teil, sonst z-Spanne des Teils, sonst Meldung); eigene Flächen des Gebäudes ebenso, nichts doppelt (B13).
+- OSM: Geschlossene Wege mit `highway` sind nur mit `area=yes` eine Fläche, sonst nur Weg (B14).
+- QGIS-Kartierung: `albedo`, `emissivitaet` (belag_edit, basis_default), `deckungsgrad` (gruen_edit) und `stamm_m`
+  (baeume_edit) haben keine Wirkung; ausgefüllte Werte stehen in `qualitaetsbericht.json` unter `ohne_wirkung` (B15).
 
 ## Getrennte Zuständigkeiten
 

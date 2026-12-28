@@ -155,8 +155,10 @@ def osm_records(payload):
   if obj.get('type')=='way' and tags.get('highway'):
    line=linear(g.boundary if isinstance(g,(Polygon,MultiPolygon)) else g)
    if line:paths.append((line,dict(osm_id=oid,highway=tags.get('highway',''),surface=tags.get('surface',''),width=tags.get('width',''),name=tags.get('name',''),quelle='OpenStreetMap',pruefstatus='Achse; Breite unbestimmt')))
+  # B14 (creu 28.12.2026): geschlossene Wege mit highway sind nur mit area=yes eine Fläche, sonst nur Weg
   if obj.get('type')=='way' and isinstance(g,(Polygon,MultiPolygon)) and (
-   any(k in tags for k in ('landuse','natural','leisure','surface','highway')) or tags.get('amenity')=='parking'):
+   any(k in tags for k in ('landuse','natural','leisure','surface','highway')) or tags.get('amenity')=='parking') and (
+   not tags.get('highway') or tags.get('area')=='yes'):
    pg=polygonal(g)
    if pg:areas.append((pg,dict(osm_id=oid,landuse=tags.get('landuse',''),natural=tags.get('natural',''),leisure=tags.get('leisure',''),surface=tags.get('surface',''),highway=tags.get('highway',''),quelle='OpenStreetMap',pruefstatus='nur Referenz; Material prüfen')))
  return areas,paths,trees

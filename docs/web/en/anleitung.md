@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: d468e54c6e0339842a6b6fa833c8cdf6988f983d962df84737f632b242eaabba -->
+<!-- source-sha256: 7355bc57b77cebf14698404610b38f8770e0476c69749f027a307a6be5dc3f80 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -366,14 +366,20 @@ uses the sources listed above and excludes plant data from the legacy ENVI-met i
 
 **Rules for trees when saving.** A tree on the ground needs an open trunk cell: open soil, vegetation, a hedge,
 water or an open surface (gravel, fine gravel, pebbles, wood chips, clay). On a sealed surface (asphalt,
-concrete, paving, tartan, artificial turf) and inside buildings it is rejected; open the trunk cell first. **On the
+concrete, paving, tartan, artificial turf) and inside buildings it is rejected; open the trunk cell first. The
+open data import makes one exception: if a tree stands on the merely assumed standard paving, exactly its trunk cell
+becomes open soil; the import result gives the number, the package lists each tree with its location. Mapped sealed
+surfaces or those taken from source data are not opened. **On the
 roof** makes a tree a roof tree: only on an intensive green roof, at most 10 m (limit of the woody plant class for
 intensive roof greening after [BuGG 2019](../../literatur/literatur.md#bugg2019_gehoelze)), height above the roof
 surface. Load capacity and wind anchoring are not checked. If you paint a sealed surface under existing trees,
 their trunk cells keep their ground; the message gives the number. Demolition removes roof trees; a roof with roof
 trees may become extensive or lose its greening only after the roof trees are removed. Older scenarios with such
 trees still load and compute; the case report lists them as a limitation. The map shows the computed crown, clipped
-at buildings; the map reading gives the computed top and crown base next to the entered dimensions.
+at buildings; the map reading gives the computed top and crown base next to the entered dimensions. Only tree
+crowns are drawn as crowns; hedges, tree cells and stands remain cells. If the crowns cannot be computed, the map shows
+the circles as entered with the note “Crowns not computed; the circles as entered are shown.”; the server log gives the
+reason.
 
 Trees with incomplete dimensions, such as a tree inventory entry without a crown base height, have
 dashed orange outlines. Building a case requires complete trees or the **Skip trees with incomplete data**
@@ -1441,7 +1447,11 @@ continues to show the soil layers from `t_soil`.
   the mean.
 
 Every further output (Θ, wind, fluxes, PALM-BIO UTCI …) is shown below the three results maps in
-collapsible groups, with tree crowns outlined. The **Original PALM fields** panel provides supported XY and terrain-following
+collapsible groups, with tree crowns outlined. Θ and wind carry the height of the output used at the selected
+time (1.5 m only at 1 m layer thickness). Wind as a time mean is the magnitude of the mean wind vector. PALM-BIO quantities (bio_utci, bio_utci_av,
+bio_perct) are marked “PALM-BIO, flawed inputs”: PALM-BIO takes the wind as the sum of the component magnitudes, the
+air temperature without air pressure, and air and wind one cell below the radiant temperature; the values serve for
+comparison only. The **Original PALM fields** panel provides supported XY and terrain-following
 mask output fields. Air-volume fields theta, q, u, v and w are available
 separately under **Spatial section**.
 

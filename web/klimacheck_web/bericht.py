@@ -39,7 +39,7 @@ UTCI_KLASSEN = [(-1e9, 9, "keine/leichte Kältebelastung und darunter"), (9, 26,
                 (38, 46, "sehr starke Wärmebelastung"), (46, 1e9, "extreme Wärmebelastung")]
 KENN_GROESSEN = ("utci", "bio_mrt", "ta2m", "theta", "wind", "tsurf")
 GRENZEN = [
-    "Bodenfeuchte: Startwert 0,25 m³/m³ in allen Schichten, keine Messung (docs/palm/antrieb-wege.md, 2.4).",
+    # B19 (creu 28.12.2026): Bodenfeuchte aus fall.json des Laufs (grenzen_lauf), nicht mehr fest 0,25
     "Materialien und Vegetation sind Zuordnungen aus Kartierung und Katalog, keine Messungen.",
     "Oberflächenmodus: Luft und Wind sind vorgegeben, nur Strahlung und Oberflächen werden gerechnet; "
     "Ergebnisse nur relativ zwischen Varianten deuten.",
@@ -48,6 +48,34 @@ GRENZEN = [
 
 
 from klimacheck_core.ablage import sha256  # noqa: E402  (eine Stelle für Prüfsummen)
+
+
+def bodenfeuchte_text(fj: dict, sprache: str = "de") -> str:
+    """Startfeuchte des Falls aus fall.json (boden, boden.anfangszustand): gerechnete Werte je Schicht, bei
+    Begrenzung auf die Sättigung auch die eingegebenen; alte Fälle ohne Angabe: „nicht gespeichert“ (B19)."""
+    from . import sprachmodul
+    t = lambda key, **p: sprachmodul.text(f"comparison_report.{key}", p, sprache)
+    boden = (fj or {}).get("boden") or {}
+    werte = boden.get("feuchte_gerechnet_m3m3") or boden.get("feuchte_m3m3")
+    if not werte:
+        return t("soil_moisture_not_stored")
+    zahl = (lambda x: f"{float(x):g}".replace(".", ",")) if sprache == "de" else (lambda x: f"{float(x):g}")
+    trenner = "; " if sprache == "de" else ", "
+
+    def liste(w):
+        return (t("soil_moisture_uniform", value=zahl(w[0])) if len(set(w)) == 1
+                else t("soil_moisture_layers", values=trenner.join(zahl(x) for x in w)))
+    text = liste(werte)
+    if boden.get("feuchte_begrenzt") and boden.get("feuchte_m3m3"):
+        text = t("soil_moisture_capped", value=text, entered=liste(boden["feuchte_m3m3"]))
+    return text
+
+
+def grenzen_lauf(fj: dict) -> list[str]:
+    """Grenzen des Laufberichts (deutsch), Bodenfeuchte aus dem Fall (B19)."""
+    from . import sprachmodul
+    return [sprachmodul.text("comparison_report.limit.soil_moisture_run", {"value": bodenfeuchte_text(fj, "de")}, "de"),
+            *GRENZEN]
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 
 
@@ -389,7 +417,8 @@ def bericht(job: Path, fall: str, fassung: int = 1) -> list[Path]:
     mappe_html, mappe = abschnitte(job, fall, L["fall_json"], L["szenario"])
     inhalt = (_lauf_html(L, mappe_html) + "<h2 id=\"kennzahlen\">Kennzahlen im Untersuchungsgebiet</h2>" +
               _kenn_html(k, L["fall_json"].get("modus")) +
-              "<h2 id=\"grenzen\">Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>" +
+              "<h2 id=\"grenzen\">Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in grenzen_lauf(L["fall_json"]))
+              + "</ul>" +
               "<h2 id=\"pruefsummen\">Prüfsummen</h2>" + _pruef_html(L))
     # Ausgaben gehören inhaltlich nach den Kennzahlen: aus dem Einschub dorthin verschieben
     a = inhalt.find('<h2 id="ausgaben">')
@@ -405,7 +434,7 @@ def bericht(job: Path, fall: str, fassung: int = 1) -> list[Path]:
                     f'Materialgrundlagen und Ausgaben. Die erste Fassung <code>{_e(fall)}_bericht.html</code> bleibt '
                     "unverändert; Kennzahlen und Prüfsummen sind hier neu berechnet.</p>") + vorspann
     daten = dict(meta, fassung=fassung, lauf={kk: vv for kk, vv in L.items() if kk not in ("palm_header",)},
-                 mappe=mappe, kennzahlen=_ohne_felder(k), grenzen=GRENZEN)
+                 mappe=mappe, kennzahlen=_ohne_felder(k), grenzen=grenzen_lauf(L["fall_json"]))
     name = f"{fall}_bericht" if fassung == 1 else f"{fall}_bericht_v{fassung}"
     return _schreiben(job, name, _seite(f"Laufbericht {fall}", inhalt, meta, vorspann), daten)
 
@@ -616,6 +645,20 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
     gleich = ["standort_id", "antrieb_name", "modus", "dx_m", "zellen", "gitter", "origin_utc", "les_ortszeit"]
     ist_ofl = (fa.get("modus") == "oberflaeche") or (fb.get("modus") == "oberflaeche")
     grenz_keys = ["soil_moisture", "materials", *(["surface_mode"] if ist_ofl else []), "core_area"]
+    def mit_palm_bio(job, fall):
+        try:
+            return any(ergebnisse.palm_bio(g) for g in ergebnisse.meta(job, fall).get("groessen", {}))
+        except Exception:  # noqa: BLE001 – nur Hinweis
+            return False
+    if mit_palm_bio(job_a, fall_a) or mit_palm_bio(job_b, fall_b):
+        grenz_keys.append("palm_bio")                        # B21: PALM-BIO-Ausgaben mit fehlerhaften Eingangswerten
+
+    def grenztext(k: str, sprache: str) -> str:
+        if k == "soil_moisture":                   # B19: Startfeuchte beider Läufe aus fall.json
+            return sprachmodul.text("comparison_report.limit.soil_moisture",
+                                    {"base": bodenfeuchte_text(fa, sprache), "scenario": bodenfeuchte_text(fb, sprache)},
+                                    sprache)
+        return sprachmodul.text(f"comparison_report.limit.{k}", sprache=sprache)
 
     def render_sprache(sprache: str) -> str:
         t = lambda key, **p: sprachmodul.text(f"comparison_report.{key}", p, sprache)
@@ -654,13 +697,13 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
                   f"<h2>{_e(t('run_scenario_heading', case_id=fall_b))}</h2>" + _lauf_html_sprache(Lb, sprache)
                   + _kenn_html_sprache(job_b, fall_b, kb, fb.get("modus"), sprache),
                   f"<h2>{_e(t('limitations_heading'))}</h2><ul>"
-                  + "".join(f"<li>{_e(t('limit.' + k))}</li>" for k in grenz_keys) + "</ul>",
+                  + "".join(f"<li>{_e(grenztext(k, sprache))}</li>" for k in grenz_keys) + "</ul>",
                   f"<h2>{_e(t('checksums_heading'))}</h2>" + _pruef_html_sprache(La, sprache) + _pruef_html_sprache(Lb, sprache)]
         return _seite(t("title", base_run=fall_a, scenario_run=fall_b), "".join(teile), meta, sprache=sprache)
 
     vergleichsdaten = {"base_run": fall_a, "scenario_run": fall_b,
                        "direction": "base_minus_scenario", "time_pairing": "local_time"}
-    grenzen_de = [sprachmodul.text(f"comparison_report.limit.{k}", sprache="de") for k in grenz_keys]
+    grenzen_de = [grenztext(k, "de") for k in grenz_keys]
     daten = dict(meta, comparison=vergleichsdaten, a={kk: vv for kk, vv in La.items() if kk != "palm_header"},
                  b={kk: vv for kk, vv in Lb.items() if kk != "palm_header"},
                  kennzahlen_a=_ohne_felder(ka), kennzahlen_b=_ohne_felder(kb), unterschiede=d, grenzen=grenzen_de)
