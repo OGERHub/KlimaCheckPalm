@@ -1263,6 +1263,17 @@ def main(argv=None) -> dict:
         yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
 
+    prozesse = None
+    if palm_konfig is not None:                # Kernzahl nach Gebietsgröße (laufzeit.kerne_fuer_gebiet, creu 28.12.2026)
+        from klimacheck_core import laufzeit, ressourcen
+        try:
+            hoechstens = ressourcen.kernanforderung(palm_konfig[1])
+        except Meldung:                            # ohne gültiges -X kein Feld; der Start meldet es wie bisher
+            hoechstens = None
+        if hoechstens is not None:
+            prozesse = laufzeit.kerne_fuer_gebiet(nx, ny, hoechstens)
+    # Drucklöser (creu 28.12.2026, nur neue LES-Rezepte): nach der Prozesszahl dieses Baus, ausdrücklich in der Namelist
+    psolver = fallrezept.druckloeser_waehlen(getattr(a, "druckloeser", None), prozesse) if a.modus == "les" else None
     p3d = None if a.modus != "les" else P3D.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
                      lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
                      dzmax=gitter["dz_max"], origin=origin,
@@ -1289,6 +1300,9 @@ def main(argv=None) -> dict:
         alt_z = "    radiation_scheme     = 'clear-sky',\n"
         assert p3d.count(alt_z) == 1, "radiation_scheme in P3D"
         p3d = p3d.replace(alt_z, "    radiation_scheme     = 'external',      ! Vorlauf rechnet PALM clear-sky\n")
+    if p3d and psolver is not None:
+        p3d = p3d.replace("    fft_method           = 'fftw',\n",
+                          f"    fft_method           = 'fftw',\n    psolver              = '{psolver}',\n", 1)
     if p3d and a.ensemble:
         p3d = p3d.replace("    humidity             = .T.,\n",
                           f"    humidity             = .T.,\n    ensemble_member_nr   = {a.ensemble},\n", 1)
@@ -1386,14 +1400,11 @@ def main(argv=None) -> dict:
         "namelist_sha256": fallrezept.sha256(p3d_datei),
         "palm_meteo_sha256": fallrezept.sha256(yaml_datei) if a.modus == "les" else None,
     }
-    if palm_konfig is not None:                # Kernzahl nach Gebietsgröße (laufzeit.kerne_fuer_gebiet, creu 28.12.2026)
-        from klimacheck_core import laufzeit, ressourcen
-        try:
-            hoechstens = ressourcen.kernanforderung(palm_konfig[1])
-        except Meldung:                            # ohne gültiges -X kein Feld; der Start meldet es wie bisher
-            hoechstens = None
-        if hoechstens is not None:
-            zusammen["palm_prozesse"] = laufzeit.kerne_fuer_gebiet(nx, ny, hoechstens)
+    if prozesse is not None:
+        zusammen["palm_prozesse"] = prozesse
+    if psolver is not None:                    # nur neue LES-Rezepte; alte bauen bytegleich
+        zusammen["druckloeser"] = {"psolver": psolver, "regel": a.druckloeser, "prozesse": prozesse,
+                                   "poisfft_sm_ab": fallrezept.DRUCKLOESER_SM_AB}
     fremd = set(notizen) & set(zusammen)
     if fremd:
         raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")

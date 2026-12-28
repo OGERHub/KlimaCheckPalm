@@ -512,6 +512,29 @@ class SingleRunReport(unittest.TestCase):
         self.assertIsNone(alt.run.case.radiation_limit)
         self.assertNotIn("Strahlung begrenzt", run_report.render(alt, "de"))
 
+    def test_pressure_solver_only_with_entry(self):
+        """Drucklöser (creu 28.12.2026): aus fall.json druckloeser, de und en; ältere Fälle und Berichte ohne Angabe."""
+        self.prepare()
+        data = json.loads((lambda t: (t / f"{t.name}.json").read_text())(run_report.create_report(self.job, "demo", self.output)))
+        self.assertIsNone(data["run"]["case"]["pressure_solver"])
+        build = json.loads(self.build_record.read_text())
+        build["druckloeser"] = {"psolver": "poisfft_sm", "regel": "nach_prozessen", "prozesse": 16, "poisfft_sm_ab": 8}
+        self.build_record.write_text(json.dumps(build))
+        neu = self.read_report(run_report.create_report(self.job, "demo", self.output, report_version=2))
+        d = neu.run.case.pressure_solver
+        self.assertEqual((d.psolver, d.rule, d.processes, d.threshold), ("poisfft_sm", "by_processes", 16, 8))
+        self.assertIn("poisfft_sm (poisfft_sm ab 8 Prozessen; gebaut für 16)", run_report.render(neu, "de"))
+        self.assertIn("poisfft_sm (poisfft_sm from 8 processes; built for 16)", run_report.render(neu, "en"))
+        build["druckloeser"] = {"psolver": "poisfft", "regel": "poisfft", "prozesse": 16, "poisfft_sm_ab": 8}
+        self.build_record.write_text(json.dumps(build))
+        neu = self.read_report(run_report.create_report(self.job, "demo", self.output, report_version=3))
+        self.assertIn("poisfft (wie die Vorlage)", run_report.render(neu, "de"))
+        alt = json.loads(json.dumps(data))
+        del alt["run"]["case"]["pressure_solver"]
+        alt = report_data.RunReport.model_validate_json(json.dumps(alt))
+        self.assertIsNone(alt.run.case.pressure_solver)
+        self.assertNotIn("Drucklöser", run_report.render(alt, "de"))
+
     def test_schema_1_reports_remain_readable(self):
         self.prepare()
         target = run_report.create_report(self.job, "demo", self.output)

@@ -2844,7 +2844,7 @@ def formular_speichern(q: RezeptFormular, request: Request):
             # FFT-Anpassung nur bei LES (creu 25.12.2026): die von der Vorlage geerbte Angabe entfällt bei einer Kopie
             # mit anderer Rechenart; eine andere Angabe lehnt fallrezept.fft_pruefen ab
             vorlage = sp.fall_rezept(q.fall)["rezept"]["rechnung"]
-            for k in ("fft_anpassung", "fft_unten"):
+            for k in ("fft_anpassung", "fft_unten", "druckloeser"):    # Drucklöser ebenso (creu 28.12.2026)
                 if k in eingabe and eingabe[k] == vorlage.get(k):
                     eingabe[k] = None
         r = rechnung(eingabe)
@@ -2899,6 +2899,8 @@ def formular_speichern(q: RezeptFormular, request: Request):
         geprueft = profile.einstellungen(p,e,rans_erlaubt=experte)
         if p is not None and p["rechnung"]["veraenderbar"] is not None:
             for k,v in r.items():                      # Pufferstufe, Wind-/Pufferregel bestimmt die Kopie (W2/W3)
+                if k == "druckloeser" and v is None:   # ohne Angabe bestimmt ihn die Kopie (fallrezept.druckloeser_kopie)
+                    continue
                 if k not in sp.EINSTELLUNGEN and k not in GESPERRT and k not in BESTIMMT and v != basis.get(k):
                     raise profile.Verbotenmeldung("msg.teaching_profile.setting_fixed",
                                                   "Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: "+k,

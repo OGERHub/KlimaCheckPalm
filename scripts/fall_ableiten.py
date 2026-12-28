@@ -48,6 +48,8 @@ def ableiten(rezept: dict, fall: str, *, modus: str | None = None, puffer: float
         werte["modus"] = modus
     if werte.get("modus") != "les":             # FFT-Anpassung nur bei LES (creu 25.12.2026): geerbte Angabe entfällt
         werte.update(fft_anpassung=None, fft_unten=None)
+    # Drucklöser (creu 28.12.2026): Löser der Vorlage; eine alte LES-Vorlage ohne Angabe ergibt ausdrücklich poisfft
+    werte["druckloeser"] = fallrezept.druckloeser_kopie(d["rechnung"], {**werte, "druckloeser": None})
     notizen = {**d["notizen"], "abgeleitet_von": d["fall"]}
     for k in ("puffer_vorlage_stufe", "puffer_vermerk"):      # gilt nur für das Rezept, in dem er gesetzt wurde
         notizen.pop(k, None)

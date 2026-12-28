@@ -47,6 +47,7 @@ TEXT_KEYS = {
     "report.radiation_limit.more", "report.radiation_limit.no_location", "report.radiation_limit.location.station",
     "report.radiation_limit.location.case", "report.fft_adjustment", "report.fft_adjustment.value",
     "report.fft_adjustment.smaller", "report.fft_adjustment.larger", "report.fft_adjustment.none",
+    "report.pressure_solver", "report.pressure_solver.by_processes", "report.pressure_solver.fixed",
     "report.buffer", "report.buffer.value", "report.buffer.risk", "report.buffer.card.literature",
     "report.buffer.card.reduced", "report.buffer.card.before", "report.buffer.side.west", "report.buffer.side.south",
     "report.buffer.side.east", "report.buffer.side.north", "report.series_tags", "report.generator_missing",
@@ -79,6 +80,14 @@ def wind_rule_text(rule, text) -> str:
     if rule.buffer_note is not None:
         buffer += " " + text(f"report.wind_rule.buffer.{rule.buffer_note}")
     return f"{direction}; {buffer}"
+
+
+def pressure_solver_text(d, text) -> str:
+    """Drucklöser (creu 28.12.2026): psolver und, nach der Regel, die Prozesszahl des Baus."""
+    if d.rule == "fixed":
+        return text("report.pressure_solver.fixed", solver=d.psolver)
+    return text("report.pressure_solver.by_processes", solver=d.psolver, threshold=d.threshold,
+                processes="–" if d.processes is None else d.processes)
 
 
 def fft_adjustment_text(f, text) -> str:
@@ -162,6 +171,8 @@ def render(report: RunReport, language: str) -> str:
           if run.case.palm_build else []),
         *([term("report.fft_adjustment", fft_adjustment_text(run.case.fft_adjustment, text))]
           if run.case.fft_adjustment else []),
+        *([term("report.pressure_solver", pressure_solver_text(run.case.pressure_solver, text))]
+          if run.case.pressure_solver else []),
         *([term("report.buffer", buffer_text(run.case.buffer_choice, text, number))] if run.case.buffer_choice else []),
         *([term("report.edge_strip", edge_strip_text(run.case.edge_strip, text, number))] if run.case.edge_strip else []),
         *([term("report.series_tags", escape(", ".join(run.case.series_tags)))] if run.case.series_tags else []),

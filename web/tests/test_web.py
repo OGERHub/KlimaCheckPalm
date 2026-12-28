@@ -243,6 +243,58 @@ class Laufnamen(unittest.TestCase):
         self.assertEqual(eigen["rezept"]["notizen"]["antrieb_name"], "fallwetter")
 
 
+class Druckloeser(unittest.TestCase):
+    """Drucklöser (creu 28.12.2026): neue LES-Rezepte „nach_prozessen“, Oberfläche ohne Angabe; Kopien übernehmen den
+    Löser der Vorlage, die Kopie eines alten LES-Rezepts ohne Angabe erhält ausdrücklich poisfft."""
+    setUp, tearDown = Laufnamen.setUp, Laufnamen.tearDown
+
+    def les(self):
+        return self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2015"],
+                                        wind_min=0.0, boden_quelle="try", modus="les")
+
+    def test_neu_kopie_neu_kopie_alt_und_andere_rechenart(self):
+        import hashlib
+        from klimacheck_core import fallrezept
+        v = self.les()
+        rz = self.sp.fall_rezept(v["fall"])["rezept"]
+        self.assertEqual(rz["rechnung"]["druckloeser"], "nach_prozessen")
+        ofl = self.sp.fall_vorbereiten("hof", "ist", tag="2026-07-20", modus="oberflaeche")
+        self.assertIsNone(self.sp.fall_rezept(ofl["fall"])["rezept"]["rechnung"]["druckloeser"])
+        ohne = {k: w for k, w in rz["rechnung"].items() if k != "druckloeser"}   # das Formular sendet ihn nicht
+        neu = self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], dict(ohne))
+        self.assertEqual(neu["rezept"]["rechnung"]["druckloeser"], "nach_prozessen")
+        mit = self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], dict(rz["rechnung"]))
+        self.assertEqual(mit["rezept"]["rechnung"]["druckloeser"], "nach_prozessen")
+        # altes LES-Rezept (vor dem 28.12.2026): Feld fehlt in der Datei, Prüfsumme bleibt beim Lesen gleich
+        pfad = self.sp.k.jobs / v["fall"] / f'{v["fall"]}_rezept.json'
+        d = json.loads(pfad.read_text())
+        d["rechnung"].pop("druckloeser")
+        pfad.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+        sha = hashlib.sha256(pfad.read_bytes()).hexdigest()
+        self.assertIsNone(fallrezept.laden(pfad, erwartet=sha)["rechnung"]["druckloeser"])
+        self.assertEqual(hashlib.sha256(pfad.read_bytes()).hexdigest(), sha)
+        alt = self.sp.rezept_kopieren(v["fall"], sha, dict(ohne))
+        self.assertEqual(alt["rezept"]["rechnung"]["druckloeser"], "poisfft")
+        self.assertEqual(hashlib.sha256(pfad.read_bytes()).hexdigest(), sha)
+        # Kopie als Oberfläche: keine Angabe, auch nicht die geerbte
+        o = self.sp.rezept_kopieren(v["fall"], sha,
+                                    {**ohne, "modus": "oberflaeche"})
+        self.assertIsNone(o["rezept"]["rechnung"]["druckloeser"])
+
+    def test_pruefung_nur_les_und_bekannte_werte(self):
+        from klimacheck_core import fallrezept
+        from klimacheck_core.meldungen import Meldung
+        for werte in ({"modus": "oberflaeche", "druckloeser": "poisfft"}, {"modus": "rans", "druckloeser": "nach_prozessen"},
+                      {"modus": "les", "druckloeser": "poisfft_sm"}, {"modus": "les", "druckloeser": "multigrid"}):
+            with self.subTest(werte=werte), self.assertRaises(Meldung) as m:
+                fallrezept.rechnung(werte)
+            self.assertEqual(m.exception.code, "msg.common.value_not_allowed")
+        self.assertEqual([fallrezept.druckloeser_waehlen(r, n) for r, n in
+                          ((None, 32), ("poisfft", 32), ("nach_prozessen", 8), ("nach_prozessen", 7),
+                           ("nach_prozessen", None), ("nach_prozessen", 32))],
+                         [None, "poisfft", "poisfft_sm", "poisfft", "poisfft", "poisfft_sm"])
+
+
 class Befehle(unittest.TestCase):
     """Jede Aktion mit Kommandozeile steht mit kopierbarer Zeile im Protokoll (Feld befehle)."""
     def test_befehle_lesen_und_lauf_befehle(self):

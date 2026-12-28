@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 77f97b7f530d18e9ea9b705fd899b507a03c816485542711147c2719305abb9f -->
+<!-- source-sha256: 7c647ca14baf6a24751af3cecfc5023a49b1f83dc58aac9b41d8b3d24976570c -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -62,6 +62,15 @@ number at `-X` (`batch.prozesse_fuer_fall`, never larger); queue, batch and comp
 without the field run as before, also when resuming. Reason: with too small subdomains PALM aborts while writing the
 view factors ([Known platform issues](palm/palm-source-corrections.md#known-platform-issues)). The grid preview in
 the case form shows the domain and the core count.
+
+**Pressure solver** (creu 28.12.2026; `fallrezept.druckloeser_waehlen`): new LES recipes carry `druckloeser` =
+`nach_prozessen`. The case build writes `psolver = 'poisfft_sm'` into the namelist when `palm_prozesse` is at least 8,
+otherwise `'poisfft'`; without a known process count `'poisfft'`. Solver, rule and process count are recorded in
+`<fall>_fall.json` under `druckloeser`. `npex` and `npey` stay unset; PALM chooses the decomposition itself. Surface,
+RANS, old recipes, built cases and resumed runs stay as they are. A copy of an old LES recipe explicitly gets
+`poisfft` (`fallrezept.druckloeser_kopie`). If a case with `poisfft_sm` starts with fewer processes than the build
+assumed (`batch.prozesse_fuer_fall`), the solver stays: with 4 processes PALM runs, below 4 it aborts (PAC0231), and
+also when the processes per node are not a multiple of 4 (PAC0306).
 
 Several runs compute at the same time when cores and RAM suffice for all of them. On hal2 (core budget 24) two runs
 with `-X 8` (with fewer processes for a small domain, see above) fit if there is enough RAM; on hal there is room for one. The PALM processes of a run count towards that

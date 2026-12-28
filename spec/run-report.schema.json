@@ -287,6 +287,17 @@
           ],
           "default": null
         },
+        "pressure_solver": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PressureSolver"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "buffer_choice": {
           "anyOf": [
             {
@@ -1018,6 +1029,51 @@
         "options"
       ],
       "title": "PalmBuild",
+      "type": "object"
+    },
+    "PressureSolver": {
+      "additionalProperties": false,
+      "description": "Drucklöser der LES (fall.json druckloeser, creu 28.12.2026): psolver der Namelist, Regel des Rezepts und die\nProzesszahl des Baus; ältere Fälle, Oberfläche und RANS ohne Angabe (PALM-Vorgabe poisfft).",
+      "properties": {
+        "psolver": {
+          "enum": [
+            "poisfft",
+            "poisfft_sm"
+          ],
+          "title": "Psolver",
+          "type": "string"
+        },
+        "rule": {
+          "enum": [
+            "by_processes",
+            "fixed"
+          ],
+          "title": "Rule",
+          "type": "string"
+        },
+        "processes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processes"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "psolver",
+        "rule",
+        "processes",
+        "threshold"
+      ],
+      "title": "PressureSolver",
       "type": "object"
     },
     "Quantities": {

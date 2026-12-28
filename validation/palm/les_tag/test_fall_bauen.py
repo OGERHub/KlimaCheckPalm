@@ -1344,6 +1344,7 @@ class WindregelB1(unittest.TestCase):
         d = json.loads(pfad.read_text())
         for k in ("fft_anpassung", "fft_unten"):      # vor dem 25.12.2026 gab es die FFT-Anpassung nicht
             d["rechnung"].pop(k, None)
+        d["rechnung"].pop("druckloeser", None)        # vor dem 28.12.2026 gab es den Drucklöser nicht
         rechnung_aendern(d["rechnung"])
         pfad.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
         z = fb.main(["--rezept", str(pfad), "--rezept-sha256", hashlib.sha256(pfad.read_bytes()).hexdigest()])
@@ -1688,6 +1689,60 @@ class PalmQuelltextFall(unittest.TestCase):
                 else:
                     self.assertEqual(fj["palm_quelltext"], [])
                     self.assertFalse((job / "USER_CODE").exists())
+
+    def test_druckloeser_nach_prozessen(self):
+        """Drucklöser (creu 28.12.2026): neue LES ab 8 Prozessen poisfft_sm, sonst poisfft, ausdrücklich in der
+        Namelist und in fall.json; npex/npey ungesetzt. Oberfläche und RANS ohne Angabe und ohne Zeile."""
+        from unittest import mock
+        from klimacheck_core import laufzeit
+        def p3d(fall):
+            return (self.jobs / fall / "INPUT" / f"{fall}_p3d").read_text()
+        def fj(fall):
+            return json.loads((self.jobs / fall / f"{fall}_fall.json").read_text())
+        for x, punkte, erwartet, n in (("8", 1, "poisfft_sm", 8), ("4", 1, "poisfft", 4),
+                                       ("8", laufzeit.PUNKTE_JE_PROZESS, None, None)):
+            fall = f"kc_dl_{x}_{punkte}"
+            with self.subTest(x=x, punkte=punkte), mock.patch.object(laufzeit, "PUNKTE_JE_PROZESS", punkte):
+                self.bauen(fall, "les", "--palm-arbeit", str(self.arbeit), "--palmrun-optionen", f"-c gfortran_test -X {x}")
+                f = fj(fall)
+                n = f["palm_prozesse"] if n is None else n
+                erwartet = erwartet or ("poisfft_sm" if n >= 8 else "poisfft")
+                self.assertEqual(f["druckloeser"], {"psolver": erwartet, "regel": "nach_prozessen", "prozesse": n,
+                                                    "poisfft_sm_ab": 8})
+                t = p3d(fall)
+                self.assertEqual(t.count(f"    psolver              = '{erwartet}',\n"), 1)
+                self.assertNotIn("npex", t)
+                self.assertNotIn("npey", t)
+        self.bauen("kc_dl_ohne", "les")                          # Prozesszahl unbekannt: poisfft
+        self.assertEqual(fj("kc_dl_ohne")["druckloeser"]["psolver"], "poisfft")
+        self.assertIsNone(fj("kc_dl_ohne")["druckloeser"]["prozesse"])
+        for modus in ("rans", "oberflaeche"):
+            with self.subTest(modus=modus), mock.patch.object(laufzeit, "PUNKTE_JE_PROZESS", 1):
+                fall = f"kc_dl_{modus}"
+                self.bauen(fall, modus, "--palm-arbeit", str(self.arbeit), "--palmrun-optionen", "-c gfortran_test -X 8")
+                self.assertNotIn("druckloeser", fj(fall))
+                self.assertNotIn("psolver", p3d(fall))
+                self.assertIsNone(json.loads((self.jobs / fall / f"{fall}_rezept.json").read_text())["rechnung"]["druckloeser"])
+
+    def test_druckloeser_altes_rezept_ohne_zeile(self):
+        """Altes LES-Rezept ohne Drucklöser (vor dem 28.12.2026): keine psolver-Zeile, kein Eintrag in fall.json,
+        die Rezeptdatei und ihre Prüfsumme bleiben unverändert."""
+        import hashlib
+        from unittest import mock
+        from klimacheck_core import laufzeit
+        v = self.bauen("kc_dl_alt", "les", "--nur-rezept")
+        pfad = Path(v["fallrezept"]["datei"])
+        d = json.loads(pfad.read_text())
+        self.assertEqual(d["rechnung"].pop("druckloeser"), "nach_prozessen")
+        pfad.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+        sha = hashlib.sha256(pfad.read_bytes()).hexdigest()
+        with mock.patch.object(laufzeit, "PUNKTE_JE_PROZESS", 1):
+            fb.main(["--rezept", str(pfad), "--rezept-sha256", sha, "--palm-arbeit", str(self.arbeit),
+                     "--palmrun-optionen", "-c gfortran_test -X 8"])
+        job = self.jobs / "kc_dl_alt"
+        self.assertNotIn("psolver", (job / "INPUT" / "kc_dl_alt_p3d").read_text())
+        self.assertNotIn("druckloeser", json.loads((job / "kc_dl_alt_fall.json").read_text()))
+        self.assertEqual(hashlib.sha256(pfad.read_bytes()).hexdigest(), sha)
 
     def test_ohne_konfiguration_baut_weiter_und_nennt_den_grund(self):
         f = self.bauen("kc_pq_ohne", "les")

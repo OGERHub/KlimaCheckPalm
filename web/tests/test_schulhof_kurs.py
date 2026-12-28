@@ -126,6 +126,7 @@ class Kurs(unittest.TestCase):
         self.assertEqual({k: n["rechnung"][k] for k in gleich}, gleich)
         self.assertEqual(n["rechnung"]["hmax"], b["rechnung"]["hmax"] if b["rechnung"]["hmax"] is not None else 10.0)
         self.assertEqual(n["rechnung"]["modus"], "oberflaeche")
+        self.assertIsNone(n["rechnung"]["druckloeser"])          # Drucklöser nur bei LES (creu 28.12.2026)
         self.assertEqual(n["notizen"]["kursbasis"], basis["fall"])
         self.assertEqual(n["projekt"]["szenario"], "idee")
         # Name mit Wetter und Tag des Basislaufs, nicht der Anfrage (creu 28.12.2026)

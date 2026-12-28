@@ -125,6 +125,10 @@
  function fftAnpassung(m){const f=m.fft;if(!f||!f.achsen)return null;const a=f.achsen;
   return uebersetzen('fft_adjustment.value',"{choice}: Punkte x × y gewünscht {requested}, gerechnet {computed}",
    {choice:uebersetzen('fft_adjustment.'+f.anpassung,f.anpassung),requested:`${a.x.gewuenscht} × ${a.y.gewuenscht}`,computed:`${a.x.gerechnet} × ${a.y.gerechnet}`})}
+ // Drucklöser aus fall.json (druckloeser, creu 28.12.2026): psolver und Prozesszahl des Baus; ältere Fälle ohne Angabe
+ function druckloeser(m){const d=m.druckloeser;if(!d||!d.psolver)return null;
+  return d.regel==='nach_prozessen'?uebersetzen('pressure_solver.by_processes',"{solver} (poisfft_sm ab {threshold} Prozessen; gebaut für {processes})",
+   {solver:d.psolver,threshold:d.poisfft_sm_ab,processes:d.prozesse??'–'}):uebersetzen('pressure_solver.fixed',"{solver} (wie die Vorlage)",{solver:d.psolver})}
  function steckbrief(f){
   const r=rechnung(f),m=modell(f),ausgabe=rezept(f).ausgabe?.profil;
   return [
@@ -142,6 +146,7 @@
    [uebersetzen('generator_note',"Turbulenzgenerator"),f.generator_korrektur_fehlt?text('ui.buffer_info.generator_missing','Ohne die Korrektur des Turbulenzgenerators gerechnet: Tagsüber brauchte der Generator einen großen Teil der Rechenzeit. Die Rechenzeit ist nicht mit neuen LES vergleichbar.'):null],
    [uebersetzen('boundary_correction_note',"Modellränder"),f.randkorrektur_fehlt?text('ui.buffer_info.boundary_correction_missing','Ohne die Korrekturen an den Modellrändern gerechnet: Der Wind am Westrand war verfälscht, wenn er von Westen einströmte. Die Feuchte am Südrand war falsch gesetzt; wie stark das wirkt, ist nicht beziffert. Werte nahe diesen Rändern nicht mit neuen LES vergleichen.'):null],
    [uebersetzen('fft_adjustment',"FFT-Anpassung"),fftAnpassung(m)],
+   [uebersetzen('pressure_solver',"Drucklöser"),druckloeser(m)],
    [uebersetzen('random_sequence',"Zufallsfolge"),Number.isInteger(f.ensemble)?(f.ensemble===0?uebersetzen('default_sequence',"0 · Standard"):String(f.ensemble)):null],
    [uebersetzen('output_profile',"Ausgabeprofil"),typeof ausgabe==='string'?ausgabe:null],
    [uebersetzen('section_fields',"LES-Schnittfelder"),m.schnittausgabe?.felder?.join(', ')],

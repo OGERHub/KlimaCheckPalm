@@ -27,7 +27,7 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klim
  el('pipeline_domain').value='';el('pipeline_inhalt').value='';
  const neu=fall('neuer_fall','neue_domain','neue_variante');
  neu.laufkennzeichnung={version:1,domain:'neue_domain',zweck:'Neue Fragestellung',tags:['neues-tag','zweites-tag'],quelle:'hinterlegt'};
- neu.gitter=[32,48,24];neu.dx_m=2;neu.metadaten={fall:{test:'<script> & geheimnisfrei'}};
+ neu.gitter=[32,48,24];neu.dx_m=2;neu.metadaten={fall:{test:'<script> & geheimnisfrei',druckloeser:{psolver:'poisfft_sm',regel:'nach_prozessen',prozesse:16,poisfft_sm_ab:8}}};
  neu.gitter_hinweis='Gitter aus Fallmetadaten';daten.faelle.push(neu);
  const alt=fall('kb_alter_prueffall',null,null);alt.laufkennzeichnung={domain:'ohne_projekt',zweck:'Prüffall',tags:['prüfung'],quelle:'abgeleitet'};daten.faelle.push(alt);
  await c.KCPipeline.laden();t=el('pipeline_faelle').innerHTML;
@@ -35,6 +35,8 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klim
  assert(t.includes('<summary>Laufdetails</summary>')&&t.includes('Zellweite 2 m'));
  assert(t.includes('Technische Rohdaten (JSON)')&&t.includes('Für die Anzeige automatisch zugeordnet'));
  assert(t.includes('&lt;script&gt; &amp; geheimnisfrei')&&!t.includes('<script>'));
+ // Drucklöser aus fall.json (creu 28.12.2026); ohne KCSprache bleibt die deutsche Vorlage ohne Platzhalterersatz
+ assert(t.includes('<dt>Drucklöser</dt><dd>{solver} (poisfft_sm ab {threshold} Prozessen; gebaut für {processes})</dd>'));
  assert(el('pipeline_inhalt').innerHTML.includes('zweites-tag'));
  assert(el('pipeline_zweck').innerHTML.includes('Neue Fragestellung'));
  const farbe=t.match(/pipeline-fall (farb-\d)" data-domain="neue_domain"/)[1];

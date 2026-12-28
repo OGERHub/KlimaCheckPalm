@@ -71,6 +71,14 @@ denen genau dieses Feld fehlt, bleiben lesbar und erhalten beim Lesen die
 Vorgabe `null`, also die Vorgabe ihrer Antriebsart; die Datei und ihre Prüfsumme bleiben unverändert. Jedes andere
 fehlende oder zusätzliche Feld bleibt ein Fehler.
 
+`druckloeser` (nur LES, creu 28.12.2026): `nach_prozessen` ist die Vorgabe neuer LES-Rezepte
+(`fallrezept.vorbereiten`); der Fallbau setzt `psolver = 'poisfft_sm'` ab 8 Prozessen (`palm_prozesse`), sonst
+`'poisfft'`, und hält das Ergebnis in `<fall>_fall.json` unter `druckloeser` fest. `poisfft` erhalten Kopien alter
+LES-Rezepte (`fallrezept.druckloeser_kopie`); Kopie und Kurspfad übernehmen sonst den Wert der Vorlage. Oberfläche
+und RANS tragen `null`. Das Feld kam nach dem ersten Rezeptvertrag hinzu (`fallrezept.NACHGETRAGEN`): Gespeicherte
+Rezepte ohne das Feld erhalten beim Lesen `null`, bauen ohne `psolver`-Zeile, also mit der PALM-Vorgabe `poisfft`;
+Datei und Prüfsumme bleiben unverändert.
+
 ### PALM-Parameter für Forschungsläufe
 
 `rechnung.palm` enthält geprüfte Abweichungen von den Vorgaben aus

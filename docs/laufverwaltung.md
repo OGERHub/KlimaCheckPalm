@@ -61,6 +61,15 @@ diese Zahl. Fälle ohne das Feld rechnen wie bisher, auch beim Fortsetzen. Grund
 PALM beim Schreiben der Sichtfaktoren ab ([Known platform issues](palm/palm-source-corrections.md#known-platform-issues)).
 Die Gittervorschau im Fallformular nennt Gebiet und Kernzahl.
 
+**Drucklöser** (creu 28.12.2026; `fallrezept.druckloeser_waehlen`): Neue LES-Rezepte tragen `druckloeser` =
+`nach_prozessen`. Der Fallbau schreibt `psolver = 'poisfft_sm'` in die Namelist, wenn `palm_prozesse` mindestens 8
+ist, sonst `'poisfft'`; ohne bekannte Prozesszahl `'poisfft'`. Löser, Regel und Prozesszahl stehen in
+`<fall>_fall.json` unter `druckloeser`. `npex` und `npey` bleiben ungesetzt; PALM wählt die Aufteilung selbst.
+Oberfläche, RANS, alte Rezepte, gebaute Fälle und Fortsetzungen bleiben, wie sie sind. Die Kopie eines alten
+LES-Rezepts erhält ausdrücklich `poisfft` (`fallrezept.druckloeser_kopie`). Startet ein Fall mit `poisfft_sm` mit
+weniger Prozessen, als der Bau annahm (`batch.prozesse_fuer_fall`), bleibt der Löser: Mit 4 Prozessen rechnet PALM,
+unter 4 bricht es ab (PAC0231), ebenso, wenn die Prozesse je Knoten kein Vielfaches von 4 sind (PAC0306).
+
 Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Auf hal2 (Kernbudget 24) passen
 zwei Läufe mit `-X 8` (bei kleinem Gebiet mit weniger Prozessen, siehe oben), sofern der RAM reicht; auf hal reicht es für einen. Die PALM-Prozesse eines Laufs zählen
 über seine Sitzung zum Lauf, auch wenn mpirun sie in eigene Prozessgruppen setzt. Die Grenzen je Rechner kommen aus

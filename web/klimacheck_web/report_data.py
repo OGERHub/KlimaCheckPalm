@@ -122,6 +122,15 @@ class FftAdjustment(Record):
     fft_length: dict[Literal["x", "y"], int]
 
 
+class PressureSolver(Record):
+    """Drucklöser der LES (fall.json druckloeser, creu 28.12.2026): psolver der Namelist, Regel des Rezepts und die
+    Prozesszahl des Baus; ältere Fälle, Oberfläche und RANS ohne Angabe (PALM-Vorgabe poisfft)."""
+    psolver: Literal["poisfft", "poisfft_sm"]
+    rule: Literal["by_processes", "fixed"]
+    processes: int | None
+    threshold: int
+
+
 class PalmBuild(Record):
     """PALM-Fassung des Laufs (fall.json palm_fassung, creu 25.12.2026): Konfiguration, CPU-Stufe, Compileroptionen."""
     configuration: str
@@ -168,6 +177,7 @@ class Case(Record):
     radiation_limit: RadiationLimit | None = None
     palm_build: PalmBuild | None = None
     fft_adjustment: FftAdjustment | None = None
+    pressure_solver: PressureSolver | None = None
     buffer_choice: BufferChoice | None = None
     edge_strip: EdgeStrip | None = None
     series_tags: list[str] | None = None
@@ -531,6 +541,15 @@ def wind_rule(build: dict) -> WindRule:
 FFT_CHOICES = {"kleiner": "smaller", "groesser": "larger", "keine": "none"}
 
 
+def pressure_solver(build: dict) -> PressureSolver | None:
+    """Drucklöser aus fall.json (druckloeser, fall_bauen.py); None bei älteren Fällen, Oberfläche und RANS."""
+    d = build.get("druckloeser")
+    if not isinstance(d, dict):
+        return None
+    return PressureSolver(psolver=d["psolver"], rule="by_processes" if d["regel"] == "nach_prozessen" else "fixed",
+                          processes=d.get("prozesse"), threshold=d["poisfft_sm_ab"])
+
+
 def fft_adjustment(build: dict) -> FftAdjustment | None:
     """FFT-Anpassung aus fall.json (fft, fall_bauen.py); None ohne Anpassung (ältere Fälle, Oberfläche, RANS)."""
     f = build.get("fft")
@@ -638,6 +657,7 @@ def read_run(sources: JobSources, case_id: str) -> Run:
         radiation_limit=radiation_limit(old),
         palm_build=palm_build(old),
         fft_adjustment=fft_adjustment(old),
+        pressure_solver=pressure_solver(old),
         buffer_choice=buffer_choice(old),
         edge_strip=edge_strip(old),
         series_tags=series_tags(old),

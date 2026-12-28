@@ -24,13 +24,21 @@ VORGABEN = dict(stufe=None, puffer=2.0, kontext=0.0, hmax=None, tag="2026-07-20"
                 utc_versatz=None, sonne_ab=1.5, winddamp=False, modus="les", wasser_temperatur=None,
                 ensemble=0, minuten=None, transpiration=True, baeume_weglassen=True, wind_min=None,
                 vorlauf_verfahren=None, boden_quelle=None, boden_tief_c=None, boden_begruendung=None,
-                richtung_regel="fix", puffer_regel="stufig", pufferart="wind", fft_anpassung=None, fft_unten=None)
+                richtung_regel="fix", puffer_regel="stufig", pufferart="wind", fft_anpassung=None, fft_unten=None,
+                druckloeser=None)
 # Rechenfelder, die nach dem ersten Rezeptvertrag hinzukamen: gespeicherte Rezepte ohne sie bleiben lesbar und
 # erhalten beim Lesen die Vorgabe (vorlauf_verfahren: DECISIONS 21.12., S0-4; boden_*: Bodenquelle, 22.12.2026;
 # richtung_regel/puffer_regel: DECISIONS W2/W3, Block B1 23.12.2026, ohne Angabe genau die Regel, nach der sie
 # gebaut wurden: feste Richtung, Puffer stufig).
 NACHGETRAGEN = {"vorlauf_verfahren", "boden_quelle", "boden_tief_c", "boden_begruendung", "richtung_regel",
-                "puffer_regel", "pufferart", "fft_anpassung", "fft_unten"}
+                "puffer_regel", "pufferart", "fft_anpassung", "fft_unten", "druckloeser"}
+# Drucklöser der LES (creu 28.12.2026, nur LES): „nach_prozessen“ ist die Vorgabe neuer LES-Rezepte; der Bau setzt
+# psolver = 'poisfft_sm' ab DRUCKLOESER_SM_AB Prozessen (palm_prozesse, laufzeit.kerne_fuer_gebiet), sonst 'poisfft',
+# und schreibt den Wert ausdrücklich in die Namelist (fall_bauen.py, druckloeser_waehlen). „poisfft“ tragen Kopien
+# alter LES-Rezepte. Ohne Angabe (alte Rezepte, Oberfläche, RANS) keine Zeile: PALM nimmt seine Vorgabe 'poisfft'.
+# npex/npey bleiben ungesetzt (poisfft_sm verlangt das, PALM 25.10.1 init_pegrid.f90, PAC0232).
+DRUCKLOESER = ("nach_prozessen", "poisfft")
+DRUCKLOESER_SM_AB = 8
 # Pufferart (creu 25.12.2026, nur LES): „wind“ = Breiten nach dem Wind (puffer_regel stetig, alte Rezepte stufig),
 # Vorgabe; „gleichmaessig“ = auf allen vier Seiten N × h_max, N = puffer von 1 bis 6 in Schritten von 0,5, winddamp
 # immer eingeschaltet. Alte Rezepte ohne Angabe: „wind“ (NACHGETRAGEN), sie bauen unverändert.
@@ -170,7 +178,7 @@ RECHNUNGSFELDER = {
     "vorlauf_verfahren": "spinup_air_method",
     "boden_quelle": "soil_source", "boden_tief_c": "soil_deep_temperature_c", "boden_begruendung": "soil_reason",
     "richtung_regel": "direction_rule", "puffer_regel": "buffer_rule", "pufferart": "buffer_type",
-    "fft_anpassung": "fft_adjustment", "fft_unten": "fft_steps_down",
+    "fft_anpassung": "fft_adjustment", "fft_unten": "fft_steps_down", "druckloeser": "pressure_solver",
 }
 EINGABEN = {"paket", "quelle", "szenario", "antrieb", "antrieb_reihe"}
 AUSFUEHRUNG = {"palm_arbeit", "palmrun", "palmrun_optionen", "pmeteo_venv"}
@@ -242,6 +250,40 @@ def pufferart_pruefen(r) -> None:
     if r["winddamp"] is not True:
         raise Meldung("msg.case_recipe.uniform_buffer_requires_winddamp",
                       "Gleichmäßiger Puffer: winddamp ist immer eingeschaltet", field="simulation.winddamp")
+
+
+def druckloeser_pruefen(r) -> None:
+    """Drucklöser (creu 28.12.2026): nur LES, Werte aus DRUCKLOESER oder ohne Angabe."""
+    v = r["druckloeser"]
+    if v is not None and (v not in DRUCKLOESER or r["modus"] != "les"):
+        raise Meldung("msg.common.value_not_allowed", f"Drucklöser {v!r}: nur bei LES, erlaubt {DRUCKLOESER}",
+                      field="simulation.pressure_solver", value=str(v),
+                      allowed=", ".join(DRUCKLOESER) if r["modus"] == "les" else "–")
+
+
+def druckloeser_waehlen(regel, prozesse):
+    """psolver für die Namelist: None ohne Angabe (alte Rezepte, Oberfläche, RANS), sonst poisfft oder poisfft_sm."""
+    if regel is None:
+        return None
+    if regel == "nach_prozessen" and prozesse is not None and prozesse >= DRUCKLOESER_SM_AB:
+        return "poisfft_sm"
+    return "poisfft"
+
+
+def druckloeser_kopie(alt_rechnung, rechnung_neu):
+    """Drucklöser einer Kopie (creu 28.12.2026): die Kopie übernimmt den Löser der Vorlage; eine LES-Vorlage ohne
+    Angabe (vor dem 28.12.2026) ergibt ausdrücklich poisfft. Ohne LES keine Angabe. Eine andere mitgegebene Angabe
+    bleibt und wird von rechnung() geprüft."""
+    modus = rechnung_neu.get("modus", alt_rechnung["modus"])
+    v = rechnung_neu.get("druckloeser")
+    alt = alt_rechnung.get("druckloeser")
+    if modus != "les":
+        return None if v == alt else v
+    if v is None or v == alt:
+        if alt is not None:
+            return alt
+        return "poisfft" if alt_rechnung["modus"] == "les" else None
+    return v
 
 
 def fft_pruefen(r) -> None:
@@ -335,7 +377,7 @@ def rechnung(werte):
             if type(v) is not int and not (k in ("stufe", "utc_versatz") and v is None):
                 raise Meldung("msg.common.integer_required", f"{k}: ganze Zahl erforderlich", field=feld)
         elif k not in ("tag", "modus", "vorlauf_verfahren", "boden_quelle", "boden_begruendung", "pufferart",
-                       "fft_anpassung", "fft_unten", *REGELFELDER) and v is not None:
+                       "fft_anpassung", "fft_unten", "druckloeser", *REGELFELDER) and v is not None:
             if type(v) not in (int, float) or not math.isfinite(v):
                 raise Meldung("msg.common.finite_number_required", f"{k}: endliche Zahl erforderlich", field=feld)
     try:
@@ -350,6 +392,7 @@ def rechnung(werte):
     _regeln_pruefen(r)
     pufferart_pruefen(r)
     fft_pruefen(r)
+    druckloeser_pruefen(r)
     if r["boden_quelle"] is not None and r["boden_quelle"] not in BODEN_QUELLEN:
         raise Meldung("msg.case_recipe.soil_source_invalid", "Bodenquelle unbekannt",
                       source=str(r["boden_quelle"]), allowed=", ".join(BODEN_QUELLEN))
@@ -743,6 +786,8 @@ def vorbereiten(*, fall, jobs, eingaben, werte, notizen=None, kennzeichnung=None
     werte = puffer_nach_rechenart(werte, oberflaeche_windpuffer)
     if werte.get("modus", VORGABEN["modus"]) == "les" and werte.get("fft_anpassung") is None:
         werte["fft_anpassung"] = "kleiner"       # Vorgabe neuer LES-Rezepte (creu 25.12.2026); alte bleiben ohne Angabe
+    if werte.get("modus", VORGABEN["modus"]) == "les" and werte.get("druckloeser") is None:
+        werte["druckloeser"] = "nach_prozessen"  # Vorgabe neuer LES-Rezepte (creu 28.12.2026); Kopien: druckloeser_kopie
     r = rechnung({**werte, "stufe": None, "richtung_regel": VORGABEN["richtung_regel"],
                   "puffer_regel": VORGABEN["puffer_regel"]})
     e = {k: _pfad(str(eingaben[k]), Path.cwd()) if eingaben.get(k) is not None else None for k in EINGABEN}

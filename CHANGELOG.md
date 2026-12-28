@@ -8,6 +8,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Schneller Drucklöser für neue LES (28.12.2026): Neue LES-Rezepte rechnen ab 8 Prozessen mit
+  `psolver = 'poisfft_sm'`, darunter mit `poisfft`. Das Verfahren ist dasselbe, `poisfft_sm` braucht 2 statt 6
+  Transpositionen. Der Bau schreibt den Löser in die Namelist und nach `<fall>_fall.json`; Laufbericht und Laufdetails
+  nennen ihn. Messung 28.12.2026 mit zwei Läufen ohne Kernbindung, Einzelmessung: etwa 4 % mehr Durchsatz, Druckanteil
+  je Lauf 7 bis 20 % schneller, Abweichung in RUN_CONTROL höchstens 0,74 %. Alte Rezepte, gebaute Fälle und
+  Fortsetzungen bleiben unverändert.
 - Wetter und Tag im Laufnamen (28.12.2026): neue Läufe heißen
   `kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n>`, etwa
   `kc_palm_liebig_ist_ist_try2045_sommer_20450812_v0_2_0_1`; vorhandene Läufe behalten ihre Namen. Laufliste und

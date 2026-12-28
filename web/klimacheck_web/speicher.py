@@ -1851,6 +1851,8 @@ class Speicher:
         if rechnung.get("modus", alt["rechnung"]["modus"]) != "les":
             rechnung = {k: (None if k in ("fft_anpassung", "fft_unten") and v == alt["rechnung"].get(k) else v)
                         for k, v in rechnung.items()}
+        # Drucklöser (creu 28.12.2026): Löser der Vorlage; eine alte LES-Vorlage ohne Angabe ergibt ausdrücklich poisfft
+        rechnung = {**rechnung, "druckloeser": fallrezept.druckloeser_kopie(alt["rechnung"], rechnung)}
         # Ortszeit (creu 24.12.2026): der geerbte Versatz der Vorlage gilt nicht als Angabe, die Kopie bestimmt ihn zu
         # ihrem Tag neu (fallrezept.vorbereiten); ein anderer mitgegebener Wert wird dort geprüft
         if alt["eingaben"]["paket"] and rechnung.get("utc_versatz") == alt["rechnung"]["utc_versatz"]:
