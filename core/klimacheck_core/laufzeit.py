@@ -143,8 +143,64 @@ def mpi_ohne_netz() -> str:
                                 (MPI_OHNE_NETZ, MPI_PMIX_OHNE_NETZ, MPI_OHNE_BINDUNG, MPI_HWLOC_XML))
 
 
+# Eigener Startordner je Lauf (creu 28.12.2026). palmrun 25.10.1 schreibt beim Zusammenstellen der Eingabedateien die
+# Liste „filelist“ ins aktuelle Verzeichnis und löscht sie danach (palmrun Z. 1128-1187). Vor dem Wechsel in den
+# Arbeitsordner (Z. 1863) liest es dort außerdem .palm.config.<konfiguration> (palmrun Z. 302, palmbuild Z. 154) und,
+# falls vorhanden, .palm.iofiles (Z. 571); sonst legt es dort nichts ab. Starten zwei Läufe gleichzeitig aus demselben
+# Ordner, überschreiben oder löschen sie sich die Liste; PALM bricht dann ab („has wrong ending“ oder PAC0010, Messung
+# 28.12.2026). Jeder Lauf startet palmrun deshalb aus <palm_arbeit>/start/<fall>, darin nur Verweise auf diese Dateien.
+STARTORDNER = "start"
+
+
+def _konfigname(palmrun_optionen: str) -> str:
+    """-c der palmrun-Optionen; ohne -c nimmt palmrun die Konfiguration default (wie palm_quelltext.konfigname)."""
+    import shlex
+    teile = shlex.split(palmrun_optionen or "")
+    return teile[teile.index("-c") + 1] if "-c" in teile[:-1] else "default"
+
+
+def _verweisnamen(palmrun_optionen: str) -> tuple[str, str]:
+    return f".palm.config.{_konfigname(palmrun_optionen)}", ".palm.iofiles"
+
+
+def startordner(palm_arbeit, fall: str, palmrun_optionen: str) -> Path:
+    """Startordner des Laufs anlegen und seine Verweise erneuern; wiederholter Aufruf unschädlich.
+
+    Verweise auf .palm.config.<-c-Konfiguration> und, falls in palm_arbeit vorhanden, auf .palm.iofiles. Fehlt die
+    Konfiguration, entsteht kein Verweis und palmrun meldet sie wie bisher als fehlend. Nur eigene Verweise werden
+    ersetzt; eine echte Datei gleichen Namens bleibt stehen."""
+    arbeit = Path(os.path.abspath(palm_arbeit))
+    ordner = arbeit / STARTORDNER / fall
+    ordner.mkdir(parents=True, exist_ok=True)
+    for name in _verweisnamen(palmrun_optionen):
+        ziel, verweis = arbeit / name, ordner / name
+        if verweis.is_symlink():
+            verweis.unlink()
+        if ziel.is_file() and not verweis.exists():
+            verweis.symlink_to(ziel)
+    return ordner
+
+
+def startordner_entfernen(palm_arbeit, fall: str) -> bool:
+    """Startordner des Laufs löschen, nur wenn er außer Verweisen auf .palm.config.* und .palm.iofiles leer ist."""
+    ordner = Path(os.path.abspath(palm_arbeit)) / STARTORDNER / fall
+    if ordner.is_symlink() or not ordner.is_dir():
+        return False
+    inhalt = list(ordner.iterdir())
+    if any(not (p.is_symlink() and (p.name.startswith(".palm.config.") or p.name == ".palm.iofiles")) for p in inhalt):
+        return False
+    for p in inhalt:
+        p.unlink()
+    ordner.rmdir()
+    return True
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] == ["kerne"]:                    # Shell: install/lib.sh
+    if sys.argv[1:2] == ["startordner"] and len(sys.argv) == 5:      # Shell: cd "$(python3 …/laufzeit.py startordner …)"
+        print(startordner(sys.argv[2], sys.argv[3], sys.argv[4]))
+    elif sys.argv[1:2] == ["startordner-entfernen"] and len(sys.argv) == 4:
+        startordner_entfernen(sys.argv[2], sys.argv[3])
+    elif sys.argv[1:] == ["kerne"]:                    # Shell: install/lib.sh
         print(kerne())
     elif sys.argv[1:] == ["palm-konfig"]:            # Shell: Installer und Testskripte
         print(PALM_KONFIG)
@@ -153,4 +209,5 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["mpi-ohne-netz"]:          # Shell: eval "$(python3 …/laufzeit.py mpi-ohne-netz)"
         print(mpi_ohne_netz())
     else:
-        sys.exit("Aufruf: python3 core/klimacheck_core/laufzeit.py kerne|palm-konfig|palmrun-optionen|mpi-ohne-netz")
+        sys.exit("Aufruf: python3 core/klimacheck_core/laufzeit.py kerne|palm-konfig|palmrun-optionen|mpi-ohne-netz|"
+                 "startordner <palm_arbeit> <fall> <optionen>|startordner-entfernen <palm_arbeit> <fall>")

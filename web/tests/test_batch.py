@@ -408,6 +408,35 @@ class Batch(unittest.TestCase):
                 subprocess.run(["bash", "-c", skript], env={**env, **gesetzt}, capture_output=True)
                 self.assertIn(erwartet, (job / "palmrun.log").read_text(encoding="utf-8"))
 
+    def test_startordner_je_lauf_und_aufraeumen(self):
+        """Eigener Startordner je Lauf (creu 28.12.2026): palmrun startet aus <palm_arbeit>/start/<fall> mit Verweis auf
+        die -c-Konfiguration; nach Erfolg wird er entfernt, bei Abbruch bleibt er; angezeigte Befehle ebenso."""
+        from klimacheck_web.batch import lauf_befehle
+        with tempfile.TemporaryDirectory() as tmp:
+            arbeit = Path(tmp) / "palm"; arbeit.mkdir()
+            (arbeit / ".palm.config.x").write_text("%base_directory /x\n")
+            palmrun = Path(tmp) / "palmrun-test"
+            palmrun.write_text('#!/usr/bin/env bash\necho "start=$(pwd)"; [ -f .palm.config.x ] && echo konfiguration; '
+                               '[ -f "$KC_TEST_FEHLER" ] && exit 1; echo "palmrun finished"\n')
+            palmrun.chmod(0o700)
+            for fall in ("kc_a_1", "kc_b_1"):
+                job = Path(tmp) / "jobs" / fall; job.mkdir(parents=True)
+                (job / f"{fall}_fall.json").write_text(json.dumps({"modus": "oberflaeche"}), encoding="utf-8")
+                skript = lauf_block(fall, job, arbeit, "-c x", job, False, palmrun=str(palmrun))
+                subprocess.run(["bash", "-c", skript], capture_output=True, env={**os.environ, "KC_TEST_FEHLER": str(job / "f")})
+                log = (job / "palmrun.log").read_text(encoding="utf-8")
+                self.assertIn(f"start={arbeit / 'start' / fall}\nkonfiguration\n", log)
+                self.assertTrue((job / "FERTIG").exists())
+                self.assertFalse((arbeit / "start" / fall).exists())                 # nach Erfolg entfernt
+                (job / "f").touch(); (job / "FERTIG").unlink()                       # zweiter Start: Abbruch
+                subprocess.run(["bash", "-c", skript], capture_output=True, env={**os.environ, "KC_TEST_FEHLER": str(job / "f")})
+                self.assertTrue((job / "ABGEBROCHEN").exists())
+                self.assertTrue((arbeit / "start" / fall / ".palm.config.x").is_symlink())   # bei Abbruch bleibt er
+                zeile = lauf_befehle(fall, job, arbeit, "-c x", job, False, palmrun=str(palmrun))[-1]
+                r = subprocess.run(["bash", "-c", zeile], capture_output=True, text=True)
+                self.assertIn(f"start={arbeit / 'start' / fall}\nkonfiguration\n", r.stdout)   # Selbststart ebenso
+            self.assertTrue((arbeit / ".palm.config.x").is_file())
+
     def test_rans_abschluss_prueft_modellzeit_und_frische_windausgaben(self):
         from netCDF4 import Dataset
         from klimacheck_web.batch import rans_lauf_fertig

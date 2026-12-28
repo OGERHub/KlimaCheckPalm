@@ -261,7 +261,8 @@ class Befehle(unittest.TestCase):
             job = r / "jobs" / "f"; job.mkdir(parents=True)
             l = lauf_befehle("f", job, r, "-X 8", r / "venv", True, palmrun="/p/palmrun")
             self.assertTrue(l[0].endswith(f"pmeteo -c {job}/f.yaml"))
-            self.assertEqual(l[-1], f"cd {r} && /p/palmrun -r f -X 8")
+            from klimacheck_web.batch import startordner_cd                  # eigener Startordner (28.12.2026)
+            self.assertEqual(l[-1], f"{startordner_cd('f', r, '-X 8')} && /p/palmrun -r f -X 8")
             self.assertEqual(len(l), 2)                                          # ohne Strahlungsdatei
             (job / "f_strahlung.json").write_text("{}")
             self.assertIn("strahlung_einfuegen.py", lauf_befehle("f", job, r, "-X 8", r / "venv", True)[1])

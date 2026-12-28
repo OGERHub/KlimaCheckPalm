@@ -307,7 +307,11 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
             f.write(T("part_start", part=teil, command=shlex.join(befehl), minutes=f"{minuten:g}") + "\n")
             f.flush()
             beginn = f.tell()
-            p = subprocess.Popen(befehl, cwd=palm_arbeit, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
+            # eigener Startordner je Lauf, Verweise je Teil erneuert (laufzeit.startordner, creu 28.12.2026); palm_arbeit
+            # bleibt sonst überall gleich (Arbeitskatalog, DO_STOP_NOW, Modellzeit, Sicherungen)
+            from klimacheck_core.laufzeit import startordner
+            p = subprocess.Popen(befehl, cwd=startordner(palm_arbeit, fall, optionen), stdin=subprocess.DEVNULL,
+                                 stdout=f, stderr=subprocess.STDOUT)
             angefordert = False
             gestartet = time.monotonic()
             while True:

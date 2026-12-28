@@ -128,6 +128,22 @@ def teile_befehl(fall: str, job: Path, palm_arbeit: Path, palmrun: str, palmrun_
             + (" --fortsetzen" if fortsetzen else ""))
 
 
+def startordner_cd(fall: str, palm_arbeit: Path, palmrun_optionen: str) -> str:
+    """Shell: in den eigenen Startordner des Laufs wechseln, Verweise dabei erneuern (laufzeit.startordner, creu
+    28.12.2026: gleichzeitige palmrun-Starts teilen sich sonst ./filelist). Klappt das Anlegen nicht, startet palmrun
+    wie bisher aus palm_arbeit."""
+    q = shlex.quote
+    return (f"kc_start=\"$({q(sys.executable)} {q(str(Path(laufzeit.__file__).resolve()))} startordner "
+            f"{q(str(palm_arbeit))} {q(fall)} {q(palmrun_optionen)})\" && cd \"$kc_start\" || cd {q(str(palm_arbeit))}")
+
+
+def startordner_entfernen_befehl(fall: str, palm_arbeit: Path) -> str:
+    """Shell: Startordner nach dem Laufende entfernen, nur wenn er außer den Verweisen leer ist."""
+    q = shlex.quote
+    return (f"{q(sys.executable)} {q(str(Path(laufzeit.__file__).resolve()))} startordner-entfernen "
+            f"{q(str(palm_arbeit))} {q(fall)}")
+
+
 def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
                  pmeteo: bool, palmrun: str = "palmrun", fortsetzen: bool = False) -> list[str]:
     """Die Befehle eines Laufs als kopierbare Zeilen (wie in lauf_block), für Protokoll und Anzeige."""
@@ -140,7 +156,7 @@ def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str,
     if _modus(job, fall) == "les":
         aus.append(teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen))
     else:
-        aus.append(f"cd {q(str(palm_arbeit))} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
+        aus.append(f"{startordner_cd(fall, palm_arbeit, palmrun_optionen)} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
     return aus
 
 
@@ -238,20 +254,21 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
     else:
         start = f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\npalm_rc=$?\n"
         gesichert = ""
-    t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
+    t += (lg(q(f"{fall}: cd {palm_arbeit}/{laufzeit.STARTORDNER}/{fall} && {befehl}")) +
           (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
           # MPI-Start ohne Netzwerkverbindung und ohne libxml2 in hwloc (laufzeit.MPI_OHNE_NETZ, MPI_HWLOC_XML,
           # creu 27.12.2026); für LES, RANS, Oberfläche, Batch und Weiterrechnen, alle über diesen Block
           # (warteschlange und rechenknoten)
           f"{laufzeit.mpi_ohne_netz()}   # Open MPI: Start ohne Netz über lo, hwloc ohne libxml2\n" +
-          f"cd {q(str(palm_arbeit))}\n" + start +
+          # eigener Startordner je Lauf (laufzeit.startordner, creu 28.12.2026); palmteile setzt ihn für LES je Teil
+          f"{startordner_cd(fall, palm_arbeit, palmrun_optionen)}\n" + start +
           f"{gesichert}if grep -q 'palmrun finished' {j}/palmrun.log{pruefung}; then "
           # Zuschnitt (ADR 0006, Schritt 4): ein Fehler lässt die Rohdateien unverändert (Rückleseprüfung vor dem
           # Ersetzen, Manifest je Datei); der Lauf bleibt fertig, die Leser nehmen je Datei die passende Kernmaske.
           f"{zuschnitt_befehl(job)} >> {j}/zuschnitt.log 2>&1 || "
           + (f"log {q(fall + ': Zuschnitt fehlgeschlagen, Ausgabe bleibt ungeschnitten, siehe zuschnitt.log')}; "
              if log else "true; ") +
-          f"touch {j}/FERTIG; "
+          f"touch {j}/FERTIG; cd {q(str(palm_arbeit))} && {startordner_entfernen_befehl(fall, palm_arbeit)} || true; "
           + (f"log {q(fall + ': fertig')}; " if log else "") +
           # Ergebnisse in den Datenordner (docs/ablage.md, Schicht 2); Fehler stören den Lauf nicht
           f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen {q(fall)} --git) "

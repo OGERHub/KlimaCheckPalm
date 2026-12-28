@@ -24,6 +24,8 @@ fall=$2; akt=""
 while [ $# -gt 0 ]; do [ "$1" = "-a" ] && akt=$2; shift; done
 job=$KC_TEST_JOB; tmp=$KC_TEST_TMP/$fall.$$; mkdir -p "$tmp" "$job/MONITORING" "$job/RESTART" "$job/SVF"
 echo "aktivierung: $akt"
+echo "startordner: $(pwd)"
+[ -f .palm.config.test ] && echo "konfiguration im startordner"
 namelist="$job/INPUT/${fall}_p3d"
 [[ "$akt" == d3r* ]] && namelist="$job/INPUT/${fall}_p3dr"
 ende_genau=$(awk -F= '/end_time/ {gsub(/[^0-9.]/, "", $2); print $2; exit}' "$namelist")
@@ -161,6 +163,22 @@ class Teile(unittest.TestCase):
         self.assertNotIn("svf", log)
         self.assertEqual((self.job / ".t").read_text().strip(), "300")
         self.assertEqual(pt.sicherungen(self.job, "f"), [])
+
+    def test_startordner_je_teil_und_beim_fortsetzen(self):
+        # eigener Startordner je Lauf (creu 28.12.2026): jeder Teil startet palmrun aus <palm_arbeit>/start/<fall> und
+        # findet dort die Konfiguration; palm_arbeit bleibt für Arbeitskatalog und Sicherungen
+        import threading
+        threading.Timer(0.15, lambda: (self.job / pt.SICHERN).touch()).start()
+        with mock.patch.dict(os.environ, KC_TEST_SCHRITT="0.05"):
+            self.assertEqual(self.rechnen(minuten=60), pt.GESICHERT)
+            self.assertEqual(self.rechnen(fortsetzen=True, minuten=60), 0)
+        log = (self.job / "palmrun.log").read_text()
+        teile = log.count("palmrun finished")
+        self.assertGreaterEqual(teile, 2)
+        start = (self.arbeit / "start" / "f").resolve()
+        self.assertEqual(log.count(f"startordner: {start}\n"), teile)
+        self.assertEqual(log.count("konfiguration im startordner\n"), teile)
+        self.assertEqual(sorted(x.name for x in (self.arbeit / "start" / "f").iterdir()), [".palm.config.test"])
 
     def test_fortsetzen_ohne_sicherung(self):
         self.assertEqual(self.rechnen(fortsetzen=True), 1)

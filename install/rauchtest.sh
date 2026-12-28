@@ -30,7 +30,10 @@ job="$KC_JOBS/$fall"
 konf="$PALM_KONFIG"
 if [ -n "${KC_PALM_STUFE:-}" ] && [ "$KC_PALM_STUFE" != konservativ ]; then konf="${PALM_KONFIG}_$KC_PALM_STUFE"; fi
 "$PY" -m klimacheck_core.palm_stufe pruefen "$KC_PALM_ARBEIT" "$konf" || fehler "PALM-Fassung $konf passt nicht zu dieser CPU"
-cd "$KC_PALM_ARBEIT"
+# eigener Startordner je Lauf (laufzeit.startordner, creu 28.12.2026): gleichzeitige palmrun-Starts teilen sich sonst
+# ./filelist; klappt das Anlegen nicht, startet palmrun wie bisher aus KC_PALM_ARBEIT
+start="$("$PY" "$KC_REPO/core/klimacheck_core/laufzeit.py" startordner "$KC_PALM_ARBEIT" "$fall" "-c $konf")" || start="$KC_PALM_ARBEIT"
+cd "$start"
 if ! palmrun -r "$fall" -c "$konf" -a 'd3#' -X "$KC_KERNE" -v -z < /dev/null > "$job/palmrun.log" 2>&1 ||
    ! grep -q 'palmrun finished' "$job/palmrun.log"; then
   touch "$job/ABGEBROCHEN"
@@ -38,6 +41,8 @@ if ! palmrun -r "$fall" -c "$konf" -a 'd3#' -X "$KC_KERNE" -v -z < /dev/null > "
   fehler "Rauchtest $fall fehlgeschlagen: $job/palmrun.log"
 fi
 touch "$job/FERTIG"
+cd "$KC_PALM_ARBEIT"
+"$PY" "$KC_REPO/core/klimacheck_core/laufzeit.py" startordner-entfernen "$KC_PALM_ARBEIT" "$fall" || true
 "$PY" -m klimacheck_web.ablegen "$fall"
 test -f "$KC_DATEN/projekte/$projekt/ergebnisse/$fall/ablage.json"
 printf 'Rauchtest abgeschlossen. Laufkennung: %s\n' "$fall"
