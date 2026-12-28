@@ -1011,6 +1011,10 @@ def main(argv=None) -> dict:
             from klimacheck_core.szenario import anwenden
             sz = json.loads(Path(a.szenario).read_text(encoding="utf-8"))
             szene, sz_bericht = anwenden(szene, sz["massnahmen"], lade_katalog())
+        # A9 (creu 28.12.2026): dieselben Erfassungsregeln; alte Verstöße als Einschränkung, kein Abbruch
+        from klimacheck_core.standort import erfassungsbefunde, lade_katalog as _lk
+        _v, _h = erfassungsbefunde(szene, _lk())
+        erfassung_befunde = [m.objekt() for _, m in _v]
         weg = [b for b in szene.baeume if None in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte)]
         if weg and a.unvollstaendige_baeume_weglassen:
             szene.baeume = [b for b in szene.baeume if b not in weg]
@@ -1337,6 +1341,8 @@ def main(argv=None) -> dict:
     anpassungen.extend(gruendach_meldung(b) for b in (treiber.get("paket_materialien") or {}).get("gruendach_unterbau", []))
     # Prüfbefunde Teil 2 (creu 28.12.2026): Hinweise in Oberfläche und Fall (B3, B7, B10)
     from klimacheck_core.meldungen import Meldung as _M
+    for b in (erfassung_befunde if a.paket else []):            # A9: alte Erfassungsverstöße, kein Abbruch
+        anpassungen.append(_M(b["code"], b["code"], **b.get("params", {})))
     if treiber.get("gruendach_bodenwerte") == "erste_flaeche":
         anpassungen.append(_M("msg.case_build.green_roof_soil_first_surface",
                               "PALM nimmt die Bodenwerte der Begrünung von der ersten Gebäudefläche je Prozess"))
@@ -1386,6 +1392,7 @@ def main(argv=None) -> dict:
                                             "Annahme 10 m: Windmesshöhe fehlt in der Messreihe (messhoehen_m.wind)"
                                             if reihe.wind_hoehe_annahme else "Messreihe, messhoehen_m.wind")},
         "druck": druck, "vorlauf_luft": vorlauf, "boden": boden,
+        **({"erfassung_befunde": erfassung_befunde} if a.paket and erfassung_befunde else {}),
         "windprofil": wind_angabe if a.modus != "les" else None,
         "antrieb_zuordnung": zuordnung, "zelle_3034": fall_zelle,
         "antrieb_reihe": None if reihe is None else {

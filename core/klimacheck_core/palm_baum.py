@@ -150,17 +150,17 @@ def lad_bad(baeume: list[dict], ny: int, nx: int, dz: float, zelle: float, x0: f
         if t is None:
             berichte.append({"x": p["x"], "y": p["y"], "verworfen": "palm_csd: zu niedrig"})
             continue
-        objekte.append((t, form, rechen))
+        objekte.append((t, form, rechen, len(berichte)))
         berichte.append({"x": p["x"], "y": p["y"], "gattung": veg.tree_defaults[w["typ"]].species.strip(),
                          "werte": {k: w[k] for k in PARAMETER}, "hoehe_gerechnet": float(rechen), "herkunft": h})
     if not objekte:
         return np.zeros((1, ny, nx), np.float32), np.zeros((1, ny, nx), np.float32), 1, berichte
-    nz = max(int(t.height / dz) + 2 for t, _, _ in objekte)
+    nz = max(int(t.height / dz) + 2 for t, *_ in objekte)
     lad = np.zeros((nz, ny, nx), np.float32); bad = np.zeros((nz, ny, nx), np.float32)
     s_lad = ma.masked_all((nz, ny, nx)); s_bad = ma.masked_all((nz, ny, nx))
     tid = ma.masked_all((nz, ny, nx), dtype=int); ttyp = ma.masked_all((nz, ny, nx), dtype=int)
     z = np.r_[0.0, (np.arange(1, nz) - 0.5) * dz]
-    for t, form, rechen in objekte:
+    for t, form, rechen, nr in objekte:
         gen.add_tree_to_3d_fields(t, s_lad, s_bad, tid, ttyp)
         def_l, def_b = ~ma.getmaskarray(s_lad), ~ma.getmaskarray(s_bad)
         l, b = ma.filled(s_lad, 0.0).astype(np.float32), ma.filled(s_bad, 0.0).astype(np.float32)
@@ -177,6 +177,12 @@ def lad_bad(baeume: list[dict], ny: int, nx: int, dz: float, zelle: float, x0: f
                 lk = l[k, js, is_]
                 b[k, js, is_] = np.where(lk > 0, (1.0 - lk / (lmax + 0.01)) * 0.1, 0.0)
         lad = np.maximum(lad, l); bad = np.maximum(bad, b)
+        # A5 (creu 28.12.2026): gerechnete Oberkante und Kronenunterkante dieses Baums (nur Anzeige)
+        ks = np.flatnonzero(l.any(axis=(1, 2)))
+        ks = ks[ks >= 1]
+        if ks.size:
+            berichte[nr]["oberkante_gerechnet_m"] = float(ks.max() * dz)
+            berichte[nr]["kronenunterkante_gerechnet_m"] = float((ks.min() - 1) * dz)
         s_lad[def_l] = ma.masked; s_bad[def_b] = ma.masked
         tid[:] = ma.masked; ttyp[:] = ma.masked
     return lad, bad, nz, berichte

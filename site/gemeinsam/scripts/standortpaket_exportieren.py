@@ -275,6 +275,10 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     (ziel / "paket.json").write_text(json.dumps(kopf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     befunde = pruefe(lade_paket(ziel), katalog)
+    # Erfassungsregeln (creu 28.12.2026): verstoßende Bäume werden weder übernommen noch verschoben noch weggelassen,
+    # sondern mit Kennung und Ort aufgeführt; das Paket gilt dann als nicht verwendbar
+    from klimacheck_core.standort import erfassungsbefunde
+    verstoesse = [str(m) for _, m in erfassungsbefunde(lade_paket(ziel), katalog)[0]]
     bericht = {
         "paket": str(ziel), "zellen": [nx, ny], "ursprung": [x0, y0],
         "gebaeude": len(geb), "gebaeude_ohne_hoehe": ohne_h,
@@ -284,7 +288,8 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
         "baeume": len(baeume), "baeume_unvollstaendig": len(unvollstaendig),
         "baumquellen_im_ausschnitt": baumzahl, "referenzbaeume_uebernommen": referenzbaeume,
         "befunde_pruefe": befunde,
-        "verwendbar": not befunde,
+        "erfassung_verstoesse": verstoesse,
+        "verwendbar": not befunde and not verstoesse,
     }
     if dgm1:
         bericht['gelaende'] = dict(ursprung_m_nhn=bezug_nhn, relief_m=float(gelaende.max()))

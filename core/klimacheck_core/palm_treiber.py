@@ -91,6 +91,48 @@ def fenster_satz_befund(sz: dict, code=None):
                    albedo=round(float(a), 4), transmissivity=round(t, 4))
 
 
+def _fenster_satz_befunde(s: Standort, sz: dict, code: int, sel: np.ndarray, stufen, standard_typ: int):
+    """B20: Fensteroptik eines Gebäudesatzes auf den Zellen sel je Ebene und vorkommendem Gebäudetyp, ohne
+    angegebenen Durchlass mit dem Wert des Gebäudetyps; nur bei Fensteranteil > 0 und ohne PALM-Fenster.
+    Liefert ((code, ebene, gebäudetyp), Meldung)."""
+    if sz.get("fenster_palm_vorgabe"):
+        return
+    w = float(sz.get("fenster", 0.0))
+    _, fab = albedo_typ(sz.get("fenster_albedo", sz["albedo"]))
+    gtyp = s.gebaeude_typ if s.gebaeude_typ is not None else np.full(s.form, standard_typ)
+    for st in stufen:
+        for gt in np.unique(gtyp[sel]):
+            # Anteil wie in building_fraction: eigener Wert (fehlt er: 0), nur mit fensteranteil_palm_vorgabe der
+            # Anteil des Gebäudetyps (Wände)
+            anteil = (w if sz.get("fenster") is not None or not sz.get("fensteranteil_palm_vorgabe")
+                      else (FENSTER_ANTEIL.get(int(gt), 0.0) if st < 2 else 0.0))
+            if anteil <= 0:
+                continue
+            t_f = (float(sz["transmissivitaet"]) if sz.get("transmissivitaet") is not None
+                   else FENSTER_DURCHLASS[st].get(int(gt)))
+            if t_f is None:
+                continue
+            if (b := fenster_optik_befund(fab, t_f, code=int(code), gebaeudetyp=int(gt), ebene=st)):
+                yield (int(code), int(st), int(gt)), b
+
+
+def fenster_befunde(s: Standort, standard_typ: int = 1) -> list[tuple[tuple, Meldung]]:
+    """Alle Fensterbefunde (B20) eines Standorts ohne Abbruch, für die Erfassung (A7, creu 28.12.2026)."""
+    gs = (s.materialien or {}).get("gebaeude", {})
+    if not gs:
+        return []
+    geb = s.gebaeude_hoehe > 0
+    aus = []
+    for raster, stufen in ((s.wand_code, (0, 1)), (s.dach_code, (2,))):
+        if raster is None:
+            continue
+        for code, sz in gs.items():
+            sel = geb & (raster == int(code))
+            if sel.any() and "albedo" in sz:
+                aus.extend(_fenster_satz_befunde(s, sz, int(code), sel, stufen, standard_typ))
+    return aus
+
+
 def gebaeude_schichten(terrain: np.ndarray, hoehe: np.ndarray, bid: np.ndarray, dz: float) -> np.ndarray:
     """Zahl der Schichten, die PALM je Gebäudesäule über dem lokalen Gelände mit Gebäude füllt (B1, creu 28.12.2026).
 
@@ -398,22 +440,9 @@ def parameterfelder(s: Standort, geb: np.ndarray, standard_typ: int = 1) -> tupl
                                   code=int(code), layer_count=len(fl), required_count=NZW)
                 ftiefe = [lg["dicke"] for lg in fl]
                 fat, fab = albedo_typ(sz.get("fenster_albedo", sz["albedo"]))
-                # B20 (creu 28.12.2026): Fensteroptik je Ebene und vorkommendem Gebäudetyp prüfen, ohne Durchlass
-                # mit dem Wert des Gebäudetyps; nur bei Fensteranteil > 0 und ohne PALM-Fenster
-                if not palm_fenster:
-                    gtyp = s.gebaeude_typ if s.gebaeude_typ is not None else np.full(s.form, standard_typ)
-                    for st in stufen:
-                        for gt in np.unique(gtyp[sel]):
-                            # Anteil wie unten in building_fraction: eigener Wert (fehlt er: 0), nur mit
-                            # fensteranteil_palm_vorgabe der Anteil des Gebäudetyps (Wände)
-                            anteil = (w if sz.get("fenster") is not None or not sz.get("fensteranteil_palm_vorgabe")
-                                      else (FENSTER_ANTEIL.get(int(gt), 0.0) if st < 2 else 0.0))
-                            if anteil <= 0:
-                                continue
-                            t_f = (float(sz["transmissivitaet"]) if sz.get("transmissivitaet") is not None
-                                   else FENSTER_DURCHLASS[st][int(gt)])
-                            if (b := fenster_optik_befund(fab, t_f, code=int(code), gebaeudetyp=int(gt), ebene=st)):
-                                raise b
+                # B20 (creu 28.12.2026): Fensteroptik je Ebene und vorkommendem Gebäudetyp; der Fallbau bricht ab
+                for _, b in _fenster_satz_befunde(s, sz, int(code), sel, stufen, standard_typ):
+                    raise b
                 if "fenster_albedo" in sz and not palm_fenster:
                     bericht["albedo_abweichung_max"] = max(bericht["albedo_abweichung_max"], abs(fab - sz["fenster_albedo"]))
                 for t, st in zip(typen_idx, stufen):

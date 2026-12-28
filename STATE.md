@@ -33,7 +33,16 @@
   PALM-Bäume, `kronen_lad.tif` mit Gelände, extensive Gründächer, geänderte oder eigene Hecken oder eine Startfeuchte
   über der Sättigung enthalten. Gespeicherte Fälle und Berichte bleiben unverändert.
 
+- Saubere Erfassung (creu 28.12.2026, A1 bis A11): gemeinsame Prüfung im Kern für alle Speicherwege, Dachbäume,
+  beschnittene Kronen in der Karte, Fallbau mit Einschränkung statt Abbruch; Treiberfelder aller Projekte (Ist und
+  Szenarien) vor und nach der Änderung gleich. Lesende Liste aller Verstöße: `scripts/erfassung_pruefen.py`.
+
 **Offen:**
+- Saubere Erfassung, Teil B: `scripts/stammzellen_oeffnen.py` für palm_steinmuehle_ist (3 Bäume auf Asphalt,
+  Vorschlag Boden 105 „offener Lehm“) führt creu nach Durchsicht auf hal2 aus; Merkmal `stammzelle: offen` für das
+  durchlässige Parkplatzpflaster (palm_liebig_ist, palm_liebig_v2) nur vorgeschlagen; liebig, palm_liebig_ist und
+  steinmuehle bleiben unbereinigt; Szenarien in humf, opendata_steinmuehle, liebig (kliebig_sz1) und steinmuehle
+  (baum_alein) mit Bäumen auf dichtem Belag nur aufgeführt. A6 für gespeicherte Belagsmaßnahmen: offene Frage.
 - Eine LES über mehrere Teile und eine LES mit Netzausfall sind auf diesem Rechner noch nicht nachgewiesen; Debian 13
   bleibt bis dahin „in Prüfung“.
 - Messung zu `PUNKTE_JE_PROZESS` (Startwert aus einer Nachrechnung, nicht gemessen).

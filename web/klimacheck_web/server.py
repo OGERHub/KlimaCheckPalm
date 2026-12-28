@@ -1827,25 +1827,39 @@ class Massnahme(BaseModel):
     gebaeude_vorher: str | None = None
 
 
+def _erfassungstexte(e: dict | None, request: Request) -> list[str]:
+    """Hinweise nach dem Speichern einer Maßnahme als Texte in der Sprache der Oberfläche."""
+    if not e:
+        return []
+    sprache = _sprache_aus_cookie(request)
+    texte = [sprachmodul.meldungstext(h["code"], h["params"], sprache) for h in e.get("hinweise", [])]
+    for schluessel, code in (("stammzellen_behalten", "ui.map.stem_cells_kept"),
+                             ("dachbaeume_entfernt", "ui.map.roof_trees_removed")):
+        if e.get(schluessel):
+            texte.append(sprachmodul.text(code, {"count": e[schluessel]}, sprache))
+    return texte
+
+
 def _hoehengrenzen(sid: str) -> dict | None:
     """Höchsthöhen des Projekts, wenn sie für diesen Zugang gelten (zugaenge.hoehengrenze_gilt), sonst None."""
     return za.hoehengrenzen_aktuell(sid)
 
 
 @app.post("/api/massnahme")
-def massnahme(q: Massnahme):
+def massnahme(q: Massnahme, request: Request):
     def speichern():
         hoehen = _hoehengrenzen(q.standort)     # beim Setzen und Ändern geprüft, nicht erst beim Rechnen
         if q.dom_radius_m is None:
-            sp.massnahme(q.standort, q.szenario, q.massnahme, baum_index=q.baum_index, baum_vorher=q.baum_vorher,
-                         materialauswahl=q.materialauswahl, gebaeude_vorher=q.gebaeude_vorher, hoehen=hoehen)
+            erg = sp.massnahme(q.standort, q.szenario, q.massnahme, baum_index=q.baum_index, baum_vorher=q.baum_vorher,
+                               materialauswahl=q.materialauswahl, gebaeude_vorher=q.gebaeude_vorher, hoehen=hoehen)
         else:
             p = profile.AKTUELL.get()
             if p is not None and p["unterricht"]["baumvorlagen"] is not None and not p["unterricht"].get("baumparameter_frei"):
                 raise profile.Verbotenmeldung("msg.teaching_profile.tree_not_permitted",
                                               "Baumparameter sind im Unterrichtsprofil festgelegt")
-            sp.massnahme(q.standort, q.szenario, q.massnahme, dom_radius_m=q.dom_radius_m, hoehen=hoehen)
-        return sp.zustand(q.standort, q.szenario)
+            erg = sp.massnahme(q.standort, q.szenario, q.massnahme, dom_radius_m=q.dom_radius_m, hoehen=hoehen)
+        # Hinweise der Erfassung (behaltene Stammzellen, entfernte Dachbäume, Belag ohne Angabe), creu 28.12.2026
+        return {**sp.zustand(q.standort, q.szenario), "erfassung": _erfassungstexte(erg.get("erfassung"), request)}
     return _fehler(speichern)
 
 

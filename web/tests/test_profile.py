@@ -48,8 +48,9 @@ def speicher(r):
                pmeteo_venv=r / "kein_pmeteo", palmrun_optionen="-X 1", python=sys.executable,
                protokoll=r / "web.jsonl", batches=r / "batches", daten=r, palmrun="/bin/true")
     def laden(_):
-        return Standort("hof", 50, 7, 25832, 1000, 2000, 1, np.zeros((20, 30)),
-                        np.full((20, 30), 4), np.full((20, 30), 3)), {"name": "Hof"}
+        from web.tests.test_web import HOF_STAMMSTELLEN, stammzellen_oeffnen
+        return stammzellen_oeffnen(Standort("hof", 50, 7, 25832, 1000, 2000, 1, np.zeros((20, 30)),
+                                            np.full((20, 30), 4), np.full((20, 30), 3)), HOF_STAMMSTELLEN), {"name": "Hof"}
     for sid in ("hof", "fremd"):
         p = k.pakete / sid / "paket.json"
         p.parent.mkdir(parents=True)

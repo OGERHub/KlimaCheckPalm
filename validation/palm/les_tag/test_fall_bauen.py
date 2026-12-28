@@ -31,6 +31,7 @@ def hof():
     geb = np.zeros((ny, nx)); geb[2:8, 3:10] = 12.0          # Gebäude im Nordwesten
     boden = np.full((ny, nx), 4); boden[geb > 0] = 0
     her = np.full((ny, nx), 3); her[geb > 0] = 2
+    boden[ny - 1 - 10, 25] = 3                                 # Stammzelle des Baums offen (Rasen), A3 28.12.2026
     return Standort("hof", 50.95, 6.91, 25832, X0, Y0, 1.0, geb, boden, her,
                     [Baum(X0 + 25.5, Y0 + 10.5, 10.0, 3.0, 3.0, "mittel", "test")])
 

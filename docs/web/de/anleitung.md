@@ -378,6 +378,18 @@ wird zur Laufzeit aus der PALM-Installation geladen und ist nicht Teil des Repos
 (GPLv3). Die aus ENVI-met importierten Pflanzendaten der Legacy-Version werden nicht
 verwendet.
 
+**Regeln für Bäume beim Speichern.** Ein Baum am Boden braucht eine offene Stammzelle: offenen Boden,
+Vegetation, Hecke, Wasser oder einen offenen Belag (Kies, Splitt, Schotter, Hackschnitzel, Tenne). Auf dichtem
+Belag (Asphalt, Beton, Pflaster, Tartan, Kunstrasen) und in Gebäuden wird er abgelehnt; zuerst die Stammzelle
+öffnen. Mit **Auf dem Dach** wird ein Baum zum Dachbaum: nur auf einem intensiven Gründach, höchstens 10 m (Grenze
+der Gehölzklasse für intensive Dachbegrünung nach [BuGG 2019](../../literatur/literatur.md#bugg2019_gehoelze)),
+Höhe ab Dachoberkante. Tragfähigkeit und Windsicherung sind nicht geprüft. Malst du dichten Belag unter vorhandene
+Bäume, behalten deren Stammzellen ihren Boden; die Meldung nennt die Zahl. Ein Abriss entfernt Dachbäume, ein Dach
+mit Dachbäumen darf erst extensiv werden oder sein Grün verlieren, wenn die Dachbäume entfernt sind. Ältere
+Szenarien mit solchen Bäumen laden und rechnen weiter; der Fallbericht nennt sie als Einschränkung. Die Karte zeigt
+die gerechnete Krone, an Gebäuden beschnitten; die Ablesung nennt neben den eingegebenen Maßen die gerechnete
+Oberkante und Kronenunterkante.
+
 Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) werden orange
 gestrichelt gezeigt und nicht ergänzt. Der Fallbau bricht dann ab, außer „unvollständige
 Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.

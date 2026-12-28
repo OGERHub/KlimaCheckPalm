@@ -142,6 +142,12 @@ Bundesrepublik Deutschland (o. J.). *Gebäudeenergiegesetz (GEG), Anlage 2: Tech
 
 Bundesrepublik Deutschland (2026). *Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz*. https://www.gesetze-im-internet.de/ttdsg/BJNR198210021.html — Amtliche Bereitstellung, Stand nach Aenderung 10.03.2026 laut Seite. Paragraph 25 Absatz 2 Nummer 2 gelesen: unbedingt erforderliche Speicherung/Zugriffe; keine pauschale Ausnahme fuer alle Browserablagen
 
+<a id="bugg2019_gehoelze"></a>
+
+**`bugg2019_gehoelze`**
+
+Bundesverband GebäudeGrün e. V. (BuGG) (2019). *Geeignete Gehölze für Dachbegrünungen mit Pflanzlisten*. https://gruenstattgrau.at/wp-content/uploads/2019/01/bugg-fachinformation_geeignete_gehoelze_fuer_dachbegruenungen_mit_pflanzlisten.pdf — BuGG-Fachinformation, Stand 14.10.2019; Tab. 4 (ab 60–70 cm Wurzelraum, Gehölze 5–10 m), Tab. 5 (ab 80–120 cm, über 10 m); Grundlage der Klassengrenze 10 m für Dachbäume (creu 28.12.2026)
+
 <a id="burmeister2023praxistauglichkeit"></a>
 
 **`burmeister2023praxistauglichkeit`**

@@ -783,7 +783,7 @@ class Speicher:
             if name == 'ist' or not kopf.get('opendata_import'):
                 raise Meldung('msg.scenario.mapping_confirmation_requires_copy', 'Wähle ein bearbeitbares Szenario aus der OpenData-Importbasis.')
             sz = self.szenario(sid, name)
-            anwenden(s, sz['massnahmen'], self.katalog)
+            self._erfassung(sid, None, sz['massnahmen'])        # A2: bestätigt wird nur eine regelgerechte Kartierung
             sz['kartierung_bestaetigt'] = {'sha256': self._kartierung_signatur(sid, sz),
                                            'zeit': datetime.now(timezone.utc).isoformat(timespec='seconds')}
             self._speichern(sid, sz)
@@ -825,6 +825,8 @@ class Speicher:
                 from . import profile
                 m = Materialeditor(self.k.daten).binden(self, sid, name, m, materialauswahl)
                 profile.massnahmen_pruefen(profile.AKTUELL.get(), [m])
+            if m.get("typ") == "belag":
+                m = {**m, "stammzellen": "behalten"}       # A6: neue Belagsmaßnahme lässt Stammzellen offen
             neu = list(sz["massnahmen"])
             if dom_radius_m is not None:
                 if m.get("typ") != "palm_baum":
@@ -851,12 +853,29 @@ class Speicher:
             if hoehen is not None:
                 self.hoehen_pruefen(sid, sz["massnahmen"], m, hoehen,
                                     vorher=sz["massnahmen"][nr] if baum_index is not None else None)
-            anwenden(self.standort(sid)[0], neu, self.katalog)     # wirft bei Fehler, nichts gespeichert
+            # wirft bei Fehler, nichts gespeichert; Erfassungsregeln nur für neue oder geänderte Eingaben (A2)
+            hinweise, bericht = self._erfassung(sid, sz["massnahmen"], neu)
+            eintrag = next((b for b in bericht["massnahmen"] if b.get("nr") == nr), {})
+            if neu[nr].get("stammzellen") == "behalten" and not eintrag.get("stammzellen_behalten"):
+                # Merkmal nur speichern, wo es wirkt (ohne betroffene Stammzellen dasselbe Ergebnis)
+                neu[nr] = {k: v for k, v in neu[nr].items() if k != "stammzellen"}
             sz["massnahmen"] = neu
             sz.pop('kartierung_bestaetigt', None)
             self._speichern(sid, sz)
         self.protokolliere("massnahme", standort=sid, szenario=name, massnahme=m, nr=nr)
-        return sz
+        return {**sz, "erfassung": {"hinweise": [h.objekt() for h in hinweise],
+                                    **{k: eintrag[k] for k in ("stammzellen_behalten", "dachbaeume_entfernt", "baeume_entfernt")
+                                       if eintrag.get(k)}}}
+
+    def _erfassung(self, sid: str, vorher: list | None, nachher: list):
+        """Szenario nach den Maßnahmen nachher gegen vorher prüfen (standort.erfassung_pruefen, creu 28.12.2026):
+        abgelehnt wird nur ein Verstoß, der vorher nicht bestand. vorher None: gegen den Ist-Zustand.
+        Rückgabe (Hinweise, Bericht von anwenden)."""
+        from klimacheck_core.standort import erfassung_pruefen
+        basis = self.standort(sid)[0]
+        alt, _ = anwenden(basis, vorher or [], self.katalog)
+        neu, bericht = anwenden(basis, nachher, self.katalog)
+        return erfassung_pruefen(neu, self.katalog, alt), bericht
 
     def hoehen_pruefen(self, sid: str, bisher: list, m: dict, hoehen: dict, vorher: dict | None = None) -> None:
         """Höchsthöhen beim Setzen und Ändern (creu 26.12.2026): baum, palm_baum (ohne eigene Höhe der Gattungswert),
@@ -923,7 +942,9 @@ class Speicher:
             sz = self.szenario(sid, name)
             if not sz["massnahmen"]:
                 raise Meldung("msg.scenario.nothing_to_undo", "Keine Maßnahme zum Zurücknehmen")
+            alt = list(sz["massnahmen"])
             weg = sz["massnahmen"].pop()
+            self._erfassung(sid, alt, sz["massnahmen"])         # A2: Rücknahme darf keinen neuen Verstoß erzeugen
             sz.pop('kartierung_bestaetigt', None)
             self._speichern(sid, sz)
         self.protokolliere("massnahme_zurueckgenommen", standort=sid, szenario=name, massnahme=weg)
@@ -961,6 +982,7 @@ class Speicher:
                                "Eine spätere Maßnahme entfernt diesen Baum. Nimm diese Maßnahme zuerst zurück.")
             try:
                 _, neuer_bericht = anwenden(basis, neu, self.katalog)
+                self._erfassung(sid, alt, neu)                  # A2: keine neuen Verstöße
             except Meldung as e:
                 if art == "baum" and e.code in ("msg.scenario.no_tree_within", "msg.scenario.no_tree_present"):
                     raise konflikt from e
@@ -1073,6 +1095,33 @@ class Speicher:
         z = za.nach_id(d, akteur["id"]) if d and "zugaenge" in d else None
         return bool(z) and za.szenario_freigabe_aenderbar(d, z, sid, name)
 
+    def _laub(self, a):
+        """(Laubmaske [Zeile][Spalte] 0/1, Bericht je Baum) aus vegetation.lad_bad_feld mit dz = Zellweite; ohne
+        palm_csd (None, None)."""
+        from klimacheck_core.vegetation import lad_bad_feld
+        h = hashlib.sha256()
+        for teil in (json.dumps([a.pflanzen, [vars(b) for b in a.baeume], a.zelle, a.drehung_grad, a.x0, a.y0,
+                                 a.gelaende_ursprung_m_nhn, a.kronen_dz_m], sort_keys=True, default=str),):
+            h.update(teil.encode())
+        for r in (a.gebaeude_hoehe, a.veg_typ, a.veg_hoehe, a.veg_lad, a.veg_lai, a.gelaende, a.kronen_lad, a.kronen_bad):
+            h.update(b"-" if r is None else np.ascontiguousarray(r).tobytes() + str(r.shape).encode())
+        schluessel = h.hexdigest()
+        cache = self.__dict__.setdefault("_laub_cache", {})
+        if schluessel not in cache:
+            # dz wie im Fallbau: aufgelöste Kronen nur auf ihrem eigenen dz, sonst die Zellweite (die Grundrissmaske
+            # hängt vom dz nur über die Schichtrundung ab)
+            dz = a.kronen_dz_m if a.kronen_lad is not None and a.kronen_dz_m else a.zelle
+            try:
+                _, lad, bad, vb = lad_bad_feld(a, self.katalog, dz)
+                cache[schluessel] = (((lad > 0) | (bad > 0)).any(axis=0).astype(int).tolist(), vb)
+            except Exception:                 # noqa: BLE001 – nur Anzeige; Fallbau prüft und meldet selbst
+                # nicht rechenbar (fehlendes palm_csd oder unvollständige Baumwerte): Karte zeigt Kreise wie bisher,
+                # der Fallbau meldet den Fehler selbst
+                return None, None
+            while len(cache) > 16:
+                cache.pop(next(iter(cache)))
+        return cache[schluessel]
+
     def zustand(self, sid: str, name: str) -> dict:
         from klimacheck_core.dom_baum import verfuegbar as dom_verfuegbar
         from . import opendata, profile, vektorvorlagen, zugaenge as za
@@ -1080,6 +1129,7 @@ class Speicher:
         sz = self.szenario(sid, name, kopf)
         festgelegt = np.zeros(s.form, dtype=bool) if sz['massnahmen'] else None
         a, bericht = anwenden(s, sz["massnahmen"], self.katalog, festgelegt=festgelegt)
+        laub, gerechnet = self._laub(a)
         szenarien = self.szenarien(sid)
         sichtbar = [n for n in szenarien if profile.szenario_erlaubt(sid, n)]
         basis = kopf.get("basis_szenario") if self.standort_von(sid) == sid else None
@@ -1182,20 +1232,25 @@ class Speicher:
             "herkunft": a.herkunft.astype(int).tolist(),
             "kartenherkunft": np.where(festgelegt, 4, a.herkunft).tolist()
             if festgelegt is not None and festgelegt.any() else None,
-            "baeume": [dict(vars(b), vollstaendig=None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte))
-                       for b in a.baeume],
+            "baeume": [dict(vars(b), vollstaendig=None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte),
+                            gerechnet=(gerechnet["baeume"][i] if gerechnet else None))
+                       for i, b in enumerate(a.baeume)],
+            # A5, A8 (creu 28.12.2026): Laubzellen aus derselben Funktion wie der Fallbau (vegetation.lad_bad_feld),
+            # beschnittene Kronen; None, wenn palm_csd fehlt (dann Kronenkreise wie bisher)
+            "laub": laub,
             "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),
             "veg_hoehe": None if a.veg_hoehe is None else np.round(a.veg_hoehe, 1).tolist(),
             "veg_lad": raster(a.veg_lad), "veg_lai": raster(a.veg_lai),
             "kronen_lai": saeule("kronen_lad"), "kronen_bai": saeule("kronen_bad"),
             **{n: (None if getattr(a, n) is None else np.round(getattr(a, n), 2).tolist())
                for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")},
-            "pflanzen": [dict(mh.anzeige("pflanze", p, a.name, sprache), werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1])
-                         for p in a.pflanzen],
+            "pflanzen": [dict(mh.anzeige("pflanze", p, a.name, sprache), werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1],
+                              gerechnet=(gerechnet["palm_baeume"][i] if gerechnet else None))
+                         for i, p in enumerate(a.pflanzen)],
             "massnahmen": sz["massnahmen"], "bericht": bericht,
             "beschreibung": sz.get("beschreibung", ""),
             "fokus": sz.get("fokus", ""),
-            "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": hoehen,
+            "befunde": pruefe(a, self.katalog, erfassung=True), "h_max_alle_szenarien": hoehen,
             "quellen": kopf.get("quellen", []),
         }
 
@@ -1554,7 +1609,9 @@ class Speicher:
         m = inhalt.get("massnahmen")
         if not isinstance(m, list):
             raise Meldung("msg.scenario.import_without_interventions", "Szenario-Datei ohne Liste 'massnahmen'")
-        anwenden(self.standort(sid)[0], m, self.katalog)               # prüft alles vor dem Speichern
+        # prüft alles vor dem Speichern; Erfassungsregeln gegen den Ist-Zustand, bei der Kopie einer gespeicherten
+        # Fassung (vorlagenversion) gegen diese selbst: deren alte Verstöße sind keine neue Eingabe (A2)
+        self._erfassung(sid, m if vorlagenversion else None, m)
         with self._sperre:
             if name == "ist" or self._sz_datei(sid, name).exists():
                 raise Meldung("msg.scenario.scenario_exists", f"Szenario {name!r} existiert bereits",

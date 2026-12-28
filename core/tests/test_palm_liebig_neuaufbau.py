@@ -181,6 +181,7 @@ class Neuaufbau(unittest.TestCase):
         geb = np.zeros((NY, NX))
         geb[0:4, 0:4] = 10
         boden = np.where(geb > 0, 0, 4)
+        boden[NY - 1 - 10, 5] = 3                 # Stammzelle von fid 1 offen (Rasen), Erfassungsregel A3 (28.12.2026)
         veg_typ = np.zeros((NY, NX), int)
         veg_typ[5:15, 11] = 2
         veg_hoehe = np.where(veg_typ == 2, np.where(np.arange(NY)[:, None] < 10, 2.0, 1.0), 0.0)
@@ -192,7 +193,8 @@ class Neuaufbau(unittest.TestCase):
                                     quellobjekt={"ebene": "alt", "kennung": str(f), "fid": f})
                                for f, (x, y) in {1: (1005.5, 2010.5), 2: (1006.5, 2003.5), 3: (1009.5, 2016.5)}.items()])
         ist = self.projekte / n.IST
-        schreibe_paket(s, ist / "paket")
+        with patch("klimacheck_core.standort.erfassung_pruefen", return_value=[]):   # Altbestand vor 28.12.2026
+            schreibe_paket(s, ist / "paket")
         self.schreibe(ist / "projekt.json", {"titel": "Palm_Liebig IST", "varianten": list(n.ALTE_VARIANTEN)})
         self.schreibe(ist / "eingaben/referenzgitter.json", {"h_max_m": 10.0, "gitter": {"dz": 1},
                       "puffer_zellen": {"nord": 1}, "puffer_m": {}, "richtung_modell_grad": 0, "origin_utc": "x",
@@ -212,7 +214,8 @@ class Neuaufbau(unittest.TestCase):
                 {"typ": "belag", "material": "granit_fahrbahn", "polygon": rechteck(1005, 2000, 1008, 2020)},
                 {"typ": "belag", "material": "rasen", "polygon": rechteck(1008.6, 2001.6, 1008.8, 2001.8)}, *baeume]})
         for pid in n.QUELLPROJEKTE:
-            schreibe_paket(s, self.projekte / pid / "paket")
+            with patch("klimacheck_core.standort.erfassung_pruefen", return_value=[]):   # Altbestand vor 28.12.2026
+                schreibe_paket(s, self.projekte / pid / "paket")
 
     def trockenlauf(self, plan):
         out = io.StringIO()

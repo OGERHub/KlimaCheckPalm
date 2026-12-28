@@ -207,6 +207,10 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None, sprache=None
                     _json(paket / datei, bericht)
         (paket / 'PRUEFSUMMEN.sha256').write_text(''.join(f'{ablage.sha256(p)}  {p.name}\n'
             for p in sorted(paket.iterdir()) if p.is_file()), encoding='utf-8')
+        # Erfassungsregeln vor dem Anlegen (creu 28.12.2026): bei Verstößen entsteht kein Projekt, die Meldung nennt
+        # jeden Baum mit Kennung und Ort
+        from klimacheck_core.standort import erfassung_pruefen, lade_katalog, lade_paket
+        erfassung_pruefen(lade_paket(paket), lade_katalog())
         with sp._sperre:
             projekt_frei(sp, q.name)
             if registrieren:

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 07b5377618f5f5978a0c0f7293b2e0173b38f6fca95de8ed460e418b110b1673 -->
+<!-- source-sha256: d468e54c6e0339842a6b6fa833c8cdf6988f983d962df84737f632b242eaabba -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -363,6 +363,17 @@ case report gives the entered and the computed height (`hoehe_gerechnet`). Where
 larger density. Foliage above a roof is written as PALM counts it above the roof.
 KlimaCheck loads the GPLv3 palm_csd generator from the PALM installation at run time. This workflow
 uses the sources listed above and excludes plant data from the legacy ENVI-met import.
+
+**Rules for trees when saving.** A tree on the ground needs an open trunk cell: open soil, vegetation, a hedge,
+water or an open surface (gravel, fine gravel, pebbles, wood chips, clay). On a sealed surface (asphalt,
+concrete, paving, tartan, artificial turf) and inside buildings it is rejected; open the trunk cell first. **On the
+roof** makes a tree a roof tree: only on an intensive green roof, at most 10 m (limit of the woody plant class for
+intensive roof greening after [BuGG 2019](../../literatur/literatur.md#bugg2019_gehoelze)), height above the roof
+surface. Load capacity and wind anchoring are not checked. If you paint a sealed surface under existing trees,
+their trunk cells keep their ground; the message gives the number. Demolition removes roof trees; a roof with roof
+trees may become extensive or lose its greening only after the roof trees are removed. Older scenarios with such
+trees still load and compute; the case report lists them as a limitation. The map shows the computed crown, clipped
+at buildings; the map reading gives the computed top and crown base next to the entered dimensions.
 
 Trees with incomplete dimensions, such as a tree inventory entry without a crown base height, have
 dashed orange outlines. Building a case requires complete trees or the **Skip trees with incomplete data**

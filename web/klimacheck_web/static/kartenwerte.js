@@ -82,13 +82,19 @@ globalThis.KCKartenwerte=(()=>{
    const wert=raster(feld);if(wert>0)add(titel(feld),wert,einheit);
   }
   const {Ost,Nord}=p.position;
-  const inKrone=(x,y,r)=>r>0&&Math.hypot(x-Ost,y-Nord)<=r;
+  // A5 (creu 28.12.2026): mit gerechneter Laubmaske nur Zellen mit Laub (beschnittene Krone); eingegebene Maße
+  // bleiben, daneben gerechnete Oberkante und Kronenunterkante (nur Anzeige); Dachbaum mit Hinweis
+  const laubHier=!z.laub||!!z.laub[i]?.[j];
+  const inKrone=(x,y,r)=>laubHier&&r>0&&Math.hypot(x-Ost,y-Nord)<=r;
+  const gerechnet=g=>g&&Number.isFinite(g.oberkante_gerechnet_m)?textKey('tree_computed',"gerechnet: Oberkante {top} m, Kronenunterkante {base} m",
+   {top:g.oberkante_gerechnet_m,base:g.kronenunterkante_gerechnet_m}):null;
+  const dach=b=>b.auf_dach?textKey('roof_tree',"Dachbaum: Höhe ab Dachoberkante; Tragfähigkeit und Windsicherung sind nicht geprüft."):null;
   for(const b of z.baeume??[]){
-   if(inKrone(b.x,b.y,b.kronenradius))add(titel('crown'),[b.herkunft,b.hoehe!=null?`${b.hoehe} m`:null].filter(Boolean).join(' · '));
+   if(inKrone(b.x,b.y,b.kronenradius))add(titel('crown'),[b.herkunft,b.hoehe!=null?`${b.hoehe} m`:null,gerechnet(b.gerechnet),dach(b)].filter(Boolean).join(' · '));
   }
   for(const b of z.pflanzen??[]){
    const w=b.werte;if(!w||!inKrone(b.x,b.y,w.kronendurchmesser/2))continue;
-   add(titel('crown'),[b.gattung,`${w.hoehe} m`, `LAI ${w.lai} m²/m²`].join(' · '));
+   add(titel('crown'),[b.gattung,`${w.hoehe} m`, `LAI ${w.lai} m²/m²`,gerechnet(b.gerechnet),dach(b)].filter(Boolean).join(' · '));
   }
   return p;
  }

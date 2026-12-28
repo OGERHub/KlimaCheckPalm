@@ -36,7 +36,8 @@ def hof_marburg(_ordner=None):
     her = np.full((ny, nx), 3); her[geb > 0] = 2
     s = Standort("hof", 50.76, 8.76, 25832, x0, y0, 1.0, geb, boden, her,
                  [Baum(x0 + 20.5, y0 + 5.5, 10.0, 3.0, 2.5, "mittel", "ist")])
-    return s, {"name": "hof", "quellen": []}
+    from web.tests.test_web import stammzellen_oeffnen
+    return stammzellen_oeffnen(s), {"name": "hof", "quellen": []}
 
 
 def csv_text(start=dt.datetime(2026, 6, 25, 23), stunden=120, richtung=True, strahlung=True, sw=None) -> str:

@@ -30,6 +30,23 @@ BAUM = {"typ": "baum", "x": 1012.0, "y": 2003.0, "hoehe": 15.0, "kronenansatz": 
         "kronenradius": 3.0, "dichte": "licht"}
 
 
+# Stellen, an denen Tests auf dem Hof Bäume setzen; ihre Stammzellen sind offen (Erfassungsregel A3, creu 28.12.2026)
+HOF_STAMMSTELLEN = [(1012.0, 2003.0), (1015.0, 2003.0), (1017.0, 2003.0), (1018.0, 2003.0), (1015.0, 2010.0),
+                    (1012.5, 2003.5), (1015.5, 2012.5), (1002.5, 2002.5), (1003.5, 2002.5)]
+
+
+def stammzellen_oeffnen(s, stellen=(), code=3):
+    """Testdaten: Stammzellen der Bäume von s und der Stellen auf offenen Boden (Rasen) setzen, Zelle wie
+    szenario._zelle (auch bei gedrehtem Gitter); Gebäudezellen bleiben."""
+    from klimacheck_core.szenario import _zelle
+    punkte = [(b.x, b.y) for b in s.baeume] + [(p["x"], p["y"]) for p in s.pflanzen] + list(stellen)
+    for x, y in punkte:
+        ze, sp = _zelle(s, x, y)
+        if 0 <= ze < s.form[0] and 0 <= sp < s.form[1] and s.gebaeude_hoehe[ze, sp] <= 0:
+            s.boden_code[ze, sp] = code
+    return s
+
+
 def hof(_ordner=None):
     ny, nx = 20, 30
     geb = np.zeros((ny, nx)); geb[0:4, 0:5] = 9.0
@@ -37,7 +54,7 @@ def hof(_ordner=None):
     her = np.full((ny, nx), 3); her[geb > 0] = 2
     s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 1.0, geb, boden, her,
                  [Baum(1020.5, 2005.5, 10.0, 3.0, 2.5, "mittel", "ist")])
-    return s, {"name": "hof", "quellen": []}
+    return stammzellen_oeffnen(s, HOF_STAMMSTELLEN), {"name": "hof", "quellen": []}
 
 
 class Ablage(unittest.TestCase):

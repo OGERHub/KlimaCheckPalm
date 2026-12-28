@@ -478,7 +478,7 @@ class RunReport(Record):
     limitations: list[Literal["surface_mode_relative_only", "metrics_core_area_output_height",
                               "pcm_transpiration_fixed_soil_moisture", "plant_canopy_outputs_omitted",
                               "palm_bio_air_temperature_without_pressure", "built_before_pressure_theta_correction",
-                              "green_roof_soil_first_surface"]]
+                              "green_roof_soil_first_surface", "capture_rule_violations"]]
     run_sheet: RunSheet | None = None
 
     @model_validator(mode="after")
@@ -1106,6 +1106,9 @@ def collect(sources: JobSources, case_id: str, report_version: int) -> RunReport
     # B3 (creu 28.12.2026): verschiedene Gründacharten oder Fassadengrün: Bodenwerte der ersten Gebäudefläche je Prozess
     if ((build.get("puffer") or {}).get("treiber") or {}).get("gruendach_bodenwerte") == "erste_flaeche":
         limitations.append("green_roof_soil_first_surface")
+    # A9 (creu 28.12.2026): alte Verstöße gegen die Erfassungsregeln (Baum auf dichtem Belag, im Gebäude, Dachbaum)
+    if build.get("erfassung_befunde"):
+        limitations.append("capture_rule_violations")
     return RunReport(
         schema_version=SCHEMA_VERSION, report_version=report_version, created_at_utc=datetime.now(timezone.utc), run=run,
         metrics=read_metrics(sources, run), limitations=limitations, run_sheet=collect_sheet(sources, run),

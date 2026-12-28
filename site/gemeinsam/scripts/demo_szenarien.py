@@ -120,6 +120,14 @@ def main(argv=None) -> int:
                 pruefe_massnahme(m, katalog)
             except ModuleNotFoundError as e:                  # palm_csd fehlt (nicht auf hal2)
                 print(f"  {name}: {m['typ']} nicht geprüft ({e.name} fehlt)")
+        # Erfassungsregeln gegen den Ist-Stand vor dem Schreiben (creu 28.12.2026)
+        try:
+            from klimacheck_core.standort import erfassung_pruefen, lade_paket
+            from klimacheck_core.szenario import anwenden
+            ist = lade_paket(pd / "paket")
+            erfassung_pruefen(anwenden(ist, mm, katalog)[0], katalog, ist)
+        except ModuleNotFoundError as e:                      # palm_csd fehlt (nicht auf hal2)
+            print(f"  {name}: Erfassungsregeln nicht geprüft ({e.name} fehlt)")
         ziel = vd / f"{name}.json"
         if ziel.exists() and not a.ersetzen:
             print(f"bleibt: {ziel}")

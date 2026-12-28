@@ -167,6 +167,16 @@ def _zelle(s: Standort, x: float, y: float) -> tuple[int, int]:
     return s.form[0] - 1 - int(np.floor(v / s.zelle)), int(np.floor(u / s.zelle))
 
 
+def _stammzellen(s: Standort, pflanzen: list[dict], baeume: list[Baum]) -> np.ndarray:
+    """Stammzellen der Bäume am Boden (ohne Dachbäume)."""
+    m = np.zeros(s.form, bool)
+    for x, y, dach in [(p["x"], p["y"], p.get("auf_dach")) for p in pflanzen] + [(b.x, b.y, b.auf_dach) for b in baeume]:
+        ze, sp = _zelle(s, x, y)
+        if not dach and 0 <= ze < s.form[0] and 0 <= sp < s.form[1]:
+            m[ze, sp] = True
+    return m
+
+
 def _code(katalog: dict, name: str, paket_boden: dict | None = None) -> int:
     if isinstance(name, str) and name.startswith(("paket:", "katalog:")):
         quelle, code = name.split(":", 1)
@@ -368,6 +378,16 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
             material = m.get("material")
             if material is not None:
                 code = _code(katalog, material, paket_boden)
+                # A6 (creu 28.12.2026): wird der Belag dicht, behalten die Stammzellen vorhandener Bäume am Boden
+                # ihren bisherigen Boden; nur für Maßnahmen mit gespeichertem Merkmal (beim Speichern gesetzt), damit
+                # vorhandene Szenarien wie bisher gerechnet werden (A10)
+                from .standort import belag_klasse
+                if m.get("stammzellen") == "behalten" and belag_klasse(s, katalog, code) == "dicht":
+                    stamm = _stammzellen(s, pflanzen, baeume)
+                    behalten = sel & stamm
+                    sel = sel & ~stamm
+                else:
+                    behalten = np.zeros(s.form, bool)
                 if profil_code is not None:
                     if m.get('unterboden_beibehalten'):
                         merken = sel & (profil_code == 0) & ~np.isin(boden, list(wasser))
@@ -393,7 +413,9 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
                 if material is None:
                     sel = boden_sel
             bericht.append({"nr": i, "typ": "belag", "zellen": int(sel.sum()),
-                            "gebaeudezellen_ausgelassen": int((innen & geb).sum())})
+                            "gebaeudezellen_ausgelassen": int((innen & geb).sum()),
+                            **({"stammzellen_behalten": int(behalten.sum())}
+                               if material is not None and behalten.any() else {})})
         elif m["typ"] == "vegetation_zellen":
             innen = _maske(m, X, Y)
             sel = innen & ~geb
@@ -438,8 +460,11 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
                 if gruen[n] is not None:
                     gruen[n][neu] = 0
             drin = lambda x, y: (lambda z: 0 <= z[0] < s.form[0] and 0 <= z[1] < s.form[1] and sel[z])(_zelle(s, x, y))
-            weg_b = [b for b in baeume if drin(b.x, b.y)]
-            weg_p = [p for p in pflanzen if drin(p["x"], p["y"])]
+            alt_geb = lambda x, y: (lambda z: 0 <= z[0] < s.form[0] and 0 <= z[1] < s.form[1] and geb[z])(_zelle(s, x, y))
+            # Bäume am Boden unter dem Neubau entfallen wie bisher; Dachbäume auf schon bebauten Zellen folgen der
+            # neuen Dachhöhe (A6, creu 28.12.2026)
+            weg_b = [b for b in baeume if drin(b.x, b.y) and not (b.auf_dach and alt_geb(b.x, b.y))]
+            weg_p = [p for p in pflanzen if drin(p["x"], p["y"]) and not (p.get("auf_dach") and alt_geb(p["x"], p["y"]))]
             baeume = [b for b in baeume if b not in weg_b]
             pflanzen = [p for p in pflanzen if p not in weg_p]
             geb = gf["hoehe"] > 0
@@ -451,6 +476,11 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
                 raise Meldung("msg.scenario.intervention_hits_no_building", f"Maßnahme {i}: Abriss trifft kein Gebäude",
                               index=i + 1, intervention_kind="demolition")
             gf["hoehe"][sel] = 0.0
+            drin = lambda x, y: (lambda z: 0 <= z[0] < s.form[0] and 0 <= z[1] < s.form[1] and sel[z])(_zelle(s, x, y))
+            weg_b = [b for b in baeume if b.auf_dach and drin(b.x, b.y)]
+            weg_p = [p for p in pflanzen if p.get("auf_dach") and drin(p["x"], p["y"])]
+            baeume = [b for b in baeume if b not in weg_b]
+            pflanzen = [p for p in pflanzen if p not in weg_p]
             for n in ("typ", "wand_code", "dach_code"):
                 if gf[n] is not None:
                     gf[n][sel] = 0
@@ -464,7 +494,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
             if boden_typ is not None:
                 boden_typ[sel] = m.get("boden_typ", 0)
             geb = gf["hoehe"] > 0
-            bericht.append({"nr": i, "typ": "abriss", "zellen": int(sel.sum()), "material": m["material"]})
+            bericht.append({"nr": i, "typ": "abriss", "zellen": int(sel.sum()), "material": m["material"],
+                            **({"dachbaeume_entfernt": len(weg_b) + len(weg_p)} if weg_b or weg_p else {})})
         elif m["typ"] == "gebaeude_aendern":
             ze, sp = _zelle(s, m["x"], m["y"])
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]) or not geb[ze, sp]:
@@ -485,7 +516,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
             quelle = m.get("quellobjekt")
             bestandsposition = (m["typ"] == "palm_baum" and isinstance(quelle, dict)
                                 and quelle.get("bestandsposition") == [m["x"], m["y"]])
-            if geb[ze, sp] and not bestandsposition:
+            auf_dach = bool(m.get("auf_dach"))           # Dachbaum (A4); Regeln prüft standort.erfassung_pruefen
+            if geb[ze, sp] and not bestandsposition and not auf_dach:
                 raise Meldung("msg.scenario.tree_on_building", f"Maßnahme {i}: Baumstamm steht auf einem Gebäude",
                               index=i + 1)
             herkunft_baum = "Szenario: geplant"
@@ -503,7 +535,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
                 if isinstance(m.get("dom_kronenkreis"), dict):
                     neu["dom_kronenkreis"] = m["dom_kronenkreis"]
                     herkunft_baum = "Szenario: Baumhöhe aus DOM1 minus DGM1 (Schätzung)"
-                baum = dict(neu, x=float(m["x"]), y=float(m["y"]), herkunft=herkunft_baum)
+                baum = dict(neu, x=float(m["x"]), y=float(m["y"]), herkunft=herkunft_baum,
+                            **({"auf_dach": True} if auf_dach else {}))
                 if schluessel is not None:
                     quellbaeume[schluessel] = baum
                     baum['quellobjekt'] = quelle
@@ -512,7 +545,7 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
                 continue
             baum = Baum(float(m["x"]), float(m["y"]), float(m["hoehe"]), float(m["kronenansatz"]),
                         float(m["kronenradius"]), m["dichte"],
-                        herkunft_baum + (f" ({m['art']})" if m.get("art") else ""))
+                        herkunft_baum + (f" ({m['art']})" if m.get("art") else ""), auf_dach)
             if schluessel is not None:
                 quellbaeume[schluessel] = baum
             baeume.append(baum)

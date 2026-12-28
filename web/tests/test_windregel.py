@@ -26,7 +26,7 @@ from klimacheck_core.domain import puffer_stetig, puffer_zellen  # noqa: E402
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 from klimacheck_core.standort import lage_aus_paket, schreibe_paket  # noqa: E402
 from klimacheck_web.speicher import Konfig, Speicher  # noqa: E402
-from test_web import hof  # noqa: E402
+from test_web import hof, stammzellen_oeffnen  # noqa: E402
 
 TAG = "2015-07-05"
 BODEN = dict(boden_quelle="handwert", boden_tief_c=10.0, boden_begruendung="Test")
@@ -46,7 +46,7 @@ class Basis(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         r = self.r = Path(self.tmp.name)
         (r / "pakete" / "hof").mkdir(parents=True)
-        s = replace(hof()[0], drehung_grad=self.drehung)
+        s = stammzellen_oeffnen(replace(hof()[0], drehung_grad=self.drehung))     # Stammzelle im gedrehten Gitter
         self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r,
                                   protokoll=r / "web.jsonl", batches=r / "batches"),
                            lader=lambda _o=None: (s, hof()[1]))
@@ -454,6 +454,7 @@ class UmgebungOpenData(Basis):
         her = np.full((ny, nx), 3); her[geb > 0] = 2
         s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 1.0, geb, boden, her,
                      [Baum(1045.5, 2035.5, 10.0, 3.0, 2.5, "mittel", "ist")])
+        stammzellen_oeffnen(s)
         self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r,
                                   protokoll=r / "web.jsonl", batches=r / "batches"),
                            lader=lambda _o=None: (s, self.kopf))

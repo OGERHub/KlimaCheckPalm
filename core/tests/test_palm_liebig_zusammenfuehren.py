@@ -35,7 +35,8 @@ class Zusammenfuehrung(unittest.TestCase):
                 s.pflanzen.append(dict(gattung='Default',x=1003.,y=2002.,hoehe=5.,kronendurchmesser=2.,
                     stammdurchmesser=.2,lai=2.,form=1,herkunft='Position: synthetisch, Baummaße: Szenario',
                     quellobjekt=dict(ebene='synthetisch',kennung=name,quelle='synthetisch')))
-            schreibe_paket(s,p/'paket')
+            with patch('klimacheck_core.standort.erfassung_pruefen',return_value=[]):  # Altbestand vor 28.12.2026
+                schreibe_paket(s,p/'paket')
             self.write(p/'projekt.json',dict(titel='Synthetisches Projekt',varianten=[],eigene_angabe='erhalten'))
             (p/'varianten').mkdir()
             if name!=z.IST:

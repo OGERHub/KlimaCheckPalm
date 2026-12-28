@@ -70,8 +70,13 @@ class OpenDataImport(unittest.TestCase):
             aufrufe.append('registriert')
             ablegen()
 
-        ergebnis = opendata.bauen(self.sp, self.q, self.mitte, self.kern, registrieren, phasen.append,
-                                    ausfuehren=self._adapter)
+        # Das künstliche Paket hat keine Raster; die Erfassungsprüfung vor dem Anlegen (28.12.2026) läuft mit Attrappe
+        with patch('klimacheck_core.standort.lade_paket') as laden, \
+             patch('klimacheck_core.standort.erfassung_pruefen', return_value=[]) as pruefen:
+            ergebnis = opendata.bauen(self.sp, self.q, self.mitte, self.kern, registrieren, phasen.append,
+                                        ausfuehren=self._adapter)
+        pruefen.assert_called_once()
+        self.assertIs(pruefen.call_args.args[0], laden.return_value)
         self.assertEqual(phasen, ['downloading', 'building'])
         self.assertEqual(aufrufe, ['registriert'])
         self.assertEqual({a['ebene']: a['status'] for a in ergebnis['abrufe']},

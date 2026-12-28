@@ -2194,7 +2194,8 @@
           "plant_canopy_outputs_omitted",
           "palm_bio_air_temperature_without_pressure",
           "built_before_pressure_theta_correction",
-          "green_roof_soil_first_surface"
+          "green_roof_soil_first_surface",
+          "capture_rule_violations"
         ],
         "type": "string"
       },

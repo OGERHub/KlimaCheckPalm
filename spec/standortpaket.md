@@ -123,6 +123,25 @@ bei diesem Attribut und damit bei neuen Fällen nicht.
   Verdunstungsklasse) liegt in `core/` und ist versioniert; `paket.json` nennt die
   Katalogversion.
 
+<a id="erfassungsregeln"></a>
+
+## Erfassungsregeln
+
+Seit 28.12.2026 (creu) prüft jeder Speicherweg dieselben Regeln (`standort.erfassungsbefunde`,
+`erfassung_pruefen`); abgelehnt wird nur ein Verstoß, der im gespeicherten Stand noch nicht bestand. Der Fallbau
+nennt alte Verstöße als Einschränkung und bricht nicht ab.
+
+- **Stammzelle**: Ein Baum am Boden (`baeume.gpkg`, `pflanzen.json`) steht nicht in einem Gebäude und nicht auf
+  dichtem Belag. Dicht sind `pavement_type` 1–8, 13, 14, offen 9, 10, 11, 12, 15; Vegetation und Wasser sind
+  offen. Ein Paketmaterial in `materialien.json` kann `"stammzelle": "offen"` oder `"dicht"` tragen; das Merkmal
+  gewinnt. Ohne `pavement_type` und ohne Merkmal: Hinweis.
+- **Dachbaum**: `auf_dach: true` (Spalte in `baeume.gpkg`, Feld in `pflanzen.json`, Maßnahmen `baum` und
+  `palm_baum`). Nur auf Zellen mit `gruen_dach` > 0 und `gruen_dach_art` 1 (intensiv), Höhe höchstens 10 m. Höhe
+  und Kronenansatz zählen ab der Dachoberkante der Stammzelle, gerundet auf die Gebäudeschichten von PALM.
+- **Belagsmaßnahme** mit `"stammzellen": "behalten"` (beim Speichern gesetzt): Stammzellen vorhandener Bäume am
+  Boden behalten bei dichtem Belag ihren Boden.
+- **Fensteroptik**: wie im Fallbau (B20), auch ohne angegebenen Durchlass mit dem Wert des Gebäudetyps.
+
 ## Getrennte Zuständigkeiten
 
 Standortdaten, meteorologischer Antrieb, physikalische Initialisierung und

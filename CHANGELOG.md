@@ -8,6 +8,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Saubere Erfassung (28.12.2026): Jeder Speicherweg prüft dieselben Regeln für Bäume: Stamm am Boden nicht auf
+  dichtem Belag (nach `pavement_type`) und nicht im Gebäude, Dachbäume nur auf intensivem Gründach und höchstens
+  10 m, Fensteroptik wie im Fallbau. Nur neue Verstöße werden abgelehnt; ältere Szenarien laden und rechnen
+  unverändert, der Fallbericht nennt sie als Einschränkung. Die Karte zeigt die gerechnete, an Gebäuden
+  beschnittene Krone. Neue Werkzeuge `scripts/erfassung_pruefen.py` (lesend) und `scripts/stammzellen_oeffnen.py`
+  (Plan, Ausführung nur mit Freigabe).
 - Prüfbefunde Teil 2 (28.12.2026): Laub über Dächern sitzt an der richtigen Höhe, Kronenformen 2 bis 6 enden an
   der gerechneten Höhe, überlappende PALM-Bäume als Maximum, Gelände bei `kronen_lad.tif` genau einmal (kein
   `lad_vertical_reference`), extensives Gründach mit extensivem Boden, geänderte Hecken mit LAD nach Pocock, Heckenhöhe

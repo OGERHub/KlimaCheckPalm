@@ -59,6 +59,29 @@ def _modell(s, x, y):
     return s.x0 + float(u), s.y0 + float(v)
 
 
+def _stammzelle(s, x, y):
+    from .standort import welt_zu_modell
+    u, v = welt_zu_modell(s, x, y)
+    ze, sp = s.form[0] - 1 - int(np.floor(v / s.zelle)), int(np.floor(u / s.zelle))
+    return (ze, sp) if 0 <= ze < s.form[0] and 0 <= sp < s.form[1] else None
+
+
+def dach_schichten(s, dz: float) -> np.ndarray:
+    """Schichten, die PALM je Zelle über dem lokalen Gelände mit Gebäude füllt (wie palm_treiber.gebaeude_schichten
+    mit dem Gelände des Treibers); Dachbäume beginnen dort (A4, A8, creu 28.12.2026)."""
+    from .palm_treiber import gebaeude_ids, gebaeude_schichten
+    geb = s.gebaeude_hoehe > 0
+    terrain = s.gelaende if s.gelaende is not None else np.zeros(s.form)
+    if s.gelaende_ursprung_m_nhn is not None:
+        terrain = terrain - float(terrain.min())
+    return gebaeude_schichten(terrain, np.where(geb, s.gebaeude_hoehe, 0.0), np.where(geb, gebaeude_ids(geb), 0), dz)
+
+
+def _dachhoehe(s, x, y) -> float:
+    z = _stammzelle(s, x, y)
+    return float(s.gebaeude_hoehe[z]) if z is not None else 0.0
+
+
 def hoehe_max(s) -> float:
     """Höchste Vegetationsoberkante aller Stufen [m]."""
     if s.kronen_lad is not None:
@@ -69,10 +92,11 @@ def hoehe_max(s) -> float:
     h = [0.0]
     if s.veg_hoehe is not None and s.veg_typ is not None and np.any(s.veg_typ > 0):
         h.append(float(np.max(np.where(s.veg_typ > 0, s.veg_hoehe, 0.0))))
-    h += [b.hoehe for b in s.baeume if b.hoehe is not None]
+    h += [b.hoehe + (_dachhoehe(s, b.x, b.y) if b.auf_dach else 0.0) for b in s.baeume if b.hoehe is not None]
     if s.pflanzen:
         from .palm_baum import aufgeloest
-        h += [float(aufgeloest(p)[0]["hoehe"]) for p in s.pflanzen]
+        h += [float(aufgeloest(p)[0]["hoehe"]) + (_dachhoehe(s, p["x"], p["y"]) if p.get("auf_dach") else 0.0)
+              for p in s.pflanzen]
     return max(h)
 
 
@@ -85,11 +109,28 @@ def lad_bad_feld(s, katalog: dict, dz: float):
     ny, nx = s.form
     geb = s.gebaeude_hoehe
     palm = None
+    dachk = dach_schichten(s, dz) if (any(b.auf_dach for b in s.baeume) or any(p.get("auf_dach") for p in s.pflanzen)) else None
+    def k_dach(x, y):
+        z = _stammzelle(s, x, y)
+        return int(dachk[z]) if dachk is not None and z is not None else 0
+    dach_palm = []                                 # (Index, LAD, BAD, Schichten, Bericht) der PALM-Dachbäume
     if s.pflanzen:
         from .palm_baum import lad_bad
         pfl = [dict(p, x=_modell(s, p["x"], p["y"])[0], y=_modell(s, p["x"], p["y"])[1]) for p in s.pflanzen]
-        palm = lad_bad(pfl, ny, nx, dz, s.zelle, s.x0, s.y0)
-    zlad = zlad_achse(max(hoehe_max(s), dz), dz, palm[2] if palm else 0)
+        boden = [i for i, p in enumerate(s.pflanzen) if not p.get("auf_dach")]
+        palm = lad_bad([pfl[i] for i in boden], ny, nx, dz, s.zelle, s.x0, s.y0) if boden else None
+        for i, p in enumerate(s.pflanzen):
+            if p.get("auf_dach"):
+                l1, b1, n1, ber1 = lad_bad([pfl[i]], ny, nx, dz, s.zelle, s.x0, s.y0)
+                k = k_dach(p["x"], p["y"])
+                dach_palm.append((i, l1, b1, n1 + k, k, ber1[0]))
+        berichte_alle = [None] * len(s.pflanzen)
+        for i, b in zip(boden, palm[3] if palm else []):
+            berichte_alle[i] = b
+        for i, *_, k, b in dach_palm:
+            berichte_alle[i] = dict(b, auf_dach=True, dach_schichten=k)
+    mindest = max([palm[2] if palm else 0] + [n for _, _, _, n, _, _ in dach_palm])
+    zlad = zlad_achse(max(hoehe_max(s), dz), dz, mindest)
     nz = len(zlad)
     lad = np.zeros((nz, ny, nx), dtype=np.float32)
     bad = np.zeros((nz, ny, nx), dtype=np.float32)
@@ -125,31 +166,49 @@ def lad_bad_feld(s, katalog: dict, dz: float):
     # Stufe 2: Parameterbäume (Ellipsoid)
     X, Y = _zellmitten(s)
     werte = katalog["kronendichte_lad_m2_m3"]
+    baumberichte = []
     for b in s.baeume:
         if None in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte):
+            baumberichte.append(None)
             continue
         hz = (b.hoehe - b.kronenansatz) / 2
-        zc = b.kronenansatz + hz
+        # Dachbaum (A4): Höhen ab der Dachoberkante an der Stammzelle, auf ganze Schichten wie PALM
+        aufsatz = k_dach(b.x, b.y) * dz if b.auf_dach else 0.0
+        zc = aufsatz + b.kronenansatz + hz
         bx, by = _modell(s, b.x, b.y)
         d2 = (X - bx) ** 2 + (Y - by) ** 2
+        schichten = []
         for k, z in enumerate(zlad):
             q = 1 - ((z - zc) / hz) ** 2
             if q <= 0:
                 continue
             innen = (d2 <= (b.kronenradius ** 2) * q) & (geb < z)
             lad[k][innen] = np.maximum(lad[k][innen], werte[b.dichte])
+            if k >= 1 and (d2 <= (b.kronenradius ** 2) * q).any():
+                schichten.append(k)
+        baumberichte.append({"oberkante_gerechnet_m": float(max(schichten) * dz - aufsatz),
+                             "kronenunterkante_gerechnet_m": float((min(schichten) - 1) * dz - aufsatz),
+                             **({"auf_dach": True} if b.auf_dach else {})} if schichten else {})
 
     # Stufe 3: PALM-Bäume (palm_csd, PALM-Orientierung -> Kartenorientierung)
     berichte = []
     if palm:
-        l3, b3, n3, berichte = palm
+        l3, b3, n3, _ = palm
         lad[:n3] = np.maximum(lad[:n3], l3[:, ::-1, :])
         bad[:n3] = np.maximum(bad[:n3], b3[:, ::-1, :])
+    # PALM-Dachbäume: um die Gebäudeschichten der Stammzelle angehoben; im Treiber senkt B1 das Laub über dem Dach
+    # wieder ab, die über die Dachkante ragende Krone bleibt auf derselben Höhe (A4)
+    for _, l1, b1, n, k, ber in dach_palm:
+        m1 = len(l1)
+        lad[k:k + m1] = np.maximum(lad[k:k + m1], l1[:, ::-1, :])
+        bad[k:k + m1] = np.maximum(bad[k:k + m1], b1[:, ::-1, :])
+    if s.pflanzen:
+        berichte = berichte_alle             # gerechnete Höhen der Dachbäume ab Dachoberkante
 
     ueber = zlad[:, None] > geb[geb > 0][None, :]
     lad[:, geb > 0] = np.where(ueber, lad[:, geb > 0], 0.0)
     bad[:, geb > 0] = np.where(ueber, bad[:, geb > 0], 0.0)
-    return zlad, lad, bad, {"palm_baeume": berichte, "hecken_hoehen": hecken_hoehen}
+    return zlad, lad, bad, {"palm_baeume": berichte, "hecken_hoehen": hecken_hoehen, "baeume": baumberichte}
 
 
 def lad_feld(s, katalog: dict, dz: float):

@@ -26,6 +26,7 @@ class Baum:
     kronenradius: float | None    # [m]
     dichte: str | None            # 'licht' | 'mittel' | 'dicht'
     herkunft: str = "unbekannt"
+    auf_dach: bool = False        # Dachbaum: Höhen ab Dachoberkante an der Stammzelle (creu 28.12.2026, A4)
 
 
 @dataclass
@@ -98,13 +99,152 @@ def _materialcodes(s: "Standort", art: str) -> set[int]:
     return {int(k) for k in (s.materialien or {}).get(art, {})}
 
 
-def pruefe(s: Standort, katalog: dict) -> list[str]:
+def pruefe(s: Standort, katalog: dict, *, erfassung: bool = False) -> list[str]:
     """Deutsche Befundliste für vorhandene Werkzeuge und Paketprotokolle."""
-    return [str(befund) for befund in standortbefunde(s, katalog)]
+    return [str(befund) for befund in standortbefunde(s, katalog, erfassung=erfassung)]
 
 
-def standortbefunde(s: Standort, katalog: dict) -> list[Meldung]:
-    """Strukturierte Liste von Befunden für Fallbau und Modellexport."""
+# Stammzelle (creu 28.12.2026, A3): Einstufung nach PALM pavement_type (pavement_type_name,
+# land_surface_model_mod.f90 380–397). Offen: 9 gravel, 10 fine gravel, 11 pebblestone, 12 woodchips, 15 clay;
+# dicht: 1–8, 13 tartan, 14 artificial turf. Vegetation und Wasser: Stamm erlaubt. Ein ausdrückliches Merkmal
+# "stammzelle" ("offen" | "dicht") am Material geht vor.
+PAVEMENT_OFFEN = frozenset({9, 10, 11, 12, 15})
+PAVEMENT_DICHT = frozenset({1, 2, 3, 4, 5, 6, 7, 8, 13, 14})
+# Dachbaum (A4): Klassengrenze nach Bundesverband GebäudeGrün (BuGG), Geeignete Gehölze für Dachbegrünungen,
+# 14.10.2019, Tab. 4 (ab 60–70 cm Wurzelraum Gehölze 5–10 m) und Tab. 5 (ab 80–120 cm über 10 m); PALM rechnet das
+# intensive Gründach mit 0,80 m Substrat (urban_surface_mod.f90 2104–2126). Keine biologische Obergrenze.
+DACHBAUM_HOEHE_MAX_M = 10.0
+
+
+def belag_klasse(s: "Standort", katalog: dict, code: int) -> str | None:
+    """'offen', 'dicht' oder None (Belag ohne pavement_type und ohne Merkmal) für den Bodencode einer Zelle."""
+    m = (s.materialien or {}).get("boden", {}).get(str(int(code)))
+    if m is not None:
+        art, pt = m.get("art"), m.get("pavement_type")
+    else:
+        m = katalog["materialien"].get(str(int(code)))
+        if m is None:
+            return None
+        p = m["palm"]
+        art = "pavement" if "pavement_type" in p else "water" if "water_type" in p else "vegetation"
+        pt = p.get("pavement_type")
+    if m.get("stammzelle") in ("offen", "dicht"):
+        return m["stammzelle"]
+    if art in ("vegetation", "water"):
+        return "offen"
+    if pt is not None and int(pt) in PAVEMENT_OFFEN:
+        return "offen"
+    if pt is not None and int(pt) in PAVEMENT_DICHT:
+        return "dicht"
+    return None
+
+
+def _materialname(s: "Standort", katalog: dict, code: int) -> str:
+    m = (s.materialien or {}).get("boden", {}).get(str(int(code))) or katalog["materialien"].get(str(int(code))) or {}
+    return str(m.get("name") or code)
+
+
+def baum_schluessel(b) -> tuple:
+    """Kennung eines Baums für den Vergleich vorher/nachher (jede geänderte Angabe gilt als neue Eingabe)."""
+    if isinstance(b, dict):
+        return ("palm_baum", json.dumps({k: v for k, v in b.items() if k != "herkunft"}, sort_keys=True, default=str))
+    return ("baum", json.dumps({k: v for k, v in vars(b).items() if k != "herkunft"}, sort_keys=True, default=str))
+
+
+def baum_kennung(b, nr: int) -> str:
+    """Kennung für Listen: Quellkennung, sonst laufende Nummer (ab 1)."""
+    q = b.get("quellobjekt") if isinstance(b, dict) else None
+    if isinstance(q, dict) and q.get("kennung") is not None:
+        return str(q["kennung"])
+    return str(nr)
+
+
+def erfassungsbefunde(s: "Standort", katalog: dict) -> tuple[list[tuple[tuple, Meldung]], list[Meldung]]:
+    """Regeln der sauberen Erfassung (creu 28.12.2026, A3, A4, A7): (Verstöße mit Kennung, Hinweise).
+
+    Verstöße: Stamm am Boden im Gebäude oder auf dichtem Belag, Dachbaum ohne intensives Gründach oder über
+    DACHBAUM_HOEHE_MAX_M, ungültige Fensteroptik (wie B20, auch ohne angegebenen Durchlass). Hinweis: Stammzelle auf
+    einem Belag ohne pavement_type und ohne Merkmal."""
+    verstoesse, hinweise = [], []
+    ny, nx = s.form
+    geb = s.gebaeude_hoehe > 0
+    gd = s.gruen_dach if s.gruen_dach is not None else np.zeros(s.form)
+    ga = s.gruen_dach_art if s.gruen_dach_art is not None else np.zeros(s.form, int)
+    baeume = [("palm_tree", i, p, p["x"], p["y"], bool(p.get("auf_dach"))) for i, p in enumerate(s.pflanzen)
+              if "x" in p and "y" in p]
+    baeume += [("tree", i, b, b.x, b.y, bool(b.auf_dach)) for i, b in enumerate(s.baeume)]
+    for art, i, b, x, y, dach in baeume:
+        u, v = welt_zu_modell(s, x, y)
+        ze, sp = ny - 1 - int(np.floor(v / s.zelle)), int(np.floor(u / s.zelle))
+        if not (0 <= ze < ny and 0 <= sp < nx):
+            continue
+        ort = dict(tree_kind=art, tree_id=baum_kennung(b, i + 1), x_m=round(float(x), 2), y_m=round(float(y), 2))
+        k = baum_schluessel(b)
+        if dach:
+            if not (geb[ze, sp] and gd[ze, sp] > 0 and int(ga[ze, sp]) == 1):
+                verstoesse.append((k + ("dach",), Meldung(
+                    "msg.site.roof_tree_needs_intensive_green_roof",
+                    f"Dachbaum {ort['tree_id']} ({x:.1f}, {y:.1f}) steht nicht auf einem intensiven Gründach", **ort)))
+            if art == "palm_tree":
+                hoehe = b.get("hoehe")
+                if hoehe is None:
+                    try:
+                        from .palm_baum import aufgeloest
+                        hoehe = aufgeloest(b)[0]["hoehe"]
+                    except Exception:
+                        hoehe = None
+            else:
+                hoehe = b.hoehe
+            if hoehe is not None and float(hoehe) > DACHBAUM_HOEHE_MAX_M + 1e-9:
+                verstoesse.append((k + ("dachhoehe",), Meldung(
+                    "msg.site.roof_tree_too_tall", f"Dachbaum {ort['tree_id']}: {float(hoehe):g} m über "
+                    f"{DACHBAUM_HOEHE_MAX_M:g} m", height_m=float(hoehe), max_m=DACHBAUM_HOEHE_MAX_M, **ort)))
+            continue
+        if geb[ze, sp]:
+            verstoesse.append((k + ("gebaeude",), Meldung(
+                "msg.site.tree_stem_in_building", f"Baum {ort['tree_id']} ({x:.1f}, {y:.1f}): Stamm im Gebäude", **ort)))
+            continue
+        code = int(s.boden_code[ze, sp])
+        klasse = belag_klasse(s, katalog, code)
+        if klasse == "dicht":
+            verstoesse.append((k + ("belag",), Meldung(
+                "msg.site.tree_stem_on_sealed_surface",
+                f"Baum {ort['tree_id']} ({x:.1f}, {y:.1f}): Stamm auf dichtem Belag {_materialname(s, katalog, code)}; "
+                "zuerst die Stammzelle öffnen", material=_materialname(s, katalog, code), **ort)))
+        elif klasse is None and code > 0:
+            hinweise.append(Meldung("msg.site.tree_stem_surface_unclassified",
+                                    f"Baum {ort['tree_id']}: Belag {_materialname(s, katalog, code)} ohne Angabe offen/dicht",
+                                    material=_materialname(s, katalog, code), **ort))
+    # A7: Fensteroptik wie B20, je Satz, Ebene und Gebäudetyp
+    from .palm_treiber import fenster_befunde
+    for k, mel in fenster_befunde(s, int(katalog["gebaeude"]["palm_building_type"])):
+        verstoesse.append((("fenster",) + k, mel))
+    return verstoesse, hinweise
+
+
+def erfassung_pruefen(neu: "Standort", katalog: dict, vorher: "Standort | None" = None) -> list[Meldung]:
+    """Vor jedem Speichern (A2): lehnt nur Verstöße ab, die vorher nicht bestanden (neue oder geänderte Eingabe).
+    Gibt die Hinweise zurück; alte Verstöße an anderer Stelle hindern nicht."""
+    v_neu, hinweise = erfassungsbefunde(neu, katalog)
+    alt = {k for k, _ in erfassungsbefunde(vorher, katalog)[0]} if vorher is not None else set()
+    neu_verstoesse = [m for k, m in v_neu if k not in alt]
+    if neu_verstoesse:
+        from .meldungen import sammelmeldung
+        raise sammelmeldung("msg.site.capture_rejected", "Eingabe abgelehnt:\n  ", neu_verstoesse)
+    return hinweise
+
+
+def standortbefunde(s: Standort, katalog: dict, *, erfassung: bool = False) -> list[Meldung]:
+    """Strukturierte Liste von Befunden für Fallbau und Modellexport.
+
+    erfassung=True hängt die Regeln der sauberen Erfassung an (Verstöße und Hinweise, erfassungsbefunde); der
+    Fallbau (pids_felder) prüft ohne sie und führt alte Verstöße als Einschränkung (A9)."""
+    if erfassung:
+        basis = standortbefunde(s, katalog)
+        if basis:
+            return basis
+        v, h = erfassungsbefunde(s, katalog)
+        return [m for _, m in v] + h
     f: list[Meldung] = []
     if probleme := kronenvolumen.befunde(s):
         detail = "\n".join(probleme)
@@ -423,7 +563,8 @@ def lade_paket(ordner: str | Path) -> Standort:
         for _, z in gpd.read_file(o / "baeume.gpkg").iterrows():
             g = lambda k: (None if k not in z or z[k] is None or (isinstance(z[k], float) and np.isnan(z[k])) else z[k])
             baeume.append(Baum(z.geometry.x, z.geometry.y, g("hoehe_m"), g("kronenansatz_m"),
-                               g("kronenradius_m"), g("dichteklasse"), str(g("herkunft") or "unbekannt")))
+                               g("kronenradius_m"), g("dichteklasse"), str(g("herkunft") or "unbekannt"),
+                               bool(g("auf_dach") or False)))
     dr = float(kopf.get("drehung_grad", 0.0))
     hoehe = geb.shape[0] * kopf["zelle_m"]                   # Ursprung = linke untere Ecke des Modellgitters
     x0, y0 = t.c - hoehe * np.sin(np.radians(dr)), t.f - hoehe * np.cos(np.radians(dr))
@@ -443,9 +584,19 @@ def optionale_paketdateien() -> set[str]:
 
 
 def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = None,
-                   quellen: list[dict] | None = None) -> Path:
-    """Standort als Standortpaket schreiben (braucht rasterio). Gegenstück zu lade_paket."""
+                   quellen: list[dict] | None = None, *, katalog: dict | None = None) -> Path:
+    """Standort als Standortpaket schreiben (braucht rasterio). Gegenstück zu lade_paket.
+
+    Vor dem Schreiben die Erfassungsregeln (erfassung_pruefen, creu 28.12.2026): abgelehnt wird nur, was gegenüber
+    einem schon vorhandenen Paket im Zielordner neu ist; ein neues Paket wird ganz geprüft."""
     import datetime as _dt
+    vorher = None
+    if (Path(ordner) / "paket.json").exists():
+        try:
+            vorher = lade_paket(ordner)
+        except Exception:                      # unlesbares altes Paket: alles als neu prüfen
+            vorher = None
+    erfassung_pruefen(s, katalog or lade_katalog(), vorher)
 
     import rasterio
     from rasterio.transform import from_origin
@@ -496,7 +647,9 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
                           "kronenansatz_m": [b.kronenansatz for b in s.baeume],
                           "kronenradius_m": [b.kronenradius for b in s.baeume],
                           "dichteklasse": [b.dichte for b in s.baeume],
-                          "herkunft": [b.herkunft for b in s.baeume]},
+                          "herkunft": [b.herkunft for b in s.baeume],
+                          **({"auf_dach": [bool(b.auf_dach) for b in s.baeume]} if any(b.auf_dach for b in s.baeume)
+                             else {})},
                          geometry=[Point(b.x, b.y) for b in s.baeume], crs=f"EPSG:{s.epsg}"
                          ).to_file(o / "baeume.gpkg", driver="GPKG")
     # Optionale Dateien eines früheren Stands entfernen, die dieser Standort nicht mehr hat; sonst liest
