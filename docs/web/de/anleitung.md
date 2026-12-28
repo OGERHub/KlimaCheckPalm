@@ -1403,7 +1403,8 @@ ein Band je Ausgabezeit (Bandname = Ortszeit), dazu je Raster eine QML-Datei mit
 sie beim Hinzufügen der Ebene). Mit Vergleich des aktuellen Reiters (Basis bei „Maßnahmen vergleichen“, B bei
 „Simulationen vergleichen“) zusätzlich `<größe>_minus_vergleich.tif`.
 Messpunkte und Flächen kommen als `messpunkte.gpkg`, ihre Tagesgänge als `tagesgang.csv`; `LIESMICH.txt`
-beschreibt den Inhalt. Der Export liegt unter `KC_DATEN/exporte/` und wird als ZIP heruntergeladen. Ohne
+beschreibt den Inhalt. Die Lage kommt aus dem gespeicherten Fall, auch bei verfeinertem Gitter; fehlt sie, meldet
+der Export den Grund. Die Bandnamen nennen die Ortszeit mit dem festen Versatz des Laufs zu UTC. Der Export liegt unter `KC_DATEN/exporte/` und wird als ZIP heruntergeladen. Ohne
 Oberfläche: `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]` oder für ein ganzes Projekt
 `site/projekt.sh <projekt> export` (Fälle nach `<projekt>/export/<fall>/`, Varianten gegen Basis nach
 `<projekt>/export/<variante>_gegen_ist_<klima>_<rechnung>/`).
@@ -1422,8 +1423,8 @@ schon liegt. Der Knopf „Bericht“ zeigt dann die zweite Fassung.
 `… -m klimacheck_web.bericht <basislauf> --vergleich <szenariolauf>` schreibt den Vergleich **Basislauf − Szenariolauf**
 (*Base run − Scenario run*) als `.de.html`, `.en.html`, `.json` und `.sha256` in `vergleich/` des Basislaufs; unter
 **Simulationen vergleichen** erzeugt und öffnet der Knopf **Vergleichsbericht** denselben Bericht für A und B direkt im Browser.
-Positive Temperaturdifferenzen bedeuten Abkühlung im Szenariolauf. Die Tabelle zeigt
-beide Ortszeiten je Ausgabeindex. Vor dem Vergleich werden Rasterform, gespeichertes Koordinatensystem und affine Transformation des Auswertekerns geprüft. Der Vergleichsbericht setzt für beide Läufe einen passenden Raumbezug voraus.
+Positive Temperaturdifferenzen bedeuten Abkühlung im Szenariolauf. Die Tabelle paart die
+Ausgaben nach Ortszeit und zeigt beide Ortszeiten; Ausgaben ohne Partner nennt der Bericht ohne Kennzahlen. Vor dem Vergleich werden Rasterform, gespeichertes Koordinatensystem und affine Transformation des Auswertekerns geprüft. Der Vergleichsbericht setzt für beide Läufe einen passenden Raumbezug voraus.
 
 **Maßnahmen vergleichen** zeigt für jede ausgewählte Variante die
 Differenz **Variante − Basis**. Wähle die Basis ausdrücklich, besonders
@@ -1474,8 +1475,9 @@ Jede weitere Ausgabe (Θ, Wind, Flüsse, PALM-BIO-UTCI …) steht unter den drei
 aufklappbaren Gruppen, mit den verfügbaren Kronenumrissen.
 
 **Messpunkte:** Klick in eine Ergebniskarte setzt einen Messpunkt (P1, P2 …), Ziehen eine Fläche
-(F1 …, Mittelwert der Zellen). Bis zu acht; sie bleiben für den Standort im Browser gespeichert und
-gelten für jede Simulation. Unter **Tagesgang** siehst du den zeitlichen Verlauf für die gewählte
+(F1 …, Mittelwert der Zellen). Bis zu acht; sie bleiben für den Standort im Browser gespeichert, als
+Koordinaten im Gelände, und gelten für jede Simulation, auch bei feinerem Gitter. Liegt ein Punkt außerhalb
+einer Simulation, steht dort „außerhalb dieses Laufs“. Unter **Tagesgang** siehst du den zeitlichen Verlauf für die gewählte
 Größe. Das Feld ist ohne Messpunkte anfangs eingeklappt und öffnet sich beim ersten Punkt oder
 beim Aufziehen einer ersten Fläche. Die Punkte sind in allen Ergebniskarten eingezeichnet. Gibt es einen Vergleich (B, die
 Basis im Maßnahmenvergleich), wählt man „A und B“ (Vergleich gestrichelt) oder „Unterschied A − B“; als Grafik oder
@@ -1484,7 +1486,9 @@ oder Ziehen an der Linie wählt die nächste verfügbare Ausgabezeit. Beim Losla
 die Karten für diese Zeit. „CSV“ lädt die Werte herunter. Läuft die
 gewählte Simulation noch, wachsen die Tagesgänge mit jeder neuen Ausgabe (alle 15 s geprüft).
 
-Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uhr Ortszeit.
+Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uhr Ortszeit. Der Zeitregler
+wählt eine Uhrzeit: Jede Karte zeigt die Ausgabe ihrer Größe zu dieser Zeit. Fehlt sie, steht dort „Keine
+Ausgabe um hh:mm Uhr“.
 „Mittelwerte“ wählt die Mittel über das Ausgabeintervall statt der Momentanwerte. Die Werte sind auf den Kern
 (Untersuchungsgebiet) beschränkt.
 
@@ -1520,8 +1524,11 @@ Unter **Maßnahmen vergleichen** ist die Kartenrichtung Variante − Basis.
 Unter **Simulationen vergleichen** und im zugehörigen Vergleichsbericht gilt
 A − B. Wählst du dort den Bestand als A und die Maßnahme als B, steht eine
 Abkühlung durch die Maßnahme positiv. Der Bericht paart die Ausgaben nach
-ihrem Index und nennt beide Ortszeiten. Prüfe deshalb auch bei gleichen
-Gittern, welche Zeitpunkte tatsächlich gegenübergestellt werden.
+Ortszeit wie die Karten, höchstens 936 Sekunden auseinander, und nennt beide
+Ortszeiten. Ausgaben ohne Partner nennt er mit Uhrzeit, aber ohne Kennzahlen.
+Rechnen die Läufe verschiedene Tage, etwa heute gegen ein Testreferenzjahr,
+nennen Karte, Tagesgang, Bericht und QGIS-Export beide Tage; der Vergleich
+bleibt möglich.
 
 LES-Momentanwerte können durch Turbulenz schwanken. Für den Vergleich eignen
 sich Flächenmittel und passende gemittelte Eingänge. Die Auswertung einer

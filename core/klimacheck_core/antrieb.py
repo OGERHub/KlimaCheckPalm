@@ -251,10 +251,13 @@ class Reihe:
 
 
 def richtungsmittel(rs, ws) -> float | None:
-    """Mit der Geschwindigkeit gewichtetes Mittel der Richtungen (Vektormittel), Grad; None ohne Richtung."""
-    x = sum(w * math.sin(math.radians(r)) for r, w in zip(rs, ws) if r is not None)
-    y = sum(w * math.cos(math.radians(r)) for r, w in zip(rs, ws) if r is not None)
-    if x == 0 and y == 0:
+    """Mit der Geschwindigkeit gewichtetes Mittel der Richtungen (Vektormittel), Grad; None ohne Richtung und wenn
+    sich die Vektoren bis auf Rundung aufheben (Betrag unter 1e-9 der Summe der Geschwindigkeiten, creu 28.12.2026)."""
+    paare = [(r, w) for r, w in zip(rs, ws) if r is not None]
+    x = sum(w * math.sin(math.radians(r)) for r, w in paare)
+    y = sum(w * math.cos(math.radians(r)) for r, w in paare)
+    summe = sum(abs(w) for _, w in paare)
+    if summe == 0 or math.hypot(x, y) < 1e-9 * summe:
         return None
     return round(math.degrees(math.atan2(x, y)) % 360.0, 1)
 

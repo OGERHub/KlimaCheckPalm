@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 
 from . import sprachmodul
-from .ergebnisse import Dataset, raumbezug
+from .ergebnisse import VERGLEICHSTOLERANZ_S, Dataset, raumbezug
 
 # Bekannte Umrechnungen; die verfügbare Auswahl ergibt sich aus den Dateien, nicht aus dieser Tabelle.
 GROESSEN = {
@@ -200,7 +200,7 @@ def feld(job: Path, fall: str, groesse: str, normal: str, position: float,
         if not len(zeiten) or not np.isfinite(zeiten).all():
             raise Meldung("msg.results.no_complete_times", "Keine vollständigen Ausgabezeitpunkte")
         t = int(np.argmin(np.abs(zeiten - zeit_s)))
-        if abs(zeiten[t] - zeit_s) > 0.26 * 3600:
+        if abs(zeiten[t] - zeit_s) > VERGLEICHSTOLERANZ_S:
             raise Meldung("msg.results.no_3d_at_time", "Keine 3D-Ausgabe zur gewählten Uhrzeit")
         h, v = {"z": ("x", "y"), "y": ("x", "z"), "x": ("y", "z")}[normal]
         variable = nc[groesse]

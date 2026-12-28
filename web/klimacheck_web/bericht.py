@@ -132,40 +132,89 @@ def kennzahlen(job: Path, fall: str) -> dict:
     return aus
 
 
+def zeitpaare(ha: list[float | None], hb: list[float | None], toleranz_s: float) -> list[tuple[int, int]]:
+    """Paare (i, j) nach Ortszeit (h, ohne Modulo 24): zu jeder Ausgabe i von A die nächstliegende noch freie Ausgabe
+    j von B, höchstens ``toleranz_s`` entfernt; jede Ausgabe von B höchstens einmal (creu 28.12.2026). None: keine
+    Zeit, kein Paar."""
+    frei = {j for j, h in enumerate(hb) if h is not None}
+    paare = []
+    for i, h in enumerate(ha):
+        if h is None or not frei:
+            continue
+        j = min(frei, key=lambda k: (abs(hb[k] - h), k))
+        if abs(hb[j] - h) * 3600.0 <= toleranz_s + 1e-8:
+            paare.append((i, j))
+            frei.discard(j)
+    return paare
+
+
+def _ortszeit_paarung(k: dict, z: dict) -> float | None:
+    """Ortszeit (h) einer Ausgabe für die Paarung: ortszeit_null_h + zeit_s/3600, ohne Modulo 24 wie server.ergebnis."""
+    if "mittel" not in z or not isinstance(z.get("zeit_s"), (int, float)):
+        return None
+    return float(k.get("ortszeit_null_h") or 0.0) + float(z["zeit_s"]) / 3600.0
+
+
 def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict, regel_a: dict | None = None,
                  regel_b: dict | None = None) -> dict:
-    """Ist (A) − Soll (B) je gemeinsamer Größe und Ausgabeindex. Verschiedene Wind- oder Pufferregel der Läufe
-    (DECISIONS W2/W3): Eintrag „hinweise“ ohne Sperre, bei gleichen Regeln keiner."""
-    from .ergebnisse import pruefe_vergleichsgitter
+    """Ist (A) − Soll (B) je gemeinsamer Größe und Paar gleicher Ortszeit (zeitpaare, Toleranz
+    ergebnisse.VERGLEICHSTOLERANZ_S; creu 28.12.2026). Ausgaben ohne Partner bekommen keine Kennzahlen und stehen
+    je Größe unter „ohne_partner“. Verschiedene Wind- oder Pufferregel oder verschiedene Tage der Läufe
+    (DECISIONS W2/W3, 28.12.2026): Eintrag „hinweise“ ohne Sperre, bei gleichen Angaben keiner."""
+    from .ergebnisse import VERGLEICHSTOLERANZ_S, pruefe_vergleichsgitter
 
     aus = {}
     hinweise = []
+    ohne = {}
     for g in ka.get("groessen", {}):
         if g not in kb.get("groessen", {}):
             continue
         za, zb = ka["groessen"][g]["zeiten"], kb["groessen"][g]["zeiten"]
         fa, fb = ka["felder"][g], kb["felder"][g]
+        ha, hb = [_ortszeit_paarung(ka, z) for z in za], [_ortszeit_paarung(kb, z) for z in zb]
+        paare = zeitpaare(ha, hb, VERGLEICHSTOLERANZ_S)
         reihe = []
-        for i, (a, b) in enumerate(zip(za, zb)):
-            if "mittel" not in a or "mittel" not in b:
-                continue
-            for h in pruefe_vergleichsgitter(raum_a, fa[i].shape, raum_b, fb[i].shape, regel_a=regel_a, regel_b=regel_b):
+        for i, j in paare:
+            a, b = za[i], zb[j]
+            for h in pruefe_vergleichsgitter(raum_a, fa[i].shape, raum_b, fb[j].shape, regel_a=regel_a, regel_b=regel_b):
                 if h not in hinweise:
                     hinweise.append(h)
-            r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"],
+            r = {"index_a": a.get("index", i), "index_b": b.get("index", j), "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"],
                  "ortszeit_h": a.get("ortszeit_h"), "scenario_local_time_h": b.get("ortszeit_h"),
                  "d_mittel": a["mittel"] - b["mittel"],
                  "d_p95": a["p95"] - b["p95"], "d_max": a["max"] - b["max"]}
-            d = fa[i] - fb[i]
+            d = fa[i] - fb[j]
             r["zelle"] = statistik(d)
             v = d[np.isfinite(d)]
             r["anteil_kuehler_1K"] = float((v >= 1).mean()) if v.size else None
             r["anteil_waermer_1K"] = float((v <= -1).mean()) if v.size else None
             reihe.append(r)
         aus[g] = reihe
+        gepaart_a, gepaart_b = {i for i, _ in paare}, {j for _, j in paare}
+        rest_a = [{"index": za[i].get("index", i), "ortszeit_h": za[i].get("ortszeit_h")}
+                  for i, h in enumerate(ha) if h is not None and i not in gepaart_a]
+        rest_b = [{"index": zb[j].get("index", j), "ortszeit_h": zb[j].get("ortszeit_h")}
+                  for j, h in enumerate(hb) if h is not None and j not in gepaart_b]
+        if rest_a or rest_b:
+            ohne[g] = {"a": rest_a, "b": rest_b}
+    if ohne:
+        aus["ohne_partner"] = ohne
     if hinweise:
         aus["hinweise"] = hinweise
     return aus
+
+
+_KEIN_GROESSENEINTRAG = ("hinweise", "ohne_partner")
+
+
+def _uhrzeiten(eintraege: list[dict]) -> str:
+    """Ortszeiten als HH:MM, durch Komma getrennt."""
+    def uhr(h):
+        if not isinstance(h, (int, float)):
+            return "?"
+        m = round(h * 60) % 1440
+        return f"{m // 60:02d}:{m % 60:02d}"
+    return ", ".join(uhr(e.get("ortszeit_h")) for e in eintraege) or "–"
 
 
 def lauf(job: Path, fall: str) -> dict:
@@ -559,22 +608,31 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
         zeilen = [[k, fa.get(k), fb.get(k), t("yes") if fa.get(k) == fb.get(k) else t("no")] for k in gleich]
         teile = [f"<h2>{_e(t('comparability'))}</h2>"
                  f"<p>{_e(t('base_label'))}: <code>{_e(fall_a)}</code> · {_e(t('scenario_label'))}: <code>{_e(fall_b)}</code></p>"
-                 f"<p>{_e(t('intro'))}</p>"
+                 f"<p>{_e(t('intro', max_offset_s=ergebnisse.VERGLEICHSTOLERANZ_S))}</p>"
                  + _tabelle([t("col.field"), t("col.base"), t("col.scenario"), t("col.equal")], zeilen)]
         teile += [f'<p class="warn">{_e(ergebnisse.hinweistext(h, sprache, "comparison_report"))}</p>'
                   for h in d.get("hinweise", [])]
-        for g, reihe in ((g, r) for g, r in d.items() if g != "hinweise"):
-            z = [[r["index"], r["ortszeit_h"], r["scenario_local_time_h"], r["d_mittel"], r["d_p95"], r["d_max"],
+        for g, reihe in ((g, r) for g, r in d.items() if g not in _KEIN_GROESSENEINTRAG):
+            gtitel = _groessentitel_sprache(job_a, fall_a, g, ka["groessen"][g]["text"], sprache)
+            teile.append(f"<h3>{_e(t('quantity_heading', quantity=gtitel))}</h3>")
+            rest = d.get("ohne_partner", {}).get(g)
+            if not reihe:                                  # kein einziges Paar: Text statt Tabelle
+                teile.append(f'<p class="warn">{_e(t("no_pairs", max_offset_s=ergebnisse.VERGLEICHSTOLERANZ_S))}</p>')
+            if rest:
+                teile.append(f'<p class="warn">{_e(t("unpaired", max_offset_s=ergebnisse.VERGLEICHSTOLERANZ_S, count_a=len(rest["a"]), times_a=_uhrzeiten(rest["a"]), count_b=len(rest["b"]), times_b=_uhrzeiten(rest["b"])))}</p>')
+            if not reihe:
+                continue
+            z = [[r["index_a"], r["index_b"], r["ortszeit_h"], r["scenario_local_time_h"], r["d_mittel"], r["d_p95"], r["d_max"],
                   r["zelle"].get("min") if isinstance(r["zelle"], dict) else r["zelle"],
                   r["zelle"].get("max") if isinstance(r["zelle"], dict) else None,
                   100 * r["anteil_kuehler_1K"] if r.get("anteil_kuehler_1K") is not None else None,
                   100 * r["anteil_waermer_1K"] if r.get("anteil_waermer_1K") is not None else None] for r in reihe]
-            gtitel = _groessentitel_sprache(job_a, fall_a, g, ka["groessen"][g]["text"], sprache)
-            teile.append(f"<h3>{_e(t('quantity_heading', quantity=gtitel))}</h3>" + _tabelle(
-                [t("col.index"), t("col.base_time_h"), t("col.scenario_time_h"), t("col.d_mean"), t("col.d_p95"),
-                 t("col.d_max"), t("col.cell_d_min"), t("col.cell_d_max"), t("col.pct_cooler_1k"), t("col.pct_warmer_1k")],
-                z, set(range(1, 10))))
-        if not any(g != "hinweise" for g in d):
+            teile.append(_tabelle(
+                [t("col.index_base"), t("col.index_scenario"), t("col.base_time_h"), t("col.scenario_time_h"),
+                 t("col.d_mean"), t("col.d_p95"), t("col.d_max"), t("col.cell_d_min"), t("col.cell_d_max"),
+                 t("col.pct_cooler_1k"), t("col.pct_warmer_1k")],
+                z, set(range(2, 11))))
+        if not any(g not in _KEIN_GROESSENEINTRAG for g in d):
             grund = ka.get("fehler") or kb.get("fehler") or t("no_common_quantities")
             teile.append(f'<p class="warn">{_e(t("no_differences", reason=grund))}</p>')
         teile += [f"<h2>{_e(t('run_base_heading', case_id=fall_a))}</h2>" + _lauf_html_sprache(La, sprache)
@@ -587,7 +645,7 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
         return _seite(t("title", base_run=fall_a, scenario_run=fall_b), "".join(teile), meta, sprache=sprache)
 
     vergleichsdaten = {"base_run": fall_a, "scenario_run": fall_b,
-                       "direction": "base_minus_scenario", "time_pairing": "output_index"}
+                       "direction": "base_minus_scenario", "time_pairing": "local_time"}
     grenzen_de = [sprachmodul.text(f"comparison_report.limit.{k}", sprache="de") for k in grenz_keys]
     daten = dict(meta, comparison=vergleichsdaten, a={kk: vv for kk, vv in La.items() if kk != "palm_header"},
                  b={kk: vv for kk, vv in Lb.items() if kk != "palm_header"},

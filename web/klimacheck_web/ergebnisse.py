@@ -553,6 +553,24 @@ def _komfort():
     return komfort
 
 
+# Größter Abstand zwischen Ausgabezeit und Zeit der Maskendatei, damit die Maske gilt (feld und Laufbericht)
+MASKE_ZEITABSTAND_S = 60.0
+
+
+def maske_zeitindex(job: Path, fall: str, av: bool, t: float) -> tuple[Path, int] | None:
+    """Maskendatei und Zeitindex, die ``_maske`` zur Ausgabezeit t (s) nimmt; None ohne Datei oder bei mehr als
+    MASKE_ZEITABSTAND_S Abstand. Eine Regel für Karte und Laufbericht (report_data.derived_plan, creu 28.12.2026)."""
+    d = _datei(job, fall, "mask_av" if av else "mask")
+    if d is None:
+        return None
+    with Dataset(d) as nc:
+        zt = np.asarray(nc["time"][:], dtype=float)
+    if not zt.size:
+        return None
+    i = int(np.argmin(np.abs(zt - t)))
+    return (d, i) if abs(zt[i] - t) <= MASKE_ZEITABSTAND_S else None
+
+
 def _maske(job: Path, fall: str, av: bool, t: float) -> dict | None:
     """Luft 1,5 m über Gelände aus der geländefolgenden maskierten Ausgabe der LES, PALM-Orientierung.
 
@@ -562,15 +580,12 @@ def _maske(job: Path, fall: str, av: bool, t: float) -> dict | None:
     den xy-Schnitten. Fehlt die Datei (ältere Läufe), None.
     """
     import json
-    d = _datei(job, fall, "mask_av" if av else "mask")
-    if d is None:
+    gefunden = maske_zeitindex(job, fall, av, t)
+    if gefunden is None:
         return None
+    d, i = gefunden
     dz = float(json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8")).get("gitter", {}).get("dz", 1.0))
     with Dataset(d) as nc:
-        zt = np.asarray(nc["time"][:], dtype=float)
-        i = int(np.argmin(np.abs(zt - t)))
-        if abs(zt[i] - t) > 60.0:
-            return None
         k = MASKE_EBENE - 1                                   # Index in ku_above_surf (1, 2)
 
         def roh(name, ebene):
@@ -678,6 +693,42 @@ def raumbezug(job: Path, fall: str, *, mit_form=False) -> dict:
         return {"hinweis": "Projizierter Raumbezug dieses Falls nicht verfügbar: "+str(e)}
 
 
+def orte_im_lauf(job: Path, fall: str, orte: list[dict]) -> list[dict]:
+    """Messpunkte und Flächen in Weltkoordinaten (Punkt x, y; Fläche x0, y0, x1, y1 = Mitten der Eckzellen, EPSG
+    des Laufs) in Zeile und Spalte des Kerngitters dieses Laufs (Zeile 0 = Norden), mit dem gespeicherten Raumbezug
+    (raumbezug mit Form, creu 28.12.2026). Außerhalb des Kerns: {"name", "ausserhalb": True, ...}, nicht verschoben.
+    Einträge mit Zeile und Spalte (i, j oder i0 … j1) bleiben unverändert (alte Aufrufe)."""
+    from klimacheck_core.meldungen import Meldung
+    if not any("x" in o or "x0" in o for o in orte):
+        return [dict(o) for o in orte]
+    r = raumbezug(job, fall, mit_form=True)
+    if "epsg" not in r:
+        raise Meldung("msg.results.georeference_unavailable", r.get("hinweis", "Raumbezug fehlt"),
+                      nur_protokoll={"diagnostic_detail": r.get("hinweis")})
+    ny, nx = r["form"]
+    t, dx = np.radians(r["drehung_grad"]), r["dx_m"]
+
+    def zelle(x, y):
+        ex, ey = float(x) - r["x0"], float(y) - r["y0"]
+        u, v = ex * np.cos(t) - ey * np.sin(t), ex * np.sin(t) + ey * np.cos(t)
+        j, unten = int(np.floor(u / dx + 1e-9)), int(np.floor(v / dx + 1e-9))
+        i = ny - 1 - unten
+        return (i, j) if 0 <= i < ny and 0 <= j < nx else None
+
+    aus = []
+    for o in orte:
+        if "x0" in o:
+            a, b = zelle(o["x0"], o["y0"]), zelle(o["x1"], o["y1"])
+            aus.append({**o, "ausserhalb": True} if a is None or b is None
+                       else {**o, "i0": a[0], "j0": a[1], "i1": b[0], "j1": b[1]})
+        elif "x" in o:
+            a = zelle(o["x"], o["y"])
+            aus.append({**o, "ausserhalb": True} if a is None else {**o, "i": a[0], "j": a[1]})
+        else:
+            aus.append(dict(o))
+    return aus
+
+
 def kartentransformation(raumbezug: dict, zeilen: int) -> tuple[float, ...]:
     """Affine Koeffizienten für Kartenpixel. Zeile 0 liegt an der nördlichen Kante."""
     winkel = np.radians(raumbezug["drehung_grad"])
@@ -685,6 +736,28 @@ def kartentransformation(raumbezug: dict, zeilen: int) -> tuple[float, ...]:
     c, s = dx * np.cos(winkel), dx * np.sin(winkel)
     return (c, -s, raumbezug["x0"] + zeilen * s,
             -s, -c, raumbezug["y0"] + zeilen * c)
+
+
+# Größter Abstand der Ortszeiten zweier Ausgaben, die verglichen werden (Karte, Tagesgang, QGIS-Export,
+# Vergleichsbericht); einzige Stelle (creu 28.12.2026)
+VERGLEICHSTOLERANZ_S = 936
+
+
+def lauftag(fj: dict) -> str | None:
+    """Kalendertag eines Laufs (ISO-Datum): Ortsdatum der Modellzeit 0 aus ``origin_utc`` und
+    ``ortszeit.utc_versatz`` in fall.json (creu 28.12.2026). Fehlt eine der Angaben oder ist sie unlesbar: None."""
+    from datetime import datetime, timedelta, timezone
+    o, z = fj.get("origin_utc"), fj.get("ortszeit")
+    v = z.get("utc_versatz") if isinstance(z, dict) else None
+    if not isinstance(o, str) or isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(v):
+        return None
+    try:
+        t = datetime.fromisoformat(o.strip())
+    except ValueError:
+        return None
+    if t.tzinfo is not None:
+        t = t.astimezone(timezone.utc).replace(tzinfo=None)
+    return (t + timedelta(hours=float(v))).date().isoformat()
 
 
 def windregel(job: Path, fall: str) -> dict:
@@ -705,7 +778,9 @@ def windregel(job: Path, fall: str) -> dict:
             # Oberflächenrechnung mit altem Windpuffer statt schmalem Rand (Teil 4a-B, creu 25.12.2026)
             "windpuffer_oberflaeche": oberflaeche_mit_windpuffer(fj) if fj.get("modus") == "oberflaeche" else None,
             # LES ohne die Korrekturen der PALM-Randfehler (Westrand v, Südrand q_p; creu 25.12.2026)
-            "randkorrektur_fehlt": randkorrektur_fehlt(fj) if fj.get("modus") == "les" else None}
+            "randkorrektur_fehlt": randkorrektur_fehlt(fj) if fj.get("modus") == "les" else None,
+            # gerechneter Tag für den Hinweis bei verschiedenen Tagen (creu 28.12.2026); ohne Angabe None
+            "tag": lauftag(fj)}
 
 
 def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, form_b: tuple | None, *,
@@ -758,6 +833,10 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
             and regel_a["windpuffer_oberflaeche"] != regel_b["windpuffer_oberflaeche"]):
         hinweise.append({"code": "edge_rule_differs", "a": regel_a["windpuffer_oberflaeche"],
                          "b": regel_b["windpuffer_oberflaeche"]})
+    # verschiedene gerechnete Tage (creu 28.12.2026): nur Hinweis, etwa heute gegen TRY 2045; ohne Angabe keiner
+    tag_a, tag_b = ((r or {}).get("tag") for r in (regel_a, regel_b))
+    if isinstance(tag_a, str) and isinstance(tag_b, str) and tag_a != tag_b:
+        hinweise.append({"code": "day_differs", "a": tag_a, "b": tag_b})
     return hinweise
 
 
@@ -770,6 +849,8 @@ def hinweistext(h: dict, sprache: str = "de", praefix: str = "ui.comparison") ->
         return sprachmodul.text(f"{praefix}.winddamp_differs", {"a": wort(h["a"]), "b": wort(h["b"])}, sprache)
     if h["code"] == "edge_rule_differs":
         return sprachmodul.text(f"{praefix}.edge_rule_differs", {}, sprache)
+    if h["code"] == "day_differs":
+        return sprachmodul.text(f"{praefix}.day_differs", {"a": h["a"], "b": h["b"]}, sprache)
     if h["code"] == "boundary_correction_differs":
         return sprachmodul.text(f"{praefix}.boundary_correction_differs", {}, sprache)
     if h["code"] == "buffer_differs":
@@ -992,6 +1073,11 @@ def tiefe(job: Path, fall: str, ort: dict) -> dict:
     zs_3d = -zs (netcdf_interface_mod.f90 Z. 1558), nur auf Flächen des Landoberflächenmodells
     (Boden, Rasen, Pflaster, Sportbeläge); Gebäude und Dächer haben keinen Wert.
     """
+    ort = orte_im_lauf(job, fall, [ort])[0]                  # Weltkoordinaten je Lauf (creu 28.12.2026)
+    if ort.get("ausserhalb"):
+        from klimacheck_core.meldungen import Meldung
+        raise Meldung("msg.results.location_outside_run", f"{ort.get('name', '')} liegt außerhalb von {fall}",
+                      name=ort.get("name", ""), case_id=fall)
     d = _datei(job, fall, "3d")
     if d is None or not _hat(d, "t_soil"):
         raise Meldung("msg.results.no_soil_temperature", f"{fall}: keine Bodentemperatur in der Ausgabe (Fall vor Version 0.9.7 gebaut)", case_id=fall, min_version="0.9.7")

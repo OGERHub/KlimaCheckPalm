@@ -1871,7 +1871,7 @@ function zeichnen(){
   if(e&&e.feld.length===Z.zeilen&&e.feld[0].length===Z.spalten){const r=malFeld(ctx,e,p);
    for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);ctx.beginPath();ctx.arc(cx,cy,(b.kronenradius||1)/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#1d5e24';ctx.stroke()}
    for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#0b4f6c';ctx.stroke()}
-   malMesspunkte(ctx,p);globalThis.KCSchnitte?.linie(ctx,p);$('legende').innerHTML=r.leg+`<span class="hint" style="width:100%">${besc(e.titel||'')}${diffAn()?' – '+besc(seitentext('ui.map.difference',"Unterschied")):''}, ${$('ezeittext').textContent||''}; ${besc(seitentext('ui.map.crown_outlines',"Kronen als Umriss"))}</span>`;return}
+   malMesspunkte(ctx,p,feldBezug(e));globalThis.KCSchnitte?.linie(ctx,p);$('legende').innerHTML=r.leg+`<span class="hint" style="width:100%">${besc(e.titel||'')}${diffAn()?' – '+besc(seitentext('ui.map.difference',"Unterschied")):''}, ${$('ezeittext').textContent||''}; ${besc(seitentext('ui.map.crown_outlines',"Kronen als Umriss"))}</span>`;return}
   ctx.fillStyle='#f4f4f0';ctx.fillRect(0,0,$('karte').width,$('karte').height);ctx.fillStyle='#50666b';ctx.font='14px system-ui';
   ctx.fillText(e?seitentext('ui.map.grid_mismatch',"Ergebnisgitter passt nicht zum Standort."):seitentext('ui.map.choose_result',"Erst rechts eine Simulation mit Ausgabe wählen."),12,24);$('legende').innerHTML='';return}Z.gebaeude_hoehe.forEach(r=>r.forEach(v=>hmax=Math.max(hmax,v)));
  for(let i=0;i<Z.zeilen;i++)for(let j=0;j<Z.spalten;j++){
@@ -2902,8 +2902,25 @@ const KK=Object.keys(KARTEN);
 const UTCI_KLASSEN=[[-1e9,26,'keine','#a5d27a','none'],[26,32,'mäßig','#ffe45c','moderate'],[32,38,'stark','#ffa63d','strong'],[38,46,'sehr stark','#e8483a','very_strong'],[46,1e9,'extrem','#7b1f8f','extreme']];
 const MPFARBE=['#d62728','#1f77b4','#2ca02c','#9467bd','#ff7f0e','#17becf','#8c564b','#e377c2'];
 let messpunkte=[],mpStandort=null,reihe=null,reiheSchluessel='',zug2=null;
+// Messpunkte in Weltkoordinaten (EPSG des Laufs; Punkt x, y, Fläche x0, y0, x1, y1 = Mitten der Eckzellen), je Lauf
+// in Zeile und Spalte umgerechnet (creu 28.12.2026). Alte Einträge (i, j) gelten im unverfeinerten Paketgitter
+// und werden beim Laden umgerechnet.
+function mpAltUmrechnen(o){if('x' in o||'x0' in o||!Z)return o;const w=(i,j)=>modellZuWelt((j+.5)*Z.zelle_m,(Z.zeilen-i-.5)*Z.zelle_m);
+ if('i0' in o){const [x0,y0]=w(o.i0,o.j0),[x1,y1]=w(o.i1,o.j1);return{name:o.name,x0,y0,x1,y1}}
+ if('i' in o){const [x,y]=w(o.i,o.j);return{name:o.name,x,y}}return o}
 function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;try{messpunkte=JSON.parse(localStorage.getItem('kc_mp_'+Z.standort)||'[]')}catch(e){messpunkte=[]}
+ const alt=JSON.stringify(messpunkte);messpunkte=messpunkte.map(mpAltUmrechnen);if(JSON.stringify(messpunkte)!==alt)mpSpeichern();
  $('mpdetails').open=messpunkte.length>0}
+function feldBezug(e){const r=e?.raumbezug;return r?.dx_m&&e.feld?.length?{r,ny:e.feld.length,nx:e.feld[0].length}:null}
+function zelleZuWelt(i,j,b){return grossZuWelt((j+.5)/b.nx,(i+.5)/b.ny,b)}
+function weltZuZelle(x,y,b){if(!b)return null;const [fx,fy]=weltZuGross(x,y,b),j=Math.floor(fx*b.nx),i=Math.floor(fy*b.ny);
+ return i>=0&&i<b.ny&&j>=0&&j<b.nx?{i,j}:null}
+// Zeile und Spalte eines Messpunkts in diesem Raster; außerhalb oder ohne Raumbezug null (nicht verschoben)
+function mpZelle(o,b){if('x0' in o){const a=weltZuZelle(o.x0,o.y0,b),c=weltZuZelle(o.x1,o.y1,b);return a&&c?{i0:a.i,j0:a.j,i1:c.i,j1:c.j}:null}
+ if('x' in o)return weltZuZelle(o.x,o.y,b);return null}
+function mpNeu(flaeche,n,a,q,b){if(!b){meldung(seitentext('ui.measurement.no_georeference','Diese Karte hat keinen Raumbezug; hier lässt sich kein Messpunkt setzen.'),1);return null}
+ if(flaeche){const [x0,y0]=zelleZuWelt(a.i,a.j,b),[x1,y1]=zelleZuWelt(q.i,q.j,b);return{name:'F'+n,x0,y0,x1,y1}}
+ const [x,y]=zelleZuWelt(a.i,a.j,b);return{name:'P'+n,x,y}}
 function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringify(messpunkte))}catch(e){}}
 function mpHinzufuegen(punkt){
  if(!messpunkte.length)$('mpdetails').open=true;
@@ -3063,7 +3080,11 @@ function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.g
 function vergleichsgroesse(m,g){if(m.groessen[g])return g;const v=(m.entsprechungen||{})[g];return v&&m.groessen[v]?v:null}
 async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B),quantity=m.groessen[g]||g;
  return vergleichsgroesse(mb,g)?'':seitentext('ui.comparison.quantity_unavailable',`Vergleich ${B} hat „${quantity}“ nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO)`,{case_id:B,quantity})}catch(e){return''}}
-async function feldHolen(fall,g,m,index=+$('ezeit').value){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(index,t.length-1);
+// Der Zeitregler meint eine Ortszeit, keinen Index (creu 28.12.2026): je Größe die Ausgabe zu dieser Zeit
+// (vgIndex, Toleranz wie beim Vergleich); fehlt sie, „keine Ausgabe um hh:mm Uhr“ statt eines Nachbarwerts
+async function feldHolen(fall,g,m,index){let idx=index;
+ if(idx===undefined){const h=ortszeitJetzt();idx=h===null?-1:vgIndex(fall,g,m,h);
+  if(idx<0)throw new Error(h===null?seitentext('ui.results.quantity_missing','Diese Größe fehlt in der Ausgabe.'):seitentext('ui.results.no_output_at','Keine Ausgabe um {time} Uhr.',{time:uhr(h)}))}
  return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`)}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent=(globalThis.kcD??String)('lade …');
  try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;$(KARTEN[k].c).dataset.gross=g;kartenZeichnen(k);$('meld_'+k).textContent=''}
@@ -3121,8 +3142,8 @@ function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:
  return{leg,skala}}
 // Messpunkte als feines Fadenkreuz (Mitte frei, damit der Zellwert sichtbar bleibt), Flächen als dünner Rahmen;
 // Strichstärken in Bildpunkten des Rasters, damit sie beim Vergrößern schmal bleiben
-function malMesspunkte(g2d,p){const lw=Math.max(2,Math.round(p*.5)),arm=Math.round(Math.max(8,p*3.5)),luecke=Math.round(Math.max(3,p)),fs=Math.max(12,Math.round(p*4));
- messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];let x,y;g2d.lineCap='butt';
+function malMesspunkte(g2d,p,bezug){const lw=Math.max(2,Math.round(p*.5)),arm=Math.round(Math.max(8,p*3.5)),luecke=Math.round(Math.max(3,p)),fs=Math.max(12,Math.round(p*4));
+ messpunkte.forEach((o0,n)=>{const o=mpZelle(o0,bezug);if(!o)return;o.name=o0.name;const f=MPFARBE[n%MPFARBE.length];let x,y;g2d.lineCap='butt';
  const strich=(w,farbe,pfad)=>{g2d.lineWidth=w;g2d.strokeStyle=farbe;g2d.beginPath();pfad();g2d.stroke()};
  if('i0' in o){const i0=Math.min(o.i0,o.i1),i1=Math.max(o.i0,o.i1),j0=Math.min(o.j0,o.j1),j1=Math.max(o.j0,o.j1),r=()=>g2d.rect(j0*p,i0*p,(j1-j0+1)*p,(i1-i0+1)*p);
   strich(lw+2,'rgba(255,255,255,.55)',r);strich(lw,f,r);x=j0*p+2;y=i0*p-3}
@@ -3131,7 +3152,7 @@ function malMesspunkte(g2d,p){const lw=Math.max(2,Math.round(p*.5)),arm=Math.rou
   strich(lw+2,'rgba(255,255,255,.55)',kreuz);strich(lw,f,kreuz);x=cx+luecke+1;y=cy-luecke-1}
  g2d.font=`600 ${fs}px system-ui`;g2d.lineWidth=Math.max(2,fs/5);g2d.strokeStyle='rgba(255,255,255,.75)';g2d.lineJoin='round';g2d.strokeText(o.name,x,y);g2d.fillStyle=f;g2d.fillText(o.name,x,y)})}
 function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.length,nx=d[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny)));
- const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);zoombar(c);
+ const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p,feldBezug(e));zoombar(c);
  $('skala_'+k).style.background=r.skala;$('skala_'+k).style.display=r.skala==='none'?'none':'block';$('leg_'+k).innerHTML=r.leg}
 function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));einzelZusatzZeichnen();globalThis.KCSchnitte?.zeichnen();zeichnen()}
 let einzelAuftrag=0,rohAuftrag=0,einzelFelder=[];
@@ -3199,9 +3220,9 @@ async function einzelGruppeLaden(gitter,groessen,fall,m,aktuell,index){
  }
 }
 function einzelZusatzKarte(e,breite=600){if(!e.feld||!e.c.isConnected)return;if(e.c.id!=='karte_gross')e.c.dataset.gross=e.g;const ny=e.feld.length,nx=e.feld[0].length,p=Math.max(2,Math.floor(breite/Math.max(nx,ny))),ctx=e.c.getContext('2d');
- e.c.width=nx*p;e.c.height=ny*p;const r=malFeld(ctx,e,p);malMesspunkte(ctx,p);zoombar(e.c);
+ e.c.width=nx*p;e.c.height=ny*p;const r=malFeld(ctx,e,p);malMesspunkte(ctx,p,feldBezug(e));zoombar(e.c);
  const skala=e.div.querySelector('.skala');skala.style.background=r.skala;skala.style.display=r.skala==='none'?'none':'block';e.div.querySelector('.legende').innerHTML=r.leg;
- mpSetzbar(e.c,ny,nx,einzelZusatzZeichnen);
+ mpSetzbar(e.c,ny,nx,einzelZusatzZeichnen,feldBezug(e));
  kartenWerte(e.c,e);
 }
 function einzelZusatzZeichnen(){einzelFelder.forEach(e=>einzelZusatzKarte(e));grossZeichnen()}
@@ -3332,16 +3353,16 @@ KK.forEach(k=>{const c=$(KARTEN[k].c);
  c.addEventListener('pointerdown',ev=>{if(ev.button!==0)return;const q=zelle(ev,k);if(!q)return;zug2={k,a:q};c.setPointerCapture(ev.pointerId)});
  c.addEventListener('pointerup',ev=>{if(ev.button!==0)return;if(!zug2||zug2.k!==k)return;const q=zelle(ev,k)||zug2.a,a=zug2.a;zug2=null;
   if(messpunkte.length>=8){meldung((globalThis.kcD??String)('Höchstens 8 Messpunkte; erst einen entfernen.'),1);return}
-  const flaeche=Math.abs(q.i-a.i)+Math.abs(q.j-a.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
-  mpHinzufuegen(flaeche?{name:'F'+n,i0:a.i,j0:a.j,i1:q.i,j1:q.j}:{name:'P'+n,i:a.i,j:a.j});alleNeu();reiheLaden()})});
+  const flaeche=Math.abs(q.i-a.i)+Math.abs(q.j-a.j)>1,n=messpunkte.filter(o=>('x0' in o)===flaeche).length+1;
+  const o=mpNeu(flaeche,n,a,q,feldBezug(felder[k]));if(!o)return;mpHinzufuegen(o);alleNeu();reiheLaden()})});
 // Ergebniskarten: Zoom (Strg + Mausrad, Knöpfe), eigenes Fenster (⤢) und gemeinsamer Zeiger in kartenfenster.js
 function zoombar(c){KCKartenfenster.zoombar(c)}
 // Messpunkte auch in den Vergleichskarten setzen: Klick = Punkt, Ziehen = Fläche (wie in den Einzelkarten)
-function mpSetzbar(c,ny,nx,neu){let a=null;const z=ev=>{const r=c.getBoundingClientRect();return{i:Math.max(0,Math.min(ny-1,Math.floor((ev.clientY-r.top)/r.height*ny))),j:Math.max(0,Math.min(nx-1,Math.floor((ev.clientX-r.left)/r.width*nx)))}};
+function mpSetzbar(c,ny,nx,neu,bz){let a=null;const z=ev=>{const r=c.getBoundingClientRect();return{i:Math.max(0,Math.min(ny-1,Math.floor((ev.clientY-r.top)/r.height*ny))),j:Math.max(0,Math.min(nx-1,Math.floor((ev.clientX-r.left)/r.width*nx)))}};
  c.style.cursor='crosshair';c.onpointerdown=ev=>{if(ev.button!==0)return;a=z(ev);c.setPointerCapture(ev.pointerId)};
  c.onpointerup=ev=>{if(ev.button!==0||!a)return;const q=z(ev),b=a;a=null;if(messpunkte.length>=8){meldung((globalThis.kcD??String)('Höchstens 8 Messpunkte; erst einen entfernen.'),1);return}
-  const flaeche=Math.abs(q.i-b.i)+Math.abs(q.j-b.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
-  mpHinzufuegen(flaeche?{name:'F'+n,i0:b.i,j0:b.j,i1:q.i,j1:q.j}:{name:'P'+n,i:b.i,j:b.j});alleNeu();reiheLaden();neu()}}
+  const flaeche=Math.abs(q.i-b.i)+Math.abs(q.j-b.j)>1,n=messpunkte.filter(o=>('x0' in o)===flaeche).length+1;
+  const o=mpNeu(flaeche,n,b,q,bz);if(!o)return;mpHinzufuegen(o);alleNeu();reiheLaden();neu()}}
 // ---------- Messpunkte: Tagesgang ----------
 const BILANZFARBE={rad_net:'#d4a017',shf:'#c0392b',qsws:'#2471a3',ghf:'#6e4b2a'};
 async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
@@ -3372,7 +3393,9 @@ function reiheSerien(){if(!reihe||reihe.tiefe)return[];if(reihe.bilanz)return re
  messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];
   if(mpDiff()&&reihe.differenz)aus.push({name:seitentext("ui.display.series_difference","{point} Unterschied",{point:o.name}),f,x:S.ortszeit,y:reihe.differenz[n]});
   else{aus.push({name:o.name,f,x:S.ortszeit,y:S.werte[n]});if(V)aus.push({name:seitentext("ui.display.series_comparison","{point} Vergleich",{point:o.name}),f,x:V.ortszeit,y:V.werte[n],strich:true})}});return aus}
-function wertBei(s,h){if(h===null||!s.x.length)return null;let b=0;s.x.forEach((x,i)=>{if(Math.abs(x-h)<Math.abs(s.x[b]-h))b=i});return Math.abs(s.x[b]-h)<=0.26?s.y[b]:null}
+// Größter Zeitabstand für Vergleiche (ergebnisse.VERGLEICHSTOLERANZ_S über /api/groessen, creu 28.12.2026); ohne Angabe kein Treffer
+function vergleichsToleranzH(){const t=KATALOG?.vergleichstoleranz_s;return typeof t==='number'?t/3600:NaN}
+function wertBei(s,h){if(h===null||!s.x.length)return null;let b=0;s.x.forEach((x,i)=>{if(Math.abs(x-h)<Math.abs(s.x[b]-h))b=i});return Math.abs(s.x[b]-h)<=vergleichsToleranzH()?s.y[b]:null}
 const MP_GRAFIK={breite:900,hoehe:230};
 let ganglinienZeitfeld=null;
 function ganglinienKontext(c){
@@ -3393,7 +3416,8 @@ function reiheZeichnen(){
  const {breite:W,hoehe:H}=MP_GRAFIK,L=48,R=24,O=24,U=28,g=ganglinienKontext(c);g.clearRect(0,0,W,H);
  const S=reiheSerien(),h=ortszeitJetzt(),m=metaCache[$('efall').value],titel=$('mpgroesse').value==='bilanz'?seitentext("ui.display.energy_title","Energiebilanz der Oberfläche (W/m²) – {point}",{point:messpunkte[0]?.name||''}):(m&&m.groessen[$('mpgroesse').value]||'');
  $('mpliste').innerHTML=messpunkte.map((o,n)=>{const s=S.filter(x=>x.name.startsWith(o.name+' ')||x.name===o.name)[0],w=s?wertBei(s,h):null;
-  return `<span><i style="background:${MPFARBE[n%MPFARBE.length]}"></i><b>${o.name}</b>${'i0' in o?' ('+besc(seitentext("ui.measurement.area","Fläche"))+')':''}: ${w===null?'–':w}<button data-mpweg="${n}" title="${besc(seitentext("ui.measurement.remove","Messpunkt entfernen"))}">×</button></span>`}).join('')||`<span class="hint">${besc(seitentext("ui.measurement.no_points","noch keine Messpunkte"))}</span>`;
+  const draussen=!!reihe?.simulation?.ausserhalb?.[n];
+  return `<span><i style="background:${MPFARBE[n%MPFARBE.length]}"></i><b>${o.name}</b>${'x0' in o||'i0' in o?' ('+besc(seitentext("ui.measurement.area","Fläche"))+')':''}: ${draussen?besc(seitentext('ui.measurement.outside','außerhalb dieses Laufs')):w===null?'–':w}<button data-mpweg="${n}" title="${besc(seitentext("ui.measurement.remove","Messpunkt entfernen"))}">×</button></span>`}).join('')||`<span class="hint">${besc(seitentext("ui.measurement.no_points","noch keine Messpunkte"))}</span>`;
  $('mpliste').querySelectorAll('[data-mpweg]').forEach(b=>b.onclick=()=>{messpunkte.splice(+b.dataset.mpweg,1);mpSpeichern();alleNeu();reiheLaden()});
  if(reihe&&reihe.tiefe){tiefeZeichnen(g,W,H,h);return}
  const xs=S.flatMap(s=>s.x),ys=S.flatMap(s=>s.y).filter(v=>v!==null);
@@ -3458,7 +3482,7 @@ ganglinienZeitwahl($('mpgrafik'),$('ezeit'));
 
 // Bodentemperatur nach Tiefe: x Temperatur, y Tiefe (Wurzelmaßstab), je Ausgabezeit eine Linie
 function tiefeZeichnen(g,W,H,h){const d=reihe.tiefe,dv=reihe.tiefeVergleich,z=d.tiefe_m,L=48,R=10,O=22,U=24;
- const naechst=(o,x)=>{let b=-1,e=1e9;(o.ortszeit||[]).forEach((t,i)=>{if(Math.abs(t-x)<e){e=Math.abs(t-x);b=i}});return e<=0.26?b:-1};
+ const naechst=(o,x)=>{let b=-1,e=1e9;(o.ortszeit||[]).forEach((t,i)=>{if(Math.abs(t-x)<e){e=Math.abs(t-x);b=i}});return e<=vergleichsToleranzH()?b:-1};
  const ia=h===null?-1:naechst(d,h),iv=dv&&h!==null?naechst(dv,h):-1;
  const alle=d.werte.flat().concat(iv>=0?dv.werte[iv]:[]).filter(v=>v!==null);
  if(!alle.length){g.fillStyle='#50666b';g.font='13px system-ui';g.fillText(seitentext("ui.display.no_soil_value","Kein Bodenwert an diesem Punkt (Gebäude, Dach oder Wasser?)."),L,H/2);$('mptabelle').innerHTML='';return}
@@ -3499,7 +3523,7 @@ function vgListen(m){const L=mitAusgabeListe();
  const b=L.find(f=>f.fall===$('vgbasis').value);
  $('vgwahl').innerHTML=besc(seitentext('ui.comparison.variants','Varianten:'))+' '+L.filter(f=>f.fall!==$('vgbasis').value).map((f,n)=>{const an=neu?(!b||gleich(f,b)):alt.has(f.fall);
   return `<label style="font-weight:400"><input type="checkbox" value="${besc(f.fall)}" ${an?'checked':''}> ${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} <span class="hint">${besc(f.fall)}</span></label>`}).join(' ')}
-function vgIndex(f,g,m,h){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[];let b=-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(nullzeit(f)+s/3600-h);if(x<d){d=x;b=i}});return d<=0.26?b:-1}
+function vgIndex(f,g,m,h){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[];let b=-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(nullzeit(f)+s/3600-h);if(x<d){d=x;b=i}});return d<=vergleichsToleranzH()?b:-1}
 function ausgabeHinweis(f,g,m,h){
  if(vgIndex(f,g,m,h)>=0)return'';
  const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],letzte=t.length?nullzeit(f)+t[t.length-1]/3600:null;
@@ -3524,7 +3548,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
  $('vggitter').innerHTML=aus.map((a,n)=>`<div><h3 title="${besc(fb(a.v).fokus||'')}">${besc(fb(a.v).szenario_name)}</h3>${fb(a.v).fokus?`<div class="laie">${besc(seitentext("ui.display.objective","Lernziel: {objective}",{objective:fb(a.v).fokus}))}</div>`:''}<canvas id="vgk${n}" aria-label="${besc(seitentext("ui.display.scenario_difference","Unterschied {scenario}",{scenario:fb(a.v).szenario_name}))}"></canvas><div class="legende" id="vgl${n}"></div></div>`).join('')+wartend.map(a=>wartekarte(fb(a.v).szenario_name,a.hinweis)).join('');
  aus.forEach((a,n)=>{const D=a.d.differenz,ny=D.length,nx=D[0].length,p=Math.max(2,Math.floor(700/Math.max(nx,ny))),c=$('vgk'+n),gg=c.getContext('2d');c.width=nx*p;c.height=ny*p;
   for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const x=D[i][j];gg.fillStyle=x===null?'#777':divfarbe(x/hi);gg.fillRect(j*p,i*p,p,p)}
-  malMesspunkte(gg,p);mpSetzbar(c,ny,nx,()=>vgZeigen());zoombar(c);
+  const bz=feldBezug({raumbezug:a.d.raumbezug,feld:D});malMesspunkte(gg,p,bz);mpSetzbar(c,ny,nx,()=>vgZeigen(),bz);zoombar(c);
   const z=D.flat().filter(x=>x!==null),mi=z.length?z.reduce((s,x)=>s+x,0)/z.length:0,aussen=z.length?Math.round(100*z.filter(x=>Math.abs(x)>hi).length/z.length):0;
   const minimum=Math.min(...z).toFixed(1),maximum=Math.max(...z).toFixed(1),wert=(mi>0?'+':'')+mi.toFixed(2);
   $('vgl'+n).innerHTML=!z.length?`<span>${besc(seitentext('ui.comparison.no_values','keine Werte (Größe fehlt in Variante oder Basis)'))}</span>`:`<span>${besc(seitentext('ui.results.mean','Mittel '+wert,{value:wert,unit:''}))}</span><span>${besc(seitentext('ui.comparison.span',`Spanne ${minimum} … ${maximum}`,{lower:minimum,upper:maximum}))}</span>`+(aussen?`<span class="hint">${besc(seitentext('ui.results.outside_scale',aussen+' % außerhalb',{percent:aussen}))}</span>`:'');
@@ -3737,7 +3761,7 @@ function svGroessen(m,wahl='svgruppen'){const gr=new Set([...document.querySelec
 const quant=(w,q)=>w.length?perzentil(w,q):NaN,mittel=w=>w.length?w.reduce((a,b)=>a+b,0)/w.length:NaN;
 function malKarte(c,F,fn,e={}){const ny=F.length,nx=F[0].length,p=Math.max(2,Math.floor(380/Math.max(nx,ny))),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;
  for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=F[i][j];g.fillStyle=v===null||!isFinite(v)?'#777':fn(v);g.fillRect(j*p,i*p,p,p)}
- malMesspunkte(g,p);mpSetzbar(c,ny,nx,()=>svZeigen());zoombar(c);
+ const bz=feldBezug({raumbezug:e.raumbezug,feld:F});malMesspunkte(g,p,bz);mpSetzbar(c,ny,nx,()=>svZeigen(),bz);zoombar(c);
  kartenWerte(c,{...e,feld:F},null,{differenz:false})}
 
 async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').value,h=ortszeitJetzt();

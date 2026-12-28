@@ -1941,6 +1941,7 @@
               "max_humidity_pct",
               "wind_10m_m_s",
               "wind_direction_deg",
+              "wind_direction_model_deg",
               "roughness_m",
               "series_start_utc",
               "series_end_utc",

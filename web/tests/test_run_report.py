@@ -724,6 +724,54 @@ class SingleRunReport(unittest.TestCase):
             self.assertIn('id="quantity-wind"', document)
             self.assertIn(sprachmodul.laden(language)["report.method.xy_level"], document)
 
+    def test_wind_direction_geographic_and_model_frame(self):
+        """A8 (creu 28.12.2026): Windrichtung geografisch (richtung_geografisch), Modellrichtung nur zusätzlich;
+        alte Fälle ohne geografische Angabe nur als Modellrichtung."""
+        self.prepare()
+        build = json.loads(self.build_record.read_text())
+        build.update(antrieb={"richtung": 228.27, "wind_10m": 2.0}, richtung_geografisch=302.5)
+        self.build_record.write_text(json.dumps(build))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports_geo"))
+        fields = report.run_sheet.weather.fields
+        self.assertEqual((fields["wind_direction_deg"], fields["wind_direction_model_deg"]), (302.5, 228.27))
+        for lang, text in (("de", "Windrichtung im Modellrahmen"), ("en", "Wind direction in the model frame")):
+            self.assertIn(text, run_report.render(report, lang))
+        del build["richtung_geografisch"]
+        self.build_record.write_text(json.dumps(build))
+        fields = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports_alt")).run_sheet.weather.fields
+        self.assertNotIn("wind_direction_deg", fields)
+        self.assertEqual(fields["wind_direction_model_deg"], 228.27)
+
+    def test_catalogue_code_in_intervention_is_listed(self):
+        """A9 (creu 28.12.2026): katalog:<code> wird wie szenario._code aufgelöst und steht im Steckbrief."""
+        from klimacheck_core import standort
+        code, row = next(iter(standort.lade_katalog()["materialien"].items()))
+        self.prepare()
+        (self.job / "demo_szenario.json").write_text(json.dumps({"massnahmen": [{"typ": "belag", "material": f"katalog:{code}"}]}))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports_kat"))
+        self.assertIn((code, row["name"]), [(m.code, m.name) for m in report.run_sheet.materials])
+
+    def test_mask_method_uses_same_60_s_rule_as_results(self):
+        """A10 (creu 28.12.2026): Methode und Eingangsdatei nach ergebnisse.maske_zeitindex, auch 60 s."""
+        self.prepare()
+        average = self.add_averaged_air(duration=" 300.0 s avg")
+        theta = np.zeros((2, 2, 2, 2)); theta[:, 1] = 300.0; theta[:, 0] = 280.0
+        self.add_air(average, ("theta_xy", "u_xy", "v_xy"), (theta, np.full((2, 2, 2, 2), 3.0), np.full((2, 2, 2, 2), 4.0)))
+        mask = self.job / "OUTPUT/demo_av_masked.000.nc"
+        for versatz, methode in ((120.0, "xy_level"), (30.0, "masked_above_ground")):
+            with self.subTest(versatz=versatz):
+                with Dataset(mask, "w") as nc:
+                    for name, size in (("time", 2), ("ku_above_surf", 3), ("y", 2), ("x", 2)):
+                        nc.createDimension(name, size)
+                    nc.createVariable("time", "f8", ("time",))[:] = [600 + versatz, 1200 + versatz]
+                    for name, wert in (("theta", 301.0), ("q", 0.01), ("u", 0.0), ("v", 0.0)):
+                        nc.createVariable(name, "f8", ("time", "ku_above_surf", "y", "x"))[:] = wert
+                report = self.read_report(run_report.create_report(self.job, "demo", self.root / f"reports_m{int(versatz)}"))
+                theta_q = report.metrics.quantities.theta
+                self.assertEqual(theta_q.method, methode)
+                erwartet = 27.85 if methode == "masked_above_ground" else 26.85      # Karte und Bericht gleich
+                self.assertAlmostEqual(theta_q.times[0].statistics.mean, erwartet)
+
     def test_les_diagnostics_utci_lists_case_pressure(self):
         """Block A 23.12.2026 (DECISIONS 21.12., S0-3): the diagnostic UTCI uses the case pressure for the relative
         humidity (komfort.druck_aus_t), so druck.p_boden_pa is an input like in the other three branches; cases

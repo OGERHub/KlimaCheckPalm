@@ -17,6 +17,12 @@
   (`palmteile.aktivierung`), weil `svfin` in Fortsetzungsteilen mit `RAD0058` abbrach
   (`kc_palm_liebig_ist_ist_v0_2_0_5`, Teil 1).
 - Stufenwahl im Kopf und zwei Felder beim Hochladen von Messreihen mit nur einem i-Knopf.
+- Vergleiche, Zeit und Ort (Prüfbefunde Teil 1, A1 bis A10): Vergleichsbericht paart nach Ortszeit statt
+  Listenposition, eine Toleranz für Karte, Tagesgang, Schnitte, Export und Oberfläche; Zeitregler wählt je Größe die
+  Ausgabe zur Uhrzeit; Hinweis bei verschiedenen gerechneten Tagen; QGIS-Export nur mit gespeichertem Raumbezug (auch
+  verfeinertes Gitter) und festem Versatz des Laufs; Messpunkte in Weltkoordinaten; Windrichtungsmittel ohne Richtung,
+  wenn sich die Vektoren aufheben; Steckbrief mit geografischer Windrichtung und aufgelösten Katalogkennungen;
+  Laufbericht nennt die Methode nach derselben Maskenregel wie die Karte.
 
 **Offen:**
 - Eine LES über mehrere Teile und eine LES mit Netzausfall sind auf diesem Rechner noch nicht nachgewiesen; Debian 13
@@ -987,7 +993,9 @@ Auf `feat/vergleichsbericht-i18n` erzeugt die Kommandozeile den Bericht
 Unter **Simulationen vergleichen** öffnet die Schaltfläche **Vergleichsbericht**
 den Bericht für A und B in der gewählten Oberflächensprache. Lesezugänge können
 vorhandene Berichte öffnen. Der Abruf prüft das Manifest, ältere Berichte bleiben
-lesbar. Der Bericht paart nach Ausgabeindex und zeigt beide Modellortszeiten.
+lesbar. Der Bericht paarte nach Ausgabeindex; seit 28.12.2026 paart er nach Ortszeit
+(höchstens 936 s Abstand, ohne Partner keine Kennzahlen) und nennt verschiedene
+gerechnete Tage als Hinweis.
 [Vergleichsbericht](spec/vergleichsbericht.md)
 
 ## Unterricht und Beobachtungen (05.12.2026)
@@ -1546,7 +1554,7 @@ Für Web- und Rechenknoten prüft der Befehl die jeweilige Installation und die 
 
 | Programm | Version | Ort (Vorgabe) | Eingriffe |
 |---|---|---|---|
-| PALM | 25.10.1, Commit `d0c15822` | `~/dev/_palm_src`, Build `~/dev/_palm_build`, Läufe `KC_PALM_ARBEIT` (`~/dev/_palm_runs`) | keine; Build mit `CMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4) |
+| PALM | 25.10.1, Commit `d0c15822` | `~/dev/_palm_src`, Build `~/dev/_palm_build`, Läufe `KC_PALM_ARBEIT` (`~/dev/_palm_runs`) | installierte Quellen unverändert; je LES-Fall fünf Quelltextkorrekturen in `<job>/USER_CODE/` (v am Westrand, q_p am Südrand, Eckpunkte von u und v, a33 ohne Vektorisierung, getrennter Filter der Zufallsfelder; [PALM-Quelltextkorrekturen](docs/palm/palm-source-corrections.md)); Build mit `CMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4) |
 | PALM-meteo | aus PALM 25.10.1 (`packages/dynamic_driver/palm_meteo`) | `~/dev/_palm_meteo` mit `.venv` | `install/patches/palm_meteo_25.10.1_klimacheck.patch` (Zeitreihen mit mehr als zwei Zeitpunkten, Streckung wie PALM) und `install/patches/palm_meteo_lad_modellgitter.patch` (Höhenbezug aufgelöster Kronen) |
 | palm_csd | aus PALM 25.10.1 | `KC_PALM_CSD` | keine; zur Laufzeit geladen |
 

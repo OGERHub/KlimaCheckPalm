@@ -210,6 +210,15 @@ def collect_sheet(sources: JobSources, run: Run) -> RunSheet:
     wetter_werte = _object(weather_data.get("werte")) | _object(build.get("antrieb"))
     if "richtung" in wetter_werte and wetter_werte["richtung"] is None and wetter_werte.get("wind_10m") == 0:
         weather.fields["wind_direction_deg"] = "calm"      # Windstille ohne Richtung (W2): Wort statt Zahl
+    else:
+        # Windrichtung geografisch (fall.json richtung_geografisch); die Richtung des Antriebs gilt im Modellrahmen
+        # und steht nur zusätzlich, so beschriftet; alte Fälle ohne geografische Angabe nur als Modellrichtung
+        # (creu 28.12.2026)
+        modell = weather.fields.pop("wind_direction_deg", None)
+        if (geo := _number(build.get("richtung_geografisch"))) is not None:
+            weather.fields["wind_direction_deg"] = geo
+        if modell is not None:
+            weather.fields["wind_direction_model_deg"] = modell
     series = _object(build.get("antrieb_reihe"))
     series_path = job / f"{case_id}_antrieb_reihe.json"
     if series or series_path.is_file() or (run.case_recipe and run.case_recipe.forcing_kind == "series"):
@@ -254,6 +263,26 @@ def collect_sheet(sources: JobSources, run: Run) -> RunSheet:
     if isinstance(interventions, list):
         names = {name for item in interventions if isinstance(item, dict)
                  and (name := _text(item.get("material"))) is not None}
+    if names:
+        # Kennungen katalog:<code> und paket:<code> wie szenario._code auflösen (creu 28.12.2026): Katalogcode ->
+        # Katalogname; Paketcodes stehen schon unter den Paketmaterialien; Namen ohne Kennung wie bisher
+        from klimacheck_core import szenario as _szenario
+        from klimacheck_core.meldungen import Meldung as _Meldung
+        katalog_codes = standort.lade_katalog()
+        paket_boden = _object(_object(package_materials).get("boden")) if package_ref.ordner is not None else {}
+        aufgeloest = set()
+        for name in names:
+            if not name.startswith(("katalog:", "paket:")):
+                aufgeloest.add(name)
+                continue
+            try:
+                code = str(_szenario._code(katalog_codes, name, paket_boden))
+            except _Meldung:
+                aufgeloest.add(name)                      # nicht auflösbar: bleibt ungefunden wie bisher
+                continue
+            if name.startswith("katalog:"):
+                aufgeloest.add(katalog_codes["materialien"][code]["name"])
+        names = aufgeloest
     if names or (package_ref.ordner is not None and not materials):
         if standort.KATALOG.is_file() and standort.KATALOG.resolve().is_relative_to(REPO):
             sources.reference(standort.KATALOG, "repository", REPO)

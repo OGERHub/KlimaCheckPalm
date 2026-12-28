@@ -262,8 +262,9 @@ soweit verfügbar, `mittel`, `median`, `p5` und `p95`. Für einen Paarvergleich
 `POST /api/lauf/vergleichsbericht` mit `{"fall":"BASISLAUF","vergleich":"SZENARIOLAUF"}`
 verwenden und den gespeicherten Bericht mit
 `GET /api/lauf/vergleichsbericht?fall=BASISLAUF&vergleich=SZENARIOLAUF&datei=json`
-abrufen. Der Bericht zeigt beide Modellortszeiten pro Ausgabeindex. Vor der
-Interpretation prüfen, ob sie übereinstimmen.
+abrufen. Der Bericht paart die Ausgaben nach Ortszeit (höchstens 936 s Abstand) und
+zeigt beide Modellortszeiten; Ausgaben ohne Partner stehen ohne Kennzahlen darunter.
+Rechnen die Läufe verschiedene Tage, nennt der Bericht beide Tage.
 
 </details>
 

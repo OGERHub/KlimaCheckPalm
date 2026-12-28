@@ -84,13 +84,15 @@ class Bericht(unittest.TestCase):
             bericht = json.loads(j2.read_text())
             self.assertEqual(bericht["comparison"], {
                 "base_run": "a", "scenario_run": "b",
-                "direction": "base_minus_scenario", "time_pairing": "output_index",
+                "direction": "base_minus_scenario", "time_pairing": "local_time",
             })
             u = bericht["unterschiede"]["utci"]
             self.assertEqual([r["d_mittel"] for r in u], [1.5, 1.5])
             self.assertEqual((u[0]["d_p95"], u[0]["d_max"], u[0]["zelle"]["min"]), (1.5, 1.5, 1.5))
             self.assertEqual((u[0]["anteil_kuehler_1K"], u[0]["anteil_waermer_1K"]), (1.0, 0.0))
             self.assertEqual((u[0]["ortszeit_h"], u[0]["scenario_local_time_h"]), (10.0, 10.0))
+            self.assertEqual([(r["index_a"], r["index_b"]) for r in u], [(0, 0), (1, 1)])
+            self.assertNotIn("ohne_partner", bericht["unterschiede"])
             html_de, html_en = h_de.read_text(), h_en.read_text()
             self.assertIn('<html lang="de">', html_de)
             self.assertIn("Vergleichsbericht Basislauf − Szenariolauf: a − b", html_de)
@@ -173,8 +175,122 @@ class Bericht(unittest.TestCase):
             _, _, datei, _ = b.vergleich(ja, "ist", jb, "plan")
             zeilen = json.loads(datei.read_text())["unterschiede"]["utci"]
             self.assertEqual(len(zeilen), 1)
-            self.assertEqual(zeilen[0]["index"], 1)
+            self.assertEqual((zeilen[0]["index_a"], zeilen[0]["index_b"]), (1, 1))
             self.assertEqual(zeilen[0]["zelle"]["mittel"], 1.5)
+
+
+ZEITEN = {"a": [0.0, 3600.0, 7200.0], "b": [0.0, 7200.0, 14400.0]}       # A stündlich, B zweistündlich ab 12 Uhr
+
+
+def meta_zeiten(job, fall):
+    return {"groessen": {"utci": "UTCI (°C)"}, "art": {"utci": "xy"}, "zeiten": {"xy": ZEITEN[job.name]}}
+
+
+def feld_nach_ortszeit(job, fall, g, i):
+    """Dieselbe Temperaturfunktion der Ortszeit in beiden Läufen."""
+    t = ZEITEN[job.name][i]
+    return np.full((4, 5), 20.0 + 12.0 + t / 3600.0), t
+
+
+class Ortszeitpaarung(unittest.TestCase):
+    """Vergleichsbericht paart nach Ortszeit (creu 28.12.2026), nicht nach Listenposition."""
+    def fall(self, wurzel, name, nullzeit=12.0, **mehr):
+        j = job(wurzel, name, 0.0)
+        kopf = j / f"{name}_fall.json"
+        kopf.write_text(json.dumps({**json.loads(kopf.read_text()), "zeit_null_ortszeit": nullzeit, **mehr}))
+        return j
+
+    def test_zeitpaare(self):
+        self.assertEqual(b.zeitpaare([12.0, 13.0, 14.0], [12.0, 14.0, 16.0], 936), [(0, 0), (2, 1)])
+        self.assertEqual(b.zeitpaare([12.0, 12.1], [12.05], 936), [(0, 0)])             # B höchstens einmal
+        self.assertEqual(b.zeitpaare([12.0], [12.26], 936), [(0, 0)])
+        self.assertEqual(b.zeitpaare([12.0], [12.27], 936), [])
+        self.assertEqual(b.zeitpaare([23.5, None], [23.5, 0.0], 936), [(0, 0)])          # ohne Modulo 24
+
+    @mock.patch.object(ergebnisse, "raumbezug", mock.Mock(return_value=RAUM))
+    @mock.patch.object(ergebnisse, "feld", feld_nach_ortszeit)
+    @mock.patch.object(ergebnisse, "meta", meta_zeiten)
+    def test_stuendlich_gegen_zweistuendlich(self):
+        with tempfile.TemporaryDirectory() as t:
+            ja, jb = self.fall(Path(t), "a"), self.fall(Path(t), "b")
+            h_de, h_en, datei, _ = b.vergleich(ja, "a", jb, "b")
+            d = json.loads(datei.read_text())
+            self.assertEqual(d["comparison"]["time_pairing"], "local_time")
+            u = d["unterschiede"]["utci"]
+            self.assertEqual([(r["index_a"], r["index_b"]) for r in u], [(0, 0), (2, 1)])
+            self.assertEqual([(r["ortszeit_h"], r["scenario_local_time_h"]) for r in u], [(12.0, 12.0), (14.0, 14.0)])
+            self.assertEqual([r["d_mittel"] for r in u], [0.0, 0.0])
+            self.assertEqual([r["zelle"]["max"] for r in u], [0.0, 0.0])
+            rest = d["unterschiede"]["ohne_partner"]["utci"]
+            self.assertEqual([x["ortszeit_h"] for x in rest["a"]], [13.0])
+            self.assertEqual([x["ortszeit_h"] for x in rest["b"]], [16.0])
+            self.assertIn("Basislauf 1 (13:00), Szenariolauf 1 (16:00)", h_de.read_text())
+            self.assertIn("base run 1 (13:00), scenario run 1 (16:00)", h_en.read_text())
+            self.assertNotIn("verschiedene Tage", h_de.read_text())              # ohne Tagesangabe kein Hinweis
+
+    @mock.patch.object(ergebnisse, "raumbezug", mock.Mock(return_value=RAUM))
+    @mock.patch.object(ergebnisse, "feld", feld_nach_ortszeit)
+    @mock.patch.object(ergebnisse, "meta", meta_zeiten)
+    def test_ohne_paar_text_statt_tabelle(self):
+        with tempfile.TemporaryDirectory() as t:
+            ja, jb = self.fall(Path(t), "a"), self.fall(Path(t), "b", nullzeit=18.0)   # B 18, 20, 22 Uhr
+            h_de, h_en, datei, _ = b.vergleich(ja, "a", jb, "b")
+            d = json.loads(datei.read_text())
+            self.assertEqual(d["unterschiede"]["utci"], [])
+            self.assertEqual(len(d["unterschiede"]["ohne_partner"]["utci"]["a"]), 3)
+            self.assertIn("Keine Ausgabe des Szenariolaufs liegt in Ortszeit höchstens 936 s", h_de.read_text())
+            self.assertNotIn("Nr Basislauf", h_de.read_text())
+            self.assertIn("No output of the scenario run lies within 936 s", h_en.read_text())
+
+    @mock.patch.object(ergebnisse, "raumbezug", mock.Mock(return_value=RAUM))
+    @mock.patch.object(ergebnisse, "feld", feld_nach_ortszeit)
+    @mock.patch.object(ergebnisse, "meta", meta_zeiten)
+    def test_verschiedene_tage_nur_hinweis(self):
+        with tempfile.TemporaryDirectory() as t:
+            ja = self.fall(Path(t), "a", origin_utc="2026-07-20 10:00:00", ortszeit={"utc_versatz": 2})
+            jb = self.fall(Path(t), "b", origin_utc="2045-08-09 22:00:00", ortszeit={"utc_versatz": 2})
+            h_de, h_en, datei, _ = b.vergleich(ja, "a", jb, "b")
+            d = json.loads(datei.read_text())
+            self.assertIn({"code": "day_differs", "a": "2026-07-20", "b": "2045-08-10"}, d["unterschiede"]["hinweise"])
+            self.assertEqual(len(d["unterschiede"]["utci"]), 2)                    # keine Sperre
+            self.assertIn("Die Läufe rechnen verschiedene Tage: 2026-07-20 gegenüber 2045-08-10.", h_de.read_text())
+            self.assertIn("The runs compute different days: 2026-07-20 versus 2045-08-10.", h_en.read_text())
+
+
+class VerschiedeneTage(unittest.TestCase):
+    """Hinweis day_differs: Tag aus origin_utc und utc_versatz, nur Hinweis (creu 28.12.2026)."""
+    def test_lauftag(self):
+        self.assertEqual(ergebnisse.lauftag({"origin_utc": "2045-08-09 22:00:00", "ortszeit": {"utc_versatz": 2}}),
+                         "2045-08-10")
+        self.assertEqual(ergebnisse.lauftag({"origin_utc": "2026-07-20 11:00:00", "ortszeit": {"utc_versatz": 2}}),
+                         "2026-07-20")
+        for fj in ({}, {"origin_utc": "2026-07-20 11:00:00"}, {"origin_utc": "2026-07-20 11:00:00", "ortszeit": None},
+                   {"origin_utc": "kaputt", "ortszeit": {"utc_versatz": 2}}):
+            self.assertIsNone(ergebnisse.lauftag(fj), fj)
+
+    def test_hinweis(self):
+        def hinweise(tag_a, tag_b):
+            return [h for h in ergebnisse.pruefe_vergleichsgitter(RAUM, None, RAUM, None, regel_a={"tag": tag_a},
+                                                                 regel_b={"tag": tag_b}) if h["code"] == "day_differs"]
+        self.assertEqual(hinweise("2026-07-20", "2045-08-10"), [{"code": "day_differs", "a": "2026-07-20", "b": "2045-08-10"}])
+        self.assertEqual(hinweise("2026-07-20", "2026-07-20"), [])
+        self.assertEqual(hinweise("2026-07-20", None), [])
+        self.assertEqual(hinweise(None, None), [])
+        h = {"code": "day_differs", "a": "2026-07-20", "b": "2045-08-10"}
+        for praefix in ("ui.comparison", "comparison_report"):
+            self.assertEqual(ergebnisse.hinweistext(h, "de", praefix), "Die Läufe rechnen verschiedene Tage: 2026-07-20 "
+                             "gegenüber 2045-08-10. Der Unterschied kann auch daher kommen.")
+            self.assertEqual(ergebnisse.hinweistext(h, "en", praefix), "The runs compute different days: 2026-07-20 "
+                             "versus 2045-08-10. The difference can also come from this.")
+
+    def test_windregel_gibt_tag_mit(self):
+        with tempfile.TemporaryDirectory() as t:
+            j = job(Path(t), "a", 0.0)
+            self.assertIsNone(ergebnisse.windregel(j, "a")["tag"])
+            kopf = j / "a_fall.json"
+            kopf.write_text(json.dumps({**json.loads(kopf.read_text()), "origin_utc": "2045-08-09 22:00:00",
+                                        "ortszeit": {"utc_versatz": 2}}))
+            self.assertEqual(ergebnisse.windregel(j, "a")["tag"], "2045-08-10")
 
 
 @unittest.skipUnless(importlib.util.find_spec("netCDF4"), "netCDF4 fehlt")
@@ -208,6 +324,18 @@ class Vergleichsgitter(unittest.TestCase):
             v.units = "K"
             v[:] = kelvin
         return p
+
+    def test_orte_in_weltkoordinaten_je_lauf(self):
+        """A6 (creu 28.12.2026): Messpunkte in Weltkoordinaten je Lauf in Zeile und Spalte; außerhalb markiert."""
+        a = self.fall("ist", 303.)                          # Kern 2 x 3 ab 350001 / 5630001, dx 1 m
+        orte = ergebnisse.orte_im_lauf(a, "ist", [
+            {"name": "P1", "x": 350001.5, "y": 5630001.5}, {"name": "P2", "x": 350010.0, "y": 5630001.5},
+            {"name": "F1", "x0": 350001.5, "y0": 5630002.5, "x1": 350003.5, "y1": 5630001.5},
+            {"name": "alt", "i": 0, "j": 0}])
+        self.assertEqual((orte[0]["i"], orte[0]["j"]), (1, 0))
+        self.assertTrue(orte[1]["ausserhalb"]); self.assertNotIn("i", orte[1])
+        self.assertEqual((orte[2]["i0"], orte[2]["j0"], orte[2]["i1"], orte[2]["j1"]), (0, 0, 1, 2))
+        self.assertEqual(orte[3], {"name": "alt", "i": 0, "j": 0})
 
     def test_identischer_kern_auch_bei_verschiedenem_puffer(self):
         a = self.fall("ist", 303.)

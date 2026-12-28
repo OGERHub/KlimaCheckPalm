@@ -325,7 +325,9 @@ async function testen(){
  }
  {
   const panel={open:false},ablage=new Map([['kc_mp_gespeichert','[{"name":"P1","i":0,"j":1}]']]);
-  const c={$:()=>panel,Z:{standort:'leer'},localStorage:{getItem:k=>ablage.get(k),setItem:(k,v)=>ablage.set(k,v)}};
+  // A6 (creu 28.12.2026): alte Einträge (i, j im Paketgitter) werden beim Laden in Weltkoordinaten umgerechnet
+  const c={$:()=>panel,Z:{standort:'leer',zelle_m:2,zeilen:4,spalten:6},modellZuWelt:(u,v)=>[1000+u,2000+v],
+   localStorage:{getItem:k=>ablage.get(k),setItem:(k,v)=>ablage.set(k,v)}};
   vm.createContext(c);
   vm.runInContext(abschnitt('let messpunkte=', '// Fortschritt je Phase'),c);
   c.mpLaden();
@@ -334,8 +336,44 @@ async function testen(){
   assert(panel.open,'Erste Fläche öffnet den Tagesgang');
   panel.open=false;c.mpLaden();c.mpHinzufuegen({name:'P1',i:0,j:1});
   assert(!panel.open,'Aktualisierung oder weiterer Punkt öffnet einen bewusst geschlossenen Tagesgang');
-  c.Z={standort:'gespeichert'};c.mpLaden();
+  c.Z={standort:'gespeichert',zelle_m:2,zeilen:4,spalten:6};c.mpLaden();
   assert(panel.open,'Vorhandene Messpunkte öffnen den Tagesgang beim Standortwechsel');
+  assert.deepEqual(JSON.parse(ablage.get('kc_mp_gespeichert')),[{name:'P1',x:1003,y:2007}],'alter Punkt in Weltkoordinaten');
+ }
+ {
+  // A6: Weltkoordinaten je Lauf in Zeile und Spalte; verfeinertes Gitter; außerhalb nicht verschoben
+  const c={};vm.createContext(c);
+  vm.runInContext(abschnitt('function grossZuWelt(','function koppelAnteil('),c);
+  vm.runInContext(abschnitt('function feldBezug(','function mpNeu('),c);
+  const fein={r:{x0:1000,y0:2000,dx_m:1,drehung_grad:0},ny:8,nx:12},grob={r:{x0:1000,y0:2000,dx_m:2,drehung_grad:0},ny:4,nx:6};
+  assert.deepEqual({...c.mpZelle({name:'P1',x:1003.5,y:2006.5},fein)},{i:1,j:3});
+  assert.deepEqual({...c.mpZelle({name:'P1',x:1003.5,y:2006.5},grob)},{i:0,j:1});
+  assert.equal(c.mpZelle({name:'P2',x:990,y:2006},fein),null,'außerhalb: null, nicht an den Rand geschoben');
+  assert.deepEqual({...c.mpZelle({name:'F1',x0:1000.5,y0:2007.5,x1:1002.5,y1:2005.5},fein)},{i0:0,j0:0,i1:2,j1:2});
+  assert.deepEqual([...c.zelleZuWelt(1,3,fein)],[1003.5,2006.5]);
+ }
+ {
+  // A1 und A2 (creu 28.12.2026): Toleranz nur aus /api/groessen; der Zeitregler meint eine Uhrzeit, je Größe
+  // die Ausgabe zu dieser Zeit; fehlt sie (Sonne um 6:30), keine Nachbarausgabe
+  const felder={efall:{value:'A'},ezeit:{value:'2'}},anfragen=[];
+  const m={groessen:{utci:'UTCI',sw_dir:'Sonne'},art:{utci:'xy',sw_dir:'3d'},zeiten:{xy:[0,3600,7200,10800],'3d':[0,7200,10800]}};
+  const c={$:id=>felder[id],KATALOG:{vergleichstoleranz_s:936},faelle:[{fall:'A',zeit_null_ortszeit:5.5,les_ortszeit:[5.5,9]}],
+   metaCache:{A:m},groesseFuer:()=> 'utci',seitentext:(k,d,w)=>w?d.replace(/\{(\w+)\}/g,(x,n)=>w[n]):d,
+   api:async p=>{anfragen.push(p);return {}}};
+  vm.createContext(c);
+  vm.runInContext(zeile('function vergleichsToleranzH('),c);
+  vm.runInContext(zeile('function uhr('),c);
+  vm.runInContext(abschnitt('function nullzeit(','function naechsterZeitindex('),c);
+  vm.runInContext(abschnitt('function zeitAchse(','function ausgabeArtText('),c);
+  vm.runInContext(zeile('function vgIndex('),c);
+  vm.runInContext(abschnitt('// Der Zeitregler meint','async function karteLaden('),c);
+  assert.equal(c.vgIndex('A','utci',m,5.5+0.26),0);assert.equal(c.vgIndex('A','utci',m,5.5+0.27),-1);
+  await c.feldHolen('A','utci',m);await c.feldHolen('A','sw_dir',m);
+  assert.deepEqual([...anfragen.map(a=>a.split('zeit=')[1])],['2','1'],'7:30: UTCI Index 2, Sonne Index 1, beide 7:30 Uhr');
+  felder.ezeit.value='1';
+  await assert.rejects(c.feldHolen('A','sw_dir',m),/Keine Ausgabe um 06:30 Uhr/);
+  await c.feldHolen('A','sw_dir',m,0);assert.equal(anfragen.at(-1).split('zeit=')[1],'0','ausdrücklicher Index bleibt');
+  c.KATALOG=null;assert.equal(c.vgIndex('A','utci',m,5.5),-1,'ohne Toleranz aus dem Server kein Treffer');
  }
  {
   const events={},anfragen=[],updates=[],transforms=[],captured=[];

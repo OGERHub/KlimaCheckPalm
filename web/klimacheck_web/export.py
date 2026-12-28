@@ -2,8 +2,10 @@
 einer zweiten Simulation, Messpunkte und Flächen als GeoPackage, Tagesgänge als CSV, Stil je Raster als
 QML-Datei gleichen Namens (QGIS lädt sie beim Hinzufügen der Ebene) und eine README.txt.
 
-Georeferenz: das Kerngitter der Simulation ist das Gitter des Standorts (Zeile 0 = Norden); die Lage kommt aus
-dem Standortpaket (x0, y0, Zellgröße, Drehung, EPSG), bei gedrehtem Gitter als gedrehte Geotransformation.
+Georeferenz: Lage, Zellgröße, EPSG, Drehung und Form des Kerngitters (Zeile 0 = Norden) kommen nur aus dem
+gespeicherten Fall (INPUT-Static und Kernmaske, auch bei verfeinertem Gitter), bei gedrehtem Gitter als gedrehte
+Geotransformation; fehlt der gespeicherte Raumbezug, Meldung mit Grund (creu 28.12.2026).
+Zeit: Ortszeit mit dem festen Versatz des Laufs (fall.json, ortszeit.utc_versatz) wie Karte und Bericht.
 
   python3 -m klimacheck_web.export <fall> [--vergleich <fall>] [--ziel <ordner>] [--groessen utci tsurf …]
                                           [--zeit <index>] [--sprache de|en]
@@ -12,6 +14,7 @@ Ohne --ziel: <KC_DATEN>/exporte/<fall>[_gegen_<vergleich>]_<zeitstempel>.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import datetime as dt
 import json
 import subprocess
@@ -27,7 +30,19 @@ from . import ergebnisse, report_data, sprachmodul
 KATALOG = Path(__file__).parent / "groessen.json"
 FUELL = np.nan
 EINHEITEN = {"°C": "degC", "m/s": "m s-1", "W/m²": "W m-2", "%": "%", "h": "h"}
-VERGLEICHSTOLERANZ_S = 936
+VERGLEICHSTOLERANZ_S = ergebnisse.VERGLEICHSTOLERANZ_S    # festgelegt in ergebnisse (creu 28.12.2026)
+
+
+@dataclasses.dataclass(frozen=True)
+class Kerngitter:
+    """Lage des exportierten Kerngitters: Ursprung der Südwestecke, Zellgröße, EPSG, Drehung, Form (Zeilen, Spalten).
+    Attribute wie standort.Standort, soweit modell_zu_welt und _orte_geometrie sie brauchen."""
+    x0: float
+    y0: float
+    zelle: float
+    epsg: int
+    drehung_grad: float
+    form: tuple[int, int]
 
 
 def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
@@ -36,6 +51,7 @@ def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
 
     null = bau.get("zeit_null_ortszeit", (bau.get("les_ortszeit") or [None])[0])
     has_null = isinstance(null, (int, float)) and np.isfinite(null)
+    versatz = utc_versatz(bau)                       # fester Versatz des Laufs wie Karte und Bericht (28.12.2026)
     mittel = art in (*ergebnisse.ROH_MITTEL, "vorschau_av")
     datei = ergebnisse._datei(job, fall, "3d" if art == "ofl" else art) if not art.startswith("vorschau") else None
     result = []
@@ -61,7 +77,11 @@ def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
             if origin is not None and t is not None:
                 utc = origin + dt.timedelta(seconds=t)
                 tag["timestamp_utc"] = utc.isoformat()
-                if zeitzone is not None:
+                if versatz is not None:
+                    local = utc.astimezone(dt.timezone(dt.timedelta(hours=versatz)))
+                    tag.update(local_time_h=local.hour + local.minute / 60 + (local.second + local.microsecond / 1e6) / 3600,
+                               time_reference="netcdf_axis", local_timestamp=local.isoformat(), utc_offset_h=versatz)
+                elif zeitzone is not None:                   # ältere Fälle ohne Versatz: Zeitzonenregel wie bisher
                     local = utc.astimezone(zeitzone)
                     tag.update(local_time_h=local.hour + local.minute / 60 + (local.second + local.microsecond / 1e6) / 3600,
                                time_reference="netcdf_axis", local_timestamp=local.isoformat())
@@ -85,6 +105,12 @@ def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
     return result
 
 
+def utc_versatz(bau: dict) -> float | None:
+    """Fester Versatz des Laufs zu UTC in h (fall.json, ortszeit.utc_versatz); None ohne Angabe."""
+    v = (bau.get("ortszeit") or {}).get("utc_versatz") if isinstance(bau.get("ortszeit"), dict) else None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and np.isfinite(v) else None
+
+
 def _zeitzone(sp, bau):
     if not hasattr(sp, "paket_ordner"):
         return None
@@ -100,17 +126,22 @@ def _zeitzone(sp, bau):
 
 
 def georeferenz(sp, fall: str, form: tuple[int, int]):
-    """Affine (rasterio) und EPSG des Kerngitters aus dem Standort des Falls."""
+    """Affine (rasterio), EPSG und Kerngitter eines Felds der Form ``form``.
+
+    Lage, Zellgröße, EPSG, Drehung und Form nur aus dem gespeicherten Fall (ergebnisse.raumbezug mit Form), auch bei
+    verfeinertem Gitter; das Feld muss diese Form haben. Fehlt der gespeicherte Raumbezug: Meldung mit Grund, kein
+    Ersatz durch den heutigen Standort (creu 28.12.2026)."""
     from rasterio.transform import Affine
-    d = json.loads((sp.k.jobs / fall / f"{fall}_fall.json").read_text(encoding="utf-8"))
-    s, _ = sp.standort(d["standort_id"])
-    if tuple(s.form) != tuple(form):
-        detail = f"{fall}: Kern {form} passt nicht zum Standort {s.form}; Lage unbekannt"
+    r = ergebnisse.raumbezug(sp.k.jobs / fall, fall, mit_form=True)
+    if "epsg" not in r:
+        grund = r.get("hinweis", "")
+        raise Meldung("msg.qgis.georeference_missing", f"{fall}: gespeicherter Raumbezug fehlt ({grund})",
+                      case_id=fall, reason=grund)
+    if tuple(r["form"]) != tuple(form):
+        detail = f"{fall}: Feld {tuple(form)} passt nicht zum gespeicherten Kern {tuple(r['form'])}; Lage unbekannt"
         raise Meldung("msg.results.georeference_unavailable", detail, nur_protokoll={"diagnostic_detail": detail})
-    r = ergebnisse.raumbezug(sp.k.jobs / fall, fall)
-    if "epsg" in r:
-        from dataclasses import replace
-        s = replace(s, x0=r["x0"], y0=r["y0"], zelle=r["dx_m"], epsg=r["epsg"], drehung_grad=r["drehung_grad"])
+    s = Kerngitter(x0=r["x0"], y0=r["y0"], zelle=r["dx_m"], epsg=r["epsg"], drehung_grad=r["drehung_grad"],
+                   form=tuple(r["form"]))
     raum = {"x0": s.x0, "y0": s.y0, "dx_m": s.zelle, "drehung_grad": s.drehung_grad}
     return Affine(*ergebnisse.kartentransformation(raum, s.form[0])), s.epsg, s
 
@@ -163,7 +194,11 @@ def _orte_geometrie(s, orte: list[dict]):
     welt = lambda i, j: tuple(float(c) for c in modell_zu_welt(s, j * z, (ny - i) * z))   # Zellecke
     aus = []
     for o in orte:
-        if "i0" in o:
+        if o.get("ausserhalb"):                      # außerhalb des Laufs: an der eingegebenen Stelle, nicht verschoben
+            aus.append(Point(float(o["x"]), float(o["y"])) if "x" in o else
+                       Polygon([(float(o["x0"]), float(o["y0"])), (float(o["x1"]), float(o["y0"])),
+                                (float(o["x1"]), float(o["y1"])), (float(o["x0"]), float(o["y1"]))]))
+        elif "i0" in o:
             i0, i1 = sorted((int(o["i0"]), int(o["i1"]))); j0, j1 = sorted((int(o["j0"]), int(o["j1"])))
             aus.append(Polygon([welt(i0, j0), welt(i0, j1 + 1), welt(i1 + 1, j1 + 1), welt(i1 + 1, j0)]))
         else:
@@ -173,6 +208,8 @@ def _orte_geometrie(s, orte: list[dict]):
 
 
 def _ortswert(f: np.ndarray, o: dict):
+    if o.get("ausserhalb"):                          # außerhalb des Laufs: kein Wert
+        return None
     if "i0" in o:
         i0, i1 = sorted((int(o["i0"]), int(o["i1"]))); j0, j1 = sorted((int(o["j0"]), int(o["j1"])))
         a = f[max(i0, 0): i1 + 1, max(j0, 0): j1 + 1]
@@ -193,6 +230,8 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
 
     kat = json.loads(KATALOG.read_text(encoding="utf-8"))["groessen"]
     job = sp.k.jobs / fall
+    orte_welt = list(orte or [])
+    orte = ergebnisse.orte_im_lauf(job, fall, orte_welt) if orte_welt else []   # je Lauf umgerechnet (28.12.2026)
     bau = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
     zone = _zeitzone(sp, bau)
     m = ergebnisse.meta(job, fall)
@@ -203,11 +242,13 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
         raise Meldung("msg.qgis.no_exportable_quantities", f"{fall}: keine exportierbaren Größen in der Ausgabe", case_id=fall)
     stempel = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     ziel = Path(ziel) if ziel else sp.k.daten / "exporte" / f"{fall}{'_gegen_' + vergleich if vergleich else ''}_{stempel}"
+    tag_a = tag_b = None
     if vergleich:
         vjob = sp.k.jobs / vergleich
         vbau = json.loads((vjob / f"{vergleich}_fall.json").read_text(encoding="utf-8"))
         vzone = _zeitzone(sp, vbau)
         mv = ergebnisse.meta(vjob, vergleich)
+        tag_a, tag_b = ergebnisse.lauftag(bau), ergebnisse.lauftag(vbau)   # gerechnete Tage (creu 28.12.2026)
     else:
         mv = None
     try:
@@ -272,7 +313,8 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
         e = kat[g]
         tags = {"case_id": fall, "quantity": g, "title_de": m["groessen"][g], "title_en": en[g],
                 "unit": EINHEITEN[e["einheit"]], "code_version": code, "time_basis": "local",
-                "time_zone": zone.key if zone else "unknown", "output_kind": art}
+                "time_zone": zone.key if zone else "unknown", "output_kind": art,
+                "utc_offset_h": utc_versatz(bau) if utc_versatz(bau) is not None else "unknown"}
         _tif(ziel / f"{g}.tif", werte, bandtags, transform, epsg, tags)
         (ziel / f"{g}.qml").write_text(qml(*e["skala"], False, e["einheit"]), encoding="utf-8")
         liste.append(text("raster", quantity=g, title=titel[g], count=len(werte)))
@@ -280,7 +322,8 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
             name = f"{g}_minus_comparison"
             _tif(ziel / f"{name}.tif", diff, difftags, transform, epsg, dict(
                 tags, comparison_case_id=vergleich, comparison_quantity=gv, operation="a_minus_b",
-                comparison_time_zone=vzone.key if vzone else "unknown", comparison_max_offset_s=VERGLEICHSTOLERANZ_S))
+                comparison_time_zone=vzone.key if vzone else "unknown", comparison_max_offset_s=VERGLEICHSTOLERANZ_S,
+                run_day=tag_a or "unknown", comparison_run_day=tag_b or "unknown"))
             (ziel / f"{name}.qml").write_text(qml(-e["differenz"], e["differenz"], True, e["einheit"]),
                                              encoding="utf-8")
             liste.append(text("comparison", name=name, case_id=fall, other=vergleich, quantity=gv,
@@ -293,7 +336,8 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
         import geopandas as gpd
         import pandas as pd
         gpd.GeoDataFrame({"name": [o.get("name", "") for o in orte],
-                          "kind": ["area" if "i0" in o else "point" for o in orte]},
+                          "kind": ["area" if "i0" in o or "x0" in o else "point" for o in orte],
+                          "outside_run": [bool(o.get("ausserhalb")) for o in orte]},
                          geometry=_orte_geometrie(s, orte), crs=f"EPSG:{epsg}").to_file(
             ziel / "measurement_points.gpkg", layer="measurement_points", driver="GPKG")
         pd.DataFrame(tagesgang).to_csv(ziel / "diurnal_cycle.csv", index=False)
@@ -301,6 +345,8 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
     kopf = [text("title", stamp=stempel), text("case", case_id=fall)]
     if vergleich:
         kopf.append(text("comparison_case", case_id=vergleich, zone=vzone.key if vzone else text("zone_unknown")))
+        if tag_a and tag_b and tag_a != tag_b:               # nur Hinweis, keine Sperre (creu 28.12.2026)
+            kopf.append(ergebnisse.hinweistext({"code": "day_differs", "a": tag_a, "b": tag_b}, sprache))
     kopf.extend((text("geometry", epsg=epsg, code_version=code),
                  text("time", zone=zone.key if zone else text("zone_unknown")),
                  text("time_interval"), text("symbology"), text("values")))

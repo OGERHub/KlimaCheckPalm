@@ -1384,7 +1384,9 @@ class Groessenkatalog(unittest.TestCase):
 @unittest.skipUnless(HAT_NC and importlib.util.find_spec("rasterio") and importlib.util.find_spec("geopandas"),
                      "netCDF4, rasterio oder geopandas fehlt")
 class Export(unittest.TestCase):
-    """GeoTIFF mit Lage aus dem Standort (auch gedreht), Band je Zeit, Unterschied, QML, Messpunkte."""
+    """GeoTIFF mit Lage aus dem gespeicherten Fall (auch gedreht), Band je Zeit, Unterschied, QML, Messpunkte.
+    A5 (creu 28.12.2026): die Lage kommt nur noch aus INPUT-Static und Kernmaske, deshalb je Fall ein Static mit
+    derselben Lage wie der Standort."""
     def test_export(self):
         import csv
         from dataclasses import replace
@@ -1399,10 +1401,16 @@ class Export(unittest.TestCase):
             ny, nx = 4, 6
             s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 2.0, np.zeros((ny, nx)), np.full((ny, nx), 3),
                          np.ones((ny, nx), int), drehung_grad=-10.0)
+            def static(fall, x0):
+                with Dataset(jobs / fall / "INPUT" / f"{fall}_static", "w") as nc:
+                    nc.origin_x, nc.origin_y, nc.rotation_angle = x0, s.y0, s.drehung_grad
+                    nc.createVariable("crs", "i4").epsg_code = "EPSG:25832"
             for fall, wert in (("a", 310.0), ("b", 305.0)):
-                job = jobs / fall; (job / "OUTPUT").mkdir(parents=True)
+                job = jobs / fall; (job / "OUTPUT").mkdir(parents=True); (job / "INPUT").mkdir()
                 np.save(job / f"{fall}_kern.npy", np.ones((ny, nx), bool))
-                (job / f"{fall}_fall.json").write_text(json.dumps({"standort_id": fall, "zeit_null_ortszeit": 11.0}))
+                (job / f"{fall}_fall.json").write_text(json.dumps({"standort_id": fall, "zeit_null_ortszeit": 11.0,
+                                                                   "dx_m": s.zelle}))
+                static(fall, s.x0)
                 with Dataset(job / "OUTPUT" / f"{fall}_xy.000.nc", "w") as nc:
                     for d, n in (("time", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
                         nc.createDimension(d, n)
@@ -1424,7 +1432,7 @@ class Export(unittest.TestCase):
             (r / "paket.json").write_text('{"zeitzone":"Europe/Berlin"}')
             sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=r), standort=lambda sid: (s, {}),
                                  paket_ordner=lambda sid: r)
-            orte = [{"name": "P1", "i": 0, "j": 0}, {"name": "F1", "i0": 1, "j0": 1, "i1": 2, "j1": 3}]
+            orte = [{"name": "P1", "i": 0, "j": 0}, {"name": "F1", "i0": 1, "j0": 1, "i1": 2, "j1": 3}]   # alte Form
             z = export.exportieren(sp, "a", r / "ex", "b", ["tsurf", "ta2m"], None, orte, sprache="en")
             with rasterio.open(z / "tsurf.tif") as t:
                 self.assertEqual(t.count, 2)
@@ -1470,13 +1478,102 @@ class Export(unittest.TestCase):
             self.assertEqual(records[0], {"name": "P1", "quantity": "tsurf", "local_time_h": "12.5", "value": "40.85"})
             self.assertIn("Time zone: Europe/Berlin", (z / "README.txt").read_text())
 
-            # Gleiche Rasterform, aber räumlich versetzt.
-            sp.standort = lambda sid: (replace(s, x0=s.x0 + 10) if sid == "b" else s, {})
+            # Gleiche Rasterform, aber räumlich versetzt (gespeicherter Static von b).
+            static("b", s.x0 + 10)
             z = export.exportieren(sp, "a", r / "de", "b", ["tsurf"])
             with rasterio.open(z / "tsurf_minus_comparison.tif") as t:
                 self.assertEqual(t.tags(1)["comparison_status"], "grid_mismatch")
                 self.assertTrue(t.read(1, masked=True).mask.all())
             self.assertIn("Zeitzone: Europe/Berlin", (z / "README.txt").read_text())
+
+
+@unittest.skipUnless(HAT_NC and importlib.util.find_spec("rasterio") and importlib.util.find_spec("geopandas"),
+                     "netCDF4, rasterio oder geopandas fehlt")
+class ExportGespeicherterRaumbezug(unittest.TestCase):
+    """Lage, Zellgröße und Form aus dem gespeicherten Fall, auch bei horizontal_refinement=2 (creu 28.12.2026)."""
+    def bauen(self, jobs, fall, form, dx, *, tage=None, versatz=2):
+        from netCDF4 import Dataset
+        ny, nx = form
+        job = jobs / fall; (job / "OUTPUT").mkdir(parents=True); (job / "INPUT").mkdir()
+        np.save(job / f"{fall}_kern.npy", np.ones((ny, nx), bool))
+        fj = {"standort_id": "hof", "zeit_null_ortszeit": 11.0, "dx_m": dx}
+        if tage:
+            fj.update(origin_utc=tage, ortszeit={"utc_versatz": versatz})
+        (job / f"{fall}_fall.json").write_text(json.dumps(fj))
+        with Dataset(job / "INPUT" / f"{fall}_static", "w") as nc:
+            nc.origin_x, nc.origin_y, nc.rotation_angle = 1000.0, 2000.0, -10.0
+            nc.createVariable("crs", "i4").epsg_code = "EPSG:25832"
+        with Dataset(job / "OUTPUT" / f"{fall}_xy.000.nc", "w") as nc:
+            for d, n in (("time", 1), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+                nc.createDimension(d, n)
+            time = nc.createVariable("time", "f8", ("time",))
+            time.units = "seconds since 2026-07-20 10:00:00 +00:00"
+            time[:] = [1800.0]
+            nc.createVariable("tsurf*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 300.0
+
+    def test_verfeinert_und_unverfeinert(self):
+        from types import SimpleNamespace
+        import rasterio
+        from klimacheck_core.meldungen import Meldung
+        from klimacheck_core.standort import modell_zu_welt
+        from klimacheck_web import export
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp); jobs = r / "jobs"
+            ny, nx = 4, 6                                                    # Standort: 4 x 6 Zellen zu 2 m
+            s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 2.0, np.zeros((ny, nx)), np.full((ny, nx), 3),
+                         np.ones((ny, nx), int), drehung_grad=-10.0)
+            (r / "paket.json").write_text('{"zeitzone":"Europe/Berlin"}')
+            sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=r), standort=lambda sid: (s, {}),
+                                 paket_ordner=lambda sid: r)
+            self.bauen(jobs, "grob", (ny, nx), 2.0)
+            self.bauen(jobs, "fein", (2 * ny, 2 * nx), 1.0, tage="2026-07-20 10:00:00")
+            self.bauen(jobs, "fein_b", (2 * ny, 2 * nx), 1.0, tage="2045-08-09 22:00:00")
+            ecke = tuple(float(c) for c in modell_zu_welt(s, 0, ny * s.zelle))   # Nordwestecke des Kerns
+            # unverfeinert: gespeicherter Raumbezug ergibt dieselbe Lage wie der Standort
+            from rasterio.transform import Affine
+            from klimacheck_web import ergebnisse as erg
+            trans, epsg, _ = export.georeferenz(sp, "grob", (ny, nx))
+            alt = Affine(*erg.kartentransformation({"x0": s.x0, "y0": s.y0, "dx_m": s.zelle,
+                                                   "drehung_grad": s.drehung_grad}, ny))
+            self.assertEqual(epsg, 25832)
+            self.assertTrue(trans.almost_equals(alt, precision=1e-7))
+            # A5: ohne gespeicherten Raumbezug Meldung mit Grund, kein Ersatz durch den Standort
+            (jobs / "grob" / "INPUT" / "grob_static").unlink()
+            with self.assertRaises(Meldung) as m:
+                export.georeferenz(sp, "grob", (ny, nx))
+            self.assertEqual(m.exception.code, "msg.qgis.georeference_missing")
+            self.assertIn("reason", m.exception.params)
+            with self.assertRaises(Meldung):
+                export.georeferenz(sp, "grob", (2 * ny, 2 * nx))             # Feld passt nicht zum gespeicherten Kern
+            # verfeinert: früher Abbruch (Kern passt nicht zum Standort), jetzt GeoTIFF mit 1 m Zellen
+            ecke_welt = tuple(float(c) for c in modell_zu_welt(s, 0.5, ny * s.zelle - 0.5))   # Mitte Zelle oben links
+            z = export.exportieren(sp, "fein", r / "ex", "fein_b", ["tsurf"], None,
+                                   [{"name": "P1", "x": ecke_welt[0], "y": ecke_welt[1]}, {"name": "P9", "x": 0.0, "y": 0.0}])
+            with rasterio.open(z / "tsurf.tif") as t:
+                self.assertEqual((t.height, t.width), (2 * ny, 2 * nx))
+                a, b_, c, d, e, f = tuple(t.transform)[:6]
+                self.assertAlmostEqual(np.hypot(a, d), 1.0); self.assertAlmostEqual(np.hypot(b_, e), 1.0)
+                np.testing.assert_allclose((c, f), ecke, atol=1e-6)
+                x, y = t.transform * (2 * nx, 2 * ny)                           # Südostecke
+                np.testing.assert_allclose((x, y), tuple(float(v) for v in modell_zu_welt(s, nx * 2.0, 0)), atol=1e-6)
+            with rasterio.open(z / "tsurf_minus_comparison.tif") as t:
+                self.assertEqual((t.tags()["run_day"], t.tags()["comparison_run_day"]), ("2026-07-20", "2045-08-10"))
+                self.assertEqual(t.tags(1)["comparison_status"], "matched")
+            import geopandas as gpd
+            g = gpd.read_file(z / "measurement_points.gpkg", layer="measurement_points")
+            self.assertEqual(list(g["outside_run"]), [False, True])           # A6: außerhalb, nicht verschoben
+            self.assertAlmostEqual(g.geometry.iloc[0].x, ecke_welt[0]); self.assertEqual(g.geometry.iloc[1].x, 0.0)
+            readme = (z / "README.txt").read_text()
+            self.assertIn("Die Läufe rechnen verschiedene Tage: 2026-07-20 gegenüber 2045-08-10.", readme)
+            z = export.exportieren(sp, "fein", r / "en", "fein", ["tsurf"], sprache="en")
+            self.assertNotIn("different days", (z / "README.txt").read_text())
+            # A4: fester Versatz des Laufs statt der Zeitzonenregel (Paket Europe/Berlin, Juli +2; Lauf +1)
+            self.bauen(jobs, "versatz1", (2 * ny, 2 * nx), 1.0, tage="2026-07-20 10:00:00", versatz=1)
+            z = export.exportieren(sp, "versatz1", r / "v1", None, ["tsurf"])
+            with rasterio.open(z / "tsurf.tif") as t:
+                self.assertEqual(t.descriptions, ("11:30",))
+                self.assertEqual(float(t.tags(1)["utc_offset_h"]), 1.0)
+                self.assertEqual(float(t.tags()["utc_offset_h"]), 1.0)
 
 
 class Belagswerte(unittest.TestCase):

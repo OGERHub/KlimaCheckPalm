@@ -2248,6 +2248,7 @@ def groessen_katalog(sprache: Oberflaechensprache = "de"):
         eintrag["text"] = sprachmodul.text(f"ui.topic.{thema}.text", sprache=sprache)
         if ort_key := eintrag.pop("ort_key", None):
             eintrag["ort"] = sprachmodul.text(ort_key, sprache=sprache)
+    katalog["vergleichstoleranz_s"] = ergebnisse.VERGLEICHSTOLERANZ_S     # eine Stelle für die Oberfläche (28.12.2026)
     return katalog
 
 
@@ -3561,7 +3562,7 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
                 raise Meldung("msg.results.no_output_for_quantity", f"{vergleich}: keine Ausgabe für {groesse}",
                               case_id=vergleich, quantity=groesse)
             iv = int(np.argmin([abs(null(vergleich) + s / 3600.0 - ortszeit) for s in zv]))
-            if abs(null(vergleich) + zv[iv] / 3600.0 - ortszeit) > 0.26:
+            if abs(null(vergleich) + zv[iv] / 3600.0 - ortszeit) > ergebnisse.VERGLEICHSTOLERANZ_S / 3600.0:
                 raise Meldung("msg.results.no_output_at_time", f"{vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit",
                               case_id=vergleich, local_time_h=float(ortszeit))
             g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, gv, iv)
@@ -3605,13 +3606,18 @@ def schnitt_feld(fall: str, groesse: str, normal: str, position: float, zeit_s: 
 class Reihe(BaseModel):
     fall: str
     groesse: str
-    orte: list[dict]                 # {"name", "i", "j"} Punkt oder {"name", "i0", "j0", "i1", "j1"} Fläche
+    # {"name", "x", "y"} Punkt oder {"name", "x0", "y0", "x1", "y1"} Fläche in Weltkoordinaten (je Lauf in Zeile und
+    # Spalte umgerechnet, ergebnisse.orte_im_lauf, creu 28.12.2026); alte Form mit i, j bzw. i0 … j1 bleibt lesbar
+    orte: list[dict]
     vergleich: str | None = None
 
 
 def _ortswerte(f: np.ndarray, orte: list[dict]) -> list:
     aus = []
     for o in orte:
+        if o.get("ausserhalb"):                         # außerhalb des Laufs: kein Wert, nicht verschoben
+            aus.append(None)
+            continue
         if "i0" in o:
             i0, i1 = sorted((int(o["i0"]), int(o["i1"]))); j0, j1 = sorted((int(o["j0"]), int(o["j1"])))
             a = f[max(i0, 0): i1 + 1, max(j0, 0): j1 + 1]
@@ -3631,13 +3637,15 @@ def _reihe(fall: str, groesse: str, orte: list[dict]) -> dict:
         raise Meldung("msg.results.quantity_not_in_output", f"{fall}: Größe {groesse!r} nicht in der Ausgabe", case_id=fall, quantity=groesse)
     zeiten = m["zeiten"][m["art"][groesse]]
     h0 = _nullzeit(fall)
+    orte = ergebnisse.orte_im_lauf(job, fall, orte)        # Weltkoordinaten je Lauf (creu 28.12.2026)
     if groesse == "sun_hours":
         kurve = ergebnisse.sonnenstunden_daten(job, fall)["kurve"]
         werte = [_ortswerte(kurve[k], orte) for k in range(len(zeiten))]
     else:
         werte = [_ortswerte(ergebnisse.feld(job, fall, groesse, k)[0], orte) for k in range(len(zeiten))]
     return {"fall": fall, "ortszeit": [round(h0 + s / 3600.0, 3) for s in zeiten],
-            "werte": [list(w) for w in zip(*werte)] if werte else [[] for _ in orte]}
+            "werte": [list(w) for w in zip(*werte)] if werte else [[] for _ in orte],
+            "ausserhalb": [bool(o.get("ausserhalb")) for o in orte]}
 
 
 class Bilanz(BaseModel):
@@ -3697,13 +3705,14 @@ def ergebnis_reihe(r: Reihe, sprache: Oberflaechensprache = "de"):
             if gv != r.groesse:
                 aus["hinweis"] = sprachmodul.text("msg.results.comparison_instantaneous", {"case_id": r.vergleich}, sprache)
             aus["vergleich"] = v
-            # Differenz zur gleichen Ortszeit (auf 0,26 h genau, wie bei den Karten)
+            # Differenz zur gleichen Ortszeit (bis ergebnisse.VERGLEICHSTOLERANZ_S, wie bei den Karten)
             diff = []
             for werte_a, werte_b in zip(aus["simulation"]["werte"], v["werte"]):
                 zeile = []
                 for h, a in zip(aus["simulation"]["ortszeit"], werte_a):
                     k = int(np.argmin([abs(h - hv) for hv in v["ortszeit"]])) if v["ortszeit"] else -1
-                    b = werte_b[k] if k >= 0 and abs(v["ortszeit"][k] - h) <= 0.26 else None
+                    b = (werte_b[k] if k >= 0 and abs(v["ortszeit"][k] - h) <= ergebnisse.VERGLEICHSTOLERANZ_S / 3600.0
+                         else None)
                     zeile.append(None if a is None or b is None else round(a - b, 2))
                 diff.append(zeile)
             aus["differenz"] = diff

@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: cf1e2f766a2d8ccbd4c4d029d568ae6cc499f65424c480173a31a82cde8213f4 -->
+<!-- source-sha256: da16b241d12c53baae5fa8b4a84d235b2b2f5070373041ff1e7c6e9491e335e6 -->
 
 ## Everyday admin recipes
 
@@ -258,8 +258,9 @@ and, where available, `mittel`, `median`, `p5` and `p95`. To generate a
 paired report, send `{"fall":"BASE_RUN","vergleich":"SCENARIO_RUN"}` to
 `POST /api/lauf/vergleichsbericht`. Retrieve it with
 `GET /api/lauf/vergleichsbericht?fall=BASE_RUN&vergleich=SCENARIO_RUN&datei=json`.
-The report shows both model local times for each output index. Check that the
-times match before interpreting the difference.
+The report pairs outputs by local time (at most 936 s apart) and shows both model
+local times; outputs without a partner are listed below without metrics. If the
+runs compute different days, the report names both days.
 
 </details>
 

@@ -8,6 +8,17 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Vergleiche nach Ortszeit (28.12.2026): Der Vergleichsbericht paart die Ausgaben nach Ortszeit (höchstens 936 s,
+  jede Ausgabe von B einmal) statt nach Listenposition und nennt Ausgaben ohne Partner; `time_pairing` heißt
+  `local_time`. Karte, Tagesgang, Bericht und QGIS-Export weisen darauf hin, wenn die Läufe verschiedene Tage rechnen
+  (keine Sperre). Der QGIS-Export nimmt die Lage nur aus dem gespeicherten Fall (sonst Meldung mit Grund), läuft
+  auch bei verfeinertem Gitter und rechnet die Ortszeit mit dem festen Versatz des Laufs. Der Zeitregler meint eine
+  Uhrzeit: fehlt eine Größe zu dieser Zeit, steht „keine Ausgabe um hh:mm Uhr“ statt eines Nachbarwerts. Messpunkte
+  werden in Weltkoordinaten gespeichert und je Lauf umgerechnet. Heben sich Windvektoren auf, gibt es kein
+  Richtungsmittel. Der Steckbrief zeigt die geografische Windrichtung (Modellrichtung zusätzlich) und auch
+  Materialien mit Kennung `katalog:<code>`. Der Laufbericht nennt die Methode nach derselben Maskenregel wie die
+  Karte (auch 60 s).
+  [Vergleichsbericht](spec/vergleichsbericht.md#zeit-und-aussage)
 - Materialdatenbank als einzige Belegstelle (28.12.2026): neue Einträge Glas und Vollziegel, Dichte und
   Wärmekapazität für Plexiglas (Johra 2021); die geltenden Regeln für Materialwerte stehen in
   [docs/materialdatenbank.md](docs/materialdatenbank.md#regeln-für-materialwerte). Die Dokumente zum ENVI-met-Adapter

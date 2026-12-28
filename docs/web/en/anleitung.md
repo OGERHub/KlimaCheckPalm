@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: f5c45cc3be66cb7e769e30bbeb6bd9a02b6b4f66a681cba90bf0f753f0033dc2 -->
+<!-- source-sha256: 695d098684d6b1a18d945cf17f56b1032c5cf2c193dfb8985b680e98e4610e6e -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -1342,6 +1342,8 @@ under **Selected simulation**, with the existing order within each group.
 catalogue as GeoTIFFs using the case’s stored spatial reference, one band per output time, with local time as the band name.
 A QML file beside each raster supplies its fixed colour scale. QGIS loads it when adding the layer.
 With the comparison from the current tab, the export also includes `<größe>_minus_vergleich.tif`.
+The location comes from the stored case, also for a refined grid; if it is missing, the export names the reason.
+Band names give the local time with the run's fixed offset to UTC.
 The comparison is the baseline in **Compare interventions** or B in
 **Compare simulations**. Measurement points and areas are in
 `messpunkte.gpkg`, their daily cycles in `tagesgang.csv`, and the contents are listed in
@@ -1369,7 +1371,7 @@ The **Report** button then shows the second edition.
 comparison as `.de.html`, `.en.html`, `.json` and `.sha256` to `vergleich/` in the base run's job directory; under
 **Compare simulations**, the **Comparison report** button generates and opens the same report for A and B in the browser.
 Positive temperature differences indicate
-cooling in the scenario run. The table shows both local times for each output index. The comparison checks array shape, the stored coordinate reference system and the affine transformation of the evaluation core. A missing or mismatched spatial reference prevents the comparison report from being written.
+cooling in the scenario run. The table pairs outputs by local time and shows both local times; outputs without a partner are listed without metrics. The comparison checks array shape, the stored coordinate reference system and the affine transformation of the evaluation core. A missing or mismatched spatial reference prevents the comparison report from being written.
 
 **Compare interventions** shows **scenario − baseline** for each selected
 scenario. Choose the baseline explicitly, particularly if the confirmed
@@ -1420,8 +1422,9 @@ mask output fields. Air-volume fields theta, q, u, v and w are available
 separately under **Spatial section**.
 
 **Measurement points:** Click a result map to set a point (P1, P2 …), or drag to select an area
-(F1 …, mean across the included cells). Up to eight are saved in this browser for the site and
-available for each simulation. **Daily cycle** shows how values change over time for the selected
+(F1 …, mean across the included cells). Up to eight are saved in this browser for the site, as
+coordinates on the ground, and available for each simulation, also with a finer grid. If a point lies outside a
+simulation, it shows “outside this run”. **Daily cycle** shows how values change over time for the selected
 quantity. It starts collapsed when there are no points and opens when you add the first point or area.
 The points appear on every result map. With a comparison (B, the baseline, or the
 selected comparison simulation) choose **A and B** (comparison dashed) or **Difference A − B**.
@@ -1430,7 +1433,8 @@ the marker to choose the nearest available output time. The maps update when you
 **CSV** downloads the values.
 For a simulation in progress, the daily cycles grow as new outputs become available, checked every 15 s.
 
-When changing simulation, the slider selects the output nearest 15:00 local time.
+When changing simulation, the slider selects the output nearest 15:00 local time. The slider selects a time
+of day: each map shows the output of its quantity at that time. If there is none, it shows “No output at hh:mm”.
 **Means** selects means over the output interval in place of instantaneous values. Values are limited to the core
 (study area).
 
@@ -1464,8 +1468,11 @@ time reference. Missing quantities and incompatible grids are reported.
 **Compare interventions** shows scenario − baseline. **Compare simulations**
 and its comparison report show A − B. If A is the baseline and B the
 intervention, cooling in the intervention is positive. The report pairs
-outputs by their index and lists both local times. Check which times are
-actually compared even when the grids match.
+outputs by local time like the maps, at most 936 seconds apart, and lists
+both local times. It lists outputs without a partner with their time but
+without metrics. If the runs compute different days, for example today
+against a test reference year, the map, diurnal cycle, report and QGIS export
+name both days; the comparison remains possible.
 
 LES instantaneous values can fluctuate with turbulence. Use suitable
 area means and averaged inputs when comparing. Interpreting a difference

@@ -37,6 +37,14 @@ class RichtungDesFalls(unittest.TestCase):
             f(*args, **kw)
         return m.exception.code
 
+    def test_richtungsmittel_aufgehoben_ist_none(self):
+        """A7 (creu 28.12.2026): heben sich die Vektoren bis auf Rundung auf, keine Richtung."""
+        self.assertIsNone(antrieb.richtungsmittel([0.0, 180.0], [2.0, 2.0]))
+        self.assertIsNone(antrieb.richtungsmittel([90.0, 270.0, 0.0, 180.0], [1.0, 1.0, 3.0, 3.0]))
+        self.assertIsNone(antrieb.richtungsmittel([None, None], [1.0, 1.0]))
+        self.assertEqual(antrieb.richtungsmittel([0.0, 180.0], [2.0, 1.0]), 0.0)
+        self.assertIn(antrieb.richtungsmittel([350.0, 10.0], [1.0, 1.0]), (0.0, 360.0))   # Rundung nach Modulo, unverändert
+
     def test_windstille_les_ohne_richtung(self):
         kopie, wmin, _ = fallrezept.reihenkopie(reihe(), rechnung("les"))
         self.assertEqual((kopie["richtung"], kopie["richtung_herkunft"], wmin), (None, "Windstille", 0.0))

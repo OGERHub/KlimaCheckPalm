@@ -381,7 +381,8 @@ PackageField = Literal["id", "title", "method", "origin", "built", "commit", "en
                        "water_temperature_c", "water_temperature_source", "parameter_files", "location",
                        "cell_counts", "tree_count", "surface_assignments", "building_assignments"]
 WeatherField = Literal["min_temperature_c", "max_temperature_c", "min_humidity_pct", "max_humidity_pct",
-                       "wind_10m_m_s", "wind_direction_deg", "roughness_m", "series_start_utc",
+                       "wind_10m_m_s", "wind_direction_deg", "wind_direction_model_deg", "roughness_m",
+                       "series_start_utc",
                        "series_end_utc", "radiation_forcing", "minimum_wind_m_s", "surface_pressure_hpa",
                        "pressure_source", "pressure_hours", "pressure_filled_hours", "pressure_assumed_hours",
                        "spinup_air_method", "spinup_air_min_c", "spinup_air_max_c",
@@ -904,6 +905,14 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
     profile_wind = "antrieb.wind_10m" if "wind_10m" in (record.get("antrieb") or {}) else "default_wind_10m"
     mask = ergebnisse._datei(job, case_id, "mask_av" if art == "av" else "mask")
     mask_names = _variables(mask) if quantity != "utci" or art == "xy" else set()
+    # Dieselbe Regel wie ergebnisse.feld (ergebnisse.maske_zeitindex, auch der Zeitabstand von höchstens 60 s): die
+    # Maske gilt nur, wenn sie zu jeder Ausgabezeit der Achse passt (creu 28.12.2026)
+    if mask_names and axis is not None:
+        with ergebnisse.Dataset(axis) as nc:
+            axis_times = np.asarray(nc["time"][:], dtype=float) if "time" in nc.variables else np.array([])
+        if not axis_times.size or not all(ergebnisse.maske_zeitindex(job, case_id, art == "av", float(t)) is not None
+                                          for t in axis_times):
+            mask_names = set()
     mask_height = (ergebnisse.MASKE_EBENE - 0.5) * float((record.get("gitter") or {}).get("dz", 1.0))
     k = ergebnisse.MASKE_EBENE - 1
 
