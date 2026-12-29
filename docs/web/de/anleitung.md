@@ -898,7 +898,10 @@ Die PALM-Parameter gibt es nur in der Stufe **Forschung** und nur, wenn die Admi
 zusätzlich den **PALM-Expertenmodus** freigegeben hat. Dann steht im Schritt Rechnung der zugeklappte Abschnitt
 **PALM-Parameter im Detail**. Beim ersten Aufklappen in einer Sitzung fragt eine Warnung nach: Die Einstellungen sind
 experimentell und können Läufe verlängern oder abbrechen lassen. Ohne Zustimmung bleibt der Abschnitt zu. Admins haben
-den Abschnitt im eigenen Zugang. Jede Parametergruppe darin ist ein eigener zugeklappter Abschnitt.
+den Abschnitt im eigenen Zugang. Jede Parametergruppe darin ist ein eigener zugeklappter Abschnitt. Bei LES steht dort
+auch der **Drucklöser**: automatisch (Vorgabe, `poisfft_sm` ab 8 Prozessen, sonst `poisfft`), `poisfft` oder
+`poisfft_sm`. `poisfft_sm` braucht mindestens 4 Kerne; rechnet das Gebiet mit weniger, wird die Wahl verweigert. Der
+Drucklöser ändert das Ergebnis nicht und gehört nicht zur Laufkennung.
 
 Lange Einstellungen sind in jeder Stufe zugeklappt: **Wetterwerte ansehen / bearbeiten**, **Weitere
 Recheneinstellungen** (bei vielen Feldern nach Thema in einzeln aufklappbare Gruppen geteilt), **Genauer einstellen**

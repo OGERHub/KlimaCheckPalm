@@ -1748,6 +1748,36 @@ class PalmQuelltextFall(unittest.TestCase):
                 self.assertNotIn("psolver", p3d(fall))
                 self.assertIsNone(json.loads((self.jobs / fall / f"{fall}_rezept.json").read_text())["rechnung"]["druckloeser"])
 
+    def test_druckloeser_poisfft_sm_ausdruecklich(self):
+        """Expertenmodus (creu 29.12.2026): ausdrücklich poisfft_sm gilt ab 4 Prozessen auch unter 8; darunter oder
+        ohne bekannte Prozesszahl verweigert der Bau (PAC0231), ohne Namelist und fall.json."""
+        import hashlib
+        from unittest import mock
+        from klimacheck_core import laufzeit
+        from klimacheck_core.meldungen import Meldung
+        for x, ok in (("4", True), ("2", False), (None, False)):
+            fall = f"kc_dl_sm_{x}"
+            with self.subTest(x=x), mock.patch.object(laufzeit, "PUNKTE_JE_PROZESS", 1):
+                v = self.bauen(fall, "les", "--nur-rezept")
+                pfad = Path(v["fallrezept"]["datei"])
+                d = json.loads(pfad.read_text())
+                d["rechnung"]["druckloeser"] = "poisfft_sm"
+                pfad.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+                sha = hashlib.sha256(pfad.read_bytes()).hexdigest()
+                aufruf = ["--rezept", str(pfad), "--rezept-sha256", sha]
+                if x:
+                    aufruf += ["--palm-arbeit", str(self.arbeit), "--palmrun-optionen", f"-c gfortran_test -X {x}"]
+                if ok:
+                    f = fb.main(aufruf)
+                    self.assertEqual((f["druckloeser"]["psolver"], f["druckloeser"]["prozesse"]), ("poisfft_sm", 4))
+                    self.assertIn("    psolver              = 'poisfft_sm',\n",
+                                  (self.jobs / fall / "INPUT" / f"{fall}_p3d").read_text())
+                else:
+                    with self.assertRaises(Meldung) as m:
+                        fb.main(aufruf)
+                    self.assertEqual(m.exception.code, "msg.case_recipe.pressure_solver_too_few_processes")
+                    self.assertFalse((self.jobs / fall / f"{fall}_fall.json").exists())
+
     def test_druckloeser_altes_rezept_ohne_zeile(self):
         """Altes LES-Rezept ohne Drucklöser (vor dem 28.12.2026): keine psolver-Zeile, kein Eintrag in fall.json,
         die Rezeptdatei und ihre Prüfsumme bleiben unverändert."""

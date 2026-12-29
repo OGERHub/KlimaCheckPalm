@@ -37,8 +37,11 @@ NACHGETRAGEN = {"vorlauf_verfahren", "boden_quelle", "boden_tief_c", "boden_begr
 # und schreibt den Wert ausdrücklich in die Namelist (fall_bauen.py, druckloeser_waehlen). „poisfft“ tragen Kopien
 # alter LES-Rezepte. Ohne Angabe (alte Rezepte, Oberfläche, RANS) keine Zeile: PALM nimmt seine Vorgabe 'poisfft'.
 # npex/npey bleiben ungesetzt (poisfft_sm verlangt das, PALM 25.10.1 init_pegrid.f90, PAC0232).
-DRUCKLOESER = ("nach_prozessen", "poisfft")
+# Im PALM-Expertenmodus wählbar (creu 29.12.2026): automatisch (nach_prozessen, Vorgabe), poisfft, poisfft_sm;
+# poisfft_sm verlangt mindestens DRUCKLOESER_SM_MIN Prozesse (PALM 25.10.1 PAC0231), sonst verweigert der Bau.
+DRUCKLOESER = ("nach_prozessen", "poisfft", "poisfft_sm")
 DRUCKLOESER_SM_AB = 8
+DRUCKLOESER_SM_MIN = 4
 # Pufferart (creu 25.12.2026, nur LES): „wind“ = Breiten nach dem Wind (puffer_regel stetig, alte Rezepte stufig),
 # Vorgabe; „gleichmaessig“ = auf allen vier Seiten N × h_max, N = puffer von 1 bis 6 in Schritten von 0,5, winddamp
 # immer eingeschaltet. Alte Rezepte ohne Angabe: „wind“ (NACHGETRAGEN), sie bauen unverändert.
@@ -265,9 +268,19 @@ def druckloeser_waehlen(regel, prozesse):
     """psolver für die Namelist: None ohne Angabe (alte Rezepte, Oberfläche, RANS), sonst poisfft oder poisfft_sm."""
     if regel is None:
         return None
-    if regel == "nach_prozessen" and prozesse is not None and prozesse >= DRUCKLOESER_SM_AB:
+    if regel == "poisfft_sm" or (regel == "nach_prozessen" and prozesse is not None and prozesse >= DRUCKLOESER_SM_AB):
         return "poisfft_sm"
     return "poisfft"
+
+
+def druckloeser_prozesse_pruefen(regel, prozesse) -> None:
+    """Ausdrücklich gewählter poisfft_sm (Expertenmodus) mit weniger als DRUCKLOESER_SM_MIN Prozessen oder ohne
+    bekannte Prozesszahl: Meldung statt eines Abbruchs von PALM (PAC0231, creu 29.12.2026)."""
+    if regel == "poisfft_sm" and (prozesse is None or prozesse < DRUCKLOESER_SM_MIN):
+        raise Meldung("msg.case_recipe.pressure_solver_too_few_processes",
+                      f"poisfft_sm braucht mindestens {DRUCKLOESER_SM_MIN} Prozesse, dieser Fall rechnet mit "
+                      f"{prozesse if prozesse is not None else 'unbekannt vielen'}; automatisch oder poisfft wählen",
+                      minimum=DRUCKLOESER_SM_MIN, processes=prozesse if prozesse is not None else "–")
 
 
 def druckloeser_kopie(alt_rechnung, rechnung_neu):

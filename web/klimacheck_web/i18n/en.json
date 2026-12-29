@@ -5233,5 +5233,10 @@
  "cli.short_names.title": "set the title of a project, repeatable",
  "ui.runs.code.queue_old": "The queue runs separately (PID {pid}) with an older program state ({checkout}, {code}, started {started}). Stop this process, then restart the web server; running runs continue.",
  "ui.runs.code.server_old": "The web server runs with an older program state than the files in the checkout ({checkout}, {code}, started {started}). Restart the web server; running runs continue.",
- "log.queue.old_code": "Queue worker: files in the checkout {checkout} changed since the start (started {started} with {code_state}); restart, running runs continue."
+ "log.queue.old_code": "Queue worker: files in the checkout {checkout} changed since the start (started {started} with {code_state}); restart, running runs continue.",
+ "ui.palm.pressure_solver": "Pressure solver (psolver)",
+ "ui.palm.pressure_solver_auto": "automatic (fastest)",
+ "ui.palm.pressure_solver_help": "Automatic: poisfft_sm from 8 processes, otherwise poisfft. poisfft_sm splits the domain in one dimension with shared memory and is faster with many processes; below 4 processes PALM aborts, so the choice is refused then. The result is the same; the pressure solver is not part of the run ID.",
+ "ui.palm.pressure_solver_too_few": "poisfft_sm needs at least 4 cores; this domain runs with {n}. Choose automatic or poisfft.",
+ "msg.case_recipe.pressure_solver_too_few_processes": "poisfft_sm needs at least {minimum} processes; this case runs with {processes}. Choose automatic or poisfft."
 }

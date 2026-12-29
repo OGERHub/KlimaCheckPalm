@@ -408,7 +408,7 @@ class Druckloeser(unittest.TestCase):
         from klimacheck_core import fallrezept
         from klimacheck_core.meldungen import Meldung
         for werte in ({"modus": "oberflaeche", "druckloeser": "poisfft"}, {"modus": "rans", "druckloeser": "nach_prozessen"},
-                      {"modus": "les", "druckloeser": "poisfft_sm"}, {"modus": "les", "druckloeser": "multigrid"}):
+                      {"modus": "oberflaeche", "druckloeser": "poisfft_sm"}, {"modus": "les", "druckloeser": "multigrid"}):
             with self.subTest(werte=werte), self.assertRaises(Meldung) as m:
                 fallrezept.rechnung(werte)
             self.assertEqual(m.exception.code, "msg.common.value_not_allowed")
@@ -416,6 +416,24 @@ class Druckloeser(unittest.TestCase):
                           ((None, 32), ("poisfft", 32), ("nach_prozessen", 8), ("nach_prozessen", 7),
                            ("nach_prozessen", None), ("nach_prozessen", 32))],
                          [None, "poisfft", "poisfft_sm", "poisfft", "poisfft", "poisfft_sm"])
+        # Expertenmodus (creu 29.12.2026): poisfft_sm ausdrücklich wählbar, ab 4 Prozessen, sonst Meldung
+        self.assertEqual(fallrezept.rechnung({"modus": "les", "druckloeser": "poisfft_sm"})["druckloeser"], "poisfft_sm")
+        self.assertEqual([fallrezept.druckloeser_waehlen("poisfft_sm", n) for n in (4, 7, 32)], ["poisfft_sm"] * 3)
+        for regel, n in (("poisfft_sm", 4), ("poisfft_sm", 16), ("nach_prozessen", 2), ("poisfft", None), (None, None)):
+            fallrezept.druckloeser_prozesse_pruefen(regel, n)
+        for n in (1, 2, 3, None):
+            with self.subTest(prozesse=n), self.assertRaises(Meldung) as m:
+                fallrezept.druckloeser_prozesse_pruefen("poisfft_sm", n)
+            self.assertEqual(m.exception.code, "msg.case_recipe.pressure_solver_too_few_processes")
+        # nur der PALM-Expertenmodus wählt einen anderen Löser als die Vorgabe oder den der Vorlage
+        from klimacheck_web import profile
+        for wert, vorgabe in ((None, "nach_prozessen"), ("nach_prozessen", "nach_prozessen"), ("poisfft", "poisfft")):
+            profile.druckloeser_recht(wert, vorgabe, False)
+        profile.druckloeser_recht("poisfft_sm", "nach_prozessen", True)
+        with self.assertRaises(Meldung) as m:
+            profile.druckloeser_recht("poisfft_sm", "nach_prozessen", False)
+        self.assertEqual((m.exception.code, m.exception.params["permission"]), ("msg.access.permission_denied",
+                                                                                 "palm_edit"))
 
 
 class Befehle(unittest.TestCase):

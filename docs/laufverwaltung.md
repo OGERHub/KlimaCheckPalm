@@ -67,7 +67,12 @@ Die Gittervorschau im Fallformular nennt Gebiet und Kernzahl.
 ist, sonst `'poisfft'`; ohne bekannte Prozesszahl `'poisfft'`. Löser, Regel und Prozesszahl stehen in
 `<fall>_fall.json` unter `druckloeser`. `npex` und `npey` bleiben ungesetzt; PALM wählt die Aufteilung selbst.
 Oberfläche, RANS, alte Rezepte, gebaute Fälle und Fortsetzungen bleiben, wie sie sind. Die Kopie eines alten
-LES-Rezepts erhält ausdrücklich `poisfft` (`fallrezept.druckloeser_kopie`). Startet ein Fall mit `poisfft_sm` mit
+LES-Rezepts erhält ausdrücklich `poisfft` (`fallrezept.druckloeser_kopie`). Im PALM-Expertenmodus (`palm_bearbeiten`,
+Stufe Forschung) ist der Löser wählbar (creu 29.12.2026): automatisch, `poisfft` oder `poisfft_sm`; ohne Expertenmodus
+lehnt der Server eine andere Angabe als die Vorgabe oder den Löser der Vorlage ab (`profile.druckloeser_recht`).
+Ausdrücklich `poisfft_sm` verweigern Formular (Kernzahl der Gittervorschau) und Bau unter 4 Prozessen oder ohne
+bekannte Prozesszahl (`fallrezept.druckloeser_prozesse_pruefen`, `msg.case_recipe.pressure_solver_too_few_processes`).
+Startet ein Fall mit `poisfft_sm` mit
 weniger Prozessen, als der Bau annahm (`batch.prozesse_fuer_fall`), bleibt der Löser: Mit 4 Prozessen rechnet PALM,
 unter 4 bricht es ab (PAC0231), ebenso, wenn die Prozesse je Knoten kein Vielfaches von 4 sind (PAC0306).
 

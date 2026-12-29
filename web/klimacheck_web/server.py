@@ -2895,6 +2895,7 @@ def formular_speichern(q: RezeptFormular, request: Request):
             if (q.standort,q.szenario) != (alt["projekt"]["kennung"],alt["projekt"]["szenario"]):
                 raise Meldung("msg.case_recipe.template_other_project", "Vorlage gehört zu einem anderen Projekt/Szenario; neuen Fall einstellen")
             basis = alt["rechnung"]
+            profile.druckloeser_recht(r.get("druckloeser"), basis.get("druckloeser"), experte)
             if "wasser_temperatur" not in q.rechnung:   # Kopie erbt den Wert der Vorlage (Entscheidung 6)
                 r["wasser_temperatur"] = basis["wasser_temperatur"]
             meta = sp.k.jobs / q.fall / f"{q.fall}_webprofil.json"
@@ -2921,6 +2922,7 @@ def formular_speichern(q: RezeptFormular, request: Request):
                 _, szenario = eingabe_json_lesen(alt["eingaben"]["szenario"], "szenario")
                 profile.massnahmen_pruefen(p, szenario["massnahmen"])
         else:
+            profile.druckloeser_recht(r.get("druckloeser"), "nach_prozessen", experte)
             _wassertemperatur_ablehnen(r["wasser_temperatur"])
             e = {**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN},"antrieb":q.antrieb,"antrieb_reihe":q.antrieb_reihe}
             if p is not None:

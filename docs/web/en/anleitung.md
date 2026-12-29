@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: b9ff91b3944f48a27ccb6499098eb0de2e60d88916fd09c9d59f707b4c7f7c88 -->
+<!-- source-sha256: 2236779c0ec9a1deb2d8b34dd990bf596c4bab5057b398052421d3ebc530e8bc -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -879,7 +879,10 @@ PALM parameters are available only at the **Research** level and only if the adm
 **PALM expert mode** for your account. The Computation step then has the collapsed section **PALM parameters in
 detail**. The first time you open it in a session, a warning asks you to confirm: the settings are experimental and
 can make runs longer or make them fail. Without confirmation the section stays closed. Administrators have the
-section in their own account. Each parameter group in it is a collapsed section of its own.
+section in their own account. Each parameter group in it is a collapsed section of its own. For LES it also has the
+**pressure solver**: automatic (default, `poisfft_sm` from 8 processes, otherwise `poisfft`), `poisfft` or
+`poisfft_sm`. `poisfft_sm` needs at least 4 cores; if the domain runs with fewer, the choice is refused. The pressure
+solver does not change the result and is not part of the run ID.
 
 Long settings are collapsed at every level: **View / edit weather values**, **More computation settings** (with
 many fields split by topic into groups that open separately), **Fine-tune** and **PALM parameters in

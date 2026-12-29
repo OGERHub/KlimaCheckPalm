@@ -227,6 +227,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  assert.equal(grid.tagName,'DETAILS');assert(!grid.open&&!box.open);assert.equal(grid.children[0].tagName,'SUMMARY');
  const feld=grid.children[1].children[0],[label,info]=feld.children[0].children,hilfe=feld.children.at(-1);
  felder.aktualisieren('wissenschaft','oberflaeche');
+ assert.equal(felder.druckloeser(),null,'Drucklöser nur bei LES');
  assert(!grid.hidden && atmos.hidden);
  assert.equal(label.htmlFor,feld.children[1].id);
  assert.equal(info.type,'button');assert.equal(info.textContent,'i');
@@ -237,6 +238,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  assert.equal(hilfe.children[1].textContent,'Input range 0.5 to 5 m');
  info.onclick();assert(hilfe.hidden);assert.equal(info.attrs['aria-expanded'],'false');
  felder.aktualisieren('wissenschaft','les');
+ assert.equal(felder.druckloeser(),'nach_prozessen','Drucklöser: Vorgabe automatisch');
  assert(!atmos.hidden);
  assert.equal(atmos.children[1].children[0].children.at(-1).children[0].textContent,
   texte['ui.palm.parameter_help.max_timestep_s']);

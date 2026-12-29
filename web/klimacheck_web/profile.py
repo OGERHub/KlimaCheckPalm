@@ -139,6 +139,13 @@ def rechtmeldung(recht, detail):
                            permission=wertelisten.RECHTE[recht].removeprefix("permission."))
 
 
+def druckloeser_recht(wert, vorgabe, experte: bool) -> None:
+    """Drucklöser wählt nur der PALM-Expertenmodus (palm_bearbeiten, creu 29.12.2026); ohne ihn gilt die Vorgabe,
+    bei einer Kopie der Löser der Vorlage. Ohne Angabe oder mit der Vorgabe ist nichts zu prüfen."""
+    if wert is not None and wert != vorgabe and not experte:
+        raise rechtmeldung("palm_bearbeiten", "Den Drucklöser wählt nur der PALM-Expertenmodus")
+
+
 def admin_passwort_hash() -> str:
     return os.environ.get("KC_ADMIN_PASSWORT_HASH", "")
 

@@ -69,7 +69,12 @@ the case form shows the domain and the core count.
 otherwise `'poisfft'`; without a known process count `'poisfft'`. Solver, rule and process count are recorded in
 `<fall>_fall.json` under `druckloeser`. `npex` and `npey` stay unset; PALM chooses the decomposition itself. Surface,
 RANS, old recipes, built cases and resumed runs stay as they are. A copy of an old LES recipe explicitly gets
-`poisfft` (`fallrezept.druckloeser_kopie`). If a case with `poisfft_sm` starts with fewer processes than the build
+`poisfft` (`fallrezept.druckloeser_kopie`). In PALM expert mode (`palm_bearbeiten`, Research level) the solver can be
+chosen (creu 29.12.2026): automatic, `poisfft` or `poisfft_sm`; without expert mode the server rejects any value other
+than the default or the template's solver (`profile.druckloeser_recht`). An explicit `poisfft_sm` is refused by the
+form (core count of the grid preview) and the build below 4 processes or without a known process count
+(`fallrezept.druckloeser_prozesse_pruefen`, `msg.case_recipe.pressure_solver_too_few_processes`). If a case with
+`poisfft_sm` starts with fewer processes than the build
 assumed (`batch.prozesse_fuer_fall`), the solver stays: with 4 processes PALM runs, below 4 it aborts (PAC0231), and
 also when the processes per node are not a multiple of 4 (PAC0306).
 

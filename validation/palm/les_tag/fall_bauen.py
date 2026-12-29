@@ -1284,6 +1284,8 @@ def main(argv=None) -> dict:
         if hoechstens is not None:
             prozesse = laufzeit.kerne_fuer_gebiet(nx, ny, hoechstens)
     # Drucklöser (creu 28.12.2026, nur neue LES-Rezepte): nach der Prozesszahl dieses Baus, ausdrücklich in der Namelist
+    if a.modus == "les":                       # ausdrücklich poisfft_sm unter 4 Prozessen: verweigert (creu 29.12.2026)
+        fallrezept.druckloeser_prozesse_pruefen(getattr(a, "druckloeser", None), prozesse)
     psolver = fallrezept.druckloeser_waehlen(getattr(a, "druckloeser", None), prozesse) if a.modus == "les" else None
     p3d = None if a.modus != "les" else P3D.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
                      lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],

@@ -273,7 +273,7 @@ globalThis.KCFallformular=(()=>{
   if(ablauf==='wissenschaft'&&bearbeiten)optionen.push(option('rans','rans','RANS (TKE-l, experimentell)'));
   return optionen;
  }
- function palmFelder(ziel,meta,werte){
+ function palmFelder(ziel,meta,werte,druckloeserWert){
   const box=el('details'),kopf=el('summary'),hinweis=el('p'),gruppen={},felder={},kopfTitel=el('b'),kopfHinweis=el('span');
   const kopfZahl=bereichKopf(kopf,kopfTitel,kopfHinweis);
   const quelle=el('a');quelle.href='https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/';
@@ -315,6 +315,10 @@ globalThis.KCFallformular=(()=>{
    hilfe.rahmen.append(input,standard,hilfe.inhalt);gruppen[f.gruppe].inhalt.append(hilfe.rahmen);
    felder[key]={f,input,standard,hilfe};
   }
+  // Drucklöser (creu 29.12.2026): nur im PALM-Expertenmodus und nur bei LES; Vorgabe automatisch (nach_prozessen)
+  const dlInput=el('select');dlInput.id='ff-palm-druckloeser';const dlHilfe=feldRahmen(dlInput,'ff-palm-druckloeser');
+  for(const v of ['nach_prozessen','poisfft','poisfft_sm'])dlInput.add(new Option(v,v));
+  dlInput.value=druckloeserWert||'nach_prozessen';dlHilfe.rahmen.append(dlInput,dlHilfe.inhalt);box.append(dlHilfe.rahmen);
   box.append(quelle);
   hinweis.id='ff-palm-profilhilfe';
   const boolText=v=>v?U('ui.common.yes','Ja'):U('ui.common.no','Nein');
@@ -350,6 +354,9 @@ globalThis.KCFallformular=(()=>{
     }
    }
    for(const [id,g] of Object.entries(gruppen))g.gruppe.hidden=!sichtbareGruppen.has(id);
+   dlHilfe.rahmen.hidden=modell!=='les';dlInput.disabled=box.hidden||modell!=='les'||!meta.palm_bearbeiten;
+   dlHilfe.beschriften(U('ui.palm.pressure_solver','Drucklöser (psolver)'),[T('ui.palm.pressure_solver_help')]);
+   dlInput.options[0].textContent=U('ui.palm.pressure_solver_auto','automatisch (schnellster)');
   }
   function lesen(){
    const werte={};
@@ -376,7 +383,8 @@ globalThis.KCFallformular=(()=>{
   // Öffnen aus einem Rezept mit PALM-Werten (Teil 4a-C Punkt 4): ohne Rückfrage, das Bearbeiten war die ausdrückliche Wahl
   // gesetzte Werte je Gruppe und im ganzen Bereich (leer = Vorgabe)
   function zaehlen(){let alle=0;for(const [id,g] of Object.entries(gruppen)){const n=Object.values(felder).filter(x=>x.f.gruppe===id&&!x.hilfe.rahmen.hidden&&x.input.value.trim()!=='').length;g.zahl(n);alle+=n}kopfZahl(alle)}
-  return {aktualisieren,lesen,zaehlen,oeffnen:()=>{if(!box.open){ohneWarnung=true;box.open=true}}};
+  const druckloeser=()=>dlInput.disabled?null:dlInput.value;
+  return {aktualisieren,lesen,zaehlen,druckloeser,oeffnen:()=>{if(!box.open){ohneWarnung=true;box.open=true}}};
  }
 
  function palmEingabetabelle(gruppen){
@@ -758,7 +766,7 @@ globalThis.KCFallformular=(()=>{
   controls.sonne_ab?.auto?.addEventListener('change',fensterZeigen);controls.sonne_ab?.input.addEventListener('input',fensterZeigen);fensterZeigen();
   controls.wind_min?.input.addEventListener('change',richtungBedarf);
   bodenZeigen();ortszeitZeigen();richtungBedarf();
-  const palm=palmFelder(panels.rechnung,meta,r.palm||{});palmRef=palm;panels.rechnung.addEventListener('change',bodenZeigen);
+  const palm=palmFelder(panels.rechnung,meta,r.palm||{},r.druckloeser);palmRef=palm;panels.rechnung.addEventListener('change',bodenZeigen);
   auswahl.append(auswahlText,auswahlUmfang);
   // Pufferwahl (Auftrag „Ein Formular“ Teil 1 Punkt 1, creu 25.12.2026): nur LES, zwei Karten im Schritt Rechnung.
   // „Nach Literatur“ = pufferart wind, „Maximal verkleinert“ = pufferart gleichmaessig; Stufen und Vorgaben vom Server
@@ -1048,6 +1056,9 @@ globalThis.KCFallformular=(()=>{
     status.textContent=U('ui.palm.enable_advanced','Wähle oben die Stufe Forschung, um dieses Rezept mit PALM-Parametern zu bearbeiten.');return;
    }
    if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=[...(form.elements??[])].find(x=>x.willValidate&&!x.checkValidity())??null;if(invalid){feldZeigen(invalid);invalid.reportValidity();status.textContent=invalid.validationMessage;status.classList.add('fehler');return}
+   // poisfft_sm unter 4 Kernen bricht PALM ab (PAC0231): Eingabe verweigert (creu 29.12.2026; der Bau prüft ebenso)
+   if(palm.druckloeser?.()==='poisfft_sm'){const n=kk[karte]?.vorschau?.varianten?.[fftArt()]?.kerne?.n;
+    if(n!=null&&n<4){status.classList.add('fehler');status.textContent=U('ui.palm.pressure_solver_too_few','poisfft_sm braucht mindestens 4 Kerne, dieses Gebiet rechnet mit {n}. Automatisch oder poisfft wählen.',{n});return}}
    save.disabled=true;status.textContent=U('ui.case_form.saving','Prüfe und speichere das Fallrezept …');
    const stand=aenderungen;   // Eingaben während des Speicherns bleiben ungespeichert (Prüfbericht C3)
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
@@ -1056,6 +1067,7 @@ globalThis.KCFallformular=(()=>{
      // Mittelungsfenster gleich dem Abstand ist kein eigener Wert (Prüfbericht C11a): folgt dem Abstand ohne Expertenmodus
      if(!expertenansicht()&&parameter.averaging_interval_s!=null&&parameter.averaging_interval_s===vorher){if(a!=null)parameter.averaging_interval_s=a;else delete parameter.averaging_interval_s}}
     if(Object.keys(parameter).length)rechnung.palm=parameter;
+    const dl=palm.druckloeser?.();if(dl)rechnung.druckloeser=dl;
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
     if(!richtungFest.hilfe.rahmen.hidden&&richtungFest.lesen()!=null)body.richtung_fest=richtungFest.lesen();
     if(wetterDirty){body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};

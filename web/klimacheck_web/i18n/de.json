@@ -5233,5 +5233,10 @@
  "cli.short_names.title": "Titel eines Projekts setzen, mehrfach",
  "ui.runs.code.queue_old": "Die Warteschlange läuft getrennt (PID {pid}) mit einem älteren Programmstand ({checkout}, {code}, gestartet {started}). Diesen Prozess beenden, dann den Webserver neu starten; laufende Läufe rechnen weiter.",
  "ui.runs.code.server_old": "Der Webserver läuft mit einem älteren Programmstand als die Dateien im Checkout ({checkout}, {code}, gestartet {started}). Webserver neu starten; laufende Läufe rechnen weiter.",
- "log.queue.old_code": "Abarbeiter: Dateien im Checkout {checkout} seit dem Start geändert (gestartet {started} mit {code_state}); neu starten, laufende Läufe rechnen weiter."
+ "log.queue.old_code": "Abarbeiter: Dateien im Checkout {checkout} seit dem Start geändert (gestartet {started} mit {code_state}); neu starten, laufende Läufe rechnen weiter.",
+ "ui.palm.pressure_solver": "Drucklöser (psolver)",
+ "ui.palm.pressure_solver_auto": "automatisch (schnellster)",
+ "ui.palm.pressure_solver_help": "Automatisch: poisfft_sm ab 8 Prozessen, sonst poisfft. poisfft_sm zerlegt das Gebiet eindimensional mit gemeinsamem Speicher und ist bei vielen Prozessen schneller; unter 4 Prozessen bricht PALM ab, deshalb wird die Wahl dann verweigert. Das Ergebnis ist gleich, der Drucklöser gehört nicht zur Laufkennung.",
+ "ui.palm.pressure_solver_too_few": "poisfft_sm braucht mindestens 4 Kerne, dieses Gebiet rechnet mit {n}. Automatisch oder poisfft wählen.",
+ "msg.case_recipe.pressure_solver_too_few_processes": "poisfft_sm braucht mindestens {minimum} Prozesse, dieser Fall rechnet mit {processes}. Automatisch oder poisfft wählen."
 }
