@@ -136,9 +136,9 @@ class ErgebnisUI(unittest.TestCase):
               await new Promise(r=>{rahmen.onload=r;document.body.appendChild(rahmen)});
               const imRahmen=(s)=>rahmen.contentDocument.querySelector(s);
               const klein=k=>imRahmen('.'+k).getBoundingClientRect();
-              // ab 821 px immer nebeneinander, kein Umbruch mehr bei geöffneter Mitte (creu 27.12.2026, 0eec671)
+              // ab 821 px immer nebeneinander, kein Umbruch mehr bei geöffneter Mitte (creu 27.12.2026, 0c900f6)
               ok(klein('mitte').left>=klein('links').right&&klein('rechts').left>=klein('mitte').right&&Math.abs(klein('rechts').top-klein('links').top)<1,'Spalten bei geöffneter Mitte nicht nebeneinander');
-              // Raster wie felderSetzen (spaltenVorlage seit 0eec671): ab 821 px als Stil, bis 820 px aus dem Stylesheet
+              // Raster wie felderSetzen (spaltenVorlage seit 0c900f6): ab 821 px als Stil, bis 820 px aus dem Stylesheet
               imRahmen('.mitte').classList.add('zu');imRahmen('[data-t="2"]').classList.add('weg');
               imRahmen('main').style.gridTemplateColumns=spaltenVorlage({links:true,mitte:false,rechts:true},{}).vorlage;
               await new Promise(r=>setTimeout(r,30));
@@ -276,7 +276,7 @@ class ErgebnisUI(unittest.TestCase):
               ok(kopie.includes(' K'),'A/B-Temperaturdifferenz ohne K');
               ok($('svkarten').querySelectorAll('canvas').length===21,'Vergleichsgruppen unvollständig');
               const reihenfolge=[...$('svkarten').children].map(e=>e.querySelector('h3').firstChild.textContent.trim());
-              // Wind mit der Höhe der verwendeten Quelle aus ergebnisse.feldtitel (B18, 3187682, creu 29.12.2026)
+              // Wind mit der Höhe der verwendeten Quelle aus ergebnisse.feldtitel (B18, 26a52a0, creu 29.12.2026)
               ok(reihenfolge.join('|')==='PT (°C)|UTCI (°C)|T_mrt (°C)|Oberflächentemperatur (°C)|Wind 1,5 m (m/s)|Lufttemperatur (°C)|Strahlungsbilanz (W/m²)','Vergleichskarten folgen nicht der Gruppenwahl: '+reihenfolge.join('|'));
               const tabellenfolge=[...$('svtabelle').querySelectorAll('tr')].slice(1).map(e=>e.firstElementChild.textContent);
               ok(tabellenfolge.join('|')===reihenfolge.join('|'),'Tabellen- und Kartenreihenfolge verschieden');

@@ -1,7 +1,7 @@
 {
  "schema_version": "0.2",
  "erstellt_utc": "2026-11-17T21:42:07.393372+00:00",
- "repo_commit": "5064e5278840ac182ae3109a39686f7039d8ec3a",
+ "repo_commit": "0ee8f983c64399128e4a5d4169c4dec0f55ecee3",
  "zweck": "Extrahierter gemeinsamer Parameterbestand; noch kein produktiver Szenenresolver und keine empirische Validierung",
  "groessen": {
   "albedo": "1",

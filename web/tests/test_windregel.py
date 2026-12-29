@@ -494,7 +494,7 @@ class Zeile31VorbereiteteAltfaelle(Basis):
     """Zweiter Nachtrag B1, Punkt 3: vor dem 23.12.2026 vorbereitete, ungebaute Fälle (Rezept und Schnappschuss mit
     stufe, mit und ohne puffer) starten mit und ohne Unterrichtsprofil und bauen aus dem vorhandenen Rezept nach dem
     Lesepfad (Stufe, wenn puffer None); kein neues Rezept, keine Meldung buffer_factor_required. Der Bytevergleich
-    zu 8b2d3c2 läuft außerhalb der Suite."""
+    zu b2c7389 läuft außerhalb der Suite."""
 
     def altfall(self, puffer):
         """Rezept und Schnappschuss im Stand vor B1 (Oberflächenweg und LES-Idealtag: stufe 1, puffer wie angegeben,

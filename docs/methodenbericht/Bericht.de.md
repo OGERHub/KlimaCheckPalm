@@ -213,9 +213,9 @@ Die UTCI-Prüfung vergleicht Rechenverfahren an ausgewählten gleichen Eingänge
 
 ## 5.2 Weitere technische Untersuchungen
 
-**Transport vorbereiteter Eingaben.** Im synthetischen Exportvergleich vom 18. November 2026 blieb ein 50 × 50 m großes, um 90° gedrehtes Gitter bei der Rücklesung erhalten. Die 2.500 Zellgeometrien stimmten mit der analytischen Lage überein. Sieben gespeicherte vorbereitete Dateien hatten nach der Extraktion dieselben SHA-256-Summen. Codebasis `cc51895` mit ergänzten Exportfunktionen, die im damaligen Protokoll durch Datei-Hashes identifiziert werden. Der Test prüfte Geometrie, Feldwerte und Dateitransport. Ein weiterer synthetischer Test am 2. Dezember auf `d56b017` prüfte NetCDF und GeoPackage in der Release-Kopie.
+**Transport vorbereiteter Eingaben.** Im synthetischen Exportvergleich vom 18. November 2026 blieb ein 50 × 50 m großes, um 90° gedrehtes Gitter bei der Rücklesung erhalten. Die 2.500 Zellgeometrien stimmten mit der analytischen Lage überein. Sieben gespeicherte vorbereitete Dateien hatten nach der Extraktion dieselben SHA-256-Summen. Codebasis `dfaff8a` mit ergänzten Exportfunktionen, die im damaligen Protokoll durch Datei-Hashes identifiziert werden. Der Test prüfte Geometrie, Feldwerte und Dateitransport. Ein weiterer synthetischer Test am 2. Dezember auf `d56b017` prüfte NetCDF und GeoPackage in der Release-Kopie.
 
-**Puffersensitivität einer frühen LES.** Am 11. November 2026 wurden zwei Pufferkonfigurationen (`kc_tag_v1`, `kc_tag_v2`) bei gleichem Antrieb und 100 × 100 m großem Schulhofkern verglichen. Die drei Puffermaße wurden von 15/21/10 m auf 30/44/15 m vergrößert. Die mittleren absoluten Zellabweichungen im Kern blieben unter den vorab gesetzten Schwellen für diese Szene. Das 95. Perzentil lag bei einzelnen Größen darüber. Das Ergebnis illustriert den Unterschied zwischen einer stabilen zusammengefassten Aussage und der Empfindlichkeit einzelner Zellen. Bericht und Daten wurden in `cf8c976` dokumentiert.
+**Puffersensitivität einer frühen LES.** Am 11. November 2026 wurden zwei Pufferkonfigurationen (`kc_tag_v1`, `kc_tag_v2`) bei gleichem Antrieb und 100 × 100 m großem Schulhofkern verglichen. Die drei Puffermaße wurden von 15/21/10 m auf 30/44/15 m vergrößert. Die mittleren absoluten Zellabweichungen im Kern blieben unter den vorab gesetzten Schwellen für diese Szene. Das 95. Perzentil lag bei einzelnen Größen darüber. Das Ergebnis illustriert den Unterschied zwischen einer stabilen zusammengefassten Aussage und der Empfindlichkeit einzelner Zellen. Bericht und Daten wurden in `852d485` dokumentiert.
 
 | Größe | Mittlere absolute Abweichung | 95. Perzentil | Vorgabe für den Mittelwert |
 |---|---:|---:|---:|
@@ -224,7 +224,7 @@ Die UTCI-Prüfung vergleicht Rechenverfahren an ausgewählten gleichen Eingänge
 | Mittlere Strahlungstemperatur | 0,26 K | 0,64 K | 1,0 K |
 | UTCI | 0,78 K | 2,06 K | 1,0 K |
 
-Potenzielle Temperatur und Wind wurden für 12:30–13:00 Uhr in 1,5 m Höhe gemittelt. Die Strahlungs- und Komfortgrößen sind Momentanwerte der damaligen PALM-BIO-Ausgabe um 13 Uhr. Daraus folgt keine allgemeine Schwelle für neue Szenarien. Ein früher Modusvergleich am selben Hof (`kc_ofl_v1`, `kc_tag_v1`, dokumentiert am 11. November in `6611f44`) ergab gegen 13 Uhr eine im Kern um 3,49 K höhere mittlere Oberflächentemperatur in der LES. Antriebskurve, aufgelöster Austausch und Laufphase wirkten gemeinsam. Der Befund zeigt die Empfindlichkeit gegenüber der Rechenkonfiguration.
+Potenzielle Temperatur und Wind wurden für 12:30–13:00 Uhr in 1,5 m Höhe gemittelt. Die Strahlungs- und Komfortgrößen sind Momentanwerte der damaligen PALM-BIO-Ausgabe um 13 Uhr. Daraus folgt keine allgemeine Schwelle für neue Szenarien. Ein früher Modusvergleich am selben Hof (`kc_ofl_v1`, `kc_tag_v1`, dokumentiert am 11. November in `63f98d4`) ergab gegen 13 Uhr eine im Kern um 3,49 K höhere mittlere Oberflächentemperatur in der LES. Antriebskurve, aufgelöster Austausch und Laufphase wirkten gemeinsam. Der Befund zeigt die Empfindlichkeit gegenüber der Rechenkonfiguration.
 
 ## 5.3 Wissenschaftliche Weiterarbeit
 
@@ -251,7 +251,7 @@ Auf einem Einzelrechner können mehrere Fälle gleichzeitig laufen, wenn die kon
 
 ## 6.3 Gemessene Beispiele und Abnahme
 
-Am 10. November 2026 benötigte der frühe Oberflächenfall `kc_hof100` mit einer synthetischen 100 × 100 m großen Hofszene bei 1 m Gitterweite und zwei MPI-Prozessen laut PALM-Messdatei 401,8 s CPU-Zeit für Initialisierung und 24 h Modellzeit. Der Messbericht nennt PALM 25.10.1 und den damaligen Stand `3f59d7a`. Die PALM-CPU-Zeit ist hier keine Ende-zu-Ende-Wandzeit einschließlich Einrichten, Webzugriff und Export. Der Messwert dient der Größenordnung für diesen frühen Test.
+Am 10. November 2026 benötigte der frühe Oberflächenfall `kc_hof100` mit einer synthetischen 100 × 100 m großen Hofszene bei 1 m Gitterweite und zwei MPI-Prozessen laut PALM-Messdatei 401,8 s CPU-Zeit für Initialisierung und 24 h Modellzeit. Der Messbericht nennt PALM 25.10.1 und den damaligen Stand `d8928cf`. Die PALM-CPU-Zeit ist hier keine Ende-zu-Ende-Wandzeit einschließlich Einrichten, Webzugriff und Export. Der Messwert dient der Größenordnung für diesen frühen Test.
 
 Am 2. Dezember 2026 lief der isolierte Schulhof-Rauchtest auf hal2 mit acht MPI-Prozessen auf Basis von `d9666a4` und dem eingespielten Release-Patch. Er legte NetCDF-Ergebnisse und eine prüfsummengestützte Laufmappe mit deutscher und englischer HTML-Fassung ab. Die Laufkennung lautete
 

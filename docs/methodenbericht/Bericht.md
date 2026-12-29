@@ -214,9 +214,9 @@ The UTCI check compares calculation methods at selected, identical inputs. Predi
 
 ## 5.2 Further technical investigations
 
-**Transport of prepared inputs.** In a synthetic export comparison on 18 November 2026, a 50 × 50 m grid rotated by 90° retained its geometry when read back. All 2,500 cells matched their analytical positions. After extraction, seven stored prepared files had their original SHA-256 checksums. The test used revision `cc51895` with additional export functions identified by file hashes in the record. It checked geometry, field values and file transport. A second synthetic test on 2 December at revision `d56b017` checked NetCDF and GeoPackage in the release copy.
+**Transport of prepared inputs.** In a synthetic export comparison on 18 November 2026, a 50 × 50 m grid rotated by 90° retained its geometry when read back. All 2,500 cells matched their analytical positions. After extraction, seven stored prepared files had their original SHA-256 checksums. The test used revision `dfaff8a` with additional export functions identified by file hashes in the record. It checked geometry, field values and file transport. A second synthetic test on 2 December at revision `d56b017` checked NetCDF and GeoPackage in the release copy.
 
-**Buffer sensitivity in an early LES.** On 11 November 2026, two buffer configurations (`kc_tag_v1` and `kc_tag_v2`) were compared with the same forcing and a 100 × 100 m schoolyard core. The three buffer dimensions increased from 15/21/10 m to 30/44/15 m. Mean absolute cell-wise differences in the core stayed below the limits set in advance for this scene. The 95th percentile exceeded the limits for some quantities. This illustrates how aggregate findings can be stable while individual cells remain sensitive. The report and data were documented in `cf8c976`.
+**Buffer sensitivity in an early LES.** On 11 November 2026, two buffer configurations (`kc_tag_v1` and `kc_tag_v2`) were compared with the same forcing and a 100 × 100 m schoolyard core. The three buffer dimensions increased from 15/21/10 m to 30/44/15 m. Mean absolute cell-wise differences in the core stayed below the limits set in advance for this scene. The 95th percentile exceeded the limits for some quantities. This illustrates how aggregate findings can be stable while individual cells remain sensitive. The report and data were documented in `852d485`.
 
 | Quantity | Mean absolute difference | 95th percentile | Target for the mean |
 |---|---:|---:|---:|
@@ -225,7 +225,7 @@ The UTCI check compares calculation methods at selected, identical inputs. Predi
 | Mean radiant temperature | 0.26 K | 0.64 K | 1.0 K |
 | UTCI | 0.78 K | 2.06 K | 1.0 K |
 
-Potential temperature and wind were averaged from 12:30 to 13:00 at 1.5 m. The radiation and comfort quantities are instantaneous values from the PALM BIO output at 13:00. New scenarios require their own thresholds. An early comparison of simulation modes for the same schoolyard (`kc_ofl_v1` and `kc_tag_v1`, documented on 11 November in `6611f44`) yielded a mean core surface temperature around 13:00 that was 3.49 K higher in the LES. The forcing profile, resolved exchange and simulation phase contributed together. The finding shows sensitivity to the simulation configuration.
+Potential temperature and wind were averaged from 12:30 to 13:00 at 1.5 m. The radiation and comfort quantities are instantaneous values from the PALM BIO output at 13:00. New scenarios require their own thresholds. An early comparison of simulation modes for the same schoolyard (`kc_ofl_v1` and `kc_tag_v1`, documented on 11 November in `63f98d4`) yielded a mean core surface temperature around 13:00 that was 3.49 K higher in the LES. The forcing profile, resolved exchange and simulation phase contributed together. The finding shows sensitivity to the simulation configuration.
 
 ## 5.3 Further research
 
@@ -251,7 +251,7 @@ A single machine can run multiple cases concurrently if the configured process l
 
 ## 6.3 Measured examples and acceptance
 
-On 10 November 2026, the early surface-mode case `kc_hof100` used a synthetic 100 × 100 m courtyard, a 1 m grid and two MPI processes. The PALM timing file recorded 401.8 s of CPU time for initialisation and 24 h of model time. The timing report identifies PALM 25.10.1 and revision `3f59d7a`. This measurement reports PALM CPU time. End-to-end wall time also includes setup, web access and export. The measurement gives an order of magnitude for this early test.
+On 10 November 2026, the early surface-mode case `kc_hof100` used a synthetic 100 × 100 m courtyard, a 1 m grid and two MPI processes. The PALM timing file recorded 401.8 s of CPU time for initialisation and 24 h of model time. The timing report identifies PALM 25.10.1 and revision `d8928cf`. This measurement reports PALM CPU time. End-to-end wall time also includes setup, web access and export. The measurement gives an order of magnitude for this early test.
 
 On 2 December 2026, the isolated schoolyard smoke test ran on hal2 with eight MPI processes, using `d9666a4` with the release patch applied. It stored NetCDF results and a run bundle with checksums and German and English HTML reports. Its run identifier was
 

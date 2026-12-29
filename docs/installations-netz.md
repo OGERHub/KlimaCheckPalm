@@ -1,6 +1,6 @@
 # Geführte Einrichtung von gemeinsamer Ablage und SSH
 
-Stand 11.12.2026, Arbeitsstand auf Basis `f6770c2`. Auftrag: Die gemeinsame
+Stand 11.12.2026, Arbeitsstand auf Basis `dee800a`. Auftrag: Die gemeinsame
 Ablage gehört zur Installationsführung. Systemänderungen dürfen dabei manuell
 erfolgen. Im vertrauenswürdigen internen Netz ist NFS akzeptiert und SSH
 optional; beim Verlassen dieses Netzes ist eine geprüfte SSH-Vertrauensstellung
@@ -175,7 +175,7 @@ PYTHONPATH=web:core .venv/bin/python -m unittest install.tests.test_netz_einrich
 Eine Abnahme auf zwei tatsächlich verbundenen Rechnern steht aus. Die Tests
 belegen weder eine eingerichtete Freigabe noch einen laufenden Tunnel.
 
-Prüfstand 11.12.2026 auf Basis `f6770c2` mit uncommittierten Änderungen:
+Prüfstand 11.12.2026 auf Basis `dee800a` mit uncommittierten Änderungen:
 93 Tests des oben genannten Aufrufs bestanden. Nach Korrektur der
 IPv6-Exportzeile lief die Netzkomponente erneut erfolgreich. Shellsyntax
 und `git diff --check` bestanden. Die Werkzeugvollständigkeit wurde in einem

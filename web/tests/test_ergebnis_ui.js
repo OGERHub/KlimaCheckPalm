@@ -258,7 +258,7 @@ async function testen(){
   vm.runInContext(abschnitt('let FELDER=', '// ---------- Spaltenbreiten'),c);
   c.felderSetzen();
   assert(spalten.mitte.classList.zu,'Simulation startet eingeklappt');
-  // Raster aus spaltenVorlage (seit 0eec671, creu 27.12.2026); Spurbreiten je Kombination prüft test_fallrezept_ui.js
+  // Raster aus spaltenVorlage (seit 0c900f6, creu 27.12.2026); Spurbreiten je Kombination prüft test_fallrezept_ui.js
   const spuren=()=>(breite.spalten||'').match(/clamp\([^()]*\([^()]*\)\)|minmax\([^()]*\)|\d+px/g)||[];
   assert.deepEqual([spuren().length,spuren()[2],spuren()[3]],[5,'30px','0px'],'Raster für Karte und Ergebnisse nicht gesetzt: '+breite.spalten);
   assert(!trenner[0].classList.weg&&trenner[1].classList.weg,'Ein Trenner muss bei eingeklappter Mitte sichtbar sein');
@@ -278,7 +278,7 @@ async function testen(){
   assert.equal(spalten.links.classList.zu,false,'Kartenaktion öffnet eine eingeklappte Untersuchungsfläche');
   assert(werkzeug.open,'Kartenaktion öffnet das zugehörige Werkzeug');
  }
- {// Spaltenbreiten ziehen (seit 0eec671, creu 27.12.2026): Breite je Kombination offener Spalten (bl, bm, blZwei),
+ {// Spaltenbreiten ziehen (seit 0c900f6, creu 27.12.2026): Breite je Kombination offener Spalten (bl, bm, blZwei),
   // Ziehen, Pfeiltasten, Mindestbreite, Abbruch, Doppelklick; Raster und Mindestbreiten prüft test_fallrezept_ui.js
   const breite={},ereignisse={},abl=new Map([['kc_spalten',JSON.stringify({bl:320,bm:370})],
    ['kc_felder_v2',JSON.stringify({links:true,mitte:true,rechts:true})]]);

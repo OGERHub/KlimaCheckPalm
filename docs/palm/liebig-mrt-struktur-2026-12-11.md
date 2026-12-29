@@ -2,7 +2,7 @@
 
 ## Gegenstand und Laufbezug
 
-Lesende Diagnose vom 11.12.2026 mit Codecommit `1174a2b` am Lauf
+Lesende Diagnose vom 11.12.2026 mit Codecommit `2f56330` am Lauf
 `kc_liebig_ist_v0_2_0_3`, Projekt `liebig`, Szenario `ist`, gebaut am
 07.12.2026. Untersucht wurde die Ausgabe für 15:00 Uhr, Modellzeit
 21600,03 s seit dem Beginn um 9:00 Uhr. Dieser eingefrorene Modellstand

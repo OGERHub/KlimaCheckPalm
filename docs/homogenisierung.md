@@ -8,8 +8,8 @@ Stand: 21.11.2026. Maßgeblich für den Übertrag ENVI-met → PALM ist der Absc
 [Übertrag ENVI-met → PALM, Stand 21.11.2026](#übertrag-envi-met--palm-stand-21112026); er beruht auf der
 Festlegung vom 21.11. in [DECISIONS](../DECISIONS.md). Die Abschnitte mit Datum 18.11.2026 sind der Stand
 dieses Tages und bleiben zur Nachvollziehbarkeit erhalten. Bei Widerspruch gelten DECISIONS und
-[STATE](../STATE.md). Gesicherte Ausgangsstände: `5064e52` vor Einführung des gemeinsamen Materialbestands und
-`26acce9` mit Materialbestand und sieben Korrekturen. Dieser Bericht trennt implementierte Änderungen,
+[STATE](../STATE.md). Gesicherte Ausgangsstände: `0ee8f98` vor Einführung des gemeinsamen Materialbestands und
+`5c67c66` mit Materialbestand und sieben Korrekturen. Dieser Bericht trennt implementierte Änderungen,
 geprüfte Übereinstimmung und noch offene Nachweise. Die Kennungen bleiben bei Fortschreibungen erhalten.
 
 **Kurzfassung 21.11.2026.** Die KAM-Pakete Liebig und Steinmühle sind mit dem korrigierten Adapter neu gebaut.
@@ -30,20 +30,20 @@ durchgeführt; er schließt den realen Paket-/Resolver-Fallvergleich O03/O08 nic
 
 | Commit | Schritt und Grenze |
 | --- | --- |
-| `26acce9` | Materialbestand und Korrekturen HG-K01–K07. |
-| `25a446d` | Homogenisierungsbericht mit quantifiziertem Katalogvergleich und offenen Abnahmekriterien. |
-| `90707f7` | Referenzvertrag 0.1; Standort und nachgelagerte Fallstufe getrennt. |
-| `d637202` | Unveränderlicher Standort-Resolver, zunächst acht gezielte Tests. |
-| `2198aae` | Feldweiser Parallelvergleich; gemeinsam zwölf Referenztests. |
-| `6540394` | Testisolierung nach Vorfall HG-T01; zwölf Tests unter externer Zugriffssperre erneut bestanden. |
-| `68859b7` | N01: 29 Tiefenbeschriftungen korrigiert; keine anderen Cachewerte geändert. |
-| `c680191` | N02: alle 17 Materialcodes aus Kernkatalog, bestehende Codes erhalten. |
-| `1c5c23f` | Drei reale INPUT-Static-Driver untereinander verglichen; Paket-/Resolver-Fallparität weiterhin offen. |
-| `0966c20` | 21.11.: Gebäudeflächen erhalten PALMs z0 (0,001 m) statt der ENVI-met-RoughnessLength. |
-| `4b48aa4` | 21.11.: Boden-z0 nach PALM-Vorgabe des Flächentyps statt `z0_Length`. |
-| `a58c41f` | 21.11.: Fenster nach PALM-Vorgabe des building_type; Emissivität von Vegetation und Wasser nach PALM. |
-| `335de7f` | 21.11.: Dokumentation PALM- und Literaturwerte statt ENVI-met-Optik, Rückübertrag nach ENVI-met. |
-| `cb60720` | 21.11.: Materialdatenbank getrennt in offenen Teil (PALM, Literatur) und lokalen ENVI-met-Teil. |
+| `5c67c66` | Materialbestand und Korrekturen HG-K01–K07. |
+| `90b52ba` | Homogenisierungsbericht mit quantifiziertem Katalogvergleich und offenen Abnahmekriterien. |
+| `8328bec` | Referenzvertrag 0.1; Standort und nachgelagerte Fallstufe getrennt. |
+| `f682c23` | Unveränderlicher Standort-Resolver, zunächst acht gezielte Tests. |
+| `de3f8e2` | Feldweiser Parallelvergleich; gemeinsam zwölf Referenztests. |
+| `a20a497` | Testisolierung nach Vorfall HG-T01; zwölf Tests unter externer Zugriffssperre erneut bestanden. |
+| `1ed274e` | N01: 29 Tiefenbeschriftungen korrigiert; keine anderen Cachewerte geändert. |
+| `3f94e0f` | N02: alle 17 Materialcodes aus Kernkatalog, bestehende Codes erhalten. |
+| `bc12a8d` | Drei reale INPUT-Static-Driver untereinander verglichen; Paket-/Resolver-Fallparität weiterhin offen. |
+| `fc32630` | 21.11.: Gebäudeflächen erhalten PALMs z0 (0,001 m) statt der ENVI-met-RoughnessLength. |
+| `531abe2` | 21.11.: Boden-z0 nach PALM-Vorgabe des Flächentyps statt `z0_Length`. |
+| `76958ae` | 21.11.: Fenster nach PALM-Vorgabe des building_type; Emissivität von Vegetation und Wasser nach PALM. |
+| `15ea255` | 21.11.: Dokumentation PALM- und Literaturwerte statt ENVI-met-Optik, Rückübertrag nach ENVI-met. |
+| `d3db78d` | 21.11.: Materialdatenbank getrennt in offenen Teil (PALM, Literatur) und lokalen ENVI-met-Teil. |
 
 Die zugehörigen Commit-Nachrichten enthalten jeweils Anlass, Änderung, Prüfung
 und verbleibende Grenzen. Keine Simulation wurde gestartet, gestoppt oder verändert.
@@ -96,7 +96,7 @@ Vegetation und Wasser nach PALM; nicht belegbare Materialien erhalten die nächs
 späteren Rückweg nach ENVI-met steht je ersetztem Wert der Ausgangswert in
 `<KC_DATEN>/gemeinsam/envimet/rueckuebertrag_2026-11-21.csv`.
 
-Umgesetzt: Adapter (`0966c20`, `4b48aa4`, `a58c41f`), Parameterliste `material_quellen.csv` (Ersatzwerte aus
+Umgesetzt: Adapter (`fc32630`, `531abe2`, `76958ae`), Parameterliste `material_quellen.csv` (Ersatzwerte aus
 PALM und [Kotthaus et al. 2014](literatur/literatur.md#kotthaus2014)), Pakete `projekte/liebig/paket` und
 `projekte/steinmuehle/paket` am 21.11. neu gebaut (im Datenordner, dort noch nicht committet).
 
@@ -135,7 +135,7 @@ Steinmühle, Drehung aus ENVI-met (Angabe 21.11.2026).
 
 ## Erledigte Korrekturen
 
-Alle folgenden Punkte sind in `26acce9` enthalten. Die ausführlichen Einzelwerte,
+Alle folgenden Punkte sind in `5c67c66` enthalten. Die ausführlichen Einzelwerte,
 Quellenangaben und offenen Normalisierungen stehen im
 [Materialbericht](materialdatenbank.md#aufbereitung-und-freigegebene-fixliste).
 
@@ -158,7 +158,7 @@ in [STATE.md](../STATE.md) festgehalten.
 
 Überholt für die KAM-Pakete: Seit 21.11. ist der produktive ENVI-met-Adapter geändert (siehe
 [Übertrag, Stand 21.11.2026](#übertrag-envi-met--palm-stand-21112026)). Die folgende Aussage gilt für den
-Materialbestand (`26acce9`), der weiterhin nicht von den produktiven Modellpfaden geladen wird.
+Materialbestand (`5c67c66`), der weiterhin nicht von den produktiven Modellpfaden geladen wird.
 
 **Im damaligen Commit ist kein produktiver Physikwechsel implementiert.**
 Die neue Datenbank wird noch nicht durch die produktiven Modellpfade geladen.
@@ -169,14 +169,14 @@ Eingaben wie ein bestimmter vorhandener Lauf erhält.
 
 | Vergleich | Ergebnis | Aussagegrenze |
 | --- | --- | --- |
-| `5064e52` gegen `26acce9`: produktiver Treiber, Standortleser, Baumadapter, ENVI-met-Parameter-/Standortadapter, Fallbau und Webmodule | Keine Änderungen in diesen Pfaden. | Kein Beleg für die verwendete Codeversion oder Konfiguration eines konkreten laufenden Prozesses. |
+| `0ee8f98` gegen `5c67c66`: produktiver Treiber, Standortleser, Baumadapter, ENVI-met-Parameter-/Standortadapter, Fallbau und Webmodule | Keine Änderungen in diesen Pfaden. | Kein Beleg für die verwendete Codeversion oder Konfiguration eines konkreten laufenden Prozesses. |
 | 17 v2-Katalogoberflächen gegen den bisherigen Web-Parameterabzug `materialien_palm.json`: jeweils Albedo, Emissivität und z0 | 51 von 51 Wertevergleichen gleich; maximale absolute Differenz 0 für jedes der drei Felder. Alle 17 Namen vorhanden. | Vergleich von Referenzvorgaben; kein Vergleich mit Paketüberschreibungen, Zellfeldern oder PALM-Ausgaben. |
 | Zehn berichtigte hydraulische Vorwerte | Der Skalierungsfehler betrifft die gespeicherte Herkunftshistorie; spätere Projektangaben hatten die aktuellen Werte bereits ersetzt. | Keine nachgewiesene Änderung der aktuell verwendeten Bodenhydraulik eines realen Falls. |
 
 Reproduzierbare Befehle im Repository:
 
 ```bash
-git diff 5064e52 26acce9 -- core/klimacheck_core/palm_treiber.py core/klimacheck_core/standort.py core/klimacheck_core/palm_baum.py site/gemeinsam/scripts/envimet_parameter.py site/gemeinsam/scripts/envimet_standort.py validation/palm/les_tag/fall_bauen.py web/klimacheck_web
+git diff 0ee8f98 5c67c66 -- core/klimacheck_core/palm_treiber.py core/klimacheck_core/standort.py core/klimacheck_core/palm_baum.py site/gemeinsam/scripts/envimet_parameter.py site/gemeinsam/scripts/envimet_standort.py validation/palm/les_tag/fall_bauen.py web/klimacheck_web
 ```
 
 ```python

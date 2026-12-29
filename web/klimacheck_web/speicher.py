@@ -1105,7 +1105,7 @@ class Speicher:
     def _laub(self, a):
         """(Kronenmaske [Zeile][Spalte] 0/1, Bericht je Baum, Fehlergrund) aus vegetation.lad_bad_feld wie im
         Fallbau. Nur Baumkronen (PALM-Bäume, Ellipsoidbäume, kronen_lad; C2, creu 28.12.2026): Hecken,
-        Vegetationszellen und Bestand zeichnet die Karte wie vor a79756b als Zellen. Nicht berechenbar: (None, None,
+        Vegetationszellen und Bestand zeichnet die Karte wie vor 62ebade als Zellen. Nicht berechenbar: (None, None,
         Grund), der Grund steht einmal je Stand im Serverprotokoll (C3)."""
         from dataclasses import replace
         from klimacheck_core.vegetation import lad_bad_feld

@@ -568,7 +568,7 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
     und die Amplitude „does not match the true temperature amplitude during spinup“, weil die
     Einstrahlung von Tag und Lage abhängt (`spinup_pt_amplitude`; `docs/content/data/namelists/
     initialization_parameters.yml`, Z. 2368–2401, Quellstand d0c15822).
-  - Nachrechnung mit `scripts/vorlauf_luft_vergleich.py` (22.12.2026, Stand be97ce2 mit den Änderungen
+  - Nachrechnung mit `scripts/vorlauf_luft_vergleich.py` (22.12.2026, Stand a41e665 mit den Änderungen
     der Nachbesserungen 2 und 3), Vorlaufende 10.07.2015 00:00 MESZ (neuer LES-Beginn), 25 Stundenwerte 08.07. 22:00 bis
     09.07. 22:00 UTC, Liebig-Lage 50,80501° N, 8,76354° O. Abweichung Modell − Stundenwert in K:
 

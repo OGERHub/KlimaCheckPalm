@@ -11,7 +11,7 @@ Diese Festlegung ergänzt den älteren
 ## Tatsächlich geprüfter Stand
 
 Lesende Nachprüfung am 11.12.2026 mit Codecommit
-`463ee8f7a20a879bf8b4ac14c34b3a99731beb7d`:
+`1985a990ce78de85fbec042066c68057c24867bf`:
 Die Datenübernahme ist vollständig erfolgt. Die beiden neuen Szenariodateien,
 `projekt.json` und `MANIFEST.sha256` stimmen mit den Prüfsummen der
 vorbereiteten Lieferung überein. Alle drei Projektmanifeste bestehen.
@@ -20,10 +20,10 @@ hinterlegten Prüfsummen; für Projektliste und Manifest gilt ihr übernommener
 Lieferstand.
 
 Die Lieferung wurde laut `zusammenfuehrung.json` am 11.12.2026 um
-01:10:30 UTC auf Basis von `188f75b1a20a258a9e98c40358b75d0834c4af4d`
+01:10:30 UTC auf Basis von `853eccc16115c2bd97c34dc6c43c07eba68c8700`
 mit damals uncommittierten Zusammenführungsänderungen erzeugt. Diese
 Programmdateien sind durch ihre Prüfsummen identifiziert und inzwischen
-in `463ee8f` enthalten.
+in `1985a99` enthalten.
 
 | Szenario | Belagsmaßnahmen | Neue Einzelbäume | Pflanzen insgesamt | Modellvergleich |
 | --- | ---: | ---: | ---: | --- |
@@ -71,7 +71,7 @@ Szenariendatei ist fortsetzbar.
 
 ## Komponentenprüfung
 
-Am 11.12.2026 auf Commit `463ee8f` tatsächlich ausgeführt und bestanden:
+Am 11.12.2026 auf Commit `1985a99` tatsächlich ausgeführt und bestanden:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=core:web:scripts .venv/bin/python -B -m unittest \

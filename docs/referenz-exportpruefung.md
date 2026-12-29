@@ -12,7 +12,7 @@ Geometrie, Gelände, Parameterbaum, Hecke, Gründach und Wetter sind Prüfvorgab
 keine Messdaten. Nur Eingabedateien wurden gebaut; PALM und pmeteo wurden nicht
 gestartet. Keine Laufzeitbenchmarks.
 
-Codebasis: Commit `cc5189503a99832d44b343048df75dcbc07ffb0b` mit den ergänzten
+Codebasis: Commit `dfaff8ace99de278259ea4b5841a9857bf01c43f` mit den ergänzten
 uncommittierten Exportfunktionen. Der JSON-Bericht identifiziert die verwendeten
 Code-/Materialdateien zusätzlich durch SHA-256. Zeitpunkt:
 18.11.2026, 18:47:19 UTC. Lokale Artefakte:

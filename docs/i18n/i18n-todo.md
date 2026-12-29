@@ -1,6 +1,6 @@
 # KlimaCheck 1.1 – Stand der i18n-Migration und offene Arbeiten
 
-**Prüfstand 22.11.2026** · `main` bei `d7fa49e` einschließlich der zum Prüfzeitpunkt vorhandenen lokalen Änderungen an den Meldungsprüfbögen, ihrem CSV-Export und den Tests. Die Zahlen in diesem Bericht stammen aus der Prüfung dieses Arbeitsstands.
+**Prüfstand 22.11.2026** · `main` bei `0b06088` einschließlich der zum Prüfzeitpunkt vorhandenen lokalen Änderungen an den Meldungsprüfbögen, ihrem CSV-Export und den Tests. Die Zahlen in diesem Bericht stammen aus der Prüfung dieses Arbeitsstands.
 
 **Nachprüfung 23.11.2026** · Der aktuelle Stand des englischen Katalogs, des Einzelberichts und der noch nicht übertragenen Ausgabepfade steht in der [Fachprüfung des Sprachtransfers](transferpruefung.md).
 
@@ -10,7 +10,7 @@ Die Bestandsaufnahme und die Festlegung englischer Codes sind weit fortgeschritt
 
 ## Ziel und Prüfumfang
 
-[ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md) legt englische Codes für Schlüssel, Kennungen und Wertcodes fest. Texte für Menschen kommen aus Sprachmodulen. Englisch und Deutsch sind Kernsprachen, weitere Sprachen sollen über zusätzliche Module hinzukommen können. Berichte sollen geprüfte JSON-Daten mit sprachabhängigem HTML verbinden. Für den Bestand aus 1.0 ist ein dokumentierter Adapter vorgesehen, der Quelle und Ergebnis per Prüfsumme nachvollziehbar macht. Der Tag `v1.0.0-pre1` liegt bei `4c86f34`, der lokale Pflegezweig `release/1.0.x` bei `a019039`. [Arbeitsstand](../../STATE.md) · [Entscheidungen](../../DECISIONS.md)
+[ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md) legt englische Codes für Schlüssel, Kennungen und Wertcodes fest. Texte für Menschen kommen aus Sprachmodulen. Englisch und Deutsch sind Kernsprachen, weitere Sprachen sollen über zusätzliche Module hinzukommen können. Berichte sollen geprüfte JSON-Daten mit sprachabhängigem HTML verbinden. Für den Bestand aus 1.0 ist ein dokumentierter Adapter vorgesehen, der Quelle und Ergebnis per Prüfsumme nachvollziehbar macht. Der Tag `v1.0.0-pre1` liegt bei `7253f30`, der lokale Pflegezweig `release/1.0.x` bei `a019039`. [Arbeitsstand](../../STATE.md) · [Entscheidungen](../../DECISIONS.md)
 
 Geprüft wurden die versionierten Quellen, Schemata, Inventare und Zuordnungstabellen, die vorhandenen lokalen Änderungen sowie ausgewählte Ausgabepfade mit synthetischen Daten. Im Prüfplan offen bleiben die produktive Instanz, repräsentative Kopien aus `KC_DATEN` und ein vollständiger Migrationslauf mit Abnahme der resultierenden Bestandsdaten.
 
@@ -49,7 +49,7 @@ Betroffene Codes mit `?` am Prüfstand:
 | Allgemein | `msg.common.text_required` |
 | Unterrichtsprofil | `msg.teaching_profile.file_invalid`, `msg.teaching_profile.save_request_invalid` |
 
-**Nachprüfung 22.11.2026 auf `d7fa49e` mit lokalem Arbeitsstand.** Die sieben Verträge sowie die Parameter für
+**Nachprüfung 22.11.2026 auf `0b06088` mit lokalem Arbeitsstand.** Die sieben Verträge sowie die Parameter für
 `msg.common.internal_error` und `msg.case_build.roughness_limited_unchanged` sind in den Prüfbögen und im neu erzeugten
 Register ausdrücklich angegeben. `--check` beanstandet einen fehlenden Vertrag. `--abdeckung` berücksichtigt nur
 gültige Codes und ausdrückliche Behandlungen. Ein CLI-Gegenbeispiel weist Status 1 für unzugeordnete Stellen nach.
@@ -97,8 +97,8 @@ Muster für weitere Felder und Seiten:
 
 ## Prüfnachweis und Grenzen
 
-- **Ursprüngliche i18n-Prüfung.** Am 22.11.2026 bestanden auf `d7fa49e` mit lokalem Arbeitsstand 27 Tests, darunter die 18 i18n-Tests aus `web.tests.test_sprachmodul`. Die übrigen betreffen Bericht, Laufmappe, Fallprüfung, Größenkatalog, Export und Parameterhilfe. [i18n-Tests](../../web/tests/test_sprachmodul.py) · [Webtests](../../web/tests/test_web.py)
-- **Regressionsbasis für Schicht 3.** Die getrennte Auswahl von 17 Berichts-, Ablage- und Exporttests wurde am 22.11.2026 auf `2e6cf41` im damaligen Arbeitsstand ausgeführt. Die Roadmap nennt den genauen Aufruf und die zusätzliche fachliche Abnahme mit den Referenzläufen. [Regression für den Einzelbericht](roadmap-schicht-3.md#erstes-ticket--einzelbericht-in-json-deutsch-und-englisch)
+- **Ursprüngliche i18n-Prüfung.** Am 22.11.2026 bestanden auf `0b06088` mit lokalem Arbeitsstand 27 Tests, darunter die 18 i18n-Tests aus `web.tests.test_sprachmodul`. Die übrigen betreffen Bericht, Laufmappe, Fallprüfung, Größenkatalog, Export und Parameterhilfe. [i18n-Tests](../../web/tests/test_sprachmodul.py) · [Webtests](../../web/tests/test_web.py)
+- **Regressionsbasis für Schicht 3.** Die getrennte Auswahl von 17 Berichts-, Ablage- und Exporttests wurde am 22.11.2026 auf `3f6b337` im damaligen Arbeitsstand ausgeführt. Die Roadmap nennt den genauen Aufruf und die zusätzliche fachliche Abnahme mit den Referenzläufen. [Regression für den Einzelbericht](roadmap-schicht-3.md#erstes-ticket--einzelbericht-in-json-deutsch-und-englisch)
 - **Katalogprüfungen.** `scripts/sprachmodul_schicht4.py --check` bestätigte den Gleichstand der 311 Wertelistenschlüssel mit dem Prüfbogen. `scripts/meldungscodes.py --check` und `--abdeckung` liefen ohne Befunde innerhalb ihres beschriebenen Prüfumfangs. Die Meldungs-CSV wurde in einem temporären Verzeichnis bytegleich neu erzeugt. [Werkzeugübersicht](../werkzeuge.md)
 - **Sprachverhalten der Web-Endpunkte.** In isolierten ASGI-Anfragen lieferten `/`, `/hilfe`, `/datenschutz`, `/api/parameter` und `/api/groessen` mit `Accept-Language: de` und `Accept-Language: en` identische Antwortinhalte. Alle fünf lieferten HTTP 200 ohne `Content-Language`. Die drei HTML-Antworten enthielten `lang="de"`. [Server](../../web/klimacheck_web/server.py) · [ASGI-Testhelfer](../../web/tests/test_profile.py)
 - **Umgebungsgrenze der ASGI-Prüfung.** Der lokale AnyIO-Threadpool lief auch bei einem isolierten Minimalaufruf in einen Timeout. Für die ASGI-Stichprobe wurden die Threadpool-Aufrufe ausschließlich im Testprozess synchron ausgeführt. Mit derselben Anpassung bestanden die drei bestehenden Tests zu lokalem Adminzugang, Anmeldung mit falschem Passwort und Datenschutzbestätigung je Fassung. Die Ergebnisse belegen die geprüften Antwortinhalte und Abläufe unter dieser Testbedingung. [Zugangstests](../../web/tests/test_zugaenge_web.py) · [Profiltests](../../web/tests/test_profile.py)

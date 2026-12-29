@@ -62,7 +62,7 @@ Die kopierte Tabelle (TSV) verwendet dieselben Spaltenköpfe in der Oberflächen
 
 ## F. Planungsschatten (entfernt)
 
-Der Planungsschatten (`core/klimacheck_core/schatten.py`, `/api/schatten`) wurde mit `d59775b` entfernt
+Der Planungsschatten (`core/klimacheck_core/schatten.py`, `/api/schatten`) wurde mit `b3f4f88` entfernt
 (DECISIONS 05.12.2026). Seine Texte sind aus beiden Katalogen gestrichen: `ui.map.shade`, `ui.map.shade_scope`,
 `ui.map.shade_shown`, `ui.map.shade_computing`, `ui.map.sun_shade`, `ui.map.sun_direction`, `ui.map.sun_below`,
 `ui.map.sun_hours`, `ui.map.clock`, `ui.map.cell.direct_sun`, `ui.map.cell.sun_hours`,

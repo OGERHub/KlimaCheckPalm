@@ -1,6 +1,6 @@
 # Liebig: Ausgabe und Schnittanzeige am 11.12.2026
 
-Prüfstand: Basiscommit `1174a2b` mit den uncommittierten Änderungen an
+Prüfstand: Basiscommit `2f56330` mit den uncommittierten Änderungen an
 Schnittanzeige und Datenpfadweitergabe. Geprüfter Lauf:
 `kc_liebig_ist_v0_2_0_3`, Projekt `liebig`, Szenario `ist`.
 
@@ -28,7 +28,7 @@ nicht angeforderten Richtungs- oder Wandschichtfelder nachträglich erzeugen.
 `schnitte.py` beschränkte Metadaten und Extraktion auf `theta`, `q`, `u`,
 `v` und `w`. Der Ausgabekatalog des Fallbaus war bereits erweitert;
 der Schnittleser war es nicht. Am selben abgeschlossenen Lauf liefert
-der unveränderte Leser aus `1174a2b` fünf Größen, der korrigierte Leser 41.
+der unveränderte Leser aus `2f56330` fünf Größen, der korrigierte Leser 41.
 
 Die Auswahl kommt jetzt aus allen gespeicherten numerischen Volumenfeldern
 mit Zeit- und X/Y/Z-Koordinaten. Für diesen Lauf sind 39 gemittelte Felder

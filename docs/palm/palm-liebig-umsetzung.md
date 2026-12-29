@@ -147,7 +147,7 @@ Static Driver dokumentieren den jeweiligen Bauzeitpunkt.
 
 ## Bau und Prüfungen
 
-Der Bau am 09.12.2026 lief auf `e151441` mit den lokalen Änderungen
+Der Bau am 09.12.2026 lief auf `1f67471` mit den lokalen Änderungen
 dieser Korrektur. Das Datenprojekt protokolliert dazu die SHA-256 der
 verwendeten Bauskripte, der Freigabedatei, der Liefer-PDF, der
 Eingaben sowie von `palm_csd/vegetation.py` und `tree_defaults.csv`.

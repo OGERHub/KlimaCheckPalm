@@ -1,6 +1,6 @@
 # Liebigstraße – Parametrisierungsabgleich mit der Lieferung vom 08.12.2026
 
-Prüfdatum 09.12.2026. Codebasis `e151441937eab510618cba88e8efccecbc5558c2`.
+Prüfdatum 09.12.2026. Codebasis `1f6747110f00241cdac1b9beb8ddb3af1d2ad301`.
 Die Zahlen dieses Berichts stammen aus den an diesem Datum tatsächlich
 ausgeführten Datei- und Feldprüfungen, aus der ausdrücklich benannten PDF oder
 sind als Vorschläge gekennzeichnet.

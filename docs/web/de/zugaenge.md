@@ -248,4 +248,4 @@ nach Freigabe ihrer Prüfsumme:
 
 Die Änderungsliste vergleicht je Zugang die sichtbaren Varianten und Läufe vorher und nachher; Einträge ohne
 Katalogprojekt und ohne Daten entfallen. Für Modell 1 liegt das Migrationsskript in der Versionsgeschichte:
-`git show 4cca3f5:scripts/zugaenge_migrieren.py`.
+`git show fb9106e:scripts/zugaenge_migrieren.py`.

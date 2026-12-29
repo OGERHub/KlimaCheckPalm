@@ -1,6 +1,6 @@
 # Roadmap für Schicht 3 – Berichte und Exporte
 
-Planungsstand 22.11.2026, Ausgangscommit `2e6cf41`. Die erste Umsetzung betraf den Einzelbericht. Die Laufmappe wurde als eigenes Ticket umgesetzt. Die folgenden Etappen betreffen Vergleichsberichte, QGIS-Analyseexport sowie Web, Ablage und Altbestand. [Sprachmodul-Plan](sprachmodul-plan.md#reihenfolge) · [i18n-Prüfbericht](i18n-todo.md) · [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
+Planungsstand 22.11.2026, Ausgangscommit `3f6b337`. Die erste Umsetzung betraf den Einzelbericht. Die Laufmappe wurde als eigenes Ticket umgesetzt. Die folgenden Etappen betreffen Vergleichsberichte, QGIS-Analyseexport sowie Web, Ablage und Altbestand. [Sprachmodul-Plan](sprachmodul-plan.md#reihenfolge) · [i18n-Prüfbericht](i18n-todo.md) · [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
 
 ## 1. Berichtsvertrag vor dem ersten Ticket
 
@@ -17,7 +17,7 @@ Die Zuordnungstabellen liefern die 1.1-Feldnamen. Der vor der Umsetzung zu prüf
 
 ### Eingaben der beiden Referenzläufe
 
-Lesende Bestandsprüfung am 22.11.2026 auf `2e6cf41` in den Jobordnern der dokumentierten Läufe. Die Ergebnisablage enthält ihre Berichte und Fallangaben. Für die Kennzahlen stammen NetCDF-Ausgaben und Kernmasken aus den Jobordnern oder einer vollständigen Rohpaketkopie. [Dokumentierte Läufe](../../STATE.md) · [Ablagevertrag](../ablage.md)
+Lesende Bestandsprüfung am 22.11.2026 auf `3f6b337` in den Jobordnern der dokumentierten Läufe. Die Ergebnisablage enthält ihre Berichte und Fallangaben. Für die Kennzahlen stammen NetCDF-Ausgaben und Kernmasken aus den Jobordnern oder einer vollständigen Rohpaketkopie. [Dokumentierte Läufe](../../STATE.md) · [Ablagevertrag](../ablage.md)
 
 | Lauf | Tatsächlich vorliegende Eingaben für den Einzelbericht |
 | --- | --- |
@@ -51,14 +51,14 @@ Schemaversion 2 deckt `tsurf`, `bio_mrt` und `ta2m` ab. Die LES-2-m-Lufttemperat
 - Ein Negativtest entfernt die Zeitangabe oder macht sie unlesbar. Das betroffene JSON-Zeitfeld enthält `null` mit einem Grundcode. Eine aus der Ausgabe nachgewiesene Modellzeit von `0.0` bleibt dagegen ein gültiger Zahlenwert, auch wenn eine andere Angabe zum Ortszeitbezug fehlt.
 - Die SHA-256-Werte aller verwendeten Originaldateien stimmen vor und nach der Berichtserzeugung überein.
 
-**Referenzstichprobe für die Abnahme.** Am 22.11.2026 auf `2e6cf41` wurden direkt aus der Variable `tsurf*_xy` in `<fall>_xy.000.nc` der letzte Ausgabezeitpunkt und das räumliche Mittel berechnet. Die Stichprobe verwendet `<fall>_kern.npy`, schließt maskierte und nicht endliche Zellen aus und rechnet Kelvin in Grad Celsius um. Die Werte sind in der Tabelle gerundet. Die vollständige Abnahme vergleicht die für das Ticket vereinbarten Kennzahlen zusätzlich mit ihren jeweiligen Quellausgaben.
+**Referenzstichprobe für die Abnahme.** Am 22.11.2026 auf `3f6b337` wurden direkt aus der Variable `tsurf*_xy` in `<fall>_xy.000.nc` der letzte Ausgabezeitpunkt und das räumliche Mittel berechnet. Die Stichprobe verwendet `<fall>_kern.npy`, schließt maskierte und nicht endliche Zellen aus und rechnet Kelvin in Grad Celsius um. Die Werte sind in der Tabelle gerundet. Die vollständige Abnahme vergleicht die für das Ticket vereinbarten Kennzahlen zusätzlich mit ihren jeweiligen Quellausgaben.
 
 | Lauf | Ausgabeindex (ab 0) | Modellzeit (s) | Zeitstempel (UTC) | Gültige Kernzellen | Mittel `tsurf` (°C) |
 | --- | ---: | ---: | --- | ---: | ---: |
 | `kc_steinmuehle_ist_ofl_3` | 47 | 0,0 | 2026-06-27T16:00:00Z | 22 765 | 35,564309 |
 | `kc_liebig_ist_3` | 5 | 10800,269 | 2026-07-20T13:00:00.269Z | 53 298 | 45,220738 |
 
-**Regressionsbasis.** Am 22.11.2026 bestanden auf `2e6cf41` im damaligen Arbeitsstand 17 Tests mit folgendem Aufruf aus der Repository-Wurzel. Die fachliche Abnahme des neuen 1.1-Berichts erfolgt zusätzlich mit den beiden Referenzläufen.
+**Regressionsbasis.** Am 22.11.2026 bestanden auf `3f6b337` im damaligen Arbeitsstand 17 Tests mit folgendem Aufruf aus der Repository-Wurzel. Die fachliche Abnahme des neuen 1.1-Berichts erfolgt zusätzlich mit den beiden Referenzläufen.
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
@@ -70,7 +70,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
 
 Schemaversion 4 speichert Paketstand, Wetterherkunft, Materialgrundlagen und Ausgaben im Bericht und rendert daraus beide Sprachfassungen. Der Ablagebefehl erzeugt das Paket automatisch für neue Läufe. Für vorhandene Läufe kann der Bericht mit dem gleichen Generator erstellt werden. [Laufmappe im Berichtsvertrag](../../spec/run-report.md#laufmappe) · [Berichtszuordnung](codes-bericht.csv)
 
-Die Erzeugung wurde ausgehend von `5658785` mit den Berichtserweiterungen an `kc_liebig_ist_3` (LES, Zuordnung nach Bauzeit) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus, Material-Prüfsumme und Herkunft der Messreihe aus dem gespeicherten Webprofil) geprüft. Für beide Fälle wurden JSON und beide HTML-Fassungen als `v4_r1` erzeugt und anhand der Paketmanifeste geprüft.
+Die Erzeugung wurde ausgehend von `3e921db` mit den Berichtserweiterungen an `kc_liebig_ist_3` (LES, Zuordnung nach Bauzeit) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus, Material-Prüfsumme und Herkunft der Messreihe aus dem gespeicherten Webprofil) geprüft. Für beide Fälle wurden JSON und beide HTML-Fassungen als `v4_r1` erzeugt und anhand der Paketmanifeste geprüft.
 
 ## 3. Vergleichsbericht
 
@@ -107,7 +107,7 @@ Paket samt Manifest bei. Für die Archivdateien gilt weiterhin ihr ursprünglich
 Manifest. Der gemeinsame Ablageweg erzeugt und archiviert das Paket jetzt
 automatisch für fertige Einzel- und Batchläufe. [Bericht beim Ablegen](../../spec/run-report.md#bericht-beim-ablegen)
 
-Die Abnahme auf Basis von `22e6615` mit lokalem Änderungsstand hat
+Die Abnahme auf Basis von `76adfe7` mit lokalem Änderungsstand hat
 `kc_liebig_ist_3` über den Einzelaufruf und `kc_steinmuehle_ist_ofl_3` über
 `--batch` in einen separaten Datenordner abgelegt. Beide HTML-Fassungen,
 JSON und Manifest kamen aus dem Web-Endpunkt und aus dem Ergebnis-ZIP.
@@ -118,7 +118,7 @@ vor und nach der Abnahme identisch.
 
 | Fall | Abnahme |
 | --- | --- |
-| Archivierter 1.0-Lauf | Vorhandene Berichte über ihren ursprünglichen Archivpfad abrufen und ihre SHA-256-Werte gegen `ablage.json` prüfen. Der lesende Vorabcheck vom 22.11.2026 auf `2e6cf41` bestätigt die Manifest-Hashes von JSON, HTML und `.sha256` der ersten Berichtsfassung für beide Referenzläufe. Der Abruf über die integrierten Leser gehört zur späteren Abnahme. |
+| Archivierter 1.0-Lauf | Vorhandene Berichte über ihren ursprünglichen Archivpfad abrufen und ihre SHA-256-Werte gegen `ablage.json` prüfen. Der lesende Vorabcheck vom 22.11.2026 auf `3f6b337` bestätigt die Manifest-Hashes von JSON, HTML und `.sha256` der ersten Berichtsfassung für beide Referenzläufe. Der Abruf über die integrierten Leser gehört zur späteren Abnahme. |
 | Migrierter 1.0→1.1-Lauf | Einen vollständig migrierten Lauf über die 1.1-Leser öffnen und daraus das QGIS-Analysepaket erzeugen. Die Abnahme prüft `migrated_from`, Quell- und Ziel-Hashes sowie konsistente Pfade und Verweise. Dieser Fall setzt den allgemeinen Bestandsadapter voraus. |
 | Neuer 1.1-Lauf | Den Bericht in DE und EN über die Web-Berichtsansicht öffnen. Das validierte JSON, beide HTML-Fassungen und die Prüfsummen über die Ergebnislieferung abrufen und gegen das Manifest prüfen. Das Analysepaket über den vorgesehenen Exportweg abrufen, öffnen und mit dem Bericht desselben Laufs abgleichen. [Web-Endpunkte](../../web/klimacheck_web/server.py) · [Ergebnislieferung](../../web/klimacheck_web/lieferung.py) |
 

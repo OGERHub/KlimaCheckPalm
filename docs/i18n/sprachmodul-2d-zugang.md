@@ -226,7 +226,7 @@ festem Text: Schicht 1 (Oberfläche), eigener Bogen.
 
 ## Umsetzung und Abnahme
 
-Stand 23.11.2026 auf `22e6615` mit lokalen Änderungen. Alle im Meldungsregister erfassten Zugangscodes haben
+Stand 23.11.2026 auf `76adfe7` mit lokalen Änderungen. Alle im Meldungsregister erfassten Zugangscodes haben
 deutsche und englische Texte. Die Zugangsverwaltung und die Besuchsübersicht zeigen den lokalisierten
 API-Text. Die API führt den deutschen Kompatibilitätstext in `detail` weiter. Bei einer ungültigen
 Zugangs- oder Besuchsdatei enthält die Antwort eine allgemeine Meldung. Die Diagnose steht im Serverprotokoll.

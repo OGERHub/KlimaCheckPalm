@@ -5,7 +5,7 @@ wird vereinfacht. Eine Warteschlange mit Abarbeiter ersetzt Startskripte je Batc
 `ENDE`, die Rechnersperre und die Reservierungstabelle. Die Kern- und RAM-Prüfung (`ressourcen.zulassung`) bleibt
 unverändert, ihre Wartegründe (`msg.run.wait_cores`, `msg.run.wait_ram`) auch. Grundlage gelesen: `batch.py`,
 `speicher.py` (Laufverwaltung, `wartestatus`, `laufabbruchmeldung`), `pipeline.py`, `ressourcen.py` im Stand
-`i18n/einzelbericht` (9129ee4). Englisch in dieser Fassung ist **Vorschlag, nicht durchgesehen**.
+`i18n/einzelbericht` (d8eb8db). Englisch in dieser Fassung ist **Vorschlag, nicht durchgesehen**.
 
 ## A. Weiterverwendete Codes (unverändert)
 
@@ -54,7 +54,7 @@ Das Warteschlangenprotokoll `warteschlange/protokoll.log` und die Ausgaben der K
 Hinweis auf die geladene Umgebungsdatei) erscheinen nicht in der Oberfläche. In `status.json` stehen Codes mit Parametern,
 kein Text. Offen ist, in welcher Sprache Protokoll und Kommandozeile schreiben: Deutsch, Englisch oder über das
 Sprachmodul. Der [Sprachmodul-Plan](sprachmodul-plan.md) nennt für Schicht 5b „Englisch für neue und überarbeitete
-Ausgaben“ und führt die Frage als entschieden (Commit b742150, 22.11.2026). Diese Entscheidung ist nicht bestätigt und
+Ausgaben“ und führt die Frage als entschieden (Commit 704c1f9, 22.11.2026). Diese Entscheidung ist nicht bestätigt und
 wird hier neu gestellt.
 
 **Entschieden 01.12.2026: über das Sprachmodul.** Folgen für die Umsetzung:

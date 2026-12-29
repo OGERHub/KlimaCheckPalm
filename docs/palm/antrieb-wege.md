@@ -163,7 +163,7 @@ Fundstellen (nur gelesen): `<KC_DATEN>/0.2/jobs/kc_liebig_ist_v0_2_0_{1,3}/INPUT
 `<fall>_fall.json`. Gegenprobe neue Vorlauf-Luft für Liebig mit derselben `origin_date_time` (25
 Stundenwerte 09.07. 07:00 bis 10.07. 07:00 UTC, „extreme“): mittlere Abweichung der vorgegebenen Luft
 −0,17 K, größte −4,37 K um 20 Uhr MESZ. Mit dem LES-Beginn 00:00 MESZ (Vorlaufende 10.07. 00:00) gibt
-`scripts/vorlauf_luft_vergleich.py` (22.12.2026, Stand be97ce2 mit den Änderungen der Nachbesserungen 2 und 3;
+`scripts/vorlauf_luft_vergleich.py` (22.12.2026, Stand a41e665 mit den Änderungen der Nachbesserungen 2 und 3;
 Druck wie im Fallbau 995,85 hPa) für die alte Belegung +3,04 K im Mittel, für „wettergang“ 0,00 K und für
 „extreme“ −0,84 K (Tabelle in [Methode 4.5](methode-les-tagesgang.md)).
 
@@ -792,7 +792,7 @@ Zeitraum wie beim TRY: Vortag 0 Uhr bis Folgetag 1 Uhr MEZ, `rsds` eine Stunde d
   genau ΣD, das ungewichtete Stundenmittel von B/G nicht (Herleitung in
   [eigene-physik.md](eigene-physik.md)). Grundlage: `scripts/direktanteil_pruefen.py` an der TRY2015 Jahr der
   Liebig-Zelle 508068087732 (gerade gegen ungerade Tage, 4543 Stunden mit G > 0 und N ≤ 8, mittleres D
-  124,4 W/m²; Lauf 22.12.2026, Arbeitsstand auf 69926ad), RMSE und Bias (Modell − TRY) der Diffusstrahlung D in W/m²:
+  124,4 W/m²; Lauf 22.12.2026, Arbeitsstand auf f01a0f5), RMSE und Bias (Modell − TRY) der Diffusstrahlung D in W/m²:
 
   | Auflösung | Klassen | RMSE ΣB/ΣG | Bias ΣB/ΣG | RMSE Mittel B/G | Bias Mittel B/G |
   | --- | --- | --- | --- | --- | --- |

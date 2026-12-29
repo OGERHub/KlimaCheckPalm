@@ -2,7 +2,7 @@
 
 Einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9): PALM-Tabellen mit Zeilenbeleg, belegte Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`), Baumwerte mit Literaturbeleg (`pflanze:palm:*`), Projektannahmen (`annahme:*`), SOLWEIG, Katalog und Legacy. Der Code liest die Werte über `klimacheck_core.materialbestand`; der Belagkatalog verweist auf Einträge. ENVI-met-Datenbankwerte, ENVI-met-Kennungen und Verweise auf ENVI-met-Skripte gehören nicht dazu (Entscheidungen 07.12.2026 und 23.12.2026; ein Wächtertest prüft das). Den Stand vor der Bereinigung vom 23.12.2026 (SHA-256 `bb16976c…`, auf den die eingefrorenen Paketstände von `palm_liebig_ist` verweisen) bewahrt die Archivkopie `<KC_DATEN>/archiv/envimet/materialdatenbank_bb16976cb48d.json` auf. Die JSON-Datei ist die gepflegte Quelle (Entscheidungen 07.12. und 11.12.2026); das frühere Archivwerkzeug `materialdatenbank_extrahieren.py` ist am 29.12.2026 entfernt.
 
-Extraktion: 2026-11-17T21:42:07.393372+00:00; Ausgangscommit `5064e5278840ac182ae3109a39686f7039d8ec3a`.
+Extraktion: 2026-11-17T21:42:07.393372+00:00; Ausgangscommit `0ee8f983c64399128e4a5d4169c4dec0f55ecee3`.
 
 Herkunft bleibt je Eigenschaft erhalten. Modelltypen sind Zuordnungen; eine gleiche Bezeichnung behauptet keine physikalische Gleichheit.
 

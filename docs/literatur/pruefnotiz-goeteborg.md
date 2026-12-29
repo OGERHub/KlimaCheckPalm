@@ -1,7 +1,7 @@
 # Prüfnotiz: Göteborg-Messdaten für SOLWEIG
 
 Geprüft am 10.11.2026. KlimaCheck-Ausgangsstand:
-`6075e9350a8b8a60ccb1e27ca7fcd02861730ced`.
+`b5739e5782e1a17ff7498c3f3e91f13b06b6e57d`.
 Die Prüfung erfolgte direkt über die GitHub-Dateiliste, CSV-Inhalte und den
 Prüfcode. Es wurde kein Modelllauf durchgeführt und kein Messdatensatz in
 dieses Repository übernommen.

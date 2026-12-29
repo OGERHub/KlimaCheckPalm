@@ -1,7 +1,7 @@
 # Prüfnotiz: offene Implementierungen als Verfahrensbelege
 
 Direktprüfung am 10.11.2026; KlimaCheck-Ausgangscommit
-`6075e9350a8b8a60ccb1e27ca7fcd02861730ced`. Die folgenden Quelltexte wurden
+`b5739e5782e1a17ff7498c3f3e91f13b06b6e57d`. Die folgenden Quelltexte wurden
 geöffnet. Es wurden keine Fremdmodelle ausgeführt und keine neuen
 Validierungsergebnisse erzeugt.
 

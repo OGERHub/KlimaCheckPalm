@@ -1,6 +1,6 @@
 # Installationslogik und Terminalverwaltung
 
-Stand: 10.12.2026; ergänzt um die geführte Netzeinrichtung am 11.12.2026. Codeprüfung auf Basis `3c1c03c` und der Änderungen im
+Stand: 10.12.2026; ergänzt um die geführte Netzeinrichtung am 11.12.2026. Codeprüfung auf Basis `50ebab7` und der Änderungen im
 Arbeitszweig `feat/installationsassistent`. Dieser Bericht beschreibt den
 Repository-Stand. Er ist kein Nachweis einer ausgeführten Installation auf
 dem Betriebsrechner. Auftrag und Abgrenzung stehen in [DECISIONS](../DECISIONS.md).
@@ -251,7 +251,7 @@ Rolle, Aktion und aktuellem Repository neu aufgebaut. Der Fingerabdruck bindet
 öffentliche Einstellungen und Installationsquellen, keine Zugangsdaten und
 keinen vollständigen externen Daten- oder Paketbestand.
 
-Prüfstand 10.12.2026, Basiscommit `3c1c03c` mit uncommittierten Änderungen:
+Prüfstand 10.12.2026, Basiscommit `50ebab7` mit uncommittierten Änderungen:
 Die oben aufgeführten Tests liefen zusammen erfolgreich durch (75 Tests),
 einschließlich einer Oberfläche in einem Pseudoterminal. Shellsyntax und `git diff --check` bestanden ebenfalls. Literaturabgleich,
 lokale Dokumentationsverweise und der Bau beider Hilfe-Sprachfassungen sind

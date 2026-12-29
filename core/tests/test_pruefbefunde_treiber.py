@@ -257,7 +257,7 @@ class Fensteroptik(unittest.TestCase):
 
 
 # Prüfsumme aller Static-Driver-Felder für einen Standort ohne Laub über Dächern, mit PALM-Baum Form 1, ohne
-# Überlappung, Gründach und Hecke, mit Hang; am Stand 7744b03 erzeugt (vor Teil 2)
+# Überlappung, Gründach und Hecke, mit Hang; am Stand 67fa42a erzeugt (vor Teil 2)
 PRUEFSUMME_7744B03 = "a00e8633e870eb40a50645f013c04d9f1aeec128a1703be7c3a308feeeffeca8"
 
 

@@ -1,6 +1,6 @@
 # Pipeline: Bestand und Zweck
 
-Aufnahme: 2026-11-18T16:28:21+00:00. Ausgeführt auf Basiscommit `fb0389593bd1d9b9d65fe0731a0bc3746059b8b0` mit dem uncommittierten Arbeitsstand auf `scheduler-ressourcen`.
+Aufnahme: 2026-11-18T16:28:21+00:00. Ausgeführt auf Basiscommit `898715f3e8a1353eff91ac7be50469abc1876b91` mit dem uncommittierten Arbeitsstand auf `scheduler-ressourcen`.
 
 Rein lesend geprüft: Fall-/Batch-JSON, Statusmarken, Prozessidentität und PALM-Arbeitsordner. Keine Modelle gestartet, gestoppt oder verändert; keine Ergebnisfelder gelesen.
 

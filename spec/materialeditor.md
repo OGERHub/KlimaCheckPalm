@@ -163,7 +163,7 @@ Der optionale Browsertest benötigt Playwright und Chrome/Chromium mit
 funktionsfähiger Sandbox. Eine fehlende Browserabnahme wird gesondert
 ausgewiesen. Kein Test startet PALM oder verwendet produktive Projekte.
 
-Ausgeführt am 10.12.2026 auf Basiscommit `2069938` mit uncommittierten
+Ausgeführt am 10.12.2026 auf Basiscommit `c69a3f5` mit uncommittierten
 Editoränderungen: 42 Kernprüfungen, 12 Editor-/API-Prüfungen mit
 `KC_TEST_OHNE_THREADS=1`, JavaScript-Syntax, Editor-DOM-Testdouble und
 bestehende Profil-UI-Prüfungen bestanden. Der DOM-Testdouble prüft Öffnen,

@@ -40,7 +40,7 @@ Reserviert, ohne Aufrufstelle: `msg.access.admin_only`. Beide Prüfungen mit den
 
 ## Nachtrag zur Vollständigkeit der Verträge
 
-Stand 22.11.2026, Basis `d7fa49e` mit lokalem Arbeitsstand. Die zuvor unbekannten Verträge stehen je Code in der
+Stand 22.11.2026, Basis `0b06088` mit lokalem Arbeitsstand. Die zuvor unbekannten Verträge stehen je Code in der
 Spalte „Parameter“. Auch die Rauigkeitsmeldung für unverändertes z0 enthält nun ihre Parameter im eigenen Eintrag.
 Bei `msg.common.internal_error` steht `diagnostic_detail` im Protokollvertrag. Ein Verweis auf eine andere Zeile
 reicht für `--check` als Vertragsangabe nicht aus. Die Tests prüfen die erzeugte CSV und ihren Gleichstand mit

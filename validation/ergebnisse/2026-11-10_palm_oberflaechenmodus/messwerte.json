@@ -1,7 +1,7 @@
 {
   "lauf_id": "2026-11-10_palm_oberflaechenmodus",
   "datum": "2026-11-10",
-  "klimacheck_commit_vor_lauf": "3f59d7a",
+  "klimacheck_commit_vor_lauf": "d8928cf",
   "palm": {
     "version": "25.10.1",
     "commit": "d0c15822d0c60a665445286b3036ac04eef7a3d6",
@@ -84,7 +84,7 @@
     },
     {
       "id": "kc_hof100",
-      "szene": "Legacy-Szene v0.8 auf 100 x 100 m bei 1 m (validation/palm/schulhof_synthetisch.py --legacy, Commit f98470c)",
+      "szene": "Legacy-Szene v0.8 auf 100 x 100 m bei 1 m (validation/palm/schulhof_synthetisch.py --legacy, Commit ceaf002)",
       "gitter": [
         100,
         100,

@@ -1479,7 +1479,7 @@ class WindregelB1(unittest.TestCase):
 
     def test_23_altes_rezept_mit_stufe_ohne_faktor(self):
         """Zeile 23: alte Rezepte mit stufe 1/2/3 und puffer None lesen und bauen mit den Stufenpuffern (F3); der
-        Bytevergleich zu 8b2d3c2 läuft außerhalb der Suite."""
+        Bytevergleich zu b2c7389 läuft außerhalb der Suite."""
         from klimacheck_core.domain import puffer_zellen
         for stufe in (1, 2, 3):
             with self.subTest(stufe=stufe):

@@ -2,7 +2,7 @@
 
 > **Verlauf vom 11.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](../STATE.md); was implementiert ist: [Softwarestand](../STATE.md#software).
 
-Stand 11.11.2026. Bezug: [externe Prüfung](external-review.md), Basis Commit `72ea59f` bis `2002a21`.
+Stand 11.11.2026. Bezug: [externe Prüfung](external-review.md), Basis Commit `7452aaf` bis `35ea289`.
 Maßstab dieser Bewertung sind die Projektziele für die PALM-Kette: **Laufzeit** und **relativer
 Vergleich von Szenarien** gehen vor absoluter Genauigkeit. Die Prüfung selbst sagt zu Recht,
 dass bestandene Code- und Paritätsprüfungen keine empirische Validierung sind.
@@ -29,7 +29,7 @@ nachgelesen und bestätigt:
 | E8 PT als PET bezeichnet | Bezeichnung „Gefühlte Temperatur PT“ in Ergebnissen und Anleitung | – |
 | E9a LAD-Raster mit Paketweite statt Modell-dz | `paket_static` übergibt `dz` des Modellgitters an `pids_felder` | – |
 | E9b PCM ohne Krone | `pcm_anpassen`: ohne LAD > 0 wird `&plant_canopy_parameters` aus dem p3d entfernt; `pcm_aktiv` steht in `<fall>_fall.json` | neuer Test |
-| E10 Ergebnisroute 500 | lokaler Import verdeckte `_json` (Commit `85cd4c7`); unerwartete Fehler werden protokolliert und mit Text gemeldet | im Browser gegen den laufenden Server nachvollzogen |
+| E10 Ergebnisroute 500 | lokaler Import verdeckte `_json` (Commit `f553bd1`); unerwartete Fehler werden protokolliert und mit Text gemeldet | im Browser gegen den laufenden Server nachvollzogen |
 | E11 frühe Startstunde | Ursprungszeit mit `timedelta` statt `replace(hour=…)` | – |
 | E12 implizite Füllwerte | `cdf_lesen.py` maskiert ohne `_FillValue` den netCDF-Standardfüllwert | – |
 

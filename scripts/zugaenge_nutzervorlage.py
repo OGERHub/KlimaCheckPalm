@@ -5,7 +5,7 @@
   vergleichen --alt DATEI --profile PROFILDATEI               migriert im Speicher, schreibt nichts
 
 Beide vergleichen für jeden Zugang die übrigen Felder (Kennung, Passwort-Hash, Sitzungsrevision, …), den Bestand
-außerhalb der Zugänge (Projekte, Szenarioeigentum, Laufordnung, …) und die wirksamen Rechte vorher (Regel bis 5632935: Profilrechte, Gäste ohne
+außerhalb der Zugänge (Projekte, Szenarioeigentum, Laufordnung, …) und die wirksamen Rechte vorher (Regel bis 422141c: Profilrechte, Gäste ohne
 Rechte, Expertenschalter nur für aktive Bearbeiter) und nachher (zugaenge.zuordnung). Die Ausgabe nennt nur
 Anzahlen, keine Loginnamen. Rückgabe 1, wenn ein Zugang abweicht; dann wird nichts geschrieben.
 """
@@ -37,7 +37,7 @@ def _ohne_rechte(p: dict) -> dict:
 
 
 def rechte_vorher(z: dict, profile: dict) -> set[str] | None:
-    """Wirksame Rechte nach der Regel bis 5632935; None, wenn das Profil fehlt (Anmeldung schon damals abgewiesen)."""
+    """Wirksame Rechte nach der Regel bis 422141c; None, wenn das Profil fehlt (Anmeldung schon damals abgewiesen)."""
     if z["profil"] not in profile:
         return None
     gast = z.get("gast", False)

@@ -41,7 +41,7 @@ Meldungscodes. Die englischen Katalogtexte können in der üblichen redaktionell
 ## Belegte offene Ausgaben am 01.12.2026
 
 Die [Fundstellenliste](offene-texte.csv) nennt Datei, Zeile, Text, Quellausschnitt und Status. Die Zeilen
-beziehen sich auf den Integrationsstand nach der Gitterkorrektur (`bc57033`). Sie bleiben als Ausgangsbeleg
+beziehen sich auf den Integrationsstand nach der Gitterkorrektur (`d133309`). Sie bleiben als Ausgangsbeleg
 auch für erledigte Texte erhalten. Bei dynamischen Texten enthält der Quellausschnitt die eingesetzten
 Variablen.
 
