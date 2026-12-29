@@ -276,7 +276,8 @@ class ErgebnisUI(unittest.TestCase):
               ok(kopie.includes(' K'),'A/B-Temperaturdifferenz ohne K');
               ok($('svkarten').querySelectorAll('canvas').length===21,'Vergleichsgruppen unvollständig');
               const reihenfolge=[...$('svkarten').children].map(e=>e.querySelector('h3').firstChild.textContent.trim());
-              ok(reihenfolge.join('|')==='PT (°C)|UTCI (°C)|T_mrt (°C)|Oberflächentemperatur (°C)|Wind (m/s)|Lufttemperatur (°C)|Strahlungsbilanz (W/m²)','Vergleichskarten folgen nicht der Gruppenwahl: '+reihenfolge.join('|'));
+              // Wind mit der Höhe der verwendeten Quelle aus ergebnisse.feldtitel (B18, 3187682, creu 29.12.2026)
+              ok(reihenfolge.join('|')==='PT (°C)|UTCI (°C)|T_mrt (°C)|Oberflächentemperatur (°C)|Wind 1,5 m (m/s)|Lufttemperatur (°C)|Strahlungsbilanz (W/m²)','Vergleichskarten folgen nicht der Gruppenwahl: '+reihenfolge.join('|'));
               const tabellenfolge=[...$('svtabelle').querySelectorAll('tr')].slice(1).map(e=>e.firstElementChild.textContent);
               ok(tabellenfolge.join('|')===reihenfolge.join('|'),'Tabellen- und Kartenreihenfolge verschieden');
               ok(!$('svhinweis').classList.contains('warn')&&getComputedStyle($('svhinweis'),'::before').content==='none','Normale Vergleichsangaben als Warnung markiert');
