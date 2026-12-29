@@ -3251,7 +3251,7 @@ class LaufNotiz(BaseModel):
 
 @app.get("/api/lauf/kennung")
 def lauf_kennung(fall: str, vergleich: str | None = None, sprache: Oberflaechensprache = "de"):
-    """Parameter eines Laufs aus seiner Kennung (ⓘ hinter der Laufauswahl, creu 29.12.2026); mit vergleich dazu
+    """Parameter eines Laufs aus seiner Kennung (Knopf „Parameter“ hinter der Laufauswahl, creu 29.12.2026); mit vergleich dazu
     die Unterschiede. Lesen wie die übrigen Laufrouten (szenario_anfrage_pruefen prüft fall und vergleich)."""
     return _fehler(lambda: sp.lauf_kennung(fall, vergleich, sprache))
 

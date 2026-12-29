@@ -26,7 +26,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Namen, einen zweiten Lauf gibt es nicht (`msg.run.same_run_exists`), auch nicht, wenn nur noch die Ablage da ist.
   Projektkürzel (höchstens 8 Zeichen a–z, 0–9, `_`) beim Anlegen oder vorgeschlagen als `<5 Buchstaben>_<n>`, in
   `projekt.json`, hinter dem Projektnamen;
-  bestehende Projekte über `scripts/projektkuerzel_vergeben.py`. Rückwandlung: ⓘ hinter der Laufauswahl (mit
+  bestehende Projekte über `scripts/projektkuerzel_vergeben.py`. Rückwandlung: Knopf „Parameter“ hinter der Laufauswahl (mit
   Unterschieden beim Vergleich und bei B), `scripts/kennung.py`, `<fall>_kennung.txt`, Kopf von `fall_bauen.log` und
   `lauf.log`, Zeile je Teil in `palmrun.log`, Register `laufkennungen/`. Das Rezept hält den Code-Stand fest, `fall.json`
   zusätzlich den beim Bau (`code_stand_bau`). Vorhandene Läufe behalten ihre Namen.

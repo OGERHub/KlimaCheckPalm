@@ -371,7 +371,7 @@
    "text_key": "field.ui.run_select",
    "titel": "Lauf",
    "kurz": "Lauf, dessen Ergebnisse links und in der Großansicht erscheinen.",
-   "text": "Lauf, dessen Ergebnisse links und in der Großansicht erscheinen. Neue Läufe heißen <Kürzel>_<Szenario>_<Kennung>, ältere behalten ihren Namen; das ⓘ daneben zeigt die Parameter des Laufs. Während ein Lauf rechnet, zeigt die Vorschau den letzten vollständigen Ausgabestand.",
+   "text": "Lauf, dessen Ergebnisse links und in der Großansicht erscheinen. Neue Läufe heißen <Kürzel>_<Szenario>_<Kennung>, ältere behalten ihren Namen; der Knopf „Parameter“ daneben zeigt die Parameter des Laufs. Während ein Lauf rechnet, zeigt die Vorschau den letzten vollständigen Ausgabestand.",
    "quelle": "anleitung.md#10-ergebnisse",
    "seite": "hauptseite"
   },
@@ -379,7 +379,7 @@
    "text_key": "field.ui.run_b",
    "titel": "Lauf B",
    "kurz": "Zweiter Lauf für den Vergleich mit Lauf A.",
-   "text": "Zweiter Lauf für den Vergleich mit dem oben gewählten Lauf A. Das ⓘ daneben zeigt die Parameter von B und die Rechenparameter, in denen B von A abweicht.",
+   "text": "Zweiter Lauf für den Vergleich mit dem oben gewählten Lauf A. Der Knopf „Parameter“ daneben zeigt die Parameter von B und die Rechenparameter, in denen B von A abweicht.",
    "quelle": "anleitung.md#laden-und-vergleichen",
    "seite": "hauptseite"
   },
@@ -387,7 +387,7 @@
    "text_key": "field.ui.baseline",
    "titel": "Basis",
    "kurz": "Bezug des Variantenvergleichs, meist der Ist-Zustand.",
-   "text": "Bezug des Variantenvergleichs, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit; vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter. Das ⓘ zeigt die Parameter der Basis, das ⓘ einer Variante ihre Unterschiede zur Basis.",
+   "text": "Bezug des Variantenvergleichs, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit; vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter. Der Knopf „Parameter“ zeigt die Parameter der Basis, der einer Variante ihre Unterschiede zur Basis.",
    "quelle": "anleitung.md#laden-und-vergleichen",
    "seite": "hauptseite"
   },

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 2236779c0ec9a1deb2d8b34dd990bf596c4bab5057b398052421d3ebc530e8bc -->
+<!-- source-sha256: e0b553b8d454a1b36401a7aeb22687edfa9b02d82b117a0a8f8c10ffc1da3506 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -689,7 +689,7 @@ generates the model files. **Start with this recipe** builds them and adds the c
 `<kürzel>_<szenario>_<kennung>`, e.g. `liebi_1_liebig_2027_plan_8e15ec3e`. `<kürzel>` is the project short name (given
 when the project is created or suggested from its title, shown in brackets after the project name), `<kennung>` a
 checksum of the run parameters. Equal parameters give the same name; if the run already exists, a message appears instead
-of a second run. Process count and pressure solver do not count. The **ⓘ** after the run selection shows the run's
+of a second run. Process count and pressure solver do not count. The **Parameters** button after the run selection shows the run's
 parameters, for comparisons and for B also the differences. Older runs keep their names, e.g.
 `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
 

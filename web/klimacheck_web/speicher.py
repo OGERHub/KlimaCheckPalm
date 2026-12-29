@@ -1776,7 +1776,7 @@ class Speicher:
         return aus
 
     def kennung_text(self, e: dict, fall_json: dict | None = None, sprache: str = "de") -> str:
-        """Inhalt von <fall>_kennung.txt und Kopf der Protokolle: dieselben Zeilen wie das ⓘ und scripts/kennung.py."""
+        """Inhalt von <fall>_kennung.txt und Kopf der Protokolle: dieselben Zeilen wie der Knopf „Parameter“ und scripts/kennung.py."""
         from . import sprachmodul
         zeilen = self.kennung_zeilen(e, fall_json, sprache)
         breite = max(len(z["titel"]) for z in zeilen)
@@ -1784,7 +1784,7 @@ class Speicher:
         return "\n".join([kopf] + [f"{z['titel']:<{breite}}  {z['wert']}" for z in zeilen]) + "\n"
 
     def lauf_kennung(self, fall: str, vergleich: str | None = None, sprache: str = "de") -> dict:
-        """Parameter eines Laufs (ⓘ, scripts/kennung.py): aus dem Rezept im Laufordner, sonst aus der Ablage, sonst
+        """Parameter eines Laufs (Knopf „Parameter“, scripts/kennung.py): aus dem Rezept im Laufordner, sonst aus der Ablage, sonst
         aus dem Register; mit ``vergleich`` dazu die Unterschiede. Auch für Läufe mit altem Namen (Kennung aus dem
         Rezept berechnet)."""
         a = self._kennung_eintrag(fall)

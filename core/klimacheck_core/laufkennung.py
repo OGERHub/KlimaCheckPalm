@@ -9,7 +9,7 @@ Nicht in der Kennung: der Name selbst, Pfade (Eingaben werden nach ihrer Rolle u
 Zweck und Tags (laufkennzeichnung), Notizen bis auf den Code-Stand, die Ausführung (Rechner, palmrun-Optionen,
 Prozesszahl) und der Drucklöser (creu 29.12.2026: Drucklöser und Prozesszahl ändern das Ergebnis nicht).
 
-``anzeige`` und ``unterschiede`` wandeln die Kennung zurück in lesbare Parameter (scripts/kennung.py, das ⓘ in
+``anzeige`` und ``unterschiede`` wandeln die Kennung zurück in lesbare Parameter (scripts/kennung.py, der Knopf „Parameter“ in
 der Oberfläche, <fall>_kennung.txt im Laufordner). Das Register ``<KC_DATEN>/laufkennungen/<kennung>.json``
 hält den Inhalt fest, auch wenn Laufordner und Ablage fehlen.
 """

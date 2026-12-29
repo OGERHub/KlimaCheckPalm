@@ -5240,13 +5240,13 @@
  "msg.case_recipe.pressure_solver_too_few_processes": "poisfft_sm braucht mindestens {minimum} Prozesse, dieser Fall rechnet mit {processes}. Automatisch oder poisfft wählen.",
  "field.ui.run_select.title": "Lauf",
  "field.ui.run_select.short": "Lauf, dessen Ergebnisse links und in der Großansicht erscheinen.",
- "field.ui.run_select.text": "Lauf, dessen Ergebnisse links und in der Großansicht erscheinen. Neue Läufe heißen <Kürzel>_<Szenario>_<Kennung>, ältere behalten ihren Namen; das ⓘ daneben zeigt die Parameter des Laufs. Während ein Lauf rechnet, zeigt die Vorschau den letzten vollständigen Ausgabestand.",
+ "field.ui.run_select.text": "Lauf, dessen Ergebnisse links und in der Großansicht erscheinen. Neue Läufe heißen <Kürzel>_<Szenario>_<Kennung>, ältere behalten ihren Namen; der Knopf „Parameter“ daneben zeigt die Parameter des Laufs. Während ein Lauf rechnet, zeigt die Vorschau den letzten vollständigen Ausgabestand.",
  "field.ui.run_b.title": "Lauf B",
  "field.ui.run_b.short": "Zweiter Lauf für den Vergleich mit Lauf A.",
- "field.ui.run_b.text": "Zweiter Lauf für den Vergleich mit dem oben gewählten Lauf A. Das ⓘ daneben zeigt die Parameter von B und die Rechenparameter, in denen B von A abweicht.",
+ "field.ui.run_b.text": "Zweiter Lauf für den Vergleich mit dem oben gewählten Lauf A. Der Knopf „Parameter“ daneben zeigt die Parameter von B und die Rechenparameter, in denen B von A abweicht.",
  "field.ui.baseline.title": "Basis",
  "field.ui.baseline.short": "Bezug des Variantenvergleichs, meist der Ist-Zustand.",
- "field.ui.baseline.text": "Bezug des Variantenvergleichs, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit; vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter. Das ⓘ zeigt die Parameter der Basis, das ⓘ einer Variante ihre Unterschiede zur Basis.",
+ "field.ui.baseline.text": "Bezug des Variantenvergleichs, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit; vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter. Der Knopf „Parameter“ zeigt die Parameter der Basis, der einer Variante ihre Unterschiede zur Basis.",
  "field.ui.project_select.title": "Standort und Projekt",
  "field.ui.project_select.short": "Projekt, an dem du arbeitest; in Klammern das Projektkürzel.",
  "field.ui.project_select.text": "Projekt, an dem du arbeitest. Projekte an einem fremden Standort (etwa Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. In Klammern steht das Projektkürzel, mit dem die Namen neuer Läufe beginnen.",
@@ -5292,5 +5292,6 @@
  "field.ui.admin_project_lead.title": "Projektleitung",
  "field.ui.admin_project_lead.short": "Zugang, der das Projekt leitet.",
  "field.ui.admin_project_lead.text": "Zugang, der das Projekt leitet. Die Leitung ändert im Projekt alle Varianten und Läufe wie der Admin, auch das Ist. Ohne Auswahl leitet nur der Admin.",
- "ui.field_help.more": "Mehr in der Hilfe"
+ "ui.field_help.more": "Mehr in der Hilfe",
+ "ui.run_id.button_label": "Parameter"
 }

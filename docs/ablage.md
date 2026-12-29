@@ -93,7 +93,7 @@ Fallname und Jobordner (creu 29.12.2026, `speicher._kennung_vergeben`): `<kürze
 `liebi_1_liebig_2027_plan_8e15ec3e`. `<kürzel>` ist das Projektkürzel aus `projekt.json` (höchstens 8 Zeichen a–z, 0–9 und `_`,
 beim Anlegen angegeben oder als `<ersten 5 Buchstaben des Titelworts>_<n>` vorgeschlagen), `<kennung>` die Prüfsumme der Rechenparameter
 (`core/klimacheck_core/laufkennung.py`, ohne Prozesszahl und Drucklöser). Gleiche Parameter ergeben denselben Namen; einen
-zweiten Lauf mit gleichen Parametern gibt es nicht. Die Parameter zu einem Namen zeigen das ⓘ hinter der Laufauswahl,
+zweiten Lauf mit gleichen Parametern gibt es nicht. Die Parameter zu einem Namen zeigt der Knopf „Parameter“ hinter der Laufauswahl,
 `scripts/kennung.py` und `<fall>_kennung.txt`; das Register `laufkennungen/<kennung>.json` hält sie auch ohne Laufordner
 fest. Läufe vor dem 29.12.2026 behalten ihre Namen (`kc_<projekt>_<szenario>[_ofl|_rans][_<wetter>_<JJJJMMTT>]_<fallkennung>_<n>`).
 

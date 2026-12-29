@@ -4,7 +4,7 @@
   PYTHONPATH=core:web python scripts/kennung.py <lauf|kennung> [<zweiter lauf|kennung>] [--sprache en]
 
 Quelle ist das Rezept im Laufordner, sonst in der Ablage (lauf/), sonst das Register
-<KC_DATEN>/laufkennungen/<kennung>.json. Die Zeilen sind dieselben wie im ⓘ der Oberfläche und in
+<KC_DATEN>/laufkennungen/<kennung>.json. Die Zeilen sind dieselben wie im Knopf „Parameter“ der Oberfläche und in
 <fall>_kennung.txt (Speicher.kennung_text). Mit zwei Läufen folgen die Rechenparameter, in denen sich der zweite
 vom ersten unterscheidet (erster → zweiter). Auch alte Laufnamen (kc_…_<n>): die Kennung wird aus dem Rezept
 berechnet. Schreibt nichts.

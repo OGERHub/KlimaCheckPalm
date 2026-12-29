@@ -5240,13 +5240,13 @@
  "msg.case_recipe.pressure_solver_too_few_processes": "poisfft_sm needs at least {minimum} processes; this case runs with {processes}. Choose automatic or poisfft.",
  "field.ui.run_select.title": "Run",
  "field.ui.run_select.short": "Run whose results appear on the left and in the large view.",
- "field.ui.run_select.text": "Run whose results appear on the left and in the large view. New runs are named <kürzel>_<szenario>_<kennung>, older ones keep their names; the ⓘ next to it shows the run's parameters. While a run is computing, the preview shows the last complete output.",
+ "field.ui.run_select.text": "Run whose results appear on the left and in the large view. New runs are named <kürzel>_<szenario>_<kennung>, older ones keep their names; the Parameters button next to it shows the run's parameters. While a run is computing, the preview shows the last complete output.",
  "field.ui.run_b.title": "Run B",
  "field.ui.run_b.short": "Second run for the comparison with run A.",
- "field.ui.run_b.text": "Second run for the comparison with run A selected above. The ⓘ next to it shows B's parameters and the run parameters in which B differs from A.",
+ "field.ui.run_b.text": "Second run for the comparison with run A selected above. The Parameters button next to it shows B's parameters and the run parameters in which B differs from A.",
  "field.ui.baseline.title": "Baseline",
  "field.ui.baseline.short": "Reference of the variant comparison, usually the current state.",
- "field.ui.baseline.text": "Reference of the variant comparison, usually the current state. Shown is variant − baseline at the same local time; variants with the same mode and weather are preselected. The ⓘ shows the baseline's parameters, the ⓘ of a variant its differences from the baseline.",
+ "field.ui.baseline.text": "Reference of the variant comparison, usually the current state. Shown is variant − baseline at the same local time; variants with the same mode and weather are preselected. The Parameters button shows the baseline's parameters, that of a variant its differences from the baseline.",
  "field.ui.project_select.title": "Site and project",
  "field.ui.project_select.short": "Project you are working on; in brackets the project short name.",
  "field.ui.project_select.text": "Project you are working on. Projects at another site (such as student groups) share its base model, plans and curated climate; variants and results are their own. In brackets is the project short name that starts the names of new runs.",
@@ -5292,5 +5292,6 @@
  "field.ui.admin_project_lead.title": "Project lead",
  "field.ui.admin_project_lead.short": "Account that leads the project.",
  "field.ui.admin_project_lead.text": "Account that leads the project. The lead changes all variants and runs in the project like the admin, including the current state. Without a selection only the admin leads.",
- "ui.field_help.more": "More in the help"
+ "ui.field_help.more": "More in the help",
+ "ui.run_id.button_label": "Parameters"
 }

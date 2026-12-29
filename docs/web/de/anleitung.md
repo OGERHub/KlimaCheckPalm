@@ -705,7 +705,7 @@ Bei belegtem Rechner wartet der Start auf freie Kerne und Arbeitsspeicher.
 Fallnamen: `<kürzel>_<szenario>_<kennung>`, z. B. `liebi_1_liebig_2027_plan_8e15ec3e`. `<kürzel>` ist das Projektkürzel
 (beim Anlegen des Projekts angegeben oder aus dem Titel vorgeschlagen, in Klammern hinter dem Projektnamen), `<kennung>`
 eine Prüfsumme der Rechenparameter. Gleiche Parameter ergeben denselben Namen; gibt es den Lauf schon, kommt eine Meldung
-statt eines zweiten Laufs. Prozesszahl und Drucklöser zählen nicht mit. Das **ⓘ** hinter der Laufauswahl zeigt die
+statt eines zweiten Laufs. Prozesszahl und Drucklöser zählen nicht mit. Der Knopf **Parameter** hinter der Laufauswahl zeigt die
 Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Läufe behalten ihre Namen, etwa
 `kc_liebig_ist_ofl_v0_2_0_1`. Ein bestehender Ordner wird nie überschrieben.
 

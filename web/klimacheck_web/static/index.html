@@ -134,7 +134,7 @@ button.haupt{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600;
 select,input[type=text],input[type=number],input[type=date]{padding:4px 6px;border:1px solid #c4d3d6;border-radius:6px;background:#fff}
 select{min-width:0;max-width:100%;text-overflow:ellipsis}.row>label>select{max-width:100%}
 input[type=number]{width:4.8em}label{font-size:.78rem;font-weight:550}
-.kennungknopf{padding:0 .35em;margin-left:.2em;font-size:.9rem;line-height:1.4}.kennungtabelle{border-collapse:collapse;font-size:.85rem}.kennungtabelle th{text-align:left;font-weight:600;padding:.1em .8em .1em 0;vertical-align:top}.kennungtabelle td{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.kennungknopf{margin-left:.3em}.kennungtabelle{border-collapse:collapse;font-size:.85rem}.kennungtabelle th{text-align:left;font-weight:600;padding:.1em .8em .1em 0;vertical-align:top}.kennungtabelle td{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
 .hint{color:#597077;font-size:.76rem;line-height:1.4}.warn{color:#b42318}.warn:not(:empty)::before{content:"⚠︎ ";font-weight:700}.fehler{color:#a8231c}
 .reiter{display:flex;gap:4px;border-bottom:1px solid #dbe5e6;margin:-4px 0 8px}.reiter button{border:none;border-radius:6px 6px 0 0;background:none;font-weight:600;color:#50666b}
 .reiter button.an{background:#173b46;color:#fff}
@@ -3573,7 +3573,7 @@ function vgListen(m){const L=mitAusgabeListe();
  const alt=new Set([...document.querySelectorAll('#vgwahl input')].filter(i=>i.checked).map(i=>i.value)),neu=!document.querySelector('#vgwahl input');
  const b=L.find(f=>f.fall===$('vgbasis').value);
  $('vgwahl').innerHTML=besc(seitentext('ui.comparison.variants','Varianten:'))+' '+L.filter(f=>f.fall!==$('vgbasis').value).map((f,n)=>{const an=neu?(!b||gleich(f,b)):alt.has(f.fall);
-  return `<label style="font-weight:400"><input type="checkbox" value="${besc(f.fall)}" ${an?'checked':''}> ${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} <span class="hint">${besc(f.fall)}</span></label><button type="button" class="kennungknopf" data-kennung="${besc(f.fall)}" title="${besc(seitentext('ui.run_id.button_comparison','Parameter und Unterschiede zur Basis'))}" aria-label="${besc(seitentext('ui.run_id.button_comparison','Parameter und Unterschiede zur Basis'))}">ⓘ</button>`}).join(' ')}
+  return `<label style="font-weight:400"><input type="checkbox" value="${besc(f.fall)}" ${an?'checked':''}> ${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} <span class="hint">${besc(f.fall)}</span></label><button type="button" class="kennungknopf" data-kennung="${besc(f.fall)}" title="${besc(seitentext('ui.run_id.button_comparison','Parameter und Unterschiede zur Basis'))}" aria-label="${besc(seitentext('ui.run_id.button_comparison','Parameter und Unterschiede zur Basis'))}">${besc(seitentext('ui.run_id.button_label','Parameter'))}</button>`}).join(' ')}
 function vgIndex(f,g,m,h,tol){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[];let b=-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(nullzeit(f)+s/3600-h);if(x<d){d=x;b=i}});return d<=(tol??vergleichsToleranzH())?b:-1}
 function ausgabeHinweis(f,g,m,h){
  if(vgIndex(f,g,m,h)>=0)return'';
@@ -3870,7 +3870,7 @@ if(!globalThis.KCSchnitte)$('schnitthinweis').textContent=(globalThis.kcD??Strin
 felderSetzen();
 spaltenBeschriften();
 start();
-// ⓘ hinter der Laufauswahl: Parameter des Laufs aus seiner Kennung, beim Vergleich die Unterschiede zur Basis
+// Knopf „Parameter“ hinter der Laufauswahl (vorher ⓘ, umbenannt neben dem i der Feldhilfe): Parameter des Laufs aus seiner Kennung, beim Vergleich die Unterschiede zur Basis
 // (creu 29.12.2026; /api/lauf/kennung, dieselben Zeilen wie <fall>_kennung.txt und scripts/kennung.py)
 async function kennungZeigen(fall,vergleich){
  if(!fall)return;
@@ -3889,7 +3889,7 @@ async function kennungZeigen(fall,vergleich){
  document.body.append(dlg);dlg.showModal();
 }
 function kennungKnopf(nach,fall,vergleich,titel){
- const b=document.createElement('button');b.type='button';b.className='kennungknopf';b.textContent='ⓘ';
+ const b=document.createElement('button');b.type='button';b.className='kennungknopf';b.textContent=seitentext('ui.run_id.button_label','Parameter');
  b.title=titel||seitentext('ui.run_id.button','Parameter dieses Laufs');b.setAttribute('aria-label',b.title);
  b.onclick=e=>{e.preventDefault();kennungZeigen(fall(),vergleich&&vergleich())};nach.after(b);return b}
 // Hinweis für Admins: Webserver oder getrennte Warteschlange mit älterem Programmstand (creu 29.12.2026,

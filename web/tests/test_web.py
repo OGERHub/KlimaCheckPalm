@@ -296,7 +296,7 @@ class Laufnamen(unittest.TestCase):
         y = copy.deepcopy(rz)
         y["notizen"]["code_stand"] = "anderer"
         self.assertNotEqual(lk.kennung(y), lk.kennung(rz))
-        # Text der Datei: dieselben Zeilen wie das ⓘ, Kopf mit Kennung und Name
+        # Text der Datei: dieselben Zeilen wie der Knopf „Parameter“, Kopf mit Kennung und Name
         text = (self.sp.k.jobs / f / f"{f}_kennung.txt").read_text()
         self.assertTrue(text.startswith(f"Laufkennung {lk.kennung_im_namen(f)} · {f}\n"), text)
         self.assertIn("try2015_sommer (reihe_try2015_somm_508068087732)", text)
