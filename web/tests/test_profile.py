@@ -399,9 +399,10 @@ class ProfilAPI(unittest.TestCase):
             self.assertIn("no material code" if sprache == "en" else "keinen Materialcode", zeilen[2])
             self.assertNotIn(str(self.r), json.dumps(meldung))
 
+        # ein Rezept für beide Sprachen: dieselben Parameter ergeben keinen zweiten Lauf (Laufkennung, 29.12.2026)
+        status, _, v = self.api("POST", "/api/fall/formular", formular_koerper(basis), admin=True)
+        self.assertEqual(status, 200, v)
         for sprache in ("de", "en"):
-            status, _, v = self.api("POST", "/api/fall/formular", formular_koerper(basis), admin=True)
-            self.assertEqual(status, 200, v)
             cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2={sprache}"
             status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
                                            {"fall": v["fall"], "sha256": v["sha256"]},
@@ -412,7 +413,8 @@ class ProfilAPI(unittest.TestCase):
             job = self.sp.k.jobs / v["fall"]
             self.assertFalse((job / "FERTIG").exists())
             self.assertFalse((job / f'{v["fall"]}_fall.json').exists())
-        d = self.server.bt.anlegen("baufehler", "hof", [{"szenario": "ist", "einstellungen": {"modus": "oberflaeche"}}])
+        d = self.server.bt.anlegen("baufehler", "hof", [{"szenario": "ist", "einstellungen": {"modus": "oberflaeche",
+                                                                                         "transpiration": False}}])
         e, = d["eintraege"]
         self.assertEqual(ws.lauf(self.sp.k, e["fall"]), 1)      # Laufprozess der Warteschlange
         job = self.sp.k.jobs / e["fall"]
@@ -943,7 +945,8 @@ class ProfilAPI(unittest.TestCase):
         self.assertFalse(rz["palm_freigabe"])                                            # öffnen ohne Freigabe
         code, _, neu = self.api("POST", "/api/fall/formular", dict(
             q, ablauf="wissenschaft", fall=b["fall"], sha256=rz["sha256"],
-            rechnung=_formularrechnung(rz["rezept"]["rechnung"])))
+            rechnung={**_formularrechnung(rz["rezept"]["rechnung"]),       # sonst derselbe Lauf (Laufkennung, 29.12.2026)
+                      "transpiration": not rz["rezept"]["rechnung"]["transpiration"]}))
         self.assertEqual(code, 200, neu)                                              # als neues Rezept gespeichert
         self.assertEqual(neu["rezept"]["rechnung"]["palm"], palm)
         # in der Ansicht Unterricht gilt der freie Ausgabeabstand nicht (Teil 4a-C D4)
@@ -975,7 +978,9 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(bericht["rezept"]["rechnung"]["palm"],
                          {"standard_case": "school_lab", "output_level": "minimal", "output_interval_s": 3600})
         self.assertEqual(self.api("POST", "/api/fall/formular", wald, admin=True)[0], 200)
-        self.assertEqual(self.api("POST", "/api/fall/formular", {**wald, "ablauf": "wissenschaft"}, admin=True)[0], 200)
+        # aus der Ansicht Forschung als eigenes Ensemble-Mitglied, sonst derselbe Lauf (Laufkennung, 29.12.2026)
+        self.assertEqual(self.api("POST", "/api/fall/formular", {**wald, "ablauf": "wissenschaft",
+                                  "rechnung": {**wald["rechnung"], "ensemble": 1}}, admin=True)[0], 200)
 
     def test_rans_nur_aus_forschungsformular_und_bau_desselben_rezepts(self):
         from klimacheck_core.standort import schreibe_paket
@@ -1385,10 +1390,12 @@ class ProfilAPI(unittest.TestCase):
         self.assertNotIn(str(self.r), json.dumps(antwort))
 
     def test_rezept_dateifehler_beim_ausfuehren(self):
-        for sprache in ("de", "en"):
-            for ursache in ("eingabe_fehlt", "eingaben_veraendert", "rezept_veraendert"):
+        # je Fall ein eigenes Ensemble-Mitglied: gleiche Parameter ergäben denselben Lauf (Laufkennung, 29.12.2026)
+        faelle = [(s, u) for s in ("de", "en") for u in ("eingabe_fehlt", "eingaben_veraendert", "rezept_veraendert")]
+        for nr, (sprache, ursache) in enumerate(faelle):
                 with self.subTest(sprache=sprache, ursache=ursache):
-                    status, _, d = self.api("POST", "/api/fall/formular", formular_koerper({"standort": "hof", "szenario": "ist"}))
+                    status, _, d = self.api("POST", "/api/fall/formular",
+                                            formular_koerper({"standort": "hof", "szenario": "ist", "ensemble": nr}))
                     self.assertEqual(status, 200, d)
                     wetter = Path(d["rezept"]["eingaben"]["antrieb"])
                     if ursache == "eingabe_fehlt":
@@ -1669,7 +1676,10 @@ class ProfilAPI(unittest.TestCase):
                 self.assertEqual(code, 200, d)
                 self.assertEqual(d["rezept"]["rechnung"]["wind_min"], zahl)
                 kopie = self.sp.k.jobs / d["fall"] / f"{d['fall']}_antrieb_reihe.json"
-                copie = dict(body, fall=d["fall"], sha256=d["sha256"], rechnung=_formularrechnung(d["rezept"]["rechnung"]))
+                # Kopie mit anderer Transpiration: gleiche Parameter ergäben denselben Lauf (Laufkennung, 29.12.2026)
+                copie = dict(body, fall=d["fall"], sha256=d["sha256"],
+                             rechnung={**_formularrechnung(d["rezept"]["rechnung"]),
+                                       "transpiration": not d["rezept"]["rechnung"]["transpiration"]})
                 code, _, neu = self.api("POST", "/api/fall/formular", copie)
                 self.assertEqual(code, 200, neu)
                 self.assertEqual(neu["rezept"]["rechnung"]["wind_min"], zahl)
@@ -1695,11 +1705,11 @@ class ProfilAPI(unittest.TestCase):
         p["rechnung"]["werte"] = {**p["rechnung"]["werte"], "wind_min": wert}
         profile.Profile(self.pfad).speichern(self.d)
 
-    def _vorlage(self, kennung, modus, wind_min=None):
+    def _vorlage(self, kennung, modus, wind_min=None, **rechnung):
         meta = self.api("GET", "/api/fall/formular")[2]
         body = dict(standort="hof", szenario="ist", antrieb=None, antrieb_reihe=kennung,
                     rechnung={**meta["vorgaben"], "modus": modus, "tag": "2015-07-05", "wind_min": wind_min,
-                              "boden_quelle": "hostrada"})
+                              "boden_quelle": "hostrada", **rechnung})
         code, _, d = self.api("POST", "/api/fall/formular", body)
         self.assertEqual(code, 200, d)
         return body, d
@@ -1710,8 +1720,11 @@ class ProfilAPI(unittest.TestCase):
     # Korrektur 2 zu S1 (Punkt 1): fester Profilwert w zählt nur, wenn mindestwind(w, Rechenart der Kopie) die Zahl
     # der Kopie ergibt; die Reihenkopie wird für die Prüfung nicht gelesen. Messwind durchgehend 0,1 m/s.
     def _kopie(self, body, d, **rechnung):
+        # Die Kopie ändert die Transpiration (sofern nicht angegeben): mit denselben Parametern gäbe es keinen
+        # zweiten Lauf (Laufkennung, creu 29.12.2026); auf Mindestwind und Reihenkopie wirkt sie nicht.
+        anders = {"transpiration": not d["rezept"]["rechnung"]["transpiration"]}
         return self.api("POST", "/api/fall/formular", dict(body, fall=d["fall"], sha256=d["sha256"],
-                        rechnung={**_formularrechnung(d["rezept"]["rechnung"]), **rechnung}))
+                        rechnung={**_formularrechnung(d["rezept"]["rechnung"]), **anders, **rechnung}))
 
     def _webprofil(self, fall):
         return json.loads((self.sp.k.jobs / fall / f"{fall}_webprofil.json").read_text())["einstellungen"]
@@ -1723,6 +1736,12 @@ class ProfilAPI(unittest.TestCase):
             with self.subTest(modus=modus):
                 body, d = self._vorlage(kennung, modus)
                 self.assertEqual(d["rezept"]["rechnung"]["wind_min"], zahl)
+                # ganz unverändert: derselbe Lauf, kein neuer Jobordner (Laufkennung, 29.12.2026)
+                vorher = self._jobs()
+                code, _, r = self._kopie(body, d, transpiration=d["rezept"]["rechnung"]["transpiration"])
+                self.assertEqual((code, r["message"]["code"], r["message"]["params"]),
+                                 (400, "msg.run.same_run_exists", {"case_id": d["fall"]}), r)
+                self.assertEqual(self._jobs(), vorher)
                 code, _, neu = self._kopie(body, d)
                 self.assertEqual(code, 200, neu)
                 self.assertEqual(neu["rezept"]["rechnung"]["wind_min"], zahl)
@@ -1844,7 +1863,8 @@ class ProfilAPI(unittest.TestCase):
         self._profil_wind_min_fest(None)
         for art, code_erwartet in (("leer", "msg.case_recipe.inputs_changed"), ("fehlt", "msg.case_recipe.input_file_missing")):
             with self.subTest(art=art):
-                body, d = self._vorlage(kennung, "oberflaeche")
+                # je Art eine eigene Vorlage (Transpiration), sonst derselbe Lauf (Laufkennung, 29.12.2026)
+                body, d = self._vorlage(kennung, "oberflaeche", transpiration=art == "leer")
                 kopie = self.sp.k.jobs / d["fall"] / f"{d['fall']}_antrieb_reihe.json"
                 if art == "leer":
                     kopie.write_text("[]")
@@ -1889,9 +1909,13 @@ class ProfilAPI(unittest.TestCase):
         code,_,d = self.api("POST","/api/fall/formular",body)
         self.assertEqual(code,200,d)
         copie = dict(body,fall=d["fall"],sha256=d["sha256"],rechnung=_formularrechnung(d["rezept"]["rechnung"]))
+        # die festen Werte bestehen die Prüfung; dieselben Parameter sind derselbe Lauf, kein neuer Jobordner
+        # (Laufkennung, creu 29.12.2026)
+        vorher = sorted(x.name for x in self.sp.k.jobs.iterdir())
         code,_,neu = self.api("POST","/api/fall/formular",copie)
-        self.assertEqual(code,200,neu)
-        self.assertNotEqual(neu["fall"],d["fall"])
+        self.assertEqual((code,neu["message"]["code"],neu["message"]["params"]),
+                         (400,"msg.run.same_run_exists",{"case_id":d["fall"]}),neu)
+        self.assertEqual(sorted(x.name for x in self.sp.k.jobs.iterdir()),vorher)
         # Oberfläche hat keinen Pufferfaktor (4a-B); eine andere feste Einstellung wird abgelehnt
         self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,rechnung={**copie["rechnung"],
                          "transpiration":not copie["rechnung"]["transpiration"]}))[0],403)
@@ -1915,11 +1939,14 @@ class ProfilAPI(unittest.TestCase):
         alt = self.sp.rezept_kopieren(d["fall"],d["sha256"],{**d["rezept"]["rechnung"],"wasser_temperatur":12.5})
         self.assertEqual(alt["rezept"]["rechnung"]["wasser_temperatur"],12.5)
         rechnung = {k:v for k,v in _formularrechnung(alt["rezept"]["rechnung"]).items() if k != "wasser_temperatur"}
+        # Die Kopie erbt 12,5 °C und hat damit dieselben Parameter wie alt: derselbe Lauf (Laufkennung, 29.12.2026).
+        # Ohne Erben wäre die Kennung eine andere und die Kopie ein neuer Lauf.
         code,_,neu = self.api("POST","/api/fall/formular",dict(body,fall=alt["fall"],sha256=alt["sha256"],rechnung=rechnung))
-        self.assertEqual(code,200,neu)
-        self.assertEqual(neu["rezept"]["rechnung"]["wasser_temperatur"],12.5)
-        direkt = self.sp.rezept_kopieren(alt["fall"],alt["sha256"],rechnung)
-        self.assertEqual(direkt["rezept"]["rechnung"]["wasser_temperatur"],12.5)
+        self.assertEqual((code,neu["message"]["code"],neu["message"]["params"]),
+                         (400,"msg.run.same_run_exists",{"case_id":alt["fall"]}),neu)
+        with self.assertRaises(Meldung) as m:
+            self.sp.rezept_kopieren(alt["fall"],alt["sha256"],rechnung)
+        self.assertEqual((m.exception.code,m.exception.params),("msg.run.same_run_exists",{"case_id":alt["fall"]}))
 
     def test_wetter_veraenderbar_aus_echter_serverantwort(self):
         """Nachtrag zu Teil 2 (creu 25.12.2026): antrieb und antrieb_reihe stehen nicht in fallrezept.VORGABEN; bei

@@ -218,7 +218,9 @@ class HoehenHTTP(unittest.TestCase):
         meta_a = self.req("GET", "/api/fall/formular", admin=True)[2]
         code, _, r = self.req("POST", "/api/fall/formular", {
             "standort": "fremd", "szenario": "ist", "antrieb": "heisser_tag", "ablauf": "wissenschaft",
-            "rechnung": {**meta_a["vorgaben"], "modus": "oberflaeche"}}, admin=True)
+            "rechnung": {**meta_a["vorgaben"], "modus": "oberflaeche",
+                         # sonst dieselben Parameter wie der Ist-Lauf der Gruppe: kein zweiter Lauf (Laufkennung, 29.12.2026)
+                         "transpiration": not meta_a["vorgaben"]["transpiration"]}}, admin=True)
         self.assertEqual(code, 200, r)
         self.assertEqual(self.h.sp.fall_rezept(r["fall"])["rezept"]["rechnung"]["hmax"],
                          round(self.h.sp.hmax("fremd"), 2))

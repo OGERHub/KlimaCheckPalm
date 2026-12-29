@@ -136,7 +136,8 @@ class ErgebnisUI(unittest.TestCase):
               await new Promise(r=>{rahmen.onload=r;document.body.appendChild(rahmen)});
               const imRahmen=(s)=>rahmen.contentDocument.querySelector(s);
               const klein=k=>imRahmen('.'+k).getBoundingClientRect();
-              ok(klein('mitte').left>klein('links').left&&klein('rechts').top>=klein('links').bottom,'Umbruch bei geöffneter Mitte verändert');
+              // ab 821 px immer nebeneinander, kein Umbruch mehr bei geöffneter Mitte (creu 27.12.2026, 0eec671)
+              ok(klein('mitte').left>=klein('links').right&&klein('rechts').left>=klein('mitte').right&&Math.abs(klein('rechts').top-klein('links').top)<1,'Spalten bei geöffneter Mitte nicht nebeneinander');
               // Raster wie felderSetzen (spaltenVorlage seit 0eec671): ab 821 px als Stil, bis 820 px aus dem Stylesheet
               imRahmen('.mitte').classList.add('zu');imRahmen('[data-t="2"]').classList.add('weg');
               imRahmen('main').style.gridTemplateColumns=spaltenVorlage({links:true,mitte:false,rechts:true},{}).vorlage;

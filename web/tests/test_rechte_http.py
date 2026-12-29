@@ -272,7 +272,9 @@ class RechteHTTP(unittest.TestCase):
                          wer in schreibt)
             self.pruefen("Batch mit LES anlegen", wer, "POST", "/api/batch",
                          {"name": "les_" + wer, "standort": self.projekt(wer),
-                          "eintraege": [{"szenario": "ist", "einstellungen": {"modus": "les"}}]},
+                          # eigenes Ensemble-Mitglied: dasselbe LES-Ist legen die alten Wege oben schon an, und gleiche
+                          # Parameter ergeben keinen zweiten Lauf (Laufkennung, creu 29.12.2026)
+                          "eintraege": [{"szenario": "ist", "einstellungen": {"modus": "les", "ensemble": 1}}]},
                          wer in forschend and self.recht(wer, "batch"))
             self.pruefen("gemeinsames Wetterprofil speichern", wer, "POST", "/api/antrieb",
                          {"name": "probe_" + wer, "werte": {}}, wer == "admin")
@@ -402,7 +404,7 @@ class RechteHTTP(unittest.TestCase):
                              "/api/szenario/archiv", {"standort": "klasse", "szenario": "v_gruppe_a",
                                                       "archiviert": archiviert}, erlaubt)
         # Rechnen: eigene Varianten und das Ist, in jeder Stufe (creu 26.12.2026); Namen ohne Login
-        rezepte = {}
+        rezepte, angelegt = {}, {}
         for wer in alle:
             for sz in ("v_" + wer[2:], "ist", "v_gruppe_b"):
                 r = {**self.rezept(wer, "oberflaeche", "klasse"), "szenario": sz}
@@ -414,13 +416,23 @@ class RechteHTTP(unittest.TestCase):
                     or (sz == "v_gruppe_b" and wer == "k_leitung")
                 name = "Rezept für " + ("eigene Variante" if eigen else "das Ist" if sz == "ist" else "Variante von B")
                 a = self.pruefen(name, wer, "POST", "/api/fall/formular", r, erlaubt)
-                if erlaubt:
+                if erlaubt and a.code == 400:
+                    # dieselben Parameter wie ein schon angelegtes Rezept (etwa das Ist einer anderen Gruppe): kein
+                    # zweiter Lauf, die Meldung nennt den vorhandenen (Laufkennung, creu 29.12.2026)
+                    self.assertEqual(a.meldung, "msg.run.same_run_exists", a.text[:300])
+                    self.assertIn(a.json()["message"]["params"]["case_id"], angelegt.get(sz, []), a.text[:300])
+                elif erlaubt:
                     self.assertEqual(a.code, 200, a.text[:300])
                     self.assertNotIn(wer, a.json()["fall"], "Fallname ohne Login")
                     rezepte.setdefault(wer, []).append(a.json())
+                    angelegt.setdefault(sz, []).append(a.json()["fall"])
+        # Ein zweiter Lauf braucht andere Parameter (Laufkennung, creu 29.12.2026); in Einfach ist das eine zweite
+        # eigene Variante
+        anlegen("k_gruppe_a", "v_gruppe_a2", zeile="zweite eigene Variante anlegen")
         a1, a2 = rezepte["k_gruppe_a"][0], self.anfrage("POST", "/api/fall/formular",
                                                          {**self.rezept("k_gruppe_a", "oberflaeche", "klasse"),
-                                                          "szenario": "v_gruppe_a"}, "k_gruppe_a").json()
+                                                          "szenario": "v_gruppe_a2"}, "k_gruppe_a").json()
+        self.assertEqual(a1["rezept"]["projekt"]["szenario"], "v_gruppe_a", a1["fall"])
         self.pruefen("eigenes Rezept bauen und einreihen", "k_gruppe_a", "POST", "/api/fall/ausfuehren",
                      {"fall": a1["fall"], "sha256": a1["sha256"], "starten": True}, True)
         self.assertEqual(self.anfrage("GET", "/api/lauf?fall=" + a1["fall"], wer="k_gruppe_a").json()["zustand"], "wartet")
@@ -450,8 +462,11 @@ class RechteHTTP(unittest.TestCase):
             self.pruefen("frühere Versionen der Variante von A", wer, "GET",
                          "/api/szenario/versionen?standort=klasse&szenario=v_gruppe_a", None, erlaubt)
         # zwei gleichzeitige Anfragen: genau eine kommt durch (Sperre je Zugang)
-        b = [self.anfrage("POST", "/api/fall/formular", {**self.rezept("k_gruppe_b", "oberflaeche", "klasse"),
-                                                          "szenario": "v_gruppe_b"}, "k_gruppe_b").json() for _ in range(2)]
+        # zwei Läufe mit verschiedenen Parametern: das Rezept der Variante von oben und eines einer zweiten Variante
+        anlegen("k_gruppe_b", "v_gruppe_b2", zeile="zweite eigene Variante anlegen")
+        b = [next(r for r in rezepte["k_gruppe_b"] if r["rezept"]["projekt"]["szenario"] == "v_gruppe_b"),
+             self.anfrage("POST", "/api/fall/formular", {**self.rezept("k_gruppe_b", "oberflaeche", "klasse"),
+                                                         "szenario": "v_gruppe_b2"}, "k_gruppe_b").json()]
         for f in b:
             (self.r / "daten/jobs" / f["fall"] / "TEST_LANGSAM").write_text("")
         codes = []
@@ -464,6 +479,14 @@ class RechteHTTP(unittest.TestCase):
         self.tabelle_4b.setdefault("zwei gleichzeitige Läufe in Einfach", {})["k_gruppe_b"] = ", ".join(map(str, sorted(codes)))
         self.assertEqual(sorted(codes), [200, 409])
         lk = rezepte["k_lehrkraft"]                   # Unterricht: keine Grenze von einem Lauf
+        # Das Ist der Lehrkraft ist dasselbe wie das der Gruppen (Laufkennung, 29.12.2026): zweiter Lauf aus einer
+        # zweiten eigenen Variante
+        anlegen("k_lehrkraft", "v_lehrkraft2", zeile="zweite eigene Variante anlegen")
+        a = self.anfrage("POST", "/api/fall/formular", {**self.rezept("k_lehrkraft", "oberflaeche", "klasse"),
+                                                        "szenario": "v_lehrkraft2"}, "k_lehrkraft")
+        self.assertEqual(a.code, 200, a.text[:300])
+        lk = [*lk, a.json()]
+        self.assertGreaterEqual(len(lk), 2, [r["fall"] for r in lk])     # sonst prüft die Schleife keine Grenze
         for f in lk:
             self.pruefen("Lehrkraft (Unterricht) reiht mehrere eigene Läufe ein", "k_lehrkraft", "POST", "/api/lauf",
                          {"fall": f["fall"]}, True)

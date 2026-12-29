@@ -1851,6 +1851,9 @@ class Parameterhilfe(unittest.TestCase):
         html = (WEB / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
         ids = set(re.findall(r'id="([A-Za-z0-9_]+)"', html))
         ids |= {"af_" + k for k in re.findall(r"\['([a-z_0-9]+)','", html.split("const AFELD=", 1)[1].split(";", 1)[0])}
+        ids |= set(re.findall(r'data-hilfe="([a-z0-9_]+)"', html))      # Felder aus Vorlagen (hilfeknopf.js, 29.12.2026)
+        admin = (WEB / "klimacheck_web" / "static" / "admin.html").read_text(encoding="utf-8")
+        admin_ids = set(re.findall(r'id="([A-Za-z0-9_]+)"', admin)) | set(re.findall(r'data-hilfe="([a-z0-9_]+)"', admin))
         # Rechenfelder stehen seit Auftrag „Ein Formular“ Teil 2 (creu 25.12.2026) nur im Fallformular
         # (fallformular.js, Schlüssel des Fallrezepts); die Erklärungen bleiben unter dem bisherigen Namen
         im_formular = {"windmin": "wind_min", "modus": "modus", "puffer": "puffer", "pufferart": "pufferart",
@@ -1860,7 +1863,9 @@ class Parameterhilfe(unittest.TestCase):
                        "richtungfest": "richtung_fest", "bodenquelle": "boden_quelle"}
         js = (WEB / "klimacheck_web" / "static" / "fallformular.js").read_text(encoding="utf-8")
         for k, e in d["felder"].items():
-            if k in im_formular and k not in ids:
+            if e.get("seite") == "verwaltung":
+                self.assertIn(k, admin_ids, f"parameter.json: Feld {k} fehlt in admin.html")
+            elif k in im_formular and k not in ids:
                 self.assertIn(im_formular[k], js, f"parameter.json: Feld {k} fehlt im Fallformular")
             else:
                 self.assertIn(k, ids, f"parameter.json: Feld {k} fehlt in index.html")

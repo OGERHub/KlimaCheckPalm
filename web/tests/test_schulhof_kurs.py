@@ -129,9 +129,11 @@ class Kurs(unittest.TestCase):
         self.assertIsNone(n["rechnung"]["druckloeser"])          # Drucklöser nur bei LES (creu 28.12.2026)
         self.assertEqual(n["notizen"]["kursbasis"], basis["fall"])
         self.assertEqual(n["projekt"]["szenario"], "idee")
-        # Name mit Wetter und Tag des Basislaufs, nicht der Anfrage (creu 28.12.2026)
-        from klimacheck_web.speicher import wetter_kurzform
-        self.assertIn(f'_idee_ofl_{wetter_kurzform(b["notizen"]["antrieb_name"])}_20260615_', neu["fall"])
+        # Laufname <projektkürzel>_<szenario>_<kennung> (DECISIONS 29.12.2026, ersetzt Wetter und Tag im Namen):
+        # Kürzel wie beim Basislauf, eigenes Szenario, Kennung aus dem Rezept mit den Werten des Basislaufs
+        from klimacheck_core import laufkennung
+        kuerzel = basis["fall"].rsplit("_", 2)[0]
+        self.assertEqual(neu["fall"], laufkennung.laufname(kuerzel, "idee", laufkennung.kennung(n)))
         from pathlib import Path
         for k in ("antrieb", "antrieb_reihe"):            # Wetter samt eingefrorener Reihe wie im Basislauf
             alt_k, neu_k = b["eingaben"].get(k), n["eingaben"].get(k)
