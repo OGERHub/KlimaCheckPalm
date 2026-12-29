@@ -120,12 +120,13 @@ def _modus(job: Path, fall: str) -> str | None:
 
 
 def teile_befehl(fall: str, job: Path, palm_arbeit: Path, palmrun: str, palmrun_optionen: str,
-                 fortsetzen: bool = False) -> str:
-    """LES in Teilen mit Sicherungspunkten (klimacheck_web.palmteile, docs/laufverwaltung.md)."""
+                 fortsetzen: bool = False, verwerfen: bool = False) -> str:
+    """LES in Teilen mit Sicherungspunkten (klimacheck_web.palmteile, docs/laufverwaltung.md). verwerfen: Start von
+    vorn darf eine vorhandene Sicherung löschen (nur nach Bestätigung, warteschlange.einreihen)."""
     q = shlex.quote
     return (f"cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.palmteile {q(fall)} --job {q(str(job))} "
             f"--palm-arbeit {q(str(palm_arbeit))} --palmrun {q(palmrun)} --optionen {q(palmrun_optionen)}"
-            + (" --fortsetzen" if fortsetzen else ""))
+            + (" --fortsetzen" if fortsetzen else " --sicherung-verwerfen" if verwerfen else ""))
 
 
 def startordner_cd(fall: str, palm_arbeit: Path, palmrun_optionen: str) -> str:
@@ -145,7 +146,8 @@ def startordner_entfernen_befehl(fall: str, palm_arbeit: Path) -> str:
 
 
 def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
-                 pmeteo: bool, palmrun: str = "palmrun", fortsetzen: bool = False) -> list[str]:
+                 pmeteo: bool, palmrun: str = "palmrun", fortsetzen: bool = False,
+                 verwerfen: bool = False) -> list[str]:
     """Die Befehle eines Laufs als kopierbare Zeilen (wie in lauf_block), für Protokoll und Anzeige."""
     q = shlex.quote
     aus = []
@@ -154,7 +156,7 @@ def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str,
         if (job / f"{fall}_strahlung.json").exists():
             aus.append(strahlung_befehl(fall, job))
     if _modus(job, fall) == "les":
-        aus.append(teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen))
+        aus.append(teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen, verwerfen))
     else:
         aus.append(f"{startordner_cd(fall, palm_arbeit, palmrun_optionen)} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
     return aus
@@ -212,7 +214,8 @@ def zuschnitt_befehl(job: Path) -> str:
 
 
 def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
-               pmeteo: bool, log: str | None = None, palmrun: str = "palmrun", fortsetzen: bool = False) -> str:
+               pmeteo: bool, log: str | None = None, palmrun: str = "palmrun", fortsetzen: bool = False,
+               verwerfen: bool = False) -> str:
     """Bash-Abschnitt für einen Fall: pmeteo (nur LES), PALM, Ende als FERTIG, GESICHERT oder ABGEBROCHEN.
     Gemeinsam für Einzelstart und Batch, damit beide gleich enden. LES rechnet in Teilen mit Sicherungspunkten
     (palmteile); fortsetzen: ohne pmeteo ab der letzten Sicherung."""
@@ -246,7 +249,7 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
     bindir = str(Path(palmrun).parent) if "/" in palmrun else ""
     les = not rans and _modus(job, fall) == "les"
     if les:                                   # Teile mit Sicherungspunkten; palmteile schreibt palmrun.log selbst
-        befehl = teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen)
+        befehl = teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen, verwerfen)
         start = f"({befehl}) < /dev/null >> {j}/palmteile.log 2>&1\npalm_rc=$?\n"
         gesichert = (f"if [ \"$palm_rc\" -eq 3 ]; then touch {j}/GESICHERT; "
                      + (f"log {q(fall + ': gesichert')}; " if log else "") + "el")

@@ -104,8 +104,8 @@ Browser-Abnahme 3b bestanden).
   `_palm_runs/patches`, nicht eingereicht); vorher prüfen, ob die aktuelle Version den Patch noch braucht. Belege
   aufheben: `kc_palm_liebig_ist_ist_v0_2_0_1` (INPUT, MONITORING, `palmrun.log`, 3D-Ausgaben der Teile 6 bis 8) und
   `kc_palm_liebig_ist_ist_v0_2_0_3` (INPUT, OUTPUT, MONITORING, USER_CODE; Jobordner unverändert lassen).
-- Wenn keine LES rechnet: Ein Direktaufruf von `klimacheck_web.palmteile` ohne `--fortsetzen` löscht vorhandene
-  Sicherungen ohne Bestätigung (Prüfbericht C1).
+- Erledigt 29.12.2026 (Prüfbericht C1): `klimacheck_web.palmteile` ohne `--fortsetzen` löscht eine vorhandene
+  Sicherung nur noch mit `--sicherung-verwerfen`; eingespielt auf 8008 und ADA erst, wenn dort keine LES rechnet.
 - Wenn keine LES rechnet (creu 25.12.2026, zurückgestellt): mehrere Logzeilen je korrigierter Datei
   zusammenfassen. Die Laufzeitschätzung im Batch bleibt, der Serverteil des Batch entfällt ohnehin.
 - Vorhandene Dateien in `USER_CODE` ohne Nachweis prüft `palm_quelltext.nachtragen` seit Prüfbericht C7 (25.12.2026):

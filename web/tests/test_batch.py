@@ -524,6 +524,7 @@ class Batch(unittest.TestCase):
         finally:
             self.sp.k.rolle = rolle
         self.assertEqual(self.sp.lauf_starten(fall, sicherung_verwerfen=True)["zustand"], "wartet")
+        self.assertIs(ws.eintrag(self.sp.k, fall).get("sicherung_verwerfen"), True)   # palmteile löscht nur damit
         eintrag = [json.loads(z) for z in self.sp.k.protokoll.read_text().splitlines()][-1]
         self.assertEqual((eintrag["aktion"], eintrag["sicherung_verworfen"]), ("lauf_eingereiht", True))
         # Batch (ältere, nie gestartete Batches): ein geplanter Fall mit Sicherungsdaten wird nicht eingereiht

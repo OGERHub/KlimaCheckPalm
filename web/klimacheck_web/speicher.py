@@ -2246,9 +2246,11 @@ class Speicher:
         from klimacheck_core import palm_stufe     # CPU kann die PALM-Stufe (creu 25.12.2026); fall.json beim Lauf
         palm_stufe.vor_start(job, fall, k.palm_arbeit, k.palmrun_optionen, fortsetzen=False, schreiben=False)
         self.palm_quelltext_nachtragen(fall, k)
-        ws.einreihen(self.k, fall, ressourcen_override=ressourcen_override)
+        ws.einreihen(self.k, fall, ressourcen_override=ressourcen_override,
+                     sicherung_verwerfen=verworfen and sicherung_verwerfen)
         innen = lauf_befehle(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,
-                             fj.get("pmeteo_noetig", True), palmrun=k.palmrun)
+                             fj.get("pmeteo_noetig", True), palmrun=k.palmrun,
+                             verwerfen=verworfen and sicherung_verwerfen)
         self.protokolliere("lauf_eingereiht", standort=fj.get("standort_id"), fall=fall,
                            befehle=list(innen),       # nur Befehle, kein Text (Sprachmodul)
                            **({"sicherung_verworfen": True} if verworfen else {}))

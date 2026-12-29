@@ -184,7 +184,10 @@ flowchart LR
   gesicherte Modellzeit aus `status.json` (`msg.run.restart_discards_backup`, ohne Zeitangabe
   `msg.run.restart_discards_backup_time_unknown`) und verweist auf „Ab Sicherung weiterrechnen“. Das gilt auch
   für `batch starten` und im getrennten Betrieb schon auf dem Webknoten. Die Oberfläche fragt vor „Neu starten“ nach
-  und nennt, was verloren geht. Offen: `warteschlange einreihen <fall>` auf der Kommandozeile prüft das nicht.
+  und nennt, was verloren geht. `warteschlange einreihen <fall>` prüft dasselbe (`--sicherung-verwerfen`). Auch
+  `palmteile` selbst bricht einen Start von vorn bei vorhandener Sicherung ab und löscht nichts, außer mit
+  `--sicherung-verwerfen`; die Warteschlange setzt den Schalter nur, wenn das Verwerfen bestätigt wurde
+  (Eintrag `sicherung_verwerfen`, 29.12.2026).
 
 ## PALM-Quelltextkorrektur je LES
 

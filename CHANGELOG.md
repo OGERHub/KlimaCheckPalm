@@ -8,6 +8,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Fehlerbehebung (29.12.2026): `palmteile` löscht bei einem Start von vorn eine vorhandene Sicherung samt Ausgaben
+  und MONITORING nur noch mit `--sicherung-verwerfen`; ohne bricht es ab und löscht nichts. Die Warteschlange setzt
+  den Schalter nur nach bestätigtem Verwerfen, auch `warteschlange einreihen --sicherung-verwerfen`.
 - Fehlerbehebung (29.12.2026): Alle Ansichten (linke Karte, große Karte, Zusatzkarten, Wertetabelle, Vergleich zweier
   Läufe, Variantenvergleich) nennen bei Θ und Wind die Höhe der zur gewählten Zeit verwendeten Quelle, der Vergleich
   je Lauf die eigene. Bericht, Vergleichsbericht und QGIS-Export nennen dieselben Höhen wie die Karte (Titel, bei

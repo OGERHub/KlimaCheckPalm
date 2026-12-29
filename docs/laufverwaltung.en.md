@@ -165,7 +165,9 @@ flowchart LR
   message names the saved model time from `status.json` (`msg.run.restart_discards_backup`, without a time
   `msg.run.restart_discards_backup_time_unknown`) and points to “Continue from save point”. This also applies to
   `batch starten` and, in split operation, already on the web node. The interface asks before “Restart” and names
-  what is lost. Open: `warteschlange einreihen <case>` on the command line does not check this.
+  what is lost. `warteschlange einreihen <case>` checks the same (`--sicherung-verwerfen`). `palmteile` itself also
+  aborts a restart when a save point exists and deletes nothing, except with `--sicherung-verwerfen`; the queue sets
+  the switch only when discarding was confirmed (entry `sicherung_verwerfen`, 29.12.2026).
 
 ## PALM source correction for each LES
 

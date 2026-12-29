@@ -183,6 +183,30 @@ class Teile(unittest.TestCase):
     def test_fortsetzen_ohne_sicherung(self):
         self.assertEqual(self.rechnen(fortsetzen=True), 1)
 
+    def test_start_von_vorn_loescht_sicherung_nur_mit_bestaetigung(self):
+        # Prüfbericht C1, creu 24.12.2026: auch der Direktaufruf verwirft eine Sicherung nicht stillschweigend
+        for ordner, name in (("RESTART", "f_d3d.004"), ("OUTPUT", "f_3d.004.nc"), ("MONITORING", "f_rc.004")):
+            (self.job / ordner).mkdir(exist_ok=True)
+            (self.job / ordner / name).write_text("alt")
+        self.assertEqual(self.rechnen(minuten=60), 1)
+        for ordner, name in (("RESTART", "f_d3d.004"), ("OUTPUT", "f_3d.004.nc"), ("MONITORING", "f_rc.004")):
+            self.assertEqual((self.job / ordner / name).read_text(), "alt")
+        self.assertIn("--sicherung-verwerfen", (self.job / "palmrun.log").read_text())
+        self.assertFalse((self.job / ".t").exists(), "palmrun nicht gestartet")
+        self.assertEqual(self.rechnen(minuten=60, verwerfen=True), 0)
+        self.assertFalse((self.job / "OUTPUT" / "f_3d.004.nc").exists())
+        self.assertEqual(pt.sicherungen(self.job, "f"), [])
+        self.assertEqual((self.job / ".t").read_text().strip(), "300")
+
+    def test_befehle_tragen_den_schalter_nur_nach_bestaetigung(self):
+        from klimacheck_web import batch
+        a = batch.teile_befehl("f", self.job, self.arbeit, "palmrun", "-X 4")
+        self.assertNotIn("--sicherung-verwerfen", a)
+        self.assertIn("--sicherung-verwerfen", batch.teile_befehl("f", self.job, self.arbeit, "palmrun", "-X 4",
+                                                                  verwerfen=True))
+        self.assertNotIn("--sicherung-verwerfen", batch.teile_befehl("f", self.job, self.arbeit, "palmrun", "-X 4",
+                                                                     fortsetzen=True, verwerfen=True))
+
     def test_absturz_behaelt_letzte_sicherung(self):
         with mock.patch.dict(os.environ, KC_TEST_SCHRITT="0.1"):
             # zweiter Teil stürzt ab: palmrun ohne „finished“

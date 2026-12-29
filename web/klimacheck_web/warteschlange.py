@@ -187,7 +187,8 @@ def sicherung_pruefen(k, fall: str, verwerfen: bool = False) -> None:
 
 
 def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None = None,
-              ressourcen_override: bool = False, fortsetzen: bool = False) -> dict:
+              ressourcen_override: bool = False, fortsetzen: bool = False,
+              sicherung_verwerfen: bool = False) -> dict:
     with _warteschlangensperre(k):
         job = Path(k.jobs) / fall
         if not job.is_dir():
@@ -209,6 +210,8 @@ def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None
             d["ressourcen_override"] = True
         if fortsetzen:
             d["fortsetzen"] = True
+        elif sicherung_verwerfen and palmteile.sicherungen(job, fall):
+            d["sicherung_verwerfen"] = True              # bestätigt (sicherung_pruefen); palmteile löscht nur damit
         _atomar(o / f"{time.time_ns():020d}_{fall}.json", d)
         status_setzen(job, zustand=WARTEND, schritt=None, reasons=[], batch=batch, eingereiht=d["eingereiht"],
                       message=_wartehinweis(ressourcen_override), pausiert=False,
@@ -530,6 +533,7 @@ def lauf(k, fall: str) -> int:
             return 0 if zustand == "done" else 1
 
     fortsetzen = e.get("fortsetzen") is True
+    verwerfen = not fortsetzen and e.get("sicherung_verwerfen") is True
     try:
         if not fortsetzen and not (job / f"{fall}_fall.json").exists():
             with _warteschlangensperre(k):
@@ -567,11 +571,12 @@ def lauf(k, fall: str) -> int:
             skript = job / "ausfuehren.sh"
             skript.write_text("#!/bin/bash\n# vom Abarbeiter erzeugt (klimacheck_web.warteschlange)\n" +
                               lauf_block(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo,
-                                         palmrun=fk.palmrun, fortsetzen=fortsetzen), encoding="utf-8")
+                                         palmrun=fk.palmrun, fortsetzen=fortsetzen, verwerfen=verwerfen),
+                              encoding="utf-8")
             schritt = "palm_resume" if fortsetzen else "pmeteo_palm" if pmeteo else "palm"
             status_setzen(job, zustand="running", schritt=schritt, sichern_angefordert=None, teile=None)
             for b in lauf_befehle(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo,
-                                  palmrun=fk.palmrun, fortsetzen=fortsetzen):
+                                  palmrun=fk.palmrun, fortsetzen=fortsetzen, verwerfen=verwerfen):
                 protokoll(k, fall, "log.queue.step", case_id=fall, step=schritt, command=b)
             prozess = subprocess.Popen(["bash", str(skript)])
         with prozess:
@@ -707,6 +712,8 @@ def main(argv=None) -> int:
     try:
         if a.befehl == "einreihen":     # Start von vorn: Sicherung nur mit --sicherung-verwerfen löschen
             sicherung_pruefen(k, a.fall, a.sicherung_verwerfen)
+            einreihen(k, a.fall, sicherung_verwerfen=a.sicherung_verwerfen)
+            return 0
         {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn,
          "anhalten": lambda k, f: anhalten(k, f, True),
          "fortsetzen": lambda k, f: anhalten(k, f, False),

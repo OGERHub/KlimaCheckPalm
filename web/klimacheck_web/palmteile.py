@@ -25,6 +25,10 @@ die Prozesszahl gebunden (restart_data_format 'mpi_shared_memory'): eine Fortset
 palmrun-Optionen wie der Anfang.
 
   python3 -m klimacheck_web.palmteile <fall> --job J --palm-arbeit P --palmrun X --optionen "..." [--fortsetzen]
+                                      [--sicherung-verwerfen]
+Ein Start von vorn (ohne --fortsetzen) löscht Sicherung, Ausgaben und MONITORING. Hat der Fall eine Sicherung, bricht
+er ab, außer --sicherung-verwerfen ist gesetzt; dieselbe Regel wie für alle Startwege (creu 24.12.2026,
+warteschlange.sicherung_pruefen). Die Warteschlange setzt den Schalter nur nach ausdrücklicher Bestätigung.
 Rückgabe: 0 Lauf bis end_time gerechnet, 3 auf Wunsch gesichert und beendet, 1 Fehler.
 Überblick: docs/laufverwaltung.md (Abschnitt Sicherungspunkte).
 """
@@ -244,7 +248,8 @@ def aufraeumen_ende(job: Path, fall: str) -> None:
 
 
 def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str, *, fortsetzen: bool = False,
-            minuten: float | None = None, log: Path | None = None, sprache: str | None = None) -> int:
+            minuten: float | None = None, log: Path | None = None, sprache: str | None = None,
+            verwerfen: bool = False) -> int:
     sprache = sprachmodul.kommandozeilensprache(sprache)
     T = lambda k, **p: sprachmodul.text(f"log.palm_parts.{k}", p, sprache)   # noqa: E731
     log = log or job / "palmrun.log"
@@ -274,6 +279,10 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
         t_stand = max(x for x in (0.0, t_rc, t_st) if x is not None)
         teil = (teil_st + 1) if teil_st is not None else max(1, len(list((job / "MONITORING").glob(f"{fall}_rc*"))))
     else:
+        if sicherungen(job, fall) and not verwerfen:   # Sicherung nie stillschweigend löschen (creu 24.12.2026)
+            with log.open("a") as f:
+                f.write(T("restart_data_kept") + "\n")
+            return 1
         _altlasten_bereinigen(job, fall)
 
     modus = "a" if fortsetzen else "w"
@@ -394,11 +403,12 @@ def main(argv=None) -> int:
     ap.add_argument("--palmrun", required=True, help=T("palmrun"))
     ap.add_argument("--optionen", required=True, help=T("options"))
     ap.add_argument("--fortsetzen", action="store_true", help=T("resume"))
+    ap.add_argument("--sicherung-verwerfen", action="store_true", help=T("discard"))
     ap.add_argument("--minuten", type=float, help=T("minutes"))
     ap.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=s))
     a = ap.parse_args(argv)
     return rechnen(a.fall, a.job, a.palm_arbeit, a.palmrun, a.optionen, fortsetzen=a.fortsetzen,
-                   minuten=a.minuten, sprache=a.sprache)
+                   minuten=a.minuten, sprache=a.sprache, verwerfen=a.sicherung_verwerfen)
 
 
 if __name__ == "__main__":
