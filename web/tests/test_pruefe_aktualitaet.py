@@ -258,8 +258,9 @@ class A5PrivateDateien(Testbaum):
         privat = {"docs__notiz_DOT_md": "x", "docs__intern__katalog_DOT_md": "x"}
         mit = self.baum(unversioniert=("docs/notiz.md", "docs/intern/katalog.md"), **fest, **privat)
         ohne = self.baum(**fest)
-        soll = {("docs/werkzeuge.md: docs/intern/katalog.md", "Verweis auf Datei außerhalb von git"),
-                ("docs/werkzeuge.md: docs/fehlt.md", "genannter Pfad fehlt im Repository")}
+        # ausgeschlossene Pfade (docs/intern/) sind bewusst nicht veröffentlicht: kein Befund, ob die Datei hier liegt
+        # oder nicht (öffentliche Kopie, creu 29.12.2026)
+        soll = {("docs/werkzeuge.md: docs/fehlt.md", "genannter Pfad fehlt im Repository")}
         for name, q in (("mit", mit), ("ohne", ohne)):
             with self.subTest(name):
                 self.assertEqual({(b.fundstelle, b.text) for b in pa.pruefe_a5(q)}, soll)

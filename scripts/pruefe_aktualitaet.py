@@ -124,9 +124,12 @@ class Quellen:
         """Pfad steht in ``docs/veroeffentlichung-ausschluss.txt``. Ob so eine Datei auf dem Rechner liegt, ist Zufall
         (``docs/intern/`` nur auf hal2) und darf das Ergebnis nicht ändern (creu 29.12.2026)."""
         rel = rel.rstrip("/")
-        zeilen = (z.strip() for z in self.text("docs/veroeffentlichung-ausschluss.txt").splitlines())
-        return any(rel == a.rstrip("/") or (a.endswith("/") and rel.startswith(a))
-                   for a in zeilen if a and not a.startswith("#"))
+        if not hasattr(self, "_ausschluss"):        # einmal je Lauf zerlegen; A5 fragt jeden genannten Pfad
+            zeilen = (z.strip() for z in self.text("docs/veroeffentlichung-ausschluss.txt").splitlines())
+            liste = [a for a in zeilen if a and not a.startswith("#")]
+            self._ausschluss = ({a.rstrip("/") for a in liste}, tuple(a for a in liste if a.endswith("/")))
+        genau, ordner = self._ausschluss
+        return rel in genau or rel.startswith(ordner)
 
     def dateien(self, muster: str) -> list[str]:
         """Versionierte Dateien nach glob-Muster (relativ zu root), sortiert."""
