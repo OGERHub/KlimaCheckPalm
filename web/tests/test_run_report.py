@@ -650,7 +650,7 @@ class SingleRunReport(unittest.TestCase):
             self.assertIn(f"<h2>{heading}</h2>", html)
             self.assertIn(f"<td>{value}</td>", html)
             self.assertIn("Test &amp; Hof", html)
-            # Paket ohne KAM_: Herkunft ohne ENVI-met (materialherkunft, creu 26.12.2026); Gegenprobe test_materialherkunft
+            # Paket ohne KAM_: Herkunft ohne ENVI-met (materialherkunft, creu 26.12.2026)
             self.assertNotIn("ENVI-met", html)
         data = report.model_dump(mode="json")
         data.pop("run_sheet")

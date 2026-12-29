@@ -53,7 +53,7 @@ Alle Materialwerte stehen in der Materialdatenbank (`core/klimacheck_core/materi
 | Standardbelag | `site/gemeinsam/scripts/gpkg_anlegen.py` Z. 1–14; `modellkarte_aktualisieren.py` Z. 3–6, 93 | nicht kartierte Flächen: Pflaster, Albedo 0,22, Emissivität 0,95 | Annahme, als ungeprüft markiert | |
 | Rauigkeit | `palm_treiber.py` Z. 625 ff.; Namelistvorlagen `fall_bauen.P3D` und `fall_bauen.P3D_PROFILE` (`allow_roughness_limitation`) | PALM begrenzt z0 (`allow_roughness_limitation = .T.`); KlimaCheck meldet die Begrenzung je Fall | PALM, Festlegung 15.11. | |
 | Hecken (Liebig-Neuaufbau) | `core/klimacheck_core/hecken.py` Z. 27–40 (`pocock_lai`), 43–65 (`heckenbreite`), 68–84 (`hecken_lad`); `scripts/palm_liebig_neuaufbau.py` (`hecken`) | Maske und Höhe aus dem Paket (`veg_typ == 2`, `veg_hoehe_m.tif`); LAI nach [Pocock et al. 2010](../literatur/literatur.md#pocock2010) Tab. 3, Klasse `hecke_neu`, Koeffizienten aus `materialdatenbank.json` (`regeln/pocock_lai`), am Bereichsrand geklemmt; LAD = max(LAI, 0)/h; Breite = kürzerer zusammenhängender Lauf gleich hoher Heckenzellen (Zeile/Spalte) · Zellgröße | Verfahren (DECISIONS 22.12., ENVI-met-Ausbau) | Breite aus dem Raster, nicht gemessen |
-| MOF-Laubstreu | `site/gemeinsam/scripts/mof_laubstreu.py` Z. 1–6 | PALM-Vorgabe „bare soil, medium“ | Abbildung | Streu nicht eigens modelliert |
+| MOF-Laubstreu | Werkzeug `mof_laubstreu.py` (am 29.12.2026 entfernt) | PALM-Vorgabe „bare soil, medium“ | Abbildung | Streu nicht eigens modelliert |
 
 ## 4 Vegetation
 

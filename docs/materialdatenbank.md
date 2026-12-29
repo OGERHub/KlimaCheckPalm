@@ -1,6 +1,6 @@
 # Gemeinsame Materialdatenbank
 
-Einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9): PALM-Tabellen mit Zeilenbeleg, belegte Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`), Baumwerte mit Literaturbeleg (`pflanze:palm:*`), Projektannahmen (`annahme:*`), SOLWEIG, Katalog und Legacy. Der Code liest die Werte über `klimacheck_core.materialbestand`; der Belagkatalog verweist auf Einträge. ENVI-met-Datenbankwerte, ENVI-met-Kennungen und Verweise auf ENVI-met-Skripte gehören nicht dazu (Entscheidungen 07.12.2026 und 23.12.2026; ein Wächtertest prüft das). Den Stand vor der Bereinigung vom 23.12.2026 (SHA-256 `bb16976c…`, auf den die eingefrorenen Paketstände von `palm_liebig_ist` verweisen) bewahrt die Archivkopie `<KC_DATEN>/archiv/envimet/materialdatenbank_bb16976cb48d.json` auf. Die JSON-Datei ist die gepflegte Quelle (Entscheidungen 07.12. und 11.12.2026); `scripts/materialdatenbank_extrahieren.py` ist ein Archivwerkzeug.
+Einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9): PALM-Tabellen mit Zeilenbeleg, belegte Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`), Baumwerte mit Literaturbeleg (`pflanze:palm:*`), Projektannahmen (`annahme:*`), SOLWEIG, Katalog und Legacy. Der Code liest die Werte über `klimacheck_core.materialbestand`; der Belagkatalog verweist auf Einträge. ENVI-met-Datenbankwerte, ENVI-met-Kennungen und Verweise auf ENVI-met-Skripte gehören nicht dazu (Entscheidungen 07.12.2026 und 23.12.2026; ein Wächtertest prüft das). Den Stand vor der Bereinigung vom 23.12.2026 (SHA-256 `bb16976c…`, auf den die eingefrorenen Paketstände von `palm_liebig_ist` verweisen) bewahrt die Archivkopie `<KC_DATEN>/archiv/envimet/materialdatenbank_bb16976cb48d.json` auf. Die JSON-Datei ist die gepflegte Quelle (Entscheidungen 07.12. und 11.12.2026); das frühere Archivwerkzeug `materialdatenbank_extrahieren.py` ist am 29.12.2026 entfernt.
 
 Extraktion: 2026-11-17T21:42:07.393372+00:00; Ausgangscommit `5064e5278840ac182ae3109a39686f7039d8ec3a`.
 
@@ -97,7 +97,7 @@ Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimm
 
 Die Datenbank ist die gepflegte Quelle; sie wird nicht mehr aus allen Quellen neu erzeugt (Entscheidungen 07.12. und 11.12.2026). Die Ersterstellung (17.11.2026) steht im git-Verlauf. Änderungen gehen bewusst in `materialdatenbank.json`; `core/tests/test_materialdatenbank.py` prüft danach alle Einträge mit der Editorprüfung (`materialprofile.pruefe_eintrag`), die Belege und den Wächter gegen ENVI-met-Rückstände. Unveränderte PALM-Vorgaben bestehen die Editorprüfung auch außerhalb der Bereichsgrenzen (z. B. `palm:gruensubstrat:7` vg_alpha = 0), Nutzereinträge nicht. Literaturbelege nennen ihren Schlüssel (`schluessel`); `zeile` ist dessen Kopfzeile in `docs/literatur/literatur.bib` und wird bei Änderungen der Bibliothek nachgeführt, ebenso die Prüfsumme in `quellen`.
 
-`scripts/materialdatenbank_extrahieren.py` ist ein Archivwerkzeug (geht mit dem ENVI-met-Ausbau ins Archiv-Repo). Es ruft das am 23.12.2026 entfernte `materialbestand.ohne_envimet` auf und läuft im Code-Repo nicht mehr; der frühere PALM-Tabellenvergleich (`--palm`) ist damit vorerst nicht verfügbar.
+Das frühere Archivwerkzeug `materialdatenbank_extrahieren.py` ist am 29.12.2026 aus dem Repository entfernt (im git-Verlauf des privaten Repositorys); der frühere PALM-Tabellenvergleich (`--palm`) ist damit nicht verfügbar.
 
 ### Außenwand WDVS (`aufbau:schule_buero_aussenwand_wdvs`)
 
@@ -886,11 +886,7 @@ Aufbereitung: 2026-12-15T01:08:48.366809+00:00; Modus `gespeicherter_Bestand`; E
 
 Bei einer Bestandsaufbereitung bleiben Datum, Commit und Quellenhashes der ursprünglichen Extraktion erhalten. Keine erneute Sichtung externer Quellen, keine neue Literaturrecherche, keine Modellvalidierung. Der Eingangsbestand ist über seine SHA-256 in `aufbereitung` belegt.
 
-Wiederholen ohne externe Zugriffe:
-
-```bash
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B scripts/materialdatenbank_extrahieren.py --bestand core/klimacheck_core/materialdatenbank.json
-```
+Wiederholen ging mit dem Archivwerkzeug `materialdatenbank_extrahieren.py` (`--bestand core/klimacheck_core/materialdatenbank.json`), das am 29.12.2026 aus dem Repository entfernt ist.
 
 - [x] Skalierung von hydro_lf aus der angegebenen Einheit, einschließlich gespeicherter Vorwerte; Rohwerte unverändert.
 - [x] Materialreferenz und Schichtdicke getrennt belegt; Tiefenlage als Summe der vorherigen Dicken erklärt.

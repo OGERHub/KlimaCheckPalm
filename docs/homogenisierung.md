@@ -15,7 +15,7 @@ geprüfte Übereinstimmung und noch offene Nachweise. Die Kennungen bleiben bei 
 **Kurzfassung 21.11.2026.** Die KAM-Pakete Liebig und Steinmühle sind mit dem korrigierten Adapter neu gebaut.
 Jede dabei gelesene Stoffeigenschaft stammt aus PALM, aus Literatur in `literatur.bib` oder aus einer
 ausdrücklichen Festlegung des Projektleiters; ENVI-met-Werte wirken nur noch als Modellaufbau (Geometrie,
-Schichtfolgen, Zuordnungen) oder werden durch PALM ersetzt (Prüfung mit `scripts/paket_herkunft_pruefen.py`,
+Schichtfolgen, Zuordnungen) oder werden durch PALM ersetzt (Prüfung mit dem Werkzeug `paket_herkunft_pruefen.py`, ENVI-met-Weg, (29.12.2026 aus dem Repository entfernt, im git-Verlauf des privaten Repositorys),
 0 ungeklärte Werte). Offen sind die Neuberechnung der KAM-Läufe und das Committen des Datenordners; die Lage beider Modelle ist
 bestätigt. Der Referenzzustand (O02/O03/O08/O09) ist ein eigener Strang für einen späteren
 zweiten Rechenweg und keine Bedingung für die Rechenbasis.
@@ -100,7 +100,7 @@ Umgesetzt: Adapter (`0966c20`, `4b48aa4`, `a58c41f`), Parameterliste `material_q
 PALM und [Kotthaus et al. 2014](literatur/literatur.md#kotthaus2014)), Pakete `projekte/liebig/paket` und
 `projekte/steinmuehle/paket` am 21.11. neu gebaut (im Datenordner, dort noch nicht committet).
 
-**Herkunftsprüfung der Pakete** (`scripts/paket_herkunft_pruefen.py`, 21.11.2026): baut beide Pakete wie
+**Herkunftsprüfung der Pakete** (Werkzeug `paket_herkunft_pruefen.py`, 21.11.2026, (29.12.2026 aus dem Repository entfernt, im git-Verlauf des privaten Repositorys)): baut beide Pakete wie
 `standort_bauen.py`, ohne zu schreiben, und ordnet jeden Wert ein, den der Adapter aus den Listen liest.
 
 | Art | Liebig | Steinmühle | Bedeutung |
@@ -149,9 +149,7 @@ Quellenangaben und offenen Normalisierungen stehen im
 | HG-K06 | erledigt im angegebenen Prüfumfang | Gezielte Regressionstests und Schema 0.2 ergänzt. | 20 Tests und vollständige Draft-2020-12-Schemaprüfung bestanden. Syntax, Einrückung und Whitespace geprüft; Ruff/Flake8/Pyflakes/Pylint nicht installiert. Keine empirische Modellvalidierung. |
 | HG-K07 | erledigt | Datenbank und Bericht aus gespeicherten Rohangaben gemeinsam neu erzeugt; Aufbereitung getrennt von ursprünglicher Extraktion belegt. | Eingangsbestand und Extraktor mit SHA-256 erfasst. In diesem Korrekturschritt keine erneuten externen Quellenzugriffe und keine Modellläufe. |
 
-Codebelege: [Aufbereitung:786](../scripts/materialdatenbank_extrahieren.py#L786),
-[Konsistenzprüfung:751](../scripts/materialdatenbank_extrahieren.py#L751),
-[Berichtsregister:957](../scripts/materialdatenbank_extrahieren.py#L957),
+Codebelege: Aufbereitung, Konsistenzprüfung und Berichtsregister in `materialdatenbank_extrahieren.py` (29.12.2026 aus dem Repository entfernt, im git-Verlauf des privaten Repositorys);
 [Tests](../core/tests/test_materialdatenbank.py),
 [Schema](../spec/materialdatenbank.schema.json). Die Prüfergebnisse sind außerdem
 in [STATE.md](../STATE.md) festgehalten.

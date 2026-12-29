@@ -23,7 +23,7 @@ from .meldungen import Meldung
 
 OFFEN = Path(__file__).with_name("materialdatenbank.json")
 VORRANG = ("palm", "material", "aufbau", "boden", "pflanze_1d", "klimacheck", "pflanze", "solweig", "legacy")
-# Quellen mit ENVI-met-Datenbankinhalt; Wächter in den Tests, gelesen vom Archivwerkzeug materialdatenbank_extrahieren
+# Quellen mit ENVI-met-Datenbankinhalt; Wächter in den Tests
 ENVI_QUELLEN = re.compile(r"\.edb$|envi_materials\.py$|plant_library/catalog\.json$|material_library/catalog\.json$")
 
 

@@ -1796,7 +1796,8 @@ class Werkzeugliste(unittest.TestCase):
                  "klimacheck_web/server.py", "klimacheck_web/speicher.py", "klimacheck_web/ergebnisse.py",
                  "klimacheck_web/werkzeuge.py", "klimacheck_web/version.py",   # Module ohne Aufruf
                  "/util/", "/qgis-stand-", "/_extern/",
-                 "/docs/data/")                 # nicht versionierte Projektdaten; Nachvollzug in deren README
+                 "/docs/data/",                 # nicht versionierte Projektdaten; Nachvollzug in deren README
+                 "/out/")                       # Arbeitsausgaben, von git ausgeschlossen (.gitignore)
 
     def test_vollstaendig_und_vorhanden(self):
         import re

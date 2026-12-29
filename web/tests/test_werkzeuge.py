@@ -32,7 +32,7 @@ class TestWerkzeuge(unittest.TestCase):
         alle = [e for g in w.werkzeuge() for e in g["eintraege"]]
         self.assertTrue(all("`" not in a for e in alle for a in e["aufrufe"]))
         namen = " ".join(e["werkzeug"] for e in alle)
-        for s in ("standort_bauen.py", "station_antrieb.py", "envimet_standort.py", "antrieb_bauen.py", "dwd_cdc.py"):
+        for s in ("standort_bauen.py", "station_antrieb.py", "antrieb_bauen.py", "dwd_cdc.py"):
             self.assertIn(s, namen)
 
     def test_englische_texte_fuer_alle_werkzeuge_mit_identischen_aufrufen(self):

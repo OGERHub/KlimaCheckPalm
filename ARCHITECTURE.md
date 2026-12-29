@@ -75,7 +75,7 @@ bleiben der begründeten, quellenbelegten und versionierten Adminpflege vorbehal
 Boden/Wasser und 1D-/3D-Pflanzen in einem Datenmodell mit Herkunft je Eigenschaft
 zusammen. Projektkorrekturen, Modellzuordnungen und ursprüngliche Angaben bleiben
 nachvollziehbar. Die JSON-Datei ist die gepflegte Quelle ([DECISIONS](DECISIONS.md) 07.12., 11.12.2026);
-`scripts/materialdatenbank_extrahieren.py` ist ein Archivwerkzeug;
+das frühere Archivwerkzeug `materialdatenbank_extrahieren.py` ist am 29.12.2026 entfernt;
 Vertrag: `spec/materialdatenbank.schema.json`; Umfang, Belege und Inkonsistenzen:
 [Materialdatenbank](docs/materialdatenbank.md).
 

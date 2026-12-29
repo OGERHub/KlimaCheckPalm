@@ -1,4 +1,4 @@
-"""Materialdatenbank: Quellwerte, Schichtidentitaeten und Wächter (ohne das Archivwerkzeug materialdatenbank_extrahieren).
+"""Materialdatenbank: Quellwerte, Schichtidentitaeten und Wächter.
 
 Golden-Zahlen aus den angegebenen PALM-/Projektquellen, keine Modellvalidierung.
 Diese Tests greifen nicht selbst auf Installationen oder Projektdaten zu.

@@ -1023,11 +1023,6 @@
   },
   {
    "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: site/gemeinsam/scripts/mof_laubstreu.py Z. 1–6",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
    "fundstelle": "docs/palm/eigene-physik.md: site/gemeinsam/scripts/station_antrieb.py Z. 14–31",
    "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
   },
@@ -1243,43 +1238,8 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: -Testreferenzjahr (TRY) als CSV für den ENVI-met-Import (Detailed Weather → Select CSV,",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/werkzeuge.md: et, drei PALM-Static-Driver und je drei ENVI-met-INX und Projekt-EDB für 5.9 und 6.0 übe",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "scripts/fall_ableiten.py: nten Werte (``--modus``, ``--puffer``). Pufferstufe und Wind-/Pufferregel bestimmt ``fallre",
    "text": "Pufferstufe"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: # ENVI-met verwendet auch Tags wie <3Dplants>. Das",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: # Rasterdatei beginnt im Norden; ENVI-met-INX-Matrix wird ebenfalls Nord nach Süd",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: flow-Laubstreu-Profil in Standortpaket, ENVI-met-INX und EDB übernehmen. Erhält Wiese (",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: und Farn-/Krautschicht (101). Das neue ENVI-met- Profil verweist auf dieselben Lehm-Soi",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "site/gemeinsam/scripts/mof_laubstreu.py: verwendet auch Tags wie <3Dplants>. Das ENVI-met-Dokument unverändert lassen",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
   {
    "pruefung": "A6",
