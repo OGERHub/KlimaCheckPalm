@@ -1433,7 +1433,7 @@ sie beim Hinzufügen der Ebene). Mit Vergleich des aktuellen Reiters (Basis bei 
 „Simulationen vergleichen“) zusätzlich `<größe>_minus_vergleich.tif`.
 Messpunkte und Flächen kommen als `messpunkte.gpkg`, ihre Tagesgänge als `tagesgang.csv`; `LIESMICH.txt`
 beschreibt den Inhalt. Die Lage kommt aus dem gespeicherten Fall, auch bei verfeinertem Gitter; fehlt sie, meldet
-der Export den Grund. Die Bandnamen nennen die Ortszeit mit dem festen Versatz des Laufs zu UTC. Der Export liegt unter `KC_DATEN/exporte/` und wird als ZIP heruntergeladen. Ohne
+der Export den Grund. Die Bandnamen nennen die Ortszeit mit dem festen Versatz des Laufs zu UTC, bei Θ und Wind auch die Höhe wie in der Karte (Differenzraster: beide Höhen, wenn sie verschieden sind). Der Export liegt unter `KC_DATEN/exporte/` und wird als ZIP heruntergeladen. Ohne
 Oberfläche: `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]` oder für ein ganzes Projekt
 `site/projekt.sh <projekt> export` (Fälle nach `<projekt>/export/<fall>/`, Varianten gegen Basis nach
 `<projekt>/export/<variante>_gegen_ist_<klima>_<rechnung>/`).

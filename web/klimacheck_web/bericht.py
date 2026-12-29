@@ -152,11 +152,14 @@ def kennzahlen(job: Path, fall: str) -> dict:
             except Exception as ex:                             # noqa: BLE001
                 reihe.append({"index": i, "fehler": str(ex)}); continue
             s = dict(statistik(f), index=i, zeit_s=t, ortszeit_h=(t0 + t / 3600.0) % 24)
+            if (hoehe := e.feldhoehe_m(job, fall, g, t)) is not None:
+                s["hoehe_m"] = hoehe                             # B18: Höhe der zur Zeit verwendeten Quelle
             if g == "utci":
                 s["klassen"] = utci_anteile(f)
             reihe.append(s)
             felder[i] = f
-        aus["groessen"][g] = {"text": m["groessen"][g], "art": art, "zeiten": reihe}
+        titel = e.lauftitel(job, fall, g, [z["zeit_s"] for z in reihe if "zeit_s" in z])
+        aus["groessen"][g] = {"text": titel or m["groessen"][g], "art": art, "zeiten": reihe}
         aus["felder"][g] = felder                               # nur für den Vergleich, nicht ins JSON
     return aus
 
@@ -223,6 +226,8 @@ def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict, regel_a: dic
                     hinweise.append(h)
             r = {"index_a": a.get("index", i), "index_b": b.get("index", j), "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"],
                  "ortszeit_h": a.get("ortszeit_h"), "scenario_local_time_h": b.get("ortszeit_h"),
+                 **({"hoehe_a_m": a.get("hoehe_m"), "hoehe_b_m": b.get("hoehe_m")}
+                    if a.get("hoehe_m") is not None or b.get("hoehe_m") is not None else {}),
                  "d_mittel": a["mittel"] - b["mittel"],
                  "d_p95": a["p95"] - b["p95"], "d_max": a["max"] - b["max"]}
             d = fa[i] - fb[j]
@@ -244,6 +249,12 @@ def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict, regel_a: dic
     if hinweise:
         aus["hinweise"] = hinweise
     return aus
+
+
+def _hoehe_wechselt(eintraege: list[dict], *schluessel: str) -> bool:
+    """Nennt die Quelle von Θ oder Wind innerhalb der Einträge verschiedene Höhen? Dann bekommt die Tabelle eine
+    Höhenspalte; sonst steht die Höhe nur im Titel (creu 29.12.2026)."""
+    return any(len({z.get(k) for z in eintraege if z.get(k) is not None}) > 1 for k in schluessel)
 
 
 _KEIN_GROESSENEINTRAG = ("hinweise", "ohne_partner")
@@ -325,8 +336,11 @@ def _kenn_html(k: dict, modus: str | None = None) -> str:
     for g, d in k["groessen"].items():
         zeilen = [[z["index"], z.get("ortszeit_h"), z.get("zellen"), z.get("min"), z.get("p5"), z.get("mittel"),
                    z.get("median"), z.get("p95"), z.get("max")] for z in d["zeiten"]]
-        t.append(f"<h3>{_e(d['text'])}</h3>" + _tabelle(
-            ["Nr", "Ortszeit (h)", "Zellen", "Min", "P5", "Mittel", "Median", "P95", "Max"], zeilen, {1, 3, 4, 5, 6, 7, 8}))
+        kopf = ["Nr", "Ortszeit (h)", "Zellen", "Min", "P5", "Mittel", "Median", "P95", "Max"]
+        if _hoehe_wechselt(d["zeiten"], "hoehe_m"):
+            kopf.append("Höhe (m)")
+            zeilen = [r + [z.get("hoehe_m")] for r, z in zip(zeilen, d["zeiten"])]
+        t.append(f"<h3>{_e(d['text'])}</h3>" + _tabelle(kopf, zeilen, set(range(1, len(kopf))) - {2}))
         if g == "utci":
             namen = [n for *_, n in UTCI_KLASSEN]
             zeilen = [[z["index"], z.get("ortszeit_h")] + [100 * z.get("klassen", {}).get(n, 0) for n in namen]
@@ -579,10 +593,16 @@ def _lauf_html_sprache(L: dict, sprache: str) -> str:
     return "".join(teile)
 
 
-def _groessentitel_sprache(job: Path, fall: str, groesse: str, standard: str, sprache: str) -> str:
+def _groessentitel_sprache(job: Path, fall: str, groesse: str, standard: str, sprache: str, zeiten=()) -> str:
+    """zeiten: Ausgabezeiten (s), deren Höhen der Titel von Θ und Wind nennt."""
+    from . import ergebnisse, wertelisten
+    try:
+        if (titel := ergebnisse.lauftitel(job, fall, groesse, zeiten, sprache=sprache)):
+            return titel
+    except Exception:  # noqa: BLE001
+        pass
     if sprache == "de":
         return standard
-    from . import ergebnisse, wertelisten
     try:
         m = ergebnisse.meta(job, fall, sprache=sprache)
         if groesse in m.get("groessen", {}):
@@ -608,11 +628,14 @@ def _kenn_html_sprache(job: Path, fall: str, k: dict, modus: str | None, sprache
     for g, d in k["groessen"].items():
         zeilen = [[z["index"], z.get("ortszeit_h"), z.get("zellen"), z.get("min"), z.get("p5"), z.get("mittel"),
                    z.get("median"), z.get("p95"), z.get("max")] for z in d["zeiten"]]
-        titel = _groessentitel_sprache(job, fall, g, d["text"], sprache)
-        teile.append(f"<h3>{_e(titel)}</h3>" + _tabelle(
-            [t("col.index"), t("col.local_time_h"), t("col.cells"), t("col.min"), t("col.p5"),
-             t("col.mean"), t("col.median"), t("col.p95"), t("col.max")],
-            zeilen, {1, 3, 4, 5, 6, 7, 8}))
+        titel = _groessentitel_sprache(job, fall, g, d["text"], sprache,
+                                       [z["zeit_s"] for z in d["zeiten"] if "zeit_s" in z])
+        kopf = [t("col.index"), t("col.local_time_h"), t("col.cells"), t("col.min"), t("col.p5"),
+                t("col.mean"), t("col.median"), t("col.p95"), t("col.max")]
+        if _hoehe_wechselt(d["zeiten"], "hoehe_m"):
+            kopf.append(t("col.height_m"))
+            zeilen = [r + [z.get("hoehe_m")] for r, z in zip(zeilen, d["zeiten"])]
+        teile.append(f"<h3>{_e(titel)}</h3>" + _tabelle(kopf, zeilen, set(range(1, len(kopf))) - {2}))
         if g == "utci":
             zeilen = [[z["index"], z.get("ortszeit_h")] + [100 * z.get("klassen", {}).get(n, 0) for n in de_klassen]
                       for z in d["zeiten"] if "klassen" in z]
@@ -670,7 +693,13 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
         teile += [f'<p class="warn">{_e(ergebnisse.hinweistext(h, sprache, "comparison_report"))}</p>'
                   for h in d.get("hinweise", [])]
         for g, reihe in ((g, r) for g, r in d.items() if g not in _KEIN_GROESSENEINTRAG):
-            gtitel = _groessentitel_sprache(job_a, fall_a, g, ka["groessen"][g]["text"], sprache)
+            gtitel = _groessentitel_sprache(job_a, fall_a, g, ka["groessen"][g]["text"], sprache,
+                                            [r["zeit_a_s"] for r in reihe])
+            if g in ("theta", "wind"):             # B18: der Szenariolauf kann eine andere Höhe haben
+                titel_b = _groessentitel_sprache(job_b, fall_b, g, kb["groessen"][g]["text"], sprache,
+                                                 [r["zeit_b_s"] for r in reihe])
+                if titel_b != gtitel:
+                    gtitel = t("two_quantities", base=gtitel, scenario=titel_b)
             teile.append(f"<h3>{_e(t('quantity_heading', quantity=gtitel))}</h3>")
             rest = d.get("ohne_partner", {}).get(g)
             if not reihe:                                  # kein einziges Paar: Text statt Tabelle
@@ -684,11 +713,13 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
                   r["zelle"].get("max") if isinstance(r["zelle"], dict) else None,
                   100 * r["anteil_kuehler_1K"] if r.get("anteil_kuehler_1K") is not None else None,
                   100 * r["anteil_waermer_1K"] if r.get("anteil_waermer_1K") is not None else None] for r in reihe]
-            teile.append(_tabelle(
-                [t("col.index_base"), t("col.index_scenario"), t("col.base_time_h"), t("col.scenario_time_h"),
-                 t("col.d_mean"), t("col.d_p95"), t("col.d_max"), t("col.cell_d_min"), t("col.cell_d_max"),
-                 t("col.pct_cooler_1k"), t("col.pct_warmer_1k")],
-                z, set(range(2, 11))))
+            kopf = [t("col.index_base"), t("col.index_scenario"), t("col.base_time_h"), t("col.scenario_time_h"),
+                    t("col.d_mean"), t("col.d_p95"), t("col.d_max"), t("col.cell_d_min"), t("col.cell_d_max"),
+                    t("col.pct_cooler_1k"), t("col.pct_warmer_1k")]
+            if _hoehe_wechselt(reihe, "hoehe_a_m", "hoehe_b_m"):
+                kopf += [t("col.height_base_m"), t("col.height_scenario_m")]
+                z = [zeile + [r.get("hoehe_a_m"), r.get("hoehe_b_m")] for zeile, r in zip(z, reihe)]
+            teile.append(_tabelle(kopf, z, set(range(2, len(kopf)))))
         if not any(g not in _KEIN_GROESSENEINTRAG for g in d):
             grund = ka.get("fehler") or kb.get("fehler") or t("no_common_quantities")
             teile.append(f'<p class="warn">{_e(t("no_differences", reason=grund))}</p>')

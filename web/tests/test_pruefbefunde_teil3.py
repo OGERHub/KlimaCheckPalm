@@ -1,5 +1,8 @@
 """Prüfbefunde Teil 3 (creu 28.12.2026), Web-Teil: B11, B19 und weitere Punkte; je Punkt ein Gegenbeispiel."""
+import importlib.util
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -64,7 +67,7 @@ class B19Bodenfeuchte(unittest.TestCase):
             self.assertIn("Szenario nicht gespeichert", json.loads(datei.read_text())["grenzen"][0])
 
 
-def les_ausgabe(job: Path, zu, maske=False, maskenzeit=3600.0):
+def les_ausgabe(job: Path, zu, maske=False, maskenzeit=3600.0, zeiten=(3600.0,)):
     """Künstliche LES-Ausgabe: av_xy und xy mit theta, u, v; optional geländefolgende Maske (nur Datei)."""
     import numpy as np
     from netCDF4 import Dataset
@@ -74,9 +77,9 @@ def les_ausgabe(job: Path, zu, maske=False, maskenzeit=3600.0):
     (job / "f_fall.json").write_text(json.dumps({"modus": "les", "gitter": {"dz": 2.0}}))
     for art in ("xy", "av_xy"):
         with Dataset(job / "OUTPUT" / f"f_{art}.000.nc", "w") as nc:
-            for d, n in (("time", 1), ("zu_xy", len(zu)), ("y", ny), ("x", nx)):
+            for d, n in (("time", len(zeiten)), ("zu_xy", len(zu)), ("y", ny), ("x", nx)):
                 nc.createDimension(d, n)
-            nc.createVariable("time", "f8", ("time",))[:] = [3600.0]
+            nc.createVariable("time", "f8", ("time",))[:] = list(zeiten)
             nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = zu
             for name in ("theta_xy", "u_xy", "v_xy"):
                 nc.createVariable(name, "f4", ("time", "zu_xy", "y", "x"))[:] = 300.0 if name == "theta_xy" else 1.0
@@ -121,6 +124,106 @@ class B17B18WindUndHoehe(unittest.TestCase):
             job = Path(t)
             les_ausgabe(job, [1.0, 3.0], maske=True, maskenzeit=3630.0)          # 30 s: Maske gilt
             self.assertIn("Θ 3 m", ergebnisse.feldtitel(job, "f", "theta", 3600.0))
+
+    @unittest.skipUnless(shutil.which("node"), "Node fehlt")
+    def test_alle_ansichten_nennen_die_hoehe_der_gewaehlten_zeit(self):
+        r = subprocess.run([shutil.which("node"), str(Path(__file__).with_name("test_hoehentitel_ui.js"))],
+                           capture_output=True, text=True, timeout=15)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def laeufe(self, wurzel: Path):
+        """a: Quelle wechselt (1 h xy = 1 m, 2 h Maske = 3 m); b: immer xy = 1 m; c: immer 1 m wie b."""
+        for fall, maske in (("a", True), ("b", False), ("c", False)):
+            j = job(wurzel, fall, 0.0)
+            alt = json.loads((j / f"{fall}_fall.json").read_text())
+            les_ausgabe(j, [1.0, 3.0], maske=maske, maskenzeit=7200.0, zeiten=(3600.0, 7200.0))
+            for p in list(j.rglob("f_*")):
+                p.rename(p.with_name(fall + p.name[1:]))
+            (j / f"{fall}_fall.json").write_text(json.dumps(dict(alt, gitter={"dz": 2.0})))
+
+    @staticmethod
+    def feld(job, fall, g, i):
+        import numpy as np
+        return np.full((3, 3), 20.0 + i), 3600.0 * (range(2)[i] + 1)
+
+    def test_bericht_nennt_dieselben_hoehen_wie_die_karte(self):
+        # creu 29.12.2026: Bericht und Export dürfen nichts anderes sagen als die Karte
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(ergebnisse, "raumbezug", return_value=RAUM), \
+                mock.patch.object(ergebnisse, "feld", self.feld):
+            w = Path(t)
+            self.laeufe(w)
+            k = b.kennzahlen(w / "a", "a")
+            for g in ("theta", "wind"):
+                self.assertEqual([z["hoehe_m"] for z in k["groessen"][g]["zeiten"]], [1.0, 3.0])
+                for z in k["groessen"][g]["zeiten"]:                   # dieselbe Höhe wie der Kartentitel
+                    self.assertIn(f"{z['hoehe_m']:g} m", ergebnisse.feldtitel(w / "a", "a", g, z["zeit_s"]))
+            html = b.bericht(w / "a", "a")[0].read_text(encoding="utf-8")
+            self.assertIn("Θ 1 / 3 m", html); self.assertIn("Wind 1 / 3 m", html); self.assertIn("<th>Höhe (m)</th>", html)
+            html = b.bericht(w / "b", "b")[0].read_text(encoding="utf-8")
+            self.assertIn("Θ 1 m", html); self.assertNotIn("<th>Höhe (m)</th>", html)
+            de, en, _, _ = b.vergleich(w / "a", "a", w / "b", "b")
+            de, en = de.read_text(encoding="utf-8"), en.read_text(encoding="utf-8")
+            self.assertRegex(de, r"Θ 1 / 3 m[^<]*\(Basislauf\), Θ 1 m[^<]*\(Szenariolauf\)")
+            self.assertIn("<th>Höhe Szenariolauf (m)</th>", de)
+            self.assertRegex(en, r"Wind at 1 / 3 m[^<]*\(base run\), Wind at 1 m[^<]*\(scenario run\)")
+            de = b.vergleich(w / "b", "b", w / "c", "c")[0].read_text(encoding="utf-8")
+            self.assertNotIn("(Basislauf), ", de); self.assertNotIn("Höhe Basislauf", de)
+
+    @unittest.skipUnless(importlib.util.find_spec("rasterio"), "rasterio fehlt")
+    def test_qgis_export_nennt_dieselben_hoehen_wie_die_karte(self):
+        from types import SimpleNamespace
+        import numpy as np
+        import rasterio
+        from rasterio.transform import Affine
+        from klimacheck_web import export
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(ergebnisse, "feld", self.feld), \
+                mock.patch.object(export, "georeferenz", return_value=(Affine(1, 0, 0, 0, -1, 3), 25832, None)):
+            w = Path(t)
+            self.laeufe(w)
+            sp = SimpleNamespace(k=SimpleNamespace(jobs=w, daten=w))
+            z = export.exportieren(sp, "a", w / "ex", "b", ["theta", "wind"])
+            with rasterio.open(z / "wind.tif") as r:
+                self.assertEqual(r.descriptions, ("10:00 · 1 m", "11:00 · 3 m"))
+                self.assertIn("Wind 1 / 3 m", r.tags()["title_de"])
+                for i, h in ((1, 1), (2, 3)):
+                    self.assertEqual(r.tags(i)["title_de"], ergebnisse.feldtitel(w / "a", "a", "wind", 3600.0 * i))
+                    self.assertEqual(float(r.tags(i)["height_m"]), h)
+                np.testing.assert_allclose(r.read(2), 21.0)              # Werte unverändert
+            with rasterio.open(z / "theta_minus_comparison.tif") as r:
+                self.assertEqual(r.descriptions, ("10:00 · 1 m", "11:00 · 3 m − 1 m"))
+                self.assertIn("Θ 1 m", r.tags()["comparison_title_de"])
+                self.assertEqual(float(r.tags(2)["comparison_height_m"]), 1.0)
+            liesmich = (z / "README.txt").read_text(encoding="utf-8")
+            self.assertIn("Θ 1 / 3 m", liesmich); self.assertIn("b: Θ 1 m", liesmich)
+            z = export.exportieren(sp, "a", w / "eine", None, ["wind"], 1)   # eine Zeit: nur deren Höhe
+            with rasterio.open(z / "wind.tif") as r:
+                self.assertIn("Wind 3 m", r.tags()["title_de"])
+
+    @unittest.skipUnless(importlib.util.find_spec("fastapi"), "FastAPI fehlt")
+    def test_vergleich_nennt_je_lauf_die_eigene_hoehe(self):
+        # A: xy-Ausgabe bei 1 m; B: Maske bei dz 2 m = 3 m. Die Route liefert beide Titel (creu 29.12.2026).
+        import numpy as np
+        from klimacheck_web.speicher import Konfig, Speicher
+        with tempfile.TemporaryDirectory() as t:
+            wurzel = Path(t)
+            for fall, maske in (("a", False), ("b", True)):
+                (wurzel / fall).mkdir()
+                les_ausgabe(wurzel / fall, [1.0, 3.0], maske=maske)
+                for alt in list((wurzel / fall).rglob("f_*")):
+                    alt.rename(alt.with_name(fall + alt.name[1:]))
+            sp = Speicher(Konfig(daten=wurzel, jobs=wurzel, pakete=wurzel / "pakete",
+                                 protokoll=wurzel / "web.jsonl", batches=wurzel / "batches"))
+            with mock.patch("klimacheck_web.speicher.Speicher", return_value=sp):
+                server = importlib.import_module("klimacheck_web.server")
+            with mock.patch.object(server, "sp", sp), mock.patch.object(server, "_nullzeit", return_value=0.0), \
+                    mock.patch.object(ergebnisse, "raumbezug", return_value=RAUM), \
+                    mock.patch.object(ergebnisse, "pruefe_vergleichsgitter", return_value=[]), \
+                    mock.patch.object(ergebnisse, "feld", return_value=(np.ones((3, 3)), 3600.0)):
+                for g, name in (("theta", "Θ"), ("wind", "Wind")):
+                    r = server.ergebnis("a", g, vergleich="b", sprache="de")
+                    self.assertIn(f"{name} 1 m", r["titel"])
+                    self.assertIn(f"{name} 3 m", r["vergleich_titel"])
+                self.assertIn("at 3 m", server.ergebnis("a", "wind", vergleich="b", sprache="en")["vergleich_titel"])
 
     def test_texte(self):
         for sp, satz in (("de", "Betrag des mittleren Windvektors"), ("en", "magnitude of the mean wind vector")):

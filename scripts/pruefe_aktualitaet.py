@@ -120,6 +120,14 @@ class Quellen:
         rel = rel.rstrip("/")
         return rel in self.git or rel in self.git_ordner
 
+    def ausgeschlossen(self, rel: str) -> bool:
+        """Pfad steht in ``docs/veroeffentlichung-ausschluss.txt``. Ob so eine Datei auf dem Rechner liegt, ist Zufall
+        (``docs/intern/`` nur auf hal2) und darf das Ergebnis nicht ändern (creu 29.12.2026)."""
+        rel = rel.rstrip("/")
+        zeilen = (z.strip() for z in self.text("docs/veroeffentlichung-ausschluss.txt").splitlines())
+        return any(rel == a.rstrip("/") or (a.endswith("/") and rel.startswith(a))
+                   for a in zeilen if a and not a.startswith("#"))
+
     def dateien(self, muster: str) -> list[str]:
         """Versionierte Dateien nach glob-Muster (relativ zu root), sortiert."""
         return sorted(p for p in self.git if Path(p).match(muster) or _glob_passt(p, muster))
@@ -758,9 +766,10 @@ def pruefe_a5(q: Quellen) -> list[Befund]:
                         continue
                 else:
                     rel = re.sub(r"^(?:\.{1,2}/)+", "", p).rstrip("/")
-                if not q.gibt(rel):
-                    if basis == "doc" or ENTFALLEN.search(umfeld):
-                        continue          # Link ins Leere meldet pruefe_dokumentation.py; entfallene Dateien bleiben
+                if not q.gibt(rel) and not q.ausgeschlossen(rel):
+                    if basis == "doc" or ENTFALLEN.search(umfeld) or UNVERSIONIERT.search(umfeld):
+                        continue          # Link ins Leere meldet pruefe_dokumentation.py; entfallene und als
+                                          # unversioniert bezeichnete Dateien (liegen nur auf einem Rechner) bleiben
                     befunde.append(Befund("A5", f"{doc}: {rel}", "genannter Pfad fehlt im Repository"))
                 elif not q.versioniert(rel) and not UNVERSIONIERT.search(umfeld):
                     befunde.append(Befund("A5", f"{doc}: {rel}", "Verweis auf Datei außerhalb von git"))

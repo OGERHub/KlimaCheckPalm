@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 7355bc57b77cebf14698404610b38f8770e0476c69749f027a307a6be5dc3f80 -->
+<!-- source-sha256: 1d3f72c78d61e83b5d8c7ab506268707c0d3c10003b36e2d5c495c1a718881d6 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -1373,7 +1373,7 @@ catalogue as GeoTIFFs using the case’s stored spatial reference, one band per 
 A QML file beside each raster supplies its fixed colour scale. QGIS loads it when adding the layer.
 With the comparison from the current tab, the export also includes `<größe>_minus_vergleich.tif`.
 The location comes from the stored case, also for a refined grid; if it is missing, the export names the reason.
-Band names give the local time with the run's fixed offset to UTC.
+Band names give the local time with the run's fixed offset to UTC and, for potential temperature and wind, the height shown on the map (difference rasters: both heights if they differ).
 The comparison is the baseline in **Compare interventions** or B in
 **Compare simulations**. Measurement points and areas are in
 `messpunkte.gpkg`, their daily cycles in `tagesgang.csv`, and the contents are listed in

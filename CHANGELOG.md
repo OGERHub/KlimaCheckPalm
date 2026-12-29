@@ -8,6 +8,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Fehlerbehebung (29.12.2026): Alle Ansichten (linke Karte, große Karte, Zusatzkarten, Wertetabelle, Vergleich zweier
+  Läufe, Variantenvergleich) nennen bei Θ und Wind die Höhe der zur gewählten Zeit verwendeten Quelle, der Vergleich
+  je Lauf die eigene. Bericht, Vergleichsbericht und QGIS-Export nennen dieselben Höhen wie die Karte (Titel, bei
+  wechselnder Quelle Höhenspalte, Bandname); Werte unverändert. `pruefe_aktualitaet.py` (A5) liefert dasselbe Ergebnis, ob private Dateien auf dem Rechner
+  liegen oder nicht.
 - Nachbesserung (29.12.2026): Beim Open-Data-Import wird die Stammzelle eines Baums auf angenommenem Belag offener
   Boden (nur diese Zelle, Hinweis mit der Zahl); kartierter und automatischer Belag wird weiter abgelehnt. Titel von Θ
   und Wind nennen die Höhe der zur gewählten Zeit verwendeten Quelle.

@@ -191,7 +191,9 @@ def qml(lo: float, hi: float, divergierend: bool, einheit: str) -> str:
 """
 
 
-def _tif(pfad: Path, baender: list[np.ndarray], bandtags: list[dict], transform, epsg: int, tags: dict) -> None:
+def _tif(pfad: Path, baender: list[np.ndarray], bandtags: list[dict], transform, epsg: int, tags: dict,
+         hoehen: list[str] | None = None) -> None:
+    """hoehen: Höhentext je Band für den Bandnamen (nur Θ und Wind, B18)."""
     import rasterio
     ny, nx = baender[0].shape
     with rasterio.open(pfad, "w", driver="GTiff", height=ny, width=nx, count=len(baender), dtype="float32",
@@ -199,7 +201,8 @@ def _tif(pfad: Path, baender: list[np.ndarray], bandtags: list[dict], transform,
         for i, (b, metadaten) in enumerate(zip(baender, bandtags, strict=True), 1):
             r.write(np.where(np.isfinite(b), b, FUELL).astype("float32"), i)
             h = metadaten.get("local_time_h")
-            r.set_band_description(i, _uhr(h) if h is not None else None)
+            teile = ([_uhr(h)] if h is not None else []) + ([hoehen[i - 1]] if hoehen and hoehen[i - 1] else [])
+            r.set_band_description(i, " · ".join(teile) or None)
             r.update_tags(i, **metadaten)
             r.set_band_unit(i, tags["unit"])
         r.update_tags(**{k: str(v) for k, v in tags.items()})
@@ -308,26 +311,42 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
             ha, hb = _paarzeiten(bau, m["zeiten"][art]), _paarzeiten(vbau, mv["zeiten"][artv])
             paare = dict(zeitpaare(ha, hb, VERGLEICHSTOLERANZ_S))
         werte, diff, bandtags, difftags = [], [], [], []
+        hoehen, diffhoehen, zeiten_s, zeitenv_s = [], [], [], []      # B18: Höhe von Θ und Wind je Band
         for k in ks:
-            f, _ = ergebnisse.feld(job, fall, g, k)
+            f, t_s = ergebnisse.feld(job, fall, g, k)
+            zeiten_s.append(t_s)
             if transform is None:
                 transform, epsg, s = georeferenz(sp, fall, f.shape)
             werte.append(f)
-            tag = baender[k]
+            tag = dict(baender[k])
+            tag.update({f"title_{sp_}": x for sp_ in ("de", "en")
+                        if (x := ergebnisse.feldtitel(job, fall, g, t_s, sprache=sp_))})
+            hoehe = ergebnisse.feldhoehe_m(job, fall, g, t_s)
+            hoehen.append(ergebnisse.hoehentext(hoehe, sprache) if hoehe is not None else "")
+            if hoehe is not None:
+                tag["height_m"] = hoehe
             bandtags.append(tag)
             h = tag.get("local_time_h")
             if gv:
                 iv = paare.get(k % len(baender))
                 dtag = {**tag, "comparison_status": "no_matching_local_time"}
                 df = np.full_like(f, np.nan)
+                diffhoehen.append(hoehen[-1])
                 if iv is not None:
                     abstand = abs(ha[k % len(baender)] - hb[iv])
-                    fb, _ = ergebnisse.feld(vjob, vergleich, gv, iv)
+                    fb, tb_s = ergebnisse.feld(vjob, vergleich, gv, iv)
                     trv, epsgv, _ = georeferenz(sp, vergleich, fb.shape)
                     if f.shape == fb.shape and epsg == epsgv and transform.almost_equals(trv, precision=1e-7):
                         df = f - fb
                         dtag.update(comparison_status="matched", comparison_offset_s=round(abstand * 3600, 6))
                         dtag.update({f"comparison_{key}": value for key, value in zeitv[iv].items()})
+                        zeitenv_s.append(tb_s)
+                        dtag.update({f"comparison_title_{sp_}": x for sp_ in ("de", "en")
+                                     if (x := ergebnisse.feldtitel(vjob, vergleich, gv, tb_s, sprache=sp_))})
+                        if (hoehe_b := ergebnisse.feldhoehe_m(vjob, vergleich, gv, tb_s)) is not None:
+                            dtag["comparison_height_m"] = hoehe_b
+                            if hoehe_b != hoehe:
+                                diffhoehen[-1] = f"{hoehen[-1]} − {ergebnisse.hoehentext(hoehe_b, sprache)}".strip()
                     else:
                         dtag["comparison_status"] = "grid_mismatch"
                 diff.append(df)
@@ -337,25 +356,30 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
                                   "local_time_h": round(h, 3) if h is not None else None, "value": _ortswert(f, o)})
         ziel.mkdir(parents=True, exist_ok=True)
         e = kat[g]
-        tags = {"case_id": fall, "quantity": g, "title_de": m["groessen"][g], "title_en": en[g],
+        lt = {sp_: ergebnisse.lauftitel(job, fall, g, zeiten_s, sprache=sp_) for sp_ in {"de", "en", sprache}}
+        tags = {"case_id": fall, "quantity": g, "title_de": lt["de"] or m["groessen"][g], "title_en": lt["en"] or en[g],
                 "unit": EINHEITEN[e["einheit"]], "code_version": code, "time_basis": "local",
                 "time_zone": zone.key if zone else "unknown", "output_kind": art,
                 "utc_offset_h": utc_versatz(bau) if utc_versatz(bau) is not None else "unknown"}
         if ergebnisse.palm_bio(g):                          # B21: Kennzeichnung im Raster, keine Sperre
             tags["quality_note"] = sprachmodul.text("qgis.palm_bio_flawed", sprache="en")
-        _tif(ziel / f"{g}.tif", werte, bandtags, transform, epsg, tags)
+        _tif(ziel / f"{g}.tif", werte, bandtags, transform, epsg, tags, hoehen)
         (ziel / f"{g}.qml").write_text(qml(*e["skala"], False, e["einheit"]), encoding="utf-8")
-        liste.append(text("raster", quantity=g, title=titel[g], count=len(werte)))
+        liste.append(text("raster", quantity=g, title=lt[sprache] or titel[g], count=len(werte)))
         if gv:
             name = f"{g}_minus_comparison"
+            ltv = {sp_: ergebnisse.lauftitel(vjob, vergleich, gv, zeitenv_s, sprache=sp_) for sp_ in lt}
             _tif(ziel / f"{name}.tif", diff, difftags, transform, epsg, dict(
-                tags, comparison_case_id=vergleich, comparison_quantity=gv, operation="a_minus_b",
+                tags, **{f"comparison_title_{sp_}": ltv[sp_] for sp_ in ("de", "en") if ltv[sp_]}, comparison_case_id=vergleich, comparison_quantity=gv, operation="a_minus_b",
                 comparison_time_zone=vzone.key if vzone else "unknown", comparison_max_offset_s=VERGLEICHSTOLERANZ_S,
-                run_day=tag_a or "unknown", comparison_run_day=tag_b or "unknown"))
+                run_day=tag_a or "unknown", comparison_run_day=tag_b or "unknown"), diffhoehen)
             (ziel / f"{name}.qml").write_text(qml(-e["differenz"], e["differenz"], True, e["einheit"]),
                                              encoding="utf-8")
             liste.append(text("comparison", name=name, case_id=fall, other=vergleich, quantity=gv,
                               max_offset_s=VERGLEICHSTOLERANZ_S))
+            if ltv[sprache] and ltv[sprache] != lt[sprache]:
+                liste.append(text("comparison_titles", case_id=fall, title=lt[sprache] or titel[g],
+                                  other=vergleich, title_other=ltv[sprache]))
         elif vergleich:
             fehlt.append(text("comparison_quantity_missing", quantity=g, other=vergleich))
     if not liste:

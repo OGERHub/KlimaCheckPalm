@@ -270,11 +270,18 @@ def palm_bio_zusatz(sprache: str = "de") -> str:
     return " – " + sprachmodul.text("quantity.variant.palm_bio_flawed", sprache=sprache)
 
 
+def hoehentext(hoehe_m, sprache: str = "de") -> str:
+    """„1,5 m“; bei mehreren Höhen „1 / 3 m“."""
+    werte = hoehe_m if isinstance(hoehe_m, (list, tuple)) else [hoehe_m]
+    text = " / ".join(f"{h:g}" for h in werte) + " m"
+    return text.replace(".", ",") if sprache == "de" else text
+
+
 def groessentitel(groesse: str, sprache: str = "de", *, titel="title", zusatz=None, hoehe_m=None) -> str:
+    """hoehe_m: eine Höhe oder mehrere (Quelle wechselt im Lauf), dann „1 / 3 m“."""
     text = sprachmodul.text(f"quantity.{groesse}.{titel}", sprache=sprache)
     if hoehe_m is not None:                    # B18: tatsächliche Höhe statt „1,5 m“ (gilt nur bei dz 1 m)
-        neu = f"{hoehe_m:g} m"
-        text = text.replace("1,5 m", neu.replace(".", ",")) if sprache == "de" else text.replace("1.5 m", neu)
+        text = text.replace("1,5 m" if sprache == "de" else "1.5 m", hoehentext(hoehe_m, sprache))
     beschriftung = f"{text} ({GROESSEN[groesse][2]})"
     if zusatz is not None:
         beschriftung += " – " + sprachmodul.text(zusatz, sprache=sprache)
@@ -416,7 +423,8 @@ def entsprechung(m: dict, groesse: str) -> str | None:
     return None
 
 
-def _titel(job: Path, fall: str, g: str, art: str, ofl, sprache: str, t: float | None = None) -> str:
+def _titel(job: Path, fall: str, g: str, art: str, ofl, sprache: str, t: float | None = None,
+           hoehe_m=None) -> str:
     """Titel einer Größe wie in meta(); Θ und Wind mit der Höhe der zur Zeit t verwendeten Quelle (B18)."""
     standardart = GROESSEN[g][0]
     titel = "title"
@@ -435,7 +443,7 @@ def _titel(job: Path, fall: str, g: str, art: str, ofl, sprache: str, t: float |
     if g == "wind" and art == "av" and zusatz is None:      # B17: Zeitmittel = Betrag des mittleren Vektors
         zusatz = "wind_mean_vector"
     # B18: tatsächliche Höhe; der Oberflächenmodus behält seine eigenen Titel
-    hoehe = luft_hoehe_m(job, fall, art, t) if g in ("theta", "wind") and titel == "title" else None
+    hoehe = (hoehe_m or luft_hoehe_m(job, fall, art, t)) if g in ("theta", "wind") and titel == "title" else None
     return groessentitel(g, sprache, titel=titel, zusatz=f"quantity.variant.{zusatz}" if zusatz else None,
                          hoehe_m=hoehe)
 
@@ -449,6 +457,29 @@ def feldtitel(job: Path, fall: str, groesse: str, t: float, *, sprache: str = "d
     if art not in ("xy", "av"):
         return None
     return _titel(job, fall, groesse, art, _oberflaeche(job, fall), sprache, t)
+
+
+def feldhoehe_m(job: Path, fall: str, groesse: str, t: float) -> float | None:
+    """Höhe (m), die der Titel von Θ und Wind zur Zeit t nennt; None für andere Größen und für die eigenen Titel des
+    Oberflächenmodus."""
+    if groesse not in ("theta", "wind") or _vorschau(job, fall) is not None:
+        return None
+    art = _art(job, fall, groesse)
+    if art not in ("xy", "av"):
+        return None
+    if art == "xy" and (_ofl_wind(job, fall) is not None if groesse == "wind" else _oberflaeche(job, fall)):
+        return None
+    return luft_hoehe_m(job, fall, art, t)
+
+
+def lauftitel(job: Path, fall: str, groesse: str, zeiten, *, sprache: str = "de") -> str | None:
+    """Ein Titel für mehrere Zeiten (Bericht, QGIS-Export): alle vorkommenden Höhen, „Θ 1 / 3 m“ (creu 29.12.2026);
+    None wie bei feldtitel, dann gilt der Titel aus meta()."""
+    zeiten = list(zeiten)
+    if not zeiten or feldtitel(job, fall, groesse, zeiten[0]) is None:
+        return None
+    hoehen = sorted({h for t in zeiten if (h := feldhoehe_m(job, fall, groesse, t)) is not None})
+    return _titel(job, fall, groesse, _art(job, fall, groesse), _oberflaeche(job, fall), sprache, zeiten[0], hoehen or None)
 
 
 def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:

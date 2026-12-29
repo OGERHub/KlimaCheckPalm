@@ -3583,7 +3583,10 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
             if abs(null(vergleich) + zv[iv] / 3600.0 - ortszeit) > ergebnisse.VERGLEICHSTOLERANZ_S / 3600.0:
                 raise Meldung("msg.results.no_output_at_time", f"{vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit",
                               case_id=vergleich, local_time_h=float(ortszeit))
-            g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, gv, iv)
+            g, tv = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, gv, iv)
+            # B18: der zweite Lauf kann eine andere Schichtdicke oder Quelle haben, also eine andere Höhe
+            if (titel := ergebnisse.feldtitel(sp.k.jobs / sp._fall(vergleich), vergleich, gv, tv, sprache=sprache)):
+                aus["vergleich_titel"] = titel
             raum_a = aus["raumbezug"]
             raum_b = ergebnisse.raumbezug(sp.k.jobs / vergleich, vergleich)
             # Hinweis ohne Sperre bei verschiedener Wind- oder Pufferregel (DECISIONS W2/W3)

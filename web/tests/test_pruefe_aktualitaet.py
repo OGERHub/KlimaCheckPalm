@@ -249,6 +249,22 @@ class Altlastenliste(Testbaum):
         self.assertIn("Freigabe von creu", (REPO / "scripts/pruefe_aktualitaet.py").read_text(encoding="utf-8"))
 
 
+class A5PrivateDateien(Testbaum):
+    """Private Dateien liegen nur auf einem Rechner; das Ergebnis darf davon nicht abhängen (creu 29.12.2026)."""
+    def test_gleich_mit_und_ohne_private_datei(self):
+        fest = {"docs__veroeffentlichung-ausschluss_DOT_txt": "# privat\ndocs/intern/\n",
+                "AGENTS_DOT_md": "- **Unversionierte Dateien** nicht anfassen:\n  `docs/notiz.md`, `docs/recherche.md`.\n",
+                "docs__werkzeuge_DOT_md": "Schreibt nach `docs/intern/katalog.md`; siehe `docs/fehlt.md`.\n"}
+        privat = {"docs__notiz_DOT_md": "x", "docs__intern__katalog_DOT_md": "x"}
+        mit = self.baum(unversioniert=("docs/notiz.md", "docs/intern/katalog.md"), **fest, **privat)
+        ohne = self.baum(**fest)
+        soll = {("docs/werkzeuge.md: docs/intern/katalog.md", "Verweis auf Datei außerhalb von git"),
+                ("docs/werkzeuge.md: docs/fehlt.md", "genannter Pfad fehlt im Repository")}
+        for name, q in (("mit", mit), ("ohne", ohne)):
+            with self.subTest(name):
+                self.assertEqual({(b.fundstelle, b.text) for b in pa.pruefe_a5(q)}, soll)
+
+
 class EchtesRepository(unittest.TestCase):
     def test_kein_neuer_und_kein_erledigter_befund_unter_20_s(self):
         start = time.monotonic()

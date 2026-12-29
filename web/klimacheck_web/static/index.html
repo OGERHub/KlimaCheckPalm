@@ -3124,14 +3124,15 @@ async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B)
 async function feldHolen(fall,g,m,index){let idx=index;
  if(idx===undefined){const h=ortszeitJetzt(),tol=fall===$('efall').value?laufAbstandH():vergleichsToleranzH();idx=h===null?-1:vgIndex(fall,g,m,h,tol);
   if(idx<0)throw new Error(h===null?seitentext('ui.results.quantity_missing','Diese Größe fehlt in der Ausgabe.'):seitentext('ui.results.no_output_at','Keine Ausgabe um {time} Uhr.',{time:uhr(h)}))}
- // B18: Θ und Wind bekommen den Titel der gewählten Zeit in der Oberflächensprache (ergebnisse.feldtitel)
+ // B18: Θ und Wind bekommen den Titel der gewählten Zeit in der Oberflächensprache (ergebnisse.feldtitel), alle
+ // anderen Größen den aus meta; hier an einer Stelle für alle Ansichten (creu 29.12.2026)
  const sprache=g==='theta'||g==='wind'?`&sprache=${globalThis.KCSprache?.sprache()||'de'}`:'';
- return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}${sprache}&zeit=${idx}`)}
+ const d=await api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}${sprache}&zeit=${idx}`);d.titel=d.titel||m.groessen[g];return d}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent=(globalThis.kcD??String)('lade …');
- try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=d.titel||m.groessen[g];felder[k]=d;$(KARTEN[k].c).dataset.gross=g;kartenZeichnen(k);$('meld_'+k).textContent=''}
+ try{const d=await feldHolen(fall,g,m);d.g=g;felder[k]=d;$(KARTEN[k].c).dataset.gross=g;kartenZeichnen(k);$('meld_'+k).textContent=''}
  catch(e){felder[k]=null;$('meld_'+k).textContent=e.message}}
 async function linksLaden(){const fall=$('efall').value,m=metaCache[fall],g=$('ansicht').value.slice(4);if(!m||!m.groessen[g]){felder.links=null;zeichnen();return}
- try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder.links=d}catch(e){felder.links=null;meldung(e.message,1)}zeichnen()}
+ try{const d=await feldHolen(fall,g,m);d.g=g;felder.links=d}catch(e){felder.links=null;meldung(e.message,1)}zeichnen()}
 function farbe(t){const s=[[49,54,149],[69,117,180],[171,217,233],[254,224,144],[244,109,67],[165,0,38]];t=Math.min(1,Math.max(0,t))*5;const i=Math.min(4,Math.floor(t)),f=t-i;
  return `rgb(${s[i].map((c,n)=>Math.round(c+(s[i+1][n]-c)*f)).join(',')})`}
 function divfarbe(t){t=Math.min(1,Math.max(-1,t));const w=[247,247,247],e=t<0?[33,102,172]:[178,24,43],a=Math.abs(t);return `rgb(${w.map((c,n)=>Math.round(c+(e[n]-c)*a)).join(',')})`}
@@ -3259,7 +3260,7 @@ async function einzelGruppeLaden(gitter,groessen,fall,m,aktuell,index){
   div.innerHTML=`<h3>${besc(titel)}${thema?` <button class="ibtn" title="${besc(seitentext("ui.results.explanation_graphic","Erklärung mit Grafik"))}">i</button>`:''}</h3><canvas></canvas><div class="skala"></div><div class="legende"></div><div class="hint">${besc(seitentext("ui.js.lade","lade …"))}</div>`;
   gitter.appendChild(div);const knopf=div.querySelector('button');if(knopf)knopf.onclick=()=>erklaeren('='+thema);
   const e={g,titel,div,c:div.querySelector('canvas')};einzelFelder.push(e);
-  try{const d=await feldHolen(fall,g,m,index);if(!aktuell())return;Object.assign(e,d);e.div.lastElementChild.textContent='';einzelZusatzKarte(e)}
+  try{const d=await feldHolen(fall,g,m,index);if(!aktuell())return;Object.assign(e,d);div.querySelector('h3').firstChild.textContent=e.titel;e.div.lastElementChild.textContent='';einzelZusatzKarte(e)}
   catch(err){if(!aktuell())return;e.div.lastElementChild.textContent=err.message}
  }
 }
@@ -3282,7 +3283,7 @@ async function grossLaden(){const nr=++grossAuftrag,fall=$('efall').value,m=meta
  if(REITER!=='einzeln'||!$('grossdetails').open||!m||!g||!m.groessen[g])return;
  b.querySelector('.hint').textContent=seitentext('ui.js.lade','lade …');
  try{const d=await feldHolen(fall,g,m);if(nr!==grossAuftrag)return;
-  grossFeld={...d,g,titel:m.groessen[g],c:$('karte_gross'),div:b};b.querySelector('.hint').textContent='';grossZeichnen()}
+  grossFeld={...d,g,c:$('karte_gross'),div:b};b.querySelector('.hint').textContent='';grossZeichnen()}
  catch(err){if(nr===grossAuftrag)b.querySelector('.hint').textContent=err.message}}
 function grossZeichnen(){if(grossFeld)einzelZusatzKarte(grossFeld,1200)}
 // Kopplung: gemeinsamer Zeiger zwischen der Karte links (Modell) und der großen Ergebniskarte über die Lage
@@ -3335,7 +3336,7 @@ $('karte_gross').addEventListener('pointermove',ev=>{const b=grossBezug(),q=b&&k
 $('werteladen').onclick=async()=>{const fall=$('efall').value,m=metaCache[fall];if(!m)return;const nr=++tabelleAuftrag;
  const da=new Set(tabellenFelder().map(e=>e.g)),offen=sichtbareGroessen(m).filter(([g])=>!da.has(g));let fertig=0;
  for(const [g,titel] of offen){if(nr!==tabelleAuftrag)return;$('wertestatus').textContent=seitentext('ui.results.values_loading','lade {done} von {total} …',{done:fertig,total:offen.length});
-  try{const d=await feldHolen(fall,g,m);if(nr!==tabelleAuftrag)return;tabelleFelder.set(g,{...d,g,titel})}catch(e){}fertig++}
+  try{const d=await feldHolen(fall,g,m);if(nr!==tabelleAuftrag)return;tabelleFelder.set(g,{...d,g,titel:d.titel||titel})}catch(e){}fertig++}
  if(nr===tabelleAuftrag)$('wertestatus').textContent=seitentext('ui.results.values_loaded','{count} Größen geladen',{count:tabellenFelder().length})};
 // Panels der rechten Spalte verschieben (Griff ziehen oder ↑/↓); Reihenfolge je Browser gespeichert
 const RECHTS_STANDARD=[...document.querySelectorAll('.rechts > section[id]')].map(x=>x.id).filter(id=>id!=='');
@@ -3597,8 +3598,8 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
   const z=D.flat().filter(x=>x!==null),mi=z.length?z.reduce((s,x)=>s+x,0)/z.length:0,aussen=z.length?Math.round(100*z.filter(x=>Math.abs(x)>hi).length/z.length):0;
   const minimum=Math.min(...z).toFixed(1),maximum=Math.max(...z).toFixed(1),wert=(mi>0?'+':'')+mi.toFixed(2);
   $('vgl'+n).innerHTML=!z.length?`<span>${besc(seitentext('ui.comparison.no_values','keine Werte (Größe fehlt in Variante oder Basis)'))}</span>`:`<span>${besc(seitentext('ui.results.mean','Mittel '+wert,{value:wert,unit:''}))}</span><span>${besc(seitentext('ui.comparison.span',`Spanne ${minimum} … ${maximum}`,{lower:minimum,upper:maximum}))}</span>`+(aussen?`<span class="hint">${besc(seitentext('ui.results.outside_scale',aussen+' % außerhalb',{percent:aussen}))}</span>`:'');
-  kartenWerte(c,{...a.d,g,titel:metaCache[a.v]?.groessen[g]||g,vergleich:basis},null,{differenz:true,kontext:seitentext('ui.comparison.variant_minus_baseline',`Variante − Basis ${basis}`,{case_id:basis})})});
- const b=fb(basis),zeit=uhr(h),titel=metaCache[$('efall').value]?.groessen[g]||g;
+  kartenWerte(c,{...a.d,g,titel:a.d.titel||metaCache[a.v]?.groessen[g]||g,vergleich:basis},null,{differenz:true,kontext:seitentext('ui.comparison.variant_minus_baseline',`Variante − Basis ${basis}`,{case_id:basis})})});
+ const b=fb(basis),zeit=uhr(h),titel=aus[0]?.d.titel||metaCache[$('efall').value]?.groessen[g]||g;
  const skala=kat?seitentext('ui.results.fixed_scale','feste Skala'):seitentext('ui.comparison.scale_data','Skala aus den Daten (98. Perzentil aller Karten)');
  const teile=[seitentext('ui.comparison.variant_caption',`${titel}: Variante − Basis (${b.szenario_name}) um ${zeit} Uhr, ${skala}. Blau niedriger, rot höher.`,{quantity:titel,baseline:b.szenario_name,time:zeit,scale:skala})];
  if(metaCache[basis]&&vergleichsgroesse(metaCache[basis],g)!==g)teile.push(seitentext('ui.comparison.baseline_instant','Basis: Momentanwert.'));
@@ -3832,12 +3833,12 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
   let lo,hi;if(kat)[lo,hi]=kat.skala;else{const w=wa.concat(wb);lo=quant(w,0.02);hi=quant(w,0.98);if(!(hi>lo))hi=lo+1}
   const dm=kat?kat.differenz:(quant(wd.map(Math.abs),0.98)||1),utci=istUtci(g);
   const fw=v=>utci?UTCI_KLASSEN.find(([a,b])=>v>=a&&v<b)[3]:farbe((v-lo)/(hi-lo));
-  const thema=(katalogEintrag(g)||{}).thema,k=zeilen.length,titel=m.groessen[g].replace(/ – .*/,'');
+  const thema=(katalogEintrag(g)||{}).thema,k=zeilen.length,titel=(d.titel||m.groessen[g]).replace(/ – .*/,''),titelB=(d.vergleich_titel||titel).replace(/ – .*/,'');
   const div=document.createElement('div');div.innerHTML=`<h3 style="margin:14px 0 4px">${besc(titel)}${thema?` <button class="ibtn" data-erkl="=${thema}" title="${besc(seitentext("ui.results.explanation_graphic","Erklärung mit Grafik"))}">i</button>`:''}</h3>
-   <div class="kartengitter"><div><div class="hint">A</div><canvas id="sva${k}"></canvas></div><div><div class="hint">B${d.vergleich_groesse&&d.vergleich_groesse!==g?' · '+besc(ausgabeArtText(false)):''}</div><canvas id="svb${k}"></canvas></div><div><div class="hint">A − B</div><canvas id="svd${k}"></canvas></div></div>
+   <div class="kartengitter"><div><div class="hint">A</div><canvas id="sva${k}"></canvas></div><div><div class="hint">B${d.vergleich_groesse&&d.vergleich_groesse!==g?' · '+besc(ausgabeArtText(false)):''}${titelB!==titel?' · '+besc(titelB):''}</div><canvas id="svb${k}"></canvas></div><div><div class="hint">A − B</div><canvas id="svd${k}"></canvas></div></div>
    <div class="row hint"><span>${besc(utci?seitentext('ui.comparison.utci_colors','Farben: UTCI-Klassen'):seitentext('ui.comparison.map_scale',`Skala ${lo.toFixed(1)} … ${hi.toFixed(1)} ${ein}`,{lower:lo.toFixed(1),upper:hi.toFixed(1),unit:ein}))}</span><span style="flex:1"></span><span>${besc(seitentext('ui.comparison.map_difference',`Unterschied ±${dm.toFixed(1)}: blau A niedriger, rot A höher`,{range:dm.toFixed(1)}))}</span></div>`;
   $('svkarten').appendChild(div);div.querySelectorAll('[data-erkl]').forEach(b=>b.onclick=()=>erklaeren(b.dataset.erkl));
-  malKarte($('sva'+k),FA,fw,{fall:A,g,titel,zeit_s:d.zeit_s,raumbezug:d.raumbezug});malKarte($('svb'+k),FB,fw,{fall:B,g,titel,raumbezug:d.vergleich_raumbezug,zeit_s:d.vergleich_zeit_s??(mbv?.zeiten[(mbv.art&&mbv.art[gv])||'xy']||[])[vgIndex(B,gv,mbv,h)]});malKarte($('svd'+k),FD,v=>divfarbe(v/dm),{fall:A,g,titel:titel+' – '+seitentext('ui.comparison.difference_ab','Unterschied A − B'),einheit:ein==='°C'?'K':ein,zeit_s:d.zeit_s,raumbezug:d.raumbezug,kontext:'A '+A+' − B '+B});
+  malKarte($('sva'+k),FA,fw,{fall:A,g,titel,zeit_s:d.zeit_s,raumbezug:d.raumbezug});malKarte($('svb'+k),FB,fw,{fall:B,g,titel:titelB,raumbezug:d.vergleich_raumbezug,zeit_s:d.vergleich_zeit_s??(mbv?.zeiten[(mbv.art&&mbv.art[gv])||'xy']||[])[vgIndex(B,gv,mbv,h)]});malKarte($('svd'+k),FD,v=>divfarbe(v/dm),{fall:A,g,titel:titel+' – '+seitentext('ui.comparison.difference_ab','Unterschied A − B'),einheit:ein==='°C'?'K':ein,zeit_s:d.zeit_s,raumbezug:d.raumbezug,kontext:'A '+A+' − B '+B});
   const z=x=>isFinite(x)?x.toFixed(2):'–',stark=w=>w.length?Math.round(100*w.filter(v=>v>=32).length/w.length)+' %':'–';
   zeilen.push(`<tr><td>${besc(titel)}</td><td>${ein}</td><td>${z(mittel(wa))}</td><td>${z(mittel(wb))}</td><td><b>${z(mittel(wd))}</b></td><td>${z(quant(wd,0.05))} … ${z(quant(wd,0.95))}</td><td>${istUtci(g)?stark(wa)+' / '+stark(wb):''}</td></tr>`);
   $('svtabelle').innerHTML=tableHeader+zeilen.join('')}
