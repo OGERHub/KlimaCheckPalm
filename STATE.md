@@ -1138,7 +1138,7 @@ Projektleiter; Einzelaufgaben in docs/todo-analyse.md (internes Archiv). Regeln:
 Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
 [DECISIONS.md](DECISIONS.md). Zusammengeführt am 15.11.2026 aus `docs/arbeitsstand.md` und
 `docs/softwarestand.md` (beide jetzt Verweise). Planung eines eigenen Kerns (ruht, nicht aufgegeben):
-[legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
+`legacy/planung-eigener-kern/README.md` (nur im privaten Repository).
 
 ## Festlegung 22.11.2026: 1.0 einfrieren, 1.1 mit Trennung von Codes und Sprache
 

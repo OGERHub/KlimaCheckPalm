@@ -86,8 +86,12 @@ def main() -> None:
     assigned = re.findall(id_pattern, matrix.read_text())
     if any(count != 1 for count in Counter(assigned).values()):
         problems.append("Doppelte Kennung in der Bausteinzuordnung")
-    expected = set(re.findall(r"(?m)^\| ((?:LU|[AGKLVSBMN])\d+)\s", master.read_text()))
-    expected |= set(re.findall(r"\bQ[1-5]\b", master.read_text()))
+    if not master.is_file():                # legacy/ fehlt in der öffentlichen Kopie (Ausschlussliste)
+        print(f"Hinweis: {master.relative_to(ROOT)} fehlt; Abgleich der Einzelkennungen übersprungen.")
+        expected = set(assigned)
+    else:
+        expected = set(re.findall(r"(?m)^\| ((?:LU|[AGKLVSBMN])\d+)\s", master.read_text()))
+        expected |= set(re.findall(r"\bQ[1-5]\b", master.read_text()))
     if set(assigned) != expected:
         problems.append(f"Kennungsdifferenz: fehlt={sorted(expected-set(assigned))}, extra={sorted(set(assigned)-expected)}")
 
@@ -112,9 +116,13 @@ def main() -> None:
     files = list((ROOT / "docs").rglob("*.md"))
     files += list((ROOT / "spec").rglob("*.md"))
     zentral = ["AGENTS.md", "ARCHITECTURE.md", "SCIENCE.md", "STATE.md", "DECISIONS.md", "CLAUDE.md"]   # AGENTS.md
-    problems += [f"zentrale Datei fehlt: {p}" for p in zentral if not (ROOT / p).exists()]
+    liste = ausschluss(ROOT)                  # in der öffentlichen Kopie fehlen ausgeschlossene Dateien (CLAUDE.md)
+    problems += [f"zentrale Datei fehlt: {p}" for p in zentral
+                 if not (ROOT / p).exists() and not _ausgeschlossen(p, liste)]
     files += [ROOT / p for p in zentral + ["README.md", "CHANGELOG.md", "core/README.md", "web/README.md",
                                            "validation/README.md", "install/README.md"] if (ROOT / p).exists()]
+    # nicht veröffentlichte Dateien (Ausschlussliste) prüft niemand außer ihren Lesern
+    files = [f for f in files if not _ausgeschlossen(f.relative_to(ROOT).as_posix(), liste)]
     checked = 0
     for path in files:
         text = path.read_text()

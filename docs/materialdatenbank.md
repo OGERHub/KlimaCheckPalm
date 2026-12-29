@@ -76,7 +76,7 @@ Konsequenz: Diese Namen sind im Katalog vorhanden, werden beim Nachkartieren ueb
 
 Legacy-Hof uebernimmt Materialnamen als PALM-Klassen, nicht die urspruenglichen thermischen Koeffizienten und Albedos.
 
-Beleg: [validation/palm/legacy_standort.py:33](../validation/palm/legacy_standort.py); [legacy/klimacheck-v0.8/app/core.py:48](../legacy/klimacheck-v0.8/app/core.py).
+Beleg: [validation/palm/legacy_standort.py:33](../validation/palm/legacy_standort.py); legacy/klimacheck-v0.8/app/core.py:48 (`legacy/klimacheck-v0.8/app/core.py`, nur im privaten Repository).
 
 Konsequenz: Die gleiche Hofgeometrie ist bisher kein Beleg fuer materialgleiche Legacy-/PALM-Rechnungen. Die Datenbank behaelt die Ausgangswerte und diese Zuordnung getrennt nachvollziehbar.
 

@@ -33,7 +33,7 @@ die Läufe und bereitet die Ergebnisse auf. Einen eigenen Strömungs- oder Strah
 | `validation/` | Fallbau für PALM (`palm/les_tag`), Burntest, Messreihen, Prüfstand |
 | `install/` | Einrichtung auf einem Rechner (PALM, PALM-meteo, venv, Prüfung) ([install/README.md](install/README.md)) |
 | `scripts/` | Dokumentationspflege und venv |
-| `legacy/` | KlimaCheck v0.8 und Planung eines eigenen Kerns (Diskussionsstand 14.11.2026), eingefroren |
+| `legacy/` | KlimaCheck v0.8 und Planung eines eigenen Kerns (Diskussionsstand 14.11.2026), eingefroren; veröffentlicht ist davon nur `legacy/klimacheck-v0.8/app/geometry.json`, die Quelle des Legacy-Hofs |
 | `docs/` | Arbeitsstand, Methode, Entscheidungen (ADR), Werkzeuge, Ablage, Literatur |
 
 Die Daten (Projekte, Basismodelle, Antriebe, Batches) liegen nicht im Code-Repository, sondern im
@@ -54,8 +54,8 @@ das [CHANGELOG](CHANGELOG.md). Entscheidungen: [ADR 0001](docs/adr/0001-neustart
 [methode-les-tagesgang.md](docs/palm/methode-les-tagesgang.md).
 
 Für den Unterricht gibt es Lernpfade und Unterrichtsprofile ([Unterrichtsprofile](docs/web/de/unterrichtsprofile.md)).
-Die eingefrorene Vorgängerversion `legacy/klimacheck-v0.8` (`bash start.sh`) bleibt mit den Grenzen der
-Lehrerhandreichung v0.8 startbar.
+Die eingefrorene Vorgängerversion v0.8 bleibt mit den Grenzen der Lehrerhandreichung v0.8 startbar; sie liegt
+nur im privaten Repository (`legacy/klimacheck-v0.8`, `bash start.sh`) und ist nicht veröffentlicht.
 
 ## Werkzeuge
 
@@ -90,8 +90,8 @@ Kennungen in `docs/`, vergleicht sie diese mit. Legacy wird bei konkreten Übern
 als Referenz herangezogen; es gibt keine erneute Legacy-Abnahme als Vorbedingung.
 
 Die Planung eines eigenen Kerns (Modellziel, ROADMAP, Umsetzungsfolge P0–P5, Ausbauliste) ruht, ist
-aber nicht aufgegeben; ihr Diskussionsstand steht in
-[legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
+aber nicht aufgegeben; ihr Diskussionsstand steht im privaten Repository unter `legacy/planung-eigener-kern/`
+(nicht veröffentlicht).
 
 ## Lizenz
 

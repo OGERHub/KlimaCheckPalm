@@ -49,7 +49,8 @@ getrennt. Vertrag: [Modellexport](spec/modellexport.md).
   Raster in EPSG:25832, `paket.json` (Lage, Drehung), `materialien.json`.
 - **PALM, PALM-meteo, palm_csd** (GPL-3.0) laufen außerhalb des Repositorys mit festem Quellstand
   (PALM 25.10.1, Commit `d0c15822`); Änderungen am externen Code sind auf die PALM-meteo-Patches in `install/patches/` beschränkt.
-- `legacy/` (v0.8) ist eingefroren ([ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)).
+- `legacy/` (v0.8) ist eingefroren ([ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)); veröffentlicht ist davon nur
+  `legacy/klimacheck-v0.8/app/geometry.json` (Quelle des Legacy-Hofs, `validation/palm/legacy_standort.py`).
 
 ### Gemeinsamer Materialbestand (Entwicklung v2)
 

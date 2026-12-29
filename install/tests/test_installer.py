@@ -536,6 +536,8 @@ class Betriebsangaben(unittest.TestCase):
                    for n, z in enumerate(q.read_text(encoding="utf-8", errors="replace").splitlines(), 1) if alt.search(z)]
         self.assertEqual(treffer, [])
         for name, stand in (("docs/uebergabe-laufverwaltung.md", "01.12.2026"), ("docs/uebergabe-palm-konfiguration.md", "07.12.2026")):
+            if not (REPO / name).is_file():  # interne Übergaben fehlen in der öffentlichen Kopie (Ausschlussliste)
+                continue
             zeilen = (REPO / name).read_text(encoding="utf-8").splitlines()
             self.assertEqual(zeilen[2], f"> Historisch, Stand {stand}; den aktuellen Betriebsstand führt AGENTS.local.md "
                                         "(rechnerlokal).", name)

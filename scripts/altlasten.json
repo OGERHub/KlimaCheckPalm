@@ -1048,11 +1048,6 @@
   },
   {
    "pruefung": "A5",
-   "fundstelle": "docs/werkzeuge.md: docs/intern/palm-literatur-2016-2026.md",
-   "text": "Verweis auf Datei außerhalb von git"
-  },
-  {
-   "pruefung": "A5",
    "fundstelle": "docs/werkzeuge.md: web/hilfe_bauen.py:390–468",
    "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
   },

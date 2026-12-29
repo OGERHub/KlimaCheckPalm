@@ -816,8 +816,7 @@ Zeitraum wie beim TRY: Vortag 0 Uhr bis Folgetag 1 Uhr MEZ, `rsds` eine Stunde d
   TRY-Gegenstrahlung (2015 Jahr +21,2, Sommer +19,1, Winter +17,8, 2045 Jahr +20,0 W/m²); angepasst ergeben sich
   a ≈ 0,61–0,63 und b ≈ 0,12–0,14 (RMSE 9,7–10,1 W/m²). Vermutlich rechnet der DWD die wolkenlose Gegenstrahlung
   SDLcs mit COSMO-CLM-Werten (TRY-Handbuch Gl. 4.11). Alle Vergleiche hier sind gegen die vom DWD berechnete
-  Gegenstrahlung A der TRY, nicht gegen Messungen; ein Vergleich gegen Messung folgt mit Gießen
-  (`docs/todo-analyse.md`).
+  Gegenstrahlung A der TRY, nicht gegen Messungen; ein Vergleich gegen Messung folgt mit Gießen.
 - `HERKUNFT.md` der Reihe: Dateien und Datensatzbeschreibungen mit SHA-256, Abrufdatum, Lizenz GeoNutzV, Zitierweise, Methodenquelle,
   EUMETSAT CM SAF CLAAS V003 / SARAH V003 laut acknowledgment, alle Umrechnungen.
 

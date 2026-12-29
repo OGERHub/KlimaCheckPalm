@@ -948,7 +948,7 @@ die Verwaltung. Prüfstand und offene Facharbeiten stehen im [Arbeitsstand](STAT
 ## 0.9.1 – 14.11.2026
 
 - Planung eines eigenen Kerns: Der Plan ruht, ist aber nicht aufgegeben (Projektleiter). Sein
-  Diskussionsstand steht in [legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md):
+  Diskussionsstand steht in `legacy/planung-eigener-kern/README.md` (nur im privaten Repository):
   Modellziel, ROADMAP, Umsetzungsfolge, Ausbauliste, Kurzbericht (vor und nach der PALM-Priorität),
   Modulplanung des Kerns, Prüfplan, Ziel der Oberfläche. Die Verlaufshinweise aus 0.9.0, die den Plan
   als abgelöst bezeichneten, sind zurückgenommen.

@@ -774,7 +774,10 @@ def pruefe_a5(q: Quellen) -> list[Befund]:
                         continue
                 else:
                     rel = re.sub(r"^(?:\.{1,2}/)+", "", p).rstrip("/")
-                if not q.gibt(rel) and not q.ausgeschlossen(rel):
+                if q.ausgeschlossen(rel):
+                    continue              # bewusst nicht veröffentlicht (Ausschlussliste): kein Befund, ob die
+                                          # Datei hier liegt oder nicht (öffentliche Kopie, creu 29.12.2026)
+                if not q.gibt(rel):
                     if basis == "doc" or ENTFALLEN.search(umfeld) or UNVERSIONIERT.search(umfeld):
                         continue          # Link ins Leere meldet pruefe_dokumentation.py; entfallene und als
                                           # unversioniert bezeichnete Dateien (liegen nur auf einem Rechner) bleiben

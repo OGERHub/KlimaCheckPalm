@@ -8,7 +8,7 @@ den ausdrücklich genannten offenen Punkt, keine generell fehlende Methode.
 
 Siehe [Bausteinzuordnung](zuordnung-bausteine.md),
 [Modellübersicht](mikroklimamodelle.md) und
-[Modell- und Implementierungsziel](../../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md).
+Modell- und Implementierungsziel (`legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md`, nur im privaten Repository).
 
 <a id="allen1998fao56"></a>
 

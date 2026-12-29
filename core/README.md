@@ -7,7 +7,7 @@ legt Gitter und Puffer fest und rechnet aus PALM-Ausgaben nach, was PALM selbst 
 [ADR 0003](../docs/adr/0003-les-tagesgang-offline-nesting.md) (LES-Tagesgang über Offline-Nesting).
 Die Planung eines eigenen Kerns (Geometrie, Strahlung, Leitung, Konvektion, Wasser, Kopplung) ruht,
 ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
-[legacy/planung-eigener-kern](../legacy/planung-eigener-kern/README.md).
+`legacy/planung-eigener-kern/README.md` (nur im privaten Repository).
 
 ## Module (`klimacheck_core/`)
 

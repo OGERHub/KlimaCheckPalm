@@ -123,5 +123,5 @@ Bäume in der Oberfläche (gehört zur Nachdigitalisierung in QGIS).
 
 ## Ziel und Prüfanforderungen des ursprünglichen Plans
 
-Ziel der Oberfläche und Gruppenbetrieb aus der Planung vom 10.11.2026:
-[legacy/planung-eigener-kern/web-ziel-und-pruefanforderungen.md](../legacy/planung-eigener-kern/web-ziel-und-pruefanforderungen.md).
+Ziel der Oberfläche und Gruppenbetrieb aus der Planung vom 10.11.2026: `legacy/planung-eigener-kern/web-ziel-und-pruefanforderungen.md`
+(nur im privaten Repository).

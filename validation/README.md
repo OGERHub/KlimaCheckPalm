@@ -16,6 +16,6 @@ Ein Vergleich gegen Messungen (Station Steinmühle, 27.06.2026) ist noch nicht g
 ## Prüfplan eines eigenen Kerns
 
 Der Komponenten-, Leistungs- und Validierungsplan für den eigenen Kern ruht mit diesem
-([legacy/planung-eigener-kern/validation-pruefplan.md](../legacy/planung-eigener-kern/validation-pruefplan.md));
+(`legacy/planung-eigener-kern/validation-pruefplan.md` (nur im privaten Repository));
 seine empirischen Fälle (Göteborg, Lindenberg, Cabauw, Urban-PLUMBER, Landsat) bleiben Kandidaten für
 die Validierung der PALM-Kette.

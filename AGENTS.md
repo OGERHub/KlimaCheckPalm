@@ -116,7 +116,7 @@ und verweisen, sie wiederholen nicht.
 
 ## Struktur und Daten
 
-- `legacy/` ist eingefroren; `legacy/klimacheck-v0.8/app/core.py` behält den SHA-256 aus
+- `legacy/` ist eingefroren und bis auf `legacy/klimacheck-v0.8/app/geometry.json` nicht veröffentlicht; `legacy/klimacheck-v0.8/app/core.py` behält den SHA-256 aus
   [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md). Legacy ist nur bei konkreten Übernahmen Referenz.
 - PALM-, PALM-meteo- und palm_csd-Code (GPL-3.0) liegt außerhalb des Repositorys. Übernahmen nur mit Commit,
   Fundstelle und Lizenzprüfung; einzige Ausnahme sind die Patches in `install/patches/`.

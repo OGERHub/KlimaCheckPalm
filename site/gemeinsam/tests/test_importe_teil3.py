@@ -158,8 +158,10 @@ class OhneWirkung(unittest.TestCase):
                          [("belag_edit", 1, "albedo", "ohne Wirkung"), ("basis_default", 1, "emissivitaet", "ohne Wirkung"),
                           ("gruen_edit", 1, "deckungsgrad", "ohne Wirkung"), ("baeume_edit", 1, "stamm_m", "ohne Wirkung")])
         for readme in ("helios-autoimport", "steinmuehle-autoimport"):
-            text = (GEMEINSAM.parent / readme / "README.md").read_text(encoding="utf-8")
-            self.assertIn("## Felder ohne Wirkung", text)
+            datei = GEMEINSAM.parent / readme / "README.md"
+            if not datei.is_file():           # private Importwege fehlen in der öffentlichen Kopie (Ausschlussliste)
+                continue
+            self.assertIn("## Felder ohne Wirkung", datei.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

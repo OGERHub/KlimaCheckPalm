@@ -1,6 +1,6 @@
 # Sprachmodul: Bestandsaufnahme und Gliederung (Vorschlag)
 
-Stand 22.11.2026. Bestandsaufnahme mit `python3 scripts/textliste.py` → [textliste.csv](textliste.csv) (Datei, Zeile,
+Stand 22.11.2026. Bestandsaufnahme mit `python3 scripts/textliste.py` → `docs/i18n/textliste.csv` (erzeugt mit `scripts/textliste.py`, nicht versioniert) (Datei, Zeile,
 Art, Text). Die Zahlen sind **erkannte Textstellen**, eine Schätzung (Umlaute oder häufige deutsche Wörter in
 Zeichenketten): kurze Texte wie „OK“, „Ja“, „Aus“ können fehlen, Kennungen mitgezählt sein. Größenordnung und
 Verteilung sind belastbar. Die Liste ist eine Fundstellenliste, noch kein Katalog: Schlüssel und Parameter vergibt
