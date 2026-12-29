@@ -720,6 +720,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 <script src="/materialeditor.js"></script>
 <script src="/neuigkeiten.js"></script>
 <script src="/kartenwerte.js"></script>
+<script src="/hilfeknopf.js"></script>
 <script src="/kartenfenster.js"></script>
 <script src="/sprache.js"></script>
 <script src="/quellkarte.js"></script>
@@ -1079,7 +1080,7 @@ $('projektneu').onclick=()=>{if(!Z)return;const d=document.createElement('div');
  d.innerHTML=`<div class="schwebkopf"><b style="flex:1">${besc(seitentext("ui.project.new","Neues Projekt am Standort {site}",{site:st}))}</b><button data-zu>×</button></div>
   <div class="row"><label>${besc(seitentext("ui.project.name","Name"))} <input id="pjname" type="text" placeholder="${besc(seitentext("ui.project.name_example","z. B. sus_gruppe1"))}" maxlength="24"></label></div>
   <div class="row"><label style="flex:1">${besc(seitentext("ui.project.title","Titel"))} <input id="pjtitel" type="text" style="width:100%" placeholder="${besc(seitentext("ui.project.title_example","Fragestellung der Gruppe"))}"></label></div>
-  <div class="row"><label title="${besc(seitentext("ui.project.short_name_help","Steht vorn in jedem Laufnamen, höchstens 8 Zeichen a–z, 0–9 und _. Leer: Vorschlag aus dem Titel, z. B. liebi_1."))}">${besc(seitentext("ui.project.short_name","Kürzel"))} <input id="pjkuerzel" type="text" maxlength="8" pattern="[a-z]([a-z0-9_]{0,6}[a-z0-9])?" placeholder="${besc(seitentext("ui.project.short_name_auto","aus dem Titel"))}"></label> <button class="ibtn" type="button" data-erkl="!ui.project.short_name_help" title="${besc(seitentext('ui.page.t_erklarung','Erklärung'))}">i</button></div>
+  <div class="row"><label>${besc(seitentext("ui.project.short_name","Kürzel"))} <input id="pjkuerzel" data-hilfe="projekt_kuerzel" type="text" maxlength="8" pattern="[a-z]([a-z0-9_]{0,6}[a-z0-9])?" placeholder="${besc(seitentext("ui.project.short_name_auto","aus dem Titel"))}"></label></div>
   <p class="hint">${besc(seitentext("ui.project.content","Basismodell, Pläne und kuratiertes Klima kommen vom Standort. Varianten, Fälle und Ergebnisse gehören dem Projekt."))}</p>
   <div class="row" style="justify-content:flex-end"><button data-zu>${besc(seitentext("ui.project.cancel","Abbrechen"))}</button><button data-ok class="an">${besc(seitentext("ui.page.szneu","Anlegen"))}</button></div>`;
  d.querySelectorAll('[data-zu]').forEach(b=>b.onclick=()=>d.remove());
@@ -1119,14 +1120,14 @@ function neuesStandortprojekt(openData){
   <p>${openData?ot('instructions','Wähle das Bundesland. Gib den Mittelpunkt in WGS84-Koordinaten sowie Breite und Länge in Metern ein.'):t('instructions','Gib den Mittelpunkt des Schulhofs in WGS84 (Dezimalgrad) und die Gesamtausdehnung in Metern ein. Das Luftbild lädt nach dem Anlegen im Hintergrund.')}</p>
   <form>
    <div class="ff-felder">
-    ${openData?`<label class="ff-feld">${ot('state','Bundesland')}<select name="land" required><option value="">${ot('choose_state','Bitte wählen')}</option><option value="HE">${ot('hessen','Hessen')}</option><option value="NRW">${ot('nrw','Nordrhein-Westfalen')}</option></select></label>`:''}
-    <label class="ff-feld">${t('id','Projektkennung')}<input name="name" required maxlength="24" pattern="[a-z0-9_]{1,24}" placeholder="schulhof" autofocus></label>
-    <label class="ff-feld">${besc(seitentext('ui.project.title','Titel'))}<input name="titel" required maxlength="100"></label>
-    <label class="ff-feld" title="${besc(seitentext('ui.project.short_name_help','Steht vorn in jedem Laufnamen, höchstens 8 Zeichen a–z, 0–9 und _. Leer: Vorschlag aus dem Titel, z. B. liebi_1.'))}">${besc(seitentext('ui.project.short_name','Kürzel'))} <button class="ibtn" type="button" data-erkl="!ui.project.short_name_help" title="${besc(seitentext('ui.page.t_erklarung','Erklärung'))}">i</button><input name="kuerzel" maxlength="8" pattern="[a-z]([a-z0-9_]{0,6}[a-z0-9])?" placeholder="${besc(seitentext('ui.project.short_name_auto','aus dem Titel'))}"></label>
-    <label class="ff-feld">${t('latitude','Breitengrad (WGS84)')}<input name="breite" type="text" inputmode="decimal" required></label>
-    <label class="ff-feld">${t('longitude','Längengrad (WGS84)')}<input name="laenge" type="text" inputmode="decimal" required></label>
-    <label class="ff-feld">${t('width','Breite West–Ost (m)')}<input name="breite_m" ${dimension}></label>
-    <label class="ff-feld">${t('length','Länge Süd–Nord (m)')}<input name="laenge_m" ${dimension}></label>
+    ${openData?`<label class="ff-feld">${ot('state','Bundesland')}<select data-hilfe="bundesland" name="land" required><option value="">${ot('choose_state','Bitte wählen')}</option><option value="HE">${ot('hessen','Hessen')}</option><option value="NRW">${ot('nrw','Nordrhein-Westfalen')}</option></select></label>`:''}
+    <label class="ff-feld">${t('id','Projektkennung')}<input data-hilfe="projekt_kennung" name="name" required maxlength="24" pattern="[a-z0-9_]{1,24}" placeholder="schulhof" autofocus></label>
+    <label class="ff-feld">${besc(seitentext('ui.project.title','Titel'))}<input data-hilfe="projekt_titel" name="titel" required maxlength="100"></label>
+    <label class="ff-feld">${besc(seitentext('ui.project.short_name','Kürzel'))}<input name="kuerzel" data-hilfe="projekt_kuerzel" maxlength="8" pattern="[a-z]([a-z0-9_]{0,6}[a-z0-9])?" placeholder="${besc(seitentext('ui.project.short_name_auto','aus dem Titel'))}"></label>
+    <label class="ff-feld">${t('latitude','Breitengrad (WGS84)')}<input data-hilfe="mitte_breite" name="breite" type="text" inputmode="decimal" required></label>
+    <label class="ff-feld">${t('longitude','Längengrad (WGS84)')}<input data-hilfe="mitte_laenge" name="laenge" type="text" inputmode="decimal" required></label>
+    <label class="ff-feld">${t('width','Breite West–Ost (m)')}<input data-hilfe="ausdehnung_wo" name="breite_m" ${dimension}></label>
+    <label class="ff-feld">${t('length','Länge Süd–Nord (m)')}<input data-hilfe="ausdehnung_sn" name="laenge_m" ${dimension}></label>
    </div>
    <div class="opendata-status">
     ${openData?'<span class="opendata-klotzreihe" data-import-animation hidden aria-hidden="true"><i></i><i></i><i></i><i></i></span>':''}
@@ -3736,10 +3737,9 @@ function erklaeren(quelle){
  else{$('erklaerbild').style.display='none';$('erklaertext').textContent=(globalThis.kcD??String)('Rohausgabe von PALM ohne eigene Erklärung. Name, Einheit, Lage und Zeitbezug stehen in der Bezeichnung; was die Zusätze bedeuten, erklärt die Hilfe (Abschnitt „Größen in der Ergebnisansicht“).');$('erklaerhilfe').href='/hilfe#anleitung'}
  $('erklaerbox').style.display='block'}
 document.querySelectorAll('[data-erkl]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();erklaeren(b.dataset.erkl)});
-// Eingabefelder: Kurztext als Mouseover, kleines i öffnet die Erklärung (parameter.json); mehrfach aufrufbar
-function parameterHilfe(){if(!PARAM)return;Object.entries(PARAM.felder).forEach(([id,p])=>{const el=$(id);if(!el)return;
- if(!el.title)el.title=p.kurz;if(el.dataset.ihilfe)return;el.dataset.ihilfe='1';const a=document.createElement('button');a.type='button';a.className='ibtn ip';a.textContent='i';
- a.title=seitentext('ui.field_help.open',p.titel+': Erklärung',{field:p.titel});a.onclick=e=>{e.preventDefault();e.stopPropagation();erklaeren('?'+id)};el.insertAdjacentElement('afterend',a)})}
+// Eingabefelder: Kurztext als Mouseover, kleines i öffnet die Erklärung (parameter.json über static/hilfeknopf.js für alle
+// Seiten, 29.12.2026); hier im Erklärfenster mit Bild, in Dialogen als Feld unter dem Knopf; mehrfach aufrufbar
+function parameterHilfe(){if(!PARAM)return;KCHilfeknopf.setzen(PARAM.felder,{seite:'hauptseite',oeffnen:id=>erklaeren('?'+id)})}
 $('erklaerzu').onclick=()=>$('erklaerbox').style.display='none';
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('erklaerbox').style.display='none'});
 (()=>{const b=$('erklaerbox'),k=$('erklaerkopf');let d=null;   // am Kopf verschieben

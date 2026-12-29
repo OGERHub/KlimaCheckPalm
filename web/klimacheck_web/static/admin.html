@@ -259,7 +259,8 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
   <p id="pv_meldung" class="hinweis" role="status"></p>
   <dialog id="pv_dialog" aria-labelledby="pv_dialog_titel"><h3 id="pv_dialog_titel" data-i18n="ui.access_admin.new_project_title">Neues Projekt</h3>
    <p><label><span data-i18n="ui.access_admin.project_title">Titel</span> <input id="pv_neu_titel" maxlength="100" size="30"></label></p>
-   <p><label><span data-i18n="ui.access_admin.project_id">Kennung</span> <input id="pv_neu_kennung" maxlength="40" size="20" pattern="[a-z0-9_]{1,40}"></label></p>
+   <p><label><span data-i18n="ui.access_admin.project_id">Kennung</span> <input id="pv_neu_kennung" maxlength="24" size="20" pattern="[a-z0-9_]{1,24}"></label></p>
+   <p><label><span data-i18n="ui.project.short_name">Kürzel</span> <input id="pv_neu_kuerzel" maxlength="8" size="10" pattern="[a-z]([a-z0-9_]{0,6}[a-z0-9])?" placeholder="aus dem Titel" data-i18n-placeholder="ui.project.short_name_auto"></label></p>
    <p><label><span data-i18n="ui.access_admin.ist_source">Ist-Quelle</span> <select id="pv_neu_quelle"></select></label></p>
    <p><label><span data-i18n="ui.access_admin.project_lead">Projektleitung</span> <select id="pv_neu_leitung"></select></label></p>
    <p id="pv_dialog_fehler" class="fehler" role="alert"></p>
@@ -317,6 +318,7 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  </div>
 </div><p id="meldung" role="status" data-i18n="ui.admin.checking_session">Lade Anmeldestatus …</p>
 <script src="/sprache.js"></script>
+<!-- i-Knöpfe der Verwaltung: static/hilfeknopf.js, nach der Anmeldung von zugaenge.js geladen -->
 <script src="/fallformular.js"></script>
 <script src="/lernpfade.js"></script>
 <script src="/zugangseditor.js"></script>

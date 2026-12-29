@@ -1760,6 +1760,36 @@ class Belagswerte(unittest.TestCase):
                 self.assertGreater(w["waermeleitung_w_mk"], 0)
 
 
+class Erklaerhilfe(unittest.TestCase):
+    """i-Knöpfe und Hilfe aus einer Quelle (29.12.2026): jedes Feld aus parameter.json hat seinen Abschnitt par_<id> in der
+    Hilfe seiner Seite (hauptseite → hilfe, verwaltung → hilfe_admin, de und en); data-hilfe in den Seiten verweist nur
+    auf Felder der eigenen Seite; die Hauptseite lädt static/hilfeknopf.js, die Verwaltung nach der Anmeldung über zugaenge.js; Text-i-Knöpfe führen zu festen Ankern."""
+    def test_anker_vorhanden(self):
+        import re
+        statisch = WEB / "klimacheck_web" / "static"
+        param = json.loads((WEB / "klimacheck_web" / "parameter.json").read_text(encoding="utf-8"))["felder"]
+        groessen = json.loads((WEB / "klimacheck_web" / "groessen.json").read_text(encoding="utf-8"))
+        hauptseite = (statisch / "index.html").read_text(encoding="utf-8")
+        ziele = {"hilfe": {"varianten"} | set(re.findall(r"erklaerhilfe'\)\.href='/hilfe#([a-z]+)'", hauptseite))
+                 | {f"thema_{t}" for t in groessen["themen"]}, "hilfe_admin": set()}
+        for k, e in param.items():
+            ziele["hilfe_admin" if e.get("seite") == "verwaltung" else "hilfe"].add(f"par_{k}")
+        for name, z in ziele.items():
+            for datei in (f"{name}.html", f"{name}.en.html"):
+                ids = set(re.findall(r'id="([^"]+)"', (statisch / datei).read_text(encoding="utf-8")))
+                with self.subTest(datei=datei):
+                    self.assertEqual(sorted(x for x in z if x not in ids), [])
+        for datei, seite in (("index.html", "hauptseite"), ("admin.html", "verwaltung"), ("zugaenge.js", "verwaltung")):
+            text = (statisch / datei).read_text(encoding="utf-8")
+            with self.subTest(datei=datei):
+                for p in re.findall(r'data-hilfe="([a-z0-9_]+)"', text):
+                    self.assertIn(p, param)
+                    self.assertEqual(param[p].get("seite", "hauptseite"), seite, p)
+                self.assertEqual(re.findall(r'data-erkl="!(ui\.help\.[a-z_]+)"', text), [])
+        self.assertIn('<script src="/hilfeknopf.js"></script>', hauptseite)
+        self.assertIn("s.src='/hilfeknopf.js'", (statisch / "zugaenge.js").read_text(encoding="utf-8"))   # nach der Admin-Anmeldung
+
+
 class Werkzeugliste(unittest.TestCase):
     """docs/werkzeuge.md nennt jedes Skript, und jeder dort genannte Pfad existiert."""
     AUSNAHMEN = ("/tests/", "/legacy/", "/.venv/", "__init__.py", "/klimacheck_core/", "/static/",
@@ -1787,9 +1817,15 @@ class Werkzeugliste(unittest.TestCase):
                     genannt.add(f"{basis}/{p}")
         for p in genannt:
             self.assertTrue((repo / p).exists(), f"in werkzeuge.md genannt, fehlt: {p}")
+        # nicht veröffentlichte Pfade (docs/veroeffentlichung-ausschluss.txt, etwa docs/intern/ nur auf hal2) brauchen
+        # keinen Eintrag; ob dort Skripte liegen, darf das Ergebnis nicht ändern (wie pruefe_aktualitaet A5, 29.12.2026)
+        privat = [z.strip() for z in (repo / "docs" / "veroeffentlichung-ausschluss.txt").read_text(encoding="utf-8")
+                  .splitlines() if z.strip() and not z.startswith("#")]
+        def ausgeschlossen(rel):
+            return any(rel == a.rstrip("/") or (a.endswith("/") and rel.startswith(a)) for a in privat)
         skripte = {str(f.relative_to(repo)) for muster in ("*.py", "*.sh") for f in repo.rglob(muster)
                    if not any(a in "/" + str(f.relative_to(repo)) for a in self.AUSNAHMEN)
-                   and not f.name.startswith("test_")}
+                   and not f.name.startswith("test_") and not ausgeschlossen(f.relative_to(repo).as_posix())}
         fehlt = sorted(skripte - genannt)
         self.assertEqual(fehlt, [], "Skripte ohne Eintrag in docs/werkzeuge.md")
 

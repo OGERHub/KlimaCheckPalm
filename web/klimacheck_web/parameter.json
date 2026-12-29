@@ -1,5 +1,5 @@
 {
- "hinweis": "Erklärungen der Eingabefelder der Weboberfläche (Mouseover, i-Fenster, Hilfe „Eingaben erklärt“). Texte aus docs/web/de/anleitung.md, docs/palm/ und dem Code; 'quelle' ist der Abschnitt. Freigegeben vom Projektleiter 15.11.2026. 'bild' (optional, creu 24.12.2026): Zeichnung aus static/groessen/ im i-Fenster, in der Feldhilfe des Fallformulars und in „Eingaben erklärt“; Alternativtext ist der Titel der Zeichnung (figure.<name>.label_1).",
+ "hinweis": "Erklärungen der Eingabefelder der Weboberfläche (Mouseover, i-Fenster, Hilfe „Eingaben erklärt“). Texte aus docs/web/de/anleitung.md, docs/palm/ und dem Code; 'quelle' ist der Abschnitt. Freigegeben vom Projektleiter 15.11.2026. 'bild' (optional, creu 24.12.2026): Zeichnung aus static/groessen/ im i-Fenster, in der Feldhilfe des Fallformulars und in „Eingaben erklärt“; Alternativtext ist der Titel der Zeichnung (figure.<name>.label_1). 'seite' (29.12.2026): hauptseite (Vorgabe) oder verwaltung; bestimmt Seite des i-Knopfs (static/hilfeknopf.js) und Hilfe (hilfe bzw. hilfe_admin). Elemente aus Vorlagen tragen data-hilfe=\"<schlüssel>\".",
  "felder": {
   "radius": {
    "text_key": "field.pavement.circle_radius_m",
@@ -366,6 +366,150 @@
    "kurz": "Wie viel du einstellen kannst: Einfach, Unterricht oder Forschung.",
    "text": "Einfach: Du wählst Gebiet und Szenario und gestaltest mit Werkzeugen und Materialien. Tag, Wetter, Rand und Rechenwerte sind fest; der Vergleich mit dem Ist-Lauf bleibt. Unterricht: dazu Tag, Wetter (Idealtag oder Messreihe) und Umgebung; gerechnet wird nur die Oberflächenrechnung. Forschung: alle Einstellungen, dazu die LES (Large-Eddy-Simulation, sie berechnet die Luftströmung). Die PALM-Parameter gibt es nur mit eigener Freigabe am Zugang. Welche Stufen du wählen kannst, legt die Administration fest. Die Wahl ändert nur die Ansicht; was erlaubt ist, prüft der Server.",
    "quelle": "anleitung.md#3-aufbau-der-oberfläche"
+  },
+  "efall": {
+   "text_key": "field.ui.run_select",
+   "titel": "Lauf",
+   "kurz": "Lauf, dessen Ergebnisse links und in der Großansicht erscheinen.",
+   "text": "Lauf, dessen Ergebnisse links und in der Großansicht erscheinen. Neue Läufe heißen <Kürzel>_<Szenario>_<Kennung>, ältere behalten ihren Namen; das ⓘ daneben zeigt die Parameter des Laufs. Während ein Lauf rechnet, zeigt die Vorschau den letzten vollständigen Ausgabestand.",
+   "quelle": "anleitung.md#10-ergebnisse",
+   "seite": "hauptseite"
+  },
+  "svb": {
+   "text_key": "field.ui.run_b",
+   "titel": "Lauf B",
+   "kurz": "Zweiter Lauf für den Vergleich mit Lauf A.",
+   "text": "Zweiter Lauf für den Vergleich mit dem oben gewählten Lauf A. Das ⓘ daneben zeigt die Parameter von B und die Rechenparameter, in denen B von A abweicht.",
+   "quelle": "anleitung.md#laden-und-vergleichen",
+   "seite": "hauptseite"
+  },
+  "vgbasis": {
+   "text_key": "field.ui.baseline",
+   "titel": "Basis",
+   "kurz": "Bezug des Variantenvergleichs, meist der Ist-Zustand.",
+   "text": "Bezug des Variantenvergleichs, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit; vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter. Das ⓘ zeigt die Parameter der Basis, das ⓘ einer Variante ihre Unterschiede zur Basis.",
+   "quelle": "anleitung.md#laden-und-vergleichen",
+   "seite": "hauptseite"
+  },
+  "standort": {
+   "text_key": "field.ui.project_select",
+   "titel": "Standort und Projekt",
+   "kurz": "Projekt, an dem du arbeitest; in Klammern das Projektkürzel.",
+   "text": "Projekt, an dem du arbeitest. Projekte an einem fremden Standort (etwa Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. In Klammern steht das Projektkürzel, mit dem die Namen neuer Läufe beginnen.",
+   "quelle": "anleitung.md#4-standorte",
+   "seite": "hauptseite"
+  },
+  "szenario": {
+   "text_key": "field.ui.scenario_select",
+   "titel": "Szenario",
+   "kurz": "Ist-Zustand oder Variante des Projekts.",
+   "text": "„ist“ ist der unveränderte Standort, andere Szenarien sind gespeicherte Maßnahmenlisten. Der Szenarioname steht im Namen jedes neuen Laufs.",
+   "quelle": "anleitung.md#5-szenarien",
+   "seite": "hauptseite"
+  },
+  "projekt_kennung": {
+   "text_key": "field.ui.project_id",
+   "titel": "Projektkennung",
+   "kurz": "Interne Kennung des Projekts, 1–24 Zeichen a–z, 0–9 und _.",
+   "text": "Interne Kennung des Projekts, eindeutig, 1–24 Zeichen a–z, 0–9 und _. Sie benennt den Projektordner und steht nicht in Laufnamen; dort steht das Kürzel.",
+   "quelle": "anleitung.md#4-standorte",
+   "seite": "hauptseite"
+  },
+  "projekt_titel": {
+   "text_key": "field.ui.project_title",
+   "titel": "Projekttitel",
+   "kurz": "Name des Projekts in der Auswahl, 1–100 Zeichen.",
+   "text": "Name des Projekts in der Auswahl, 1–100 Zeichen. Bleibt das Kürzel leer, wird es aus dem längsten Wort des Titels vorgeschlagen.",
+   "quelle": "anleitung.md#4-standorte",
+   "seite": "hauptseite"
+  },
+  "projekt_kuerzel": {
+   "text_key": "field.ui.project_short_name",
+   "titel": "Projektkürzel",
+   "kurz": "Steht vorn in jedem Laufnamen, höchstens 8 Zeichen a–z, 0–9 und _.",
+   "text": "Steht vorn in jedem Laufnamen, höchstens 8 Zeichen a–z, 0–9 und _. Leer: Vorschlag aus dem Titel, z. B. liebi_1. Laufnamen: <Kürzel>_<Szenario>_<Kennung>.",
+   "quelle": "anleitung.md#4-standorte",
+   "seite": "hauptseite"
+  },
+  "mitte_breite": {
+   "text_key": "field.ui.centre_latitude",
+   "titel": "Breitengrad (WGS84)",
+   "kurz": "Breitengrad des Mittelpunkts in Dezimalgrad.",
+   "text": "Breitengrad des Mittelpunkts in WGS84-Dezimalgrad, in Deutschland zwischen 47 und 56.",
+   "quelle": "anleitung.md#standort-aus-offenen-daten-anlegen",
+   "seite": "hauptseite"
+  },
+  "mitte_laenge": {
+   "text_key": "field.ui.centre_longitude",
+   "titel": "Längengrad (WGS84)",
+   "kurz": "Längengrad des Mittelpunkts in Dezimalgrad.",
+   "text": "Längengrad des Mittelpunkts in WGS84-Dezimalgrad, in Deutschland zwischen 5 und 16.",
+   "quelle": "anleitung.md#standort-aus-offenen-daten-anlegen",
+   "seite": "hauptseite"
+  },
+  "ausdehnung_wo": {
+   "text_key": "field.ui.extent_west_east",
+   "titel": "Breite West–Ost (m)",
+   "kurz": "Gesamtausdehnung von West nach Ost in Metern.",
+   "text": "Gesamtausdehnung von West nach Ost in ganzen Metern, 10 bis 500.",
+   "quelle": "anleitung.md#standort-aus-offenen-daten-anlegen",
+   "seite": "hauptseite"
+  },
+  "ausdehnung_sn": {
+   "text_key": "field.ui.extent_south_north",
+   "titel": "Länge Süd–Nord (m)",
+   "kurz": "Gesamtausdehnung von Süd nach Nord in Metern.",
+   "text": "Gesamtausdehnung von Süd nach Nord in ganzen Metern, 10 bis 500.",
+   "quelle": "anleitung.md#standort-aus-offenen-daten-anlegen",
+   "seite": "hauptseite"
+  },
+  "bundesland": {
+   "text_key": "field.ui.federal_state",
+   "titel": "Bundesland",
+   "kurz": "Land, aus dessen offenen Geodaten das Basismodell kommt.",
+   "text": "Bundesland, aus dessen offenen Geodaten das Basismodell abgerufen wird: Hessen oder Nordrhein-Westfalen.",
+   "quelle": "anleitung.md#standort-aus-offenen-daten-anlegen",
+   "seite": "hauptseite"
+  },
+  "pv_neu_titel": {
+   "text_key": "field.ui.admin_project_title",
+   "titel": "Titel",
+   "kurz": "Name des Projekts in der Auswahl.",
+   "text": "Name des Projekts in der Auswahl. Bleibt das Kürzel leer, wird es aus dem längsten Wort des Titels vorgeschlagen.",
+   "quelle": "adminhilfe.md#projekt-anlegen-leitung-und-mitglieder-festlegen",
+   "seite": "verwaltung"
+  },
+  "pv_neu_kennung": {
+   "text_key": "field.ui.admin_project_id",
+   "titel": "Kennung",
+   "kurz": "Interne Kennung des Projekts, 1–24 Zeichen a–z, 0–9 und _.",
+   "text": "Interne Kennung des Projekts, eindeutig, 1–24 Zeichen a–z, 0–9 und _. Sie benennt den Projektordner und steht nicht in Laufnamen.",
+   "quelle": "adminhilfe.md#projekt-anlegen-leitung-und-mitglieder-festlegen",
+   "seite": "verwaltung"
+  },
+  "pv_neu_kuerzel": {
+   "text_key": "field.ui.admin_project_short_name",
+   "titel": "Kürzel",
+   "kurz": "Steht vorn in jedem Laufnamen, höchstens 8 Zeichen a–z, 0–9 und _.",
+   "text": "Steht vorn in jedem Laufnamen, höchstens 8 Zeichen a–z, 0–9 und _. Leer: Vorschlag aus dem Titel, z. B. liebi_1.",
+   "quelle": "adminhilfe.md#projekt-anlegen-leitung-und-mitglieder-festlegen",
+   "seite": "verwaltung"
+  },
+  "pv_neu_quelle": {
+   "text_key": "field.ui.admin_ist_source",
+   "titel": "Ist-Quelle",
+   "kurz": "Projekt, dessen Standort das neue Projekt nutzt.",
+   "text": "Projekt, dessen Standort das neue Projekt nutzt: Basismodell, Pläne und kuratiertes Klima kommen von dort, Varianten und Läufe sind eigen.",
+   "quelle": "adminhilfe.md#projekt-anlegen-leitung-und-mitglieder-festlegen",
+   "seite": "verwaltung"
+  },
+  "pv_neu_leitung": {
+   "text_key": "field.ui.admin_project_lead",
+   "titel": "Projektleitung",
+   "kurz": "Zugang, der das Projekt leitet.",
+   "text": "Zugang, der das Projekt leitet. Die Leitung ändert im Projekt alle Varianten und Läufe wie der Admin, auch das Ist. Ohne Auswahl leitet nur der Admin.",
+   "quelle": "adminhilfe.md#projekt-anlegen-leitung-und-mitglieder-festlegen",
+   "seite": "verwaltung"
   }
  }
 }

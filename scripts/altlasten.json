@@ -78,11 +78,6 @@
   },
   {
    "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/admin.html: input#pv_neu_kennung",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/admin.html: input#rechnungalle",
    "text": "Eingabe ohne i-Knopf"
   },
@@ -129,16 +124,6 @@
   {
    "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/admin.html: select#pipeline_vergleich_b",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/admin.html: select#pv_neu_leitung",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/admin.html: select#pv_neu_quelle",
    "text": "Eingabe ohne i-Knopf"
   },
   {
@@ -573,41 +558,6 @@
   },
   {
    "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=breite]",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=breite_m]",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=laenge]",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=laenge_m]",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=name]",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: ot: input Vorlage [name=titel]",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: ot: select Vorlage [name=land]",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: select#baumvorlage",
    "text": "Eingabe ohne i-Knopf"
   },
@@ -619,11 +569,6 @@
   {
    "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: select#bodenprofil",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: select#efall",
    "text": "Eingabe ohne i-Knopf"
   },
   {
@@ -693,32 +638,12 @@
   },
   {
    "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: select#standort",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: select#svb",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: select#szenario",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: select#szkopie",
    "text": "Eingabe ohne i-Knopf"
   },
   {
    "pruefung": "A1",
    "fundstelle": "web/klimacheck_web/static/index.html: select#szversion",
-   "text": "Eingabe ohne i-Knopf"
-  },
-  {
-   "pruefung": "A1",
-   "fundstelle": "web/klimacheck_web/static/index.html: select#vgbasis",
    "text": "Eingabe ohne i-Knopf"
   },
   {
@@ -1033,66 +958,6 @@
   },
   {
    "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 24",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 256, 340",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 263, 352",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 323, 396",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 324, 397",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 332–336, 719–733",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 351, 411–420",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 614–623",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 630–631, 744–755",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 630–635",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fall_bauen.py Z. 632–644",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: fallrezept.py Z. 25–37",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
    "fundstelle": "docs/palm/eigene-physik.md: komfort.py Z. 31–43",
    "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
   },
@@ -1169,11 +1034,6 @@
   {
    "pruefung": "A5",
    "fundstelle": "docs/palm/eigene-physik.md: station_antrieb.py Z. 32–34",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: validation/palm/les_tag/fall_bauen.py Z. 680",
    "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
   },
   {
@@ -1269,11 +1129,6 @@
   {
    "pruefung": "A6",
    "fundstelle": "core/klimacheck_core/standort.py: t-eigene Materialsätze (z. B. aus einem ENVI-met-Modell), siehe spec/standortpaket.md:",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/ablage.md: 93b`). - **Liebigstraße und Steinmühle (ENVI-met)** sind die ersten Projekte. Ihre Basis",
    "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
   {

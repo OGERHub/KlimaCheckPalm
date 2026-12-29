@@ -782,6 +782,12 @@ def benutzer_script():
     return FileResponse(STATIC / "benutzer.js", media_type="text/javascript")
 
 
+@app.get("/hilfeknopf.js")
+def hilfeknopf_script():
+    """i-Knöpfe aus parameter.json für alle Seiten (static/hilfeknopf.js, 29.12.2026)."""
+    return FileResponse(STATIC / "hilfeknopf.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/kartenwerte.js")
 def kartenwerte_script():
     return FileResponse(STATIC / "kartenwerte.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})

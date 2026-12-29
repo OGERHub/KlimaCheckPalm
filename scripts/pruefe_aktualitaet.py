@@ -296,6 +296,11 @@ def _kennung_html(n: dict, knoten: list[dict]) -> str:
     return f"{n['tag']} in #{anker}"
 
 
+def _param_hilfe(text: str) -> bool:
+    """Die Seite bringt i-Knöpfe aus parameter.json an: parameterHilfe() (Hauptseite) oder static/hilfeknopf.js."""
+    return "parameterHilfe" in text or "/hilfeknopf.js" in text
+
+
 def _html_eingaben(rel: str, text: str, parameter: set[str]) -> list[tuple[str, bool]]:
     """(Kennung, hat i-Knopf) je Eingabe im Markup einer Seite. Zuordnung eines i-Knopfs: gleiches label; sonst gleiche
     Elternebene, dort die nächste vorausgehende (ersatzweise folgende) Eingabe; data-erkl="?id" mit id der Eingabe;
@@ -306,10 +311,10 @@ def _html_eingaben(rel: str, text: str, parameter: set[str]) -> list[tuple[str, 
     eingaben = [n for n in k if n["tag"] in ("input", "select", "textarea")
                 and (n["a"].get("type") or "").lower() not in OHNE_EINGABE]
     mit = set()
-    param_hilfe = "parameterHilfe" in text
+    param_hilfe = _param_hilfe(text)
     for n in eingaben:
         i = n["a"].get("id")
-        if i and param_hilfe and i in parameter:
+        if param_hilfe and ((i and i in parameter) or n["a"].get("data-hilfe") in parameter):
             mit.add(n["nr"])
     knoepfe = [n for n in k if _ist_iknopf(n)]
     for b in knoepfe:
@@ -419,6 +424,9 @@ def _js_eingaben(rel: str, src: str, parameter: set[str], param_hilfe: bool) -> 
             hat = True
         if ident and param_hilfe and ident in parameter:
             hat = True
+        param = re.search(r"\bdata-hilfe=[\"']([\w\-]+)[\"']", attr)     # Vorlagen: data-hilfe (hilfeknopf.js)
+        if param and param_hilfe and param.group(1) in parameter:
+            hat = True
         beschr = f"#{ident}" if ident else (f"var {var}" if var else (f"Vorlage {ident_neben}" if ident_neben else "Vorlage"))
         kenn = f"{name}: {tag} {beschr}"
         gesehen[kenn] += 1
@@ -438,7 +446,7 @@ def pruefe_a1(q: Quellen) -> list[Befund]:
         if not text:
             continue
         eingaben, skripte = _html_eingaben(rel, text, parameter)
-        ph = "parameterHilfe" in text
+        ph = _param_hilfe(text)
         for nr, src in enumerate(skripte):
             eingaben += _js_eingaben(rel, src, parameter, ph)
         for kenn, hat in eingaben:
@@ -467,7 +475,7 @@ def eingaben_a1(q: Quellen) -> dict[str, list[tuple[str, bool]]]:
         if text:
             e, skripte = _html_eingaben(rel, text, parameter)
             for src in skripte:
-                e += _js_eingaben(rel, src, parameter, "parameterHilfe" in text)
+                e += _js_eingaben(rel, src, parameter, _param_hilfe(text))
             aus[rel] = e
     for rel in q.dateien(f"{STATIC}/*.js"):
         aus[rel] = _js_eingaben(rel, q.text(rel), parameter, False)
@@ -933,7 +941,7 @@ def _code_korpus(q: Quellen) -> list[str]:
             continue
         if rel.endswith((".py", ".js", ".html", ".json", ".yaml", ".yml", ".svg", ".sh")) and rel.startswith(
                 ("web/", "core/", "site/", "scripts/", "validation/", "install/")):
-            if "/static/hilfe" in rel:
+            if re.search(r"/static/hilfe(_admin)?(\.[a-z]{2})?\.html$", rel):   # gebaute Hilfeseiten, nicht hilfeknopf.js
                 continue
             aus.append(rel)
     return aus

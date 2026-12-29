@@ -8,6 +8,14 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Doku und Hilfe (29.12.2026, Altlasten Phase A, DECISIONS): i-Knöpfe und Hilfe aus einer Quelle für alle Seiten.
+  `parameter.json` trägt je Feld die Seite (`hauptseite`, `verwaltung`); `static/hilfeknopf.js` setzt die Knöpfe an
+  Elemente mit passender id oder `data-hilfe` (auch in später erzeugten Dialogen), in Dialogen klappt der Text unter dem
+  Knopf auf, mit Verweis auf `/hilfe#par_<id>` bzw. `/hilfe/admin#par_<id>`; die Admin-Hilfe hat dafür „Eingaben erklärt“.
+  Neu erklärt: Lauf, B, Basis, Standort und Szenario sowie die Felder der Dialoge „Neues Projekt“ (Hauptseite,
+  Verwaltung) und „Schulhofprojekt“/„Standort aus offenen Daten“. Kürzelfeld im Verwaltungsdialog „Neues Projekt“; dessen Kennung höchstens 24 Zeichen wie
+  beim Server (vorher 40 erlaubt, der Server lehnte ab). `eigene-physik.md` nennt Funktionen statt Zeilen von
+  `fall_bauen.py` und `fallrezept.py`; Werkzeuglisten-Test beachtet die Ausschlussliste. Altlastenliste 402 → 373.
 - Neu (29.12.2026, DECISIONS): Drucklöser im PALM-Expertenmodus wählbar (automatisch, `poisfft`, `poisfft_sm`);
   `poisfft_sm` unter 4 Prozessen verweigern Formular und Bau statt eines Abbruchs von PALM.
 - Neu (29.12.2026): Webserver und Warteschlange mit älterem Programmstand als die Dateien werden erkannt; Admins sehen

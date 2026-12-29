@@ -340,11 +340,14 @@ def groessen_erklaert(sprache: str) -> str:
     return f'<h2 id="groessen">{hilfetext("topics", sprache)}</h2><p>{zusammenfassung}</p>' + "".join(teile)
 
 
-def eingaben_erklaert(sprache: str) -> str:
-    """Feldhilfe aus demselben Katalog wie die Hilfe an den Eingabefeldern."""
+def eingaben_erklaert(sprache: str, seite: str = "hauptseite") -> str:
+    """Feldhilfe aus demselben Katalog wie die i-Knöpfe an den Eingabefeldern (static/hilfeknopf.js); je Seite die
+    Felder mit passendem „seite“ (Vorgabe hauptseite; verwaltung kommt in die Admin-Hilfe, 29.12.2026)."""
     d = json.loads((REPO / "web" / "klimacheck_web" / "parameter.json").read_text(encoding="utf-8"))
     zeilen = []
     for k, e in d["felder"].items():
+        if e.get("seite", "hauptseite") != seite:
+            continue
         titel, kurz, text = (sprachmodul.text(f"{e['text_key']}.{teil}", sprache=sprache)
                              for teil in ("title", "short", "text"))
         bild = ""
@@ -535,8 +538,9 @@ def adminseite(sprache: str) -> None:
     netz = quelle(DOKU / "de" / "netzbetrieb.md", sprache, ebene=1)
     rezepte = re.findall(r'<h3 id="(rezept-[^"]+)">([^<]+)</h3>', anleitung)
     punkte = [(anker, hilfetext(key, sprache)) for anker, key in ADMIN_NAVIGATION]
-    hilfeseite_schreiben(sprache, f'{anleitung}<div id="netzbetrieb">{netz}</div>{literatur_abschnitt(sprache)}',
-                         [punkte[0], *rezepte, *punkte[1:]], admin=True)
+    eingaben = eingaben_erklaert(sprache, "verwaltung")     # i-Knöpfe der Verwaltung (29.12.2026)
+    hilfeseite_schreiben(sprache, f'{anleitung}<div id="netzbetrieb">{netz}</div>{eingaben}{literatur_abschnitt(sprache)}',
+                         [punkte[0], *rezepte, *punkte[1:], ("eingaben", hilfetext("inputs", sprache))], admin=True)
 
 
 def hilfeseite_schreiben(sprache: str, inhalt: str, navigation: list[tuple[str, str]], *,

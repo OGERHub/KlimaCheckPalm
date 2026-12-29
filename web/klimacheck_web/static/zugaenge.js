@@ -266,33 +266,39 @@ globalThis.KCZugaenge=(()=>{
    neu('ul',{className:'pv-baum'},...baum(null,0)),
    neu('div',{className:'za-zeile za-aktionen'},speichern));
  }
- // Dialog „+ Neues Projekt …“: Titel, Kennung, Ist-Quelle, Projektleitung.
+ // Dialog „+ Neues Projekt …“: Titel, Kennung, Kürzel, Ist-Quelle, Projektleitung.
  function neuesProjektDialog(){
   const d=el('pv_dialog');if(!d)return;
   const quelle=el('pv_neu_quelle'),leitung=el('pv_neu_leitung');
   quelle.replaceChildren(...D.katalog.map(k=>new Option(projektname(k.id),k.id)));
   leitung.replaceChildren(new Option(text('admin_only','— nur Admin —'),''),...D.zugaenge.filter(z=>!z.gast).map(z=>new Option(z.login,z.login)));
-  el('pv_neu_titel').value='';el('pv_neu_kennung').value='';el('pv_dialog_fehler').textContent='';
+  el('pv_neu_titel').value='';el('pv_neu_kennung').value='';el('pv_neu_kuerzel')&&(el('pv_neu_kuerzel').value='');el('pv_dialog_fehler').textContent='';
   d.showModal?.();d.open=true;
  }
  async function neuesProjektAnlegen(){
   const kennung=el('pv_neu_kennung').value.trim(),titel=el('pv_neu_titel').value.trim(),fehler=el('pv_dialog_fehler');
-  if(!/^[a-z0-9_]{1,40}$/.test(kennung)){fehler.textContent=text('project_id_rule','Kennung: a–z, 0–9, _ (höchstens 40 Zeichen)');return}
+  // höchstens 24 Zeichen wie beim Server (speicher.NAME; vorher hier 40, der Server lehnte ab 25 ab)
+  if(!/^[a-z0-9_]{1,24}$/.test(kennung)){fehler.textContent=text('project_id_rule','Kennung: a–z, 0–9, _ (höchstens 24 Zeichen)');return}
   if(!titel){fehler.textContent=text('project_title_required','Titel fehlt');return}
-  try{await anfrage('/api/projekt',{name:kennung,standort:el('pv_neu_quelle').value,titel})}
+  try{await anfrage('/api/projekt',{name:kennung,standort:el('pv_neu_quelle').value,titel,kuerzel:el('pv_neu_kuerzel')?.value.trim()||''})}
   catch(e){fehler.textContent=e.message;return}
   el('pv_dialog').close?.();el('pv_dialog').open=false;
   D=await anfrage('/api/admin/zugaenge');projektwahl=kennung;
   await aktion('projekt_setzen',{projekt:kennung,titel,projektleitung:el('pv_neu_leitung').value||null},
    text('project_created',`Projekt ${kennung} angelegt.`,{project:kennung}));
  }
+ // i-Knöpfe der Verwaltung aus parameter.json (seite „verwaltung“, 29.12.2026). /hilfeknopf.js braucht eine Anmeldung
+ // (wie /kartenwerte.js), die Admin-Seite lädt ihre Skripte aber davor; daher erst nach dem Laden der Zugänge einbinden.
+ function hilfeknoepfe(){const los=()=>globalThis.KCHilfeknopf.laden({seite:'verwaltung'}).catch(()=>{});
+  if(globalThis.KCHilfeknopf)return void los();if(document.getElementById('kc-hilfeknopf-skript'))return;
+  const s=document.createElement('script');s.id='kc-hilfeknopf-skript';s.src='/hilfeknopf.js';s.onload=los;document.head.append(s)}
  if(el('pv_neu')){el('pv_neu').onclick=neuesProjektDialog;el('pv_dialog_anlegen').onclick=neuesProjektAnlegen;
   el('pv_dialog_abbrechen').onclick=()=>{el('pv_dialog').close?.();el('pv_dialog').open=false}}
  async function ansicht(login){try{await anfrage('/api/admin/ansicht',{login});open('/','_blank','noopener');ansichtZeigen(login)}catch(e){meldung(e.message,true)}}
  function ansichtZeigen(login){ansichtLogin=login;el('za_ansicht').hidden=!login;el('za_ansicht_text').textContent=login?text('viewing_as',`Die Oberfläche zeigt in diesem Browser die Sicht von ${login} (nur lesend).`,{login:login}):''}
  function zeigen(){zugaengeZeigen();projekteZeigen()}
  async function laden(){try{D=await anfrage('/api/admin/zugaenge');
-   el('zugaenge2').hidden=false;if(el('projektverwaltung'))el('projektverwaltung').hidden=false;zeigen();editor()?.rollenleiste?.();const s=await anfrage('/api/admin/session');ansichtZeigen(s.ansicht_als);meldung(text('loaded',"Zugänge geladen. Jede Aktion gilt sofort."));return true}
+   el('zugaenge2').hidden=false;if(el('projektverwaltung'))el('projektverwaltung').hidden=false;zeigen();editor()?.rollenleiste?.();const s=await anfrage('/api/admin/session');ansichtZeigen(s.ansicht_als);hilfeknoepfe();meldung(text('loaded',"Zugänge geladen. Jede Aktion gilt sofort."));return true}
   catch(e){el('zugaenge2').hidden=false;meldung(e.message,true);return false}}
  el('za_ansicht_ende').onclick=async()=>{await anfrage('/api/admin/ansicht',{login:null});ansichtZeigen(null)};
  el('za_passwort_ok').onclick=()=>{el('za_passwort').hidden=true;el('za_passwort_text').textContent=''};
