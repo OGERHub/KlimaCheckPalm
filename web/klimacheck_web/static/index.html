@@ -134,6 +134,7 @@ button.haupt{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600;
 select,input[type=text],input[type=number],input[type=date]{padding:4px 6px;border:1px solid #c4d3d6;border-radius:6px;background:#fff}
 select{min-width:0;max-width:100%;text-overflow:ellipsis}.row>label>select{max-width:100%}
 input[type=number]{width:4.8em}label{font-size:.78rem;font-weight:550}
+.kennungknopf{padding:0 .35em;margin-left:.2em;font-size:.9rem;line-height:1.4}.kennungtabelle{border-collapse:collapse;font-size:.85rem}.kennungtabelle th{text-align:left;font-weight:600;padding:.1em .8em .1em 0;vertical-align:top}.kennungtabelle td{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
 .hint{color:#597077;font-size:.76rem;line-height:1.4}.warn{color:#b42318}.warn:not(:empty)::before{content:"⚠︎ ";font-weight:700}.fehler{color:#a8231c}
 .reiter{display:flex;gap:4px;border-bottom:1px solid #dbe5e6;margin:-4px 0 8px}.reiter button{border:none;border-radius:6px 6px 0 0;background:none;font-weight:600;color:#50666b}
 .reiter button.an{background:#173b46;color:#fff}
@@ -969,7 +970,7 @@ function standortListe(){
  const zuordnung=KCProfil.startzuordnung(),feld=$('standort');
  const aktive=STANDORTE.filter(p=>!p.archiviert),archiv=STANDORTE.filter(p=>p.archiviert);
  feld.disabled=!!zuordnung&&STANDORTE.length<2&&!archiv.length;
- const option=(p,name=p.name||p.id,hinweis='')=>
+ const option=(p,name=(p.name||p.id)+(p.kuerzel?` (${p.kuerzel})`:''),hinweis='')=>
   `<option value="${besc(p.id)}" data-bereich="${besc(p.bereich||'')}" title="${besc(hinweis)}">${besc(name)}</option>`;
  const gruppe=(titel,opt)=>opt?`<optgroup label="${besc(titel)}">${opt}</optgroup>`:'';
  let offen;
@@ -1077,10 +1078,11 @@ $('projektneu').onclick=()=>{if(!Z)return;const d=document.createElement('div');
  d.innerHTML=`<div class="schwebkopf"><b style="flex:1">${besc(seitentext("ui.project.new","Neues Projekt am Standort {site}",{site:st}))}</b><button data-zu>×</button></div>
   <div class="row"><label>${besc(seitentext("ui.project.name","Name"))} <input id="pjname" type="text" placeholder="${besc(seitentext("ui.project.name_example","z. B. sus_gruppe1"))}" maxlength="24"></label></div>
   <div class="row"><label style="flex:1">${besc(seitentext("ui.project.title","Titel"))} <input id="pjtitel" type="text" style="width:100%" placeholder="${besc(seitentext("ui.project.title_example","Fragestellung der Gruppe"))}"></label></div>
+  <div class="row"><label title="${besc(seitentext("ui.project.short_name_help","Steht vorn in jedem Laufnamen, höchstens 8 Zeichen a–z, 0–9 und _. Leer: Vorschlag aus dem Titel, z. B. liebi_1."))}">${besc(seitentext("ui.project.short_name","Kürzel"))} <input id="pjkuerzel" type="text" maxlength="8" pattern="[a-z]([a-z0-9_]{0,6}[a-z0-9])?" placeholder="${besc(seitentext("ui.project.short_name_auto","aus dem Titel"))}"></label> <button class="ibtn" type="button" data-erkl="!ui.project.short_name_help" title="${besc(seitentext('ui.page.t_erklarung','Erklärung'))}">i</button></div>
   <p class="hint">${besc(seitentext("ui.project.content","Basismodell, Pläne und kuratiertes Klima kommen vom Standort. Varianten, Fälle und Ergebnisse gehören dem Projekt."))}</p>
   <div class="row" style="justify-content:flex-end"><button data-zu>${besc(seitentext("ui.project.cancel","Abbrechen"))}</button><button data-ok class="an">${besc(seitentext("ui.page.szneu","Anlegen"))}</button></div>`;
  d.querySelectorAll('[data-zu]').forEach(b=>b.onclick=()=>d.remove());
- d.querySelector('[data-ok]').onclick=async()=>{try{const r=await post('/api/projekt',{name:d.querySelector('#pjname').value.trim(),standort:Z.standort,titel:d.querySelector('#pjtitel').value.trim()});
+ d.querySelector('[data-ok]').onclick=async()=>{try{const r=await post('/api/projekt',{name:d.querySelector('#pjname').value.trim(),standort:Z.standort,titel:d.querySelector('#pjtitel').value.trim(),kuerzel:d.querySelector('#pjkuerzel').value.trim()});
   d.remove();STANDORTE=r.standorte;standortListe();$('standort').value=r.id;metaCache={};await laden('ist');
   meldung(seitentext("ui.project.created","Projekt {project} angelegt. Jetzt im Reiter „Szenario“ eine Variante anlegen.",{project:r.id}))}catch(e){meldung(e.message,1)}};
  document.body.appendChild(d);d.querySelector('#pjname').focus()};$('szenario').onchange=()=>laden($('szenario').value);
@@ -1091,7 +1093,7 @@ function leerprojektDaten(form){
   const wert=text(name);
   return /^[+-]?\d+(?:[.,]\d+)?$/.test(wert)?Number(wert.replace(',','.')):NaN;
  };
- return {name:text('name'),titel:text('titel'),breite:koordinate('breite'),laenge:koordinate('laenge'),
+ return {name:text('name'),titel:text('titel'),kuerzel:text('kuerzel'),breite:koordinate('breite'),laenge:koordinate('laenge'),
   breite_m:Number(text('breite_m')),laenge_m:Number(text('laenge_m'))};
 }
 async function leerprojektOeffnen(daten,angelegt=()=>{}){
@@ -1119,6 +1121,7 @@ function neuesStandortprojekt(openData){
     ${openData?`<label class="ff-feld">${ot('state','Bundesland')}<select name="land" required><option value="">${ot('choose_state','Bitte wählen')}</option><option value="HE">${ot('hessen','Hessen')}</option><option value="NRW">${ot('nrw','Nordrhein-Westfalen')}</option></select></label>`:''}
     <label class="ff-feld">${t('id','Projektkennung')}<input name="name" required maxlength="24" pattern="[a-z0-9_]{1,24}" placeholder="schulhof" autofocus></label>
     <label class="ff-feld">${besc(seitentext('ui.project.title','Titel'))}<input name="titel" required maxlength="100"></label>
+    <label class="ff-feld" title="${besc(seitentext('ui.project.short_name_help','Steht vorn in jedem Laufnamen, höchstens 8 Zeichen a–z, 0–9 und _. Leer: Vorschlag aus dem Titel, z. B. liebi_1.'))}">${besc(seitentext('ui.project.short_name','Kürzel'))} <button class="ibtn" type="button" data-erkl="!ui.project.short_name_help" title="${besc(seitentext('ui.page.t_erklarung','Erklärung'))}">i</button><input name="kuerzel" maxlength="8" pattern="[a-z]([a-z0-9_]{0,6}[a-z0-9])?" placeholder="${besc(seitentext('ui.project.short_name_auto','aus dem Titel'))}"></label>
     <label class="ff-feld">${t('latitude','Breitengrad (WGS84)')}<input name="breite" type="text" inputmode="decimal" required></label>
     <label class="ff-feld">${t('longitude','Längengrad (WGS84)')}<input name="laenge" type="text" inputmode="decimal" required></label>
     <label class="ff-feld">${t('width','Breite West–Ost (m)')}<input name="breite_m" ${dimension}></label>
@@ -3568,7 +3571,7 @@ function vgListen(m){const L=mitAusgabeListe();
  const alt=new Set([...document.querySelectorAll('#vgwahl input')].filter(i=>i.checked).map(i=>i.value)),neu=!document.querySelector('#vgwahl input');
  const b=L.find(f=>f.fall===$('vgbasis').value);
  $('vgwahl').innerHTML=besc(seitentext('ui.comparison.variants','Varianten:'))+' '+L.filter(f=>f.fall!==$('vgbasis').value).map((f,n)=>{const an=neu?(!b||gleich(f,b)):alt.has(f.fall);
-  return `<label style="font-weight:400"><input type="checkbox" value="${besc(f.fall)}" ${an?'checked':''}> ${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} <span class="hint">${besc(f.fall)}</span></label>`}).join(' ')}
+  return `<label style="font-weight:400"><input type="checkbox" value="${besc(f.fall)}" ${an?'checked':''}> ${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} <span class="hint">${besc(f.fall)}</span></label><button type="button" class="kennungknopf" data-kennung="${besc(f.fall)}" title="${besc(seitentext('ui.run_id.button_comparison','Parameter und Unterschiede zur Basis'))}" aria-label="${besc(seitentext('ui.run_id.button_comparison','Parameter und Unterschiede zur Basis'))}">ⓘ</button>`}).join(' ')}
 function vgIndex(f,g,m,h,tol){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[];let b=-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(nullzeit(f)+s/3600-h);if(x<d){d=x;b=i}});return d<=(tol??vergleichsToleranzH())?b:-1}
 function ausgabeHinweis(f,g,m,h){
  if(vgIndex(f,g,m,h)>=0)return'';
@@ -3866,6 +3869,32 @@ if(!globalThis.KCSchnitte)$('schnitthinweis').textContent=(globalThis.kcD??Strin
 felderSetzen();
 spaltenBeschriften();
 start();
+// ⓘ hinter der Laufauswahl: Parameter des Laufs aus seiner Kennung, beim Vergleich die Unterschiede zur Basis
+// (creu 29.12.2026; /api/lauf/kennung, dieselben Zeilen wie <fall>_kennung.txt und scripts/kennung.py)
+async function kennungZeigen(fall,vergleich){
+ if(!fall)return;
+ const q=new URLSearchParams({fall,sprache:globalThis.KCSprache?.sprache()||'de'});if(vergleich&&vergleich!==fall)q.set('vergleich',vergleich);
+ let d;try{d=await api('/api/lauf/kennung?'+q)}catch(e){meldung(e.message,1);return}
+ const tabelle=z=>`<table class="kennungtabelle">${z.join('')}</table>`;
+ let unter='';
+ if(d.unterschiede)unter=d.unterschiede.length?`<h3>${besc(seitentext('ui.run_id.differences','Unterschiede zu {case_id}',{case_id:d.vergleich}))}</h3>`+
+  tabelle(d.unterschiede.map(u=>`<tr><th scope="row">${besc(u.feld)}</th><td>${besc(u.b)} → ${besc(u.a)}</td></tr>`)):
+  `<p>${besc(seitentext('ui.run_id.no_differences','Keine Unterschiede in den Rechenparametern zu {case_id}',{case_id:d.vergleich}))}</p>`;
+ const dlg=document.createElement('dialog');dlg.setAttribute('aria-labelledby','kennungtitel');
+ dlg.innerHTML=`<div class="row"><h2 id="kennungtitel" style="flex:1">${besc(seitentext('ui.run_id.heading','Laufkennung {run_id} · {case_id}',{run_id:d.kennung,case_id:d.fall}))}</h2><button type="button" data-zu>${besc((globalThis.kcD??String)('Schließen'))}</button></div>`+
+  (d.im_namen?'':`<p class="hint">${besc(seitentext('ui.run_id.old_name','Laufname nach altem Schema; die Kennung ist aus dem Rezept berechnet.'))}</p>`)+
+  tabelle(d.zeilen.map(z=>`<tr><th scope="row">${besc(z.titel)}</th><td>${besc(z.wert)}</td></tr>`))+unter;
+ dlg.querySelector('[data-zu]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+ document.body.append(dlg);dlg.showModal();
+}
+function kennungKnopf(nach,fall,vergleich,titel){
+ const b=document.createElement('button');b.type='button';b.className='kennungknopf';b.textContent='ⓘ';
+ b.title=titel||seitentext('ui.run_id.button','Parameter dieses Laufs');b.setAttribute('aria-label',b.title);
+ b.onclick=e=>{e.preventDefault();kennungZeigen(fall(),vergleich&&vergleich())};nach.after(b);return b}
+kennungKnopf($('efall'),()=>$('efall').value);
+kennungKnopf($('svb'),()=>$('svb').value,()=>$('efall').value,seitentext('ui.run_id.button_b','Parameter von B und Unterschiede zu A'));
+kennungKnopf($('vgbasis'),()=>$('vgbasis').value);
+$('vgwahl').addEventListener('click',e=>{const b=e.target.closest('[data-kennung]');if(b){e.preventDefault();kennungZeigen(b.dataset.kennung,$('vgbasis').value)}});
 </script>
 </body>
 </html>

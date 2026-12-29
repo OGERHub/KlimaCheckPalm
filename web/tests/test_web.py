@@ -154,24 +154,19 @@ class Ablage(unittest.TestCase):
         v = fallkennung()                                                  # Versionskennung mit Unterversion
         self.assertEqual(v, "v" + VERSION.replace(".", "_"))
         self.assertEqual(fallkennung("0.2.1"), "v0_2_1")
-        # Wetter und Tag im Namen (creu 28.12.2026); <n> zählt je ganzer Kombination
-        self.assertEqual(self.sp._freier_fall("hof", "ist", "les", "heisser_tag", "2026-07-20"),
-                         f"kc_hof_ist_heisser_tag_20260720_{v}_1")
-        (self.sp.k.jobs / f"kc_hof_ist_heisser_tag_20260720_{v}_1").mkdir(parents=True)
-        self.assertEqual(self.sp._freier_fall("hof", "ist", "les", "heisser_tag", "2026-07-20"),
-                         f"kc_hof_ist_heisser_tag_20260720_{v}_2")
-        self.assertEqual(self.sp._freier_fall("hof", "ist", "les", "heisser_tag", "2026-07-21"),
-                         f"kc_hof_ist_heisser_tag_20260721_{v}_1")
-        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche", "reihe_try2015_somm_508068087732",
-                                              "2015-07-10"), f"kc_legacy_hof_plan_a_ofl_try2015_sommer_20150710_{v}_1")
-        # Zu lang: nur das Wetter wird von rechts gekürzt, der Tag bleibt ganz; reicht das nicht, Meldung
-        lang = self.sp._freier_fall("hof", "ist", "les", "reihe_" + "abcdefghij_" * 8, "2026-07-20")
-        self.assertEqual(len(lang), 80)
-        self.assertTrue(lang.startswith("kc_hof_ist_abcdefghij_"), lang)
-        self.assertTrue(lang.endswith(f"_20260720_{v}_1"), lang)
-        self.assertNotIn("__", lang)
-        with self.assertRaises(ValueError):
-            self.sp._freier_fall("x" * 75, "ist", "les", "heisser_tag", "2026-07-20")   # PALM: höchstens 80 Zeichen
+        # Laufname <kürzel>_<szenario>_<kennung> (creu 29.12.2026); Kürzel aus dem Titel vorgeschlagen
+        from klimacheck_core import laufkennung as lk
+        # Vorschlag <ersten 5 Buchstaben>_<n>, n ab 1 je Örtlichkeit; Versions- und Jahresangaben zählen nicht als Wort
+        self.assertEqual(lk.kuerzel_vorschlag("Palm_Liebig v2"), "liebi_1")
+        self.assertEqual(lk.kuerzel_vorschlag("Steinmühle Marburg 2026"), "stein_1")
+        self.assertEqual(lk.kuerzel_vorschlag("Steinmühle Marburg", {"stein_1"}), "stein_2")
+        self.assertEqual(lk.kuerzel_vorschlag("HumF"), "humf_1")
+        self.assertEqual(lk.kuerzel_vorschlag("Liebig", {f"liebi_{n}" for n in range(1, 100)}), "lieb_100")
+        self.assertEqual([k for k in ("lieb_d", "stein_od", "liebi_99", "a", "Gross", "x_", "_x", "1abc", "neunzeich")
+                          if lk.KUERZEL.match(k)], ["lieb_d", "stein_od", "liebi_99", "a"])
+        self.assertEqual(lk.laufname("liebi_1", "ist", "0123abcd"), "liebi_1_ist_0123abcd")
+        self.assertEqual(lk.kennung_im_namen("liebi_1_ist_0123abcd"), "0123abcd")
+        self.assertIsNone(lk.kennung_im_namen(f"kc_hof_ist_{v}_1"))
         # alter Name ohne Wetter und Tag bleibt lesbar
         (self.sp.k.jobs / f"kc_hof_ist_{v}_1").mkdir(parents=True)
         self.assertEqual(self.sp.lauf_status(f"kc_hof_ist_{v}_1")["zustand"], "unbekannt")
@@ -199,7 +194,7 @@ class Wetterkurzform(unittest.TestCase):
 
 
 class Laufnamen(unittest.TestCase):
-    """Wetter und Tag im Laufnamen (creu 28.12.2026) über fall_vorbereiten und rezept_kopieren."""
+    """Laufname aus Projektkürzel, Szenario und Laufkennung (creu 29.12.2026) über fall_vorbereiten und rezept_kopieren."""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         r = Path(self.tmp.name)
@@ -224,18 +219,51 @@ class Laufnamen(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_try2015_und_try2045_verschieden_gleiche_kombination_zaehlt(self):
+    def test_try2015_und_try2045_verschieden_gleicher_lauf_nur_einmal(self):
+        import re
+        from klimacheck_core import fallrezept, laufkennung as lk
+        from klimacheck_core.meldungen import Meldung
         from klimacheck_web.version import fallkennung
         v = fallkennung()
+        k = self.sp.projekt_kuerzel("hof")
         a = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2015"],
                                      wind_min=0.0, boden_quelle="try")["fall"]
         b = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2045"],
                                      wind_min=0.0, boden_quelle="try")["fall"]
-        self.assertEqual(a, f"kc_hof_ist_try2015_sommer_20150705_{v}_1")
-        self.assertEqual(b, f"kc_hof_ist_try2045_sommer_20150705_{v}_1")
+        for f in (a, b):
+            self.assertRegex(f, rf"^{k}_ist_[0-9a-f]{{8}}$")
+            rz = fallrezept.laden(self.sp.k.jobs / f / f"{f}_rezept.json")
+            self.assertEqual(rz["fall"], f)
+            self.assertEqual(lk.kennung(rz), lk.kennung_im_namen(f))               # Kennung aus den Parametern
+            self.assertNotIn("neu_", (self.sp.k.jobs / f / f"{f}_rezept.json").read_text())
+            self.assertTrue((self.sp.k.jobs / f / f"{f}_kennung.txt").is_file())
+            self.assertEqual(lk.register_lesen(self.sp.daten, lk.kennung_im_namen(f))["fall"], f)
+        self.assertNotEqual(a, b)
+        # gleiche Parameter: kein zweiter Lauf, kein Ordner bleibt zurück
+        vorher = sorted(p.name for p in self.sp.k.jobs.iterdir())
+        with self.assertRaises(Meldung) as m:
+            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2015"],
+                                     wind_min=0.0, boden_quelle="try")
+        self.assertEqual((m.exception.code, m.exception.params), ("msg.run.same_run_exists", {"case_id": a}))
+        self.assertEqual(sorted(p.name for p in self.sp.k.jobs.iterdir()), vorher)
+        # ein anderes Ensemble-Mitglied ist ein anderer Lauf
         c = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2015"],
-                                     wind_min=0.0, boden_quelle="try")["fall"]
-        self.assertEqual(c, f"kc_hof_ist_try2015_sommer_20150705_{v}_2")
+                                     wind_min=0.0, boden_quelle="try", ensemble=3)["fall"]
+        self.assertNotIn(c, (a, b))
+        self.assertEqual([(u["feld"], u["b"], u["a"]) for u in self.sp.lauf_kennung(c, a)["unterschiede"]],
+                         [("rechnung.ensemble", "0", "3")])
+        # gelöschter Laufordner mit abgelegten Ergebnissen gibt den Namen nicht frei
+        (self.sp.daten / "ergebnisse" / a).mkdir(parents=True)
+        (self.sp.k.jobs / a).rename(self.sp.k.jobs.parent / "weg")
+        with self.assertRaises(Meldung) as m:
+            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2015"],
+                                     wind_min=0.0, boden_quelle="try")
+        self.assertEqual(m.exception.code, "msg.run.same_run_exists")
+        # die Parameter bleiben ohne Laufordner abrufbar (Register)
+        d = self.sp.lauf_kennung(a)
+        self.assertEqual((d["kennung"], d["im_namen"]), (lk.kennung_im_namen(a), True))
+        self.assertIn({"schluessel": "ensemble", "titel": "Ensemble", "wert": "0"}, d["zeilen"])
+        (self.sp.k.jobs.parent / "weg").rename(self.sp.k.jobs / a)
         # neue und alte Namen nebeneinander in der Fallliste
         alt = self.sp.k.jobs / f"kc_hof_ist_{v}_1"
         alt.mkdir()
@@ -244,20 +272,97 @@ class Laufnamen(unittest.TestCase):
         self.assertNotIn("lauftag", {f["fall"]: f for f in self.sp.faelle("hof")}[alt.name])   # nichts geraten
         (self.sp.k.jobs / a / f"{a}_fall.json").write_text(json.dumps({"fall": a, "standort_id": "hof", "szenario_name": "ist"}))
         self.assertEqual({f["fall"]: f for f in self.sp.faelle("hof")}[a]["lauftag"], "2015-07-05")   # aus dem Rezept
+        self.assertTrue(lk.KUERZEL.match(k), k)
+
+    def test_kennung_ohne_name_pfade_prozesse_und_druckloeser(self):
+        import copy
+        from klimacheck_core import fallrezept, laufkennung as lk
+        f = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=self.reihen["2015"],
+                                     wind_min=0.0, boden_quelle="try")["fall"]
+        pfad = self.sp.k.jobs / f / f"{f}_rezept.json"
+        rz = fallrezept.laden(pfad)
+        self.assertEqual(rz["notizen"]["code_stand"], lk.code_stand())             # Code-Stand in der Kennung
+        anders = json.loads(pfad.read_text().replace(f, "ganz_anderer_name").replace(str(self.sp.k.jobs), "/woanders"))
+        self.assertEqual(lk.kennung(anders), lk.kennung(rz))
+        x = copy.deepcopy(rz)
+        x["rechnung"]["druckloeser"] = "poisfft"
+        x["ausfuehrung"] = {**(x["ausfuehrung"] or {}), "palmrun_optionen": "-X 32"}
+        x["laufkennzeichnung"] = {**x["laufkennzeichnung"], "zweck": "anders"}
+        self.assertEqual(lk.kennung(x), lk.kennung(rz))
+        for feld, wert in (("tag", "2015-07-06"), ("ensemble", 1), ("puffer", 3.0)):
+            y = copy.deepcopy(rz)
+            y["rechnung"][feld] = wert
+            self.assertNotEqual(lk.kennung(y), lk.kennung(rz), feld)
+        y = copy.deepcopy(rz)
+        y["notizen"]["code_stand"] = "anderer"
+        self.assertNotEqual(lk.kennung(y), lk.kennung(rz))
+        # Text der Datei: dieselben Zeilen wie das ⓘ, Kopf mit Kennung und Name
+        text = (self.sp.k.jobs / f / f"{f}_kennung.txt").read_text()
+        self.assertTrue(text.startswith(f"Laufkennung {lk.kennung_im_namen(f)} · {f}\n"), text)
+        self.assertIn("try2015_sommer (reihe_try2015_somm_508068087732)", text)
+        self.assertEqual(lk.kopf(self.sp.k.jobs / f, f), text + "\n")
+        self.assertEqual(lk.kopf(self.sp.k.jobs / f, "fehlt"), "")
+        en = self.sp.lauf_kennung(f, sprache="en")["zeilen"]
+        self.assertEqual(en[0]["titel"], "Project")
 
     def test_kopie_mit_anderem_tag_und_eigenem_wetter(self):
-        from klimacheck_web.version import fallkennung
-        v = fallkennung()
         ideal = self.sp.fall_vorbereiten("hof", "ist", tag="2026-07-20")
-        self.assertEqual(ideal["fall"], f"kc_hof_ist_heisser_tag_20260720_{v}_1")
         rz = self.sp.fall_rezept(ideal["fall"])["rezept"]
         neu = self.sp.rezept_kopieren(ideal["fall"], ideal["fallrezept"]["sha256"], {**rz["rechnung"], "tag": "2026-08-03"})
-        self.assertEqual(neu["fall"], f"kc_hof_ist_heisser_tag_20260803_{v}_1")
+        self.assertNotEqual(neu["fall"], ideal["fall"])
+        self.assertEqual(neu["rezept"]["notizen"]["vorlage_fall"], ideal["fall"])
+        felder = {u["feld"] for u in self.sp.lauf_kennung(neu["fall"], ideal["fall"])["unterschiede"]}
+        self.assertIn("rechnung.tag", felder)
         werte = self.sp.antrieb("heisser_tag")["werte"]
         eigen = self.sp.rezept_kopieren(ideal["fall"], ideal["fallrezept"]["sha256"], dict(rz["rechnung"]),
                                         wetter_werte=dict(werte, t_max=werte["t_max"] + 1))
-        self.assertEqual(eigen["fall"], f"kc_hof_ist_fallwetter_20260720_{v}_1")
+        self.assertNotIn(eigen["fall"], (ideal["fall"], neu["fall"]))
         self.assertEqual(eigen["rezept"]["notizen"]["antrieb_name"], "fallwetter")
+        self.assertEqual({u["feld"] for u in self.sp.lauf_kennung(eigen["fall"], ideal["fall"])["unterschiede"]},
+                         {"eingaben.antrieb"})
+
+    def test_projektkuerzel(self):
+        from klimacheck_core.meldungen import Meldung
+        o = self.sp.projekt_anlegen("gruppe1", "hof", "Palm_Liebig v2")
+        self.assertEqual(json.loads((o / "projekt.json").read_text())["kuerzel"], "liebi_1")
+        o = self.sp.projekt_anlegen("gruppe2", "hof", "Palm_Liebig v2")
+        self.assertEqual(json.loads((o / "projekt.json").read_text())["kuerzel"], "liebi_2")
+        self.assertEqual(json.loads((self.sp.projekt_anlegen("gruppe3", "hof", "x", "eigen") / "projekt.json")
+                                    .read_text())["kuerzel"], "eigen")
+        for falsch, code in (("Gross", "msg.project.short_name_invalid"), ("neunzeich", "msg.project.short_name_invalid"),
+                             ("eigen_", "msg.project.short_name_invalid"), ("eigen", "msg.project.short_name_taken")):
+            with self.subTest(falsch=falsch), self.assertRaises(Meldung) as m:
+                self.sp.projekt_anlegen("gruppe4", "hof", "x", falsch)
+            self.assertEqual(m.exception.code, code)
+        self.assertFalse((self.sp.daten / "projekte" / "gruppe4").exists())
+        self.assertEqual({s["id"]: s["kuerzel"] for s in self.sp.standorte()}["gruppe1"], "liebi_1")
+        # Projekt ohne Kürzel (vor dem 29.12.2026): Vorschlag beim ersten Lauf in projekt.json festgehalten
+        pj = self.sp.daten / "projekte" / "gruppe3" / "projekt.json"
+        d = json.loads(pj.read_text()); d.pop("kuerzel"); d["titel"] = "Hof der Gruppe 3"
+        pj.write_text(json.dumps(d))
+        self.assertEqual(self.sp.projekt_kuerzel("gruppe3", festhalten=False), "grupp_1")
+        self.assertNotIn("kuerzel", json.loads(pj.read_text()))
+        self.assertEqual(self.sp.projekt_kuerzel("gruppe3"), "grupp_1")
+        self.assertEqual(json.loads(pj.read_text())["kuerzel"], "grupp_1")
+        # Umstellskript: --setzen vor vorhandenem Kürzel und Vorschlag; doppelte und ungültige Kürzel brechen ab
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("projektkuerzel_vergeben", Path(__file__).resolve().parents[2] / "scripts" / "projektkuerzel_vergeben.py")
+        pv = importlib.util.module_from_spec(spec); spec.loader.exec_module(pv)
+        self.assertEqual({sid: (k, h) for sid, k, h in pv.planen(self.sp, {"gruppe1": "lieb_d"})},
+                         {"gruppe1": ("lieb_d", "gesetzt"), "gruppe2": ("liebi_2", "vorhanden"),
+                          "gruppe3": ("grupp_1", "vorhanden"), "hof": ("hof_1", "Vorschlag")})
+        for falsch in ({"gruppe1": "liebi_2"}, {"gruppe1": "Lieb"}, {"fehlt": "x"}):
+            with self.subTest(falsch=falsch), self.assertRaises(SystemExit):
+                pv.planen(self.sp, falsch)
+        # Projekt der Altablage (hof, ohne projekte/hof/): Titel und Kürzel neben paket.json, nicht im Paketbestand
+        self.assertEqual({sid: h for sid, _, h in pv.planen(self.sp)}["hof"], "Vorschlag")
+        (self.sp.k.pakete / "hof" / "projekt.json").write_text(json.dumps({"titel": "KlimaCheck-Hof", "kuerzel": "kcschule"}))
+        self.assertEqual(self.sp.projekt_kuerzel("hof"), "kcschule")
+        self.assertEqual({s["id"]: (s["name"], s["kuerzel"]) for s in self.sp.standorte()}["hof"], ("KlimaCheck-Hof", "kcschule"))
+        self.assertIn("kcschule", self.sp._kuerzel_belegt())
+        self.assertFalse((self.sp.daten / "projekte" / "hof").exists())
+        fall = self.sp.fall_vorbereiten("hof", "ist", tag="2026-07-20")["fall"]
+        self.assertTrue(fall.startswith("kcschule_ist_"), fall)
 
 
 class Druckloeser(unittest.TestCase):
@@ -278,9 +383,10 @@ class Druckloeser(unittest.TestCase):
         ofl = self.sp.fall_vorbereiten("hof", "ist", tag="2026-07-20", modus="oberflaeche")
         self.assertIsNone(self.sp.fall_rezept(ofl["fall"])["rezept"]["rechnung"]["druckloeser"])
         ohne = {k: w for k, w in rz["rechnung"].items() if k != "druckloeser"}   # das Formular sendet ihn nicht
-        neu = self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], dict(ohne))
+        # Kopien mit eigenem Ensemble-Mitglied: gleiche Parameter ergäben denselben Lauf (Laufkennung, creu 29.12.2026)
+        neu = self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], dict(ohne, ensemble=1))
         self.assertEqual(neu["rezept"]["rechnung"]["druckloeser"], "nach_prozessen")
-        mit = self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], dict(rz["rechnung"]))
+        mit = self.sp.rezept_kopieren(v["fall"], v["fallrezept"]["sha256"], dict(rz["rechnung"], ensemble=2))
         self.assertEqual(mit["rezept"]["rechnung"]["druckloeser"], "nach_prozessen")
         # altes LES-Rezept (vor dem 28.12.2026): Feld fehlt in der Datei, Prüfsumme bleibt beim Lesen gleich
         pfad = self.sp.k.jobs / v["fall"] / f'{v["fall"]}_rezept.json'
@@ -290,7 +396,7 @@ class Druckloeser(unittest.TestCase):
         sha = hashlib.sha256(pfad.read_bytes()).hexdigest()
         self.assertIsNone(fallrezept.laden(pfad, erwartet=sha)["rechnung"]["druckloeser"])
         self.assertEqual(hashlib.sha256(pfad.read_bytes()).hexdigest(), sha)
-        alt = self.sp.rezept_kopieren(v["fall"], sha, dict(ohne))
+        alt = self.sp.rezept_kopieren(v["fall"], sha, dict(ohne, ensemble=3))
         self.assertEqual(alt["rezept"]["rechnung"]["druckloeser"], "poisfft")
         self.assertEqual(hashlib.sha256(pfad.read_bytes()).hexdigest(), sha)
         # Kopie als Oberfläche: keine Angabe, auch nicht die geerbte
@@ -736,11 +842,11 @@ class Gesamtreihe(unittest.TestCase):
         les = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus="les",
                                        boden_quelle="hostrada")
         rz = fallrezept.laden(Path(les["fallrezept"]["datei"]))
-        neu = self.sp.rezept_kopieren(les["fall"], les["fallrezept"]["sha256"], dict(rz["rechnung"]))
+        neu = self.sp.rezept_kopieren(les["fall"], les["fallrezept"]["sha256"], dict(rz["rechnung"], ensemble=1))
         self.assertEqual(neu["rezept"]["rechnung"]["modus"], "les")
         # ältere Vorlage ohne wind_gemessen: wind_min über 0 im Kopf entscheidet
         alt = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=reihe, modus="rans",
-                                       boden_quelle="hostrada")
+                                       boden_quelle="hostrada", bis=17)      # anders als die RANS-Vorlage oben
         self.assertTrue(fallrezept.wind_angehoben(alt["job"] / f"{alt['fall']}_antrieb_reihe.json"))
         tmp = Path(self.tmp.name) / "ohne_gemessen.json"
         tmp.write_text(json.dumps({"wind_min": 1.0, "stunden": [{"wind": 1.0}]}))

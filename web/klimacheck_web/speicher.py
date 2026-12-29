@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from klimacheck_core import ablage, laufzeit
+from klimacheck_core import ablage, laufkennung as lk, laufzeit
 from klimacheck_core import materialherkunft as mh
 from klimacheck_core.domain import ausschneiden, h_max
 from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
@@ -169,7 +169,8 @@ _TRY_VARIANTE = {"somm": "sommer", "jahr": "mittel", "wint": "winter"}
 
 
 def wetter_kurzform(antrieb_name: str) -> str:
-    """Kurzform des Wetters für den Laufnamen (creu 28.12.2026), nur aus dem vorhandenen Namen: Vorsatz reihe_ weg,
+    """Kurzform des Wetters (Anzeige der Laufkennung; vom 28.12. bis 29.12.2026 im Laufnamen), nur aus dem vorhandenen
+    Namen: Vorsatz reihe_ weg,
     Datumsangaben (JJJJMMTT, auch JJJJMMTT-TT) weg, Kleinschreibung, nur a-z, 0-9 und _; bei TRY-Reihen
     (reihen_import.TRY_REIHEN: try<jahr>_<jahr|somm|wint>_<kachel>) die zwölfstellige Zellnummer weg und
     somm/jahr/wint als sommer/mittel/winter. Bleibt nichts übrig, der bereinigte Originalname."""
@@ -473,7 +474,7 @@ class Speicher:
         p = self._projekt(ref) / "paket"
         return p if (p / "paket.json").exists() else self.k.pakete / ref
 
-    def projekt_anlegen(self, name: str, standort: str, titel: str = "") -> Path:
+    def projekt_anlegen(self, name: str, standort: str, titel: str = "", kuerzel: str | None = None) -> Path:
         """Neues Projekt an einem vorhandenen Standort (Schülergruppe, eigene Fragestellung): projekt.json mit
         Verweis, leeres varianten/. Klimabedingungen und Rechnungen des Standort-Projekts werden übernommen;
         Messreihen als Verweis ../<standort>/… (kuratiert beim Standort, nicht kopiert)."""
@@ -495,7 +496,8 @@ class Speicher:
                 if k.get(f) and not Path(k[f]).is_absolute() and not k[f].startswith("~"):
                     k[f] = str(Path("..") / ref / k[f]) if not k[f].startswith("../") else k[f]
             klima.append(k)
-        d = {"titel": titel or f"Projekt {name} am Standort {ref}", "standort": ref, "varianten": [],
+        titel = titel or f"Projekt {name} am Standort {ref}"
+        d = {"titel": titel, "kuerzel": self.kuerzel_neu(titel, kuerzel), "standort": ref, "varianten": [],
              "klima": klima, "rechnung": list(q.get("rechnung", [])), "batch": f"{name}_projekt",
              "angelegt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         (o / "varianten").mkdir(parents=True)
@@ -503,7 +505,7 @@ class Speicher:
         self.protokolliere("projekt_angelegt", projekt=name, standort=ref)
         return o
 
-    def leerprojekt_anlegen(self, name, titel, breite, laenge, breite_m, laenge_m, registrieren=None):
+    def leerprojekt_anlegen(self, name, titel, breite, laenge, breite_m, laenge_m, registrieren=None, kuerzel=None):
         """Eigenes Standortpaket mit Rasen-Fallback, zentriert auf den WGS84-Koordinaten."""
         from pyproj import Transformer
 
@@ -545,7 +547,8 @@ class Speicher:
                     f"{ablage.sha256(datei)}  {datei.name}\n" for datei in sorted(paket.iterdir())
                 ), encoding="utf-8")
                 (entwurf / "varianten").mkdir()
-                projekt = {"titel": titel, "varianten": [], "klima": [], "rechnung": [], "batch": f"{name}_projekt",
+                projekt = {"titel": titel, "kuerzel": self.kuerzel_neu(titel, kuerzel), "varianten": [], "klima": [],
+                           "rechnung": [], "batch": f"{name}_projekt",
                            "angelegt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
                 (entwurf / "projekt.json").write_text(json.dumps(projekt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
                 if registrieren is None:
@@ -570,7 +573,7 @@ class Speicher:
                 titel = json.loads(pj.read_text(encoding="utf-8")).get("titel")
                 gesehen.add(sid)
                 aus.append({"id": sid, "name": titel or f"{sid} ({kopf.get('name') or ref})",
-                            "zellen": [kopf["spalten"], kopf["zeilen"]], "dynamik_ausdehnung": kopf.get("dynamik_ausdehnung"),
+                            "kuerzel": self.projekt_kuerzel(sid, festhalten=False), "zellen": [kopf["spalten"], kopf["zeilen"]], "dynamik_ausdehnung": kopf.get("dynamik_ausdehnung"),
                             "erstellt": kopf.get("erstellt"), "ablage": "projekt", "standort": ref})
         for p in sorted(self.daten.glob("projekte/*/paket/paket.json")) + sorted(self.k.pakete.glob("*/paket.json")):
             sid = p.parent.parent.name if p.parent.name == "paket" and p.parent.parent.parent.name == "projekte" \
@@ -579,7 +582,11 @@ class Speicher:
                 continue
             gesehen.add(sid)
             kopf = json.loads(p.read_text(encoding="utf-8"))
-            aus.append({"id": sid, "name": kopf.get("name"), "zellen": [kopf["spalten"], kopf["zeilen"]],
+            neben = self.k.pakete / sid / "projekt.json"               # Altablage: Titel neben paket.json (legacy_hof)
+            titel = json.loads(neben.read_text(encoding="utf-8")).get("titel") if p.parent.name != "paket" \
+                and neben.is_file() else None
+            aus.append({"id": sid, "name": titel or kopf.get("name"), "kuerzel": self.projekt_kuerzel(sid, festhalten=False),
+                        "zellen": [kopf["spalten"], kopf["zeilen"]],
                         "dynamik_ausdehnung": kopf.get("dynamik_ausdehnung"), "erstellt": kopf.get("erstellt"),
                         "ablage": "projekt" if p.parent.name == "paket" else "alt"})
         return sorted(aus, key=lambda d: d["id"])
@@ -1708,37 +1715,168 @@ class Speicher:
         return {"simulierte_zeit_s": t, "vorlauf": t < 0, "anteil": max(0.0, min(1.0, anteil)), "phase": phase,
                 "rest_h": rest_h, "ortszeit_h": f.get("zeit_null_ortszeit", f["les_ortszeit"][0]) + t / 3600.0}
 
-    def _freier_fall(self, sid: str, name: str, modus: str = "les", wetter: str | None = None,
-                     tag: str | None = None) -> str:
-        # kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n> (creu 28.12.2026): Wetter und Tag
-        # gehören in den Namen, sonst trugen verschiedene Wetter denselben Namen (kc_palm_liebig_ist_ist_v0_2_0_3 für
-        # try2015_hitze_still und try2015_somm_508068087732; TRY 2015 und TRY 2045 am Namen nicht zu unterscheiden).
-        # <wetter> ist wetter_kurzform(antrieb_name), <JJJJMMTT> der Tag des Falls; <n> zählt je ganzer Kombination.
-        # Volle Modellkennung (bis 13.11.2026 auf 8 Zeichen gekürzt); Versionskennung mit Unterversion vor der
-        # Laufnummer (ab 0.2.0, DECISIONS 07.12.2026). PALM nimmt höchstens 80 Zeichen (run_identifier, LEN=80 in
-        # modules.f90): zu lang, wird nur <wetter> von rechts gekürzt, der Tag bleibt ganz; reicht das nicht, Meldung.
-        # Alte Namen ohne Wetter und Tag bleiben, wie sie sind.
-        from .version import fallkennung
-        modell = re.sub(r"[^a-z0-9_]", "", sid.lower()) or "ort"
-        zus = {"oberflaeche": "_ofl", "rans": "_rans"}.get(modus, "")
-        w = wetter_kurzform(wetter) if wetter else ""
-        datum = re.sub(r"\D", "", tag or "")[:8]
-        def bilden(n, w):
-            mitte = "".join(f"_{t}" for t in (w, datum) if t)
-            return f"kc_{modell}_{name}{zus}{mitte}_{fallkennung()}_{n}"
-        n = 1
-        while True:
-            kurz = w
-            fall = bilden(n, kurz)
-            if len(fall) > 80 and kurz:
-                kurz = kurz[:max(0, len(kurz) - (len(fall) - 80))].rstrip("_")
-                fall = bilden(n, kurz) if kurz else None
-            if fall is None or len(fall) > 80:
-                lang = bilden(n, w)
-                raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {lang} länger als 80 Zeichen (PALM run_identifier)", case_id=lang, max_length=80)
-            if not (self.k.jobs / fall).exists():
-                return fall
-            n += 1
+    # Laufname <kürzel>_<szenario>_<kennung> (creu 29.12.2026, ersetzt kc_<projekt>_…_<n> vom 28.12.2026): Der Fall
+    # wird unter einem vorläufigen Namen vorbereitet; aus dem fertigen Rezept bildet laufkennung die Kennung
+    # (Prüfsumme der Rechenparameter, ohne Name, Pfade, Prozesszahl und Drucklöser). Gleiche Parameter ergeben
+    # denselben Namen: Gibt es ihn schon als Laufordner oder in der Ablage, entsteht kein zweiter Lauf.
+    @staticmethod
+    def _vorlaeufiger_fall() -> str:
+        import uuid
+        return f"neu_{uuid.uuid4().hex[:16]}"
+
+    def _abgelegt(self, sid: str, fall: str) -> bool:
+        return any(p.exists() for p in (self.daten / "projekte" / sid / "ergebnisse" / fall,
+                                         self.daten / "ergebnisse" / fall))
+
+    def _kennung_vergeben(self, vorlaeufig: str) -> str:
+        """Endgültiger Name für einen vorläufig vorbereiteten Fall: Ordner und Dateien umbenennen, den Namen in den
+        Texten des Ordners (Rezept, Pfade) ersetzen, Register und <fall>_kennung.txt schreiben."""
+        import shutil
+        from klimacheck_core import fallrezept
+        alt = self.k.jobs / vorlaeufig
+        r = fallrezept.laden(alt / f"{vorlaeufig}_rezept.json", quellen_pruefen=False)
+        k = lk.kennung(r)
+        sid = r["projekt"]["kennung"]
+        fall = lk.laufname(self.projekt_kuerzel(sid), r["projekt"]["szenario"], k)
+        if len(fall) > 80:                                   # PALM run_identifier (LEN=80); Kürzel 8, Szenario 24
+            shutil.rmtree(alt, ignore_errors=True)
+            raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)",
+                          case_id=fall, max_length=80)
+        with self._sperre:
+            if (self.k.jobs / fall).exists() or self._abgelegt(sid, fall):
+                shutil.rmtree(alt, ignore_errors=True)
+                raise Meldung("msg.run.same_run_exists",
+                              f"Einen Lauf mit diesen Parametern gibt es schon: {fall}", case_id=fall)
+            alt.rename(self.k.jobs / fall)
+        job = self.k.jobs / fall
+        for p in sorted(job.iterdir()):
+            if p.name.startswith(vorlaeufig):
+                p.rename(job / (fall + p.name[len(vorlaeufig):]))
+        for p in sorted(job.rglob("*")):
+            if p.is_file() and p.suffix in (".json", ".txt", ".log", ".yaml"):
+                inhalt = p.read_text(encoding="utf-8")
+                if vorlaeufig in inhalt:
+                    p.write_text(inhalt.replace(vorlaeufig, fall), encoding="utf-8")
+        e = lk.eintrag(fall, fallrezept.laden(job / f"{fall}_rezept.json"))
+        if e["kennung"] != k:
+            raise RuntimeError(f"Laufkennung nach dem Umbenennen verändert: {k} → {e['kennung']}")
+        lk.register_schreiben(self.daten, e)
+        (job / f"{fall}_kennung.txt").write_text(self.kennung_text(e), encoding="utf-8")
+        return fall
+
+    def kennung_zeilen(self, e: dict, fall_json: dict | None = None, sprache: str = "de") -> list[dict]:
+        """Rückwandlung eines Registereintrags in beschriftete Zeilen (ui.run_id.*); Wetter mit Kurzform."""
+        from . import sprachmodul
+        aus = []
+        for schluessel, wert in lk.anzeige(e["inhalt"], wetter=e.get("wetter"), fall_json=fall_json):
+            if schluessel == "weather" and wetter_kurzform(wert) != wert:
+                wert = f"{wetter_kurzform(wert)} ({wert})"
+            aus.append({"schluessel": schluessel, "titel": sprachmodul.text(f"ui.run_id.{schluessel}", None, sprache),
+                        "wert": wert})
+        return aus
+
+    def kennung_text(self, e: dict, fall_json: dict | None = None, sprache: str = "de") -> str:
+        """Inhalt von <fall>_kennung.txt und Kopf der Protokolle: dieselben Zeilen wie das ⓘ und scripts/kennung.py."""
+        from . import sprachmodul
+        zeilen = self.kennung_zeilen(e, fall_json, sprache)
+        breite = max(len(z["titel"]) for z in zeilen)
+        kopf = sprachmodul.text("ui.run_id.heading", {"run_id": e["kennung"], "case_id": e["fall"]}, sprache)
+        return "\n".join([kopf] + [f"{z['titel']:<{breite}}  {z['wert']}" for z in zeilen]) + "\n"
+
+    def lauf_kennung(self, fall: str, vergleich: str | None = None, sprache: str = "de") -> dict:
+        """Parameter eines Laufs (ⓘ, scripts/kennung.py): aus dem Rezept im Laufordner, sonst aus der Ablage, sonst
+        aus dem Register; mit ``vergleich`` dazu die Unterschiede. Auch für Läufe mit altem Namen (Kennung aus dem
+        Rezept berechnet)."""
+        a = self._kennung_eintrag(fall)
+        aus = {"fall": fall, "kennung": a["kennung"], "im_namen": lk.kennung_im_namen(fall) == a["kennung"],
+               "zeilen": self.kennung_zeilen(a, a.get("fall_json"), sprache)}
+        if vergleich:
+            b = self._kennung_eintrag(vergleich)
+            aus["vergleich"] = vergleich
+            aus["unterschiede"] = [{"feld": f, "a": x, "b": y} for f, x, y in lk.unterschiede(a["inhalt"], b["inhalt"])]
+        return aus
+
+    def _kennung_eintrag(self, fall: str) -> dict:
+        from klimacheck_core import fallrezept
+        from .ablegen import ziel_ordner
+        if not re.match(r"^[A-Za-z0-9_]{1,80}$", fall or ""):        # auch ohne Laufordner (abgelegt, archiviert)
+            raise Meldung("msg.run.case_unknown", f"Fall {fall!r} unbekannt", case_id=fall)
+        job = self.k.jobs / fall
+        orte = [job, ziel_ordner(self.k.daten, job, fall) / "lauf"]
+        for ort in orte:
+            rezept = ort / f"{fall}_rezept.json"
+            if rezept.is_file():
+                e = lk.eintrag(fall, fallrezept.laden(rezept, quellen_pruefen=False))
+                fj = ort / f"{fall}_fall.json"
+                if fj.is_file():
+                    e["fall_json"] = json.loads(fj.read_text(encoding="utf-8"))
+                return e
+        e = lk.register_lesen(self.daten, lk.kennung_im_namen(fall) or "")
+        if e is None or e.get("fall") != fall:
+            raise Meldung("msg.run.run_id_unknown", f"Zu {fall} sind keine Parameter vorhanden", case_id=fall)
+        return e
+
+    # Projektkürzel (creu 29.12.2026): höchstens 8 Zeichen a–z, 0–9, _, vorgeschlagen <5 Buchstaben>_<n>, in projekt.json
+    def _projektdatei(self, sid: str) -> Path:
+        """projekt.json des Projekts; bei einem Projekt der Altablage (KC_PAKETE/<id>/, ohne projekte/<id>/) die Datei
+        neben paket.json, die nur titel und kuerzel hält (legacy_hof, creu 29.12.2026). Sie zählt nicht zu den
+        Paketdateien (fallrezept.PAKET_DATEIEN) und ändert keine Laufkennung."""
+        if not self._projekt(sid).is_dir() and (self.k.pakete / sid / "paket.json").is_file():
+            return self.k.pakete / sid / "projekt.json"
+        return self._projekt(sid) / "projekt.json"
+
+    def _projekttitel(self, sid: str) -> str:
+        pj = self._projektdatei(sid)
+        if pj.is_file() and (titel := json.loads(pj.read_text(encoding="utf-8")).get("titel")):
+            return titel
+        try:
+            return json.loads((self.paket_ordner(sid) / "paket.json").read_text(encoding="utf-8")).get("name") or sid
+        except OSError:
+            return sid
+
+    def _kuerzel_belegt(self, ohne: str | None = None) -> set[str]:
+        belegt = set()
+        for pj in [*self.daten.glob("projekte/*/projekt.json"), *self.k.pakete.glob("*/projekt.json")]:
+            if pj.parent.name == ohne:
+                continue
+            try:
+                k = json.loads(pj.read_text(encoding="utf-8")).get("kuerzel")
+            except (OSError, ValueError):
+                continue
+            if k:
+                belegt.add(k)
+        return belegt
+
+    def kuerzel_neu(self, titel: str, kuerzel: str | None = None, ohne: str | None = None) -> str:
+        """Kürzel für ein neues Projekt: das angegebene (geprüft) oder der Vorschlag aus dem Titel."""
+        belegt = self._kuerzel_belegt(ohne)
+        if not kuerzel:
+            return lk.kuerzel_vorschlag(titel, belegt)
+        if not lk.KUERZEL.match(kuerzel):
+            raise Meldung("msg.project.short_name_invalid", "Projektkürzel: 1–8 Zeichen a–z, 0–9 und _, Anfang ein Buchstabe",
+                          max_length=lk.KUERZEL_MAX)
+        if kuerzel in belegt:
+            raise Meldung("msg.project.short_name_taken", f"Projektkürzel {kuerzel} ist schon vergeben",
+                          short_name=kuerzel)
+        return kuerzel
+
+    def projekt_kuerzel(self, sid: str, *, festhalten: bool = True) -> str:
+        """Kürzel aus projekt.json. Ein Projekt ohne Kürzel (vor dem 29.12.2026 angelegt) bekommt den Vorschlag;
+        mit ``festhalten`` wird er in projekt.json eingetragen (beim ersten Lauf). Projekte der Altablage ohne
+        projekt.json behalten den Vorschlag ohne Eintrag; ihr Kürzel steht in KC_PAKETE/<id>/projekt.json
+        (_projektdatei, eingetragen mit scripts/projektkuerzel_vergeben.py)."""
+        pj = self._projektdatei(sid)
+        d = json.loads(pj.read_text(encoding="utf-8")) if pj.is_file() else {}
+        if d.get("kuerzel"):
+            return d["kuerzel"]
+        with self._sperre:
+            k = self.kuerzel_neu(self._projekttitel(sid), ohne=sid)
+            if festhalten and pj.is_file():
+                d["kuerzel"] = k
+                tmp = pj.with_name(pj.name + ".tmp")
+                tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                os.replace(tmp, pj)
+        return k
 
     # utc_versatz ist keine Einstellung: bestimmt aus der Paketzeitzone (ortszeit, creu 24.12.2026)
     EINSTELLUNGEN = ("von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
@@ -1838,7 +1976,7 @@ class Speicher:
             profil = {"name": "fallwetter", "werte": wetter_werte}
         kennzeichnung = erstellen(self.standort_von(sid), zweck=zweck, tags=tags, szenario=name, ensemble=ensemble,
                                   typen=[m["typ"] for m in (sz or {}).get("massnahmen", [])])
-        fall = self._freier_fall(sid, name, modus, profil["name"], rechnung["tag"])
+        fall = self._vorlaeufiger_fall()                 # endgültiger Name nach dem Rezept (_kennung_vergeben)
         job = self.k.jobs / fall
         job.mkdir(parents=True)
         kenn_datei = job / f"{fall}_kennzeichnung.json"
@@ -1857,7 +1995,8 @@ class Speicher:
             kopie = job / f"{fall}_antrieb.json"
             kopie.write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
             eingaben["antrieb"] = str(kopie)
-        notizen = {"standort_id": sid, "szenario_name": name, "antrieb_name": profil["name"], **(notizen or {})}
+        notizen = {"standort_id": sid, "szenario_name": name, "antrieb_name": profil["name"], **(notizen or {}),
+                   "code_stand": lk.code_stand()}                 # Teil der Laufkennung (creu 29.12.2026)
         if reihe is not None:
             # Tags der Reihe einfrieren (Teil 3 A, creu 25.12.2026): Stand beim Anlegen, als Text in den Notizen;
             # ohne Tags kein Eintrag, alte Fälle bleiben unverändert. Eine defekte Tagdatei hält den Fall nicht auf.
@@ -1875,7 +2014,10 @@ class Speicher:
             projekt=dict(kennung=sid, domain=self.standort_von(sid), szenario=name),
             ausfuehrung=dict(palm_arbeit=str(self.k.palm_arbeit), palmrun=self.k.palmrun,
                             palmrun_optionen=self.k.palmrun_optionen, pmeteo_venv=str(self.k.pmeteo_venv)) if self.k.palmrun and self.k.rolle != "web" else None)
-        datei = fallrezept.speichern(rezept)
+        fallrezept.speichern(rezept)
+        fall = self._kennung_vergeben(fall)
+        job = self.k.jobs / fall
+        datei = job / f"{fall}_rezept.json"
         rezeptinfo = dict(datei=str(datei), sha256=fallrezept.sha256(datei), version=rezept["version"])
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(datei), "--rezept-sha256", rezeptinfo["sha256"]]
         return {"fall": fall, "job": job, "befehl": cmd, "profil": profil["name"], "standort": sid, "szenario": name,
@@ -1939,16 +2081,14 @@ class Speicher:
                          tags=alt["laufkennzeichnung"]["tags"] if tags is None else tags)
         notizen = {k:v for k,v in alt["notizen"].items() if not k.startswith("batch")}
         notizen["vorlage_fall"] = fall
+        notizen["code_stand"] = lk.code_stand()
         if ablauf is not None:
             notizen["arbeitsablauf"] = ablauf
         # Wind- und Pufferregel der Kopie bestimmt fallrezept.vorbereiten (wind_regeln) nach der Rechenart der Kopie;
         # eine LES-Kopie ohne richtung_fall erhält dort die Richtung je Stunde in der neuen Reihenkopie (F-c), die
         # Prüfsummen bilden sich aus den neuen Dateien. Vorlage und ihre Kopie bleiben unverändert.
-        # Name mit Wetter und Tag der Kopie (creu 28.12.2026): geänderter Tag, „fallwetter“ bei eigenen Wetterwerten
-        wetter = "fallwetter" if wetter_werte is not None else alt["notizen"].get("antrieb_name")
-        with self._sperre:
-            neu = self._freier_fall(sid, name, r["modus"], wetter, r["tag"])
-            (self.k.jobs / neu).mkdir(parents=True)
+        neu = self._vorlaeufiger_fall()                   # endgültiger Name nach dem Rezept (_kennung_vergeben)
+        (self.k.jobs / neu).mkdir(parents=True)
         entwurf = fallrezept.vorbereiten(fall=neu,jobs=self.k.jobs,eingaben=alt["eingaben"],werte=r,
             notizen=notizen,kennzeichnung=kenn,projekt=alt["projekt"],ausfuehrung=alt["ausfuehrung"])
         if wetter_werte is not None:
@@ -1957,7 +2097,7 @@ class Speicher:
             entwurf["notizen"]["antrieb_name"] = "fallwetter"
             entwurf["pruefsummen"] = fallrezept._quellen(entwurf["eingaben"])
         fallrezept.speichern(entwurf)
-        return self.fall_rezept(neu)
+        return self.fall_rezept(self._kennung_vergeben(neu))
 
     def rezept_vom_basislauf(self, basis: str, sid: str, name: str, *, zweck=None, tags=None, ablauf=None) -> dict:
         """Neues Rezept eines Kurszugangs vom Basislauf des Kurses (4b-2 Punkt 3, creu 26.12.2026): Tag, Wetter samt
@@ -2001,12 +2141,11 @@ class Speicher:
         kenn = erstellen(alt["projekt"]["domain"], zweck=zweck, tags=tags, szenario=name,
                          ensemble=r.get("ensemble", 0), typen=[m["typ"] for m in (sz or {}).get("massnahmen", [])])
         notizen = {k: v for k, v in alt["notizen"].items() if not k.startswith("batch") and k != "vorlage_fall"}
-        notizen.update(szenario_name=name, kursbasis=basis)
+        notizen.update(szenario_name=name, kursbasis=basis, code_stand=lk.code_stand())
         if ablauf is not None:
             notizen["arbeitsablauf"] = ablauf
-        with self._sperre:                        # Wetter und Tag des Basislaufs (creu 28.12.2026)
-            neu = self._freier_fall(sid, name, r["modus"], alt["notizen"].get("antrieb_name"), r["tag"])
-            (self.k.jobs / neu).mkdir(parents=True)
+        neu = self._vorlaeufiger_fall()                   # endgültiger Name nach dem Rezept (_kennung_vergeben)
+        (self.k.jobs / neu).mkdir(parents=True)
         eingaben = {**alt["eingaben"], "szenario": None}
         if sz is not None:
             sz_datei = self.k.jobs / neu / f"{neu}_szenario.json"
@@ -2016,7 +2155,7 @@ class Speicher:
                                          kennzeichnung=kenn, projekt={**alt["projekt"], "szenario": name},
                                          ausfuehrung=alt["ausfuehrung"])
         fallrezept.speichern(entwurf)
-        return self.fall_rezept(neu)
+        return self.fall_rezept(self._kennung_vergeben(neu))
 
     def fall_bauen(self, sid: str, name: str, **kw) -> dict:
         self.lokaler_auftrag()
@@ -2108,7 +2247,7 @@ class Speicher:
             (job / "starten.pid").unlink(missing_ok=True)
         else:
             r = subprocess.run(cmd, capture_output=True, text=True, env=sprachmodul.mit_sprache())
-        (job / "fall_bauen.log").write_text(r.stdout + r.stderr, encoding="utf-8")
+        (job / "fall_bauen.log").write_text(lk.kopf(job, fall) + r.stdout + r.stderr, encoding="utf-8")
         if r.returncode:
             self.protokolliere("fall_fehler", standort=sid, szenario=name, fall=fall, befehl=cmd, fehler=r.stderr[-2000:],
                                befehle=[self.befehl_text(cmd)], rc=r.returncode)

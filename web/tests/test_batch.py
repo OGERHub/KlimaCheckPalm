@@ -120,7 +120,11 @@ class Batch(unittest.TestCase):
         self.assertEqual(len(json.loads(plan.read_text())["massnahmen"]), 1)  # Szenario eingefroren
         self.sp.massnahme("hof", "plan", dict(BAUM, x=1015.0))
         self.assertEqual(len(json.loads(plan.read_text())["massnahmen"]), 1)
-        b2 = self.bt.anlegen("vergleich2", "hof", self.eintraege()[:1])    # neue Namen, keine Kollision
+        from klimacheck_core.meldungen import Meldung
+        with self.assertRaises(Meldung) as m:                              # gleiche Parameter: kein zweiter Lauf
+            self.bt.anlegen("vergleich2", "hof", self.eintraege()[:1])
+        self.assertEqual(m.exception.code, "msg.run.same_run_exists")
+        b2 = self.bt.anlegen("vergleich3", "hof", [{"szenario": "ist", "einstellungen": {"von": 11, "bis": 13, "puffer": 5.0}}])
         self.assertNotIn(b2["eintraege"][0]["fall"], faelle)
         self.assertFalse((self.r / "batches" / "vergleich1" / "starten.sh").exists())
         self.assertIn("--rezept-sha256", st["eintraege"][0]["befehl"])
@@ -129,7 +133,7 @@ class Batch(unittest.TestCase):
         self.assertEqual(rezept["notizen"]["batch"], "vergleich1")
         self.assertFalse((self.r / "jobs" / faelle[1] / "INPUT").exists())
         self.assertGreater(st["schaetzung_min"], 2 * 60)
-        self.assertEqual(sorted(b["name"] for b in self.bt.liste("hof")), ["vergleich1", "vergleich2"])
+        self.assertEqual(sorted(b["name"] for b in self.bt.liste("hof")), ["vergleich1", "vergleich3"])
 
     def test_rezeptliste_ungebaute_zuerst_neueste_oben(self):
         """Prüfbericht C11c (creu 25.12.2026): Auswahlfeld „Gespeichertes Fallrezept“: nicht gebaute zuerst, darin das

@@ -26,9 +26,10 @@ flowchart LR
 
 ## Ablauf eines Laufs
 
-Jeder Lauf hat einen eigenen Jobordner `KC_JOBS/<fall>/`. Neue Läufe heißen
-`kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n>` (creu 28.12.2026, `speicher._freier_fall`;
-Aufbau in [Ablage](ablage.md)). Ältere Läufe ohne Wetter und Tag im Namen bleiben gültig.
+Jeder Lauf hat einen eigenen Jobordner `KC_JOBS/<fall>/`. Neue Läufe heißen `<kürzel>_<szenario>_<kennung>` (creu
+29.12.2026, `speicher._kennung_vergeben`; Aufbau in [Ablage](ablage.md)). Ältere Läufe behalten ihre Namen. Die Parameter
+eines Laufs stehen in `<fall>_kennung.txt` und am Anfang von `fall_bauen.log` und `lauf.log`; `palmrun.log` nennt die
+Kennung bei jedem Teil.
 
 ```mermaid
 flowchart TD

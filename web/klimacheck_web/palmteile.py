@@ -314,6 +314,8 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
         start_ns = time.time_ns()
         with log.open(modus) as f:
             f.write(T("part_start", part=teil, command=shlex.join(befehl), minutes=f"{minuten:g}") + "\n")
+            if (kennung := job / f"{fall}_kennung.txt").is_file():   # eine Zeile Laufkennung (creu 29.12.2026)
+                f.write("=== " + kennung.read_text(encoding="utf-8").splitlines()[0] + f" ({kennung.name})\n")
             f.flush()
             beginn = f.tell()
             # eigener Startordner je Lauf, Verweise je Teil erneuert (laufzeit.startordner, creu 28.12.2026); palm_arbeit

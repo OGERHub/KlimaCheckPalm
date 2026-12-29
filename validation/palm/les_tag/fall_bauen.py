@@ -1433,6 +1433,9 @@ def main(argv=None) -> dict:
     if psolver is not None:                    # nur neue LES-Rezepte; alte bauen bytegleich
         zusammen["druckloeser"] = {"psolver": psolver, "regel": a.druckloeser, "prozesse": prozesse,
                                    "poisfft_sm_ab": fallrezept.DRUCKLOESER_SM_AB}
+    if "code_stand" in notizen:               # nur neue Rezepte (Laufkennung, creu 29.12.2026); alte bauen bytegleich
+        from klimacheck_core.laufkennung import code_stand
+        zusammen["code_stand_bau"] = code_stand()
     fremd = set(notizen) & set(zusammen)
     if fremd:
         raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")

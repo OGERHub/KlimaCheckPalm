@@ -45,6 +45,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
+from klimacheck_core import laufkennung  # noqa: E402
 from klimacheck_core import ressourcen as rs  # noqa: E402
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 
@@ -431,6 +432,8 @@ def _starten(k, e: dict, kerne: int, ram: int, reserve: int) -> dict:
     konfig = job / ".lauf_konfig.json"                              # dieselbe Konfiguration im Laufprozess
     _atomar(konfig, {n: str(v) for n, v in asdict(k).items()})
     with (job / "lauf.log").open("a") as log:
+        log.write(laufkennung.kopf(job, fall))                     # Parameter des Laufs vorweg (creu 29.12.2026)
+        log.flush()
         p = subprocess.Popen([sys.executable, "-m", "klimacheck_web.warteschlange", "lauf", fall, "--konfig",
                               str(konfig)], cwd=WEB,
                              stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env=umgebung)
@@ -543,6 +546,8 @@ def lauf(k, fall: str) -> int:
                 status_setzen(job, zustand="building", schritt="build")
                 protokoll(k, fall, "log.queue.step", case_id=fall, step="build", command=shlex.join(befehl))
                 with (job / "fall_bauen.log").open("w") as log:
+                    log.write(laufkennung.kopf(job, fall))          # Parameter des Laufs vorweg (creu 29.12.2026)
+                    log.flush()
                     prozess = subprocess.Popen(befehl, stdout=log, stderr=subprocess.STDOUT)
             with prozess:
                 rc = prozess.wait()

@@ -152,7 +152,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
   api:async url=>url==='/api/standorte'?[{id:'schule'}]:{projekt:true,plaene:[]},
   zeigen:()=>{anfragenBeimZeichnen=anfragen.length},flaechenWerkzeugOeffnen:id=>{werkzeug=id}});
  const daten=c.leerprojektDaten(eingabe);
- assert.deepEqual(JSON.parse(JSON.stringify(daten)),{...eingabe,breite:51.5,laenge:9.25,breite_m:100,laenge_m:80});
+ assert.deepEqual(JSON.parse(JSON.stringify(daten)),{...eingabe,kuerzel:'',breite:51.5,laenge:9.25,breite_m:100,laenge_m:80});   // leeres Kürzel: Vorschlag aus dem Titel
  const vorher=anfragen.length;
  await c.leerprojektOeffnen(daten);
  assert.equal(anfragenBeimZeichnen,vorher,'Die neue Karte ist vor dem Luftbild sichtbar');

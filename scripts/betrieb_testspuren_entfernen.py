@@ -65,12 +65,22 @@ def vorkommen(o, werte, pfad=""):
         yield pfad
 
 
-def lauf_muster(sid: str, name: str) -> str:
-    """Jobordner eines Szenarios wie speicher._freier_fall: alt kc_<modell>_<szenario>[_ofl|_rans]_<fassung>_<n>, neu
-    (creu 28.12.2026) kc_<modell>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fassung>_<n>. Das Muster trifft beide;
-    es kann auch Läufe eines Szenarios treffen, dessen Name so beginnt. Ein Treffer bricht nur ab, gelöscht wird
-    nichts."""
-    return f"kc_{re.sub(r'[^a-z0-9_]', '', sid.lower()) or 'ort'}_{name}_*"
+def _kuerzel(daten: Path, sid: str) -> str | None:
+    try:
+        return json.loads((daten / "projekte" / sid / "projekt.json").read_text(encoding="utf-8")).get("kuerzel")
+    except (OSError, ValueError):
+        return None
+
+
+def lauf_muster(sid: str, name: str, kuerzel: str | None = None) -> list[str]:
+    """Jobordner eines Szenarios: alt kc_<modell>_<szenario>[_ofl|_rans]_<fassung>_<n>, vom 28.12.2026
+    kc_<modell>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fassung>_<n>, ab 29.12.2026 <kürzel>_<szenario>_<kennung>
+    (speicher._kennung_vergeben, Kürzel aus projekt.json). Die Muster können auch Läufe eines Szenarios treffen,
+    dessen Name so beginnt. Ein Treffer bricht nur ab, gelöscht wird nichts."""
+    muster = [f"kc_{re.sub(r'[^a-z0-9_]', '', sid.lower()) or 'ort'}_{name}_*"]
+    if kuerzel:
+        muster.append(f"{kuerzel}_{name}_" + "[0-9a-f]" * 8)
+    return muster
 
 
 def planen(benutzer: Path, daten: Path, szenarien: Path, jobs: list[Path], logins=ZUGAENGE) -> dict:
@@ -108,7 +118,8 @@ def planen(benutzer: Path, daten: Path, szenarien: Path, jobs: list[Path], login
         dateien.append(p)
         massnahmen[p] = len(s.get("massnahmen") or [])
         for j in jobs:
-            treffer = sorted(x.name for x in j.glob(lauf_muster(sid, name))) if j.is_dir() else []
+            treffer = sorted(x.name for m in lauf_muster(sid, name, _kuerzel(daten, sid)) for x in j.glob(m)) \
+                if j.is_dir() else []
             if treffer:
                 raise Abbruch(f"Läufe zum Szenario {key} in {j}: {', '.join(treffer)}")
     # Bibliothek: zuletzt von einem Testzugang gespeichert oder der benannte Testeintrag

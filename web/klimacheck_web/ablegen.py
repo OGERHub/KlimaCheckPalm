@@ -16,7 +16,8 @@ Ziel: <KC_DATEN>/projekte/<standort_id>/ergebnisse/<fall>/, ohne Projektordner <
   ablage.json                         SHA-256 jeder abgelegten Datei, Prüfsumme des Berichts, Code-Stand, Fehler
   notiz.md                            Notiz zum Lauf (laufnotiz.py), änderbar, daher nicht in ablage.json
 
-Einmalig: Ein vorhandener Zielordner bleibt unverändert. Der Server ist die einzige Stelle, die rechnet und
+Einmalig: Ein vorhandener Zielordner bleibt unverändert; gehört er zu einem anderen Lauf (andere fall.json), meldet
+ablegen das (ANDERER_LAUF, Rückgabe 1). Der Server ist die einzige Stelle, die rechnet und
 ablegt; der Datenordner ist der Spiegel zum Lesen. Mit --git werden nur die Textdateien dieses Ordners ins
 git des Datenordners eingetragen (Raster und GeoPackages schließt dessen .gitignore aus; ihre Prüfsummen stehen
 in ablage.json). Fehler beim Analyseexport stehen in ablage.json. Ein Fehler beim Einzelbericht lässt die
@@ -41,10 +42,12 @@ if _CORE.is_dir() and str(_CORE) not in sys.path:
 from . import bericht as br
 from . import run_report, sprachmodul
 
-LAUF_DATEIEN = ("{f}_fall.json", "{f}_rezept.json", "{f}_kennzeichnung.json", "{f}_domain.nc",
+LAUF_DATEIEN = ("{f}_fall.json", "{f}_rezept.json", "{f}_kennung.txt", "{f}_kennzeichnung.json", "{f}_domain.nc",
                 "{f}_antrieb.json", "{f}_antrieb_reihe.json", "{f}_szenario.json", "{f}_ausgabe.json",
                 "MONITORING/{f}_parin.000", "MONITORING/{f}_header.000", "MONITORING/{f}_cpu.000")
 BERICHT_FEHLER = "Einzelbericht fehlgeschlagen"
+# Unter dem Namen liegt schon die Ablage eines anderen Laufs (andere fall.json); sie bleibt unverändert (29.12.2026)
+ANDERER_LAUF = "anderer Lauf unter diesem Namen abgelegt"
 
 
 def ziel_ordner(daten: Path, job: Path, fall: str) -> Path:
@@ -54,7 +57,22 @@ def ziel_ordner(daten: Path, job: Path, fall: str) -> Path:
         sid = None
     if sid and (daten / "projekte" / sid).is_dir():
         return daten / "projekte" / sid / "ergebnisse" / fall
+    if not sid:                    # ohne Laufordner: die vorhandene Ablage im Projekt finden (29.12.2026)
+        vorhanden = [p for p in (daten / "projekte").glob(f"*/ergebnisse/{fall}") if p.is_dir()]
+        if len(vorhanden) == 1:
+            return vorhanden[0]
     return daten / "ergebnisse" / fall
+
+
+def gleicher_lauf(ziel: Path, job: Path, fall: str) -> bool | None:
+    """Gehört die Ablage in ``ziel`` zu diesem Laufordner? Vergleich der Prüfsumme von <fall>_fall.json aus
+    ablage.json mit der Datei im Laufordner; None, wenn eine Seite fehlt."""
+    try:
+        alt = json.loads((ziel / "ablage.json").read_text(encoding="utf-8"))["dateien"][f"lauf/{fall}_fall.json"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    neu = job / f"{fall}_fall.json"
+    return br.sha256(neu) == alt if neu.is_file() else None
 
 
 def _git(daten: Path, ziel: Path, fall: str) -> str:
@@ -95,6 +113,8 @@ def ablegen(sp, fall: str, git: bool = False) -> dict:
         fcntl.flock(fertig, fcntl.LOCK_EX)
         ziel = ziel_ordner(sp.k.daten, job, fall)
         if ziel.exists() and any(ziel.iterdir()):
+            if gleicher_lauf(ziel, job, fall) is False:
+                return {"fall": fall, "status": ANDERER_LAUF, "ziel": str(ziel)}
             return {"fall": fall, "status": "schon abgelegt", "ziel": str(ziel)}
         ziel.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ziel.parent, prefix=f".{fall}-") as tmp:
@@ -205,7 +225,7 @@ def main(argv=None) -> int:
     for f in faelle:
         ergebnis = ablegen(sp, f, a.git)
         print(json.dumps(ergebnis, ensure_ascii=False))
-        if ergebnis["status"] == BERICHT_FEHLER:
+        if ergebnis["status"] in (BERICHT_FEHLER, ANDERER_LAUF):
             status = 1
     return status
 

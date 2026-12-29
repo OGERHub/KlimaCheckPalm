@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 1d3f72c78d61e83b5d8c7ab506268707c0d3c10003b36e2d5c495c1a718881d6 -->
+<!-- source-sha256: b9ff91b3944f48a27ccb6499098eb0de2e60d88916fd09c9d59f707b4c7f7c88 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -686,9 +686,11 @@ reserves a new job directory `KC_JOBS/<fall>` and freezes the input. Below the f
 recipe to inspect it or download it as JSON. **Build inputs only**
 generates the model files. **Start with this recipe** builds them and adds the case to the queue
 ([run management](../../laufverwaltung.md), German). The scheduler waits for free cores and memory when the host is busy. Case names follow
-`kc_<standort>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_v<version>_<n>`, e.g.
-`kc_palm_liebig_ist_ist_try2045_sommer_20450812_v0_2_0_1`. `<wetter>` is a short form of the weather name, `fallwetter` for
-edited weather values; `<JJJJMMTT>` is the computed day. Runs before 28.12.2026 are named without weather and day, e.g.
+`<kürzel>_<szenario>_<kennung>`, e.g. `liebi_1_liebig_2027_plan_8e15ec3e`. `<kürzel>` is the project short name (given
+when the project is created or suggested from its title, shown in brackets after the project name), `<kennung>` a
+checksum of the run parameters. Equal parameters give the same name; if the run already exists, a message appears instead
+of a second run. Process count and pressure solver do not count. The **ⓘ** after the run selection shows the run's
+parameters, for comparisons and for B also the differences. Older runs keep their names, e.g.
 `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
 
 **Three computation modes.** The mode decides how PALM treats the airflow.

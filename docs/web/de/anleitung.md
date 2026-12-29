@@ -702,9 +702,11 @@ Neue Fälle entstehen im **Fallformular** unter **Simulation planen**. **Fallrez
 lässt sich danach unter dem Formular aufklappen und als JSON herunterladen. **Nur Eingaben bauen** erzeugt daraus die Modelldateien;
 **Mit diesem Rezept starten** baut sie und reiht den Fall in die Warteschlange ein ([Laufverwaltung](../../laufverwaltung.md)).
 Bei belegtem Rechner wartet der Start auf freie Kerne und Arbeitsspeicher.
-Fallnamen: `kc_<standort>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_v<version>_<n>`, z. B.
-`kc_palm_liebig_ist_ist_try2045_sommer_20450812_v0_2_0_1`. `<wetter>` ist eine Kurzform des Wetternamens, `fallwetter` bei
-geänderten Wetterwerten; `<JJJJMMTT>` ist der gerechnete Tag. Läufe vor dem 28.12.2026 heißen ohne Wetter und Tag, etwa
+Fallnamen: `<kürzel>_<szenario>_<kennung>`, z. B. `liebi_1_liebig_2027_plan_8e15ec3e`. `<kürzel>` ist das Projektkürzel
+(beim Anlegen des Projekts angegeben oder aus dem Titel vorgeschlagen, in Klammern hinter dem Projektnamen), `<kennung>`
+eine Prüfsumme der Rechenparameter. Gleiche Parameter ergeben denselben Namen; gibt es den Lauf schon, kommt eine Meldung
+statt eines zweiten Laufs. Prozesszahl und Drucklöser zählen nicht mit. Das **ⓘ** hinter der Laufauswahl zeigt die
+Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Läufe behalten ihre Namen, etwa
 `kc_liebig_ist_ofl_v0_2_0_1`. Ein bestehender Ordner wird nie überschrieben.
 
 **Drei Rechenarten.** Die Rechenart legt fest, wie PALM die Luftströmung behandelt.

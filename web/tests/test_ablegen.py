@@ -128,6 +128,16 @@ class Ablegen(unittest.TestCase):
             st = subprocess.run(["git", "-C", str(daten), "status", "--short"], capture_output=True, text=True).stdout
             self.assertEqual(st.strip(), "?? fremd.txt")          # nur der Ergebnisordner wurde eingetragen
             self.assertEqual(ablegen.ablegen(sp, "a")["status"], "schon abgelegt")
+            # Laufordner fehlt: die Ablage wird im Projekt gefunden (Herunterladen, Bericht)
+            weg = jobs / "a_weg"; j.rename(weg)
+            self.assertEqual(ablegen.ziel_ordner(daten, jobs / "a", "a"), ziel)
+            weg.rename(j)
+            # anderer Lauf unter demselben Namen: Meldung statt still „schon abgelegt“, Ablage unverändert
+            vorher = (ziel / "ablage.json").read_bytes()
+            fj = json.loads((j / "a_fall.json").read_text()); fj["anderer"] = True
+            (j / "a_fall.json").write_text(json.dumps(fj))
+            self.assertEqual(ablegen.ablegen(sp, "a")["status"], ablegen.ANDERER_LAUF)
+            self.assertEqual((ziel / "ablage.json").read_bytes(), vorher)
 
     def test_berichtsfehler_bleibt_wiederholbar(self):
         with tempfile.TemporaryDirectory() as t:

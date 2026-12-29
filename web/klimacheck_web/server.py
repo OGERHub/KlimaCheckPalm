@@ -2067,6 +2067,7 @@ class NeuesProjekt(BaseModel):
     name: str
     standort: str
     titel: str = ""
+    kuerzel: str = ""          # Projektkürzel für Laufnamen; leer: Vorschlag aus dem Titel (creu 29.12.2026)
 
 
 @app.post("/api/projekt")
@@ -2074,7 +2075,7 @@ def projekt_neu(q: NeuesProjekt):
     """Neues Projekt am Standort von q.standort (docs/ablage.md, Standort und Projekt)."""
     def anlegen():
         with sp._sperre:
-            sp.projekt_anlegen(q.name, q.standort, q.titel)
+            sp.projekt_anlegen(q.name, q.standort, q.titel, q.kuerzel or None)
         return {"standorte": sp.standorte(), "id": q.name}
     return _fehler(anlegen)
 
@@ -2100,6 +2101,7 @@ class Leerprojekt(BaseModel):
     laenge: float
     breite_m: StrictInt
     laenge_m: StrictInt
+    kuerzel: str = ""          # wie NeuesProjekt
 
 
 @app.post("/api/projekt/leer")
@@ -2113,7 +2115,7 @@ def projekt_leer(q: Leerprojekt, request: Request):
         benutzer_speicher().leerprojekt_registrieren(akteur, q.name, q.titel.strip(), ablegen)
 
     _fehler(lambda: sp.leerprojekt_anlegen(q.name, q.titel, q.breite, q.laenge, q.breite_m, q.laenge_m,
-                                          registrieren if z else None))
+                                          registrieren if z else None, kuerzel=q.kuerzel or None))
     return {"id": q.name}
 
 
@@ -3226,6 +3228,13 @@ class LaufNotiz(BaseModel):
     text: str = ""
     zweck: str = ""
     tags: list[str] = []
+
+
+@app.get("/api/lauf/kennung")
+def lauf_kennung(fall: str, vergleich: str | None = None, sprache: Oberflaechensprache = "de"):
+    """Parameter eines Laufs aus seiner Kennung (ⓘ hinter der Laufauswahl, creu 29.12.2026); mit vergleich dazu
+    die Unterschiede. Lesen wie die übrigen Laufrouten (szenario_anfrage_pruefen prüft fall und vergleich)."""
+    return _fehler(lambda: sp.lauf_kennung(fall, vergleich, sprache))
 
 
 @app.get("/api/lauf/notiz")

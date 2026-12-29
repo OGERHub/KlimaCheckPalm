@@ -132,7 +132,8 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   Meteorologie wird vom Standort gespiegelt (Verweis), geändert nur im Projekt, zurück nur durch Kuratieren.
 - **Ein Weg zum Basismodell:** offene Daten (Landesadapter, QGIS-Nachkartierung); der frühere ENVI-met-Weg ist
   ausgebaut (DECISIONS 22.12.2026), gebaute Pakete bleiben. Kein Rückweg von Ergebnissen nach QGIS.
-- **Fallnamen** tragen das Projekt: `kc_<projekt>_<szenario>[_ofl]_<n>`, höchstens 80 Zeichen (PALM).
+- **Fallnamen** `<projektkürzel>_<szenario>_<kennung>`, die Kennung eine Prüfsumme der Rechenparameter
+  (`laufkennung.py`, DECISIONS 29.12.2026); höchstens 80 Zeichen (PALM).
 
 ## Betrieb
 

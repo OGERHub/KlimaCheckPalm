@@ -81,13 +81,21 @@ Entscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Umzug:
     projekt.json      {"titel", "standort": "legacy_hof", "varianten", "klima", "rechnung", "batch"}
     varianten/        eigene Varianten
     klima/<name>/     eigene, geänderte Fassungen von Messreihen (mit Abstammung und Änderung)
-    ergebnisse/       eigene Fälle (Fallnamen tragen das Projekt: kc_sus1_…)
+    ergebnisse/       eigene Fälle (Fallnamen tragen das Projektkürzel: sus1_…)
   ```
 
-Fallname und Jobordner (creu 28.12.2026, `speicher._freier_fall`):
-`kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n>`, Wetter als Kurzform
-(`speicher.wetter_kurzform`), `<JJJJMMTT>` der gerechnete Tag, `<n>` je Kombination ab 1. Läufe vor dem 28.12.2026 heißen
-ohne Wetter und Tag und behalten ihre Namen.
+  Dazu `projekt.json` mit `titel` und `kuerzel` (Projektkürzel der Laufnamen, creu 29.12.2026) und
+  `<KC_DATEN>/laufkennungen/<kennung>.json` (Register der Laufkennungen). Ein Projekt der Altablage
+  (`KC_PAKETE/<id>/`, etwa `legacy_hof`) trägt Titel und Kürzel in `projekt.json` neben `paket.json`; die Datei gehört
+  nicht zu den Paketdateien und ändert keine Laufkennung.
+
+Fallname und Jobordner (creu 29.12.2026, `speicher._kennung_vergeben`): `<kürzel>_<szenario>_<kennung>`, z. B.
+`liebi_1_liebig_2027_plan_8e15ec3e`. `<kürzel>` ist das Projektkürzel aus `projekt.json` (höchstens 8 Zeichen a–z, 0–9 und `_`,
+beim Anlegen angegeben oder als `<ersten 5 Buchstaben des Titelworts>_<n>` vorgeschlagen), `<kennung>` die Prüfsumme der Rechenparameter
+(`core/klimacheck_core/laufkennung.py`, ohne Prozesszahl und Drucklöser). Gleiche Parameter ergeben denselben Namen; einen
+zweiten Lauf mit gleichen Parametern gibt es nicht. Die Parameter zu einem Namen zeigen das ⓘ hinter der Laufauswahl,
+`scripts/kennung.py` und `<fall>_kennung.txt`; das Register `laufkennungen/<kennung>.json` hält sie auch ohne Laufordner
+fest. Läufe vor dem 29.12.2026 behalten ihre Namen (`kc_<projekt>_<szenario>[_ofl|_rans][_<wetter>_<JJJJMMTT>]_<fallkennung>_<n>`).
 
 - **Lageplan für fiktive Standorte in der Altablage.** Der GeoTIFF-Plan liegt in
   `gemeinsam/standortplaene/<standort>/eingaben/planung/`. Projekte am selben Standort

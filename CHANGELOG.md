@@ -8,6 +8,18 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Neu (29.12.2026, DECISIONS): Laufnamen `<projektkürzel>_<szenario>_<kennung>`; die Kennung ist eine Prüfsumme der
+  Rechenparameter ohne Name, Pfade, Prozesszahl und Drucklöser (`laufkennung.py`). Gleiche Parameter ergeben denselben
+  Namen, einen zweiten Lauf gibt es nicht (`msg.run.same_run_exists`), auch nicht, wenn nur noch die Ablage da ist.
+  Projektkürzel (höchstens 8 Zeichen a–z, 0–9, `_`) beim Anlegen oder vorgeschlagen als `<5 Buchstaben>_<n>`, in
+  `projekt.json`, hinter dem Projektnamen;
+  bestehende Projekte über `scripts/projektkuerzel_vergeben.py`. Rückwandlung: ⓘ hinter der Laufauswahl (mit
+  Unterschieden beim Vergleich und bei B), `scripts/kennung.py`, `<fall>_kennung.txt`, Kopf von `fall_bauen.log` und
+  `lauf.log`, Zeile je Teil in `palmrun.log`, Register `laufkennungen/`. Das Rezept hält den Code-Stand fest, `fall.json`
+  zusätzlich den beim Bau (`code_stand_bau`). Vorhandene Läufe behalten ihre Namen.
+- Fehlerbehebung (29.12.2026): Liegt unter einem Namen die Ablage eines anderen Laufs, meldet `ablegen` das (Status
+  „anderer Lauf unter diesem Namen abgelegt“, Rückgabe 1) statt still „schon abgelegt“; die Ablage bleibt unverändert.
+  Ohne Laufordner findet die Ablage den Ergebnisordner im Projekt (Herunterladen, Bericht).
 - Fehlerbehebung (29.12.2026): `palmteile` löscht bei einem Start von vorn eine vorhandene Sicherung samt Ausgaben
   und MONITORING nur noch mit `--sicherung-verwerfen`; ohne bricht es ab und löscht nichts. Die Warteschlange setzt
   den Schalter nur nach bestätigtem Verwerfen, auch `warteschlange einreihen --sicherung-verwerfen`.

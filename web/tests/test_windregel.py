@@ -364,7 +364,8 @@ class Zeile8Bis12(Basis):
                 v = self.neu(modus=modus, **({"bis": 14} if modus == "rans" else {}))
                 fj_alt = self.bauen(v)
                 rz = self.sp.fall_rezept(v["fall"])
-                neu = self.sp.rezept_kopieren(v["fall"], rz["sha256"], dict(rz["rezept"]["rechnung"]))
+                r = rz["rezept"]["rechnung"]          # Kopie mit anderer Endstunde: sonst derselbe Lauf (creu 29.12.2026)
+                neu = self.sp.rezept_kopieren(v["fall"], rz["sha256"], dict(r, bis=r["bis"] + 1))
                 self.assertEqual((neu["rezept"]["rechnung"]["richtung_regel"], neu["rezept"]["rechnung"]["puffer_regel"]),
                                  ("fix", "stufig"))
                 self.assertFalse(any("richtung_fall" in h for h in self.kopie(neu["fall"])["stunden"]))
@@ -498,7 +499,8 @@ class Zeile31VorbereiteteAltfaelle(Basis):
     def altfall(self, puffer):
         """Rezept und Schnappschuss im Stand vor B1 (Oberflächenweg und LES-Idealtag: stufe 1, puffer wie angegeben,
         ohne richtung_regel/puffer_regel); Prüfsumme der Rezeptdatei neu."""
-        v = self.neu(reihe=False)
+        # eigenes Ensemble-Mitglied je Aufruf: gleiche Parameter ergäben denselben Lauf (Laufkennung, creu 29.12.2026)
+        v = self.neu(reihe=False, ensemble=0 if puffer == 2.0 else 1)
         pfad = Path(v["fallrezept"]["datei"])
         d = json.loads(pfad.read_text(encoding="utf-8"))
         d["rechnung"].update(stufe=1, puffer=puffer)
@@ -583,7 +585,9 @@ class Zeile34FallAbleitenPuffer(Basis):
         self.fa = fall_ableiten
 
     def vorlage(self, stufe, puffer):
-        v = self.neu(reihe=False, modus="oberflaeche")
+        # je Aufruf eine andere Endstunde: gleiche Parameter ergäben denselben Lauf (Laufkennung, creu 29.12.2026)
+        self._vorlagen = getattr(self, "_vorlagen", 0) + 1
+        v = self.neu(reihe=False, modus="oberflaeche", bis=FENSTER["bis"] + self._vorlagen)
         pfad = Path(v["fallrezept"]["datei"])
         roh = json.loads(pfad.read_text(encoding="utf-8"))
         r = dict(roh["rechnung"], stufe=stufe, puffer=puffer)

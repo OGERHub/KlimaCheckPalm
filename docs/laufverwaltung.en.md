@@ -28,9 +28,10 @@ flowchart LR
 
 ## How a run proceeds
 
-Each run has its own job directory `KC_JOBS/<fall>/`. New runs are named
-`kc_<projekt>_<szenario>[_ofl|_rans]_<wetter>_<JJJJMMTT>_<fallkennung>_<n>` (creu 28.12.2026, `speicher._freier_fall`;
-layout in [storage](ablage.md), German). Older runs without weather and day in the name stay valid.
+Each run has its own job directory `KC_JOBS/<fall>/`. New runs are named `<kürzel>_<szenario>_<kennung>` (creu
+29.12.2026, `speicher._kennung_vergeben`; layout in [storage](ablage.md), German). Older runs keep their names. The run's
+parameters are in `<fall>_kennung.txt` and at the start of `fall_bauen.log` and `lauf.log`; `palmrun.log` names the ID
+for every part.
 
 ```mermaid
 flowchart TD

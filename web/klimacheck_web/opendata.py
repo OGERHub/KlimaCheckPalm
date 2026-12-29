@@ -145,7 +145,8 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None, sprache=None
         rezept = entwurf / 'basis' / 'standort.json'
         _json(rezept, {'name': q.name, 'titel': titel, 'quelle': 'download', 'land': q.land,
                        'standortordner': '../eingaben', 'export': {'kern': kern, 'rand': RAND_M}})
-        _json(entwurf / 'projekt.json', {'titel': titel, 'basis': 'basis/standort.json', 'varianten': [],
+        _json(entwurf / 'projekt.json', {'titel': titel, 'kuerzel': sp.kuerzel_neu(titel, getattr(q, 'kuerzel', '') or None),
+                                       'basis': 'basis/standort.json', 'varianten': [],
                                        'klima': [], 'rechnung': [], 'batch': f'{q.name}_projekt',
                                        'angelegt': datetime.now(timezone.utc).isoformat(timespec='seconds')})
         env = {**sprachmodul.mit_sprache(sprache=sprache), 'KC_DATEN': str(staging), 'KC_SITE_ROOT': str(ort),
@@ -391,6 +392,7 @@ class Importe:
     def starten(self, sp, q, akteur, registrieren):
         mitte, kern = validieren(q)
         projekt_frei(sp, q.name)
+        sp.kuerzel_neu(q.titel.strip(), getattr(q, 'kuerzel', '') or None)   # Kürzel vor dem Abruf prüfen
         with self._sperre:
             if self._aktiv:
                 raise Meldung('msg.project.opendata_busy', 'Ein anderer OpenData-Import läuft bereits')
