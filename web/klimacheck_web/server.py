@@ -39,6 +39,7 @@ from klimacheck_core.ressourcen import SPEICHERHINWEIS
 from klimacheck_core.standort import PALM_BODENTYPEN, lage_synthetisch
 
 from .version import VERSION  # eine Versionsnummer für das ganze Repository
+from . import programmstand
 # Härtung 13.12.2026: keine API-Dokumentation (/docs, /redoc, /openapi.json), auch nicht für Angemeldete.
 app = FastAPI(title=f"KlimaCheck Web {VERSION}", docs_url=None, redoc_url=None, openapi_url=None)
 sp = Speicher()
@@ -50,6 +51,9 @@ if sp.k.rolle == "rechner":
     raise RuntimeError("KC_ROLLE=rechner verwendet klimacheck_web.rechenknoten")
 bt = Batches(sp, sp.k.batches)
 open_importe = opendata.Importe()
+
+
+_PROGRAMMSTAND = programmstand.stand()           # Stand dieses Serverprozesses beim Start (Phase A Punkt 3)
 
 
 @app.on_event("startup")
@@ -1590,6 +1594,13 @@ def unterrichtsprofil(request: Request):
             "variantenstand": zuordnung["variantenstand"] if zuordnung else None,
             "besuch": besuch, "start": {"projekt": zuordnung["projekt"], "szenario": zuordnung["startszenario"],
                       "projekte": zuordnung["projekte"]} if zuordnung else None}
+
+
+@app.get("/api/admin/programmstand")
+def admin_programmstand():
+    """Programmstand von Webserver und Warteschlange gegen die Dateien (programmstand.lage); nur Admins (Pfad
+    /api/admin/). Hinweise für die Laufverwaltung: server_old, queue_old."""
+    return _fehler(lambda: programmstand.lage(_PROGRAMMSTAND, ws.ordner(sp.k)))
 
 
 @app.get("/api/health")

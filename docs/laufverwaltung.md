@@ -276,6 +276,18 @@ PALM kann neben der konservativen Fassung in einer schnelleren Fassung für die 
 
 Von Hand: `PYTHONPATH=../core $PY -m klimacheck_core.palm_stufe pruefen <KC_PALM_ARBEIT> <konfiguration>`.
 
+## Programmstand von Webserver und Warteschlange
+
+Seit 29.12.2026 (`web/klimacheck_web/programmstand.py`). Der Abarbeiter schreibt beim Übernehmen der Sperre
+`warteschlange/abarbeiter.json` mit PID, Startkennung, Checkout, Programmstand (Prüfsumme der Python- und JSON-Quellen
+in `core/klimacheck_core`, `web/klimacheck_web` ohne `static/`, `validation/palm/les_tag`; dazu `git describe`) und
+Startzeit. Alle 5 Minuten vergleicht er seinen Stand mit den Dateien und meldet eine Änderung einmal im Protokoll
+(`log.queue.old_code`). Der Webserver hält seinen Stand beim Start fest; `GET /api/admin/programmstand` vergleicht
+beide mit den Dateien. Admins sehen in der Laufverwaltung einen Hinweis: „Webserver neu starten“, oder bei einer
+getrennt gestarteten Warteschlange, die die Sperre hält, „Prozess (PID) beenden, dann Webserver neu starten“. Es wird
+nichts angehalten oder neu gestartet. Laufende Läufe sind eigene Prozesse und rechnen bei einem Neustart des
+Webservers mit ihrem Startstand weiter; der neue Abarbeiter übernimmt sie über `status.json`.
+
 ## Meldungen und Protokoll
 
 Die Datenwurzel sowie Paket-, Szenarien-, Job-, Batch- und Protokollpfade werden beim Start eines

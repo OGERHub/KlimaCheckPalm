@@ -5230,5 +5230,8 @@
  "cli.short_names.description": "Add short names to projects without one (suggested from the title); without --schreiben only show them.",
  "cli.short_names.write": "write the short names to projekt.json",
  "cli.short_names.set": "set the short name of a project, repeatable; also replaces an existing one",
- "cli.short_names.title": "set the title of a project, repeatable"
+ "cli.short_names.title": "set the title of a project, repeatable",
+ "ui.runs.code.queue_old": "The queue runs separately (PID {pid}) with an older program state ({checkout}, {code}, started {started}). Stop this process, then restart the web server; running runs continue.",
+ "ui.runs.code.server_old": "The web server runs with an older program state than the files in the checkout ({checkout}, {code}, started {started}). Restart the web server; running runs continue.",
+ "log.queue.old_code": "Queue worker: files in the checkout {checkout} changed since the start (started {started} with {code_state}); restart, running runs continue."
 }

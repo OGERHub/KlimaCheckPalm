@@ -571,6 +571,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row" id="rezeptbau" hidden><button id="nurbauen" disabled title="Modell-Eingabedateien aus dem ausgewählten Rezept bauen, ohne Simulation zu starten." data-i18n-title="ui.page.nurbauen_title" data-i18n="ui.page.nurbauen">Nur Eingaben bauen</button></div>
   <div id="belegt" class="hint warn"></div>
   <h3 data-i18n="ui.page.t_simulationen_dieses_standorts">Simulationen dieses Standorts</h3>
+  <div class="row warn" id="programmstandhinweis" role="status" hidden></div>
   <div class="row"><label><span data-i18n="ui.runs.overview">Übersicht</span> <select id="laufansicht"><option value="aktiv" data-i18n="ui.page.t_aktive_ubersicht">Aktive Übersicht</option><option value="eigene" data-i18n="ui.page.t_eigene_arbeiten">Eigene Arbeiten</option><option value="referenzen" data-i18n="ui.page.t_freigegebene_ergebnisse">Freigegebene Ergebnisse</option><option value="archiv" data-i18n="ui.page.t_archiv">Archiv</option><option value="alle" data-i18n="ui.page.t_alle_sichtbaren">Alle sichtbaren</option></select></label><label><span data-i18n="ui.runs.search">Suchen</span> <input id="laufsuche" type="search" placeholder="Fall, Szenario oder Ersteller" data-i18n-placeholder="ui.runs.search_example"></label></div>
   <table id="faelle"></table>
   <p class="hint" id="rezeptreihenhinweis" data-i18n="ui.runs.unbuilt_recipes_first">Noch nicht gebaute Rezepte stehen oben im Auswahlfeld „Gespeichertes Fallrezept“.</p>
@@ -3891,6 +3892,17 @@ function kennungKnopf(nach,fall,vergleich,titel){
  const b=document.createElement('button');b.type='button';b.className='kennungknopf';b.textContent='ⓘ';
  b.title=titel||seitentext('ui.run_id.button','Parameter dieses Laufs');b.setAttribute('aria-label',b.title);
  b.onclick=e=>{e.preventDefault();kennungZeigen(fall(),vergleich&&vergleich())};nach.after(b);return b}
+// Hinweis für Admins: Webserver oder getrennte Warteschlange mit älterem Programmstand (creu 29.12.2026,
+// /api/admin/programmstand, programmstand.py); nur Hinweis, laufende Läufe rechnen bei einem Neustart weiter
+async function programmstandPruefen(){
+ const box=$('programmstandhinweis');if(!box||!KCProfil.aktuell?.()?.admin){if(box)box.hidden=true;return}
+ let d;try{d=await api('/api/admin/programmstand')}catch(e){return}
+ const texte=(d.hinweise||[]).map(h=>h.art==='queue_old'
+  ?seitentext('ui.runs.code.queue_old','Die Warteschlange läuft getrennt (PID {pid}) mit einem älteren Programmstand ({checkout}, {code}, gestartet {started}). Diesen Prozess beenden, dann den Webserver neu starten; laufende Läufe rechnen weiter.',{pid:h.pid,checkout:h.checkout,code:h.code,started:h.gestartet})
+  :seitentext('ui.runs.code.server_old','Der Webserver läuft mit einem älteren Programmstand als die Dateien im Checkout ({checkout}, {code}, gestartet {started}). Webserver neu starten; laufende Läufe rechnen weiter.',{checkout:h.checkout,code:h.code,started:h.gestartet}));
+ box.textContent=texte.join(' ');box.hidden=!texte.length;
+}
+setTimeout(programmstandPruefen,2000);setInterval(programmstandPruefen,300000);
 kennungKnopf($('efall'),()=>$('efall').value);
 kennungKnopf($('svb'),()=>$('svb').value,()=>$('efall').value,seitentext('ui.run_id.button_b','Parameter von B und Unterschiede zu A'));
 kennungKnopf($('vgbasis'),()=>$('vgbasis').value);

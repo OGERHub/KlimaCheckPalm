@@ -599,8 +599,16 @@ def lauf(k, fall: str) -> int:
                                       log_file="lauf.log"))
 
 
-def abarbeiten(k, intervall: float = 5.0, stop: threading.Event | None = None) -> bool:
-    """Schleife des Abarbeiters; False, wenn schon einer für diesen Datenordner läuft."""
+STAND_PRUEFEN_S = 300.0                         # Programmstand des Abarbeiters gegen die Dateien (programmstand.py)
+
+
+def abarbeiten(k, intervall: float = 5.0, stop: threading.Event | None = None, wurzel: Path | None = None) -> bool:
+    """Schleife des Abarbeiters; False, wenn schon einer für diesen Datenordner läuft.
+
+    Mit der Sperre schreibt er <warteschlange>/abarbeiter.json (PID, Startkennung, Checkout, Programmstand) und
+    vergleicht seinen Stand alle STAND_PRUEFEN_S mit den Dateien; geänderte Dateien meldet er einmal im Protokoll
+    (log.queue.old_code) und rechnet weiter (creu 29.12.2026)."""
+    from . import programmstand as ps
     o = ordner(k)
     o.mkdir(parents=True, exist_ok=True)
     sperre = (o / ".abarbeiter.lock").open("a+")
@@ -610,6 +618,10 @@ def abarbeiten(k, intervall: float = 5.0, stop: threading.Event | None = None) -
         sperre.close()
         return False
     try:
+        wurzel = wurzel or ps.WURZEL
+        info = {"pid": os.getpid(), "pid_start": rs.prozesskennung(os.getpid()), **ps.stand(wurzel)}
+        _atomar(o / ps.DATEI, info)
+        naechste, gemeldet = time.monotonic() + STAND_PRUEFEN_S, False
         while not (stop and stop.is_set()):
             try:
                 durchgang(k)
@@ -617,6 +629,14 @@ def abarbeiten(k, intervall: float = 5.0, stop: threading.Event | None = None) -
                 import logging
                 logging.getLogger("klimacheck.warteschlange").exception("Fehler im Abarbeiter: %r", x)
                 protokoll(k, "-", "log.queue.worker_error")
+            if not gemeldet and time.monotonic() >= naechste:
+                naechste = time.monotonic() + STAND_PRUEFEN_S
+                platte, _ = ps.pruefsumme(wurzel)
+                if platte != info["pruefsumme"]:
+                    gemeldet = True
+                    _atomar(o / ps.DATEI, {**info, "veraltet_seit": jetzt(), "pruefsumme_platte": platte})
+                    protokoll(k, "-", "log.queue.old_code", checkout=info["checkout"], code_state=info["code_stand"],
+                              started=info["gestartet"])
             if stop:
                 stop.wait(intervall)
             else:

@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: da16b241d12c53baae5fa8b4a84d235b2b2f5070373041ff1e7c6e9491e335e6 -->
+<!-- source-sha256: b56b1a2fae20b0fd79d408b4b1a0f6b0014bc01305e4798c271f08474f70fa08 -->
 
 ## Everyday admin recipes
 
@@ -363,6 +363,7 @@ The **Input** column lists query parameters for `GET` and body fields for
 | `GET /api/admin/projektarchiv` | – | List sites and projects with their archive status |
 | `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Archive or restore a project |
 | `GET /api/admin/pipeline` | `sprache` (optional) | Read the pipeline and compute resources |
+| `GET /api/admin/programmstand` | – | Program state of web server and queue compared with the files; hints `server_old`, `queue_old` ([run management](../../laufverwaltung.en.md#program-state-of-web-server-and-queue)) |
 | `POST /api/admin/messreihe/zuordnen` | `id`, `standort`, `lage` (`breite`/`laenge` or `rechtswert`/`hochwert`/`epsg`), `messhoehen_m` (optional; without `wind` the case assumes 10 m and records this in `fall.json` and `HERKUNFT.md`), `angaben` | Add site, station location and measurement heights to an own measured series (required before a case uses it) |
 | `POST /api/admin/try/hochladen` | Query `datei`, `abruf` (YYYY-MM-DD), `reihen` (comma-separated, e.g. `2015_somm,2045_somm`); body ZIP or `.dat` | File or extend the DWD test reference year of a tile and build full series |
 | `POST /api/admin/messreihe/periode` | `id`, `name`, `von`, `bis`, `bemerkung` (optional) | Add a period marker to a full series |

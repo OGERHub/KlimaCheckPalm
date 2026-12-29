@@ -5230,5 +5230,8 @@
  "cli.short_names.description": "Projektkürzel für Projekte ohne Kürzel eintragen (Vorschlag aus dem Titel); ohne --schreiben nur anzeigen.",
  "cli.short_names.write": "Kürzel in projekt.json eintragen",
  "cli.short_names.set": "Kürzel für ein Projekt vorgeben, mehrfach; gilt auch gegen ein eingetragenes Kürzel",
- "cli.short_names.title": "Titel eines Projekts setzen, mehrfach"
+ "cli.short_names.title": "Titel eines Projekts setzen, mehrfach",
+ "ui.runs.code.queue_old": "Die Warteschlange läuft getrennt (PID {pid}) mit einem älteren Programmstand ({checkout}, {code}, gestartet {started}). Diesen Prozess beenden, dann den Webserver neu starten; laufende Läufe rechnen weiter.",
+ "ui.runs.code.server_old": "Der Webserver läuft mit einem älteren Programmstand als die Dateien im Checkout ({checkout}, {code}, gestartet {started}). Webserver neu starten; laufende Läufe rechnen weiter.",
+ "log.queue.old_code": "Abarbeiter: Dateien im Checkout {checkout} seit dem Start geändert (gestartet {started} mit {code_state}); neu starten, laufende Läufe rechnen weiter."
 }

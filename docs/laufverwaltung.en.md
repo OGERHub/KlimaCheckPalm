@@ -254,6 +254,18 @@ and **Continue from save point** in the interface check before queueing:
 
 By hand: `PYTHONPATH=../core $PY -m klimacheck_core.palm_stufe pruefen <KC_PALM_ARBEIT> <configuration>`.
 
+## Program state of web server and queue
+
+Since 29.12.2026 (`web/klimacheck_web/programmstand.py`). When the worker takes the lock it writes
+`warteschlange/abarbeiter.json` with PID, start ID, checkout, program state (checksum of the Python and JSON sources
+in `core/klimacheck_core`, `web/klimacheck_web` without `static/`, `validation/palm/les_tag`; plus `git describe`) and
+start time. Every 5 minutes it compares its state with the files and reports a change once in the log
+(`log.queue.old_code`). The web server records its state at start; `GET /api/admin/programmstand` compares both with
+the files. Admins see a hint in run management: "restart the web server", or for a separately started queue that holds
+the lock, "stop the process (PID), then restart the web server". Nothing is stopped or restarted. Running runs are
+separate processes and continue with their start state when the web server restarts; the new worker takes them over
+via `status.json`.
+
 ## Messages and log
 
 Reasons are never stored as text in `status.json`, but as a message code with parameters: reasons for waiting in

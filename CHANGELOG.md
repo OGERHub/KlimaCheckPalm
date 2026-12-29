@@ -8,6 +8,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Neu (29.12.2026): Webserver und Warteschlange mit älterem Programmstand als die Dateien werden erkannt; Admins sehen
+  in der Laufverwaltung, was neu zu starten ist (Webserver, oder zuerst eine getrennt laufende Warteschlange), der
+  Abarbeiter meldet es im Protokoll (`log.queue.old_code`). Nur Hinweis, laufende Läufe rechnen weiter.
 - Neu (29.12.2026, DECISIONS): Laufnamen `<projektkürzel>_<szenario>_<kennung>`; die Kennung ist eine Prüfsumme der
   Rechenparameter ohne Name, Pfade, Prozesszahl und Drucklöser (`laufkennung.py`). Gleiche Parameter ergeben denselben
   Namen, einen zweiten Lauf gibt es nicht (`msg.run.same_run_exists`), auch nicht, wenn nur noch die Ablage da ist.

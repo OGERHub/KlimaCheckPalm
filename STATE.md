@@ -113,8 +113,9 @@ Browser-Abnahme 3b bestanden).
   wird überschrieben. Ältere LES ohne die Randkorrekturen bleiben so beim Weiterrechnen stehen (gelesen 25.12.2026):
   `kc_palm_liebig_ist_ist_v0_2_0_1`, `_v0_2_0_3`, `kc_test_lesschnell_t1` bis `t3`, `kc_test_rz_r1` bis `r7`.
   Solche Fälle neu anlegen; `kc_palm_liebig_ist_ist_v0_2_0_3` bleibt Beleg und wird nicht fortgesetzt.
-- Eine getrennt gestartete Warteschlange mit altem Programmstand wird nicht erkannt; am 25.12.2026 brach daran
-  `kc_palm_liebig_ist_ist_v0_2_0_3` beim ersten Start ab. Beheben, wenn keine LES rechnet.
+- Erledigt 29.12.2026: Webserver und Warteschlange mit altem Programmstand werden erkannt und Admins gemeldet
+  (`programmstand.py`, [Laufverwaltung](docs/laufverwaltung.md)); am 25.12.2026 war daran
+  `kc_palm_liebig_ist_ist_v0_2_0_3` beim ersten Start abgebrochen. Eingespielt wird mit Phase B.
 
 ## Umbau Wind, Richtung, Puffer, Import (geplant, vor Woche 1b)
 

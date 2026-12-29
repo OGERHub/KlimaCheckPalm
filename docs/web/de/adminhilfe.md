@@ -367,6 +367,7 @@ bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte
 | `GET /api/admin/projektarchiv` | – | Standorte und Projekte mit Archivstatus lesen |
 | `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Projekt archivieren oder wiederherstellen |
 | `GET /api/admin/pipeline` | `sprache` (optional) | Pipeline und Ressourcen lesen |
+| `GET /api/admin/programmstand` | – | Programmstand von Webserver und Warteschlange gegen die Dateien; Hinweise `server_old`, `queue_old` ([Laufverwaltung](../../laufverwaltung.md#programmstand-von-webserver-und-warteschlange)) |
 | `POST /api/admin/messreihe/zuordnen` | `id`, `standort`, `lage` (`breite`/`laenge` oder `rechtswert`/`hochwert`/`epsg`), `messhoehen_m` (optional; fehlt `wind`, rechnet der Fall mit der Annahme 10 m und vermerkt sie in `fall.json` und `HERKUNFT.md`), `angaben` | Standort, Stationslage und Messhöhen einer eigenen Messreihe nachtragen (Pflicht vor der Verwendung im Fall) |
 | `POST /api/admin/try/hochladen` | Abfrage `datei`, `abruf` (JJJJ-MM-TT), `reihen` (kommagetrennt, etwa `2015_somm,2045_somm`); Körper ZIP oder `.dat` | DWD-Testreferenzjahr einer Kachel ablegen oder ergänzen und Gesamtreihen bauen |
 | `POST /api/admin/messreihe/periode` | `id`, `name`, `von`, `bis`, `bemerkung` (optional) | Periodenmerker einer Gesamtreihe anlegen |
