@@ -2,7 +2,7 @@
 
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `15c9f9b`. Commitstatus und Bereitstellung
+Abgeglichen mit dem Git-Verlauf bis `6b1a9af`. Commitstatus und Bereitstellung
 sind getrennt: Für die folgenden Änderungen ist die Übernahme in den laufenden
 Betrieb nicht nachgewiesen. Die Prüfungen in den Einzelabschnitten beziehen
 sich auf die dort genannten Quellstände, nicht pauschal auf den heutigen Stand.
@@ -11,11 +11,11 @@ sich auf die dort genannten Quellstände, nicht pauschal auf den heutigen Stand.
 | --- | --- | --- |
 | Frühere Befundbereinigung | Korrekturen in `6acb4ff` enthalten | Gezielte Tests unten dokumentiert; vollständige Installations- und Betriebsprüfung offen |
 | Englische LES-Methode, Abschnitte 11–14 | Ergänzung in `c9af704` enthalten | Gegen aktuelle deutsche Vorlage abgeglichen; kein Abschluss des gesamten Dokumentationsbestands |
-| Maskierte E-Mail-Zugangsanfrage | Ergänzung in `625d31c` enthalten | Klickpfad und Sprachmodul geprüft; Bereitstellung offen |
+| Maskierte E-Mail-Zugangsanfrage | Ergänzung in `625d31c`, Empfängerwechsel in `6b1a9af` enthalten | Klickpfad und Sprachmodul geprüft; Bereitstellung offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
-| Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug im Arbeitsbaum korrigiert | Acht neue Regressionstests bestanden; HTTP-/Browserabnahme und Bereitstellung offen |
+| Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-/Browserabnahme und Bereitstellung offen |
 
-Der Lesefehler **T-FORT-01** ist im Arbeitsbaum korrigiert und mit
+Der Lesefehler **T-FORT-01** ist in `a6765e3` korrigiert und mit
 synthetischen Ausgabezyklen geprüft; Umfang und Grenzen stehen unten.
 Davon getrennt fehlen ein aktueller echter PALM-Mehrteillauf einschließlich
 Mittelungszuständen, der Nachweis nach Absturz mitten im Teil und die
@@ -57,7 +57,8 @@ Dieselben vier Zeitlimits treten in einer getrennten Gegenprobe auch mit
 dem unveränderten Ergebnisleser aus `15c9f9b` auf.
 Es liegt damit kein grüner HTTP-Gesamtnachweis vor.
 
-Die Programmkorrektur ist noch nicht committet oder im Betrieb bereitgestellt.
+Die Programmkorrektur ist mit `a6765e3` committet. Die Bereitstellung im
+laufenden Betrieb ist nicht nachgewiesen.
 Sie belegt keinen aktuellen echten PALM-Mehrteillauf und keine vollständige
 Browserabnahme. Die Ursache einer fehlgeschlagenen Nachbearbeitung wird
 durch den robusteren Leser nicht behoben.
@@ -94,8 +95,8 @@ Der Klickpfad und die Sprachwahl sind im Node-Test geprüft; 41 Tests des
 Sprachmoduls bestanden auf Basis von `c9af704` plus Arbeitsbaum.
 Die Änderung ist mit `625d31c` committet. Die Bereitstellung im laufenden
 Betrieb ist nicht nachgewiesen.
-Der anschließend beauftragte Wechsel auf die neue Kontaktadresse ist im
-Arbeitsbaum umgesetzt; der Node-Test prüft den neuen Empfänger und den
+Der anschließend beauftragte Wechsel auf die neue Kontaktadresse ist mit
+`6b1a9af` committet; der Node-Test prüft den neuen Empfänger und den
 unveränderten Betreff. Die Maskierung bleibt erhalten.
 
 ## Englische LES-Methode, Abschnitte 11–14 (30.12.2026)
