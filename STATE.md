@@ -1,5 +1,16 @@
 # STATE – Stand der Umsetzung
 
+## Zugangsanfrage auf der Anmeldeseite (30.12.2026)
+
+Die Anmeldeseite bietet eine E-Mail-Anfrage mit dem vorgegebenen Betreff.
+Der Empfänger wird erst beim Klick zusammengesetzt und an das Mailprogramm
+übergeben. Die Adresse steht nicht im Klartext der Seite und nicht als
+fertiger Mail-Link im HTML. Ein Bot mit JavaScript-Ausführung kann sie
+weiterhin ermitteln. Die Zugangsdaten vergibt die Projektleitung.
+Der Klickpfad und die Sprachwahl sind im Node-Test geprüft; 41 Tests des
+Sprachmoduls bestanden auf Basis von `c9af704` plus Arbeitsbaum.
+Die Änderung ist im Arbeitsbaum und noch nicht im Betrieb bereitgestellt.
+
 ## Englische LES-Methode, Abschnitte 11–14 (30.12.2026)
 
 Die ausstehenden Abschnitte der [englischen LES-Methode](docs/palm/methode-les-tagesgang.en.md#11-open-points)

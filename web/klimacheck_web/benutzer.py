@@ -277,7 +277,7 @@ def szenariokennung(typ, tags):
 SEITE_V2 = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}
-input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
+input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}#zuganganfragen{border:0;background:none;color:#23575d;padding:0;text-decoration:underline;cursor:pointer}</style>
 </head><body>""" + ANMELDEKOPF + """
 <p data-i18n="ui.login.password_prompt">Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
 <form id="f"><label><span data-i18n="ui.login.login">Login</span> <input id="l" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
@@ -285,8 +285,13 @@ input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;m
 <p><a href="/datenschutz" target="_blank" rel="noopener" data-i18n="ui.login.privacy">Impressum und Datenschutzhinweise</a> <small data-i18n="ui.login.privacy_once">(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
 <div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox"><span data-i18n="ui.login.privacy_read">Ich habe die Hinweise zur Kenntnis genommen.</span></label></div>
 <button data-i18n="ui.login.submit">Anmelden</button></form><p id="m" role="status"></p>
-<p data-i18n="ui.login.no_access">Noch kein Zugang? Bitte bei der Projektleitung melden.</p><a href="/admin" data-i18n="ui.login.admin">Admin-Anmeldung</a>
-<script src="/sprache.js"></script><script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
+<p><span data-i18n="ui.login.no_access">Noch kein Zugang?</span> <button type="button" id="zuganganfragen" data-i18n="ui.login.request_access">Per E-Mail anfragen</button>.</p><a href="/admin" data-i18n="ui.login.admin">Admin-Anmeldung</a>
+<script src="/sprache.js"></script><script>
+document.getElementById('zuganganfragen').onclick=()=>{
+ const adresse=String.fromCharCode(99,114,101,117,100,101,110,64,103,109,97,105,108,46,99,111,109);
+ location.href='mailto:'+adresse+'?subject='+encodeURIComponent('klimacheck account anfrage');
+};
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({login:document.getElementById('l').value,schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
 if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=globalThis.KCSprache?.meldung(d,'ui.login.denied','Anmeldung abgelehnt')||(d.detail||'Anmeldung abgelehnt');

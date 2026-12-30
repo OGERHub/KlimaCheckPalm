@@ -1,5 +1,14 @@
 # DECISIONS – Entscheidungen
 
+## Zugangsanfrage per E-Mail (30.12.2026)
+
+Die Projektleitung wünscht auf der Anmeldeseite eine E-Mail-Anfrage mit
+dem Betreff „klimacheck account anfrage“. Die vorgegebene Empfängeradresse
+wird erst beim Anklicken zusammengesetzt und an das Mailprogramm übergeben;
+sie steht weder sichtbar noch als fertiger Mail-Link im ausgelieferten HTML.
+Das erschwert einfaches Adresssammeln, verhindert aber kein Auslesen durch
+Bots mit JavaScript-Ausführung. Die Zugangsdaten vergibt die Projektleitung.
+
 ## Abschluss der beauftragten Befundbereinigung (30.12.2026)
 
 Die Fortsetzung der in der Sitzung begonnenen Bereinigung umfasst auch die

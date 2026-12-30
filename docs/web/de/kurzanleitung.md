@@ -2,6 +2,10 @@
 
 Version 0.2.0. [Ausführliche Anleitung](anleitung.md).
 
+Noch kein Zugang? Wähle auf der Anmeldeseite **Per E-Mail anfragen**.
+Das öffnet dein Mailprogramm mit Empfänger und dem Betreff
+„klimacheck account anfrage“. Die Zugangsdaten erhältst du von der Projektleitung.
+
 ## Beispiel: Was bringt ein zusätzlicher Baum am Schulhof?
 
 Du vergleichst den Bestand mit einer Variante und untersuchst, wo sich die

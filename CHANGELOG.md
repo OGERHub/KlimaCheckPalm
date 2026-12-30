@@ -10,6 +10,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Auf der Anmeldeseite lässt sich ein Zugang per E-Mail anfragen. Der
+  Empfänger wird erst beim Klick zusammengesetzt; Betreff und Texte in
+  Deutsch und Englisch sind vorbereitet. Die Projektleitung vergibt die Zugänge.
 - Die englische LES-Methode ist um die Abschnitte 11–14 aus der aktuellen
   deutschen Fassung ergänzt, einschließlich datierter Vergleichsläufe,
   S0-Vorgaben und Literaturstand zu Vorlauf und Einschwingen.

@@ -1,8 +1,12 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: abe5ee604e3316b740ae843f575170026855edc923cde277dc090be64325ade4 -->
+<!-- source-sha256: a54b3a630db82dcf79cdcf8c730367f79791bfde9fcc3da933a111a5a6c668b0 -->
 
 Version 0.2.0. [User manual](anleitung.md).
+
+Need an account? Select **Request access by email** on the sign-in page.
+This opens your email application with the recipient and the subject
+“klimacheck account anfrage”. The project lead provides your account details.
 
 ## Example: What would an extra tree do for the schoolyard?
 
