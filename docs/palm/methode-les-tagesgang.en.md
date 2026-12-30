@@ -562,3 +562,289 @@ under `~/dev/_palm_runs/patches/` on hal2.
   together 7%), turbulence generator 14%, spin-up 10% and LSM 4%.
 - `dt_stg_call` can reduce turbulence generator cost (`stg_par.yml`).
   This was not yet tested.
+
+## 11. Open points
+
+- **Comparison with the surface-only mode (decided 11 November 2026, next session):** Case `kc_ofl_v1`.
+  - The same static driver as `kc_tag_v1`, the same day (20 July) and location, clear sky with RTM.
+  - Sinusoidal spin-up with the same mean and amplitude (28 ± 7 °C), fixed wind of 2 m/s.
+  - Spin-up ends at 13:00 local time, with output also written during spin-up.
+  - Compare the core with `kc_tag_v1` between 12:00 and 13:00: surface temperatures, T_mrt and UTCI.
+  - This shows the effect of resolving the atmosphere rather than prescribing air conditions.
+  - Checked on 11 November 2026 against PALM 25.10.1 source: BIO does not run during spin-up.
+    `bio_calculate_thermal_index_maps` is called only in `time_integration.f90` (lines 1334 and 1537),
+    not in `time_integration_spinup.f90`. The BIO variables appear in the output of `kc_ofl_v1`
+    but have not been computed. The comparison therefore uses only surface quantities
+    (tsurf, rad_net, shf, qsws) and Θ at the lowest level
+    (`validation/palm/les_tag/vergleich_oberflaeche.py`).
+  - T_mrt in surface mode (from 11 November 2026, PALM 25.10.1 source):
+    `time_integration_spinup.f90` calls `radiation_interaction` (line 386), which computes T_mrt
+    for the MRT boxes. `data_output_3d` is also called during spin-up (line 504).
+    Surface mode therefore outputs `rtm_mrt` (3D) with `mrt_nlevels = 1` and
+    `mrt_minlevel = INT(1.099 m / dz)`, the level set by `bio_init` without a user setting.
+    This has not yet been compared with BIO T_mrt from an LES.
+  - Result at 13:00 local time, 100 × 100 m core, instantaneous values
+    (11 November 2026, `vergleich_kc_ofl_v1_kc_tag_v1.json`), LES minus surface mode:
+
+    | Quantity | Surface mode | LES | Mean LES − surface | Mean absolute difference | P95 |
+    | --- | --- | --- | --- | --- | --- |
+    | T_surf | 315.17 K | 318.65 K | +3.49 K | 3.89 K | 10.11 K |
+    | Sensible heat flux | 133.1 W/m² | 126.8 W/m² | −6.3 | 45.8 | 153.1 |
+    | Latent heat flux | 184.8 W/m² | 158.9 W/m² | −25.9 | 25.9 | 76.2 |
+    | Net radiation | 424.8 W/m² | 409.5 W/m² | −15.4 | 18.6 | 65.4 |
+    | Θ at the lowest output level | 306.85 K | 306.11 K | −0.75 | 1.13 | 2.03 |
+
+    BIO during spin-up: 0 valid cells, confirming the source check. The surfaces are warmer
+    in the LES although the near-surface air is cooler, and they evaporate less. This is
+    consistent with weaker exchange: during spin-up the fixed wind acts everywhere; in
+    the LES, the mean wind in the courtyard is 0.89 m/s at 1.5 m. The lower net radiation
+    in the LES is consistent with greater outgoing radiation from the warmer surfaces
+    (estimate: 4εσT³·ΔT ≈ 24 W/m² for ε = 0.95, T = 317 K and ΔT = 3.5 K; the remainder is
+    presumably offset by stronger incoming longwave radiation from warm neighbouring
+    surfaces, unchecked). These causes have not been separated: air temperature
+    (sinusoidal versus linear), the wind field and one hour of LES after spin-up all act together.
+  - Noise between two LES runs of the same scene (`kc_tag_v1_ow` versus `kc_tag_v1`,
+    13:00, instantaneous values; the only difference is `winddamp`, which has no detectable
+    effect in the courtyard, 11 November 2026):
+
+    | Quantity | Mean LES − LES | Mean absolute difference | P95 | For comparison, surface versus LES: mean / mean absolute difference |
+    | --- | --- | --- | --- | --- |
+    | T_surf | −0.04 K | 0.52 K | 1.79 K | +3.49 / 3.89 K |
+    | Sensible heat flux | −3.3 W/m² | 22.7 | 102.1 | −6.3 / 45.8 |
+    | Latent heat flux | +0.5 W/m² | 4.6 | 20.4 | −25.9 / 25.9 |
+    | Net radiation | +0.4 W/m² | 3.8 | 12.3 | −15.4 / 18.6 |
+    | Θ at the lowest output level | +0.03 K | 0.45 K | 1.42 K | −0.75 / 1.13 K |
+
+    The differences between surface mode and LES in surface temperature, evaporation,
+    net radiation and near-surface air temperature clearly exceed this noise. This does
+    not hold for sensible heat flux: the difference in the means cannot be separated from
+    the fluctuation, and half the cellwise difference is already present between two LES
+    runs. Instantaneous sensible heat flux values in individual cells cannot be interpreted.
+    This estimate is provisional and is not used as a threshold: only two runs, one hour
+    after LES start (flow not yet adjusted), and one instant in the midday heat.
+    Reliable thresholds for the baseline/plan comparison require dedicated sensitivity
+    runs with multiple realisations, a longer window and several times of day; this remains open.
+  - Interpretation: Both runs produce values within the expected range of their assumptions.
+    Their difference expresses sensitivity to the representation of exchange (during spin-up,
+    wind is prescribed and uniform everywhere, without resolved turbulence or sheltering
+    by buildings; the LES resolves the flow). It is not an error estimate for surface mode.
+    Only comparison with measurements can determine which representation is closer to reality.
+  - Air temperature during spin-up (`time_integration_spinup.f90`, line 270 onwards): only
+    in cells above surfaces, `spinup_pt_mean + spinup_pt_amplitude · cos(zenith angle)`,
+    delayed by 1 h. With 28 ± 7 °C on 20 July at 51° N, cases built before 21 December 2026
+    produced about 26 to 34 °C instead of 21 to 35 °C (calculation: cos Z between −0.32
+    and 0.86). For a measured series, the parameters came from the run day rather than the
+    preceding 24 h (Liebig v0_2_0_1: mean +3.04 K, largest difference +9.19 K at 06:00 CEST
+    on 9 July; tool results for the old settings are in the table below).
+  - Since 21 December 2026 (DECISIONS, S0-4; `antrieb.py`, `vorlauf_luft`), the parameters
+    have come from the hours between calculation start − N h and calculation start
+    (`origin_date_time`), both endpoints included. N = max(24 h, spin-up duration), giving
+    25 values for 24 h (the series hours for measured forcing; the linear daily cycle for
+    an idealised day), converted to Θ using the case surface pressure. cos(zenith angle)
+    follows PALM `solar_angle` (declination constants from `radiation_model_mod.f90`,
+    lines 2490–2492, location from the namelist, time simulated_time − spinup_time − 3600 s).
+    The method is set per case (`vorlauf_verfahren`): “extreme” (default) matches Tmin and
+    Tmax of the window exactly; “wettergang” fits the hourly values by least squares.
+    The case record and run sheet give the method, achieved extremes, mean difference
+    and largest difference with local time. PALM's functional form puts the maximum about
+    1 h after solar noon. For Liebig on 9/10 July 2015, “extreme” and 25 values up to the
+    frozen start (10 July, 07:00 UTC) give a mean difference of −0.17 K and a largest
+    difference of −4.4 K at 20:00 CEST on that July day.
+  - Method default by forcing type (project lead, 21 December 2026): without an explicit
+    choice in the recipe, measured series use “wettergang” and idealised days use “extreme”
+    (`fallrezept.VORLAUF_VORGABE`). The case record states the origin (`verfahren_herkunft`).
+    Rationale: An idealised day is periodic, with the same conditions every morning;
+    “extreme” matches Tmin and Tmax. A measured series spanning several days has varying
+    minima. One curve can represent only one minimum; “wettergang” minimises the sum of
+    squared differences over all hourly values.
+  - What PALM does to the air during spin-up (PALM 25.10.1, `time_integration_spinup.f90`):
+    Before spin-up, pt, u and v are saved (lines 197–208). Cells above land and urban
+    surfaces receive wind from `u_init`/`v_init`, with a minimum of 0.1 m/s (lines 210–233).
+    At every time step PALM sets pt in these cells to `spinup_pt_mean` +
+    `spinup_pt_amplitude` · cos(zenith angle), using time simulated_time − spinup_time − 1 h
+    (lines 269–298). Air temperature therefore follows solar forcing with a 1 h delay.
+    The rest of the atmosphere is not computed; only the surface, wall and soil models
+    with radiation are run (lines 318–366, 373 onwards). At the end of spin-up, PALM
+    restores pt, pt_p, u and v to the saved initial state (lines 556–559). Only the surface,
+    wall and soil temperatures computed during spin-up carry over. The PALM namelist
+    documentation states the same: “the near-surface temperatures are reset after the
+    spinup to their initial values” (`spinup_time`), and the amplitude “does not match the
+    true temperature amplitude during spinup” because solar forcing depends on day and
+    location (`spinup_pt_amplitude`; `docs/content/data/namelists/
+    initialization_parameters.yml`, lines 2368–2401, source revision d0c15822).
+  - Recalculation with `scripts/vorlauf_luft_vergleich.py` (22 December 2026, revision a41e665
+    with the changes from follow-up corrections 2 and 3), spin-up ending on 10 July 2015
+    at 00:00 CEST (new LES start), 25 hourly values from 8 July, 22:00 to 9 July, 22:00 UTC,
+    Liebig location 50.80501° N, 8.76354° E. Model minus hourly value in K:
+
+    | Forcing | Settings | mean/amplitude (K) | Mean | End of spin-up | Last 6 h | Largest (local time) |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | Measured series `kc_liebig_ist_v0_2_0_1` | extreme | 293.65/13.72 | −0.84 | −5.73 | −5.24 | −5.73 (10 July, 00:00) |
+    | | wettergang | 295.12/11.48 | 0.00 | −3.87 | −4.11 | +5.26 (9 July, 07:00) |
+    | | old (run day) | 299.27/7.42 | +3.04 | +1.00 | −0.55 | +9.19 (9 July, 06:00) |
+    | Idealised day `heisser_tag` (21/35 °C) | extreme | 297.61/11.99 | −0.17 | −4.05 | −2.86 | −4.05 (10 July, 00:00) |
+    | | wettergang | 298.86/8.09 | 0.00 | −2.12 | −2.19 | +3.40 (9 July, 05:00) |
+    | | old | 301.15/7.00 | +1.99 | +0.37 | −0.05 | +5.87 (9 July, 05:00) |
+
+    The table shows how far prescribed spin-up air differs from the hourly values,
+    **not** the error in surface temperatures at LES start; that error has not been
+    determined. Pressure for Exner is the same as in case build: for a measured series,
+    the mean over spin-up and the calculation window (8 July, 22:00 to 10 July, 20:00 UTC,
+    995.85 hPa); 1000 hPa for the idealised day. The old settings are those of cases
+    before S0 ((Tmin + Tmax)/2 + 273.15 K, (Tmax − Tmin)/2 of the run day). For Liebig,
+    these give the values in the frozen namelist (299.27/7.42 K).
+  - Spin-up duration (DECISIONS, S0-8): Default 24 h in every mode, including RANS
+    (previously 6 h), configurable through `surface_spinup_h`. According to
+    [maronga2020](../literatur/literatur.md#maronga2020), section 4.7, the daily cycle of the
+    uppermost material layer converges after 24 h. No spin-up establishes the temperatures
+    of deeper soil layers (S0-5).
+  - Known difference: Surface-mode air temperature is sinusoidal, whereas the LES driver
+    is linear. A linear cycle in surface mode requires the deferred PALM change
+    “Weather forcing in surface mode”.
+
+- **Start superseded on 22 December 2026 (project lead, DECISIONS S0-9):** LES starts at
+  00:00 local time on the run day; the end remains sunset (1.5°, rounded up). The 24 h
+  spin-up precedes it (00:00 to 00:00 on the previous day). Liebig, 10 July 2015:
+  00:00–22:00 CEST, 22 h. The same applies to RANS. Surface mode consists only of a
+  24 h spin-up ending at sunset and uses no window start. Without a recipe,
+  `fall_bauen.py` retains 08:00–18:00. Rationale: According to
+  [belda2021](../literatur/literatur.md#belda2021) (section 3, p. 4449), the deviation caused
+  by simplified spin-up occurs in the first hours after spin-up and then decays; differences
+  between the compared runs mostly emerge after sunrise. Starting at 00:00 allows this
+  initial effect to decay before sunrise.
+- **Superseded on 21 December 2026 (DECISIONS S0-9; start superseded again on 22 December,
+  see above):** LES window from sunrise to sunset, with a threshold of 1.5° solar elevation
+  at both ends, based on PALM's lower limit for the zenith cosine
+  `min_stable_coszen = 0.0262` (`radiation_model_mod.f90`, line 451). Round the start down
+  and the end up to a full hour (`antrieb.py`, `les_fenster`). Rationale for the end:
+  values for time spent outdoors in the street up to sunset. Liebig, 10 July 2015, and
+  Steinmühle, 26 June 2026: 05:00–22:00 CEST, 17 h instead of 9 h; Cologne, 20 July:
+  05:00–22:00. The 30° default was a runtime-saving setting.
+- Decision of 11 November 2026 (superseded by S0-9): LES window = period with solar
+  elevation above 30°. Runtime and relative scenario comparison take priority over
+  absolute accuracy. Computed with PALM's solar formula (`radiation_model_mod.f90`,
+  line 2490 onwards and 7983 onwards, without the equation of time) in
+  `core/klimacheck_core/antrieb.py` (`sonnenhoehe`, `les_fenster`), rounded to full hours
+  because PALM-meteo forcing is hourly. Cologne (50.94° N, 6.96° E), 20 July:
+  09:04–18:01 CEST, hence 09:00–18:00. `fall_bauen.py --sonne-ab 30`; web interface: default.
+  Tests still use the legacy scene. Default without `winddamp` (no detectable effect,
+  see below).
+- Completed: Run without `winddamp` (`kc_tag_v1_ow` versus `kc_tag_v1`, 12:00–13:00,
+  11 November 2026). Mean absolute difference in the core: Θ 0.082 K (P95 0.195),
+  wind 0.065 m/s (P95 0.197), T_mrt 0.10 K (P95 0.30), UTCI 0.63 K (P95 1.68).
+  Core means are almost equal (Θ 305.414/305.403 K, wind 0.892/0.892 m/s,
+  UTCI 39.78/39.75 °C). All are below the thresholds from 6.3. The differences are of
+  the same order as the buffer comparison, at the level of turbulent fluctuations in
+  instantaneous values. An effect of `winddamp` on the courtyard is not detectable.
+  Runtime (3858 s versus 2113 s with the same number of time steps) is not informative
+  because of concurrent load on hal2.
+- Completed: Comparison run of level 1 versus level 2 (6.3). Open: runtime for the full
+  day and time-averaged output of T_mrt and UTCI. BIO provides `bio_mrt*_xy_av` and
+  `bio_utci*_xy_av` (`biometeorology_mod.f90`, line 655 onwards). UTCI is computed from
+  averaged inputs rather than as the mean of instantaneous UTCI values.
+  `fall_bauen.py` now writes both.
+- RANS remains excluded. PALM computes RANS with explicit diffusion. The time step is
+  limited by 0.125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, line 279 onwards).
+  Measured at 1 m: 0.034 s (RANS `tke-l`) versus 0.24–0.29 s (LES).
+- Threshold for buffer convergence.
+- Shade sails as an intervention in the static driver.
+- Import of the Helios site data through `core/klimacheck_core/palm_treiber.py`
+  and `domain.mit_puffer`.
+
+## 12. Status of source review
+
+The sources fully reviewed include [Hellsten et al. 2021](../literatur/literatur.md#hellsten2021),
+[Kadasch et al. 2021](../literatur/literatur.md#kadasch2021),
+[Zheng et al. 2021](../literatur/literatur.md#zheng2021les),
+[Grylls et al. 2020](../literatur/literatur.md#grylls2020),
+[Tominaga et al. 2008](../literatur/literatur.md#tominaga2008aij),
+[Batchvarova and Gryning 1991](../literatur/literatur.md#batchvarova1991) and
+[Khan et al. 2025](../literatur/literatur.md#khan2025wes).
+
+## 13. Defaults after S0 and their basis
+
+| Setting | Value | Basis | Type |
+| --- | --- | --- | --- |
+| Θ from T using pressure | Θ = T·(1000 hPa/p)^(287/1005) | PALM `exner_function` (DECISIONS S0-1) | PALM source |
+| Surface pressure per case | Idealised day: 1000 hPa; measured series: mean over spin-up and calculation window | DECISIONS S0-2 | Project lead decision |
+| Air temperature for UTCI | T = Θ·Exner(p(z)) − 273.15 | PALM (DECISIONS S0-3); polynomial [broede2012](../literatur/literatur.md#broede2012), pp. 489, 491 | PALM source / literature |
+| Spin-up air | pt = mean + amplitude · cos(zenith), 1 h delay; method by forcing type (measured series: “wettergang”; idealised day: “extreme”) | PALM `time_integration_spinup.f90:269–298`; [maronga2020](../literatur/literatur.md#maronga2020), Eq. 93; method: DECISIONS S0-4 | PALM source / literature / project lead decision |
+| Spin-up duration | 24 h | [maronga2020](../literatur/literatur.md#maronga2020), section 4.7 (ad hoc ≥ 24 h); [belda2021](../literatur/literatur.md#belda2021): 48 h; [resler2021](../literatur/literatur.md#resler2021): 2 d; [kadasch2021](../literatur/literatur.md#kadasch2021): 2 d, each without derivation; 24 h as a minimum because of runtime (DECISIONS S0-8). Contrasting approach: [glocke2025](../literatur/literatur.md#glocke2025), section 2.4, p. 59, two years of soil spin-up “to allow deeper soil layers to adapt” | Literature / project lead decision |
+| LES and RANS start | 00:00 local time | [belda2021](../literatur/literatur.md#belda2021), p. 4449; [kadasch2021](../literatur/literatur.md#kadasch2021): 3D start at 00:00 UTC; [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere): evaluation after 15 and 23 h; DECISIONS 22 December | Literature / project lead decision |
+| LES end | Sunset, 1.5° | PALM `min_stable_coszen`, `radiation_model_mod.f90:451`; time spent outdoors up to sunset (DECISIONS S0-9) | PALM source / project lead decision |
+| Sunshine duration | DNI > 120 W/m², from 3° solar elevation | [wmo_no8_2024](../literatur/literatur.md#wmo_no8_2024), chapter 8.1.1, Eq. 8.3, 8.3(b), Annex 8.B | Literature |
+| Mixing-layer depth | z_i by Holzworth's method | [holzworth1964](../literatur/literatur.md#holzworth1964), p. 236 | Literature |
+| Soil temperature with an annual series | T(z, t) = Tm + A·e^(−z/d)·cos(ω(t − t_max) − z/d), ω = 2π/365 d, d = √(2κ/ω), κ = λ/C; Tm, A and t_max from the first harmonic (least-squares fit over positions of the days in the year, period 365 d) of daily mean air temperatures. Annual series according to the case's soil source, 12 calendar months ending with the month in which spin-up begins: `hostrada`: tas of the cell; `try`: full series of the TRY run or TRY2015 year of the cell; `messung`: wholly measured months, with remaining months from HOSTRADA of the same cell (identified). Soil source required (preselection by preference only in the form); t = spin-up start; soil surface = annual air-temperature wave without an offset (simplification); temperature in K | λ, C, layers and boundary according to PALM `land_surface_model_mod.f90:3788–3797`, `soil_pars` :498–505, :1474–1484; soil type with the largest area share in the static driver; annual cycle to 1.80 m depth: [jarrah2022](../literatur/literatur.md#jarrah2022); DECISIONS S0-5, data acquisition (7) | PALM source / literature / project lead decision |
+| Soil temperature without an annual series (manual value) | Required manual value for the deepest temperature T_deep, with a required justification; T(z) = T_deep + (T_top − T_deep)·exp(−z/d), T_top = 24 h mean air temperature over spin-up, d as above. Form suggestions: Potsdam monthly mean at 2 m for the month in which spin-up begins, and 2 m values by surface type | [heissler2021](../literatur/literatur.md#heissler2021), Table B-9, p. 193 (`core/klimacheck_core/boden_potsdam_heissler2021.json`); [glocke2025](../literatur/literatur.md#glocke2025), Table 3, p. 60 (`core/klimacheck_core/boden_glocke2025.json`); DECISIONS data acquisition (7) | Project lead decision / literature (suggestions) |
+| Soil temperature on an idealised day | Monthly mean at 2 m depth in Potsdam for the month in which spin-up begins, used for all layers and the boundary; substitute parameterisation from another site; no soil source can be selected | [heissler2021](../literatur/literatur.md#heissler2021), Table B-9, p. 193; DECISIONS S0-5, data acquisition (7) | Literature / project lead decision |
+| Forcing from HOSTRADA | Instantaneous values at full UTC hours; global radiation at the full hour = mean of rsds(t) and rsds(t + 1 h); wind at 10 m and temperature/humidity at 2 m according to the dataset description. Diffuse radiation from the direct fraction of TRY for the same cell, by N × solar elevation (< 10°, 10–30°, ≥ 30°); incoming longwave radiation according to Dilley/Unsworth | [dwd_hostrada2024](../literatur/literatur.md#dwd_hostrada2024); [bbsr2017try](../literatur/literatur.md#bbsr2017try), chapter 4.6.2; [flerchinger2009](../literatur/literatur.md#flerchinger2009), Tables 1, 2; DECISIONS data acquisition (4, 5); [Forcing paths, section 8 (German)](antrieb-wege.md#8-hostrada-aus-dem-lokalen-spiegel) | Literature / project lead decision |
+| Wind measurement height | Reference height of the logarithmic profile = measurement height of the series (`messhoehen_m.wind` in the record, otherwise 10 m); 10 m wind from the profile | DECISIONS data acquisition (6), S0-6 | Project lead decision |
+| Deep boundary | Surface mode and RANS: wave at 3.86 m (`deep_soil_temperature`); LES: equal to the lowest layer, `deep_soil_temperature_c` has no effect | PALM `land_surface_model_mod.f90:1484`, :3290–3296, :3589 | PALM source |
+| Soil moisture | 0.25 m³/m³, expert setting `soil_moisture`; also enters κ | DECISIONS 15 November, S0-5 | Project lead decision |
+| Wind in surface mode and RANS | Logarithmic profile as in the LES driver (0 below z0, logarithmic up to 200 m, constant above), through `u_profile`, `v_profile`, `uv_heights`; PALM warning PAC0060 | PALM `check_parameters.f90:654–703`; DECISIONS S0-6 | PALM source / project lead decision |
+| Flow adjustment time | Two eddy turnover times τ (S0-10) | [kadasch2021](../literatur/literatur.md#kadasch2021), [woo2026james](../literatur/literatur.md#woo2026james), [nazarian2025urbantales](../literatur/literatur.md#nazarian2025urbantales), [nelson2017pof](../literatur/literatur.md#nelson2017pof), [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere) (section 14) | Literature / project lead decision |
+| Noise | Ensemble recipe series | DECISIONS 22 December; ensemble size: [keskinen2025](../literatur/literatur.md#keskinen2025) (STATE.md:23) | Project lead decision / literature |
+
+Further sources on spin-up and start time from the search of 21 December 2026 will be added
+after checking the originals.
+
+## 14. Spin-up, LES start and flow adjustment: literature status (checked 22 December 2026)
+
+**a) Surface spin-up.**
+
+- [maronga2020](../literatur/literatur.md#maronga2020), section 4.7, pp. 1353–1354: The daily
+  cycle of the uppermost material layer converges after 24 h; at 0.8 m depth, fluctuations
+  are negligible. The recommendation of at least 24 h is explicitly ad hoc.
+- [belda2021](../literatur/literatur.md#belda2021), section 2.2.1: 48 h without derivation.
+- [resler2021](../literatur/literatur.md#resler2021), section 3.1, p. 4806: 2 d without
+  derivation; section 5.1.7, p. 4823: street-canyon test starting at 03:00 after 24 h.
+- [kadasch2021](../literatur/literatur.md#kadasch2021), pp. 5449–5450: 2 d of surface spin-up,
+  3D start at 00:00 UTC.
+- [resler2024](../literatur/literatur.md#resler2024), section 2.4, p. 7519: Surface spin-up
+  without dynamics, followed by 6 h of initialisation with the full model. Neither is
+  evaluated; the durations are not justified.
+- [glocke2025](../literatur/literatur.md#glocke2025), section 2.4, p. 59: Initial soil
+  temperatures come from a two-year parameterised soil spin-up without an interactive
+  atmosphere. The long spin-up was chosen “to allow deeper soil layers to adapt”.
+  In the actual runs, soil spin-up lasts 3 d.
+
+**b) LES start.**
+
+- [belda2021](../literatur/literatur.md#belda2021), p. 4449: The deviation caused by simplified
+  spin-up occurs in the first hours after spin-up ends and then decays. Differences
+  between the compared runs mostly emerge after sunrise.
+- [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere), section 2.3: A 24 h run
+  from 15 LST to 15 LST without surface spin-up because surface temperatures are
+  prescribed from measurements. Evaluation at 06 LST (after 15 h) and 14 LST
+  (after 23 h). Page 7: No absolute convergence criterion has been established for
+  urban LES with inflow turbulence.
+
+**c) Flow adjustment and criteria.**
+
+- [kadasch2021](../literatur/literatur.md#kadasch2021), section 4.3, pp. 5455–5456: The flow
+  is fully developed after about two eddy turnover times. Adjustment fetch
+  d ≈ 2.0 u_h z_i/w* at 10 and 13 UTC; for the ±10% TKE criterion, 10–15 km
+  at 13 UTC and 20–30 km at 10 UTC; no equilibrium at 16 UTC.
+- [woo2026james](../literatur/literatur.md#woo2026james), section 2.1: Precursor
+  quasi-equilibrium assessed through total TKE vertically integrated up to z_i
+  (Kim 2001), 5400 s for unstable conditions and 75 600 s for neutral and stable
+  conditions. Main run: 10 800 s, with the last hour evaluated. Section 3.3:
+  Adjustment fetch defined as the distance beyond which TKE at 0.5 z_i stays
+  within ±10% of equilibrium. At U_g = 10 m/s, unstable: SPM 7.0 km,
+  STG 12.32 km, CPM 13.32 km, NOT 21.36 km; neutral: CPM 17.74 km,
+  SPM 25.02 km, STG 32.58 km, NOT without convergence within 51.2 km;
+  stable: SPM 4.16 km, STG 5.79 km, CPM 7.29 km, NOT without equilibrium
+  within 12 km.
+- [nazarian2025urbantales](../literatur/literatur.md#nazarian2025urbantales), sections 2a
+  and 3: 4 h of flow adjustment (about 140 eddy turnover times H/u_τ), assessed
+  from the levelling-off of volume-averaged kinetic energy; neutral conditions,
+  periodic boundaries, no adjustment fetch.
+- [nelson2017pof](../literatur/literatur.md#nelson2017pof), section II.B: Criterion
+  2|P − ε|/(|P| + |ε|) ≤ 0.02, averaged over one eddy turnover time H/u*.
+  Sections III–IV: 10 turnovers rather than more than 65 with a constant
+  pressure gradient; channel flow, periodic boundaries.
+
+**d) Transferability.** The criteria in c) come from stationary or periodic
+simulations (woo2026james, nazarian2025urbantales, nelson2017pof), or from a case
+with offline nesting (kadasch2021). For urban LES with inflow turbulence,
+woo2025atmosphere states no absolute criterion.

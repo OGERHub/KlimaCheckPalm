@@ -10,6 +10,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Die englische LES-Methode ist um die Abschnitte 11–14 aus der aktuellen
+  deutschen Fassung ergänzt, einschließlich datierter Vergleichsläufe,
+  S0-Vorgaben und Literaturstand zu Vorlauf und Einschwingen.
 - Der Bodenfeuchtebericht bezeichnet das begrenzte Profil als Referenz für
   den häufigsten Bodentyp und erläutert die örtliche Begrenzung in PALM.
   Die Rohpaketprüfung meldet auch fehlende Dateien mit Rückgabewert 1.

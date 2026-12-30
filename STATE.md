@@ -1,5 +1,15 @@
 # STATE – Stand der Umsetzung
 
+## Englische LES-Methode, Abschnitte 11–14 (30.12.2026)
+
+Die ausstehenden Abschnitte der [englischen LES-Methode](docs/palm/methode-les-tagesgang.en.md#11-open-points)
+sind aus der aktuellen deutschen Fassung ergänzt: offene Punkte und datierte
+Vergleichsläufe, Stand der Quellenprüfung, Vorgaben nach S0 und Literaturstand
+zu Vorlauf, LES-Beginn und Einschwingen. Zahlen, Formeln, Quellverweise und
+Aussagegrenzen wurden gegen die deutsche Vorlage abgeglichen. Die deutsche
+Quelle und die vorhandenen englischen Abschnitte 1–10 bleiben unverändert.
+Der Übersetzungsnachtrag ist vom vorherigen Bereinigungsstand getrennt.
+
 ## Nachprüfung des Einzelabgleichs am 30.12.2026
 
 Im Arbeitsbaum: HOSTRADA-Zuschnitt mit Vorlauf für Mitternacht im Sommer,
