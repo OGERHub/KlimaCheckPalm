@@ -9,9 +9,11 @@ Upload a CSV file in the weather section. The required columns are
 `richtung` (wind direction), `p_hpa` (pressure) and `wasser_c`
 (water temperature). If radiation is included, provide all three columns
 `sw_global`, `sw_dif` and `lw`. Use ordered, consecutive whole
-hours in UTC. Metadata record the provider, station, station location,
-retrieval date, licence, processing and time reference. Measurement heights
-and an explicit fixed direction are available where applicable.
+hours in UTC. The parser accepts ISO timestamps with or without `Z`,
+without a numeric offset, and German dates interpreted as UTC. Metadata
+record the provider, station, place, station coordinates, retrieval date,
+licence, processing and time reference. Measurement heights are optional.
+A series with wind and no usable direction values requires a fixed direction.
 
 The weather API supplies the CSV template and handles upload. The parser
 checks columns, values, timestamps and metadata. The project keeps the raw
@@ -39,15 +41,22 @@ series retains its recorded station location.
 Wind direction is averaged using wind-weighted direction vectors. At the
 series edge, an hour is dropped if it lacks the necessary partner. Stored
 series use fixed Central European Time (UTC+1) as model time. The case
-determines local time from site and date. Missing pressure is interpolated
-between measurements and filled from the nearest measurement at the edge.
-If the series contains no pressure values, the documented default is 1000 hPa.
+uses the local noon offset on its calculation date, including on days with
+a clock change. Pressure gaps are filled before the alignment to whole
+hours. Between measurements the parser interpolates. At the edges it
+uses the nearest measurement. If the series contains no pressure values,
+the documented default is 1000 hPa. The series records the source of the
+filled values. The surface pressure is the mean over the spin-up hours
+and, for LES and RANS, the hours of the selected calculation window.
 
 LES rotates hourly directions into the model grid. Gaps between known
 directions are interpolated along the shorter arc. The measurement height
-sets the reference for the vertical wind profile. The raw file keeps the
-reported wind speeds. The processed series contains the values aligned to
-whole hours. The case copy applies the minimum wind for surface and RANS runs.
+sets the reference for the vertical wind profile. If the height is missing,
+the case records an assumed height of 10 m. The raw file keeps the reported
+wind speeds. The processed series contains the values aligned to whole
+hours. The case copy applies the minimum wind for surface and RANS runs.
+The recipe binds this copy by checksum. For a full series, the run date,
+UTC offset and spin-up duration determine the extract.
 
 ## Radiation and soil
 
@@ -55,7 +64,11 @@ For the calculation, global shortwave irradiance is at least zero and
 diffuse is bounded between zero and global. Raw values are retained. The CSV
 import applies the documented BSRN checks. PALM uses the radiation series
 only in LES from the start of the main calculation. Spin-up, surface and
-RANS calculations use the clear-sky approach.
+RANS calculations use the clear-sky approach. Case building can use water
+temperatures from the series if the bound copy has one value for every
+hour. Soil moisture is set separately for the case. Its default is
+0.25 m³/m³ per layer and an entered starting profile can be based on
+measurements.
 
 HOSTRADA total irradiance around the whole hour is the mean of `rsds`
 for that hour and the next. Direct fractions are the ratio of summed direct

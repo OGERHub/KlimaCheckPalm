@@ -9,9 +9,12 @@ Pflichtspalten sind zeit_utc, t_c, rh und wind. Optional sind Windrichtung
 (richtung), Druck (p_hpa), Wassertemperatur (wasser_c) und die gemeinsame
 Gruppe Global-, Diffus- und Langwellenstrahlung (sw_global, sw_dif, lw).
 Die Zeitwerte müssen in UTC auf ganzen Stunden stehen, lückenlos und
-aufsteigend sein. Zum Upload gehören Anbieter, Station, Stationslage,
-Abrufdatum, Lizenz, Bearbeitung und Zeitbezug. Messhöhen und eine feste
-Windrichtung können mitgegeben werden. Roh-CSV und Herkunft liegen getrennt
+aufsteigend sein. Der Parser akzeptiert ISO-Zeit ohne numerischen
+UTC-Versatz (mit oder ohne `Z`) und deutsche Datumsangaben in UTC.
+Zum Upload gehören Anbieter, Station, Ort, Stationslage, Abrufdatum,
+Lizenz, Bearbeitung und Zeitbezug. Messhöhen können mitgegeben werden.
+Eine feste Windrichtung ist für eine Reihe mit Wind und ohne nutzbare
+Richtungswerte erforderlich. Roh-CSV und Herkunft liegen getrennt
 von der verarbeiteten Reihe. Import und Speicherung laufen über
 reihen_import.py, server.py und speicher.py.
 
@@ -38,16 +41,23 @@ stehen die beiden Mittel in den Zeilen h und h+1, bei stunde_danach in h−1
 und h. Bei mittel_um bleiben die Werte erhalten. Windrichtungen werden
 aus Richtungsvektoren mit der jeweiligen Windgeschwindigkeit als Gewicht
 ermittelt. Stunden ohne Nachbarwert am Reihenrand entfallen. Die gespeicherten Reihen verwenden
-MEZ als feste Modellzeit. Der Fall bestimmt seine Ortszeit über Standort
-und Datum. Drucklücken werden interpoliert, an den Rändern gilt der nächste
-Wert. Ohne Druckwerte wird die dokumentierte Vorgabe 1000 hPa verwendet.
+MEZ (UTC+1) als feste Modellzeit. Die Fallzeit folgt dem Versatz um
+12 Uhr Ortszeit des Lauftages, auch an Tagen der Zeitumstellung.
+Drucklücken werden vor der Zeitumrechnung interpoliert. An den Rändern
+gilt der nächste Messwert. Ohne Druckwerte wird die dokumentierte
+Vorgabe 1000 hPa verwendet. Die Reihe speichert die Herkunft gefüllter
+Werte. Für den Bodendruck mittelt der Fall die Vorlaufstunden und bei
+LES und RANS zusätzlich die Stunden des gewählten Rechenfensters.
 
 Stündliche Richtungen gelangen bei LES in den Modellrahmen. Lücken zwischen
 bekannten Richtungen werden über den kürzesten Kreisbogen gefüllt.
-Die Windmesshöhe bestimmt den Bezug für das vertikale Windprofil. Die Rohdatei
-bewahrt die angegebenen Geschwindigkeiten. Die verarbeitete Reihe enthält
-die auf volle Stunden bezogenen Werte. Erst die Fallkopie wendet im
-Oberflächenmodus und in RANS den Mindestwind an.
+Die Windmesshöhe bestimmt den Bezug für das vertikale Windprofil. Fehlt
+sie, hält der Fall 10 m als Annahme fest. Die Rohdatei bewahrt die
+angegebenen Geschwindigkeiten. Die verarbeitete Reihe enthält die auf
+volle Stunden bezogenen Werte. Erst die Fallkopie wendet im
+Oberflächenmodus und in RANS den Mindestwind an. Das Rezept sichert diese
+Kopie mit einer Prüfsumme. Eine Gesamtreihe wird dafür nach dem Lauftag,
+dem UTC-Versatz und der Vorlaufdauer ausgeschnitten.
 
 ## Strahlung und Boden
 
@@ -56,7 +66,11 @@ mindestens null, die Diffusstrahlung liegt zwischen null und Globalstrahlung.
 Der CSV-Import prüft die Strahlungsgrößen anhand der dokumentierten
 BSRN-Grenzen. Reihenstrahlung geht nur in der LES ab Rechenbeginn an PALM.
 Der Vorlauf sowie die Oberflächen- und RANS-Rechnungen verwenden den
-wolkenlosen Ansatz. [Eigene Verfahren und Belege](palm/eigene-physik.md).
+wolkenlosen Ansatz. Wassertemperaturen aus der Reihe stehen dem Fallbau
+zur Verfügung, wenn die gebundene Reihe für jede Stunde einen Wert enthält.
+Bodenfeuchte erhält jeder Fall separat als Schichtprofil mit Standardwert
+0,25 m³/m³. Das Profil kann auf Messwerten beruhen.
+[Eigene Verfahren und Belege](palm/eigene-physik.md).
 
 HOSTRADA liefert Stundenwerte. Die Globalstrahlung zur vollen Stunde ist
 das Mittel aus rsds dieser und der folgenden Stunde. Der Direktanteil aus

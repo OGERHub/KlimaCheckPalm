@@ -39,9 +39,11 @@ writes the profiles into the PALM namelist.
   matched to the case's grid cell. [Weather interface](docs/meteo-schnittstelle.en.md).
 - Soil temperature and soil moisture are separate initial conditions. The
   selected soil temperature source, any justified manual deep temperature and
-  the ideal-day substitute are recorded. Surface spin-up keeps soil moisture
-  fixed. The forest standard case requires starting moisture values by
-  layer. For soil heat conduction at initialisation, KlimaCheck caps these
+  the ideal-day substitute are recorded. Soil moisture starts at 0.25 m³/m³
+  in each of the eight soil layers by default. You can enter a starting
+  profile by layer, including values derived from measurements. The forest
+  standard case requires an entered profile. Surface spin-up keeps soil
+  moisture fixed. For soil heat conduction at initialisation, KlimaCheck caps these
   values at the saturation of the dominant soil type. The PALM inputs retain
   the entered values. PALM applies saturation limits for each relevant
   surface and soil layer during its own initialisation.

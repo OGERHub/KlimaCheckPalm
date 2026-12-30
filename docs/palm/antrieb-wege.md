@@ -113,7 +113,9 @@ Literatur zu Vorlauf, LES-Beginn und Einschwingen: [Methode, Abschnitt 14](metho
   ersten 24 Stundenwerte des Anpassungsfensters für die Vorlauf-Luft. Beim Idealtag gilt
   das Monatsmittel in 2 m Tiefe in Potsdam ([heissler2021](../literatur/literatur.md#heissler2021), Tab. B-9,
   S. 193) für alle Schichten und den Rand, gekennzeichnet als standortfremde Ersatzparametrisierung. Die
-  Bodenfeuchte startet mit 0,25 m³/m³ oder der Experteneinstellung `soil_moisture`. Oberflächenmodus und RANS:
+  Bodenfeuchte startet standardmäßig mit 0,25 m³/m³ je Schicht. Über
+  `soil_moisture` lässt sich ein eigenes Startprofil aus acht Schichtwerten
+  eingeben, auch aus Messungen abgeleitet. Oberflächenmodus und RANS:
   `soil_temperature` an den acht Schichtmitten 0,005 … 2,0 m und `deep_soil_temperature` bei 3,86 m. LES:
   `init_soil_t`/`init_soil_m` immer mit acht Werten auf denselben Schichtmitten; PALM interpoliert linear auf seine Schichten (zwischen den
   Stützstellen linear, außerhalb nächster Wert, `interpolate_soil_profile`, `land_surface_model_mod.f90:6277–6328`)
@@ -195,7 +197,7 @@ als `Reihe`. Ein Idealtag entsteht aus seinen Parametern.
 | T | °C | ja | Die Messhöhe kann in der Herkunft stehen. HOSTRADA liefert die Temperatur in 2 m Höhe. |
 | rH | % | ja | daraus q mit der Magnus-Formel wie PALM |
 | Wind | m/s in der Messhöhe | ja | Bezugshöhe des Log-Windprofils `messhoehen_m.wind` (HOSTRADA 10 m, Steinmühle 8 m). Fehlt sie, gilt 10 m als vermerkte Annahme (`fall.json`, `antrieb.wind_hoehe_herkunft`, HERKUNFT.md). Im Protokoll gilt `wind` = `wind_gemessen` nach dem Zeitabgleich. Den Mindestwind setzt der Fall je Rechenart in der Reihenkopie ([DECISIONS](../../DECISIONS.md) W1). |
-| Druck | hPa im Protokoll, Pa in der geladenen Reihe | ja, mit dokumentierter Füllregel | `reihe_laden` multipliziert `p_hpa` mit 100. Das Mittel über Vorlauf und Fenster ergibt den Bodendruck des Falls (Θ, q, `p_surf`/`surface_pressure`, DECISIONS 21.12., S0-2). |
+| Druck | hPa im Protokoll, Pa in der geladenen Reihe | ja, mit dokumentierter Füllregel | `reihe_laden` multipliziert `p_hpa` mit 100. Für den Bodendruck mittelt der Fall die Vorlaufstunden und bei LES und RANS zusätzlich die Stunden des gewählten Rechenfensters (Θ, q, `p_surf`/`surface_pressure`, DECISIONS 21.12., S0-2). |
 | Richtung | Grad, meteorologisch | je nach Wind und Fall | `richtung_gemessen` darf leer sein. Für LES mit stündlicher Richtung ergänzt die Fallkopie fehlende Richtungen bei Wind. Die Regeln für feste Richtung, Windstille und sich aufhebende Richtungen stehen unter [Windrichtung](#45-windrichtung-wenn-sie-fehlt). |
 | Global, diffus, langwellig | W/m², horizontal | nein | fehlt sie: clear-sky; die Reihe behält den Messwert, gerechnet wird mit global ≥ 0 und diffus zwischen 0 und global (unten) |
 | Wassertemperatur | °C | nein | |
@@ -416,10 +418,15 @@ aber ohne Änderung von Wind, Strahlung und Schichtung. Ergänzung zu TRY 2045, 
 Bodenfeuchte und Bodentemperatur sind eigener Antrieb. Sie bestimmen Verdunstung und Wärmeleitung,
 also die Wirkung von Entsiegelung und Grün (siehe Belag-Erklärung in der Oberfläche).
 
-**Futter:** gemessene Werte nach Tiefe zum Starttag. Die Steinmühle hat sie im Wäldchen das ganze
-Jahr. **Adapter (fehlt):** Bodenwerte in die Reihe aufnehmen und an `soil_m`/`soil_t` in der YAML
-sowie an `soil_moisture` in der Namelist geben. Die Tiefen sind auf die acht Schichtmitten abzubilden, die
-YAML und Namelist seit S0-5 gemeinsam verwenden (0,005 … 2,0 m).
+Die Bodenfeuchte ist ein Startwert. Standardmäßig setzt KlimaCheck in jeder
+Schicht 0,25 m³/m³ ein. Für einen Fall können acht eigene Startwerte,
+auch aus Messungen abgeleitete Werte, über `soil_moisture` eingegeben werden.
+Der Standardfall Wald verlangt diese Eingabe. Die Zuordnung von
+Messtiefen zu den acht Schichtmitten (0,005 … 2,0 m) erfolgt vor der Eingabe.
+Im Oberflächenmodus und in RANS stehen die Werte in der Namelist unter
+`soil_moisture`, bei LES unter `init_soil_m` in der PALM-meteo-Eingabe.
+Der Wetterreihenimport verarbeitet Luft- und Strahlungsdaten sowie optional
+Wassertemperatur. Angaben zur Bodenfeuchte werden separat am Fall gesetzt.
 
 **Festlegung Projektleiter (15.11.2026):**
 - Gemessene Bodenfeuchte ersetzt nur den Startwert, die Tiefenverteilung bleibt PALMs Vorgabe. Das wird nicht zu
@@ -531,9 +538,10 @@ großräumige Strömung. Daraus folgt dreierlei:
   bessere Weg für echte Windstille ist dann ein Wettermodell (Abschnitt 4.6) oder ein periodischer
   Lauf ohne Nesting, beides eigene Vorhaben.
 
-**Bodenstart bleibt fest.** Die Bodenfeuchte startet beim Platzhalter 0,25 m³/m³ (Abschnitt 4.8) und
-entwickelt sich ab Ende des Vorlaufs prognostisch. Sie ist
-schwer zu parametrisieren: Sie hängt von Bodenart, Verdichtung und Bewässerung ab und ändert sich
+**Bodenstart bleibt im Vergleich gleich.** Die Bodenfeuchte startet mit dem
+eingestellten Schichtprofil oder dem Standardwert 0,25 m³/m³
+(Abschnitt 4.8). Im Vorlauf bleibt sie fest. Die tatsächliche Bodenfeuchte
+hängt von Bodenart, Verdichtung und Bewässerung ab und ändert sich
 über wenige Meter. Ein geschätzter Wert je Fläche wäre eine weitere Annahme, keine Messung. Für den
 Vergleich von Varianten ist ein gleicher, fester Startwert die ehrlichere Wahl; für Aussagen über den
 Betrag der Verdunstung ist er eine Grenze.
@@ -795,7 +803,13 @@ $PY site/gemeinsam/scripts/reihe_bauen.py hostrada (--zelle <rw> <hw> | --paket 
     --ziel $KC_DATEN/projekte/<p>/klima/<name> [--trocken]
 ```
 
-Zeitraum wie beim TRY: Vortag 0 Uhr bis Folgetag 1 Uhr MEZ, `rsds` eine Stunde darüber hinaus.
+Der Reihenbau liest von 0 Uhr MEZ am Tag vor `--von` bis 1 Uhr MEZ am
+Tag nach `--bis`, `rsds` eine Stunde darüber hinaus. Dieses Fenster
+wird als fertige Reihe in den Fall übernommen. Ein LES-Fall mit Beginn um
+0 Uhr MESZ braucht bei 24 Stunden Vorlauf bereits den Wert um 23 Uhr MEZ
+zwei Kalendertage vor dem Lauftag. Für einen solchen Fall muss die gebaute
+Reihe früher beginnen, etwa mit `--von` am Tag vor dem geplanten Lauftag.
+Bei verlängertem Vorlauf ist dessen voller Bedarf zu berücksichtigen.
 
 - t_c = tas, rh = hurs (2 m), wind = sfcWind (10 m, Bezugshöhe des Log-Windprofils), richtung = sfcWind_direction,
   p_hpa = ps. Protokoll: `messhoehen_m` und `messhoehen_herkunft` (Fundstelle oder „überschrieben mit --wind-hoehe“).
@@ -833,8 +847,12 @@ Zeitraum wie beim TRY: Vortag 0 Uhr bis Folgetag 1 Uhr MEZ, `rsds` eine Stunde d
   a ≈ 0,61–0,63 und b ≈ 0,12–0,14 (RMSE 9,7–10,1 W/m²). Vermutlich rechnet der DWD die wolkenlose Gegenstrahlung
   SDLcs mit COSMO-CLM-Werten (TRY-Handbuch Gl. 4.11). Alle Vergleiche hier sind gegen die vom DWD berechnete
   Gegenstrahlung A der TRY, nicht gegen Messungen; ein Vergleich gegen Messung folgt mit Gießen.
-- `HERKUNFT.md` der Reihe: Dateien und Datensatzbeschreibungen mit SHA-256, Abrufdatum, Lizenz GeoNutzV, Zitierweise, Methodenquelle,
-  EUMETSAT CM SAF CLAAS V003 / SARAH V003 laut acknowledgment, alle Umrechnungen.
+- `HERKUNFT.md` der Reihe führt die HOSTRADA-Dateien und Datensatzbeschreibungen
+  mit SHA-256, Abrufdaten aus dem Spiegelprotokoll, Lizenz GeoNutzV, Zitierweise,
+  Methodenquelle, EUMETSAT CM SAF CLAAS V003 / SARAH V003 laut acknowledgment
+  und die Umrechnungen. Zur TRY-Quelldatei der Direktanteile werden der
+  Dateiname und im Protokoll die abgeleitete Klassentabelle gespeichert.
+  Ihre Eingabeprüfsumme gehört derzeit nicht zum Herkunftsnachweis der Reihe.
 
 ### 8.3 Eigene Messreihen
 

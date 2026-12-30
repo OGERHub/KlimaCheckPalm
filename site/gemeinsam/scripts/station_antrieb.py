@@ -28,7 +28,8 @@ Annahmen (stehen auch im Protokoll):
   „--richtung“ (richtung_herkunft), bei Windstille ohne Angabe „Windstille“ mit Richtung null. Fehlt eine Pflichtangabe,
   bricht der Lauf mit Meldung ab (de, en; cli.site.station_utc_required, cli.site.station_direction_required).
 - Standort und Stationslage (--standort, --lage-wgs84 oder --lage mit --epsg): Pflicht, bevor die Reihe in einem
-  Fall verwendet wird (klimacheck_core.messreihe); die Zelle für PALM kommt daraus.
+  Fall verwendet wird (klimacheck_core.messreihe). Die Stationslage belegt die Zelle der Messreihe.
+  Die Zelle eines paketbasierten Falls stammt aus der Gebietsmitte seines Standortpakets.
 - Wassertemperatur: liegt im Stationsordner eine Datei wassertemp*.csv, kommt sie wie T als Wert zur
   vollen Stunde ins Protokoll (wasser_c); fall_bauen.py setzt das Tagesmittel als Wassertemperatur.
 - Druck: mit --druck PP_10 (Stationshöhe) der DWD-Station zur vollen Stunde, sonst 1000 hPa;

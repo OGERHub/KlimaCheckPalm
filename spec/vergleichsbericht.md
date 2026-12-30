@@ -66,5 +66,7 @@ Begrenzung auf die Sättigung des dominanten Bodentyps für den Bodenstart.
 Bei Begrenzung nennt der Bericht auch die eingegebenen Werte. Die
 tatsächliche Begrenzung in PALM erfolgt je Fläche und Schicht.
 Fehlt die Angabe im Fall, erscheint „nicht gespeichert“ (B19).
+Ein eingegebenes Startprofil kann aus Messungen stammen. Die Herkunft
+der eingegebenen Werte lässt sich aus dieser Berichtszeile nicht ablesen.
 Hat einer der Läufe PALM-BIO-Ausgaben, nennt der Bericht deren fehlerhafte
 Eingangswerte (`comparison_report.limit.palm_bio`, B21).
