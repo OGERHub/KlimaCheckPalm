@@ -288,7 +288,7 @@ input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;m
 <p><span data-i18n="ui.login.no_access">Noch kein Zugang?</span> <button type="button" id="zuganganfragen" data-i18n="ui.login.request_access">Per E-Mail anfragen</button>.</p><a href="/admin" data-i18n="ui.login.admin">Admin-Anmeldung</a>
 <script src="/sprache.js"></script><script>
 document.getElementById('zuganganfragen').onclick=()=>{
- const adresse=String.fromCharCode(99,114,101,117,100,101,110,64,103,109,97,105,108,46,99,111,109);
+ const adresse=String.fromCharCode(105,110,102,111,64,115,112,97,116,105,97,108,109,111,100,101,108,105,110,103,46,111,114,103);
  location.href='mailto:'+adresse+'?subject='+encodeURIComponent('klimacheck account anfrage');
 };
 document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');

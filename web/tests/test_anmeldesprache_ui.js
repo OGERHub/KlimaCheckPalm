@@ -54,7 +54,7 @@ async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true, um
 // Die echte Anmeldeseite gibt das Mailziel erst nach einer ausdrücklichen Aktion frei.
 {
  const seite=fs.readFileSync(__dirname+'/../klimacheck_web/benutzer.py','utf8');
- const adresse=['creuden','gmail.com'].join('@');
+ const adresse=['info','spatialmodeling.org'].join('@');
  assert(!seite.includes(adresse),'Empfänger nicht im Klartext im HTML-Quelltext');
  assert(!/<a[^>]+href=["']mailto:/i.test(seite),'kein fertiger Mail-Link für einfache Crawler');
  assert(/<button type="button" id="zuganganfragen" data-i18n="ui.login.request_access"/.test(seite));

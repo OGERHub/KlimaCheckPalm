@@ -94,6 +94,9 @@ Der Klickpfad und die Sprachwahl sind im Node-Test geprüft; 41 Tests des
 Sprachmoduls bestanden auf Basis von `c9af704` plus Arbeitsbaum.
 Die Änderung ist mit `625d31c` committet. Die Bereitstellung im laufenden
 Betrieb ist nicht nachgewiesen.
+Der anschließend beauftragte Wechsel auf die neue Kontaktadresse ist im
+Arbeitsbaum umgesetzt; der Node-Test prüft den neuen Empfänger und den
+unveränderten Betreff. Die Maskierung bleibt erhalten.
 
 ## Englische LES-Methode, Abschnitte 11–14 (30.12.2026)
 

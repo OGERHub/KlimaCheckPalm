@@ -10,6 +10,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Der Empfänger für Zugangsanfragen ist auf die neue Kontaktadresse
+  umgestellt; Maskierung und Betreff bleiben erhalten.
 - Der Ergebnisleser setzt auch native und gemischte NetCDF-Ausgabezyklen
   nach fehlgeschlagener Formatwandlung zusammen. Ungeschriebene Zeitslots
   entfallen; teilweise zugeschnittene Gitter werden über ihre Koordinaten

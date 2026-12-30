@@ -1,5 +1,11 @@
 # DECISIONS – Entscheidungen
 
+## Empfänger der Zugangsanfrage ersetzen (30.12.2026)
+
+Die Projektleitung ersetzt die bisherige Empfängeradresse durch das
+Postfach „info“ bei „spatialmodeling.org“. Die Adresse wird weiterhin erst
+beim Klick zusammengesetzt; Betreff und Zugangserteilung bleiben gleich.
+
 ## Ausgabezyklen nach fehlgeschlagener Formatwandlung lesen (30.12.2026)
 
 Die Projektleitung beauftragt die Programmkorrektur für T-FORT-01. Der
