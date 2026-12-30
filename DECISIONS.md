@@ -1,5 +1,13 @@
 # DECISIONS – Entscheidungen
 
+## Methodenberichte je Softwarestand (30.12.2026)
+
+Die beiden Methoden-PDFs zu 0.1.0 bleiben als Bericht zum damaligen Stand
+erhalten. Für 0.2.0 entsteht ein eigener zusammenfassender Bericht auf Basis
+der Release-Unterlagen vom 14.12.2026. Der Bericht für 0.3 RC erhält seinen
+Bezugsstand nach Abschluss des fachlichen Abgleichs und der laufenden
+Maßnahmen. [Berichte und Quellen](docs/methodenbericht/README.md)
+
 ## Granitbeläge und englische Fachdokumentation (30.12.2026)
 
 Für die Albedo der Granit-Fahrbahn und der Granit-Parktasche gelten allein

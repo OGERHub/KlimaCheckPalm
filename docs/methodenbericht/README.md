@@ -1,5 +1,8 @@
 # KlimaCheck 0.1.0 – Methodenbericht
 
+Der separate [Methodenbericht zu 0.2.0](0.2.0/README.md) fasst das Release
+vom 14.12.2026 auf Deutsch und Englisch zusammen.
+
 Der Bericht gehört zum veröffentlichten Stand 0.1.0. Das beschriebene
 Lernpaar enthält ausgewählte, bereits berechnete Ausgaben. Für die aktuelle
 Kurszuordnung und die Zugänge gilt die [Anleitung zur Unterrichtsvorbereitung](../web/de/unterrichtsprofile.md#unterricht-vorbereiten).
@@ -37,6 +40,13 @@ Belegdaten und archivierte PALM-Läufe liegen außerhalb des Code-Repositories.
   über die Fall-IDs und Prüfsummen referenziert.
 
 ## Berichtsfassungen und PDF-Bau
+
+Die abgelegten PDFs zu 0.1.0 und ihr Manifest dokumentieren den damaligen
+Bau. Die beiden Markdown-Quellen mit den passenden Prüfsummen stehen im
+Vorgänger von `d229d75`. Dieser Commit hat in beiden Markdown-Dateien die
+Verweise auf Commit-Kennungen für die öffentliche Historie umgestellt.
+Darum prüft `--check` den Quellbezug der Archiv-PDFs nur mit den
+Markdown-Dateien des damaligen Baustands erfolgreich.
 
 Grundlage ist die aktuelle Redaktion in `Bericht.de.md`, einschließlich neuerer
 lokaler Änderungen. Die englische Fassung wird dagegen abgeglichen. Ihr

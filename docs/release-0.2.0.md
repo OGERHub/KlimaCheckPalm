@@ -6,6 +6,9 @@ Veröffentlicht am 14.12.2026. Alle Versionen: Konzept-DOI
 Lizenzen: Software AGPL-3.0-or-later, Dokumentation CC BY 4.0. Vollständige Liste der Änderungen:
 [CHANGELOG](../CHANGELOG.md).
 
+Der [Methodenbericht zu 0.2.0](methodenbericht/0.2.0/README.md) bündelt
+Modellbau, Unterricht, Rechenweg und Reproduktion dieses Releases.
+
 ## Beschreibung (DE)
 
 KlimaCheck ist eine Web-Anwendung für Schule, Lehre und Planung, mit der sich das Mikroklima von Schulhöfen,
