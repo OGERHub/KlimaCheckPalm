@@ -893,11 +893,6 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "SCIENCE.md: nach prognostisch; Standardprofil statt ENVI-met-Schichten | Vergleichbarkeit vor Stando",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "SCIENCE.md: | | Basismodelle Liebig und Steinmühle (ENVI-met) ohne Nachkartierung | bewusste Herkunf",
    "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },

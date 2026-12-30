@@ -27,7 +27,9 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 - **Physik nur so komplex, wie die Fragestellung es verlangt;** jede Näherung ist benannt, jede Modellanpassung je
   Fall sichtbar (`palm_anpassungen` in Fallangaben, Log, Bericht, Oberfläche).
 
-## Zwei Rechenarten
+<a id="zwei-rechenarten"></a>
+
+## Rechenarten
 
 | | LES-Tagesgang (Hauptweg) | Oberflächenmodus (schnell) |
 | --- | --- | --- |
@@ -36,9 +38,11 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 | 2-m-Diagnosen (`ta_2m`, `theta_2m`, `qv_2m`, `wspeed_10m`) | gültig | nur Anfangsprofil, in der Oberfläche ausgeblendet |
 | Strahlung aus Messung | wirkt | wirkt nicht: PALM rechnet im Vorlauf bei `external` wolkenlos (hingenommen, DECISIONS 13.11.2026) |
 
-RANS ist ein eigener verfügbarer Rechenmodus. Die Tabelle stellt LES und
-Oberflächenmodus gegenüber. Rechenmodus, Einstellungen und Grenzen eines
-konkreten Laufs stehen im [Fallrezept](spec/fallrezept.md) und im Laufbericht.
+Der experimentelle **RANS-Modus** verwendet `TKE-l`, periodische Seitenränder
+und ein vorgegebenes logarithmisches Windprofil. Nach dem Oberflächenvorlauf
+folgt standardmäßig ein 15-minütiges Strömungsfenster. Der Fallbau schreibt
+die Profile in die PALM-Namelist. [RANS-Rechenweg](docs/palm/experten-referenzfaelle.md#experimenteller-rans-rechenweg)
+· [Fallrezept](spec/fallrezept.md).
 
 Ein absoluter numerischer Modellwert ist keine nachgewiesene Vorhersage einer
 konkreten Messsituation. Im Oberflächenmodus müssen Wettervorgaben, wolkenlose
@@ -52,15 +56,15 @@ empirisch abgesichert. Die Klarstellung ändert keine Rechnung oder Modellannahm
 | --- | --- | --- |
 | Antrieb als Tagesgang aus Min/Max (T, rH), Wind konstant in 10 m, wolkenlos | idealer Strahlungstag ohne Advektion | [Methode 4](docs/palm/methode-les-tagesgang.md#4-antrieb) |
 | Gemessener Antrieb von einer Station (Steinmühle, DWD 01639) auch für Liebig (3,4–3,9 km entfernt) | Näherung, im Antriebsrezept vermerkt | [Methode 4.5](docs/palm/methode-les-tagesgang.md#45-gemessener-antrieb-messreihe) |
-| Bodenfeuchte 0,25 m³/m³ als Startwert in allen 8 LSM-Schichten (2,93 m), im Vorlauf fest, danach prognostisch; Standardprofil statt ENVI-met-Schichten | Vergleichbarkeit vor Standortgenauigkeit; gemessene Bodenfeuchte geht nicht ein | [Antrieb, Abschnitt 2.4](docs/palm/antrieb-wege.md) |
+| Bodenfeuchte standardmäßig 0,25 m³/m³ je LSM-Schicht (acht Schichten, insgesamt 2,93 m). Als Startwerte können eigene Schichtwerte übergeben werden. Der Standardfall Wald verlangt diese Eingabe. | Die Feuchte ist im Vorlauf fest. In anschließender LES oder RANS entwickelt PALM die Bodenfeuchte weiter, wenn das gewählte Landoberflächenmodell dies vorsieht. | [Fallrezept](spec/fallrezept.md#palm-parameter-für-forschungsläufe), `standardfaelle.FAELLE` |
 | Rauigkeit natürlicher Flächen auf 0,5 · z_mo begrenzt (PALM `allow_roughness_limitation`) | hohe Vegetation gehört in die Kronen (LAD), nicht in z0 | [Methode 9, LSM0048](docs/palm/methode-les-tagesgang.md#9-warnungen-im-ersten-lauf-und-ihr-umgang) |
 | Gründach auf sehr leitfähigem Dach (z. B. Stahl): Unterbau aus dem häufigsten gedämmten Dachsatz | vermeidet die instabile Kopplung Grün–Dach in PALM (SIGFPE) | [Methode 9](docs/palm/methode-les-tagesgang.md#9-warnungen-im-ersten-lauf-und-ihr-umgang) |
 | Hecken mit eigenem LAD in ganzen Schichten (Schichtmitte bis zur Höhe, mindestens eine), LAD · eingegebene / gerechnete Höhe | Blattflächenindex bleibt, Höhe rastet ein (creu 28.12.2026) | DECISIONS 28.12.2026 (B7) |
-| Startfeuchte über der Sättigung: gerechnet mit der Sättigung des Bodentyps, wie PALM | Eingabe bleibt erlaubt, Hinweis im Fall | DECISIONS 28.12.2026 (B10), `land_surface_model_mod.f90` 3620 |
+| Für die Wärmeleitung des Bodenstarts begrenzt KlimaCheck die Startfeuchte auf die Sättigung des flächenmäßig häufigsten Bodentyps im statischen Treiber. | Namelist und PALM-meteo-Eingaben enthalten die eingegebenen Werte. PALM begrenzt beim Initialisieren je Vegetations- oder Belagsfläche und Schicht auf die dort wirksame Sättigung. | DECISIONS 28.12.2026 (B10), `boden.anfangszustand`, `land_surface_model_mod.f90` (LSM0045) |
 | Verschiedene Gründacharten oder Fassadengrün: PALM nimmt die Bodenwerte der Begrünung von der ersten Gebäudefläche je Prozess; nur extensive Dächer ohne Fassadengrün: extensiv für alle Gebäudezellen | Grenze von PALM, Hinweis in Bau und Laufbericht | DECISIONS 28.12.2026 (B3), `urban_surface_mod.f90` 2104–2173 |
 | Fassadengrün rechnet mit Blattflächenindex 4 statt 1,5: PALM setzt für Wände ohne extensives Gründach den Zweig „intensives Gründach“ (LAI 4, Bodentyp 6) | bekannte Grenze von PALM, nicht geändert; Wirkung des Fassadengrüns eher überschätzt | creu 28.12.2026 (B8), `urban_surface_mod.f90` 2104–2119 |
 | Stamm: palm_csd setzt die Stammflächendichte BAD = π r² unabhängig von Zellgröße und angeströmter Fläche; Beispiel 0,6 m Stamm bei 1 m Zelle: 0,28 statt 0,60 m²/m³ | bekannte Näherung, nicht geändert | creu 28.12.2026 (B9), `palm_csd/vegetation.py` 1024 |
-| Puffer aus homogenem Rasen um den Hof, in der Oberfläche ausgeblendet | Gebäude nicht am Rand, Vorlauf für die Turbulenz | [Methode 6.3](docs/palm/methode-les-tagesgang.md#63-puffer) |
+| Rasenpuffer um das untersuchte Gebiet. Neue Oberflächenfälle nutzen einen schmalen Rand. Je Seite zählen vorhandene Umgebung und Rasen zusammen mindestens 10 m. Außen liegen mindestens 2 m und zwei Zellen Rasen. | Abstand der Auswertefläche vom Modellrand. LES und RANS verwenden andere Pufferregeln, aufgezeichnet im Bauprotokoll. | `domain.rand_oberflaeche`, [Methode 6.3](docs/palm/methode-les-tagesgang.md#63-puffer) |
 | UTCI rechnet KlimaCheck (`klimacheck_core.komfort`) aus PALM-Feldern in beiden Modi, in der Höhe der zur gewählten Zeit verwendeten Quelle (B18, creu 29.12.2026): geländefolgende Maske (Ebene − ½) · dz über Grund, sonst 2-m- und 10-m-Diagnosen, sonst die xy-Ebene nächst 1,5 m; 1,5 m nur bei 1 m Schichtdicke; PALM-BIO-Werte nur zum Vergleich; gefühlte Temperatur als PT, nicht PET | eine Formel für beide Rechenarten | `web/klimacheck_web/ergebnisse.py`, [Auswertung](docs/auswertung-konzept.md) |
 | Koordinaten ENVI-met: EPSG:32632 als 25832 mit unveränderten Zahlen; Meridiankonvergenz hingenommen | kleine Lage- und Drehungsfehler; Lage Liebig manuell bestätigt, Stonemill aus offenen Daten (21.11.2026) | Git-Geschichte (früheres Adapter-Dokument), Aufgaben (internes Archiv) |
 | Eigenes Bodenprofil aus einem einzelnen Bodenstoff (ohne eigene Schichten, mit vollständiger Hydraulik): gleichförmige Säule über alle 8 PALM-Bodenschichten; soil_type bleibt Pflicht (PALM DRV0023), seine hydraulischen Werte werden von den Schichtwerten überschrieben | Annahme, wie bisher bei den PALM-Bodenarten; keine Tiefenstruktur des Stoffs; vom Projektleiter freigegeben (13.12.2026) | DECISIONS 13.12.2026, `core/klimacheck_core/materialprofile.py` (`paketdefinition`) |

@@ -29,10 +29,10 @@ LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](metho
 | 9 Schwachwind | Windreihe oder Windvorgabe des Idealtags | Wind entsprechend der Rechenart | LES verwendet die Messwerte. Für Oberfläche und RANS gilt die Mindestwindregel in der Fallkopie (Abschnitt 4.9). |
 | 10 HOSTRADA | Stundenwerte der Zelle des Falls, TRY für den Direktanteil | Profile, bei LES ggf. externe Strahlung | aus lokalem Spiegel, siehe [Abschnitt 8](#8-hostrada-aus-dem-lokalen-spiegel) |
 
-Kern der Analyse: Alle Wege außer 6 enden im selben Zwischenformat, einer stündlichen Punktreihe
-(Abschnitt 3). Aus ihr konstruiert KlimaCheck die Profile mit denselben Annahmen. Die Wege
-unterscheiden sich also im Futter und in dessen Herkunft, nicht in der Physik am Rand. Nur ein
-Wettermodell (Weg 6) liefert eine echte dreidimensionale Atmosphäre.
+TRY, HOSTRADA und eigene Messreihen verwenden dasselbe stündliche Zwischenformat
+(Abschnitt 3). KlimaCheck leitet daraus die Randprofile ab. Beim Idealtag
+erstellt es die Profile aus den gewählten Wetterparametern. Ein räumlicher
+Antrieb aus einem Wettermodell ist in KlimaCheck als weiterer Weg beschrieben.
 
 ## 2. Was PALM braucht
 
@@ -105,9 +105,12 @@ Literatur zu Vorlauf, LES-Beginn und Einschwingen: [Methode, Abschnitt 14](metho
   die Vorauswahl nach Präferenz gibt es nur im Formular): HOSTRADA
   (tas der Zelle des Falls), TRY (beim TRY-Lauf seine Gesamtreihe, sonst TRY2015 Jahr der Zelle) oder die
   Messreihe (ganz gemessene Monate, übrige aus HOSTRADA derselben Zelle, Monate je Quelle in den Fallangaben);
-  Jahresreihe = 12 Kalendermonate bis zum Monat des Vorlaufbeginns. Fehlt ein Monat oder die TRY der Zelle:
-  Abbruch. Ohne Jahresreihe trägt der Fall die tiefste Temperatur von Hand ein, mit Begründung; dann
-  T(z) = T_tief + (T_oben − T_tief)·exp(−z/d) mit T_oben = 24-h-Mittel der Vorlauf-Luft. Beim Idealtag gilt
+  Die Jahresreihe umfasst zwölf Kalendermonate bis zum Monat des Vorlaufbeginns.
+  Fehlen benötigte Eingaben, bricht der Fallbau ab. Bei ausdrücklicher Wahl
+  des Handwerts geben Nutzende T_tief mit Begründung an. Es gilt
+  T(z) = T_tief + (T_oben − T_tief)·exp(−z/d). T_tief ist der Grenzwert, dem
+  sich das Profil mit zunehmender Tiefe nähert. T_oben ist das Mittel der
+  ersten 24 Stundenwerte des Anpassungsfensters für die Vorlauf-Luft. Beim Idealtag gilt
   das Monatsmittel in 2 m Tiefe in Potsdam ([heissler2021](../literatur/literatur.md#heissler2021), Tab. B-9,
   S. 193) für alle Schichten und den Rand, gekennzeichnet als standortfremde Ersatzparametrisierung. Die
   Bodenfeuchte startet mit 0,25 m³/m³ oder der Experteneinstellung `soil_moisture`. Oberflächenmodus und RANS:
@@ -117,8 +120,12 @@ Literatur zu Vorlauf, LES-Beginn und Einschwingen: [Methode, Abschnitt 14](metho
   und setzt den Rand gleich der untersten Schicht (:3589). Das PALM-LSM hat acht Schichten von 0,01 bis 1,86 m
   Dicke, zusammen 2,93 m (`dz_soil_default`, :213–216). Im Vorlauf bleibt die Feuchte stehen
   (`calc_soil_moisture_during_spinup = .F.`, Vorgabe), danach rechnet PALM sie prognostisch weiter
-  (`lsm_soil_model`). Gemessene Bodenwerte gehen nicht ein. Die Fallangabe `boden` hält Verfahren, Bodenquelle,
+  (`lsm_soil_model`). Eigene Startwerte können über die Expertenparameter
+  eingetragen werden. Die Fallangabe `boden` hält Verfahren, Bodenquelle,
   Reihe, Bodentyp, Feuchte, κ, d, Tm, A, Phase sowie Schicht- und Randwerte fest.
+  Für die Wärmeleitung begrenzt KlimaCheck die Feuchte auf die Sättigung
+  des dominanten Bodentyps. Namelist und PALM-meteo-Eingaben enthalten die
+  eingegebenen Werte. Beim Initialisieren begrenzt PALM sie je Fläche und Schicht.
 - **Wind im Oberflächenmodus und RANS (DECISIONS S0-6):** logarithmisches Profil wie im LES-Treiber über
   `u_profile`, `v_profile`, `uv_heights` (`uv_heights(1) = 0`, u = v = 0); PALM interpoliert linear auf das
   Gitter und meldet PAC0060 (Coriolis an, Profile vorgegeben), ohne abzubrechen (`check_parameters.f90:654–703`).
@@ -128,8 +135,11 @@ Literatur zu Vorlauf, LES-Beginn und Einschwingen: [Methode, Abschnitt 14](metho
 - **Lage und Ursprung (Datenbezug (3), 22.12.2026):** Sonnenfenster und Zelle aus der Gebietsmitte der
   Georeferenz (`standort.lage_aus_paket`); `origin_lat`/`origin_lon` und Namelist `latitude`/`longitude` =
   untere linke Ecke des Modellgitters (Abschnitt 8.1).
-- **Wasser:** Tagesmittel der gemessenen Wassertemperatur, sonst Wert aus dem Meteo-Profil oder dem
-  Standortpaket.
+- **Wasser:** Für paketbasierte Fälle gilt zuerst die ausdrückliche
+  Fallvorgabe. Danach folgen das Tagesmittel der gemessenen Wassertemperatur,
+  der Wert aus dem Meteo-Profil, die Angabe des Standortpakets und die nach
+  Jahreszeit gewählte Annahme. Der Static Driver erhält den wirksamen Wert
+  und der Fall hält seine Herkunft fest.
 
 ### 2.5 Bekannte Abweichungen der Läufe vor S0
 

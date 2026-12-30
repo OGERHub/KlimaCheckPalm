@@ -62,11 +62,13 @@ im Hofversuch dominiert, bleibt ohne kontrollierte Vergleichsläufe offen.
 [PALM-Namelist-Referenz](../literatur/literatur.md#PALMDevelopers25_10Documentation)
 
 KlimaCheck bietet im Forschungsablauf **RANS (TKE-l, experimentell)**.
-Der Fallbau übernimmt den Standort und verwendet konstante Anfangsprofile,
-periodische Seitenränder und PALM-Strahlung bei wolkenlosem Himmel. Der
-10-m-Wind des Wetterprofils oder der aus der Messreihe abgeleitete Wert ist
-hier eine Annahme für den geostrophischen Wind. Standardmäßig laufen sechs
-Stunden Oberflächenvorlauf und anschließend 15 Minuten Strömung.
+Der Fallbau übernimmt den Standort und schreibt Anfangsprofile,
+periodische Seitenränder und PALM-Strahlung bei wolkenlosem Himmel in die
+Namelist. Das logarithmische Windprofil verwendet die Bezugshöhe des Antriebs.
+Der auf 10 m bezogene Wind aus Profil oder Messreihe bestimmt die
+geostrophischen Komponenten. Die Vorgabe sind 24 Stunden Oberflächenvorlauf
+und anschließend 15 Minuten Strömung. Die tatsächliche Laufdauer steht
+im Fallrezept und im Bauprotokoll. [Fallrezept](../../spec/fallrezept.md)
 Der Laufstart prüft, ob PALM die Modellzeit erreicht und frische Windkarten
 und Windprofile geschrieben hat. Die fachliche Abnahme vergleicht zusätzlich
 die Windprofile und Zeitschritte. Ein durchgerechneter RANS-Fall über den

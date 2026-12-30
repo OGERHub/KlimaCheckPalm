@@ -60,6 +60,11 @@ Admin-Ansicht als Zugang) öffnen vorhandene Vergleichsberichte ohne Schreibzugr
 
 ## Grenzen (28.12.2026)
 
-Die Bodenfeuchte steht je Lauf aus `<fall>_fall.json` (`boden.feuchte_gerechnet_m3m3`, bei Begrenzung auf die
-Sättigung auch die eingegebenen Werte), fehlt sie in alten Fällen: „nicht gespeichert“ (B19). Hat einer der Läufe
-PALM-BIO-Ausgaben, nennt der Bericht deren fehlerhafte Eingangswerte (`comparison_report.limit.palm_bio`, B21).
+Die Feuchteangabe je Lauf stammt aus `<fall>_fall.json`. Bevorzugt zeigt der
+Bericht `boden.feuchte_gerechnet_m3m3` an. Das sind die Werte nach der
+Begrenzung auf die Sättigung des dominanten Bodentyps für den Bodenstart.
+Bei Begrenzung nennt der Bericht auch die eingegebenen Werte. Die
+tatsächliche Begrenzung in PALM erfolgt je Fläche und Schicht.
+Fehlt die Angabe im Fall, erscheint „nicht gespeichert“ (B19).
+Hat einer der Läufe PALM-BIO-Ausgaben, nennt der Bericht deren fehlerhafte
+Eingangswerte (`comparison_report.limit.palm_bio`, B21).

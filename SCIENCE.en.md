@@ -23,9 +23,12 @@ lists the model adjustments and the checksums of the PALM source copies.
 | Near-surface air diagnostics | Use the output field and its recorded height. | PALM's 2-m outputs retain the initial profile. The interface hides these as air-temperature results. |
 | Measured radiation | External radiation can be included in the dynamic driver. | PALM uses clear-sky radiation at spin-up, including with external radiation configured. |
 
-RANS is also available as a separate simulation mode. Use the case recipe and
-run report to identify the actual mode, settings and applicable limitations.
+The experimental **RANS mode** uses `TKE-l`, periodic lateral boundaries and
+a prescribed logarithmic wind profile. A short airflow simulation follows
+the surface spin-up. The default airflow duration is 15 minutes. The builder
+writes the profiles into the PALM namelist.
 [Case recipe (German)](spec/fallrezept.md) ·
+[RANS workflow (German)](docs/palm/experten-referenzfaelle.md#experimenteller-rans-rechenweg) ·
 [LES method (German)](docs/palm/methode-les-tagesgang.md).
 
 ## Main approximations
@@ -36,18 +39,23 @@ run report to identify the actual mode, settings and applicable limitations.
   matched to the case's grid cell. [Weather interface](docs/meteo-schnittstelle.en.md).
 - Soil temperature and soil moisture are separate initial conditions. The
   selected soil temperature source, any justified manual deep temperature and
-  the ideal-day substitute are recorded. The surface spin-up keeps soil
-  moisture fixed. A starting moisture above the soil type's saturation is
-  limited to saturation for the calculation and recorded in the case.
+  the ideal-day substitute are recorded. Surface spin-up keeps soil moisture
+  fixed. The forest standard case requires starting moisture values by
+  layer. For soil heat conduction at initialisation, KlimaCheck caps these
+  values at the saturation of the dominant soil type. The PALM inputs retain
+  the entered values. PALM applies saturation limits for each relevant
+  surface and soil layer during its own initialisation.
   [Soil initialisation and sources](docs/palm/eigene-physik.en.md#soil-temperature).
 - The static driver maps surfaces and vegetation to PALM properties. PALM
   can limit roughness length. Some combinations of green roofs and façades use
   shared, process-level parameters in PALM. The reported method also identifies
   substitutions below green roofs and the limitations of trunk and canopy
   representation. [Materials and vegetation](docs/palm/eigene-physik.en.md#materials-and-vegetation).
-- The homogeneous buffer lies around the study area and is hidden in the
-  results. Its size, grid and forcing must be considered when interpreting
-  differences. [Grid and buffer](docs/palm/eigene-physik.en.md#grid-and-buffer).
+- New surface cases set the model boundary at least 10 m from each side of
+  the evaluation area. Mapped surroundings count towards this distance.
+  The outer grass strip is at least 2 m wide and two cells thick. LES and
+  RANS use separate buffer rules recorded in the build metadata.
+  [Grid and buffer](docs/palm/eigene-physik.en.md#grid-and-buffer).
 - UTCI is derived by KlimaCheck from the selected output source. The height
   comes from a terrain-following mask, near-surface diagnostics or a fixed
   horizontal slice. [Thermal comfort](docs/palm/eigene-physik.en.md#thermal-comfort-and-sunshine).

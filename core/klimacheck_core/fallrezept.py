@@ -232,8 +232,7 @@ def _regeln_pruefen(r) -> None:
 
 
 def pufferart_pruefen(r) -> None:
-    """Pufferart (creu 25.12.2026): „gleichmaessig“ nur bei LES, mit N = puffer von 1 bis 6 in Schritten von 0,5 und
-    winddamp eingeschaltet; eine abweichende Angabe wird abgelehnt."""
+    """Gleichmäßiger LES-Puffer mit Faktor aus GLEICHMAESSIG_N und eingeschaltetem winddamp (creu 25.12.2026)."""
     art = r["pufferart"]
     if art not in PUFFERARTEN:
         raise Meldung("msg.case_recipe.buffer_type_unknown", f"Pufferart {art!r} unbekannt",

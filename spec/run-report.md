@@ -35,8 +35,9 @@ Alle Fassungen lassen sich einlesen. [Roadmap für Schicht 3](../docs/i18n/roadm
   PALM-Biometeorologie-Ausgabe vorhanden ist. Für den Oberflächenvorlauf liefert
   `rtm_mrt` aus der 3D-Ausgabe die Strahlungstemperatur. Pro Rastersäule wird wie
   im Ergebnisleser das Maximum der gültigen Strahlungsgitterzellen verwendet.
-  `ta2m` bezeichnet die LES-Lufttemperatur in 2 m Höhe aus `ta_2m*_xy`. Bei
-  vorhandener `av`-Datei verwendet der Bericht diese, andernfalls die `xy`-Datei.
+  `ta2m` bezeichnet die Lufttemperatur in 2 m Höhe aus `ta_2m*_xy` für LES
+  und RANS, soweit sie gespeichert ist. Bei vorhandener `av`-Datei
+  verwendet der Bericht diese, andernfalls die `xy`-Datei.
   Im Oberflächenmodus erhält `ta2m` den Grundcode `surface_mode_initial_profile`.
   [Ergebnisleser](../web/klimacheck_web/ergebnisse.py) · [LES und Oberflächenmodus](../docs/palm/methode-les-tagesgang.md)
 - `theta`, `wind` und `utci` werden über denselben Leser wie die Ergebniskarte

@@ -41,10 +41,14 @@ Die bisherigen Rechenvorgaben stehen in `fallrezept.VORGABEN`. Zeitangaben
 sind Ortszeit mit ausdrücklichem UTC-Versatz. Räumliche Werte sind Meter,
 Pufferfaktoren ausdrücklich Vielfache von h_max. `hmax=null` heißt Maximum aus
 der gewählten Szene; bei Web/Projektvorbereitung wird der standortweite Anker
-vorab eingetragen. `sonne_ab=null` verwendet `von`/`bis`, sonst wird das konkrete
-Fenster erst aus Datum und Lage berechnet (Vorgabe 1,5°; DECISIONS 21.12., S0-9): LES von
-00:00 Ortszeit des Lauftags bis Sonnenuntergang, Ende aufgerundet, ebenso RANS (Beginn: Projektleiter 22.12.2026);
-der Oberflächenmodus ist reiner Vorlauf von 24 h bis Sonnenuntergang, ohne Fensterbeginn. `wasser_temperatur=null` übernimmt
+vorab eingetragen. `sonne_ab=null` verwendet `von` und `bis`. Sonst bestimmt
+die letzte Minute mit Sonnenhöhe über der Schwelle das Fensterende, auf
+eine volle Ortsstunde aufgerundet (Vorgabe 1,5°, DECISIONS 21.12., S0-9).
+Bei LES und RANS beginnt das Antriebsfenster um 00:00 Ortszeit
+(Projektleiter, 22.12.2026). Eine
+eingestellte kürzere Rechendauer kann den Lauf früher beenden. Im
+Oberflächenmodus endet der Vorlauf an der berechneten Endstunde.
+`wasser_temperatur=null` übernimmt
 die vorhandene Wetter-/Messreihenregel; erforderliche fehlende Werte bleiben
 ein Fehler. `wind_min` ist der Mindestwind des Falls in m/s (0 bis 10, DECISIONS W1), nur mit
 Messreihe und nur bei Oberflächenmodus und RANS; `null` gilt die Vorgabe der Rechenart: Oberflächenmodus
@@ -58,18 +62,21 @@ Vorhandene Rezepte, auch LES mit `wind_min` über 0, bleiben lesbar und baubar (
 unverändert (`wind_min` dort ein Fehler).
 
 `vorlauf_verfahren` wählt, wie die Vorlauf-Luft von PALM (`spinup_pt_mean`,
-`spinup_pt_amplitude`) an die Stunden Rechenbeginn − max(24 h, Vorlaufdauer)
-bis Rechenbeginn (beide Enden eingeschlossen) angepasst wird: `extreme`
+`spinup_pt_amplitude`) an die Vorlaufwerte angepasst wird. Das
+Anpassungsfenster endet bei Modellzeit null. Seine Länge ist die auf volle
+Stunden aufgerundete Vorlaufdauer, mindestens 24 Stunden. Beide
+Endpunkte zählen mit. `extreme`
 trifft Tmin und Tmax genau, `wettergang` gleicht die Stundenwerte
 nach kleinsten Quadraten an (DECISIONS 21.12., S0-4). Vorgabe `null`: nach Antriebsart,
 Messreihe (`eingaben.antrieb_reihe`) `wettergang`, Idealtag `extreme`
 (`fallrezept.VORLAUF_VORGABE`); der Fallbau löst sie auf und hält
 `vorlauf_luft.verfahren_herkunft` (`rezept` oder `vorgabe_antriebsart`) fest. Die Vorlaufdauer ist in
 allen Rechenarten 24 h, einstellbar über `palm.surface_spinup_h` (S0-8). Das Feld kam nach dem
-ersten Rezeptvertrag hinzu (`fallrezept.NACHGETRAGEN`): Gespeicherte Rezepte, in
-denen genau dieses Feld fehlt, bleiben lesbar und erhalten beim Lesen die
-Vorgabe `null`, also die Vorgabe ihrer Antriebsart; die Datei und ihre Prüfsumme bleiben unverändert. Jedes andere
-fehlende oder zusätzliche Feld bleibt ein Fehler.
+ersten Rezeptvertrag hinzu. Bei älteren Rezepten ergänzt der Leser Vorgaben
+für die fehlenden Rechenfelder aus `fallrezept.NACHGETRAGEN`. Fehlt
+`vorlauf_verfahren`, gilt `null` und damit die Vorgabe der Antriebsart.
+Datei und Prüfsumme bleiben erhalten. Die Strukturprüfung weist unbekannte
+Felder und fehlende Pflichtfelder zurück.
 
 `druckloeser` (nur LES, creu 28.12.2026): `nach_prozessen` ist die Vorgabe neuer LES-Rezepte
 (`fallrezept.vorbereiten`); der Fallbau setzt `psolver = 'poisfft_sm'` ab 8 Prozessen (`palm_prozesse`), sonst
@@ -99,15 +106,18 @@ Zelle flächentreu in ihre Unterzellen. Sie erhöht die Rechenauflösung. Die r�
 Information des Standortpakets bestimmt weiterhin die aufgelöste Eingabegeometrie.
 Unterschiedliche Rechengitter bleiben durch die Prüfung vor Karten- und
 Berichtsvergleichen erkennbar. `rechnung.modus=rans` verwendet experimentell
-`TKE-l` mit konstanten Anfangsprofilen und periodischen Seitenrändern. Die
+`TKE-l` mit vorgegebenen Anfangsprofilen und periodischen Seitenrändern. Die
+horizontalen Windkomponenten erhalten ein logarithmisches Höhenprofil. Die
 Vorgabe von 15 Minuten wird im Rezept gespeichert. Die Rechenart steht im
 Forschungsablauf zur Verfügung. [Annahmen und Referenzfälle](../docs/palm/experten-referenzfaelle.md)
 
 Der Oberflächenvorlauf zählt bis Modellzeit null. Die atmosphärische Einlaufphase
 beginnt danach und verschiebt den Beginn der LES-Ausgaben. Der Fallbauer prüft
-Ausgabe- und Mittelungsintervalle gegen das tatsächliche Zeitfenster. Für
-Bodenfeuchte und Bodentemperatur verwenden beide Rechenwege die Mittelpunkte der
-acht PALM-Standardbodenschichten. Details zur PALM-Zeitsteuerung und den
+Ausgabe- und Mittelungsintervalle gegen das tatsächliche Zeitfenster. KlimaCheck
+bestimmt die Starttemperatur an den Mittelpunkten der acht PALM-Bodenschichten.
+Im Oberflächenmodus und in RANS gehen die Schichtwerte in die Namelist, bei LES
+in die PALM-meteo-Eingaben. In beiden Übergabewegen stehen auch die acht
+Startfeuchten. Details zur PALM-Zeitsteuerung und den
 Bodenschichten stehen in der [Namelist-Referenz](../docs/literatur/literatur.md#PALMDevelopers25_10Documentation).
 
 Das Bauprotokoll nennt die gespeicherten Abweichungen und die Prüfsummen der

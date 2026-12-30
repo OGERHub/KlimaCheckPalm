@@ -44,10 +44,13 @@ depth z is T_m + A·exp(−z/d)·cos(ω(t−t_max)−z/d). The calculation uses 
 midpoints of the soil layers at the start of spin-up. Conductivity and heat
 capacity depend on the soil type and moisture using the PALM soil model.
 The thermal parameters use the soil type occupying the largest area in the
-static driver. The measured-data path can supplement missing months with
-HOSTRADA under the documented selection rules. A justified hand value sets
-the deep temperature in the exponential profile when the case uses that
-option. The idealised day uses the documented Potsdam monthly substitute.
+static driver. Its saturation limits the moisture used in the heat
+conduction calculation. The PALM inputs retain the supplied layer values
+and PALM limits moisture by surface and layer during initialisation.
+The measured-data path can supplement missing months with HOSTRADA under
+the documented selection rules. With the manual option, the exponential
+temperature profile approaches the supplied deep value as depth increases.
+The idealised day uses the documented Potsdam monthly substitute.
 
 [Soil implementation](../../core/klimacheck_core/boden.py) ·
 [Analytical and source selection tests](../../core/tests/test_boden.py) ·
@@ -81,9 +84,11 @@ the reading of the units in the published expression.
 Domain height and vertical stretching follow the case settings and the height
 of the structures. The common height parameter supports a fair scenario
 comparison. The comparison tools also check the actual grid. The buffer
-adds a homogeneous short-grass surface outside the study area. The case
-records the selected wind-dependent or uniform buffer and the LES FFT
-adjustment. These controls affect the domain that PALM solves.
+adds a homogeneous short-grass surface outside the mapped area used in
+the calculation. The surface mode uses a short strip with a minimum
+distance to the evaluation area. For LES the case records the selected
+wind-dependent or uniform buffer and the FFT adjustment. These controls
+affect the domain that PALM solves.
 
 [Grid and buffer implementation](../../core/klimacheck_core/domain.py) ·
 [LES method, domain section (German)](methode-les-tagesgang.md#6-domain).
@@ -100,7 +105,10 @@ Vegetation can use legacy cell rules, parameterised trees or the PALM
 `palm_csd` canopy model. Parameterised crowns use documented density classes
 and idealised geometry. PALM trees use their resolved species and geometry
 parameters. For hedges, KlimaCheck derives leaf area from the documented
-Pocock relationship and maps it to the model layers. The PALM-version limits
+Pocock relationship and maps it to the model layers. Resolved canopy
+volumes keep their layer positions above local ground in the static driver.
+PALM accounts for terrain when placing them on its vertical grid. The
+adapter accounts for building layers separately. The PALM-version limits
 for green roofs, façades, trunks and canopy transpiration stay part of the
 interpretation.
 
