@@ -704,8 +704,9 @@ def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_u
 def strahlung_reihe(r: Reihe, von_utc: datetime, stunden: int) -> dict:
     """Externe Strahlung für PALM (radiation_scheme 'external') ab von_utc, stündlich.
 
-    time_rad in s ab origin_date_time; PALM interpoliert linear zwischen den Stempeln und rechnet im
-    Vorlauf clear-sky (radiation_model_mod.f90, PALM 25.10.1), deshalb erst ab 0 s.
+    time_rad in s ab origin_date_time. PALM nutzt den ersten Wert bei Modellzeit null.
+    Danach interpoliert es zur Strahlungszeit plus Modellzeitschritt, höchstens bis zur
+    nächsten Stützstelle. Der Vorlauf rechnet clear-sky (radiation_model_mod.f90, PALM 25.10.1).
     """
     if r.sw is None:
         raise Meldung("msg.forcing.series_without_radiation", "Antriebsreihe ohne Strahlung")
@@ -752,9 +753,9 @@ def _cos_zenit_palm(breite, laenge, t_utc: datetime) -> float:
 
 # ---------------------------------------------------------------- Strahlung: Messwert behalten, Rechenwert begrenzen
 # Entscheidung creu 24.12.2026. PALM rechnet die Direktstrahlung als global − diffus ohne Untergrenze
-# (radiation_model_mod.f90, radiation_external, Z. 6239) und teilt durch den Kosinus des Zenitwinkels
-# (sun_direct_factor); kleine negative Werte und diffus über global, bei echten Messgeräten normal, wirken bei tiefer
-# Sonne stark. Gerechnet wird daher mit sw = max(global, 0) und diffus = min(max(diffus, 0), sw); direkt ist dann ≥ 0.
+# (radiation_model_mod.f90, radiation_external, Z. 6239). Bei der Projektion auf Flächen verwendet PALM
+# den Zenitkosinus mit Untergrenze (sun_direct_factor). Gerechnet wird hier mit sw = max(global, 0)
+# und diffus = min(max(diffus, 0), sw). Die Differenz im Treiber ist damit nichtnegativ.
 # Die Einstufung unten steuert nur die Meldung, nicht die Begrenzung.
 #
 # Grenzen nach den BSRN-Prüfungen (Long und Dutton 2002, BSRN Global Network recommended QC tests, V2.0, literatur.bib

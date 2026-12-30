@@ -427,6 +427,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.1.0 – veröffentlicht
 
+Nach den internen Entwicklungsständen bis 1.0 begann die öffentliche Versionsreihe mit 0.1.0.
+
 - Zusätzliche Funktionen der Veröffentlichungskopie in die Entwicklung übernommen:
   Projektarchivierung ohne Datenlöschung und sprachabhängige Betreiberhinweise.
 - Synthetisches Installationsbeispiel und Rauchtest unabhängig von lokalen

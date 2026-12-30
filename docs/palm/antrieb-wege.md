@@ -63,9 +63,12 @@ Namelist; ohne ihn nähme PALM 1013,25 hPa (`modules.f90`, Z. 1014) und rechnete
 | `init_soil_t`, `init_soil_m` | Bodentemperatur und Bodenfeuchte (m³/m³) | Start | Bodenschichten `zsoil`; Profil oder 3D | `land_surface_model_mod.f90` |
 | `time_rad`, `rad_sw_in`, `rad_sw_in_dif`, `rad_lw_in` (optional) | Global-, Diffus- und langwellige Strahlung, W/m² | eigene Achse `time_rad` | `lod` 1: eine Zeitreihe; `lod` 2: Felder | `radiation_model_mod.f90`, nur mit `radiation_scheme = 'external'` |
 
-**Zeit:** PALM interpoliert zwischen den Zeitpunkten des Treibers linear. KlimaCheck schreibt stündlich
-(`timestep: 1 h` in der YAML). Die Strahlung muss die Randzeiten abdecken, sonst bricht PALM ab (RAD0039;
-`strahlung_einfuegen.py` prüft das vorher).
+**Zeit:** KlimaCheck schreibt stündlich (`timestep: 1 h` in der YAML). Der
+Strahlungsanhang prüft den UTC-Ursprung gegen die Zeitachse des Treibers und
+verlangt eine Strahlungsreihe über das gesamte Randfenster. PALM interpoliert
+die externe Strahlung zur Strahlungszeit plus Modellzeitschritt bis höchstens
+zur nächsten Stützstelle. Bei Modellzeit null gilt der erste Wert.
+[Strahlungsübergabe und PALM-Quellstellen](methode-les-tagesgang.md#45-gemessener-antrieb-messreihe)
 
 **Raum:** Die Randwerte liegen auf dem PALM-Gitter. PALM-meteo interpoliert vertikal von den
 Profilhöhen der Quelle auf die PALM-Höhen. Bei synthetischen Profilen sind alle Ränder horizontal
@@ -216,12 +219,13 @@ mit `--ersetzen` nur Protokoll und `HERKUNFT.md`. Die Rechenregeln für TRY und 
 Protokoll, Annahmen, Herkunftstexte, Schreiben) stehen einmal in `klimacheck_core.reihen_import`; Skript und
 Oberfläche rufen dieselben Funktionen (Block C, creu 24.12.2026).
 
-**Strahlung: Messwert behalten, Rechenwert begrenzen** (Entscheidung creu 24.12.2026). PALM rechnet die
-Direktstrahlung als global − diffus ohne Untergrenze (`radiation_model_mod.f90`, `radiation_external`, Z. 6239) und
-teilt durch den Kosinus des Zenitwinkels (`sun_direct_factor`); kleine negative Werte, bei echten Messgeräten normal,
-wirken bei tiefer Sonne stark. Deshalb rechnet `antrieb.reihe_laden` für alle Reihen und Rechenarten, auch LES, mit
-global = max(global, 0) und diffus = min(max(diffus, 0), global); die Direktstrahlung ist dann nie negativ. Das ist
-keine Einstellung wie der Mindestwind und gilt immer. Protokoll, Reihenkopie und Roh-CSV behalten in `sw_global` und
+**Strahlung: Messwert behalten, Rechenwert begrenzen** (Entscheidung creu 24.12.2026).
+`antrieb.reihe_laden` verwendet für alle Reihen global = max(global, 0)
+und diffus = min(max(diffus, 0), global). Die Differenz im Strahlungseingang
+ist dadurch nichtnegativ. In PALM wird die direkte horizontale Komponente
+anschließend für die Flächenprojektion durch den Zenitkosinus mit numerischer
+Untergrenze geteilt. [Behandlung tiefer Sonne](methode-les-tagesgang.md#45-gemessener-antrieb-messreihe)
+Protokoll, Reihenkopie und Roh-CSV behalten in `sw_global` und
 `sw_dif` den Messwert, `lw` bleibt unverändert; `sw_dir` im Protokoll einer CSV und einer Stationsreihe
 (`station_antrieb.py`) wird mit derselben Funktion (`reihen_import.sw_dir_begrenzt`) aus den begrenzten Werten gebildet
 (global und diffus erst auf ≥ 0, diffus dann auf höchstens global; global −2 und diffus −3 ergeben 0); vorhandene

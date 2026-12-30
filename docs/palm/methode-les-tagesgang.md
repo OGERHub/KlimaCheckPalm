@@ -201,10 +201,20 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
   `<fall>_strahlung.json` (Global, diffus, langwellig, W/m², horizontal, stündlich ab dem
   Startzeitpunkt). `strahlung_einfuegen.py` trägt sie nach `pmeteo` als `time_rad`,
   `rad_sw_in`, `rad_sw_in_dif`, `rad_lw_in` in den dynamischen Treiber ein, aufgebaut wie
-  bei PALM-meteo (`lod` 1, f4, Füllwert −9999), und prüft vorher, dass die Reihe die
-  Randzeiten abdeckt (sonst bräche PALM mit RAD0039 ab). Der Batch-Läufer der Weboberfläche
-  ruft es selbst auf. PALM interpoliert linear zwischen den Stempeln und bildet die
-  Direktstrahlung als Global minus Diffus auf der Horizontalen.
+  bei PALM-meteo (`lod` 1, f4, Füllwert −9999). Vor dem Schreiben prüft das Skript
+  den gemeinsamen UTC-Ursprung und die Abdeckung der Randzeiten. Der Batch-Läufer
+  ruft es nach erfolgreicher Treibererzeugung selbst auf. PALM verwendet im
+  `external`-Zweig den ersten Wert bei Modellzeit null. Danach interpoliert es
+  zwischen den Stützstellen mit der Strahlungszeit plus aktuellem Modellzeitschritt,
+  begrenzt auf die nächste Stützstelle (`radiation_model_mod.f90`, Zeilen 6064–6081).
+- **Strahlung bei tief stehender Sonne:** PALM bildet die horizontale direkte
+  Komponente aus Global minus Diffus. Im standardmäßigen RTM-Zweig `cache`
+  wird bei positiver Sonnenhöhe der Anteil oberhalb von Solarkonstante mal
+  Kosinus des Zenitwinkels von direkt zu diffus verschoben. Bei der Projektion
+  auf Flächen begrenzt PALM den Nenner auf mindestens 0,0262.
+  Das entspricht einem Sonnenstand von etwa 1,5° und stabilisiert die Projektion
+  nahe dem Horizont (`radiation_model_mod.f90`, Zeilen 6233–6243, 8916–8929
+  und 9123–9129). Die stündlichen Werte im Treiber bleiben dabei erhalten.
 - **Vorlauf:** PALM 25.10.1 rechnet im Vorlauf auch bei `external` clear-sky
   (`radiation_model_mod.f90`, Zeile 1641–1646 und 3398–3403, ohne Schalter). PALM-meteo
   könnte Strahlung für den Vorlauf schreiben (`radiation.spinup_length` in `template.yaml`),
@@ -628,8 +638,9 @@ Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
   Unterschiede zwischen den verglichenen Läufen setzen überwiegend erst nach Sonnenaufgang ein. Ein Start um
   00:00 lässt diesen Anfangseffekt bis Sonnenaufgang abklingen.
 - **Ersetzt am 21.12.2026 (DECISIONS S0-9; Beginn seit 22.12. ersetzt, siehe oben):** LES-Fenster von Sonnenaufgang bis Sonnenuntergang,
-  Schwelle 1,5° Sonnenhöhe an beiden Enden wie PALMs Direktstrahlungsschwelle `min_stable_coszen = 0.0262`
-  („default equals 1.5 deg above horizon“, `radiation_model_mod.f90`, Z. 451). Beginn auf die volle Stunde
+  Schwelle 1,5° Sonnenhöhe an beiden Enden, angelehnt an PALMs Untergrenze für den
+  Zenitkosinus `min_stable_coszen = 0.0262` (`radiation_model_mod.f90`, Z. 451).
+  Beginn auf die volle Stunde
   abgerundet, Ende aufgerundet (`antrieb.py`, `les_fenster`). Begründung Ende: Werte für den Aufenthalt auf der
   Straße bis Sonnenuntergang. Liebig 10.07.2015 und Steinmühle 26.06.2026: 5–22 Uhr MESZ,
   17 h statt 9 h; Köln 20. Juli 5–22 Uhr. Die Vorgabe 30° war eine Sparvorgabe.

@@ -158,25 +158,27 @@ Web-Bauaufträge für denselben Fall werden durch eine Dateisperre zurückgewies
 
 ## Fallformular und geführte Abläufe
 
-**Simulation → Assistent** öffnet die fallbezogene Nutzer-GUI.
-Der Simulationsassistent ist ein geführter Arbeitsweg für neue und gespeicherte
-Fälle. Sein kleiner Einstiegsbutton liegt im Untertab Planen; Logs sind ein
-eigener Untertab desselben Hauptreiters. Alle drei Varianten öffnen ein Fenster.
-Die Tabs Überblick, Modell, Wetter, Rechnung und Prüfen bewahren Eingaben beim
-Wechsel. Menschlich lesbare Felder, Einheiten, Auswahllisten und ausdrücklich
-benannte automatische Ableitungen ersetzen die JSON-Handbearbeitung. Technische
-Pfade, Ausgabeprofil und Prüfsummen verwaltet die Anwendung. Das Standard-
-Ausgabeprofil bleibt fest; zusätzliche Ausgabeprofile werden nicht vorgetäuscht.
+Das Fallformular steht unter **Simulation planen**. Die Tabs Überblick, Modell,
+Wetter, Rechnung und Prüfen bewahren die Eingaben beim Wechsel. Felder mit
+Einheiten, Auswahllisten und automatisch ermittelten Werten bilden das Rezept
+ab. Die Anwendung verwaltet Pfade und Prüfsummen. Das Ausgabeprofil folgt
+der Rechenart und einer gegebenenfalls freigegebenen Expertenauswahl.
 
 **Unverändert wiederholen** verwendet die gespeicherten
 Rechenparameter und eingefrorenen Eingaben als Vorlage. **Als neues Rezept
-speichern** erzeugt einen neuen Fall; vorhandene Rezepte und Ergebnisse bleiben
-unverändert. Auch Batchrezepte können so eine eigenständige Kopie liefern.
+speichern** legt den Fall an, wenn seine Laufkennung noch frei ist. Auch
+Batchrezepte können so eine eigenständige Kopie liefern.
 Eine aktuelle Projektansicht wird dabei nicht als historische Geometrie ausgegeben.
 Eigene ideale Wetterwerte benötigen das entsprechende Profilrecht. Datum und
 Mindestwind einer bereits eingefrorenen Messreihe sind fest; ein anderer Ausschnitt
 benötigt einen neuen Fall aus der verfügbaren Reihe. Gültige Quellprüfsummen sind
 auch für eine Kopie erforderlich.
+
+**Als Kopie bearbeiten** übernimmt Einstellungen aus dem Rezept und löst die
+Eingaben aus dem heutigen Projektstand auf. Ein Neubau verwendet in beiden
+Fällen die Regeln des eingesetzten Fallbauers. Der dokumentierte Eingabestand
+eines bereits gebauten Falls steht in seinem Bauprotokoll und den gespeicherten
+Treibern.
 
 Die Abläufe Forschung, Unterricht und Entdecken verwenden denselben Vertrag.
 Der gewählte Ablauf steht als `notizen.arbeitsablauf` im neuen Rezept. Die Abläufe

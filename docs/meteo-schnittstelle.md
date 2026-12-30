@@ -65,6 +65,8 @@ Die Originalwerte bleiben erhalten. Für die Rechnung ist die Globalstrahlung
 mindestens null, die Diffusstrahlung liegt zwischen null und Globalstrahlung.
 Der CSV-Import prüft die Strahlungsgrößen anhand der dokumentierten
 BSRN-Grenzen. Reihenstrahlung geht nur in der LES ab Rechenbeginn an PALM.
+Beim Anhängen an den dynamischen Treiber werden UTC-Ursprung und
+Zeitabdeckung geprüft. [Übergabe und Behandlung tiefer Sonne](palm/methode-les-tagesgang.md#45-gemessener-antrieb-messreihe)
 Der Vorlauf sowie die Oberflächen- und RANS-Rechnungen verwenden den
 wolkenlosen Ansatz. Wassertemperaturen aus der Reihe stehen dem Fallbau
 zur Verfügung, wenn die gebundene Reihe für jede Stunde einen Wert enthält.

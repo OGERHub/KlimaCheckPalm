@@ -3,6 +3,10 @@
 Kurzfassung der Architektur. Einzelheiten stehen in den verlinkten Dokumenten. Begründungen und
 verworfene Alternativen: [DECISIONS.md](DECISIONS.md). Was davon umgesetzt ist: [STATE.md](STATE.md).
 
+Die Beschreibung gilt für die laufende Entwicklung von **KlimaCheck 0.3** auf
+dem öffentlichen Zweig `main`. Den Umfang der Versionen führt der
+[Changelog](CHANGELOG.md#03--in-entwicklung).
+
 ## Grundsatz
 
 KlimaCheck ist ein Bildungs- und Planungswerkzeug um **PALM** als Rechenkern
@@ -22,11 +26,12 @@ gebunden; Web, Projektbatch und CLI verwenden denselben Fallbauer. Das spätere
 Vertrag: [Fallrezept](spec/fallrezept.md). Die Adminpipeline liest diese Metadaten
 und leitet fehlende Altangaben sichtbar ab, ohne etwas zurückzuschreiben.
 
-Die geführte Nutzeroberfläche öffnet sich unter **Simulation → Assistent**.
-Forschung, Unterricht und Entdecken sind profilzugeordnete Ansichten desselben
-Rezeptvertrags. Bearbeitung einer Vorlage erzeugt einen neuen Fall aus ihren
-eingefrorenen Eingaben. Profil-/Projekt- und Wetterrechte werden an der API
-erneut geprüft. Logs liegen als Diagnose-Untertab ebenfalls unter Simulation.
+Das Fallformular steht unter **Simulation planen**. Forschung, Unterricht und
+Entdecken nutzen denselben Rezeptvertrag. „Als Kopie bearbeiten“ übernimmt
+die Einstellungen und löst die Eingaben für einen neuen Fall auf.
+„Unverändert wiederholen“ verwendet die gebundenen Eingaben der Vorlage.
+Die API prüft Profil-, Projekt- und Wetterrechte erneut.
+[Bedienung des Fallformulars](docs/web/de/anleitung.md)
 
 Profilgebundene Lernpfade können dieselben Text-/Grafikbausteine als schwebende,
 nicht modale Aufträge mit Abschlusskriterien, Kartenaktionen und lokalen
@@ -48,10 +53,16 @@ getrennt. Vertrag: [Modellexport](spec/modellexport.md).
 | C Oberfläche | `web/klimacheck_web` | Weboberfläche, Batchläufer, Ergebnisse, Berichte, Ablegen, Herunterladen | `core`; dazu `fall_bauen.py` aus dem Fallbau (Import in `speicher.py`) und die Landesadapter aus `site/` als eigene Prozesse (OpenData-Import, `opendata.py`) |
 | Fallbau | `validation/palm/les_tag` | `fall_bauen.py`: PALM-Treiber, Namelist, PALM-meteo-Konfiguration | `core`; das Sprachmodul aus `web` für das Baulog |
 
-- **Schnittstelle zwischen Standort und Kern** ist allein das Standortpaket ([spec/standortpaket.md](spec/standortpaket.md)):
-  Raster in EPSG:25832, `paket.json` (Lage, Drehung), `materialien.json`.
-- **PALM, PALM-meteo, palm_csd** (GPL-3.0) laufen außerhalb des Repositorys mit festem Quellstand
-  (PALM 25.10.1, Commit `d0c15822`); Änderungen am externen Code sind auf die PALM-meteo-Patches in `install/patches/` beschränkt.
+- **Schnittstelle zwischen Standort und Kern** ist das Standortpaket. Seine
+  Raster verwenden das in `paket.json` angegebene Koordinatensystem. Die
+  Paketdatei beschreibt auch Lage und Drehung. Eigene Materialsätze stehen in
+  `materialien.json`. [Vertrag des Standortpakets](spec/standortpaket.md)
+- **PALM, PALM-meteo und palm_csd** (GPL-3.0) stammen aus dem gebundenen
+  PALM-Quellstand 25.10.1 (`d0c15822`) außerhalb des Repositorys. Der Installer
+  wendet die PALM-meteo-Patches aus `install/patches/` an. Für LES erstellt
+  KlimaCheck fallbezogene PALM-Quellkopien in `USER_CODE/`. Der Bau protokolliert
+  die angewandten Änderungen und ihre Prüfsummen.
+  [PALM-Quelltextkorrekturen](docs/palm/palm-source-corrections.md)
 - `legacy/` (v0.8) ist eingefroren ([ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)); veröffentlicht ist davon nur
   `legacy/klimacheck-v0.8/app/geometry.json` (Quelle des Legacy-Hofs, `validation/palm/legacy_standort.py`).
 
@@ -215,13 +226,11 @@ Drei Teile sollen getrennt liegen können: der **Webserver** (Oberfläche, Szena
 
 ## Frühere Veröffentlichungspraxis (04.12.2026)
 
-Seit dem 29.12.2026 trägt das bereinigte öffentliche main die Entwicklung. Siehe [DECISIONS](DECISIONS.md).
+Die erste öffentliche Fassung 0.1.0 wurde als Veröffentlichungskopie
+zusammengestellt. Seit dem 29.12.2026 trägt das bereinigte öffentliche `main`
+die Entwicklung. [Entscheidungen zur Veröffentlichung](DECISIONS.md#öffentliche-entwicklung-und-dokumentation-29122026)
 
-Die führende Entwicklung bleibt `main` mit ihrer bisherigen Git-Abstammung.
-Die öffentliche Fassung 0.1.0 ist eine gezielt zusammengestellte Ausgabe dieses
-Bestands. Historische Entscheidungen und eingefrorener Legacy-Code verbleiben
-in der Entwicklung. Übernahmen und ausgelassene Release-Unterlagen werden
-getrennt dokumentiert.
+## Archivstatus und Betreiberhinweise
 
 Der Archivstatus von Standorten und Projekten liegt pro Eintrag in
 `KC_DATEN/gemeinsam/projektarchiv.json`. Archivieren verändert die Auswahl,

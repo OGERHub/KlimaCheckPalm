@@ -1,6 +1,6 @@
 # AGENTS – verbindliche Arbeitsregeln
 
-Gilt für alle, die am Repository arbeiten, Menschen wie KI-Assistenten. `CLAUDE.md` verweist hierher.
+Gilt für alle, die am öffentlichen Entwicklungsrepository arbeiten, Menschen wie KI-Assistenten.
 Was nur auf einem Rechner gilt (Vertrauensgrenze, lokale Pfade), steht in `AGENTS.local.md` (nicht versioniert);
 gibt es die Datei, gilt sie zusätzlich und hat Vorrang.
 
@@ -56,13 +56,12 @@ und verweisen, sie wiederholen nicht.
   Projektleiters abwarten.
 - **git-Schreibbefehle führt der Projektleiter aus:** `git add`, `commit`, `merge`, `rebase`, `reset`, `checkout`/`switch`
   auf andere Stände, `stash`, `clean`, `push` und das Löschen von Zweigen führt der Projektleiter aus. Agenten geben
-  die Befehle fertig aus, mit genauer Dateiliste (nie `git add docs` oder `git add -A` im Ganzen) und dem Trailer als
-  eigene `-m`-Absätze. Lesende git-Befehle (`status`, `diff`, `log`, `show`) sind erlaubt.
-- **Tests selbst ausführen (Claude Code lokal):** Läuft der Agent mit Shell im Repository, führt er Tests, Prüfskripte
+  die Befehle mit genauer Dateiliste und einer Commit-Nachricht ohne Assistenz-Trailer aus. Lesende git-Befehle
+  (`status`, `diff`, `log`, `show`) sind erlaubt.
+- **Tests selbst ausführen:** Läuft der Agent mit Shell im Repository, führt er Tests, Prüfskripte
   (`scripts/pruefe_dokumentation.py`, `scripts/literatur.py --write`, `web/hilfe_bauen.py`) und lesende Diagnosen
   selbst aus, statt Befehle zum Abtippen zu übergeben. PALM-Läufe, Dienste, Warteschlangen und Daten unter `KC_DATEN`
-  nur auf ausdrücklichen Auftrag. Die git-Schreibbefehle zusätzlich technisch sperren (Claude Code: `/permissions`,
-  Ablehnungsregeln für `git add`, `git commit`, `git push` u. a.).
+  nur auf ausdrücklichen Auftrag. Wo das Werkzeug es unterstützt, sind Git-Schreibbefehle zusätzlich technisch zu sperren.
 - **Kommunikation:** Deutsch bevorzugt. Ergebnis und Befund zuerst, knapp. Zusammenhänge (warum, was hängt woran)
   in ganzen Sätzen; Aufzählungen nur für gleichartige Einzelpunkte. Keine Formelzeichen, Kürzel oder Code-Auszüge,
   wo ein Satz genügt. Eine Empfehlung nur, wenn sie aus dem Geprüften begründet ist; sonst die Optionen mit ihren
@@ -116,10 +115,13 @@ und verweisen, sie wiederholen nicht.
 
 ## Struktur und Daten
 
-- `legacy/` ist eingefroren und bis auf `legacy/klimacheck-v0.8/app/geometry.json` nicht veröffentlicht; `legacy/klimacheck-v0.8/app/core.py` behält den SHA-256 aus
-  [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md). Legacy ist nur bei konkreten Übernahmen Referenz.
-- PALM-, PALM-meteo- und palm_csd-Code (GPL-3.0) liegt außerhalb des Repositorys. Übernahmen nur mit Commit,
-  Fundstelle und Lizenzprüfung; einzige Ausnahme sind die Patches in `install/patches/`.
+- `legacy/klimacheck-v0.8/app/geometry.json` ist die eingefrorene Geometrie
+  des Legacy-Hofs. Den historischen Entwicklungsstand dokumentiert
+  [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md).
+- PALM-, PALM-meteo- und palm_csd-Quellen (GPL-3.0) liegen außerhalb des Repositorys.
+  Änderungen werden über die versionierten Patches und die fallbezogenen
+  PALM-Quellkopien in `USER_CODE/` nachvollzogen. Für Übernahmen sind Commit,
+  Fundstelle und Lizenz zu prüfen. [PALM-Korrekturen](docs/palm/palm-source-corrections.md)
 - Rohdaten, Geodaten, Messdaten, Raster und PALM-Ausgaben gehören nie ins Code-Repository (auch nicht als
   git-lfs). Sie liegen im Datenordner (`KC_DATEN`, eigenes git mit Prüfsummen-Manifest, siehe
   [ARCHITECTURE.md](ARCHITECTURE.md)).
@@ -127,10 +129,9 @@ und verweisen, sie wiederholen nicht.
   Station oder Kennung, Zeitraum, Abrufdatum, Lizenz und jeder Verarbeitungsschritt (`HERKUNFT.md`, Prüfsummen).
 - Räumliche Parameter immer in Metern, nie in Zellen.
 - Annahmen ohne Messgrundlage werden im Code und in der Dokumentation als Annahme benannt.
-- **Unversionierte Dateien des Projektleiters** nicht anfassen und nicht committen: `docs/literatur/participation-*`,
-  die Quell-.bib-Dateien in `docs/literatur/`, `docs/protokoll-*`, `docs/recherche-*`,
-  `docs/entwicklung-und-ki-unterstuetzung.md`, `docs/quellcode-pruefbericht.md`, `validation/ergebnisse/*` ohne
-  Freigabe.
+- **Lokale unversionierte Arbeitsdateien der Projektleitung** nur mit Freigabe
+  bearbeiten oder in Git aufnehmen. Das gilt auch für lokale Prüf- und
+  Ergebnisdateien in `validation/ergebnisse/`.
 
 ## Zahlen und Quellen
 
@@ -146,12 +147,13 @@ und verweisen, sie wiederholen nicht.
 
 ## Sprache
 
-Dokumentation, Commit-Nachrichten und Oberflächentexte auf Deutsch; Bezeichner im Code dürfen englisch sein.
-Gilt für 1.0. Für 1.1 gelten englische Codes und Texte aus Sprachmodulen (Englisch und Deutsch)
-([ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
-Oberflächentexte für Nicht-Meteorologen verständlich (Parameterhilfe `web/klimacheck_web/parameter.json`).
+Arbeitsdokumentation und Commit-Nachrichten auf Deutsch. Öffentlich
+gepflegte englische Gegenfassungen bei inhaltlichen Änderungen abgleichen.
+Die Oberfläche verwendet sprachunabhängige Codes und Sprachkataloge für
+Deutsch und Englisch. Oberflächentexte sind für Nicht-Meteorologen
+verständlich zu schreiben. [Sprachmodule](docs/i18n/README.md)
 
-## Methodenbericht und Veröffentlichungskopie (04.12.2026)
+## Methodenberichte und öffentlicher Entwicklungsstand
 
 Die aktuelle deutsche Redaktion des Methodenberichts einschließlich neuerer
 lokaler Änderungen ist die Grundlage der englischen Fassung. Frühere temporäre
@@ -161,7 +163,7 @@ umformuliert. Beide PDFs werden gemeinsam aus abgeglichenen Quellen gebaut;
 Änderungen während des Baus sperren die Übernahme.
 [Berichtsbau](docs/methodenbericht/README.md#berichtsfassungen-und-pdf-bau)
 
-`main` bleibt die führende Entwicklung. Release-Auswahl und Historienexport
-verändern weder seine Abstammung noch pauschal seine Entwicklungsnachweise.
-Die frühere Bezeichnung 1.1 in datierten Regeln beschreibt die interne
-Entwicklungsphase; die erste öffentliche Produktversion ist 0.1.0.
+Der öffentliche Zweig `main` trägt die laufende Entwicklung. Release-Auswahl
+und Historienexport ändern dessen Abstammung und Entwicklungsnachweise nicht.
+Die öffentliche Versionsreihe und der Entwicklungsstand stehen im
+[Changelog](CHANGELOG.md).

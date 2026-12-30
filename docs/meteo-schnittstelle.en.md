@@ -63,8 +63,9 @@ UTC offset and spin-up duration determine the extract.
 For the calculation, global shortwave irradiance is at least zero and
 diffuse is bounded between zero and global. Raw values are retained. The CSV
 import applies the documented BSRN checks. PALM uses the radiation series
-only in LES from the start of the main calculation. Spin-up, surface and
-RANS calculations use the clear-sky approach. Case building can use water
+only in LES from the start of the main calculation. The append step checks
+the UTC origin and time coverage against the dynamic driver.
+Spin-up, surface and RANS calculations use the clear-sky approach. Case building can use water
 temperatures from the series if the bound copy has one value for every
 hour. Soil moisture is set separately for the case. Its default is
 0.25 m³/m³ per layer and an entered starting profile can be based on
