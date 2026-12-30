@@ -47,7 +47,10 @@ Enthalten sind alle Dateien unter `INPUT/` und, sofern vorhanden,
 die fallbezogenen Quellen unter `USER_CODE/`. Dazu kommen Rezept,
 Bauprotokoll, eingefrorenes
 Wetter/Szenario, Kennzeichnung, Domainzustand, Kernmaske, Meteo-YAML sowie gegebenenfalls
-Strahlungsaufbereitung und Webprofil. Originaldateien liegen bytegetreu unter
+Strahlungsaufbereitung und Webprofil. Die vorhandenen Dateien unter
+`<fall>_paketstand/` und das Analysepaket gehören zum Ausgabe- und Ablageweg
+des [Laufs](../docs/ablage.md#pakete-zum-auswerten-und-nachrechnen).
+Originaldateien des Eingabearchivs liegen bytegetreu unter
 `/dateien/datei_…/inhalt` mit relativem Pfad und SHA-256; `manifest_json` zählt sie auf.
 Rezept und Bauprotokoll stehen zusätzlich als lesbare JSON-Attribute bereit.
 

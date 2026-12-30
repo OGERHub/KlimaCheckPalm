@@ -33,7 +33,7 @@ Antrieb    Profil oder Reihe ──────┘   friert alles ein           
 | Standortpaket | Raster des Basismodells (Gebäudehöhe, Gelände, Belag, Vegetation, Wand-/Dachcode, Grün), `materialien.json`, `paket.json` (Lage, EPSG, Drehung), `bericht.json` (Warnungen des Imports) | `projekte/<p>/paket/` | `standort_bauen.py` (`projekt.py basis`) |
 | Szenario | Maßnahmen gegenüber dem Basismodell | `projekte/<p>/varianten/<name>.json` | Weboberfläche oder Hand |
 | Antrieb | Meteo-Profil oder Mess-/TRY-Reihe mit Herkunft | `gemeinsam/klima/…`, `projekte/<p>/klima/…` | `antrieb_bauen.py`, `reihe_bauen.py` |
-| Fall | eingefroren: `INPUT/` (Static Driver, Namelist, ggf. dynamischer Treiber), `_szenario.json`, `_antrieb.json`, `_fall.json`; nach dem Lauf `OUTPUT/`, `MONITORING/` | `KC_JOBS/<fall>/` | `fall_bauen.py`, PALM |
+| Fall | gebundenes Rezept, `INPUT/` (statischer Treiber, Namelist, bei LES nach der Antriebsvorbereitung dynamischer Treiber), fallbezogene Quellen in `USER_CODE/` sowie eingefrorenes Szenario, Antrieb und Bauprotokoll; nach dem Lauf `OUTPUT/`, `MONITORING/` | `KC_JOBS/<fall>/` | `fall_bauen.py`, PALM-meteo, PALM |
 | Szenario-Paket | Maßnahmen als GeoPackage, Modellzustand und Unterschied zur Basis als GeoTIFF, Manifest mit Prüfsumme des Szenarios | `KC_JOBS/<fall>/<fall>_szenario_paket/` | `fall_bauen.py` |
 | Laufbericht | HTML, JSON, `.sha256`: Steckbrief, Eingaben und Herkunft, Materialgrundlagen, Ausgaben, PALM-Anpassungen, Namelist, Kennzahlen, Prüfsummen aller Lauf-Dateien; ältere Läufe ggf. zweite Fassung `<fall>_bericht_v2.*`; Paketstand als `<fall>_paketstand/` | `KC_JOBS/<fall>/<fall>_bericht.*` | `klimacheck_web.bericht` |
 | Einzelbericht 1.1 | Versioniertes JSON, HTML auf Deutsch und Englisch, SHA-256-Manifest. Über die Laufliste und einzeln über die Web-API abrufbar. | `ergebnisse/<fall>/berichte/` im jeweiligen Projekt oder in der allgemeinen Ergebnisablage. Nachträgliche Veröffentlichung über `KC_REPORTS` oder `KC_DATEN/berichte/`. | `klimacheck_web.ablegen` und `klimacheck_web.run_report`. [Berichtsvertrag](../spec/run-report.md#bericht-beim-ablegen) |
@@ -49,9 +49,10 @@ Was wo gespiegelt und versioniert wird: Abschnitt [Drei Schichten](#drei-schicht
 | --- | --- | --- |
 | Standortpaket | Modellraster, Materialdefinitionen, Georeferenz und Importbericht | Ausgangspunkt, um einen Fall mit Szenario und Wetter zu bauen. Eingabeherkunft im Projekt und im Paketbericht. |
 | Fallordner | gebundenes Rezept, Wetter und Szenario, erzeugte Dateien unter INPUT sowie fallbezogene Konfiguration | Nachrechnen mit dokumentierten Softwareständen, benötigten PALM-Quellen und Prozesskonfiguration. Der Laufbericht enthält Eingaben und Prüfsummen. |
-| Domain und Eingabearchiv | eingefrorener Modellzustand vor PALM-Puffer. Das Eingabearchiv enthält zusätzlich vorbereitete Treiber, vorhandene USER_CODE-Dateien und Rezeptdateien mit Hashes | Modelleingaben prüfen und extrahieren. Für einen Start muss daraus die passende PALM-Arbeitsumgebung hergestellt werden. |
+| Domain und Eingabearchiv | Die Domain hält den eingefrorenen Modellzustand nach Maßnahmen und vor dem PALM-Puffer fest. Das Eingabearchiv enthält die vorbereiteten Treiber, vorhandene USER_CODE-Dateien und Rezeptdateien mit Prüfsummen sowie die Domain, falls vorhanden. | Modelleingaben prüfen und extrahieren. Für einen Start muss daraus die passende PALM-Arbeitsumgebung hergestellt werden. |
 | Szenario- und Analysepaket | Maßnahmen, Modellzustand oder abgeleitete Karten und Tabellen je nach Export | Ortsbezogene Auswertung und QGIS. Ausgabeumfang und Zuschnitt ergeben sich aus dem jeweiligen Export. |
-| Rohpaket | TAR des Jobordners mit Laufbericht und externer Prüfsumme. Vergleichsordner und PID-Dateien entfallen. | Archivtransfer. Archiv und berichtete Laufdateien lassen sich getrennt prüfen. |
+| Ergebnis-ZIP | Abgelegte Ergebnisse samt `ablage.json`. Eine jüngere, separat veröffentlichte Fassung des Einzelberichts kann zusätzlich enthalten sein. | Die Ablagedateien stehen in `ablage.json`. Jede Fassung des Einzelberichts hat eine eigene Prüfsummendatei. |
+| Rohpaket | TAR des Jobordners mit Laufbericht. Vergleichsordner und PID-Dateien auf oberster Ebene entfallen. Der Server legt die Prüfsumme neben dem TAR ab. | Archivtransfer. TAR und berichtete Laufdateien lassen sich getrennt prüfen. |
 | Lernpaar | Auswahl von Zeitpunkten und Ergebnisfeldern aus zwei vorbereiteten Läufen | Unterricht ohne neue Rechnung. AUSWAHL.json und SHA256SUMS dokumentieren Auswahl und Herkunft. |
 
 [Fallrezept](../spec/fallrezept.md) · [Eingabearchiv](../spec/modellexport.md)
@@ -155,9 +156,14 @@ hat der Server: Nur er rechnet und legt Ergebnisse ab; dezentrale Kopien sind Sp
   `… ablegen --batch <name> --git` (mehrfach), `--projekt <id>` oder `--alle`. Eingetragen werden nur die Dateien dieses Ordners; andere Änderungen im
   Datenordner bleiben unberührt. Damit steht auch die Prüfsumme des Berichts im git.
 - **Schicht 3** übergibt `site/gemeinsam/scripts/lauf_paket.py packen <jobordner>` als tar nach
-  `KC_PALM_ARBEIT/LIEFERUNG/`; der Empfänger prüft das Entpackte mit `lauf_paket.py pruefen <ordner>` gegen die
-  Prüfsummen im Laufbericht. Der Übertragungsweg (Download, FTP, Freigabe) ist noch offen; ssh für Nutzer ist
-  nicht vorgesehen. Zur Veröffentlichung Rohausgabe und Manifest in ein Archiv (z. B. Zenodo).
+  `KC_PALM_ARBEIT/LIEFERUNG/`. Unter **Ergebnisse → Herunterladen** bietet die Oberfläche
+  das Ergebnis-ZIP und das Rohpaket an. Der Rechenserver packt das Rohpaket. Der Dialog zeigt
+  den Anfang der TAR-Prüfsumme. Die vollständige SHA-256 steht im Lieferstatus und in der
+  serverseitigen Datei `<fall>_roh.sha256`. Im entpackten Jobordner vergleicht
+  `lauf_paket.py pruefen <ordner>` die Dateien mit `lauf.pruefsummen` aus
+  `<fall>_bericht.json`. Für eine vollständige Übereinstimmung muss die Ausgabe
+  null fehlende und null abweichende Dateien melden. Bei ausschließlich fehlenden
+  Dateien ist der Rückgabewert derzeit 0.
 - **Raster nie in git**, auch nicht über git-lfs (Festlegung 15.11.2026): schon ein Oberflächenfall legt etwa
   84 MB GeoTIFF ab, eine Kette hat Dutzende Fälle. Ein Klon des Datenordners bringt aus Schicht 2 nur die
   Textdateien (Bericht, Kennzahlen, Fallangaben, `ablage.json`); die Raster kommen auf demselben Weg wie
@@ -197,8 +203,10 @@ anderer Quelle bricht in `standort_bauen.py` ab. Die Überschrift bleibt wegen �
 Die Pakete von `liebig` und `steinmuehle` bleiben, wie sie gebaut sind; ihre Standortrezepte nennen noch die
 alte Quelle und lassen sich nicht neu bauen (`site/projekt.sh <p> basis` bricht ab).
 
-Offen beim Download-Weg: kein Geländemodell im Paket (die Länder bieten DGM1, siehe Quellenrezepte).
-PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `oro_min`).
+Mit aktiviertem DGM1 übernimmt der Paketbau `gelaende_m.tif` und den NHN-Bezug in
+das Standortpaket. Der Export erfasst die DGM1-Herkunft und die Prüfsumme der
+Eingabe. Beim Bau des statischen Treibers bleibt der absolute Höhenbezug über
+`origin_z` erhalten. [Standortpaket](../spec/standortpaket.md)
 
 ## Regeln
 
