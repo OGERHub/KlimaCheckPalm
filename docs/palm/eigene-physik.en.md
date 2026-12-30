@@ -97,9 +97,18 @@ affect the domain that PALM solves.
 
 The material catalogue resolves surface and vegetation codes to documented
 database entries or PALM types. Case packages bind their material and layer
-definitions and the run report records what entered the model. The granite
+definitions. The static driver records the values sent to PALM. The granite
 roadway and parking bay albedos come from the Kotthaus literature values.
 Earlier photographic estimates are historical.
+
+For a green roof over a highly conductive outer layer, the static driver
+substitutes the thermal roof layers. It selects the most frequent suitable
+roof assembly in the case domain, giving priority to insulated assemblies.
+The original roof's albedo type, emissivity and roughness length are retained.
+The case metadata records the substituted assembly under `palm_anpassungen`.
+If the driver includes
+custom pavement layers, it also fills otherwise empty pavement layer profiles
+from the PALM defaults for each pavement type.
 
 Vegetation can use legacy cell rules, parameterised trees or the PALM
 `palm_csd` canopy model. Parameterised crowns use documented density classes
@@ -108,9 +117,15 @@ parameters. For hedges, KlimaCheck derives leaf area from the documented
 Pocock relationship and maps it to the model layers. Resolved canopy
 volumes keep their layer positions above local ground in the static driver.
 PALM accounts for terrain when placing them on its vertical grid. The
-adapter accounts for building layers separately. The PALM-version limits
-for green roofs, façades, trunks and canopy transpiration stay part of the
-interpretation.
+adapter accounts for building layers separately. PALM uses the greening
+type of the building column for both roofs and façades. During initialisation
+it overwrites the leaf area index of 1.5 from the building table. Its extensive
+branch uses 2 and a substrate depth of 0.20 m. Its intensive branch uses 4 and
+0.80 m. The first building surface of each process sets the default hydraulic
+substrate values for that process. With extensive roofs alone, the case builder
+assigns the extensive type to all building columns. When extensive roofs are
+combined with intensive roofs or façade greening, the run report flags the
+dependence on the first surface.
 
 [Material and layer definitions](../../core/klimacheck_core/materialprofile.py) ·
 [Granite values](granit-fahrbahn.en.md) ·

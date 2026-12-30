@@ -148,6 +148,8 @@ Eingaben, die Materialgrundlagen und eine Übersicht der Ausgaben.
 - `materials` enthält die Materialangaben des zugeordneten Paketstands und
   gegebenenfalls ausgewiesene Referenzwerte aus dem Materialkatalog. Der
   gespeicherte PALM-Treiber ist der Beleg für die verwendeten Modellwerte.
+  Fallbezogene Ersetzungen wie der thermische Unterbau eines Gründachs stehen
+  in `fall.json` unter `palm_anpassungen`.
 - `output_files` listet die vorgefundenen NetCDF-Dateien. `archive_contents`
   erklärt die Ablagestruktur. Welche Bestandteile tatsächlich abgelegt wurden,
   steht im Ablagemanifest.

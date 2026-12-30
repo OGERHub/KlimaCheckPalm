@@ -181,10 +181,16 @@ Der Treiber füllt diese Zellen deshalb mit PALMs Vorgabeaufbau ihres `pavement_
 
 **z0 der Gebäude.** Ohne Angabe im Gebäudesatz des Pakets gilt PALMs Wert für Gebäudeflächen, 0,001 m (`building_pars`
 Parameter 18/36, in allen sieben `building_type` gleich; `urban_surface_mod.f90`, PALM 25.10.1); der Treiber setzt
-`building_roughness_length` nur bei gesetztem `z0` (`palm_treiber.parameterfelder`). Grund: An senkrechten Wänden geht
-z0 in PALM linear als relative Rauigkeit rw = z0 / 0,001 m in den Wärmeübergang nach TUF3D ein
-(httc = rw · (11,8 + 4,2 · Ueff) − 4, `usm_surface_energy_balance`); 0,02 m ergäbe dort etwa den 20-fachen konvektiven
-Übergang. Auf Dachflächen wirkt z0 über die Monin-Obukhov-Formulierung nur logarithmisch.
+`building_roughness_length` nur bei gesetztem `z0` (`palm_treiber.parameterfelder`). Für senkrechte und nach unten
+gerichtete Flächen berechnet PALM zunächst den Wärmeübergangskoeffizienten nach TUF3D als
+`httc = rw · (11,8 + 4,2 · Ueff) − 4`, mit der relativen Rauigkeit `rw = z0 / roughness_concrete`.
+`roughness_concrete` beträgt standardmäßig 0,001 m. PALM hebt die effektive Windgeschwindigkeit bei Bedarf so an,
+dass der Koeffizient mindestens 0,1 W/(m² K) beträgt. Den daraus berechneten aerodynamischen Widerstand begrenzt
+PALM auf 1 bis 300 s/m. Der Faktor 20 zwischen den Rauigkeiten 0,02 m und 0,001 m bezieht sich auf `rw`.
+Der Wärmeübergang hängt zusätzlich von der Windgeschwindigkeit, dem Abzug von 4 W/(m² K) und der Begrenzung
+des Widerstands ab. Für nach oben gerichtete Flächen übernimmt das Stadtoberflächenmodell die
+Widerstandsformulierung des Landoberflächenmodells (`usm_surface_energy_balance`, Zeilen 4755–4816,
+[PALM-Quellstand 25.10.1](literatur/literatur.md#palm_source25101)).
 
 **LAI und Hecken.** Der LAI flächiger Vegetation und der Hecken folgt
 [Pocock et al. 2010](literatur/literatur.md#pocock2010), Tab. 3 (Sommermonate); Koeffizienten und Messbereich stehen in

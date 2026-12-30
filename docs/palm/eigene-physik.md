@@ -74,14 +74,27 @@ sind der Datensatz, sein Beleg und der beim Fallbau gebundene Stand.
 | Was | Fundstelle | Verfahren oder Wert | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | Albedo von Gebäuden | palm_treiber.albedo_typ und parameterfelder | nächstliegender PALM-Albedotyp statt freiem Wert | Abbildung; Abweichung im Bericht | Rundung auf 42 Typen |
-| Fassadenbegrünung | palm_treiber.begruenung | Anteile Wand, Fenster, Grün so gesetzt, dass ihre Summe 1 ist; Fenster nach Gebäudetyp | Abbildung (PALM-Fensteranteile) | |
-| Gründach auf Metalldach | palm_treiber.gruendach_unterbau und parameterfelder | Ersatz durch häufigsten gedämmten Dachsatz | Festlegung 15.11. (Option B) | Dachaufbau geändert |
-| Belag ohne eigene Schichten | palm_treiber.parameterfelder und pids_felder | PALM-Vorgabeschichten je Belagtyp | Abbildung | |
+| Fassadenbegrünung | palm_treiber.begruenung | Anteile Wand, Fenster und Grün ergeben zusammen 1. Der Fensteranteil stammt aus dem eigenen Gebäudesatz oder aus der PALM-Vorgabe. | Abbildung (PALM-Fensteranteile) | Grün ist auf den Anteil außerhalb der Fenster begrenzt. |
+| Gründach auf Metalldach | palm_treiber.gruendach_unterbau und parameterfelder | Thermische Schichten aus dem häufigsten geeigneten Dachsatz im Modellgebiet des Falls. Gedämmte Sätze haben Vorrang. | Festlegung 15.11. (Option B) | Der Ersatz steht in den `palm_anpassungen`. Albedotyp, Emissivität und Rauigkeitslänge des Dachs behalten ihre Werte. |
+| Belag ohne eigene Schichten | palm_treiber.unterbau_ergaenzen | Sobald der Treiber eigene Belagschichten enthält, ergänzt er die übrigen Belagzellen ohne Schichtwerte aus den PALM-Vorgaben ihres Typs. | [Materialdatenbank](../materialdatenbank.md) | Der Treiberbericht nennt die Anzahl der ergänzten Zellen. |
 | Katalogbeläge mit eigenen PALM-Werten | palm_treiber.pids_felder | z. B. Sand mit Albedotyp „desert, sandy“ | Abbildung | |
 | Standardbelag | gpkg_anlegen.anlegen, modellkarte_aktualisieren.effective_and_report, standortpaket_exportieren.exportieren und palm_treiber.pids_felder | Die Kartierung kennzeichnet unbestimmte Flächen mit dem Materialcode des Standardbelags. Das GeoPackage trägt zusätzlich optische Attribute für die Kartierung. Im Bodenraster steht der Code, den der Fallbau über Katalog und Materialdefinitionen auflöst. | [Materialdatenbank](../materialdatenbank.md) · [Export](../../site/gemeinsam/scripts/standortpaket_exportieren.py) | Die Kennzeichnung als ungeprüft betrifft die Kartierung und die Zuordnung vor Ort. |
 | Rauigkeit | palm_treiber.rauigkeit_begrenzt und die Namelistvorlagen fall_bauen.P3D und fall_bauen.P3D_PROFILE | PALM begrenzt z0 (`allow_roughness_limitation = .T.`); KlimaCheck meldet die Begrenzung je Fall | PALM, Festlegung 15.11. | |
 | Hecken (Liebig-Neuaufbau) | hecken.pocock_lai, heckenbreite und hecken_lad; palm_liebig_neuaufbau.hecken | Maske und Höhe aus dem Paket (`veg_typ == 2`, `veg_hoehe_m.tif`); LAI nach [Pocock et al. 2010](../literatur/literatur.md#pocock2010) Tab. 3, Klasse `hecke_neu`, Koeffizienten aus `materialdatenbank.json` (`regeln/pocock_lai`), am Bereichsrand geklemmt; LAD = max(LAI, 0)/h; Breite = kürzerer zusammenhängender Lauf gleich hoher Heckenzellen (Zeile/Spalte) · Zellgröße | Verfahren (DECISIONS 22.12., ENVI-met-Ausbau) | Breite aus dem Raster, nicht gemessen |
 | MOF-Laubstreu | Werkzeug `mof_laubstreu.py` (am 29.12.2026 entfernt) | PALM-Vorgabe „bare soil, medium“ | Abbildung | Streu nicht eigens modelliert |
+
+Für Dach- und Fassadenflächen übernimmt PALM die Begrünungsart aus der
+jeweiligen Gebäudesäule. Beim Initialisieren überschreibt es den
+Blattflächenindex 1,5 aus der Gebäudetabelle. Der extensive Zweig setzt ihn
+auf 2 bei 0,20 m Substrat, der intensive auf 4 bei 0,80 m. Die hydraulischen
+Standardwerte des Substrats setzt PALM einmal pro Prozess anhand seiner
+ersten Gebäudefläche. Bei extensiven Dächern ohne intensive Dächer oder
+Fassadengrün setzt der Fallbau den extensiven Typ in allen Gebäudezellen.
+Bei der Kombination extensiver Dächer mit intensiven Dächern oder Fassadengrün
+weist der Laufbericht auf die Abhängigkeit von der ersten Fläche hin
+(DECISIONS 28.12.2026, B3 und B8, `urban_surface_mod.f90` 2104–2173, 2497–2500,
+2597–2602 und 6640–6645,
+[PALM-Quellstand 25.10.1](../literatur/literatur.md#palm_source25101)).
 
 ## 4 Vegetation
 
