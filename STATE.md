@@ -1,6 +1,6 @@
 # STATE – Stand der Umsetzung
 
-## Fachabgleich: Rechenwirkung und Bodenstart (30.12.2026)
+## Fachabgleich: Rechenwirkung und Materialherkunft (30.12.2026)
 
 Der bisherige Betriebs-Checkout `b58c707` und Public auf `51897ac` sind für
 die geänderten Kernmodule und den Fallbau verglichen. Rechenwirksam sind
@@ -22,6 +22,15 @@ umfasste 67 Tests zu Gitter, Quelltextkorrekturen und Bodenstart: 64 bestanden,
 drei wurden wegen fehlender Voraussetzungen übersprungen. Eine neue
 PALM-Rechnung oder eine Änderung vorhandener Laufdaten erfolgte nicht.
 
+Die Herkunftsanzeige ist im Arbeitsbaum bereinigt. Die unbrauchbaren
+Zuordnungslisten und die darauf beruhende Quellenrekonstruktion sind entfernt.
+Gespeicherte Literaturherkünfte, eigene Materialkennungen und Zahlenwerte
+bleiben erhalten. Die gezielte Prüfung umfasst acht neue Regressionstests;
+zusammen mit Materialdatenbank, Bericht und Webspeicher bestanden 67 Tests.
+Zusätzlich sind alle 54 Materialsätze der drei vorhandenen Standortpakete
+vor und nach der Bereinigung in Deutsch und Englisch gleich. Ihre
+Datei-Prüfsummen sind unverändert. Die Bereinigung ist noch nicht committet
+oder im laufenden Betrieb bereitgestellt.
 
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 

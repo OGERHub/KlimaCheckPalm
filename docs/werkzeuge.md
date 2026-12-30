@@ -357,6 +357,7 @@ PYTHONPATH=validation/palm/les_tag:core:web:site/gemeinsam/scripts:site/gemeinsa
   test_komfort test_datenbezug test_run_report test_beobachtungen \
   test_erfassung test_web.Ergebnis test_web.Export test_pruefbefunde_teil3 \
   test_hostrada test_ergebnisse_zuschnitt test_kronenvolumen test_vegetation \
+  test_materialherkunft test_materialdatenbank test_materialwerte_im_code \
   test_ablegen test_bericht test_fall_bauen \
   test_pruefbefunde_treiber.LaubUeberDach test_batch
 node web/tests/test_fallrezept_ui.js

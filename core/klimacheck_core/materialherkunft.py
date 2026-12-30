@@ -6,16 +6,12 @@ Herkunft eines Satzes nennt dann nur PALM-Klasse, Literaturquelle oder eine Fest
 (Freigabe, Projektannahme mit Entscheidung). Fehlt eine Quelle, steht „Quelle nicht angegeben“; KlimaCheck legt
 nichts selbst fest (creu 26.12.2026).
 
-Eine Funktion für alle Ansichten (Werte an der Zelle, Materialeditor, Gebäudeauswahl, Baumangaben, Berichte,
-Laufmappe, Exporte, API): :func:`anzeige`. Dieselben Regeln schreibt ``scripts/paket_envimet_bereinigen.py`` in die
-Pakete. Zahlenwerte ändern sich nie; geändert werden nur Texte, die Kennung einer Schicht und die Zusatzangaben
-``emissivity_envimet``, ``fenster_envimet`` und ``quellkennung``, die kein Code liest.
-
-Quellen: Einträge der Materialdatenbank (core/klimacheck_core/materialdatenbank.json, Regeln in
-docs/materialdatenbank.md, „Regeln für Materialwerte“): Wärmewerte der Schichten aus den Einträgen ``material:*``;
-Albedo und Emissivität von Belägen und Außenmaterialien nach Kotthaus et al. 2014, Tab. C.1, und PALM-Klassen). Eine Quelle gilt nur, wenn die Werte des Satzes gleich den Werten
-der Tabelle sind; sonst „Quelle nicht angegeben“ (Quellen nicht raten). Die neue Kennung einer Schicht ist der
-Materialname der Wärmetabelle in Kleinschreibung.
+Eine Funktion für alle Ansichten (Werte an der Zelle, Materialeditor, Gebäudeauswahl, Baumangaben,
+Berichte, Laufmappe, Exporte und API): :func:`anzeige`. Die gespeicherte Literaturherkunft und Quellen
+je Parameter bleiben erhalten. Die Anzeige leitet keine Quellen aus einer alten Modellkennung oder
+bloßer Wertgleichheit ab. Numerische Parameter und eigene Materialkennungen werden nicht verändert.
+Die frühere doppelte Zuordnungsliste ist entfernt; Materialwerte und Belege stehen in der
+Materialdatenbank und in den gespeicherten Paketständen, nicht in diesem Anzeigemodul.
 """
 from __future__ import annotations
 
@@ -33,83 +29,8 @@ _SCHLUESSEL_ALT = ("emissivity_envimet", "fenster_envimet")
 # PALM soil_type 1–6 (materialdatenbank.json palm:soil_pars:<n>, Namen coarse … organic)
 BODENKLASSE = {1: "grob", 2: "mittel", 3: "mittelfein", 4: "fein", 5: "sehr fein", 6: "organisch"}
 
-_KOTTHAUS = "Kotthaus et al. 2014, Tab. C.1"
-_METALL = "PALM-Klasse metal (Oke 1987; Mandanici et al. 2016), nicht gemessen"
-_DACH_HELL = "PALM-Klasse roof bright, nicht gemessen; ε PALM-Dach (building_type 5)"
-# Wärmewerte (Material, λ, ρ, c, Quelle) wie in den Einträgen material:* der Materialdatenbank;
-# Albedo und Emissivität aus der Tabelle der Außenmaterialien.
-# alte Kennung -> (neue Kennung, Name, λ W/(m·K), ρc J/(m³·K), Quelle der Wärmewerte, (Albedo, ε, Quelle) oder None)
-SCHICHTMATERIAL = {
-    "–": ("ziegel", "gebrannter Ziegel", 0.398, 1612 * 840, "Johra 2021, Messung Aalborg; c IEA Annex 14",
-               (0.33, 0.94, _KOTTHAUS + ", Proben B004/B011/B013 (Ziegelton rot)")),
-    "–": ("vollziegel", "Vollziegel", 1.1, 2100 * 840, "Johra 2021, IEA Annex 14", None),
-    "–": ("porenbeton", "Porenbeton", 0.21, 600 * 1000, "Johra 2021, CSTB RT 2012", None),
-    "–": ("faserzement", "Faserzement", 0.45, 1800 * 933, "SEAI; c aus AccuRate-ρc 1,68",
-               (0.30, 0.93, _DACH_HELL)),
-    "–": ("glas", "Glas", 1.0, 2500 * 750, "Johra 2021, ISO 12524", None),
-    "–": ("plexiglas", "Plexiglas", 0.18, 1180 * 1500, "Johra 2021, ISO 12524", None),
-    "–": ("steinwolle", "Dämmung (Steinwolle)", 0.036, 140 * 840, "Johra 2021, IEA Annex 14", None),
-    "–": ("pvc", "PVC", 0.19, 1200 * 1470, "Johra 2021, IEA Annex 14", (0.43, 0.93, _KOTTHAUS + ", Probe V002")),
-    "–": ("tondachziegel", "Tondachziegel", 1.0, 2000 * 840, "SEAI; c IEA Annex 14",
-               (0.20, 0.94, _KOTTHAUS + ", Proben R001/R004/R010/R012/R013 (Keramik rot)")),
-    "–": ("tondachziegel", "Tondachziegel", 1.0, 2000 * 840, "SEAI; c IEA Annex 14",
-               (0.16, 0.92, _KOTTHAUS + ", Probe R007")),
-    "–": ("schiefer", "Schiefer", 2.2, 2400 * 1000, "Johra 2021, ISO 12524",
-               (0.12, 0.92, _KOTTHAUS + ", Proben L001u/L001d")),
-    "–": ("stahl", "Stahl", 45.0, 7800 * 480, "Johra 2021, IEA Annex 14", (0.15, 0.70, _METALL)),
-    "–": ("stahl", "Stahl", 45.0, 7800 * 480, "Johra 2021, IEA Annex 14", (0.15, 0.70, _METALL)),
-    "–": ("stahl", "Stahl", 45.0, 7800 * 480, "Johra 2021, IEA Annex 14", (0.15, 0.70, _METALL)),
-    "–": ("stahl", "Stahl", 45.0, 7800 * 480, "Johra 2021, IEA Annex 14",
-               (0.12, 0.94, _KOTTHAUS + ", Probe Z005")),
-    "–": ("bitumen-dichtbahn", "Bitumen-Dichtbahn", 0.23, 1100 * 1000, "ubakus, ISO 10456",
-               (0.07, 0.93, _KOTTHAUS + ", Probe A007")),
-    "–": ("bitumen-dichtbahn", "Bitumen-Dichtbahn", 0.23, 1100 * 1000, "ubakus, ISO 10456",
-               (0.30, 0.93, _DACH_HELL)),
-    "–": ("bitumen-dichtbahn", "Bitumen-Dichtbahn", 0.23, 1100 * 1000, "ubakus, ISO 10456",
-               (0.30, 0.93, _DACH_HELL)),
-}
-# Beläge und Böden (PROFILE): (Albedo, ε, Quelle beider, Quelle der Albedo, Quelle der ε); None: kein Wert.
-# Werte und Belege wie in der Materialdatenbank (Rangfolge: docs/materialdatenbank.md). Albedo und ε werden einzeln geprüft (creu 26.12.2026); nennt die
-# Tabelle für beide eine gemeinsame Herkunft, gilt sie für jeden der zwei Werte.
-_PFL = "PALM Pflastersteine (Oke 1987; Göttsche & Hulley 2012)"
-_KIES = "PALM-Klasse Kies, Material nicht gemessen"
-_OFFEN = "PALM vegetation_type 1"
-
-
-def _o(a, e, quelle, qa=None, qe=None):
-    return (a, e, quelle, qa or quelle, qe or quelle)
-
-
-PROFILOPTIK = {
-    "–": _o(0.08, 0.95, "PALM Asphalt (Masson et al. 2002; Oke 1987)"),
-    "–": _o(0.25, 0.93, _PFL), "–": _o(0.25, 0.93, _PFL), "–": _o(0.25, 0.93, _PFL),
-    "–": _o(0.35, 0.90, "PALM Beton (Yaghoobian et al. 2009)"),
-    "–": _o(0.42, 0.95, _KOTTHAUS + ", Probe C006 (Beton weiß)"),
-    "–": _o(0.20, 0.90, "PALM Holz (Roberts et al. 2006; Oke 1987)"),
-    "–": _o(0.40, 0.91, _KOTTHAUS + ", Proben G001–G005"),
-    "–": _o(0.37, 0.92, _KOTTHAUS + ", Sandstein S001/S003/S005"),
-    "–": _o(0.43, 0.96, _KOTTHAUS + ", Probe B014"),
-    "–": _o(0.30, 0.95,
-                 "PALM-Klasse sett (Albedo eigene Schätzung in PALM, nicht gemessen; ε Mandanici et al. 2016)",
-                 "PALM-Klasse sett (Albedo eigene Schätzung in PALM, nicht gemessen)", "Mandanici et al. 2016"),
-    "–": _o(0.12, 0.92, "PALM Kies (Masson et al. 2002; Göttsche & Hulley 2012)"),
-    "–": _o(0.12, 0.92, _KIES), "–": _o(0.12, 0.92, _KIES), "–": _o(0.12, 0.92, _KIES),
-    "–": _o(None, 0.94, _OFFEN), "–": _o(None, 0.94, _OFFEN), "–": _o(None, 0.94, _OFFEN),
-}
-# Albedo-Freigaben des Projektleiters vom 09.12.2026 (docs/palm/liebig-parameterabgleich-2026-12-09.md, Tabelle
-# „Freigegebener Modellwert“); gilt, wenn das Paket die Freigabe nennt und der Wert gleich ist (creu 26.12.2026).
-FREIGABE_ALBEDO = {"A1": 0.13, "A2": 0.12, "A3": 0.28, "A4": 0.30, "A5": 0.25, "A6": 0.42, "A7": 0.42, "A8": 0.25,
-                   "A9": 0.40, "A10": 0.50, "PDF": 0.22}
-_FREIGABE = re.compile(r"Liebig-Freigabe 09\.12\.2026 (A\d+|PDF)")
-# LAI der Oberflächenvegetation nach Pocock et al. 2010, Tab. 3 (docs/materialdatenbank.md, Regel pocock_lai).
-# Belegt ist nur die Klasse je alter Pflanzenkennung: Entscheidung Projektleiter 12.11.2026,
-# <KC_DATEN>/archiv/envimet/gemeinsam/listen/pflanzen_zuordnung.csv, Parameter KC_Klasse (creu 26.12.2026).
-# Eine Pflanzenhöhe ist nicht belegt und wird nicht angezeigt; ohne Klasse „Quelle nicht angegeben“.
-LAI_KLASSE = {"–": "gras", "–": "gras", "–": "halbnatürlich", "–": "halbnatürlich",
-              "–": "halbnatürlich"}
-# Paketquelle statt der alten Modelldatei: nur palm_liebig_ist (creu 26.12.2026); sonst entfällt nur der Verweis.
+# Bereits festgelegte Paketquelle für den historischen PALM-Liebig-Stand.
 PAKETQUELLEN = {"Palm_Liebig IST": PAKETQUELLE}
-_NAMEN = {v[0]: v[1] for v in SCHICHTMATERIAL.values()}
 
 
 def ist_kam(paketname) -> bool:
@@ -133,23 +54,6 @@ def enthaelt_alt(text) -> bool:
     return isinstance(text, str) and bool(_ENVIMET.search(text) or _KENNUNG.search(text))
 
 
-def neue_kennung(material):
-    """Sprechende eigene Kennung einer Schicht; unbekannte Kennungen bleiben."""
-    return SCHICHTMATERIAL[material][0] if material in SCHICHTMATERIAL else material
-
-
-def _gleich(a, b, rel=1e-6) -> bool:
-    return a is not None and b is not None and abs(float(a) - float(b)) <= rel * max(1.0, abs(float(b)))
-
-
-def _eintrag(material):
-    return SCHICHTMATERIAL.get(material)
-
-
-def _zahl(x, stellen=3) -> str:
-    return f"{x:.{stellen}f}".rstrip("0").rstrip(".").replace(".", ",")
-
-
 def _bodenteil(t: str) -> str | None:
     """PALM-Unterbau in lesbarer Form (auch ohne alte Kennung im Text, creu 26.12.2026); Teile mit alter Kennung
     entfallen (None)."""
@@ -164,114 +68,21 @@ def _bodenteil(t: str) -> str | None:
     return None if enthaelt_alt(t) else t
 
 
-_TEILUNG = {_DACH_HELL: ("PALM-Klasse roof bright, nicht gemessen", "PALM-Dach (building_type 5)")}
-
-
-def _optik5(t):
-    """(Albedo, ε, Quelle beider, Quelle der Albedo, Quelle der ε) aus einem Tabelleneintrag."""
-    if t is None or len(t) == 5:
-        return t
-    qa, qe = _TEILUNG.get(t[2], (t[2], t[2]))
-    return (t[0], t[1], t[2], qa, qe)
-
-
-def _optiktext(eintrag: dict, soll, offen, freigabe=None) -> list[str]:
-    """Albedo und Emissivität einzeln (creu 26.12.2026): je Wert die Tabellenquelle bei gleichem Wert, für die Albedo
-    sonst die Freigabe des Projektleiters bei gleichem Wert, sonst „Quelle nicht angegeben“. Haben beide dieselbe
-    Herkunft aus derselben Tabellenzeile, ein Satz „Albedo und Emissivität“."""
-    soll = _optik5(soll)
-    quellen = {}
-    for k in offen:
-        i = 0 if k == "albedo" else 1
-        if soll and soll[i] is not None and _gleich(eintrag.get(k), soll[i]):
-            quellen[k] = ("tabelle", soll[3 + i])
-        elif k == "albedo" and freigabe and _gleich(eintrag.get(k), FREIGABE_ALBEDO.get(freigabe)):
-            quellen[k] = ("freigabe", f"Freigabe Projektleiter 09.12.2026 ({'PDF zusätzlich' if freigabe == 'PDF' else freigabe})")
-        else:
-            quellen[k] = ("ohne", OHNE_QUELLE)
-    if len(quellen) == 2 and quellen["albedo"][0] == quellen["emissivity"][0] != "freigabe" and (
-            quellen["albedo"][0] == "ohne" or (soll and quellen["albedo"][1] == soll[3] and quellen["emissivity"][1] == soll[4])):
-        return [f"Albedo und Emissivität: {soll[2] if quellen['albedo'][0] == 'tabelle' else OHNE_QUELLE}"]
-    return [f"{'Albedo' if k == 'albedo' else 'Emissivität'}: {q}" for k, (_, q) in quellen.items()]
-
-
-def _laitext(eintrag: dict, text: str) -> str | None:
-    """LAI der Oberflächenvegetation nach Pocock et al. 2010, Tab. 3, mit der Klasse je alter Pflanzenkennung
-    (:data:`LAI_KLASSE`)."""
-    lai = eintrag.get("lai")
-    m = re.search(r"PLANT/([0-9A-Za-z]{6})", text)
-    if lai is None or not m:
-        return None
-    klasse = LAI_KLASSE.get(m.group(1))
-    if klasse is None:
-        return f"LAI: {OHNE_QUELLE}"
-    return f"LAI {_zahl(lai)}: Pocock et al. 2010, Tab. 3, Klasse {klasse} (Zuordnung Projektleiter 12.11.2026)"
-
-
-def boden_herkunft(eintrag: dict) -> str:
-    """Herkunft eines Bodensatzes ohne ENVI-met: Teile mit alter Kennung entfallen, der PALM-Unterbau wird als
-    PALM-Klasse genannt, was das Paket sonst nennt (Freigaben, Projektannahmen, Katalog) bleibt. Albedo und
-    Emissivität einzeln: Quelle der Flächentabelle bei gleichem Wert, für die Albedo sonst die Freigabe vom
-    09.12.2026 bei gleichem Wert (der Freigabeteil des Textes wird dann zu „Albedo: Freigabe …“), sonst „Quelle
-    nicht angegeben“, wenn der Text keine eigene Angabe hat. LAI nach Pocock et al. 2010."""
-    text = eintrag.get("herkunft")
+def _herkunft_text(text, bereich: str) -> str:
+    """Vorhandene Quellen anzeigen, verbliebene Altverweise ausblenden; keine Quellen zuordnen."""
     if not text:
         return OHNE_QUELLE
-    if not enthaelt_alt(text):                      # nur der Unterbau lesbar, sonst unverändert
-        return " · ".join(_bodenteil(t.strip()) or t.strip() for t in text.split("·"))
-    profil = re.search(r"PROFILE/([0-9A-Za-z]{6})", text)
-    teile = [x for x in (_bodenteil(t.strip()) for t in text.split("·")) if x]
-    if not any(t.startswith("PALM-") for t in teile) and eintrag.get("soil_type") is not None:
-        n = int(eintrag["soil_type"])
-        teile.append(f"PALM-Bodenklasse {n} ({BODENKLASSE.get(n, '?')})")
-    soll = PROFILOPTIK.get(profil.group(1)) if profil else None
-    belegt = eintrag.get("parameter_quellen") or {}                 # Quellen je Wert, die das Paket nennt
-    offen = [k for k, n in (("albedo", "Albedo"), ("emissivity", "Emissivität"))
-             if eintrag.get(k) is not None and k not in belegt and not any(n in t for t in teile)]
-    fr = next((m.group(1) for t in teile if (m := _FREIGABE.fullmatch(t))), None)
-    if offen:
-        optik = _optiktext(eintrag, soll, offen, fr)
-        if fr and any(t.startswith("Albedo: Freigabe") for t in optik):
-            teile = [t for t in teile if not _FREIGABE.fullmatch(t)]
-            teile = [optik.pop(next(i for i, t in enumerate(optik) if t.startswith("Albedo: Freigabe")))] + teile
-        teile += optik
-    if (lai := _laitext(eintrag, text)) and not any(t.startswith("LAI") for t in teile):
-        teile.append(lai)
-    return " · ".join(teile) or OHNE_QUELLE
-
-
-def gebaeude_herkunft(eintrag: dict) -> str:
-    """Herkunft eines Wand- oder Dachsatzes ohne ENVI-met: Quelle der Wärmewerte je Schichtmaterial und der Albedo
-    und Emissivität der Außenschicht laut Tabelle, je Wert einzeln und nur bei gleichem Wert; Fenster nach PALM.
-    Ganz Fenster (Anteil 1 mit PALM-Fenster): kein Satz zu Albedo und Emissivität, weil sie mit Wandanteil 0 nicht
-    wirken (radiation_model_mod.f90 und urban_surface_mod.f90 gewichten mit frac; geprüft am statischen Treiber von
-    palm_liebig_ist, creu 26.12.2026)."""
-    text = eintrag.get("herkunft")
-    if not enthaelt_alt(text):
-        return text if text else OHNE_QUELLE
-    schichten = eintrag.get("schichten") or []
-    waerme, gesehen = [], set()
-    for s in schichten:
-        mat = s.get("material")
-        if mat in gesehen:
-            continue
-        gesehen.add(mat)
-        e = _eintrag(mat)
-        if e and _gleich(s.get("lambda"), e[2]) and _gleich(s.get("rho_c"), e[3]):
-            eintrag_text = f"{e[1]} nach {e[4]}"
-        else:
-            eintrag_text = f"{e[1] if e else _NAMEN.get(mat, 'Schicht')}: {OHNE_QUELLE}"
-        if eintrag_text not in waerme:
-            waerme.append(eintrag_text)
-    teile = ["Wärmewerte: " + "; ".join(waerme)] if waerme else []
-    f = eintrag.get("fenster")
-    ganz_fenster = bool(f and float(f) >= 1.0 and eintrag.get("fenster_palm_vorgabe"))
-    aussen = _eintrag(schichten[0].get("material")) if schichten else None
-    offen = [k for k in ("albedo", "emissivity") if eintrag.get(k) is not None]
-    if offen and not ganz_fenster:
-        teile += _optiktext(eintrag, aussen[5] if aussen else None, offen)
-    if f and eintrag.get("fenster_palm_vorgabe"):
-        teile.append(f"Fenster {round(float(f) * 100):d} %: PALM-Fenster des building_type")
+    if bereich != "boden" and not enthaelt_alt(text):
+        return text
+    teile = []
+    for t in text.split("·"):
+        t = t.strip()
+        if bereich == "boden":
+            t = _bodenteil(t)
+        elif enthaelt_alt(t):
+            t = None
+        if t:
+            teile.append(t)
     return " · ".join(teile) or OHNE_QUELLE
 
 
@@ -280,12 +91,12 @@ def material_bereinigt(eintrag: dict, bereich: str) -> dict:
     if not isinstance(eintrag, dict):
         return eintrag
     d = copy.deepcopy(eintrag)
-    d["herkunft"] = (gebaeude_herkunft if bereich == "gebaeude" else boden_herkunft)(eintrag)
+    d["herkunft"] = _herkunft_text(eintrag.get("herkunft"), bereich)
     for k in _SCHLUESSEL_ALT:
         d.pop(k, None)
     for s in d.get("schichten") or []:
-        if isinstance(s, dict) and "material" in s:
-            s["material"] = neue_kennung(s["material"])
+        if isinstance(s, dict) and enthaelt_alt(s.get("material")):
+            s.pop("material")
     if enthaelt_alt(d.get("name")):
         d["name"] = _KENNUNG.sub("", _ENVIMET.sub("", d["name"])).strip(" ,·/") or d.get("herkunft")
     return d

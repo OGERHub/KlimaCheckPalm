@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Veraltete Herkunftszuordnungen entfernen (30.12.2026)
+
+Die Projektleitung beauftragt die Bereinigung der durch gefilterte
+Kennungen unbrauchbaren Zuordnungslisten in `materialherkunft.py`.
+Maßgeblich sind die vorhandenen Materialsätze und ihre gespeicherten
+Literaturherkünfte. Die Anzeigebereinigung übernimmt diese Angaben,
+entfernt verbliebene Verweise auf das Vorläufermodell und zeigt bei
+fehlender Quelle „Quelle nicht angegeben“. Sie rekonstruiert keine
+Zuordnung aus alten Kennungen oder bloßer Wertgleichheit. Eigene
+Materialkennungen und numerische Parameter bleiben erhalten.
+
 ## Kontaktadresse auch für Webmailer (30.12.2026)
 
 Die Projektleitung verlangt neben dem Öffnen des lokalen Mailprogramms

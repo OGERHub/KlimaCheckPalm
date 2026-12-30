@@ -6,6 +6,20 @@ Extraktion: 2026-11-17T21:42:07.393372+00:00; Ausgangscommit `0ee8f983c64399128e
 
 Herkunft bleibt je Eigenschaft erhalten. Modelltypen sind Zuordnungen; eine gleiche Bezeichnung behauptet keine physikalische Gleichheit.
 
+## Herkunft in Anzeige und Bericht
+
+Die Herkunftsanzeige übernimmt die gespeicherten Literaturangaben und Quellen
+je Parameter aus dem jeweiligen Materialstand. Eigene Materialkennungen und
+numerische Werte bleiben erhalten. Sie ordnet keine Quelle anhand einer alten
+Modellkennung oder bloßer Wertgleichheit zu. Die früheren Zuordnungslisten mit
+gefilterten Schlüsseln sind aus `materialherkunft.py` entfernt.
+
+Bei fehlender Herkunft erscheint „Quelle nicht angegeben“. Verbliebene
+Rückverweise auf das Vorläufermodell werden in der Anzeige ausgeblendet. Die Bereinigung
+schreibt keine Paketdateien und ändert keine gespeicherten Rechenfälle.
+[Anzeigeweg](../core/klimacheck_core/materialherkunft.py)
+· [Regressionstests](../core/tests/test_materialherkunft.py).
+
 Die vollstaendige maschinenlesbare Fassung steht in [materialdatenbank.json](../core/klimacheck_core/materialdatenbank.json); Struktur: [Schema](../spec/materialdatenbank.schema.json).
 
 ## Umfang

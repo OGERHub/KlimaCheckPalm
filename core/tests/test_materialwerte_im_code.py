@@ -22,8 +22,7 @@ MATERIALGROESSE = re.compile(r"albedo|emis|(^|_)lai($|_)|(^|_)lad($|_)|z0|lambda
 AUSNAHMEN = {
     ("core/klimacheck_core/komfort.py", "Z0_UTCI"): "Verfahrensparameter der Windumrechnung für UTCI (eigene-physik.md, 6)",
     ("core/klimacheck_core/palm_treiber.py", "GEDAEMMT_LAMBDA"): "Schwelle zum Erkennen gedämmter Dachschichten (Festlegung 15.11.2026)",
-    ("core/klimacheck_core/materialherkunft.py", "FREIGABE_ALBEDO"): "Vergleichswerte der Herkunftsanzeige, kein Wert für "
-        "den Fallbau: Albedo-Freigaben vom 09.12.2026 (docs/palm/liebig-parameterabgleich-2026-12-09.md, creu 26.12.2026)",
+
 }
 # Ersterstellung der Datenbank: liest Quellen und Code, schreibt keine Werte in den Fallbau
 OHNE = {"scripts/materialdatenbank_extrahieren.py"}

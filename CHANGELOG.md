@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Die Herkunftsanzeige verwendet die gespeicherten Literaturherkünfte.
+  Die unbrauchbaren Zuordnungslisten mit gefilterten Kennungen und die
+  darauf beruhende Quellenrekonstruktion sind entfernt. Vorhandene
+  Materialwerte und eigene Kennungen bleiben erhalten.
 - Der fachliche Abgleich präzisiert den Boden-Handwert im deutschen und
   englischen Methodenabschnitt. Die deutsche Seite der PALM-Korrekturen
   ist vollständig übersetzt; vorhandene Sprungmarken bleiben gültig.
