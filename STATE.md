@@ -1,5 +1,28 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich: Rechenwirkung und Bodenstart (30.12.2026)
+
+Der bisherige Betriebs-Checkout `b58c707` und Public auf `51897ac` sind für
+die geänderten Kernmodule und den Fallbau verglichen. Rechenwirksam sind
+die 20-m-Untergrenze des Streckungsbeginns, die fallbezogene Korrektur der
+2-m-Feuchtdiagnose und die freigegebene Ersatzschicht schmaler Parameterkronen.
+Der HOSTRADA-Zuschnitt stellt zusätzlich die erste benötigte Vorlaufstunde
+bereit. Die Bodenformeln und die Formeln des Wetterantriebs sind gegenüber
+diesem Betriebsstand unverändert; dort wurden Kommentare präzisiert.
+Die Teilsteuerung ist unverändert. Eine vor einer späteren Fortsetzung
+ergänzte Feuchtdiagnose-Quellkopie betrifft deren neue Ausgaben, nicht einen
+bereits laufenden PALM-Prozess.
+
+Der Methodenabschnitt zum Boden-Handwert nennt jetzt in Deutsch und Englisch
+die ersten 24 Stundenwerte des Anpassungsfensters. Die deutsche Seite der
+PALM-Quelltextkorrekturen ist vollständig ins Deutsche übertragen und gegen
+die englische Gegenfassung abgeglichen; Codebezeichner, Tabellenzahlen und
+bisherige Sprungmarken bleiben erhalten. Die gezielte Prüfung auf `51897ac`
+umfasste 67 Tests zu Gitter, Quelltextkorrekturen und Bodenstart: 64 bestanden,
+drei wurden wegen fehlender Voraussetzungen übersprungen. Eine neue
+PALM-Rechnung oder eine Änderung vorhandener Laufdaten erfolgte nicht.
+
+
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 
 Abgeglichen mit dem Git-Verlauf bis `353087f`. Commitstatus und Bereitstellung

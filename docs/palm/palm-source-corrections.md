@@ -1,23 +1,22 @@
-# PALM source corrections in KlimaCheck
+# PALM-Quelltextkorrekturen in KlimaCheck
 
 [English](palm-source-corrections.en.md)
 
-Status 30.12.2026. KlimaCheck changes three source files of PALM 25.10.1 (commit
-`d0c15822d0c60a665445286b3036ac04eef7a3d6`) for every LES. These corrections are **not confirmed by the PALM
-developers**.
+Stand 30.12.2026. KlimaCheck ändert für jede LES drei Quelldateien von PALM 25.10.1
+(Commit `d0c15822d0c60a665445286b3036ac04eef7a3d6`). Diese Korrekturen sind
+**von den PALM-Entwicklern nicht bestätigt**.
 
-For each LES, KlimaCheck reads the three files from the build directory
-`MAKE_DEPOSITORY_<configuration>`. It writes the resulting copies to
-`<job>/USER_CODE/`, which palmrun compiles via `%user_source_path`.
-The code checks the expected locations for all six corrections. The
-separable filter affects four loops, and an already corrected source is
-recognised. Missing or ambiguous locations stop the case build with a
-message. The case file `fall.json` records each correction under
-`palm_quelltext`, including the reason and the SHA-256 hashes of the
-source file read and of the resulting USER_CODE file. The run report
-lists the corrections under model adjustments.
+KlimaCheck liest die drei Dateien für jede LES aus dem Bauverzeichnis
+`MAKE_DEPOSITORY_<configuration>` und schreibt die bearbeiteten Kopien nach
+`<job>/USER_CODE/`. palmrun übersetzt sie über `%user_source_path`.
+Der Code prüft die erwarteten Fundstellen aller sechs Korrekturen. Der separable
+Filter betrifft vier Schleifen; bereits korrigierte Quellen werden erkannt.
+Fehlende oder mehrdeutige Fundstellen beenden den Fallbau mit einer Meldung.
+Die Falldatei `fall.json` erfasst jede Korrektur unter `palm_quelltext`, mit Grund
+und SHA-256-Prüfsummen der gelesenen Quelle und der resultierenden USER_CODE-Datei.
+Der Laufbericht führt die Korrekturen unter Modellanpassungen auf.
 
-Line numbers refer to `packages/palm/model/src/` of PALM 25.10.1.
+Zeilennummern beziehen sich auf `packages/palm/model/src/` von PALM 25.10.1.
 
 ## Die sechs Änderungen im Überblick
 
@@ -44,10 +43,11 @@ das Fehlerbild und die vorhandenen Nachweise für jede Änderung.
 
 ## Patch
 
-[`install/patches/palm_25.10.1_klimacheck.patch`](../../install/patches/palm_25.10.1_klimacheck.patch) contains all
-six corrections against the unchanged files. It is generated from `palm_quelltext.KORREKTUREN` by
-`scripts/palm_patch_erzeugen.py`; the test `core/tests/test_palm_quelltext.py` (`PatchDatei`) checks that the patch
-matches the code. To apply it in a PALM 25.10.1 source tree:
+[`install/patches/palm_25.10.1_klimacheck.patch`](../../install/patches/palm_25.10.1_klimacheck.patch)
+enthält alle sechs Korrekturen gegenüber den unveränderten Dateien.
+`scripts/palm_patch_erzeugen.py` erzeugt ihn aus `palm_quelltext.KORREKTUREN`.
+Der Test `core/tests/test_palm_quelltext.py` (`PatchDatei`) prüft, dass Patch und Code
+übereinstimmen. Anwendung in einem PALM-25.10.1-Quellverzeichnis:
 
 ```bash
 cd palm_model_system-d0c15822d0c60a665445286b3036ac04eef7a3d6
@@ -55,165 +55,223 @@ patch -p1 --dry-run < <klimacheck>/install/patches/palm_25.10.1_klimacheck.patch
 patch -p1 < <klimacheck>/install/patches/palm_25.10.1_klimacheck.patch
 ```
 
-Then rebuild PALM (`palmbuild`). KlimaCheck itself does not need this; it uses `USER_CODE` per case. PALM is free
-software under the GNU General Public License, version 3 or later. The patch contains PALM code and is under the same
-licence.
+Danach PALM mit `palmbuild` neu bauen. KlimaCheck selbst benötigt diesen Schritt
+nicht, weil es je Fall `USER_CODE` verwendet. PALM ist freie Software unter der
+GNU General Public License, Version 3 oder neuer. Der Patch enthält PALM-Code und
+steht unter derselben Lizenz.
 
-## 1. Boundary errors
+<a id="1-boundary-errors"></a>
 
-The three boundary corrections change boundary values where their respective
-conditions apply. The result view, run list and report identify LES runs
-computed without the corrections.
+## 1. Randfehler
 
-**1a. v at the left (west) boundary** — `synthetic_turbulence_generator_mod.f90`, `stg_main`, line 1526, branch for
-offline nesting and child domains. Reason in `fall.json`: `stg_west_boundary_v`.
+Die drei Randkorrekturen ändern Randwerte, wenn ihre jeweiligen Bedingungen
+zutreffen. Ergebnisansicht, Laufliste und Bericht kennzeichnen LES-Läufe,
+die ohne die Korrekturen gerechnet wurden.
 
-- In PALM: `v(k,j,-1) = ( v(k,j,nxr+1) + dist_yz(k,j,2) ) * …`. The boundary value of v is replaced by the value at
-  `nxr+1`. For u and w at the same boundary, PALM uses the boundary value itself.
-- Change: `v(k,j,-1) = ( v(k,j,-1) + dist_yz(k,j,2) ) * …`. The similar line at the right boundary (line 1563,
-  `nxr+1` on both sides) is correct and stays.
-- Consequence: `nxr` is the last local index of the left-most process. With more than one process along x, `nxr+1`
-  lies inside the model domain, so v at the left boundary comes from the interior, and the place depends on the domain
-  decomposition. With inflow from the west, this distorted v enters the domain.
-- Evidence: LES `kc_palm_liebig_ist_ist_v0_2_0_3` (211 × 379 × 88 grid points, dx = 1 m, 8 processes, 2 × 4, offline
-  nesting, buildings). The left subdomain has 106 columns, so `nxr+1` is x index 106. 30-min means of v at 14.5 m:
-  during inflow from the west, v at x = 0 correlates with v at x = 106 with 0.99, and the correlation over x = 40 to
-  204 is highest exactly at x = 106; u and w show no such maximum. Mean v 1:30 to 2:00 h: prescribed about
-  −0.56 m/s, right boundary −0.60 m/s, left boundary −0.33 m/s, x = 106 −0.29 m/s.
-- Evidence with the correction: LES `kc_palm_liebig_ist_ist_v0_2_0_4` with the five corrections available on 25 December, otherwise the same as
-  `kc_palm_liebig_ist_ist_v0_2_0_3`. Means of v at 14.5 m during inflow from the west, without the correction
-  (`v0_2_0_3`) and with it (`v0_2_0_4`):
+**1a. v am linken Westrand** — `synthetic_turbulence_generator_mod.f90`, `stg_main`,
+Zeile 1526, Zweig für Offline-Nesting und untergeordnete Gebiete.
+Grund in `fall.json`: `stg_west_boundary_v`.
 
-  | Mean | Left boundary | Right boundary | Correlation of the left boundary with x = 106 |
+- In PALM: `v(k,j,-1) = ( v(k,j,nxr+1) + dist_yz(k,j,2) ) * …`. Der Randwert
+  von v wird durch den Wert bei `nxr+1` ersetzt. Für u und w am selben Rand
+  verwendet PALM den Randwert selbst.
+- Änderung: `v(k,j,-1) = ( v(k,j,-1) + dist_yz(k,j,2) ) * …`. Die ähnliche
+  Zeile am rechten Rand (Zeile 1563, `nxr+1` auf beiden Seiten) ist richtig
+  und bleibt erhalten.
+- Folge: `nxr` ist der letzte lokale Index des äußersten linken Prozesses.
+  Bei mehreren Prozessen in x-Richtung liegt `nxr+1` im Modellgebiet. Der
+  Wert von v am linken Rand stammt dann aus dem Inneren; dessen Lage hängt
+  von der Gebietszerlegung ab. Bei Einstrom aus Westen gelangt dieser
+  verfälschte Wert in das Gebiet.
+- Nachweis: LES `kc_palm_liebig_ist_ist_v0_2_0_3` (211 × 379 × 88 Gitterpunkte,
+  dx = 1 m, 8 Prozesse, 2 × 4, Offline-Nesting, Gebäude). Das linke Teilgebiet
+  hat 106 Spalten, `nxr+1` ist daher x-Index 106. In den 30-min-Mitteln von v
+  in 14,5 m korreliert v bei x = 0 während des Einstroms aus Westen mit v
+  bei x = 106 mit 0,99. Unter den Positionen x = 40 bis 204 liegt das Maximum
+  genau bei x = 106; u und w zeigen dort kein solches Maximum. Mittel von v
+  von 1:30 bis 2:00 h: Vorgabe etwa −0,56 m/s, rechter Rand −0,60 m/s,
+  linker Rand −0,33 m/s, x = 106 −0,29 m/s.
+- Nachweis mit Korrektur: LES `kc_palm_liebig_ist_ist_v0_2_0_4` mit den fünf
+  am 25. Dezember verfügbaren Korrekturen, sonst gleich wie
+  `kc_palm_liebig_ist_ist_v0_2_0_3`. Mittel von v in 14,5 m bei Einstrom aus
+  Westen, ohne Korrektur (`v0_2_0_3`) und mit ihr (`v0_2_0_4`):
+
+  | Mittel | Linker Rand | Rechter Rand | Korrelation des linken Rands mit x = 106 |
   |---|---|---|---|
-  | 0:00 to 0:30 h, prescribed 0.99 m/s | 0.67 → 0.99 m/s | 1.04 → 1.06 m/s | 0.99 → −0.17 |
-  | 1:30 to 2:00 h, prescribed −0.56 m/s | −0.33 → −0.56 m/s | −0.60 → −0.64 m/s | 0.99 → −0.18 |
+  | 0:00 bis 0:30 h, Vorgabe 0,99 m/s | 0,67 → 0,99 m/s | 1,04 → 1,06 m/s | 0,99 → −0,17 |
+  | 1:30 bis 2:00 h, Vorgabe −0,56 m/s | −0,33 → −0,56 m/s | −0,60 → −0,64 m/s | 0,99 → −0,18 |
 
-  With the correction, the left (west) boundary meets the prescribed value to two decimal places, and v there no
-  longer follows x = 106. This is a check by KlimaCheck; the PALM developers have not confirmed the correction.
+  Mit Korrektur trifft der linke Westrand die Vorgabe auf zwei
+  Nachkommastellen; v folgt dort nicht mehr dem Wert bei x = 106. Dies ist
+  eine Prüfung durch KlimaCheck, keine Bestätigung der PALM-Entwickler.
 
-**1b. q_p at the south boundary** — `nesting_offl_mod.f90`, `nesting_offl_bc`, line 2172. Reason:
-`nesting_offl_south_q_p`.
+**1b. q_p am Südrand** — `nesting_offl_mod.f90`, `nesting_offl_bc`, Zeile 2172.
+Grund: `nesting_offl_south_q_p`.
 
-- In PALM: `IF ( humidity )  q_p(:,nys+1,:) = q(:,nys-1,:)`. u, w and pt use `nys-1` in the same block.
-- Change: `q_p(:,nys-1,:) = q(:,nys-1,:)`.
-- Consequence: the second time level of humidity is written to a row inside
-  the domain. The southern ghost row receives the value with the correction.
-  The effect on the results is not quantified.
-- Evidence: found by reading the code; the other three boundaries are consistent.
+- In PALM: `IF ( humidity )  q_p(:,nys+1,:) = q(:,nys-1,:)`. u, w und pt
+  verwenden im selben Block `nys-1`.
+- Änderung: `q_p(:,nys-1,:) = q(:,nys-1,:)`.
+- Folge: Die zweite Feuchte-Zeitebene wird in eine Zeile innerhalb des
+  Gebiets geschrieben. Mit Korrektur erhält die südliche Geisterzeile
+  diesen Wert. Die Auswirkung auf die Ergebnisse ist nicht quantifiziert.
+- Nachweis: beim Lesen des Quelltexts gefunden; die anderen drei Ränder
+  sind konsistent.
 
-**1c. Corner ghost points of u and v** — `nesting_offl_mod.f90`, `nesting_offl_bc`, inserted before line 2141
-(`!-- Finally, set second time level.`). Reason: `nesting_offl_corner_ghost_points`.
+**1c. Eck-Geisterpunkte von u und v** — `nesting_offl_mod.f90`,
+`nesting_offl_bc`, eingefügt vor Zeile 2141
+(`!-- Finally, set second time level.`). Grund: `nesting_offl_corner_ghost_points`.
 
-- In PALM: `nesting_offl_bc` sets u and v on the four sides, but not at the corner points outside the domain (for
-  example `u(:,nys-1,nxl)` or `v(:,nyn+1,nxr+1)`). These keep their initial value.
-- Change: one block that sets, for each corner with Dirichlet boundaries on both sides, the u and v corner points to
-  the current boundary value of the neighbouring cell. Nothing else changes.
-- Consequence: with turning wind, the old corner value creates artificial shear in the corner cell, the subgrid
-  turbulent kinetic energy grows, and the diffusion criterion lowers the time step of the whole domain.
-- Evidence: finding of the project lead, time step 0.23 s instead of 0.35 s. The test
-  `core/tests/test_palm_quelltext.py` compiles the block with gfortran on a small field: all eight corner regions get
-  the boundary value, the interior stays unchanged.
+- In PALM: `nesting_offl_bc` setzt u und v an den vier Seiten, aber nicht an
+  den Eckpunkten außerhalb des Gebiets, etwa `u(:,nys-1,nxl)` oder
+  `v(:,nyn+1,nxr+1)`. Dort bleiben die Anfangswerte erhalten.
+- Änderung: Ein Block setzt an jeder Ecke mit Dirichlet-Rändern auf beiden
+  Seiten die Eckwerte von u und v auf den aktuellen Randwert der Nachbarzelle.
+  Weitere Änderungen enthält der Block nicht.
+- Folge: Bei drehendem Wind erzeugt der alte Eckwert eine künstliche
+  Scherung in der Eckzelle. Die nicht aufgelöste turbulente kinetische
+  Energie wächst, und das Diffusionskriterium senkt den Zeitschritt für das
+  ganze Gebiet.
+- Nachweis: Befund der Projektleitung, Zeitschritt 0,23 s statt 0,35 s. Der
+  Test `core/tests/test_palm_quelltext.py` übersetzt den Block mit gfortran
+  für ein kleines Feld: Alle acht Eckbereiche erhalten den Randwert, das
+  Innere bleibt unverändert.
 
 ## 2. Compiler
 
-**a33 with GCC vectorisation** — `synthetic_turbulence_generator_mod.f90`, `calc_coeff_matrix`, loop at line 2380.
-Reason: `stg_a33_sqrt_vectorized`.
+**a33 bei GCC-Vektorisierung** — `synthetic_turbulence_generator_mod.f90`,
+`calc_coeff_matrix`, Schleife in Zeile 2380. Grund: `stg_a33_sqrt_vectorized`.
 
-- In PALM: `SQRT( a33(k) )` (line 2383) stands inside `IF ( a33(k) > 10E-6_wp )`. GCC 13.3 with `-O3` vectorises the
-  loop and computes the square root before the test (`sqrtpd`). With negative `a33`, `-ffpe-trap=invalid` stops the
-  run, although the result would be discarded.
-- Change: one line `!GCC$ NOVECTOR` directly before `DO  k = nzb+1, nzt+1`. The formulas stay the same.
-- Consequence: without it, the run stops with SIGFPE. Results do not change.
-- Evidence: LES `kc_palm_liebig_ist_ist_v0_2_0_1` stopped with SIGFPE at the start of part 7 (model time 3:00) and
-  continued from the restart with the line. A test loop with negative `a33`, compiled with gfortran 13.3 and the
-  options of the palmrun configuration, stopped without the line and gave `10E-8` with it.
+- In PALM steht `SQRT( a33(k) )` (Zeile 2383) innerhalb von
+  `IF ( a33(k) > 10E-6_wp )`. GCC 13.3 vektorisiert die Schleife mit `-O3`
+  und berechnet die Wurzel vor der Bedingung (`sqrtpd`). Bei negativem `a33`
+  beendet `-ffpe-trap=invalid` den Lauf, obwohl das Ergebnis verworfen würde.
+- Änderung: Eine Zeile `!GCC$ NOVECTOR` unmittelbar vor
+  `DO  k = nzb+1, nzt+1`. Die Formeln bleiben gleich.
+- Folge: Ohne diese Zeile bricht der Lauf mit SIGFPE ab. Die Ergebnisse
+  ändern sich nicht.
+- Nachweis: LES `kc_palm_liebig_ist_ist_v0_2_0_1` brach zu Beginn von Teil 7
+  (Modellzeit 3:00) mit SIGFPE ab und wurde mit dieser Zeile ab der Sicherung
+  fortgesetzt. Eine Testschleife mit negativem `a33`, übersetzt mit gfortran
+  13.3 und den Optionen der palmrun-Konfiguration, brach ohne die Zeile ab
+  und ergab mit ihr `10E-8`.
 
-## 3. Speed only
+<a id="3-speed-only"></a>
 
-**Separable filter of the seeds** — `synthetic_turbulence_generator_mod.f90`, `stg_generate_seed_yz` (lines 1920,
-1933) and `stg_generate_seed_xz` (lines 2094, 2107). Reason: `stg_seed_separable_filter`.
+## 3. Nur Rechenzeit
 
-- In PALM: for each boundary point, the seed sums over a rectangle of eddy size, `b_y(jj,k) * b_z(kk,k) *
-  rand_it(k+kk,j+jj)`.
-- Change: the filter is separable per height. The four loops (local and distributed, in both routines) first sum along
-  z into a helper array `seed_z`, then along the horizontal direction; one declaration of `seed_z` per routine.
-- Consequence: same result except rounding; less computing time, most of all when the eddies are large.
-- Evidence: in a test run at 14 h local time, `synthetic_turbulence_gen` took 87.6 of 254 s, of which 85.2 s were
-  `STG f_n factors`. The test `core/tests/test_palm_quelltext.py` compiles the old and the new routines with the
-  options of the palmrun configuration and compares them for eddy sizes of 3, 30 and 90 points: at most 1E-12 relative
-  difference.
+**Separabler Filter der Zufallsfelder** — `synthetic_turbulence_generator_mod.f90`,
+`stg_generate_seed_yz` (Zeilen 1920, 1933) und `stg_generate_seed_xz`
+(Zeilen 2094, 2107). Grund: `stg_seed_separable_filter`.
 
-## 4. Humidity at 2 m
+- In PALM summiert der Ansatz für jeden Randpunkt über ein Rechteck von
+  Wirbelgröße: `b_y(jj,k) * b_z(kk,k) * rand_it(k+kk,j+jj)`.
+- Änderung: Der Filter ist je Höhe separabel. Die vier Schleifen, lokal und
+  verteilt in beiden Routinen, summieren zuerst in z-Richtung in das Hilfsfeld
+  `seed_z`, danach waagerecht. Jede Routine erhält eine Deklaration von `seed_z`.
+- Folge: Bis auf Rundung dasselbe Ergebnis bei geringerer Rechenzeit,
+  besonders für große Wirbel.
+- Nachweis: In einem Testlauf um 14 Uhr Ortszeit benötigte
+  `synthetic_turbulence_gen` 87,6 von 254 s, davon entfielen 85,2 s auf
+  `STG f_n factors`. Der Test `core/tests/test_palm_quelltext.py` übersetzt die
+  alte und die neue Routine mit den Optionen der palmrun-Konfiguration und
+  vergleicht Wirbelgrößen von 3, 30 und 90 Punkten: höchstens 1E-12 relative
+  Abweichung.
 
-In PALM 25.10.1, the linear branch of `calc_2m_mixing_ratio` in
-`diagnostic_output_quantities_mod.f90` (lines 4635–4636) multiplies the
-height difference by the spacing of the two adjacent levels. The
-case-specific source divides by the spacing. The surface-layer
-similarity branch is untouched. The record in `fall.json` uses the
-reason `diagnostic_2m_mixing_ratio_spacing`.
+<a id="4-humidity-at-2-m"></a>
 
-The two forms coincide numerically when the levels are 1 m apart.
-For wider spacing, the original formula increases the magnitude of
-the interpolation increment. In a calculation on 30 December 2026
-with synthetic humidity values of 8 and 10 g/kg centred on 2 m,
-the original expression at 2 m level spacing yields 12 g/kg and
-the corrected one 9 g/kg. Using the KlimaCheck UTCI calculation,
-with 2 m/s reference wind, 1000 hPa surface pressure and the
-air/radiant temperature pairs 30/55 °C and 35/60 °C, the difference
-is +0.60 and +0.49 °C respectively. This is a calculation with
-synthetic profiles using the comfort code at `acb3cb6`, without
-a PALM run.
+## 4. Feuchte in 2 m
 
-The case-local change affects future PALM output. A correction added
-before a continuation applies to the new output only. KlimaCheck
-calculates UTCI when reading the stored files. It preferentially uses
-the matching terrain-following mask where available. To reconstruct
-the exact linear 2-m humidity from stored fields, the two original
-vapour mixing ratios and the heights that bound the target level
-must be known. A stored `qv_2m` value alone gives insufficient
-information for that reconstruction.
+Der lineare Zweig von `calc_2m_mixing_ratio` in PALM 25.10.1,
+`diagnostic_output_quantities_mod.f90` (Zeilen 4635–4636), multipliziert
+den Höhenabstand mit der Schichtweite der benachbarten Ebenen. Die
+fallbezogene Quellkopie teilt durch die Schichtweite. Der Zweig für das
+Ähnlichkeitsprofil der bodennahen Schicht bleibt unverändert. Der Nachweis
+in `fall.json` verwendet den Grund `diagnostic_2m_mixing_ratio_spacing`.
 
-## Known platform issues
+Bei einem Ebenenabstand von 1 m stimmen beide Formen zahlenmäßig überein.
+Bei größerem Abstand vergrößert die ursprüngliche Formel den Betrag des
+Interpolationszuwachses. Eine Rechnung vom 30. Dezember 2026 mit
+synthetischen Feuchtewerten von 8 und 10 g/kg, deren Ebenen symmetrisch
+um 2 m liegen, ergibt bei 2 m Ebenenabstand ursprünglich 12 g/kg und
+korrigiert 9 g/kg. Mit KlimaChecks UTCI-Rechnung, 2 m/s Bezugswind,
+1000 hPa Bodendruck und den Paaren aus Luft- und Strahlungstemperatur
+30/55 °C und 35/60 °C beträgt die Differenz +0,60 beziehungsweise
++0,49 °C. Dies ist eine Rechnung mit synthetischen Profilen und dem
+Komfortcode auf `acb3cb6`, ohne PALM-Lauf.
 
-Not errors in PALM; documented here, not reported to the PALM developers (creu 27.12.2026 and 28.12.2026).
+Die fallbezogene Änderung betrifft künftige PALM-Ausgaben. Wird sie vor
+einer Fortsetzung ergänzt, gilt sie nur für deren neue Ausgaben. KlimaCheck
+berechnet UTCI beim Lesen der gespeicherten Dateien und verwendet bevorzugt
+die zeitlich passende geländefolgende Maske, soweit vorhanden. Um den
+genauen linearen 2-m-Feuchtewert aus gespeicherten Feldern nachzurechnen,
+müssen die beiden ursprünglichen Wasserdampf-Mischungsverhältnisse und
+die Höhen bekannt sein, zwischen denen die Zielebene liegt. Ein einzelner
+gespeicherter `qv_2m`-Wert reicht dafür nicht.
 
-- **SIGFPE in `MPI_INIT` under Debian 13 (Open MPI 5.0.7).** Open MPI 5.0.7 loads libxml2 through hwloc. libxml2
-  divides by zero while it sets itself up (open-mpi/ompi #13291). PALM is compiled with
-  `-ffpe-trap=invalid,zero,overflow` (`install/konfiguration.py`, `PALM_COMPILEROPTIONEN`), so every process stops
-  with SIGFPE inside `MPI_INIT`, before PALM writes any output (smoke test
-  `kc_klimacheck_testhof_rauchtest_20261227101630_156534`, 16 of 16 processes at the same address).
-  **Remedy:** `HWLOC_LIBXML=0` makes hwloc use its own XML reader. The run script and the shell scripts set it before
-  every MPI start; a value that is already set is kept (`laufzeit.MPI_HWLOC_XML`, `laufzeit.mpi_ohne_netz`). Checked
-  by creu on 27.12.2026 under Debian 13 (smoke test `kc_klimacheck_testhof_rauchtest_20261227102348_162903`).
-- **`MPI_FINALIZE` hangs after a network outage (Open MPI 5.0.7).** Under Open MPI 5 the PALM processes keep their
-  PMIx connection to `prterun` over the network card, even with `OMPI_MCA_oob_tcp_if_include=lo`. If the network
-  goes down during the run, `MPI_FINALIZE` hangs for about 940 s and the run ends with “exiting improperly”
-  (`kc_palm_liebig_ist_ist_v0_2_0_5`, reproduced by creu with 5.0.7). **Remedy:** `PMIX_MCA_ptl_tcp_if_include=lo`
-  before every MPI start; a value that is already set is kept (`laufzeit.MPI_PMIX_OHNE_NETZ`,
-  `laufzeit.mpi_ohne_netz`). Open MPI 4.1.6 also runs with it. During a LES on 27.12.2026 all palm–`prterun`
-  connections ran over 127.0.0.1 (`ss -tnp`); a LES with a network outage is not yet shown.
-- **Two runs on the same cores (Open MPI 5.0.7).** Open MPI 5 binds every run to the first cores, so two runs
-  started next to each other share the same cores (reproduced by creu with 5.0.7). **Remedy:**
-  `PRTE_MCA_hwloc_default_binding_policy=none`; Linux then distributes the processes. A value that is already set is
-  kept (`laufzeit.MPI_OHNE_BINDUNG`). Open MPI 4.1.6 also runs with it. Two LES with 16 processes each ran on
-  27.12.2026 on 32 different physical cores at about 100 % each.
-- **Abort with `MPI_ERR_ARG` in `MPI_Type_create_subarray` while writing the view factors (unhandled edge case:
-  subdomains smaller than PALM provides for).** If the subdomains are too small, one process gets no surface
-  elements in `rd_mpi_io_surface_filetypes` (`restart_data_mpi_io_mod.f90`) and passes the size 0
-  (`kc_klimacheck_testhof_ist_v0_2_0_3` and `_5`, 129 x 129 points, 16 processes). Occurs with Open MPI 4.1.6 and
-  5.0.7. Only documented, not reported to the PALM developers (creu 28.12.2026). **Remedy:** the number of processes follows the domain size
-  (`laufzeit.kerne_fuer_gebiet`, [run management](../laufverwaltung.en.md)). Since 28.12.2026 the view factor file
-  is no longer written at all: every part computes the view factors itself (`palmteile.aktivierung`, RAD0058 in
-  continuation parts). The core count by domain size stays.
+<a id="known-platform-issues"></a>
 
-## Notes
+## Bekannte Plattformprobleme
 
-- The evidence run for the boundary errors, `kc_palm_liebig_ist_ist_v0_2_0_3`, already contained the three older
-  corrections (1c, 2 and 3). The lines of 1a and 1b were unchanged there, as in PALM.
-- The effect of 1b on the results is not quantified.
-- Each correction is recorded per case. A LES started without one of the boundary corrections is marked; comparing it
-  with a LES that has them gives a warning.
-- The same decisions in German: [DECISIONS](../../DECISIONS.md) (24.12. and 25.12.2026),
-  [Method, section 8](methode-les-tagesgang.md#8-eingriffe-in-werkzeuge),
-  [Run management](../laufverwaltung.md#palm-quelltextkorrektur-je-les).
+Dies sind keine PALM-Fehler. Sie sind hier dokumentiert und wurden den
+PALM-Entwicklern nicht gemeldet (creu 27.12.2026 und 28.12.2026).
+
+- **SIGFPE in `MPI_INIT` unter Debian 13 (Open MPI 5.0.7).** Open MPI 5.0.7
+  lädt libxml2 über hwloc. libxml2 teilt beim Einrichten durch null
+  (open-mpi/ompi #13291). PALM ist mit `-ffpe-trap=invalid,zero,overflow`
+  übersetzt (`install/konfiguration.py`, `PALM_COMPILEROPTIONEN`). Deshalb
+  beendet sich jeder Prozess mit SIGFPE in `MPI_INIT`, bevor PALM Ausgaben
+  schreibt (Rauchtest `kc_klimacheck_testhof_rauchtest_20261227101630_156534`,
+  16 von 16 Prozessen an derselben Adresse).
+  **Abhilfe:** `HWLOC_LIBXML=0` lässt hwloc seinen eigenen XML-Leser nutzen.
+  Laufskript und Shellskripte setzen dies vor jedem MPI-Start; ein bereits
+  gesetzter Wert bleibt erhalten (`laufzeit.MPI_HWLOC_XML`,
+  `laufzeit.mpi_ohne_netz`). Geprüft durch creu am 27.12.2026 unter Debian 13
+  (Rauchtest `kc_klimacheck_testhof_rauchtest_20261227102348_162903`).
+- **`MPI_FINALIZE` hängt nach einem Netzausfall (Open MPI 5.0.7).** Unter
+  Open MPI 5 halten die PALM-Prozesse ihre PMIx-Verbindung zu `prterun` über
+  die Netzwerkkarte, auch mit `OMPI_MCA_oob_tcp_if_include=lo`. Fällt das Netz
+  während des Laufs aus, hängt `MPI_FINALIZE` etwa 940 s; der Lauf endet mit
+  „exiting improperly“ (`kc_palm_liebig_ist_ist_v0_2_0_5`, von creu mit 5.0.7
+  reproduziert). **Abhilfe:** `PMIX_MCA_ptl_tcp_if_include=lo` vor jedem
+  MPI-Start; ein bereits gesetzter Wert bleibt erhalten
+  (`laufzeit.MPI_PMIX_OHNE_NETZ`, `laufzeit.mpi_ohne_netz`). Open MPI 4.1.6
+  läuft ebenfalls damit. Bei einer LES am 27.12.2026 liefen alle
+  PALM–`prterun`-Verbindungen über 127.0.0.1 (`ss -tnp`); eine LES mit
+  Netzausfall ist noch nicht nachgewiesen.
+- **Zwei Läufe auf denselben Kernen (Open MPI 5.0.7).** Open MPI 5 bindet jeden
+  Lauf an die ersten Kerne. Zwei nebeneinander gestartete Läufe teilen sich
+  daher dieselben Kerne (von creu mit 5.0.7 reproduziert).
+  **Abhilfe:** `PRTE_MCA_hwloc_default_binding_policy=none`; Linux verteilt
+  die Prozesse dann selbst. Ein bereits gesetzter Wert bleibt erhalten
+  (`laufzeit.MPI_OHNE_BINDUNG`). Open MPI 4.1.6 läuft ebenfalls damit.
+  Zwei LES mit jeweils 16 Prozessen liefen am 27.12.2026 auf 32 verschiedenen
+  physischen Kernen mit jeweils etwa 100 % Auslastung.
+- **Abbruch mit `MPI_ERR_ARG` in `MPI_Type_create_subarray` beim Schreiben
+  der Sichtfaktoren: unbehandelter Randfall bei kleineren Teilgebieten als
+  in PALM vorgesehen.** Sind die Teilgebiete zu klein, erhält ein Prozess
+  in `rd_mpi_io_surface_filetypes` (`restart_data_mpi_io_mod.f90`) keine
+  Oberflächenelemente und übergibt die Größe 0
+  (`kc_klimacheck_testhof_ist_v0_2_0_3` und `_5`, 129 x 129 Punkte,
+  16 Prozesse). Tritt mit Open MPI 4.1.6 und 5.0.7 auf. Nur dokumentiert,
+  den PALM-Entwicklern nicht gemeldet (creu 28.12.2026).
+  **Abhilfe:** Die Prozesszahl folgt der Gebietsgröße
+  (`laufzeit.kerne_fuer_gebiet`, [Laufverwaltung](../laufverwaltung.md)).
+  Seit 28.12.2026 wird die Sichtfaktordatei gar nicht mehr geschrieben:
+  Jeder Teil berechnet die Sichtfaktoren selbst (`palmteile.aktivierung`,
+  RAD0058 in Fortsetzungsteilen). Die Kernzahl nach Gebietsgröße bleibt bestehen.
+
+<a id="notes"></a>
+
+## Hinweise
+
+- Der Beleglauf für die Randfehler, `kc_palm_liebig_ist_ist_v0_2_0_3`,
+  enthielt bereits die drei älteren Korrekturen 1c, 2 und 3. Die Zeilen für
+  1a und 1b waren dort unverändert wie in PALM.
+- Die Auswirkung von 1b auf die Ergebnisse ist nicht quantifiziert.
+- Jede Korrektur wird je Fall protokolliert. Eine LES ohne eine der
+  Randkorrekturen wird gekennzeichnet; ihr Vergleich mit einer LES mit
+  diesen Korrekturen zeigt einen Warnhinweis.
+- Dieselben Entscheidungen: [DECISIONS](../../DECISIONS.md)
+  (24.12. und 25.12.2026),
+  [Methode, Abschnitt 8](methode-les-tagesgang.md#8-eingriffe-in-werkzeuge),
+  [Laufverwaltung](../laufverwaltung.md#palm-quelltextkorrektur-je-les).
