@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Die Begrünungsdokumentation unterscheidet den regulären Fehler bei zu
+  großen Grünanteilen von der internen Begrenzung für Diagnoseaufrufe.
+  Fassadengrün verwendet den Begrünungstyp der Gebäudesäule; die intensive
+  Vorgabe gilt bei extensiver Dachzuordnung nicht. Deutsche und englische
+  Anleitung sind abgeglichen, die englische Detailbeschreibung ist ergänzt.
 - Ein Einspielwerkzeug berichtigt die fünf markierten Ist-Flächen der
   PALM-Steinmühle: zwei Sandoberflächen bei erhaltenem Lehm-Unterboden
   und drei ergänzte Gebäudeteile mit den Werten des Anschlussgebäudes.

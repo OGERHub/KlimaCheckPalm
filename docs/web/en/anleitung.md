@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 7781132d40e7bd66ce827eaf1506974c1d7cc6ab7e24a463317827211eaba204 -->
+<!-- source-sha256: ebffd6a89167fdedb0de007ce245337263f10f0d5f426c4be3a4c14972e91dfb -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -460,12 +460,16 @@ covered. For a facade, choose all floors, the ground floor or the upper floors. 
 extensive greenery (shallow, LAI 2) or intensive greenery (roof garden, LAI 4). Both LAI values come
 from PALM. Set the percentage to 0 to remove the greenery. The map fills green roofs in green and
 outlines green facades in green. **Info** lists the fractions. In PALM, the `building_fraction`
-values per building column satisfy wall + window + greenery = 1. The building type determines the
-window fraction. Facade greenery can cover at most 1 minus the window fraction.
-See [Greenery](../../palm/begruenung.md). PALM applies facade greenery to all walls of a column.
+values per building column satisfy wall + window + greenery = 1. The custom building profile or the
+building type determines the window fraction. Facade greenery can cover at most 1 minus the window fraction.
+See [Greening](../../palm/begruenung.en.md). PALM applies facade greenery to all walls of a column.
+A larger greening fraction produces an error during the case build. Roof greening must also fit
+within the area outside roof windows. Facade greening uses the greening type of the same building
+column: the intensive default (LAI 4) without an extensive roof assignment, or LAI 2 with an
+extensive roof assignment.
 PALM takes the soil values of the greenery only from the first building surface of each computing process. If there
-are only extensive roofs and no facade greenery, KlimaCheck therefore sets all buildings to extensive. If different
-kinds or facade greenery occur, the case build and the run report point this out.
+are only extensive roofs and no facade greenery, KlimaCheck therefore sets all buildings to extensive. If extensive
+roofs occur together with intensive roofs or facade greening, the case build and the run report point this out.
 
 KlimaCheck checks windows before the run. PALM needs a transmissivity above 0, and albedo plus transmissivity must
 not exceed 1. Without a transmissivity of its own, the value of the building type applies (0.57 to 0.70). Without a

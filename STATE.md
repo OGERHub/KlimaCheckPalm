@@ -1,6 +1,32 @@
 # STATE – Stand der Umsetzung
 
-## Ist-Flächen der PALM-Steinmühle: Einspielen vorbereitet (30.12.2026)
+## Fachabgleich 0.3: Fassaden- und Dachbegrünung (30.12.2026)
+
+Die vollständige Begrünungsbeschreibung ist gegen die Maßnahmen, den
+Fallbau, den PALM-Treiber und das unveränderte PALM-Original abgeglichen.
+Die frühere Beschreibung einer automatischen Kürzung zu großer Grünanteile
+ist berichtigt: Der reguläre Fallbau lehnt sie ab; nur der Diagnoseaufruf
+liefert intern begrenzte Anteile zurück. Fassadengrün verwendet den
+Begrünungstyp derselben Gebäudesäule, auch bei extensiver Dachzuordnung.
+Der Hinweis auf gemeinsame hydraulische Standardwerte wird bei extensiven
+Dächern zusammen mit intensiven Dächern oder Fassadengrün ausgegeben.
+
+Die deutsche und neue englische Detailseite stimmen in allen Zahlen und
+Codebezeichnern überein. Beide Anleitungen und der englische Wissenschaftseinstieg
+sind an diesen Stellen abgeglichen. Der geprüfte lokale PALM-Quelltext hat
+dieselbe Prüfsumme wie der Quellenbeleg in der Materialdatenbank. Auf Basis
+von `04441ee` plus diesen Änderungen bestanden 14 gezielte Begrünungsprüfungen
+(davon vier neu) und 51 Hilfe-/Sprachtests. Produktionscode, Rechenformeln,
+Parameter und Standortpakete wurden in diesem Abgleich nicht geändert.
+
+Die Arbeitsliste unter `out/dokumentationsaudit-2026-12-30/` hält den Umfang
+und Rest je Datei fest. Die Detailseiten sind in voller Länge abgeglichen;
+bei Anleitung, Wissenschaftseinstieg, Fallbau und Treiber umfasst der neue
+Nachweis nur den beschriebenen Begrünungsweg. Der übrige fachliche
+Gesamtabgleich für 0.3 läuft weiter. Die aktuellen Textkorrekturen sind
+noch nicht committet oder bereitgestellt.
+
+## Ist-Flächen der PALM-Steinmühle: eingespielt und sichtgeprüft (30.12.2026)
 
 Das Einspielwerkzeug `scripts/steinmuehle_ist_flaechen.py` setzt den Auftrag
 zur markierten Ist-Karte um: Flächen 1/2 erhalten Sandoberflächen auf
@@ -20,10 +46,11 @@ und in den PALM-Eingabefeldern korrekt, Sand-Unterboden unverändert,
 Gebäudeteile mit derselben Gebäude-ID und denselben Parametern wie der
 Anschluss. Die Originaldateien sind durch Prüfsummen als unverändert belegt.
 
-Noch offen ist die tatsächliche Ausführung im Datenordner durch die
-Projektleitung; dieser liegt außerhalb des schreibbaren Arbeitsbereichs.
-Die Bereitstellung im laufenden Webserver ist damit noch nicht nachgewiesen.
-Ein Fallbau, PALM-Lauf oder Dienstneustart wurde nicht ausgeführt.
+Die Projektleitung hat das Werkzeug aus `04441ee` am 30.12.2026 ausgeführt;
+die Sicherung heißt `steinmuehle_ist_flaechen_20261230T212308.156669Z`.
+Der anschließende Public-Neustart um 22:23 Uhr MEZ bestand die Git-Startprüfung.
+Die Projektleitung bestätigt die korrigierte Darstellung in der Ist-Karte.
+Ein neuer Fallbau oder PALM-Lauf war nicht Teil dieser Korrektur.
 Aufruf und Test sind in [Werkzeuge](docs/werkzeuge.md#2-standortdaten) verlinkt.
 
 ## Fachabgleich: Rechenwirkung und Materialherkunft (30.12.2026)
@@ -48,30 +75,37 @@ umfasste 67 Tests zu Gitter, Quelltextkorrekturen und Bodenstart: 64 bestanden,
 drei wurden wegen fehlender Voraussetzungen übersprungen. Eine neue
 PALM-Rechnung oder eine Änderung vorhandener Laufdaten erfolgte nicht.
 
-Die Herkunftsanzeige ist im Arbeitsbaum bereinigt. Die unbrauchbaren
+Die Herkunftsanzeige ist mit `2f843a2` bereinigt. Die unbrauchbaren
 Zuordnungslisten und die darauf beruhende Quellenrekonstruktion sind entfernt.
 Gespeicherte Literaturherkünfte, eigene Materialkennungen und Zahlenwerte
 bleiben erhalten. Die gezielte Prüfung umfasst acht neue Regressionstests;
 zusammen mit Materialdatenbank, Bericht und Webspeicher bestanden 67 Tests.
 Zusätzlich sind alle 54 Materialsätze der drei vorhandenen Standortpakete
 vor und nach der Bereinigung in Deutsch und Englisch gleich. Ihre
-Datei-Prüfsummen sind unverändert. Die Bereinigung ist noch nicht committet
-oder im laufenden Betrieb bereitgestellt.
+Datei-Prüfsummen sind unverändert. Der Quellstand ist im bestätigten
+Public-Neustart enthalten. Eine vollständige Browserprüfung der Herkunftsanzeige
+ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `353087f`. Commitstatus und Bereitstellung
-sind getrennt: Für die folgenden Änderungen ist die Übernahme in den laufenden
-Betrieb nicht nachgewiesen. Die Prüfungen in den Einzelabschnitten beziehen
-sich auf die dort genannten Quellstände, nicht pauschal auf den heutigen Stand.
+Abgeglichen mit dem Git-Verlauf bis `04441ee`. Die Projektleitung hat den
+Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
+Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
+Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
+sind damit nicht pauschal abgenommen. Die Einzelprüfungen unten beziehen sich
+auf ihre jeweils genannten Quellstände.
 
 | Änderungssatz | Implementierung und Commit | Nachweis und offener Rest |
 | --- | --- | --- |
 | Frühere Befundbereinigung | Korrekturen in `6acb4ff` enthalten | Gezielte Tests unten dokumentiert; vollständige Installations- und Betriebsprüfung offen |
 | Englische LES-Methode, Abschnitte 11–14 | Ergänzung in `c9af704` enthalten | Gegen aktuelle deutsche Vorlage abgeglichen; kein Abschluss des gesamten Dokumentationsbestands |
-| Maskierte E-Mail-Zugangsanfrage | Ergänzung in `625d31c`, Empfängerwechsel in `6b1a9af` enthalten | Klickpfad und Sprachmodul geprüft; Bereitstellung offen |
+| Maskierte E-Mail-Zugangsanfrage | Ergänzung in `625d31c`, Empfängerwechsel in `6b1a9af` enthalten | Klickpfad und Sprachmodul geprüft; Quellstand im bestätigten Public-Neustart enthalten |
+| Kontaktadresse für Webmailer | Anzeige und Kopierfunktion in `5d7b83d` enthalten | Klickpfade und Sprachmodul geprüft; Quellstand bereitgestellt, vollständige Browserabnahme offen |
+| Rechenwirkung und PALM-Dokumentation | Abgleich und DE/EN-Korrekturen in `6f6dc1b` enthalten | Gezielt 64 Tests bestanden, drei übersprungen; kein fachlicher Gesamtabschluss |
+| Materialherkunft | Bereinigung in `2f843a2` enthalten | 67 Herkunfts-/Material-/Berichts-/Speichertests und 25 Materialeditor-Tests bestanden; Quellstand bereitgestellt |
+| Ist-Flächen PALM-Steinmühle | Werkzeug in `04441ee` enthalten; durch Projektleitung eingespielt | 15 gezielte Tests, Paketkopie und PALM-Feldbau geprüft; Ist-Karte im Betrieb bestätigt |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
-| Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Browserabnahme und Bereitstellung offen |
+| Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 
 Der Lesefehler **T-FORT-01** ist in `a6765e3` korrigiert und mit
 synthetischen Ausgabezyklen geprüft; Umfang und Grenzen stehen unten.
@@ -131,8 +165,8 @@ Die Zeitgrenze von fünf Sekunden stammt aus der ASGI-Testhilfe. Aus diesen
 Zeitlimits ist kein Fehler des laufenden Webservers nachgewiesen. Eine
 vollständige Browserabnahme wird durch die Ersatz-Ausführung nicht belegt.
 
-Die Programmkorrektur ist mit `a6765e3` committet. Die Bereitstellung im
-laufenden Betrieb ist nicht nachgewiesen.
+Die Programmkorrektur ist mit `a6765e3` committet und im bestätigten
+Public-Neustart enthalten. Die vollständige Browserabnahme des Lesers bleibt offen.
 Die Leserkorrektur wurde mit synthetischen Ausgaben geprüft; eine zusätzliche
 PALM-Rechnung war dafür nicht erforderlich. Die Ursache einer fehlgeschlagenen Nachbearbeitung wird
 durch den robusteren Leser nicht behoben.
@@ -161,12 +195,13 @@ in der Arbeitsliste je Datei ausdrücklich nachgeführt.
 
 ## Zugangsanfrage auf der Anmeldeseite (30.12.2026)
 
-Für Webmailer ist im Arbeitsbaum zusätzlich „Webmailer: Adresse anzeigen“
+Für Webmailer ist mit `5d7b83d` zusätzlich „Webmailer: Adresse anzeigen“
 ergänzt. Die Adresse wird erst beim Öffnen angezeigt, der Betreff steht
 daneben. Ein Kopierknopf übernimmt die Adresse; bei fehlender oder
 verweigerter Zwischenablage wird sie zum manuellen Kopieren markiert.
 Der Node-Test prüft diese Wege und den unveränderten Mailprogramm-Aufruf.
-Diese Ergänzung ist noch nicht committet oder im laufenden Betrieb geprüft.
+Die Ergänzung ist im bestätigten Public-Neustart enthalten; eine vollständige
+Browserabnahme dieser Bedienwege ist noch nicht dokumentiert.
 
 Die Anmeldeseite bietet eine E-Mail-Anfrage mit dem vorgegebenen Betreff.
 Der Empfänger wird erst beim Klick zusammengesetzt und an das Mailprogramm
@@ -175,8 +210,7 @@ fertiger Mail-Link im HTML. Ein Bot mit JavaScript-Ausführung kann sie
 weiterhin ermitteln. Die Zugangsdaten vergibt die Projektleitung.
 Der Klickpfad und die Sprachwahl sind im Node-Test geprüft; 41 Tests des
 Sprachmoduls bestanden auf Basis von `c9af704` plus Arbeitsbaum.
-Die Änderung ist mit `625d31c` committet. Die Bereitstellung im laufenden
-Betrieb ist nicht nachgewiesen.
+Die Änderung ist mit `625d31c` committet und im bestätigten Public-Neustart enthalten.
 Der anschließend beauftragte Wechsel auf die neue Kontaktadresse ist mit
 `6b1a9af` committet; der Node-Test prüft den neuen Empfänger und den
 unveränderten Betreff. Die Maskierung bleibt erhalten.
@@ -224,8 +258,8 @@ Neuinstallationsablauf ein ASGI-Zeitlimit auf (`test_neuinstallation.py`,
 Die Ursache dieses neuen Befunds ist offen; Anmeldung und Middleware
 wurden dafür nicht geändert. Die abweichende README-Systemtabelle ist
 angeglichen, ihr eigener Testblock besteht.
-Die Änderungen sind mit `6acb4ff` committet. Die Bereitstellung im laufenden
-Betrieb ist nicht nachgewiesen.
+Die Änderungen sind mit `6acb4ff` committet und im bestätigten Public-Neustart enthalten.
+Die oben genannte vollständige Installations- und Webprüfung bleibt offen.
 
 Für Nr. 15 ergibt die Prüfung der KlimaCheck-Treiber keine doppelt
 angerechnete Dachhöhe. Die externe Höhenwahl in PALM-meteo und die

@@ -1,5 +1,7 @@
 # Fassaden- und Dachbegrünung
 
+[English](begruenung.en.md)
+
 KlimaCheck bildet Fassaden- und Dachbegrünung als Maßnahmen ab. Die
 Standortraster `gruen_eg`, `gruen_og`, `gruen_dach` und
 `gruen_dach_art` werden in PALMs Flächenanteile und Angaben zum Gründachtyp
@@ -13,7 +15,8 @@ Fehlerbild und den ersetzten Unterbau.
 
 ## Wie PALM Begrünung an Gebäuden liest
 
-Quelle: lokaler Quelltext PALM 25.10.1 (`urban_surface_mod.f90`, Commit d0c15822).
+Quelle: lokal gelesener [PALM-Quelltext 25.10.1](../literatur/literatur.md#palm_source25101)
+(`urban_surface_mod.f90`, Commit d0c15822).
 
 - **Variable im statischen Treiber:** `building_fraction(building_surface_type, y, x)`
   (gelesen in `usm_init`, Zeile 2308–2310). Je Gebäudesäule (x, y) und je Flächenart ein Anteil.
@@ -25,8 +28,9 @@ Quelle: lokaler Quelltext PALM 25.10.1 (`urban_surface_mod.f90`, Commit d0c15822
   | 1 | Wand Obergeschosse | 4 | Fenster Obergeschosse | 7 | Grün Obergeschosse |
   | 2 | Dach | 5 | Dachfenster | 8 | Gründach |
 
-- **Summenbedingung:** Je Fläche müssen Wand + Grün + Fenster genau 1 ergeben, sonst bricht PALM
-  ab (USM0011, Zeile 3011–3026). Ohne Wert (Füllwert) gelten die Vorgaben des Gebäudetyps.
+- **Summenbedingung:** Je Fläche müssen Wand + Grün + Fenster zusammen 1 ergeben. Bei einer
+  Abweichung über 0,00001 meldet PALM USM0011 (Zeile 3011–3026).
+  Ohne Wert (Füllwert) gelten die Vorgaben des Gebäudetyps.
 - **Vorgaben je Gebäudetyp** (Zeile 6610–6627): Fensteranteil der Wände 0,18 (Typ 1, 4), 0,25
   (Typ 2, 5), 0,29 (Typ 3, 6), 0 (Typ 7); Grünanteil überall 0.
 - **Art des Gründachs:** `building_general_pars`, Index 1 `green_type_roof` (Zeile 317; gelesen
@@ -43,10 +47,13 @@ Quelle: lokaler Quelltext PALM 25.10.1 (`urban_surface_mod.f90`, Commit d0c15822
   Obergeschosse setzen. Die Fensteranteile kommen aus dem eigenen
   Gebäudesatz oder aus dem Gebäudetyp. PALM erhält Wand als Rest nach
   Abzug von Fenster und Grün. Überschreitet der gewünschte Grünanteil die
-  verfügbare Fläche, begrenzt der Treiber ihn und meldet den Befund.
-- **Dachbegrünung:** Der Treiber schränkt den Grünanteil auf die verfügbare
-  Dachfläche ein und behält den Fensteranteil aus dem gewählten Dachsatz.
-  Die Dachart bestimmt `green_type_roof`. Fallbau und Bericht nennen
+  verfügbare Fläche, lehnt der reguläre Fallbau die Eingabe mit einer
+  Fehlermeldung ab.
+- **Dachbegrünung:** Der Fensteranteil aus dem gewählten Dachsatz bleibt
+  erhalten. Der Grünanteil darf höchstens die übrige Dachfläche belegen;
+  auch hier meldet der reguläre Fallbau eine Überschreitung als Fehler.
+  Die Dachart bestimmt `green_type_roof`.
+  Fallbau und Bericht nennen
   einen ersetzten Dachunterbau, sofern die dokumentierte thermische
   Kopplungsgrenze dies erfordert.
 
@@ -55,11 +62,15 @@ Quelle: lokaler Quelltext PALM 25.10.1 (`urban_surface_mod.f90`, Commit d0c15822
 PALM initialisiert den Wassergehalt der Gebäudebegrünung bei einem frischen
 Start mit der Feldkapazität und rechnet den Feuchteaustausch der Vegetation.
 Die Bewässerung oder Bodenfeuchte eines bestimmten realen Gründachs
-lässt sich daraus nicht ableiten. PALMs hydraulische Vorgaben beziehen sich
+lässt sich daraus nicht ableiten. PALMs hydraulische Standardwerte beziehen sich
 je Prozess auf die erste Gebäudefläche. Gibt es ausschließlich extensive
 Dächer und kein Fassadengrün, setzt KlimaCheck deshalb in allen
-Gebäudezellen den extensiven Typ. Bei gemischten Fällen kennzeichnet der
-Fallbau die Einschränkung im Bericht. Die Fassadenbegrünung verwendet in PALM
-den LAI des intensiven Zweigs, wie in B8 dokumentiert.
+Gebäudezellen den extensiven Typ. Kommen extensive Dächer zusammen mit
+intensiven Dächern oder Fassadengrün vor, kennzeichnet der Fallbau die
+Einschränkung im Bericht. Für Dach- und Fassadengrün verwendet PALM die
+Begrünungsart der jeweiligen Gebäudesäule. Die intensive Vorgabe ergibt
+LAI 4 bei 0,80 m Substrat; die extensive Zuordnung ergibt LAI 2 bei 0,20 m.
+Diese Initialisierung überschreibt den Tabellenwert LAI 1,5 auch an Fassaden
+(`usm_init_wall_heat_model`, Zeile 2104–2124; DECISIONS B3 und B8).
 [PALM 25.10.1](../literatur/literatur.md#palm_src_docs_25_10), urban_surface_mod.f90, Initialisierung der Grünflächen und Feuchteaustausch ·
 [Physikalische Grenzen](../../SCIENCE.md#zulässige-näherungen).

@@ -476,11 +476,15 @@ bei der Fassade die Geschosse (alle, Erdgeschoss, Obergeschosse), beim Dach die 
 flach, LAI 2; intensiv: Dachgarten, LAI 4; Werte aus PALM). 0 % entfernt die Begrünung. Die Karte
 zeigt Gründächer grün gefüllt und begrünte Fassaden mit grünem Rand; die Info nennt die Anteile.
 Übersetzung nach PALM: `building_fraction` je Gebäudesäule, Wand + Fenster + Grün = 1, Fenster
-nach Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
+aus dem eigenen Gebäudesatz oder dem Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
 ([Begrünung](../../palm/begruenung.md)). In PALM gilt die Fassadenbegrünung für alle Wände der Säule.
+Ein höherer Grünanteil führt beim Fallbau zu einer Fehlermeldung. Auch Dachgrün darf nur die
+Fläche außerhalb der Dachfenster belegen. Für Fassadengrün gilt die Begrünungsart derselben
+Gebäudesäule: ohne extensive Dachzuordnung die intensive Vorgabe (LAI 4), mit extensiver
+Dachzuordnung LAI 2.
 PALM nimmt die Bodenwerte der Begrünung nur von der ersten Gebäudefläche je Rechenprozess. Gibt es nur extensive
-Dächer und kein Fassadengrün, setzt KlimaCheck deshalb alle Gebäude auf extensiv. Kommen verschiedene Arten oder
-Fassadengrün vor, weisen Fallbau und Laufbericht darauf hin.
+Dächer und kein Fassadengrün, setzt KlimaCheck deshalb alle Gebäude auf extensiv. Kommen extensive Dächer
+zusammen mit intensiven Dächern oder Fassadengrün vor, weisen Fallbau und Laufbericht darauf hin.
 
 Fenster prüft KlimaCheck vor dem Rechnen: PALM braucht einen Durchlass über 0, und Albedo plus Durchlass dürfen
 höchstens 1 ergeben. Ohne eigenen Durchlass gilt der Wert des Gebäudetyps (0,57 bis 0,70). Ohne Fensterprofil

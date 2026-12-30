@@ -5,7 +5,7 @@
 This normative summary states what is calculated, which approximations apply and
 where they are justified. For details and sources, see the [diurnal LES method](docs/palm/methode-les-tagesgang.en.md),
 [forcing pathways, requirements and adapters (German)](docs/palm/antrieb-wege.md),
-[greening (German)](docs/palm/begruenung.md) and [analysis (German)](docs/auswertung-konzept.md).
+[greening](docs/palm/begruenung.en.md) and [analysis (German)](docs/auswertung-konzept.md).
 Decisions are recorded in [DECISIONS.md (German)](DECISIONS.md).
 
 ## Principles
