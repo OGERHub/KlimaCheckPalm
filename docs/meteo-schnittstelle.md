@@ -36,30 +36,34 @@ Bei einem Stundenmittel vor oder nach dem angegebenen Zeitstempel bilden
 die benachbarten Mittel den Wert zur vollen Stunde. Bei stunde_davor
 stehen die beiden Mittel in den Zeilen h und h+1, bei stunde_danach in h−1
 und h. Bei mittel_um bleiben die Werte erhalten. Windrichtungen werden
-dabei aus den gewichteten Richtungsvektoren ermittelt. Kanalwerte ohne
-benachbartes Mittel am Rand fallen weg. Die gespeicherten Reihen verwenden
+aus Richtungsvektoren mit der jeweiligen Windgeschwindigkeit als Gewicht
+ermittelt. Stunden ohne Nachbarwert am Reihenrand entfallen. Die gespeicherten Reihen verwenden
 MEZ als feste Modellzeit. Der Fall bestimmt seine Ortszeit über Standort
 und Datum. Drucklücken werden interpoliert, an den Rändern gilt der nächste
 Wert. Ohne Druckwerte wird die dokumentierte Vorgabe 1000 hPa verwendet.
 
 Stündliche Richtungen gelangen bei LES in den Modellrahmen. Lücken zwischen
 bekannten Richtungen werden über den kürzesten Kreisbogen gefüllt.
-Die Windmesshöhe bestimmt den Bezug für das vertikale Windprofil.
-Gemessene Geschwindigkeiten bleiben in der Originalreihe erhalten. Der
-Mindestwind für Oberflächenmodus und RANS wird in der Fallkopie angewandt.
+Die Windmesshöhe bestimmt den Bezug für das vertikale Windprofil. Die Rohdatei
+bewahrt die angegebenen Geschwindigkeiten. Die verarbeitete Reihe enthält
+die auf volle Stunden bezogenen Werte. Erst die Fallkopie wendet im
+Oberflächenmodus und in RANS den Mindestwind an.
 
 ## Strahlung und Boden
 
 Die Originalwerte bleiben erhalten. Für die Rechnung ist die Globalstrahlung
 mindestens null, die Diffusstrahlung liegt zwischen null und Globalstrahlung.
 Der CSV-Import prüft die Strahlungsgrößen anhand der dokumentierten
-BSRN-Grenzen. PALM verwendet im Vorlauf bei externer Strahlung den
+BSRN-Grenzen. Reihenstrahlung geht nur in der LES ab Rechenbeginn an PALM.
+Der Vorlauf sowie die Oberflächen- und RANS-Rechnungen verwenden den
 wolkenlosen Ansatz. [Eigene Verfahren und Belege](palm/eigene-physik.md).
 
 HOSTRADA liefert Stundenwerte. Die Globalstrahlung zur vollen Stunde ist
 das Mittel aus rsds dieser und der folgenden Stunde. Der Direktanteil aus
 der TRY derselben Zelle ist die Summe der Direktstrahlung geteilt durch
-die Summe der Globalstrahlung je Klasse von Bewölkung und Sonnenhöhe.
+die Summe der Globalstrahlung. Standardmäßig gruppiert KlimaCheck nach
+Bewölkung und Sonnenhöhe. Für die tabellierte Auflösung nach Bewölkung
+allein steht die Option `n` zur Verfügung.
 Die Gegenstrahlung wird aus Lufttemperatur, Taupunkt und Wolkenanteil nach
 den in Flerchinger et al. wiedergegebenen Beziehungen bestimmt. Der Fall
 wählt die Quelle für den Bodenanfangszustand gesondert.

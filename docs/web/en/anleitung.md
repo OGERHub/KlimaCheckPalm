@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 07a245b3c9d77499c8d7b7e29f60afd9dfa2e050f594e3ca66a3a0b331f2cfd0 -->
+<!-- source-sha256: aa34564296818033d89bf9e554de226249f359cd9b77a731b1d462dd46e71a9c -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -1183,7 +1183,7 @@ RAM allow. If a build, pmeteo or PALM fails, the next case follows. `status`, `l
 were never started) and `loeschen` are part of the same command; deleting removes the batch folder and cases that
 were never built, built simulations remain.
 
-The **queue log** (`KC_DATEN/warteschlange/protokoll.jsonl`) records every step with its full command,
+The **queue log** (`protokoll.jsonl` in the `warteschlange` directory next to `KC_BATCHES`) records every step with its full command,
 the end of each case as completed or aborted, and the failure location from the PALM log. To inspect, remove,
 cancel or move up cases, see [run management](../../laufverwaltung.en.md). The cases of a batch appear under
 **Simulations of this site** with the same status, profiles, logs and results as individual runs.

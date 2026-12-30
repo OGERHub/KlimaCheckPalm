@@ -13,8 +13,10 @@ Alle Teile lesen dieselbe Umgebungsdatei `~/.config/klimacheck/umgebung.sh` (ode
 Sie legt `KC_DATEN`, `KC_JOBS`, `KC_BATCHES` und weitere Pfade fest. Fehlt sie, gelten Vorgaben unter
 `~/klimacheck_daten`, also ein anderer Datenordner als im Betrieb. Die Kommandozeile liest die Datei
 selbst und meldet bei jedem Aufruf auf stderr die Quelle, die gesetzten Namen und den Ordner der
-Warteschlange (`cli.env.loaded`, fehlt die Datei: `cli.env.missing`). Werte, die schon in der Shell
-stehen, gewinnen.
+Warteschlange (`cli.env.loaded`, fehlt die Datei: `cli.env.missing`). Die
+Kommandozeile behält Werte aus ihrer Prozessumgebung. `web/starten.sh` lädt
+die Datei als Shell-Skript. Die Warteschlange liegt im Ordner `warteschlange`
+neben `KC_BATCHES`, standardmäßig unter `KC_DATEN`.
 
 ```mermaid
 flowchart LR
@@ -35,7 +37,7 @@ Kennung bei jedem Teil.
 flowchart TD
   O["Oberfläche: Starten; Kommandozeile: Batch anlegen"] --> E["einreihen()"]
   C["Kommandozeile: einreihen &lt;fall&gt;"] --> E
-  E --> Q[("KC_DATEN/warteschlange/<br/>&lt;nr&gt;_&lt;fall&gt;.json")]
+  E --> Q[("warteschlange neben KC_BATCHES<br/>&lt;nr&gt;_&lt;fall&gt;.json")]
   Q --> A["Abarbeiter alle 5 s:<br/>erster Eintrag zuerst"]
   A --> Z{"Zulassung<br/>physische Kerne, real verfügbarer RAM"}
   Z -->|"reicht nicht"| H["Hinweis in status.json<br/>spätere Einträge warten mit"]
@@ -183,9 +185,9 @@ flowchart LR
   Laufs zeigt nur den laufenden Teil.
 - Läufe über den Rechenknoten (getrennter Betrieb) rechnen ebenfalls in Teilen; Sichern und Weiterrechnen gibt
   es dort noch nicht.
-- **Neu starten verwirft keine Sicherung stillschweigend** (creu 24.12.2026): Ein Start ohne `--fortsetzen` löscht
-  in `palmteile` Sicherung, Ausgaben und `MONITORING` des Laufs (`_altlasten_bereinigen`; `SVF/` bleibt). Hat ein
-  Fall Sicherungsdaten (`palmteile.sicherungen`), lehnt `speicher.sicherung_pruefen` deshalb jeden Start von vorn
+- **Start von vorn bei vorhandener Sicherung** (creu 24.12.2026): Ist der Start von vorn erlaubt, räumt
+  `palmteile._altlasten_bereinigen` Sicherung, Ausgaben und `MONITORING` weg. `SVF/` bleibt erhalten. Hat ein
+  Fall Sicherungsdaten (`palmteile.sicherungen`), lehnt `speicher.sicherung_pruefen` jeden Start von vorn
   ab, außer der Aufruf setzt `sicherung_verwerfen` (`POST /api/lauf`, Admin-Start `override`). Die Meldung nennt die
   gesicherte Modellzeit aus `status.json` (`msg.run.restart_discards_backup`, ohne Zeitangabe
   `msg.run.restart_discards_backup_time_unknown`) und verweist auf „Ab Sicherung weiterrechnen“. Das gilt auch

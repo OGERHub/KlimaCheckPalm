@@ -1,6 +1,9 @@
 # Methodennotiz: Antrieb idealisierter Schulhofläufe aus TRY-Daten
 
-> **Fortgeführt** in [methode-les-tagesgang.md](methode-les-tagesgang.md): TRY dient dort als Quelle für Tmin und Tmax des vereinfachten Antriebs.
+> Diese Notiz dokumentiert die frühe Wahl eines idealisierten TRY-Antriebs. Den
+> implementierten Weg zur Wetterreihe, zum Fall und zum PALM-Antrieb beschreibt die
+> [Meteodatenschnittstelle](../meteo-schnittstelle.md). Die damalige Weiterentwicklung
+> des vereinfachten Antriebs steht in der [LES-Tagesgangmethode](methode-les-tagesgang.md).
 
 Stand: 11.11.2026. Grundlage sind die hier verlinkten, gelesenen Quellen.
 Projektentscheidungen sind als solche gekennzeichnet.

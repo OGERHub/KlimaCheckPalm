@@ -1,8 +1,8 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 7c647ca14baf6a24751af3cecfc5023a49b1f83dc58aac9b41d8b3d24976570c -->
+<!-- source-sha256: 3d9d0a2d9b79d200a718113538310e54144b0b94505697afdce26b8d09cb8251 -->
 
-English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
+English version of the [German page](laufverwaltung.md). How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
 [queue](../web/klimacheck_web/warteschlange.py), [batch](../web/klimacheck_web/batch.py),
 [admission](../core/klimacheck_core/ressourcen.py).
@@ -16,7 +16,9 @@ All parts read the same environment file `~/.config/klimacheck/umgebung.sh` (or 
 `KC_DATEN`, `KC_JOBS`, `KC_BATCHES` and further paths. Without it, defaults under `~/klimacheck_daten` apply, which
 is a different data folder from the one used in operation. The command line reads the file itself and reports on
 stderr, at every call, the source, the names it set and the queue folder (`cli.env.loaded`; if the file is
-missing: `cli.env.missing`). Values already set in the shell take precedence.
+missing: `cli.env.missing`). The command line keeps values already in its
+environment. `web/starten.sh` sources the file as a shell script. The queue lives
+in the `warteschlange` directory next to `KC_BATCHES`, under `KC_DATEN` by default.
 
 ```mermaid
 flowchart LR
@@ -37,7 +39,7 @@ for every part.
 flowchart TD
   O["Interface: start; command line: create batch"] --> E["einreihen()"]
   C["Command line: einreihen &lt;case&gt;"] --> E
-  E --> Q[("KC_DATEN/warteschlange/<br/>&lt;no&gt;_&lt;case&gt;.json")]
+  E --> Q[("warteschlange next to KC_BATCHES<br/>&lt;no&gt;_&lt;case&gt;.json")]
   Q --> A["Worker every 5 s:<br/>first entry first"]
   A --> Z{"Admission<br/>physical cores, actually available RAM"}
   Z -->|"not sufficient"| H["Reason in status.json<br/>later entries wait as well"]
@@ -174,9 +176,9 @@ flowchart LR
   current part.
 - Runs on the compute node (split operation) are also computed in parts; saving and continuing are not yet
   available there.
-- **Restart does not silently discard a save point** (creu 24.12.2026): a start without `--fortsetzen` makes
-  `palmteile` delete the save point, the output and `MONITORING` of the run (`_altlasten_bereinigen`; `SVF/` stays).
-  If a case has saved restart data (`palmteile.sicherungen`), `speicher.sicherung_pruefen` therefore refuses every
+- **Starting over when a save point exists** (creu 24.12.2026): when a start from the beginning is allowed,
+  `palmteile._altlasten_bereinigen` removes the save point, output and `MONITORING`. It keeps `SVF/`.
+  If a case has saved restart data (`palmteile.sicherungen`), `speicher.sicherung_pruefen` refuses every
   start from the beginning unless the call sets `sicherung_verwerfen` (`POST /api/lauf`, admin start `override`). The
   message names the saved model time from `status.json` (`msg.run.restart_discards_backup`, without a time
   `msg.run.restart_discards_backup_time_unknown`) and points to “Continue from save point”. This also applies to

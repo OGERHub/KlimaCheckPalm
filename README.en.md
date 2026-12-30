@@ -47,8 +47,12 @@ documented software and build environment.
 The hosted application needs a web browser. For local simulations, use an
 x86-64 Linux workstation with multiple physical CPU cores. PALM uses MPI on
 that machine. Runtime, memory and disk usage depend on domain size, grid
-spacing, simulation mode and output. Compiler and library requirements and
-the status of Debian 13 and Ubuntu 24.04 LTS are in the installation guide.
+spacing, simulation mode and output.
+
+| System | Compiler | Python | Status | Last complete installation check |
+| --- | --- | --- | --- | --- |
+| Debian 13 | GCC 14 | Python 3.13 | under review | – |
+| Ubuntu 24.04 LTS | GCC 13 | Python 3.12 | under review | – |
 
 [Supported systems and installation guide](install/README.md#supported-systems-english)
 

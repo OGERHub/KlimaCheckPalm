@@ -49,9 +49,12 @@ Softwarestände und die dokumentierte Rechenumgebung.
 Für die bereitgestellte Anwendung genügt ein Browser. Für eigene Läufe reicht
 ein einzelner x86-64-Linux-Rechner mit mehreren physischen CPU-Kernen. PALM nutzt
 MPI auf diesem Rechner. Die nötige Rechenzeit, der Arbeitsspeicher und der
-Plattenbedarf hängen von Gebiet, Gitter, Rechenart und Ausgaben ab. Die
-Installationsanleitung führt Compiler, Bibliotheken und Prüfstand für Debian 13
-und Ubuntu 24.04 LTS auf.
+Plattenbedarf hängen von Gebiet, Gitter, Rechenart und Ausgaben ab.
+
+| System | Compiler | Python | Stand | Letzter vollständiger Durchlauf |
+| --- | --- | --- | --- | --- |
+| Debian 13 | GCC 14 | Python 3.13 | in Prüfung | – |
+| Ubuntu 24.04 LTS | GCC 13 | Python 3.12 | in Prüfung | – |
 
 [Installation und Systemprüfung](install/README.md)
 

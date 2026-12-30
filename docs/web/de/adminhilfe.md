@@ -321,9 +321,8 @@ löschen mit `… periode <protokoll> --entfernen Hitze`.
 
 ## API-Referenz
 
-Die Web-API gehört zur jeweiligen KlimaCheck-Instanz. `/docs` zeigt die interaktive
-Übersicht, `/openapi.json` das maschinenlesbare Schema. Für Verwaltungsaufrufe meldest
-du dich im Browser unter `/admin` an. Ein Client kann den Anmelde-Endpunkt verwenden
+Für Verwaltungsaufrufe meldest du dich im Browser unter `/admin` an.
+Ein Client kann den Anmelde-Endpunkt verwenden
 und das erhaltene Sitzungscookie für dieselbe Instanz behalten. Die Sitzungsabfrage
 ist auch vor der Admin-Anmeldung verfügbar. Schreibanfragen mit fremdem Ursprung
 werden abgelehnt.
@@ -345,7 +344,8 @@ Anmeldung hin. HTTP 403 bezeichnet eine verweigerte Aktion oder Herkunft.
 ### Verwaltungspfade
 
 Die Spalte **Eingabe** nennt Queryparameter bei `GET` und Felder im Request-Body
-bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte.
+bei `POST`. Typen und Standardwerte stehen in den Request-Modellen in
+[`server.py`](../../../web/klimacheck_web/server.py).
 
 | Methode und Pfad | Eingabe | Zweck |
 | --- | --- | --- |

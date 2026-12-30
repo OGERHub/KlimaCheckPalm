@@ -29,11 +29,13 @@ und Strahlung im Gebiet berechnet PALM.
 | `domain.py` | vertikales Gitter (LES-Regel, Geländerelief, gleiche Stufen in PALM und PALM-meteo), Puffer, Kernmaske, Zuschnitt | `test_domain.py` |
 | `komfort.py` | UTCI in der Nachbearbeitung (Bröde et al. 2012 über pythermalcomfort), Feuchte aus q, Wind auf 10 m | `test_komfort.py` |
 | `ablage.py` | Datenwurzel `KC_DATEN`, PALM-Arbeits- und Jobordner; einzige Vorgabe in Python | `test_ablage.py` |
-| `laufzeit.py` | Laufzeitschätzung je Puffer für Burntest und Batch | `test_laufzeit.py` |
+| `laufzeit.py` | Laufzeitschätzung je Puffer sowie Prozesszahl aus Gittergröße und Kernbudget | `test_laufzeit.py` |
+| `fft_vorschau.py`, `rechenzeit.py` | Gittervorschau und Laufzeitspanne aus der hinterlegten Eichung | `test_fft_vorschau.py` |
 | `fallrezept.py` | Vollständiger vorgelagerter Fallvertrag, Eingabekopien/Prüfsummen, gemeinsame CLI-/Web-/Batchvorgaben | `test_fallrezept.py` |
 | `laufkennzeichnung.py` | Organisatorische Domain-/Zweck-/Tagzuordnung; von Rechenparametern getrennt | `test_laufkennzeichnung.py` |
 | `ressourcen.py` | Gemeinsame Zulassung bis alle physischen Kerne (creu 27.12.2026), Schätzung von Speicherblöcken und Prüfung real verfügbaren RAMs; keine automatische Speicherbeendigung | `test_ressourcen.py` |
-| `zuschnitt.py` | Nachbearbeitung fertiger PALM-Ausgaben (ADR 0006 Schritt 4): Horizontalschnitt auf Kern + Rahmen (`≤ 10 m`), Höhenschnitt `relief + 3 · h_max` (`zs_3d`/`zlad` ungeschnitten), NetCDF4-classic (`zlib` Stufe 4), Manifest `<fall>_ausgabe.json` mit R1-Rand-/Pufferprofilen und `rtm_rad_inswdir_up`-Gebietsmaximum bei unveränderter `<fall>_kern.npy` | `test_zuschnitt.py` |
+| `referenzzustand.py`, `modellexport.py` | Aufgelöster Modellzustand, Domain-NetCDF, GeoPackage und Archiv der vorbereiteten Falleingaben | `test_referenzzustand.py`, `test_modellexport.py`, `test_referenz_export.py` |
+| `zuschnitt.py` | Komprimiert PALM-Ausgaben (NetCDF4-classic, `zlib` Stufe 4). Der Standardzuschnitt nutzt den Kern mit einem auf ganze Zellen abgerundeten 10-m-Rahmen, mindestens eine Zelle. Der Höhenschnitt `relief + 3 · h_max` betrifft die 3D-Atmosphärenachsen. Der Expertenmodus behält die volle Höhe, die entsprechende Forschungsoption die ganze 3D-Domain. Das Manifest enthält Randprofile und Maxima der direkten Einstrahlung. Die Kernmaske bleibt auf dem ursprünglichen Gitter. | `test_zuschnitt.py` |
 
 Wer die Module aufruft: `validation/palm/les_tag/fall_bauen.py` (Fallbau), die Weboberfläche
 ([web/](../web/README.md)) und die Projektwerkzeuge in `site/gemeinsam/scripts`

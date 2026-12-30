@@ -1223,7 +1223,7 @@ mehrere gleichzeitig, wenn Kerne und RAM reichen. Bricht ein Fall ab (Fallbau, p
 den Batchordner und nie gebaute Fälle, gebaute Simulationen bleiben.
 
 Jeder Schritt mit vollständigem Befehl steht im **Protokoll der Warteschlange**
-(`KC_DATEN/warteschlange/protokoll.jsonl`), ebenso Ende mit „fertig“ oder „abgebrochen“ und
+(`protokoll.jsonl` im Ordner `warteschlange` neben `KC_BATCHES`), ebenso Ende mit „fertig“ oder „abgebrochen“ und
 dem Absturzort aus dem PALM-Log. Nachsehen, herausnehmen, abbrechen, vorziehen:
 [Laufverwaltung](../../laufverwaltung.md). Die Fälle eines Batchs erscheinen in „Simulationen dieses Standorts“ mit
 Status, Profilen, Logs und Ergebnissen wie Einzelläufe.

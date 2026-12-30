@@ -137,11 +137,10 @@ wurde nur das Konzept übernommen und kein Code.
     Mischungsschichttemperatur. Darüber folgt das Profil Θ0 + γ z.
     Θ0 entsteht aus dem Temperaturminimum derselben Druckumrechnung.
   - γ = 3,3 K/km entspricht der Normatmosphäre: g/c_p − 6,5 K/km.
-  - z_i nach dem Verfahren nach [Holzworth 1964](../literatur/literatur.md#holzworth1964);
-    die Form (Θ_m − Θ0)/γ ist dessen Anwendung auf das lineare Profil und steht nicht im
-    Artikel. So wachsen
-    Mischungsschicht und Θ konsistent in ein festes Profil hinein, statt die
-    freie Atmosphäre mit der Bodentemperatur zu verschieben.
+  - KlimaCheck wendet das Schnittpunktverfahren nach [Holzworth 1964](../literatur/literatur.md#holzworth1964)
+    auf das lineare Profil an. `antrieb._profile` berechnet z_i = max(Θ_m − Θ₀, 0)/γ.
+    Bei Θ_m unter Θ₀ gilt Θ_m nur auf Höhe null. In positiven Höhen gilt
+    dann das feste Profil Θ₀ + γz.
   - Eine Alternative wäre das Slab-Modell nach
     [Batchvarova und Gryning 1991](../literatur/literatur.md#batchvarova1991).
     Es braucht aber einen Wärmestrom, und den hat TRY nicht.

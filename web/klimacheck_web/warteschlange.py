@@ -2,7 +2,7 @@
 
 Ersetzt Startskripte je Batch und Lauf, die Rechnersperre und die Reservierungstabelle.
 
-Ablage $KC_DATEN/warteschlange/ (neben KC_BATCHES):
+Ablage im Ordner warteschlange neben KC_BATCHES (standardmäßig unter KC_DATEN):
   <nr>_<fall>.json   ein Eintrag je wartendem oder laufendem Lauf; die Reihenfolge ist der Dateiname
   protokoll.jsonl    eine Zeile je Schritt: Zeit (UTC), Fall, Schlüssel und Parameter (Befehle wörtlich);
                      angezeigt über das Sprachmodul in der gewählten Sprache (Prüfbogen 9, Abschnitt E)

@@ -6,10 +6,9 @@ Rechnungen beschreiben [SCIENCE](../SCIENCE.md) und die
 [Verfahrensübersicht](../docs/palm/eigene-physik.md).
 
 Der Entwurf beschreibt Eingänge, Zustände, Schließungen und Aussagegrenzen.
-Die geplante Quellenauswahl behandelt P0.4 der
-Umsetzungsfolge (`legacy/planung-eigener-kern/palm-prioritaet/umsetzungsfolge.md`, nur im privaten Repository) fest. Die hier gewählten
-Verfahren sind begründete Kandidaten und werden dort mit den
-PALM-USM/BSM-eigenen Zweigen verglichen. Externe Ersatzgrößen wie
+Die damalige Quellenauswahl gehörte zu P0.4 der nicht veröffentlichten
+Umsetzungsfolge. Der Entwurf vergleicht Verfahrenskandidaten mit den
+entsprechenden PALM-Verfahren. Externe Ersatzgrößen wie
 `reference_exposed` beschreiben zugleich, was ein entkoppelter PALM-Baustein
 statt des Atmosphärenkerns erhalten müsste. Die folgenden
 Vereinfachungen sind Entscheidungen für KlimaCheck. Sie behaupten keine

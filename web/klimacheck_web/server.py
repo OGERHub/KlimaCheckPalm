@@ -687,7 +687,7 @@ def _hinweise_nachfragen(request, eintrag, gelesen, **wer):
 
 @app.post("/api/anmelden")
 def anmelden(q: Anmeldung, request: Request):
-    """Kontoanmeldung (Zugangsmodell 2); jeder Versuch zählt für die Bremse je Absender."""
+    """Kontoanmeldung im aktuellen Zugangsmodell mit Begrenzung der Fehlversuche je Absender."""
     import time
     host = zugang.absender(request.client.host if request.client else None, request.headers)
     jetzt = time.monotonic()

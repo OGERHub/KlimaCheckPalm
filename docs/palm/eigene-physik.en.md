@@ -17,9 +17,11 @@ examples, parameter decisions and detailed source locations.
   vapour pressure e. The mixing ratio is q = (R_d/R_v)·e/(p−e), with inverse
   e = q·p/(R_d/R_v+q). New case profiles use the case pressure. The result
   reader uses the pressure at the evaluation height for humidity recovery.
-- **Mixed layer.** Θ equals Θ_m up to the intersection
-  z_i = (Θ_m−Θ₀)/γ, then follows Θ₀+γz. This is the project's application of
-  Holzworth's intersection method to the selected linear profile.
+- **Mixed layer.** Θ equals Θ_m through z_i = max(Θ_m−Θ₀, 0)/γ and follows
+  Θ₀+γz above that height. When Θ_m is below Θ₀, only the value at zero
+  height comes from the weather series. KlimaCheck applies Holzworth's
+  intersection method to the selected linear profile with a lower limit of
+  zero for the intersection height.
 - **Wind.** The logarithmic profile passes through the given wind at the
   reference height and stays constant above its configured top. The case
   rotates meteorological directions into the model grid. LES can use

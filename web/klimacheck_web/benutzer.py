@@ -1,9 +1,9 @@
-"""Zugangsdatei (KC_BENUTZER) im Zugangsmodell 2: Lesen, atomares Schreiben, Eigentum und Datenschutzhinweise.
+"""Zugangsdatei (KC_BENUTZER) im Zugangsmodell 3: Lesen, atomares Schreiben, Eigentum und Datenschutzhinweise.
 
-Seit Schritt C der Nutzerverwaltung (DECISIONS 13.12.2026) gibt es nur noch Modell 2 (docs/web/de/zugaenge.md):
-Login und Passwort, Zugänge vergibt die Administration. Tokenzugang, Selbstregistrierung, alte Nutzerliste und
-Einzelfreigabe von Läufen (Modell 1) entfallen. Eine fehlende Zugangsdatei oder eine im alten Modell 1 bricht den
-Start ab (web/starten.sh ruft ``startpruefung``) und sperrt zur Laufzeit alle außer dem Admin.
+Die Administration vergibt Zugänge mit Login und Passwort und ordnet sie ihren Projekten zu
+(docs/web/de/zugaenge.md). ``web/starten.sh`` prüft die Datei mit ``startpruefung``.
+Eine fehlende, alte oder ungültige Datei führt zum Startabbruch.
+Zur Laufzeit sperrt eine fehlende oder ungültige Datei die regulären Zugänge.
 """
 from __future__ import annotations
 
@@ -273,7 +273,7 @@ def szenariokennung(typ, tags):
     return typ.casefold(), tags
 
 
-# Zugangsmodell 2: Login und Passwort statt Token; Zugänge vergibt die Administration.
+# Anmeldeseite für die von der Administration vergebenen Zugänge.
 SEITE_V2 = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}

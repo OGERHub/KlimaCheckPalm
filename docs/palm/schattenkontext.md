@@ -2,9 +2,10 @@
 
 Stand 11.11.2026, zur externen Prüfung E4. **Umgesetzt in vereinfachter Form (Entscheidung
 11.11.2026):** Die Umgebung wird nicht automatisch bestimmt. Beim Fallbau gibt man selbst einen
-Ring „Umgebung m“ an (`fall_bauen.py --kontext`, in der Oberfläche unter „Erweitert“). In diesem
-Ring rechnet PALM die echten Gebäude und Flächen des Standortpakets mit (Schatten und Wind),
-ausgewertet wird nur der Hof; das Paket muss die Umgebung enthalten (Helios: Hof + 50 m). Die
+Ring „Umgebung“ an (`fall_bauen.py --kontext`, ab Stufe Unterricht im Fallformular unter „Rechnung“). In diesem
+Ring rechnet PALM mit den Gebäuden und Flächen des Standortpakets, soweit der kartierte Rand reicht.
+Für die Auswertung zählt der Hofkern. Neue [Browserimporte](../opendata-abruf.md) legen 100 m
+Umgebung je Seite an. Wie viel davon in die Rechnung eingeht, bestimmt „Umgebung m“. Die
 Tabelle unten dient als Faustregel für die Wahl; die automatische Bestimmung (Vorschlag unten)
 bleibt zurückgestellt.
 
@@ -15,8 +16,9 @@ fehlen Schatten von Gebäuden außerhalb des Rings (siehe Problem: bei 5° Sonne
 
 ## Problem
 
-`fall_bauen.py` schneidet das Paket auf `dynamik_ausdehnung` zu und legt außen einen homogenen
-Rasenpuffer an. Gebäude außerhalb werfen keinen Schatten auf den Hof. Das Gebiet so groß zu
+`fall_bauen.py` schneidet das Paket auf den Kern (`dynamik_ausdehnung`) und den gewählten
+Umgebungsring zu. Je nach Rechenart kommt außen ein homogener Rasenpuffer hinzu.
+Gebäude außerhalb des Ausschnitts werfen keinen Schatten auf den Hof. Das Gebiet so groß zu
 machen, wie Gebäude überhaupt Schatten werfen können, ist nicht machbar: Bei 5° Sonnenhöhe ist
 ein Schatten 11,4-mal so lang wie das Gebäude hoch, ein 20-m-Bau reicht 230 m weit.
 
@@ -33,10 +35,10 @@ Himmelsrichtungen, für Köln (50,94° N, 6,96° O), Sonnenstand in 5-min-Schrit
 | 20.7. | 9,2–18,1 h | 1,70 H | 0,58 H | 1,69 H | 0 | 34 / 12 / 34 m |
 | 1.9. | 10,1–16,9 h | 1,55 H | 0,91 H | 1,50 H | 0 | 31 / 18 / 30 m |
 
-Nördlich des Hofs steht die Sonne über 30° nie; dort ist für den Schatten kein Kontext nötig.
-Osten und Westen brauchen das 1,7-Fache der Nachbarhöhe, Süden nur gut die Hälfte (Mittagssonne
-steht hoch). „Halb Köln am Abend“ betrifft nur Sonnenhöhen unter etwa 10°, also Zeiten außerhalb
-des Auswertefensters.
+Für diese drei Tage und das damalige Zeitfenster erreicht die Nordkomponente am 21. Juni rund 0,02 H.
+An den anderen beiden Tagen bleibt sie null.
+Ost und West erreichen rund das 1,7-Fache der Nachbarhöhe, Süd je nach Tag 0,52 bis 0,91 H.
+Bei tieferer Sonne können die erforderlichen Entfernungen deutlich größer sein.
 
 ## Vorschlag
 

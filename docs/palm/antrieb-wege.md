@@ -175,17 +175,18 @@ Druck wie im Fallbau 995,85 hPa) für die alte Belegung +3,04 K im Mittel, für 
 
 ## 3. Das Zwischenformat: die Reihe
 
-Alle Wege außer dem Wettermodell laufen über ein Zwischenformat, das `antrieb_bauen.py` als
-`<name>_protokoll.json` schreibt und `antrieb.reihe_laden` liest (Klasse `Reihe`):
+TRY, HOSTRADA und eigene Reihen verwenden das Zwischenformat `<name>_protokoll.json`.
+Die Wetterwerkzeuge und der Webimport schreiben es, `antrieb.reihe_laden` liest es
+als `Reihe`. Ein Idealtag entsteht aus seinen Parametern.
 
 | Feld | Einheit | Pflicht | Bemerkung |
 | --- | --- | --- | --- |
-| Zeit | UTC, stündlich, lückenlos | ja | Ortszeit über die Zeitzone der Quelle |
-| T | °C in 2 m | ja | |
+| Zeit | UTC und feste MEZ, stündlich, lückenlos | ja | `utc` und `modellzeit` bezeichnen dieselbe Stunde. Die Ortszeit des Falls folgt aus Standort und Datum. |
+| T | °C | ja | Die Messhöhe kann in der Herkunft stehen. HOSTRADA liefert die Temperatur in 2 m Höhe. |
 | rH | % | ja | daraus q mit der Magnus-Formel wie PALM |
-| Wind | m/s in der Messhöhe | ja | Bezugshöhe des Log-Windprofils `messhoehen_m.wind` (HOSTRADA 10 m, Steinmühle 8 m); fehlt sie, gilt 10 m als vermerkte Annahme (`fall.json` `antrieb.wind_hoehe_herkunft`, HERKUNFT.md); in der Reihe wie gemessen (`wind` = `wind_gemessen`), den Mindestwind setzt jeder Fall nach Rechenart beim Anlegen in der Reihenkopie ([DECISIONS](../../DECISIONS.md) W1) |
-| Druck | Pa | ja | Mittel über Vorlauf und Fenster ist der Bodendruck des Falls (Θ, q, `p_surf`/`surface_pressure`; DECISIONS 21.12., S0-2) |
-| Richtung | Grad, meteorologisch | ja | je Stunde im Protokoll (`richtung_gemessen`); LES rechnet mit der Richtung je Stunde, Oberfläche, RANS und Idealtag mit fester Richtung, die jeder Fall für seinen Tag mittelt, außer sie ist vorgegeben ([DECISIONS](../../DECISIONS.md) W2) |
+| Wind | m/s in der Messhöhe | ja | Bezugshöhe des Log-Windprofils `messhoehen_m.wind` (HOSTRADA 10 m, Steinmühle 8 m). Fehlt sie, gilt 10 m als vermerkte Annahme (`fall.json`, `antrieb.wind_hoehe_herkunft`, HERKUNFT.md). Im Protokoll gilt `wind` = `wind_gemessen` nach dem Zeitabgleich. Den Mindestwind setzt der Fall je Rechenart in der Reihenkopie ([DECISIONS](../../DECISIONS.md) W1). |
+| Druck | hPa im Protokoll, Pa in der geladenen Reihe | ja, mit dokumentierter Füllregel | `reihe_laden` multipliziert `p_hpa` mit 100. Das Mittel über Vorlauf und Fenster ergibt den Bodendruck des Falls (Θ, q, `p_surf`/`surface_pressure`, DECISIONS 21.12., S0-2). |
+| Richtung | Grad, meteorologisch | je nach Wind und Fall | `richtung_gemessen` darf leer sein. Für LES mit stündlicher Richtung ergänzt die Fallkopie fehlende Richtungen bei Wind. Die Regeln für feste Richtung, Windstille und sich aufhebende Richtungen stehen unter [Windrichtung](#45-windrichtung-wenn-sie-fehlt). |
 | Global, diffus, langwellig | W/m², horizontal | nein | fehlt sie: clear-sky; die Reihe behält den Messwert, gerechnet wird mit global ≥ 0 und diffus zwischen 0 und global (unten) |
 | Wassertemperatur | °C | nein | |
 

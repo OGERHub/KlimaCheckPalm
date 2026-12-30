@@ -52,8 +52,8 @@ zeigt diese Werte gesperrt. Mit denselben höchsten Höhen passt jede erlaubte I
 Ist mit kleineren Höhen gerechnet und ist eine Idee höher, startet die Rechnung nicht; die Seite sagt dann, dass das
 Ist neu gerechnet werden muss. Sie selbst als Projektleitung rechnen ohne diese Übernahme und ohne Höhengrenze.
 
-Notizen und Fortschritt bleiben im Browserfenster der Gruppe, auch nach dem Neuladen. Sie gehen nicht an den
-Server. Zum Mitnehmen gibt es den Download der Notizen.
+Notizen und Fortschritt bleiben für die Sitzung im Browser-Tab der Gruppe und sind dort nach dem Neuladen
+weiter verfügbar. Sie gehen nicht an den Server. Zum Mitnehmen gibt es den Download der Notizen.
 
 ## Häufige Fehldeutungen
 

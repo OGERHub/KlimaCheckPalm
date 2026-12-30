@@ -1,5 +1,15 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich der öffentlichen Dokumentation am 30.12.2026
+
+Auf Basis von `993c4cf` wurden Formeln, Wetterübergabe, Unterrichtsrechte
+und Teile der Betriebs- und Reproduktionsdokumentation weiter abgeglichen.
+Der Einzelabgleich des gesamten Bestands läuft. Die Methoden-PDFs zu 0.1.0
+entsprechen den im Manifest verzeichneten Dateien. Die öffentlichen
+Markdown-Quellen enthalten seit `d229d75` umgestellte Commit-Kennungen.
+Für einen Bau aus diesen Quellen muss der gemeinsame Quellstand der beiden
+Berichtsfassungen nachgeführt werden. [Berichtsbau](docs/methodenbericht/README.md#berichtsfassungen-und-pdf-bau)
+
 ## Stand der Veröffentlichung am 29.12.2026
 
 0.1.0 und 0.2.0 sind auf Zenodo veröffentlicht und laut Rückmeldung bereinigt.

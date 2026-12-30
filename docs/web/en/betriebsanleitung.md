@@ -1,6 +1,6 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 9fa508a7c48b1e69b54861a2a01cd99e3079773e491e3ce4a70c710898e290d8 -->
+<!-- source-sha256: 4b7964ce180ffbe69be65173df7b1c02b156d1d117a4acc228197ee864451258 -->
 
 This guide covers use with an account consisting of a username and password
 (access model 3 since 14 December 2026: project lead, members, sharing).
@@ -19,8 +19,8 @@ determines how much you can set; it appears only when your account has more than
 
 | Group in the project menu | What you can do |
 | --- | --- |
-| **My projects** | Projects you lead: open the project, see its scenarios and runs, and model or simulate as allowed by your profile. Protected `ist` can serve as a starting point for a copy. |
-| **Member of** | View the baseline, your own and shared variants and their finished runs. Create your own variants, change them and compute them as your profile allows (the baseline from the Teaching level). Share your own variants with the project. |
+| **My projects** | Projects you lead: open the project, see its scenarios and runs, and model or simulate as allowed by your profile. Project leads with editing permission and a highest level above Simple can edit the baseline. |
+| **Member of** | View the baseline, your own and shared variants and their finished runs. Create, edit and share your own variants. With simulation permission, you can run your own variants and the baseline at any level. |
 | **Shared projects (read-only)** | View `ist` and finished baseline runs. With editing permission you can create your own project from it in **My work**. |
 | **Archive** | Select archived projects manually if you have access. Administrators manage the project archive. |
 
@@ -53,10 +53,11 @@ Check the account in the header. Changes to the shared original are then
 visible to other accounts with access. Agree who will make which changes
 and record the state in the description and learning objective.
 
-Independent designs need separate scenarios in your own projects, or
-preparation by the project lead. A variant made editable for you permits the
-granted changes to the existing original. The project lead or an administrator
-starts new runs in that project.
+For independent designs, create your own variants in the project as a member.
+You can view and copy variants shared with the project. Editing someone else's
+variant requires an explicit editing assignment. With simulation permission,
+you can run the baseline and your own variants. The project lead or an
+administrator starts runs for variants owned by other members.
 
 ## Compare several weather conditions reproducibly
 

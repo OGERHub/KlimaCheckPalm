@@ -103,7 +103,7 @@ Die Ansicht **Bodenprofile** legt die Typfarbe über die Oberfläche. Bei ausrei
 
 **Eigenschaften und Anfangszustand.** Der räumlich zugewiesene Schichtaufbau beschreibt die Eigenschaften von Belag und Untergrund. Starttemperatur und Startfeuchte sind getrennte Größen. Der Expertenmodus kann dafür bereits Werte für acht PALM-Schichten je Fall speichern. Eine räumlich wechselnde Initialisierung ist eine eigene Erweiterung mit passendem Nachweis im Dynamic Driver oder in PALM. Sie sollte im ersten Profil-Editor nicht stillschweigend mit der Bodenzuweisung verbunden werden. [PALM-Parameter](../core/klimacheck_core/palm_parameter.py)
 
-## Live-Abnahme der Landesadapter
+## Dokumentierte Live-Abrufe vom 4. und 5. Dezember 2026
 
 Beide Abrufversuche wurden am 05.12.2026 mit der Arbeitsfassung auf Basis von `fa12c05` gestartet. Die Umgebung konnte die öffentlichen Dienste nicht auflösen. Aus diesem Versuch ergibt sich kein verifiziertes Live-Paket. Die Statusaufnahme zeigte für beide Gebiete die erwartete Sperre nach Pflichtfehlern. In einem offenen Netz denselben Browserimport mit einer neuen Projektkennung je Gebiet wiederholen und je Ebene Abrufgebiet, Status und Objektzahl aus dem Projektbeleg festhalten.
 
@@ -116,7 +116,7 @@ Der Projektleiter prüfte am 05.12.2026 den Hessen-Import im Browser der isolier
 
 Der anschließende Browserimport `helios` auf `hal2` brach am 05.12.2026 beim NRW-LoD2-Schritt nach 600 s ab. Der Kern von 100 × 100 m am eingegebenen Mittelpunkt 50,934207° N, 6,920303° E benötigt mit kartiertem Rand die Kacheln `LoD2_32_353_5644_1_NW.gml` und `LoD2_32_354_5644_1_NW.gml`. Dem alten Protokoll lässt sich entnehmen, dass der LoD2-Schritt noch nicht abgeschlossen war. Die konkret betroffene Kachel und der Unterschied zwischen Übertragung und Verarbeitung bleiben aus diesem Versuch offen.
 
-Ein späterer NRW-Browserimport `helios` mit Stillstandsüberwachung war ohne den DGM1-Patch erfolgreich. Der Abrufbeleg vom 05.12.2026, 00:15 UTC, dokumentiert ein Abrufgebiet `353170, 5644434, 353470, 5644734` in EPSG:25832. Der Kern misst 100 × 80 m. Übernommen wurden 169 LoD2-Gebäude, 39 OSM-Objekte und 41 ALKIS-Flächen. Die DGM1-Wege sind mit simulierten amtlichen Antworten geprüft. Für beide Länder steht die Live-Abnahme des DGM1-Imports aus.
+Ein späterer NRW-Browserimport `helios` mit Stillstandsüberwachung war ohne den DGM1-Patch erfolgreich. Der Abrufbeleg vom 05.12.2026, 00:15 UTC, dokumentiert ein Abrufgebiet `353170, 5644434, 353470, 5644734` in EPSG:25832. Der Kern misst 100 × 80 m. Übernommen wurden 169 LoD2-Gebäude, 39 OSM-Objekte und 41 ALKIS-Flächen. Zu diesem Zeitpunkt waren die DGM1-Wege mit simulierten amtlichen Antworten geprüft. Die nachfolgenden NRW-Importe belegen auch den Abruf von DGM1.
 
 Der amtliche Kölner WFS kam nach diesem Test hinzu. Seitenabruf, Speicherung der Referenzpunkte, Herkunft und die Behandlung einer abgebrochenen optionalen Anfrage wurden mit Testantworten geprüft. Der Live-Abruf `helios2` vom 05.12.2026 um 01:02 UTC auf Basis `fa12c05` mit Arbeitsänderungen erreichte den WFS `ms:baumkataster`. Die Quelle lieferte null Treffer. Der Mittelpunkt lag bei 50,770530° N, 6,912484° E. Die gesamte Abfrage lag südlich der in den Capabilities angegebenen Grenze von 50,830435° N. Der Adapter weist solche Fälle jetzt als **Außerhalb des Quellgebiets** aus. DGM1 war bei diesem Import erfolgreich und das 100 × 100 m große Projektpaket enthielt das Geländeraster mit NHN-Bezug.
 

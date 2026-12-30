@@ -19,9 +19,9 @@ Einzelfreigaben ist entfallen; siehe [Ersteller und Altbestand](adminhilfe.md#er
 Für die Entwicklung wurden künstliche Konten und Projekte
 verwendet.
 
-## Woran Rechte bei vorhandenen projektbezogenen Zugängen hängen
+## Rechte im damaligen Zugangsmodell
 
-| Ebene | Aktuelle Regel | Folge |
+| Ebene | Damalige Regel | Folge |
 | --- | --- | --- |
 | Zugang | Das Token identifiziert einen Personen- oder Gruppenzugang. Eine dauerhafte `zugangs_id` ist bereits vorhanden. Anmeldung und Profilauflösung brauchen ein gültiges zugewiesenes Startprojekt und Startszenario. | Eine fachliche Zuordnung entscheidet mit darüber, ob der Zugang überhaupt funktioniert. |
 | Projekt | Der Zugang erhält eine Projektliste. Das Unterrichtsprofil kann Projekte und Aktionen zusätzlich begrenzen. Die Middleware prüft den Projektbezug auch bei Zugriff auf Fall und Vergleich. | Ein Eigentumseintrag allein reicht nicht, wenn die Projektzuordnung fehlt. Ein Projekt kann das Standortpaket eines anderen Projekts verwenden. |

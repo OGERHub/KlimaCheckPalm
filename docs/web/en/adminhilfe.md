@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: b56b1a2fae20b0fd79d408b4b1a0f6b0014bc01305e4798c271f08474f70fa08 -->
+<!-- source-sha256: b5de21c8e0a7f5d8f958e51daa80dc6a5badb6071ed3af50932b5e10c40a9c87 -->
 
 ## Everyday admin recipes
 
@@ -316,8 +316,6 @@ delete with `… periode <protocol> --entfernen Hitze`.
 
 ## API reference
 
-Use the web API of the intended KlimaCheck instance. `/docs` provides the
-interactive reference, and `/openapi.json` provides the machine-readable schema.
 For administrative requests, sign in at `/admin`. An API client can use the
 sign-in endpoint and keep the returned session cookie for requests to the same
 instance. Session status is also available before admin sign-in.
@@ -331,7 +329,7 @@ from the pipeline into `/api/lauf?fall=CASE_ID`. `zustand` shows the run status.
 
 `GET` reads the current state. `POST` uses JSON with
 `Content-Type: application/json` for form and configuration actions.
-Image upload takes raw bytes. Where `revision` is required, send the value
+Image and TRY uploads take raw bytes. Where `revision` is required, send the value
 from the preceding read response. On HTTP 409, read the current state again
 before applying any changes. Where available, application messages include
 `message.code`, `message.params` and `message.text`. For admin requests,
@@ -341,7 +339,8 @@ action or origin was denied.
 ### Administration endpoints
 
 The **Input** column lists query parameters for `GET` and body fields for
-`POST`. OpenAPI provides the typed fields and their defaults.
+`POST`. The request models in [`server.py`](../../../web/klimacheck_web/server.py)
+define the field types and defaults.
 
 | Method and path | Input | Purpose |
 | --- | --- | --- |

@@ -18,8 +18,8 @@ Ein Gastzugang und die Admin-Vorschau **Ansicht als** arbeiten lesend.
 
 | Gruppe in der Projektauswahl | Was du dort tun kannst |
 | --- | --- |
-| **Meine Projekte** | Projekte, die du leitest: öffnen, vorhandene Szenarien und Läufe ansehen und nach Profilrecht modellieren und rechnen. Ein geschütztes `ist` dient als Kopiervorlage. |
-| **Mitglied in** | Das Ist, eigene und freigegebene Varianten und ihre fertigen Läufe ansehen. Eigene Varianten anlegen, ändern und nach Profilrecht rechnen (das Ist ab der Stufe Unterricht). Eigene Varianten für das Projekt freigeben. |
+| **Meine Projekte** | Projekte, die du leitest: öffnen, vorhandene Szenarien und Läufe ansehen und nach Profilrecht modellieren und rechnen. Das Ist kann die Leitung mit Bearbeitungsrecht und einer höchsten Stufe über Einfach ändern. |
+| **Mitglied in** | Das Ist, eigene und freigegebene Varianten und ihre fertigen Läufe ansehen. Eigene Varianten anlegen, ändern und teilen. Mit Rechenrecht kannst du in jeder Stufe eigene Varianten und das Ist rechnen. |
 | **Geteilte Projekte (nur lesen)** | `ist` und fertige Ist-Läufe ansehen. Mit Bearbeitungsrecht kannst du in **Meine Arbeit** ein eigenes Projekt daraus erstellen. |
 | **Archiv** | Archivierte Projekte manuell auswählen, sofern du Zugriff hast. Das Projektarchiv verwaltet die Administration. |
 
@@ -56,10 +56,11 @@ freigegebenen Original sind danach auch für die anderen berechtigten Zugänge
 sichtbar. Sprecht ab, wer welche Änderung vornimmt, und haltet den
 Bearbeitungsstand in Beschreibung und Lernziel fest.
 
-Für unabhängige Entwürfe braucht ihr eigene Varianten in eigenen Projekten
-oder entsprechende Vorbereitung durch die Projektleitung. Eine für dich
-bearbeitbare Variante erlaubt die freigegebenen Änderungen am Original.
-Neue Rechenläufe in diesem Projekt veranlasst die Projektleitung oder ein Admin.
+Für unabhängige Entwürfe legst du als Mitglied eigene Varianten im Projekt an.
+Eine für das Projekt freigegebene Variante kannst du ansehen und kopieren.
+Zum Ändern der fremden Variante brauchst du eine ausdrückliche Bearbeitungszuordnung.
+Mit Rechenrecht kannst du das Ist und eigene Varianten selbst rechnen. Läufe für
+Varianten anderer Mitglieder veranlasst die Projektleitung oder die Administration.
 
 ## Mehrere Wetterlagen nachvollziehbar vergleichen
 

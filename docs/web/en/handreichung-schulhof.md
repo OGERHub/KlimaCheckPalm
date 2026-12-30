@@ -1,6 +1,6 @@
 # Teacher's guide: learning path "Planning the schoolyard"
 
-<!-- source-sha256: 21c02e901362c8482faf9dfacea58c468be145c221ee952fabb6dd4d6260545a -->
+<!-- source-sha256: ab9f46de28591d2f796d8ec4d38ff8575aa6c297d1afc9b6dab1b2956d53b2f8 -->
 
 For teachers. [User manual](anleitung.md) ·
 [Course setup and permissions](unterrichtsprofile.md#set-up-planning-the-schoolyard).
@@ -57,8 +57,8 @@ the baseline was computed with smaller heights and an idea is higher, the calcul
 says that the baseline must be computed again. You as project lead compute without this takeover and without a
 height limit.
 
-Notes and progress stay in the group's browser window, even after reloading. They are not sent to the server. The
-notes can be downloaded to take them along.
+Notes and progress stay in the group's browser tab for the session and are still available there after reloading.
+They are not sent to the server. The notes can be downloaded for later use.
 
 ## Common misreadings
 
