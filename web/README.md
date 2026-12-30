@@ -145,11 +145,14 @@ ungültige Maßnahmen werden nicht gespeichert, h_max über alle Szenarien, Schu
 vor Pfadangaben in Namen, Fallnamen ohne Überschreiben, Laufstatus, Kernausschnitt
 und Nord-Süd-Orientierung der PALM-Ausgabe.
 
-## Noch nicht enthalten
+## Historischer Umfang der ersten Oberfläche
 
-Sonnensegel (folgen mit dem Static-Driver-Ausbau), Projekt-Reiter (Schritte aus `projekt.py`),
-Gruppensitzungen (getrennter Zustand je Gruppe), Datenkorrektur unvollständiger
-Bäume in der Oberfläche (gehört zur Nachdigitalisierung in QGIS).
+Die erste Planung enthielt offene Punkte zu Sonnensegeln, Projekt-Reitern,
+Gruppensitzungen und Baumdaten. Die aktuelle Weboberfläche verwaltet
+Projekte, Lernzugänge, Kurszuordnungen und Szenariofreigaben. Der
+mitgelieferte Leitfaden beschreibt die verfügbaren Bearbeitungsschritte
+für Standortdaten und Vegetation.
+[Bedienung](../docs/web/de/anleitung.md) · [Rollen und Zugänge](../docs/web/de/zugaenge.md).
 
 ## Ziel und Prüfanforderungen des ursprünglichen Plans
 

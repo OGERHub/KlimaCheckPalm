@@ -1,6 +1,6 @@
 # validation – Fallbau, Prüfläufe und Validierung
 
-Stand 14.11.2026, Version 0.9.18. Was hier liegt:
+Übersicht über Fallbau, Prüfwerkzeuge und archivierte Nachweise.
 
 | Ordner | Inhalt | Doku |
 |---|---|---|
@@ -10,8 +10,11 @@ Stand 14.11.2026, Version 0.9.18. Was hier liegt:
 | `palm/*.py` | Legacy-Hof als Standortpaket, synthetischer Schulhof, Treibervergleich, Karten, NetCDF-Leser, Schattenreichweite | [Werkzeuge](../docs/werkzeuge.md) |
 | `ergebnisse/` | abgeschlossene Prüfberichte mit Datum | – |
 
-Ein Vergleich gegen Messungen (Station Steinmühle, 27.06.2026) ist noch nicht gebaut
-([Arbeitsstand](../STATE.md)). Nichts hier ist eine Validierung.
+Die Ergebnisarchive gelten für ihre datierten Fälle und Quellstände.
+Treiberprüfungen, Parität, Robustheit und Laufzeit belegen jeweils die
+geprüfte Eigenschaft. Vergleiche mit Beobachtungen und die Frage nach der
+empirischen Modellgüte haben eigene Anforderungen an Daten und Zeitbezug.
+[Arbeitsstand](../STATE.md) · [Beobachtungsweg](../docs/web/de/unterrichtsprofile.md#mikroklima-auf-der-spur).
 
 ## Prüfplan eines eigenen Kerns
 

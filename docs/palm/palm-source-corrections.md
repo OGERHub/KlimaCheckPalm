@@ -14,6 +14,12 @@ Line numbers refer to `packages/palm/model/src/` of PALM 25.10.1.
 
 ## Die fünf Änderungen im Überblick
 
+Eine Geisterzelle ist eine Hilfszelle unmittelbar außerhalb des Rechengitters.
+PALM hinterlegt dort Randwerte für die Rechnung in den benachbarten
+Gitterzellen. Der Liebig-Vergleich unten belegt das Fehlerbild der
+Querwindkomponente am Westrand. Der Fehler in der Feuchtezuweisung am
+Südrand wurde im PALM-Quelltext gefunden.
+
 | Änderung | Wirkung |
 | --- | --- |
 | Querwind am Westrand | Der Turbulenzgenerator verwendet in der westlichen Geisterzelle den Randwert der Querkomponente. |
@@ -83,8 +89,9 @@ offline nesting and child domains. Reason in `fall.json`: `stg_west_boundary_v`.
 
 - In PALM: `IF ( humidity )  q_p(:,nys+1,:) = q(:,nys-1,:)`. u, w and pt use `nys-1` in the same block.
 - Change: `q_p(:,nys-1,:) = q(:,nys-1,:)`.
-- Consequence: the second time level of humidity is written into the first row inside the domain instead of the ghost
-  row. The effect on the results is not quantified.
+- Consequence: the second time level of humidity is written to a row inside
+  the domain. The southern ghost row receives the value with the correction.
+  The effect on the results is not quantified.
 - Evidence: found by reading the code; the other three boundaries are consistent.
 
 **1c. Corner ghost points of u and v** — `nesting_offl_mod.f90`, `nesting_offl_bc`, inserted before line 2141

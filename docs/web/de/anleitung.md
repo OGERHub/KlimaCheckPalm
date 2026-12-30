@@ -763,9 +763,10 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
 
 ![Bodentemperatur zu Beginn: Jahreswelle der Luft in 1 m und 2 m Tiefe](../../../web/klimacheck_web/static/groessen/bodenstart.svg)
 
-- **Wind im Oberflächenmodus und in RANS:** logarithmisches Profil durch den 10-m-Wind, ab 200 m konstant,
-  wie in der LES. Bei einer Messreihe geht das Profil durch den Wert in der Messhöhe der Station (z. B. 8 m an
-  der Steinmühle); die Fallangaben nennen den daraus folgenden 10-m-Wind.
+- **Wind im Oberflächenmodus und in RANS:** logarithmisches Profil mit der Bezugshöhe des Antriebs,
+  oberhalb der Profilgrenze konstant. Die Vorgabe für die Profilgrenze ist 200 m. Bei vorgegebenem 10-m-Wind
+  liegt die Bezugshöhe bei 10 m. Für eine Messreihe gilt die im Antrieb dokumentierte Messhöhe. Die Fallangaben
+  nennen den daraus berechneten 10-m-Wind.
 - **Fenster nach Sonnenhöhe** (Vorgabe 1,5°): mit der Sonnenformel von PALM berechnet. LES und RANS
   rechnen von 0 Uhr Ortszeit bis Sonnenuntergang, Ende auf die volle Stunde aufgerundet; der
   Oberflächenmodus ist ein Vorlauf von 24 h bis Sonnenuntergang. Köln, 20. Juli: 0–22 Uhr

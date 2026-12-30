@@ -1,14 +1,18 @@
-# Standortpaket – Entwurf 0.1
+# Standortpaket – Schnittstellenvertrag
 
-Stand 2026-11-12, Entwurf. Das Standortpaket ist die einzige Schnittstelle zwischen
-Strang B (`site/`) und Strang A (`core/`). Es enthält genau das, was die Physik
-braucht (Ausbauliste, Abschnitt „Datenbedarf an Strang B“).
+Ursprünglicher Entwurf vom 12.11.2026. Das Standortpaket verbindet
+Standortbau und Rechenkern. Der aktuelle Stand dieses Formats ist im
+[Kopfdaten-Schema](standortpaket.schema.json),
+[Standortleser](../core/klimacheck_core/standort.py) und
+[PALM-Adapter](../core/klimacheck_core/palm_treiber.py) verankert.
+Wetterdaten und Fallinitialisierung haben eigene Verträge.
+[Meteodaten](../docs/meteo-schnittstelle.md) · [Fallrezept](fallrezept.md).
 
 ## Aufbau
 
-Ein Ordner je Standort. In Stufe 1 wird der Vertrag zuerst an kleinen deklarierten
-Prüfpaketen und anschließend an einem realen Export angewendet. Der bestehende
-Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbedingung:
+Ein Ordner je Standort. Der Export baut die Kopfdaten und Raster
+aus den Standortquellen. Ein Fall bindet den übernommenen Paketstand
+über das Fallrezept.
 
 | Datei | Inhalt | Pflicht |
 | --- | --- | --- |
@@ -211,14 +215,13 @@ angeglichen sein. PET-Windhöhe und UTCI-10-m-Bezug bleiben getrennt.
 Vorgegebener Referenzwind genügt für die erste Komfort-/Ist-/Plan-Anwendung;
 URock ist optional und kein Pflichtteil des Minimalstandorts.
 
-Das Schema wird in Stufe 1 implementiert. Zustands-, Empfänger- und Winddaten
-werden für die tatsächlich aktivierten Rechnungen geprüft; optionale spätere
-Varianten sind keine pauschalen Bedingungen für den ersten Wetter-/Standortimport.
+Das Kopfdaten-Schema liegt im Repository. Eingaben für Rechenmodi und
+optionale Ausgaben folgen dem jeweiligen Fallvertrag.
 
 ## Offen
 
-- Konkrete TRY-Variante und Feldbelegung des DWD; Zeitkonvention entsprechend
-  den Quelldaten implementieren, nicht implizit die Rechnerzeitzone verwenden
+- TRY-Quellformat und Zeitbezug sind im [Wettervertrag](../docs/meteo-schnittstelle.md)
+  dokumentiert. Die Fallortszeit ergibt sich aus dem Standort und Lauftag.
 - Darstellung von Dachformen: mittlere Höhe je Zelle oder Traufe und First
 - Standortabhängigen Kontextbedarf anhand von Hindernissen, Sonnenständen
   und Konvergenz prüfen; keine pauschale Mindestbreite als Ersatz dafür

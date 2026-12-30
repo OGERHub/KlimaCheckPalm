@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: e0b553b8d454a1b36401a7aeb22687edfa9b02d82b117a0a8f8c10ffc1da3506 -->
+<!-- source-sha256: 07a245b3c9d77499c8d7b7e29f60afd9dfa2e050f594e3ca66a3a0b331f2cfd0 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -747,9 +747,10 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
 
 ![Soil temperature at the start: annual wave of the air at 1 m and 2 m depth](../../../web/klimacheck_web/static/groessen/bodenstart.svg)
 
-- **Wind in surface mode and RANS.** Logarithmic profile through the 10 m wind, constant above 200 m, as in
-  the LES. For a measured series the profile passes through the value at the measurement height of the
-  station (for example 8 m at Steinmühle); the case details give the resulting 10 m wind.
+- **Wind in surface mode and RANS.** The logarithmic profile uses the forcing reference height and stays
+  constant above the profile limit. The default profile limit is 200 m. Prescribed 10 m wind has a reference
+  height of 10 m. A measured series uses the measurement height recorded in the forcing. The case details
+  give the resulting 10 m wind.
 - **Window by sun elevation** (default 1.5°). The PALM solar formula gives the window. LES and RANS run
   from midnight local time until sunset, with the end rounded up to the full hour. Surface mode is a
   24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 local time).

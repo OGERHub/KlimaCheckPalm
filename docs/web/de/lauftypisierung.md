@@ -7,10 +7,14 @@ Analyse beruht auf Fallbuilder, Rezeptvertrag, Pipelinecode und dokumentierter
 Bestandsaufnahme. Laufende Dienste und aktuelle Jobdaten wurden dafür nicht
 abgefragt.
 
-## Was heute schwer zu lesen ist
+## Ausgangslage des Entwurfs
 
-- Web-Einzelfälle erhalten technisch eine Kennung aus Projekt, Szenario, optional
-  `ofl` und der ersten freien Nummer. Aus `_1`, `_2` oder `_3` lassen sich weder
+Neue Laufnamen verwenden Projektkürzel, Szenario und die Kennung der
+Recheneingaben. Den Aufbau beschreibt die [Laufverwaltung](../../laufverwaltung.md#ablauf-eines-laufs).
+Die folgenden Punkte beschreiben den Ausgangsstand des Entwurfs.
+
+- Ältere Web-Einzelfälle erhielten technisch eine Kennung aus Projekt, Szenario,
+  optional `ofl` und der ersten freien Nummer. Aus `_1`, `_2` oder `_3` lassen sich weder
   das Erstellungsdatum noch Einstellungen, Wiederholungen oder Zufallsfolgen
   zuverlässig ablesen. Dieselbe Kennung verbindet Dateien, Links, Batchverweise
   und Ergebnisse.

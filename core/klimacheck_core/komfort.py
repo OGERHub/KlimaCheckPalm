@@ -1,20 +1,16 @@
-"""UTCI in der Nachbearbeitung, vor allem für den Oberflächenmodus.
+"""UTCI aus PALM-Ausgaben für LES und Oberflächenmodus.
 
-PALM rechnet BIO im Vorlauf nicht (nur ``time_integration.f90`` ruft
-``bio_calculate_thermal_index_maps`` auf). Für den Oberflächenmodus wird UTCI daher hier aus
-Lufttemperatur, Feuchte, T_mrt und einem 10-m-Wind berechnet.
+Das operationelle UTCI-Polynom nach Bröde et al. (2012) wird über
+pythermalcomfort.models.utci mit limit_inputs=True ausgewertet
+(Tartarini und Schiavon 2020). Eingaben außerhalb des Gültigkeitsbereichs
+ergeben NaN. Der externe Prüfbericht beschreibt den Vergleich mit den
+Original-Testdaten von Bröde.
 
-Verfahren: das operationelle UTCI-Polynom nach Bröde et al. (2012), über ``pythermalcomfort``
-(Tartarini und Schiavon 2020, MIT-Lizenz), Funktion ``models.utci`` mit ``limit_inputs=True``:
-Eingaben außerhalb des Gültigkeitsbereichs des Polynoms ergeben NaN statt eines extrapolierten
-Werts. Das ist derselbe Rechenweg wie ``legacy/klimacheck-v0.8/app/comfort.py``; die externe
-Prüfung (``docs/external-review.md``) hat ihn gegen die Original-Testdaten von Bröde
-(Zenodo 5503968) nachgerechnet.
-
-Windkonvention: UTCI ist für den Wind in 10 m Höhe definiert. ``utci`` erwartet einen 10-m-Wind.
-Oberflächenmodus: der 10-m-Wind des Meteo-Profils (fest). LES: der lokale Wind in 1,5 m als
-euklidischer Betrag aus u, v, w (nicht die Summe der Komponentenbeträge wie PALM-BIO, externe
-Prüfung E1), mit ``wind_auf_10m`` wie PALM auf 10 m umgerechnet.
+Der Polynom-Eingang ist Wind in 10 m. Im Oberflächenmodus liefert das
+Wetterprofil diesen Wert. In der LES verwendet die Auswertung die
+geländefolgende Maske, ersatzweise 2-m-/10-m-Diagnosen oder die xy-Ebene
+nahe 1,5 m. Die Windumrechnung verwendet die jeweilige Ausgabehöhe.
+Der aus Windkomponenten berechnete Betrag ist euklidisch (Prüfung E1).
 """
 from __future__ import annotations
 
@@ -73,8 +69,8 @@ Z0_UTCI = 0.01               # m; Referenzprofil der UTCI, wie PALM (Z. 1789–1
 
 
 def wind_auf_10m(ws, hoehe):
-    """Wind in Höhe ``hoehe`` logarithmisch auf 10 m, z0 = 0,01 m (Umrechnung wie PALM-BIO,
-    PALM-BIO verweist auf Bröde et al. 2012, Gl. 3)."""
+    """Wind in Höhe ``hoehe`` logarithmisch auf 10 m, z0 = 0,01 m (Umrechnung wie in PALM-BIO mit Verweis
+    auf Bröde et al. 2012, Gl. 3)."""
     return np.asarray(ws, dtype=float) * np.log(10.0 / Z0_UTCI) / np.log(hoehe / Z0_UTCI)
 
 

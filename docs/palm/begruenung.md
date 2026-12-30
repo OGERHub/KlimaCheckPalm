@@ -1,10 +1,15 @@
 # Fassaden- und Dachbegrünung
 
-Stand 11.11.2026. **Umgesetzt** als Maßnahmen `fassadengruen` und `dachgruen`
-(`core/klimacheck_core/szenario.py`), Raster `gruen_eg`, `gruen_og`, `gruen_dach`,
-`gruen_dach_art` im Standort und Übersetzung in `palm_treiber.begruenung`
-(`building_fraction`, `building_general_pars`); Tests `core/tests/test_begruenung.py`. Noch kein
-PALM-Lauf mit Begrünung.
+KlimaCheck bildet Fassaden- und Dachbegrünung als Maßnahmen ab. Die
+Standortraster `gruen_eg`, `gruen_og`, `gruen_dach` und
+`gruen_dach_art` werden in PALMs Flächenanteile und Angaben zum Gründachtyp
+übersetzt. Die Komponentenprüfungen prüfen die Übernahme der Raster. Die
+Methodennotiz zum Gründach auf einer Stahldeckung dokumentiert das konkrete
+Fehlerbild und den ersetzten Unterbau.
+[Maßnahmen](../../core/klimacheck_core/szenario.py) ·
+[PALM-Treiber](../../core/klimacheck_core/palm_treiber.py) ·
+[Komponententest](../../core/tests/test_begruenung.py) ·
+[Nachweis Grün–Dach-Kopplung](methode-les-tagesgang.md#9-warnungen-im-ersten-lauf-und-ihr-umgang).
 
 ## Wie PALM Begrünung an Gebäuden liest
 
@@ -32,20 +37,29 @@ Quelle: lokaler Quelltext PALM 25.10.1 (`urban_surface_mod.f90`, Commit d0c15822
   (`building_heat_capacity`, `building_heat_conductivity`, Index 6–8); ohne Angabe gelten die
   PALM-Vorgaben.
 
-## Vorgesehene Maßnahmen
+## Maßnahmen und Übersetzung
 
-- **Fassadenbegrünung:** Fläche (Rechteck oder Kreis) über Gebäudezellen, Anteil der Wand
-  (0 bis 1 − Fensteranteil des Gebäudetyps), Geschosse (Erdgeschoss, Obergeschosse, beide).
-  Übersetzung: Grün = Anteil, Fenster = Vorgabe des Typs, Wand = 1 − Grün − Fenster.
-- **Dachbegrünung:** Fläche über Gebäudezellen, Anteil des Dachs, Art (extensiv, intensiv).
-  Übersetzung: Index 8 = Anteil, Index 2 = 1 − Anteil, Index 5 = 0; `green_type_roof` aus der Art.
+- **Fassadenbegrünung:** Grünanteile lassen sich für Erdgeschoss und
+  Obergeschosse setzen. Die Fensteranteile kommen aus dem eigenen
+  Gebäudesatz oder aus dem Gebäudetyp. PALM erhält Wand als Rest nach
+  Abzug von Fenster und Grün. Überschreitet der gewünschte Grünanteil die
+  verfügbare Fläche, begrenzt der Treiber ihn und meldet den Befund.
+- **Dachbegrünung:** Der Treiber schränkt den Grünanteil auf die verfügbare
+  Dachfläche ein und behält den Fensteranteil aus dem gewählten Dachsatz.
+  Die Dachart bestimmt `green_type_roof`. Fallbau und Bericht nennen
+  einen ersetzten Dachunterbau, sofern die dokumentierte thermische
+  Kopplungsgrenze dies erfordert.
 
-Im Standort kämen zwei optionale Raster dazu (`fassade_gruen`, `dach_gruen`, Anteil 0–1, dazu die
-Geschosswahl und die Dachart), im Standortpaket als GeoTIFF. Die Bearbeitung bleibt von PALM
-unabhängig; nur `palm_treiber.py` schreibt `building_fraction`.
+## Bodenwasser und Austausch mit PALM
 
-## Offen
-
-- Prüfen, ob PALM für die Grünflächen eine eigene Transpiration rechnet und welche Bodenfeuchte
-  dabei gilt; sonst ist Begrünung nur eine andere Wärmekapazität und Albedo.
-- Literaturwerte für den Anteil typischer Fassaden- und Dachbegrünung an Schulgebäuden.
+PALM initialisiert den Wassergehalt der Gebäudebegrünung bei einem frischen
+Start mit der Feldkapazität und rechnet den Feuchteaustausch der Vegetation.
+Die Bewässerung oder Bodenfeuchte eines bestimmten realen Gründachs
+lässt sich daraus nicht ableiten. PALMs hydraulische Vorgaben beziehen sich
+je Prozess auf die erste Gebäudefläche. Gibt es ausschließlich extensive
+Dächer und kein Fassadengrün, setzt KlimaCheck deshalb in allen
+Gebäudezellen den extensiven Typ. Bei gemischten Fällen kennzeichnet der
+Fallbau die Einschränkung im Bericht. Die Fassadenbegrünung verwendet in PALM
+den LAI des intensiven Zweigs, wie in B8 dokumentiert.
+[PALM 25.10.1](../literatur/literatur.md#palm_src_docs_25_10), urban_surface_mod.f90, Initialisierung der Grünflächen und Feuchteaustausch ·
+[Physikalische Grenzen](../../SCIENCE.md#zulässige-näherungen).

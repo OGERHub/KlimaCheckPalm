@@ -83,6 +83,16 @@ with `-X 8` (with fewer processes for a small domain, see above) fit if there is
 run through its session, even when mpirun puts them into separate process groups. The limits per computer come from
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` and `KC_RAM_RESERVE_GIB`.
 
+Under **Admin → Simulations**, waiting queue items can be paused, resumed,
+moved to the front or end, or removed. Pausing keeps the item's position and
+the worker skips it. Removing the request leaves the case and its inputs
+available.
+
+An administrator can override CPU and RAM checks for a built or queued
+case on the next worker pass. These requests are logged and considered
+before the ordinary queue. Once the run starts, it still counts towards
+the admission of subsequent cases. Pausing withdraws a pending override.
+
 ## States in status.json
 
 ```mermaid
@@ -272,6 +282,11 @@ separate processes and continue with their start state when the web server resta
 via `status.json`.
 
 ## Messages and log
+
+When a run process starts, it inherits the effective data root and the paths
+for packages, scenarios, jobs, batches and logs. This also applies when
+the worker starts with a configuration file. Report and archive processes use
+those same paths.
 
 Reasons are never stored as text in `status.json`, but as a message code with parameters: reasons for waiting in
 `reasons`, reasons for aborting in `message` (codes `msg.run.*`, review sheet

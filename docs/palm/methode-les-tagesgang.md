@@ -375,8 +375,12 @@ Versuchen beziehen sich auf die damalige Konfiguration.
 | Strahlung | `clear-sky`, RTM mit Reflexionen | |
 | Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,15 (PALM-Vorgabe; bis 06.12.2026 0,3 ohne Quelle), `plant_canopy_transpiration = .T.` (ab 11.11.2026, externe Prüfung E7); ohne Krone kein PCM (PCM0013) | |
 | Komfort | BIO, `thermal_comfort = .T.`; Ausgabe `bio_mrt*`, `bio_utci*`, `bio_perct*` | |
-| Ausgabe | Schnitte in zu(1) = 0,5 m und zu(2) = 1,5 m über dem tiefsten Punkt, Mittel über 1800 s; ab 14.11.2026 zusätzlich geländefolgend: Maske 1 (`mask_k_over_surface` = 1, 2: 0,5 und 1,5 m über Grund) für u, v, w, Θ, q und die 2D-Diagnosen `theta_2m*`, `ta_2m*`, `qv_2m*`, `wspeed_10m*` | Über Gelände liegen die festen Schnitte im Boden (`data_output_mask.f90`, Zeilen 309–326; `topography_mod.f90`, Zeile 1854); die Maske gibt PALM nur in der LES aus, die 2D-Diagnosen auch im Vorlauf (`time_integration_spinup.f90`, Zeilen 494–498). Im Vorlauf (Oberflächenmodus) zeigen `theta_2m*`, `ta_2m*`, `qv_2m*` und `wspeed_10m*` nur das Anfangsprofil: Der Vorlauf setzt Θ allein in der ersten Gitterschicht über den Oberflächen und rechnet keine Strömung (`time_integration_spinup.f90`, Zeilen 277–310), die Diagnosen interpolieren bei dz = 1 m zwischen den darüberliegenden Ebenen (`calc_2m_temperature`, `calc_2m_mixing_ratio`, `calc_wind_10m` in `diagnostic_output_quantities_mod.f90`); geprüft an `kc_opendata_steinmuehle_dc_alle_ofl_3` (`theta_2m*` überall 29,00 °C = `pt_surface`) |
+| Ausgabe | Der Fall setzt Ausgabeintervall und Mittelung. Für die LES können geländefolgende Masken und 2-m-/10-m-Diagnosen ausgegeben werden. Die wirksame Ausgabehöhe ergibt sich aus der zugehörigen Ebene und dem vertikalen Gitter. | Feste xy-Schnitte können in höher gelegenem Gelände leer sein. Im Oberflächenmodus bleiben Luft und Wind vorgegeben, die Diagnosen oberhalb der ersten Ebene geben Werte des Anfangsprofils wieder. [Auswertung und Höhenbezug](eigene-physik.md#6-auswertung) · [Namelist-Auflösung](../../core/klimacheck_core/palm_parameter.py) |
 | Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832; ältere nicht eingepasste ENVI-met-Pakete EPSG:32632, neue werden als 25832 gebaut); `origin_x/y` aus `origin_lat/lon` der Szene; `rotation_angle` modulo 360° | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
+
+Die frühere Ausgabe mit einem 30-Minuten-Mittel und den Schnitten der
+1-m-Konfiguration ist im Versuchsteil dokumentiert. Bei der Auswertung
+eines konkreten Laufs gelten dessen Namelist, Zeitachse und Ausgabequelle.
 
 ## 8. Eingriffe in Werkzeuge
 

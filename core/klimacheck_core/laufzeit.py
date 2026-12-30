@@ -1,4 +1,4 @@
-"""Grobe Laufzeitschätzung für PALM-Läufe (Wandzeit, 8 Kerne). Einzige Quelle für Burntest und Batch.
+"""Grobe Laufzeitschätzung für PALM-Läufe. Die hier aufgeführten Wandzeitmessungen beziehen sich auf acht Kerne.
 
 Gemessen je Puffer-Faktor, Wandzeit-Minuten je LES-Minute:
 - Puffer 2: kb_d_r180_ist_les (136 x 192 x 56 Punkte, Legacy-Hof), 459 LES-Minuten in rund 741 min

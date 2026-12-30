@@ -4,8 +4,10 @@ Stand 18.11.2026. Vertrag für HG-O01/O02. Ein Referenzzustand ist ein
 unveränderlicher, mit Prüfsumme identifizierter Eingabestand; kein neuer Solver.
 Die erste Implementierungsstufe friert den **Standort nach Maßnahmen** ein.
 Ein vollständiger thermischer/meteorologischer Laufzustand wird dadurch noch
-nicht behauptet. Bestehende Verträge für [Standort](standortpaket.md) und
-[physikalische Zustände](physikalischer-zustandsvertrag.md) gelten weiter.
+nicht behauptet. Der [Standortvertrag](standortpaket.md) beschreibt das
+Eingabeformat. Die aktuelle Modellphysik steht in [SCIENCE](../SCIENCE.md).
+Der [frühere Zustandsentwurf](physikalischer-zustandsvertrag.md) dokumentiert
+die ursprüngliche Planung.
 
 Version 0.2 speichert Prüfstatus, Grenzen und Materialursprung als
 sprachunabhängige Codes. Die kanonische Darstellung und der SHA-256-Wert ändern
@@ -44,16 +46,18 @@ sich gegenüber 0.1. Prüfsummen sind innerhalb derselben Version vergleichbar.
 6. Die Fallstufe ergänzt Puffer/Umgebung und kann Rauigkeit sowie
    Wassertemperatur anpassen. Das gehört nicht still in den Standortzustand.
 
-Codebelege: [Maßnahmen](../core/klimacheck_core/szenario.py#L219),
-[Standortprüfung](../core/klimacheck_core/standort.py#L92),
-[Treiberreihenfolge](../core/klimacheck_core/palm_treiber.py#L348),
-[Baumauflösung](../core/klimacheck_core/palm_baum.py#L73),
-[Fallstufe](../validation/palm/les_tag/fall_bauen.py#L178).
+Codebelege: szenario.anwenden, standort.standortbefunde,
+palm_treiber.parameterfelder, palm_baum.aufgeloest und fall_bauen.paket_static.
+[Maßnahmen](../core/klimacheck_core/szenario.py) ·
+[Standortprüfung](../core/klimacheck_core/standort.py) ·
+[Treiber](../core/klimacheck_core/palm_treiber.py) ·
+[Baumauflösung](../core/klimacheck_core/palm_baum.py) ·
+[Fallbau](../validation/palm/les_tag/fall_bauen.py).
 
 ## API und Prüfumfang
 
-Das zusätzliche Modul `core/klimacheck_core/referenzzustand.py` erhält eine
-Funktion `aufloesen(standort, katalog, materialdatenbank, ...)`. Die Datenbank wird
+Die Funktion `aufloesen(standort, katalog, materialdatenbank, ...)` liegt
+im Modul [referenzzustand.py](../core/klimacheck_core/referenzzustand.py). Die Datenbank wird
 als gelesener Datenbestand übergeben, nicht als automatisch ausgewählte externe
 Datei. Es dürfen keine Simulationen oder externen Installationsimporte beim
 Auflösen gestartet werden.

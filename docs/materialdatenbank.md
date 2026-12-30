@@ -60,11 +60,19 @@ Dies sind aufgeloeste Katalogvorgaben, keine Werte einer bereits gebauten realen
 | tennenbelag | 0.33 | 0.91 | 0.05 | palm:belagaufbau:15; palm:soil_pars:2 |
 | wasser | 0.06 | 0.95 | 0.001 |  |
 
-## Konsistenz der aktuellen Nutzung
+## Historische Befunde zur Nutzung
 
 Die folgenden Befunde beschreiben den historischen Quellen-/Nutzungsstand der ursprünglichen Extraktion. Spätere Korrekturen und ihr aktueller Prüfstatus stehen im [Homogenisierungsbericht](homogenisierung.md#offene-schritte-und-abnahmekriterien); alte Befunde werden hier nicht als neue Prüfung ausgegeben.
 
-### N02: nachgewiesene_Inkonsistenz
+### N02: frühere getrennte Materialcode-Tabelle
+
+Aktuell liest modellkarte_aktualisieren die Materialcodes und Namen über
+standort.lade_katalog. Der Paketexport verwendet dieselbe Zuordnung. Der
+folgende Befund beschreibt die frühere getrennte Tabelle.
+[Rasterizer](../site/gemeinsam/scripts/modellkarte_aktualisieren.py)
+· [Paketexport](../site/gemeinsam/scripts/standortpaket_exportieren.py).
+
+**Historischer Befund**
 
 Der OpenData-Rasterizer hat eine eigene CODES-Tabelle ohne: tartan, kunstrasen, tennenbelag, granit_fahrbahn, granit_parktasche.
 
@@ -87,14 +95,21 @@ Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimm
 ## Historische Nachweise der Extraktion
 
 - Keine Rechnung einer realen Domain und kein Vergleich mit Messungen ausgefuehrt. Bestehende Ergebnisdateien oder laufende Pipelines wurden nicht gelesen oder veraendert.
-- Aktueller Fallbau: materialprofile.paketdefinition löst die Materialien und
-  Schichten mit ihren Belegen auf. Das Fallrezept bindet den Eingabestand,
-  der Laufbericht dokumentiert Materialgrundlagen und Prüfsummen.
-  [Fall- und Berichtspakete](ablage.md#überblick-eingabe-fall-ausgabe).
 - Beim früheren 3D-Pflanzenkatalog sind skalare Geometrie-/Blatteigenschaften und Metadaten erhalten; die urspruenglichen Voxelmatrizen wurden nicht als neue Pflanzendarstellung uebernommen. PALM-Pflanzen bleiben parametrische Vorlagen mit sechs Formkennungen und versioniertem Generatorbezug.
 - Unabhaengige Literaturpruefung aller urspruenglichen Datenbankangaben ist nicht Bestandteil dieser Extraktion. Die Datenstatus der früheren Projektlisten bleiben je Beleg erhalten (`datenstatus`); nicht belegte Annahmen werden nicht aufgewertet.
 - Keine automatische Gleichsetzung von Stoffen allein wegen gleicher Namen und keine Behauptung identischer Modellphysik. Effektive PALM-Schichtwerte und reduzierte Legacy-Speichertiefen bleiben entsprechend benannt.
 - Wasser: PALM-Oberflaechenvorgaben und thermische Stoffkonstanten sind vorhanden, aber daraus wurde weder eine Wassertiefe noch ein unbelegtes 1D-Wassertemperaturprofil konstruiert.
+
+## Materialwerte im Fall
+
+Für den Fallbau löst materialprofile.paketdefinition die Materialien und
+Schichten mit ihren Belegen auf. Der Fallbauer und der Bericht verwenden den
+gebundenen Stand. Der Rastercode eines Standardbelags in der Kartierung
+bestimmt dessen Katalogzuordnung. Optische Zusatzfelder des
+Kartierungs-GeoPackages sind kein Ersatz für die Stoffwerte im Modellpaket.
+[Materialauflösung](../core/klimacheck_core/materialprofile.py)
+· [PALM-Treiber](../core/klimacheck_core/palm_treiber.py)
+· [Fall- und Berichtspakete](ablage.md#überblick-eingabe-fall-ausgabe).
 
 ## Aktualisieren
 

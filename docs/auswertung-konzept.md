@@ -12,14 +12,12 @@ Hier steht nur, was beide brauchen.
 
 ## 1. Szenario-Paket je Fall
 
-**Referenz** ist die beim Anlegen eingefrorene Szenariobeschreibung für PALM (`<fall>_szenario.json`) und der
-daraus gebaute Static Driver. **Die GIS-Fassung** wird beim Fallbau aus genau diesem JSON erzeugt, nie von Hand,
-und trägt dessen Prüfsumme; beide liegen zusammen im Paket des Falls:
-
-- GeoPackage: Maßnahmen wie gezeichnet (Typ, Material, Höhe, Krone …), Bäume als Punkte, Zonen, Hofgrenze;
-- Raster (GeoTIFF oder CF-NetCDF, EPSG:25832): Modellzustand nach den Maßnahmen (Belag, Vegetation,
-  Gebäudehöhe, Blattflächendichte als Säulensumme) und Unterschied zur Basis;
-- der Static Driver als eingefrorenes Original.
+Referenz sind das gebundene Szenario und der daraus gebaute Static Driver.
+Der Fallbau erzeugt aus dem Szenario ein GIS-Paket und speichert dessen
+Prüfsumme im Paketmanifest. Für die vollständigen vorbereiteten
+Modelleingaben steht zusätzlich das NetCDF-Eingabearchiv zur Verfügung.
+[Szenariopaket im Code](../core/klimacheck_core/szenario_paket.py) ·
+[Modelleingabeexport](../spec/modellexport.md).
 
 **Umgesetzt (0.9.25):** `core/klimacheck_core/szenario_paket.py`, aufgerufen von `fall_bauen.py` für jeden Fall
 mit Standortpaket und Szenario; Ordner `<job>/<fall>_szenario_paket/` mit `massnahmen.gpkg` (Ebenen
@@ -34,27 +32,23 @@ geschah, steht in dessen Herkunft (`rezept.json`, `export_bericht.json`, `eingab
 
 ## 2. Lauf- und Vergleichsbericht
 
-Basisdokument zu einem Lauf bzw. einem Vergleich, menschenlesbar, einmal am Ende erzeugt und nicht überschrieben
-(PDF/A oder HTML). Inhalt:
+Der Einzelbericht verbindet Fallsteckbrief, Eingaben, Herkunft und
+Prüfsummen mit Modellanpassungen und Kennzahlen. HTML und JSON beschreiben
+denselben Fall. Die gespeicherten Angaben zur PALM-Version, zu Namelist,
+Eingabedateien und Ausgabegrundlagen ergeben sich aus dem Berichtsvertrag.
+[Einzelbericht](../spec/run-report.md) · [Laufbericht im Code](../web/klimacheck_web/bericht.py).
 
-- alle PALM-Parameter einschließlich der Vorgaben, zitiert aus `MONITORING/<fall>_parin` und `_header` (PALM
-  schreibt beide selbst), statt einer eigenen Liste;
-- von KlimaCheck: Standortpaket mit Prüfsumme, Szenario, Antrieb mit Herkunft, Modellanpassungen
-  (`palm_anpassungen`, z. B. z0), Code-Stand, PALM- und PALM-meteo-Version, Rechenzeit;
-- Ergebnisse je Zone, Karten, Tagesgänge; Grenzen.
+Der Vergleichsbericht rechnet **Basislauf − Szenariolauf**. Er prüft das
+gespeicherte Kerngitter und paart gegenseitig nächstgelegene lokale
+Ausgabezeiten innerhalb der Vergleichstoleranz. Ergebnisse ohne Zeitpartner
+werden angezeigt und fließen nicht in Differenzkennzahlen ein. Der Bericht
+liegt je Vergleich als HTML auf Deutsch und Englisch, JSON und Prüfsumme
+vor. Karten, Tagesgang und QGIS-Export haben eigene Ausgabewege.
+[Vergleichsvertrag](../spec/vergleichsbericht.md) · [Reproduktionspakete](ablage.md#pakete-zum-auswerten-und-nachrechnen).
 
-**Umgesetzt (0.9.25, erste Stufe):** `web/klimacheck_web/bericht.py` (Aufruf in [Werkzeuge](werkzeuge.md)). HTML
-plus JSON als Datenpaket plus `.sha256`; Kennzahlen im Untersuchungsgebiet je Ausgabezeit (Min, P5, Mittel,
-Median, P95, Max sowie UTCI-Klassenanteile). Der Vergleichsbericht rechnet **Basislauf − Szenariolauf** (*Base run − Scenario run*) für gegenseitig nächstgelegene lokale Ausgabezeiten innerhalb der Vergleichstoleranz
-und schreibt beide HTML-Sprachfassungen (`.de.html`, `.en.html`) neben `.json` und `.sha256`.
-Der Bericht zeigt beide Ortszeiten, stellt Standort, Antrieb, Modus und Gitter gegenüber und lässt sich unter „Simulationen vergleichen“ direkt im Browser öffnen. Zellstatistiken setzen
-gleiche Rasterform, CRS und Transformation voraus. [Vergleichsbericht](i18n/roadmap-schicht-3.md#3-vergleichsbericht)
-
-Offen sind Zonen, Karten, Tagesganggrafiken, PALM-meteo-Version und PDF/A.
-
-**Sicherung:** Manipulation soll auffallen, verhindern lässt sie sich nicht. Prüfsummen aller Eingaben und des
-Datenpakets im Bericht, die Prüfsumme des Berichts im git des Datenordners. Daneben das Datenpaket (GeoTIFF,
-GeoPackage, CSV, Herkunft).
+Die Zonen und darüber hinausgehenden Kennzahlen in den folgenden
+Abschnitten stammen aus dem Studienentwurf. Sie sind als fachlicher
+Plan zu lesen.
 
 ## 3. Zonen
 
@@ -90,8 +84,11 @@ ausgegeben (externe Prüfung E8).
 | Prozess | Warum? | UTCI-Zerlegung: in A je eine Eingangsgröße (Luft, T_mrt, Wind, Feuchte) durch die von B ersetzen; Energiebilanz je Zone; Wechselwirkung aus einem 2×2-Plan (kombi − a − b + ist) |
 | Mikro | Wie stark, wie weit? | Unterschied über dem Abstand zur Maßnahmenfläche (Ringe) und nach Richtung; Reichweite = Abstand, ab dem der Unterschied unter der Rauschschwelle liegt |
 
-A − B ist schon umgesetzt: Zelle für Zelle zur gleichen Ortszeit (`server.py`, `ergebnis`); unter „Maßnahmen
-vergleichen“ ist A die Variante, B die Basis. Die Rauschschwelle wird noch nicht angewandt.
+Der Kartenvergleich berechnet A − B für die Auswahl in der Oberfläche.
+Der separate Vergleichsbericht verwendet die Rollen Basislauf − Szenariolauf.
+In beiden Fällen bestimmen Kerngitter und Ausgabezeiten die Zuordnung.
+Die Rauschschwelle gehört zum Studienkonzept.
+[Karten-API und Vergleichsbericht](../spec/vergleichsbericht.md).
 
 ## 5. Projektschritt Meteolage (`wind`)
 

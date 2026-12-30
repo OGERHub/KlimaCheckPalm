@@ -1,6 +1,10 @@
 # Bausteine → Verfahren → offene Implementierung → Prüfung
 
-Stand: 10.11.2026. Vollständige Zuordnung der 54 Einzelbausteine und der fünf
+Historische Zuordnung für den ursprünglichen Entwurf vom 10.11.2026.
+Die aktuelle Umsetzung und die angewandten Verfahren beschreiben
+[SCIENCE](../../SCIENCE.md) und die [KlimaCheck-Physik](../palm/eigene-physik.md).
+
+Vollständige Zuordnung der 54 Einzelbausteine und der fünf
 Querschnittsbefunde aus der archivierten Ausbauliste (`legacy/planung-eigener-kern/vor-palm-prioritaet/ausbauliste-physik.md`, nur im privaten Repository); die führende Übersicht ist die PALM-priorisierte Ausbauliste (`legacy/planung-eigener-kern/palm-prioritaet/ausbauliste-physik.md`, nur im privaten Repository).
 Das Modell- und Implementierungsziel (`legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md`, nur im privaten Repository)
 und die Umsetzungsfolge (`legacy/planung-eigener-kern/palm-prioritaet/umsetzungsfolge.md`, nur im privaten Repository) (P0–P5, PALM-Vorrang) legen die Nutzung fest.

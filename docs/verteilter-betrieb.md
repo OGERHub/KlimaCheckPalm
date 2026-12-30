@@ -9,7 +9,11 @@ signierten Auftragsdateien in der gemeinsamen Ablage. [Lokale Laufverwaltung](la
 
 ## 1. Die Einheiten
 
-| Einheit | Inhalt | Heute |
+Die Tabelle dokumentiert den damaligen Einzelrechnerstand des Entwurfs.
+Für die aktuelle Einrichtung und die gemeinsamen Verzeichnisse gilt die
+[Installationsanleitung](../install/README.md#getrennter-betrieb).
+
+| Einheit | Inhalt | Ausgangsstand des Entwurfs |
 | --- | --- | --- |
 | **Datenablage** („Datadisk“) | `KC_DATEN`: Projekte, Pakete, Varianten, Klima, Ergebnisablage (Schicht 1 und 2, git); `KC_JOBS`: Fälle mit eingefrorenen Eingaben und PALM-Ausgabe, auch 3D (Schicht 3); `KC_BATCHES` | `/datadisk/klimacheck_daten`, `~/dev/_palm_runs/JOBS` auf hal2 |
 | **Modellkern** | Fall bauen (`fall_bauen.py`: Static Driver, palm_csd), PALM-meteo, `palmrun`, Ressourcenplaner, Ablage nach dem Lauf, Rohpaket | hal2 |
@@ -18,8 +22,10 @@ signierten Auftragsdateien in der gemeinsamen Ablage. [Lokale Laufverwaltung](la
 
 Schon heute ist jeder Fall ein abgeschlossener Ordner: Rezept, eingefrorene Eingaben, `starten.sh` mit allen
 Befehlen im Klartext, Marker `FERTIG`, `ABGEBROCHEN`, `WARTET`, `BATCH`, nach dem Lauf `OUTPUT/` (2D und 3D)
-und das Eingabearchiv als NetCDF. Diese Ordner sind die Schnittstelle. Was fehlt, ist nur die Trennung von
-„Auftrag erteilen“ (Web) und „Auftrag ausführen“ (Rechner).
+und das Eingabearchiv als NetCDF. Die Fallordner bilden die gemeinsame
+Schnittstelle. Der getrennte Betrieb ergänzt die Auftragsdateien, mit denen
+der Webknoten einen Fall an den Rechenknoten übergibt.
+[Ablauf und Status eines Laufs](laufverwaltung.md).
 
 ## 2. Zielaufteilung
 

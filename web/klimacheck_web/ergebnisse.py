@@ -674,7 +674,7 @@ def maske_zeitindex(job: Path, fall: str, av: bool, t: float) -> tuple[Path, int
 
 
 def _maske(job: Path, fall: str, av: bool, t: float) -> dict | None:
-    """Luft 1,5 m über Gelände aus der geländefolgenden maskierten Ausgabe der LES, PALM-Orientierung.
+    """Luft aus der geländefolgenden LES-Maske in der Höhe (Ebene − ½) · dz, PALM-Orientierung.
 
     PALM 25.10.1: Ebene kk = topo_top_ind(j,i,6) + k - 1 je Säule, erste Ebene über natürlichem
     Gelände, Gebäudezellen ohne Wert (data_output_mask.f90, Z. 309-326; topography_mod.f90, Z. 1854).
@@ -705,11 +705,14 @@ def _maske(job: Path, fall: str, av: bool, t: float) -> dict | None:
 
 
 def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, float]:
-    """UTCI aus LES-Ausgabe (Momentan- oder Mittelwerte), Eingänge in 1,5 m.
+    """UTCI aus LES-Ausgabe (Momentan- oder Mittelwerte).
 
-    Wind: euklidischer Betrag der auf die Zellmitte gemittelten u, v und w (w auf 1,5 m
-    interpoliert, fehlt w, dann 0), mit komfort.wind_auf_10m auf 10 m. T_mrt aus BIO
-    (bio_mrt*_xy derselben Datei). Θ → T trockenadiabatisch wie PALM-BIO.
+    Luft und Wind aus der geländefolgenden Maske, ersatzweise aus 2-m-/10-m-Diagnosen
+    oder aus der festen xy-Ebene nahe 1,5 m. Bei Komponenten wird der euklidische
+    Betrag verwendet und aus der Ausgabehöhe auf 10 m umgerechnet. In der
+    festen Ebene wird w bei vorhandener vertikaler Ausgabe interpoliert.
+    T_mrt stammt aus BIO. Temperatur und Feuchte verwenden den Druckbezug
+    des Falls. Bei Altfällen ohne Bodendruck gilt die frühere Rückrechnung.
     """
     k = _komfort()
     d = _datei(job, fall, art)
@@ -1063,7 +1066,7 @@ def _schrittweiten_s(job: Path, fall: str, zeiten: np.ndarray) -> np.ndarray:
 def sonnenstunden_daten(job: Path, fall: str) -> dict:
     """Sonnenstunden (h) im Kern aus rtm_rad_inswdir_up: Tagessumme (letzte max. 24 h) und kumulative Kurve.
 
-    Schwelle nach WMO (DNI = Wert / sin(Sonnenhöhe) > 120 W/m²); unter 3° Sonnenhöhe zählt keine Sonne (Annahme).
+    Nach WMO-No. 8 (2024): DNI über 120 W/m² zählt als Sonnenschein. Unter 3° gilt die Rechengrenze aus Anhang 8.B.
     Sonnenhöhe nach derselben PALM-Formel wie core.antrieb.sonnenhoehe (radiation_model_mod.f90, calc_zenith).
     """
     import math

@@ -43,7 +43,9 @@ ursprüngliche CAD-Fassaden oder verlorene Importgeometrie werden nicht erfunden
 
 Formatkennung `KlimaCheck-Eingabearchiv-1`. **Vollständig bezieht sich auf die
 vorbereiteten Falleingaben**, nicht auf sämtliche Rohdatenquellen oder Ausgaben.
-Enthalten sind alle Dateien unter `INPUT/`, Rezept, Bauprotokoll, eingefrorenes
+Enthalten sind alle Dateien unter `INPUT/` und, sofern vorhanden,
+die fallbezogenen Quellen unter `USER_CODE/`. Dazu kommen Rezept,
+Bauprotokoll, eingefrorenes
 Wetter/Szenario, Kennzeichnung, Domainzustand, Kernmaske, Meteo-YAML sowie gegebenenfalls
 Strahlungsaufbereitung und Webprofil. Originaldateien liegen bytegetreu unter
 `/dateien/datei_…/inhalt` mit relativem Pfad und SHA-256; `manifest_json` zählt sie auf.

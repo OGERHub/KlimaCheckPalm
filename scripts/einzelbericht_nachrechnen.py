@@ -2,8 +2,8 @@
 
 Liest nur das JSON des Berichts, die darin belegten Dateien und bei zugeschnittenen Läufen das Manifest
 <fall>_ausgabe.json (Ausschnitt je Datei), nicht ergebnisse.py. Geprüft werden Zellzahl
-und Mittel je Ausgabeindex für tsurf, bio_mrt, ta2m, theta und wind; UTCI hängt an klimacheck_core.komfort
-und wird hier nicht nachgerechnet.
+und Mittel für tsurf, bio_mrt, ta2m, theta und wind. Das Skript wählt die Rohdaten anhand der berichteten Modellzeit.
+Ohne Zeitangabe verwendet es den Ausgabeindex. UTCI wird hier nicht nachgerechnet.
 
   python3 scripts/einzelbericht_nachrechnen.py <bericht.json> <jobordner>
 """

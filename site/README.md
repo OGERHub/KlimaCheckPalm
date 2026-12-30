@@ -18,8 +18,11 @@ wie der Kommandozeilenweg. Der Herkunftsnachweis und der Abrufbericht stehen im
 Projekt. Pflichtfehler beim Abruf oder beim Export verhindern die Freigabe.
 Fehlende optionale Geodaten werden gemeldet. Die Materialkarte enthält
 automatische Vorschläge und gegebenenfalls Standardbeläge. Der Paketbau
-berücksichtigt derzeit Höhen über Grund. Ein digitales Geländemodell und
-vollständige Baumparameter können separat ergänzt werden.
+übernimmt das DGM1 für den Kern und den Rand. Gebäudehöhen werden über Grund
+geführt. Bei verfügbarem DOM1 mit passendem Höhenbezug kann das Paket
+ein normalisiertes Oberflächenmodell für Baumvorschläge führen.
+[OpenData-Auftrag](../web/klimacheck_web/opendata.py)
+· [Paketexport](gemeinsam/scripts/standortpaket_exportieren.py).
 [Quellenmatrix und Abrufstatus](../docs/opendata-abruf.md)
 
 | Ordner | Inhalt |
@@ -27,16 +30,12 @@ vollständige Baumparameter können separat ergänzt werden.
 | `standort.sh` | **ein Einstieg für alle Standorte** (siehe unten) |
 | `gemeinsam/scripts/` | alle Skripte: Landesadapter `land_nrw.py`, `land_he.py`; gemeinsame Teile `quellen.py` (OSM, ALKIS, HTTP), `import_referenzen.py`, `gpkg_anlegen.py`, `modellkarte_aktualisieren.py`, `standortpaket_exportieren.py`, `hof_eintragen.py`, `standort_konfig.py`, `standort_mitte.py`; Leser `hessen_wfs.py`, `nrw_lod2/` |
 | `gemeinsam/tests/` | Tests der Skripte (GIS-Teile brauchen fiona, rasterio, geopandas) |
-| `helios-autoimport/` | **Standortordner** Heliosschule Köln (Land NRW): `standort.json`, Hofgrenze, QGIS-Projekt, `data/`, `inputs/` |
-| `steinmuehle-autoimport/` | nur noch README zum Hessen-Adapter; Standortordner und Paket sind seit 14.11.2026 das Projekt `opendata_steinmuehle` im Datenordner |
-| `qgis-stand-2026-10-30/` | Helios QGIS v0.1, zuletzt am 2026-10-30 gespeichert (verweist auf das v0.1-Datenformat) |
 
-Ein Standortordner enthält nur Daten und Konfiguration, keinen Code. Er gehört in den Datenordner:
-für Projekte ist er `<KC_DATEN>/projekte/<projekt>/eingaben`, gesteuert über `site/projekt.sh <projekt>
-laden | hof | modellkarte | basis` (Quelle `download` im Standortrezept, [Ablage](../docs/ablage.md)).
-`helios-autoimport/` ist noch nicht umgezogen. `land` in seiner
-`standort.json` wählt den Landesadapter. Ein neuer Standort in NRW oder Hessen braucht nur einen
-neuen Ordner; ein neues Bundesland ein Quellenrezept und einen Adapter `gemeinsam/scripts/land_<land>.py`.
+Ein Standortordner enthält Daten und Konfiguration und liegt unter
+KC_DATEN/projekte/<projekt>/eingaben. Der Projektaufruf in site/projekt.sh
+verwendet das Standortrezept. In standort.json wählt land den Landesadapter.
+Frühere Standortordner und QGIS-Projekte werden im privaten Archiv geführt.
+[Ablage](../docs/ablage.md).
 
 ## Quellenrezepte der Länder
 
@@ -70,10 +69,6 @@ site/projekt.sh opendata_steinmuehle laden                        # Daten holen,
 site/projekt.sh opendata_steinmuehle laden --mitte 482911.9 5624335.3 --fenster 600
 site/projekt.sh opendata_steinmuehle hof                          # Hof-GeoJSON nach campus_edit
 site/projekt.sh opendata_steinmuehle basis                        # Paket bauen, prüfen, sicher ersetzen
-# Standortordner ohne Projekt (Helios, noch nicht umgezogen)
-site/standort.sh site/helios-autoimport info                      # Land, Adapter, Mitte, Fenster, QGIS-Projekt
-site/standort.sh site/helios-autoimport laden --ohne-baeume       # Adapteroptionen werden durchgereicht
-site/standort.sh site/helios-autoimport export                    # Standortpaket nach $KC_PAKETE/<name>
 ```
 
 `export` ohne Angaben nimmt `--ziel $KC_PAKETE/<name> --kern-ebene campus_edit --rand 100`;

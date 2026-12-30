@@ -338,16 +338,15 @@ SIMX-Dateien mehr, und es gibt keinen Weg FOX → Reihe. Die früher geschrieben
 
 ### 4.5 Windrichtung, wenn sie fehlt
 
-Eine eigene Station ohne Windfahne oder eine weit entfernte DWD-Station auf einer Kuppe liefert keine
-brauchbare Richtung für den Hof. Besser ist die Richtung aus Modelldaten am nächsten Gitterpunkt
-(Wettermodell oder Reanalyse). Dort liegt der Wind oberhalb der Grenzschicht; die bodennahe Richtung lässt
-sich daraus über die Ekman-Spirale annähern: In der Reibungsschicht dreht der Wind zum Boden hin gegen den
-Uhrzeigersinn (Nordhalbkugel), zum tieferen Druck. Der anzusetzende Drehwinkel über Land ist vor einer
-Umsetzung aus der Fachliteratur festzulegen; noch nicht implementiert. Umsetzung: ein Adapter, der die Richtung je Stunde in
-eine vorhandene Reihe einträgt, mit Quelle und Drehwinkel in der Herkunft. Die Reihe hält die Richtung je Stunde
-schon fest (`richtung_gemessen`). LES rechnet mit ihr je Stunde; Oberfläche, RANS und Idealtag rechnen mit fester
-Richtung je Lauf, dem mit der Geschwindigkeit gewichteten Mittel des Tags oder einer Vorgabe
-([DECISIONS](../../DECISIONS.md) W2, Abschnitt 3). Fehlt die Richtung in der Reihe, rechnet auch LES fest.
+Die Schnittstelle erfasst stündliche Richtungen, soweit sie in der Reihe
+vorliegen. In LES werden sie für jede Stunde in das Modellgitter gedreht.
+Oberflächenmodus, RANS und Idealtag verwenden eine feste Richtung für den
+jeweiligen Fall. Bei Reihen entsteht sie nach den dokumentierten
+Richtungsregeln oder als ausdrücklich angegebene Vorgabe.
+
+Eine Ableitung fehlender Richtungen aus Wettermodell oder Reanalyse war ein
+früherer Vorschlag. Die Regeln des implementierten Weges folgen unten.
+[Reihenimport und Herkunft](../meteo-schnittstelle.md) · [DECISIONS W2](../../DECISIONS.md).
 
 **Grundsatz (Entscheidung creu 24.12.2026):** Wind über 0 ohne Richtung kommt in keiner Rechnung vor. Die Richtung
 steht in den Daten, ergibt sich bestimmt aus ihnen oder ist ausdrücklich vorgegeben, nie ein stiller Ersatzwert (auch

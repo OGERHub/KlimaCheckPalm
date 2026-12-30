@@ -206,7 +206,7 @@ oder eine prozentuale Ergebnisabweichung wäre deshalb nicht belegt.
 Die bereits dokumentierten Modellreduktionen bleiben relevant: Legacy-Namen werden
 als PALM-Klassen übernommen ([R01 im Nutzungsabgleich](materialdatenbank.md#r01-dokumentierte_modellreduktion));
 1D-Pflanzen und Begrünungen werden nach eigenen Adapterregeln reduziert, und die wirksame Zelloptik kann von der
-isolierten Profiloptik abweichen (frühere Befunde R02, R03 des archivierten Imports, [Materialdatenbank](materialdatenbank.md#konsistenz-der-aktuellen-nutzung)).
+isolierten Profiloptik abweichen (frühere Befunde R02, R03 des archivierten Imports, [Materialdatenbank](materialdatenbank.md#historische-befunde-zur-nutzung)).
 Diese Unterschiede sind Bestandsverhalten, keine nachgewiesenen neuen Laufänderungen
 durch den v2-Commit.
 
