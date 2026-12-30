@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Ein Einspielwerkzeug berichtigt die fünf markierten Ist-Flächen der
+  PALM-Steinmühle: zwei Sandoberflächen bei erhaltenem Lehm-Unterboden
+  und drei ergänzte Gebäudeteile mit den Werten des Anschlussgebäudes.
+  Die Übernahme sichert die ersetzten Dateien und führt Herkunft und
+  Projektmanifest nach; vorhandene Fälle werden nicht verändert.
 - Die Herkunftsanzeige verwendet die gespeicherten Literaturherkünfte.
   Die unbrauchbaren Zuordnungslisten mit gefilterten Kennungen und die
   darauf beruhende Quellenrekonstruktion sind entfernt. Vorhandene

@@ -47,6 +47,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 
 | Werkzeug | Zweck | Standardaufruf | Doku |
 | --- | --- | --- | --- |
+| `scripts/steinmuehle_ist_flaechen.py` | Die fünf markierten Ist-Flächen in palm_steinmuehle_ist berichtigen: 1/2 Sandoberfläche mit erhaltenem Lehm-Unterboden, 3/4/5 Gebäudeteile mit den Anschlusswerten. Ohne Schalter nur lesender Plan; Ausführung sichert ersetzte Dateien unter KC_DATEN/.sicherung/, ergänzt Herkunft und Projektmanifest. Gebaute Fälle bleiben unverändert. | `$PY -B scripts/steinmuehle_ist_flaechen.py --daten <KC_DATEN>`; Übernahme zusätzlich `--ausfuehren` | [Entscheidung](../DECISIONS.md#ist-flächen-der-palm-steinmühle-berichtigen-30122026) · [Test](../core/tests/test_steinmuehle_ist_flaechen.py) |
 | `site/standort.sh` | Daten laden, Hof eintragen, Materialkarte, Standortpaket exportieren | `site/standort.sh site/helios-autoimport info`, `… laden`, `… laden --mitte X Y --fenster 600`, `… hof`, `… export` (Projekte: `site/projekt.sh <projekt> laden`) | [site/README.md](../site/README.md) |
 | `site/gemeinsam/scripts/land_nrw.py` | Landesadapter NRW: LoD2-Kacheln, ALKIS, OSM, optional Baumkataster | über `site/standort.sh <ordner> laden` (`--nur-osm`, `--ohne-alkis`, `--ohne-baeume`, `--force-lod2`) | ebd. |
 | `site/gemeinsam/scripts/land_he.py` | Landesadapter Hessen: INSPIRE-WFS-Gebäude, ALKIS, OSM | über `site/standort.sh <ordner> laden` (`--nur-osm`, `--ohne-alkis`, `--force-lod2`) | Steinmühle (`site/steinmuehle-autoimport/README.md`, nur im privaten Repository) |

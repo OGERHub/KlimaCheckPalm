@@ -1,5 +1,31 @@
 # STATE – Stand der Umsetzung
 
+## Ist-Flächen der PALM-Steinmühle: Einspielen vorbereitet (30.12.2026)
+
+Das Einspielwerkzeug `scripts/steinmuehle_ist_flaechen.py` setzt den Auftrag
+zur markierten Ist-Karte um: Flächen 1/2 erhalten Sandoberflächen auf
+zusammen 292 m² bei erhaltenem Lehm-Unterboden. Flächen 3/4/5 ergänzen
+52/192/108 m² Gebäudegrundfläche; die Anschlusswerte ergeben 7/6/4 m Höhe
+sowie die vorhandenen Wand- und Dachzuweisungen. Es werden keine neuen
+Gebäudeparameter festgelegt. Die Herkunft nennt Karte und Auftrag der
+Projektleitung, die Übernahme sichert ersetzte Dateien und führt das
+Projektmanifest nach. Eine Wiederholung übernimmt die Korrektur nicht doppelt.
+
+Auf Basis von `2f843a2` plus Einspielwerkzeug bestanden 15 gezielte Tests,
+darunter sieben neue Tests zu Speichern und erneutem Laden, PALM-Feldern,
+Unterboden, Rücknahme nach Schreibfehler und erneutem Zugriff durch denselben
+Webspeicher. Zusätzlich wurde die vollständige Übernahme an einer Kopie
+des vorhandenen Standortpakets geprüft: alle fünf Flächen nach dem Laden
+und in den PALM-Eingabefeldern korrekt, Sand-Unterboden unverändert,
+Gebäudeteile mit derselben Gebäude-ID und denselben Parametern wie der
+Anschluss. Die Originaldateien sind durch Prüfsummen als unverändert belegt.
+
+Noch offen ist die tatsächliche Ausführung im Datenordner durch die
+Projektleitung; dieser liegt außerhalb des schreibbaren Arbeitsbereichs.
+Die Bereitstellung im laufenden Webserver ist damit noch nicht nachgewiesen.
+Ein Fallbau, PALM-Lauf oder Dienstneustart wurde nicht ausgeführt.
+Aufruf und Test sind in [Werkzeuge](docs/werkzeuge.md#2-standortdaten) verlinkt.
+
 ## Fachabgleich: Rechenwirkung und Materialherkunft (30.12.2026)
 
 Der bisherige Betriebs-Checkout `b58c707` und Public auf `51897ac` sind für

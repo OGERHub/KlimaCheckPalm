@@ -1,5 +1,15 @@
 # DECISIONS – Entscheidungen
 
+## Ist-Flächen der PALM-Steinmühle berichtigen (30.12.2026)
+
+Die Projektleitung beauftragt anhand der markierten Ist-Karte die Korrektur
+von fünf Flächen in `palm_steinmuehle_ist`: 1 und 2 erhalten nur eine
+Sandoberfläche; der bisherige Lehm-Unterboden bleibt ausdrücklich erhalten.
+3, 4 und 5 werden Teile des jeweils anschließenden Gebäudes und übernehmen dessen
+Höhe, Typ sowie Wand-, Dach- und Begrünungszuweisungen. Die Übernahme
+wird mit Sicherung und Herkunftsvermerk vorbereitet und an einer Paketkopie
+geprüft. Gebaute Fälle und laufende Rechnungen werden dadurch nicht geändert.
+
 ## Veraltete Herkunftszuordnungen entfernen (30.12.2026)
 
 Die Projektleitung beauftragt die Bereinigung der durch gefilterte
