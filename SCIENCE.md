@@ -39,7 +39,7 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 | Strahlung aus Messung | wirkt | wirkt nicht: PALM rechnet im Vorlauf bei `external` wolkenlos (hingenommen, DECISIONS 13.11.2026) |
 
 Der experimentelle **RANS-Modus** verwendet `TKE-l`, periodische Seitenränder
-und ein vorgegebenes logarithmisches Windprofil. Nach dem Oberflächenvorlauf
+und ein logarithmisches Windprofil zur Initialisierung. Nach dem Oberflächenvorlauf
 folgt standardmäßig ein 15-minütiges Strömungsfenster. Der Fallbau schreibt
 die Profile in die PALM-Namelist. [RANS-Rechenweg](docs/palm/experten-referenzfaelle.md#experimenteller-rans-rechenweg)
 · [Fallrezept](spec/fallrezept.md).

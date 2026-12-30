@@ -62,14 +62,29 @@ im Hofversuch dominiert, bleibt ohne kontrollierte Vergleichsläufe offen.
 [PALM-Namelist-Referenz](../literatur/literatur.md#PALMDevelopers25_10Documentation)
 
 KlimaCheck bietet im Forschungsablauf **RANS (TKE-l, experimentell)**.
-Der Fallbau übernimmt den Standort und schreibt Anfangsprofile,
-periodische Seitenränder und PALM-Strahlung bei wolkenlosem Himmel in die
-Namelist. Das logarithmische Windprofil verwendet die Bezugshöhe des Antriebs.
-Der auf 10 m bezogene Wind aus Profil oder Messreihe bestimmt die
-geostrophischen Komponenten. Die Vorgabe sind 24 Stunden Oberflächenvorlauf
-und anschließend 15 Minuten Strömung. Die tatsächliche Laufdauer steht
-im Fallrezept und im Bauprotokoll. [Fallrezept](../../spec/fallrezept.md)
-Der Laufstart prüft, ob PALM die Modellzeit erreicht und frische Windkarten
-und Windprofile geschrieben hat. Die fachliche Abnahme vergleicht zusätzlich
-die Windprofile und Zeitschritte. Ein durchgerechneter RANS-Fall über den
-neuen KlimaCheck-Rechenweg steht aus.
+Der Fallbau übernimmt den Standort und schreibt die Anfangsprofile sowie
+die Einstellung für PALM-Strahlung bei wolkenlosem Himmel in die Namelist.
+Die Seitenränder bleiben nach PALM-Vorgabe periodisch. Das logarithmische
+Anfangsprofil verwendet die Bezugshöhe des Antriebs. Bei einer Messreihe
+beruht es auf dem Mittel der Windgeschwindigkeit über den ganzen Ortstag.
+Der auf 10 m bezogene Wind bestimmt die geostrophischen Komponenten. Das
+Druckmittel der Messreihe umfasst den Vorlauf und das gewählte Zeitfenster.
+Dieses Fenster legt auch den Rechenbeginn fest. PALM entwickelt die Strömung
+aus den Anfangsprofilen ohne stündlichen dynamischen Treiber. Die Vorgabe
+sind 24 Stunden Oberflächenvorlauf und anschließend 15 Minuten Strömung.
+Die eingestellte Laufdauer steht im Fallrezept und im Bauprotokoll.
+[Fallrezept](../../spec/fallrezept.md)
+
+KlimaCheck stellt die Laufkontrolle auf jeden Integrationsschritt. Windkarten
+und momentane Windprofile erhalten standardmäßig ein Ausgabeintervall von
+fünf Minuten. Beim Abschluss prüft KlimaCheck die erreichte Modellzeit im
+Laufprotokoll und sucht Windkarten und Windprofile mit aktuellen
+Dateizeitstempeln, den erforderlichen Variablen und mindestens einem
+Zeiteintrag. Zeit und Werte der NetCDF-Daten selbst bleiben dabei ungeprüft.
+
+Die Karten verwenden die berechneten Windkomponenten. Die mittlere
+Strahlungstemperatur ist über die Ausgabe des Strahlungsmodells verfügbar.
+Die RANS-Standardausgabe enthält keine BIO-Strahlungstemperatur für UTCI.
+Die UTCI-Berechnung des Oberflächenmodus mit vorgegebenem Wind ist bei RANS
+deaktiviert. Ein vollständiger RANS-Referenzlauf über diesen KlimaCheck-
+Rechenweg und der Vergleich seiner Windprofile und Zeitschritte stehen aus.

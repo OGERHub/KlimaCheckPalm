@@ -25,7 +25,7 @@ lists the model adjustments and the checksums of the PALM source copies.
 | Measured radiation | External radiation can be included in the dynamic driver. | PALM uses clear-sky radiation at spin-up, including with external radiation configured. |
 
 The experimental **RANS mode** uses `TKE-l`, periodic lateral boundaries and
-a prescribed logarithmic wind profile. A short airflow simulation follows
+a logarithmic initial wind profile. A short airflow simulation follows
 the surface spin-up. The default airflow duration is 15 minutes. The builder
 writes the profiles into the PALM namelist.
 [Case recipe (German)](spec/fallrezept.md) ·
