@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 3d9d0a2d9b79d200a718113538310e54144b0b94505697afdce26b8d09cb8251 -->
+<!-- source-sha256: e406a05c45b161687930841d5b9dec5424ed6c4bad897dea4b79f618f625e2c8 -->
 
 English version of the [German page](laufverwaltung.md). How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -154,10 +154,20 @@ flowchart LR
   output interval (`dt_data_output_av`, grouping multiple slots up to `KC_SICHERUNG_MIN` minutes of wall time on
   fast domains, default 60); there is no second spin-up (`parin.f90`). `sichern` likewise finishes the current
   output slot first.
+- The original run end time in `_p3d` is the upper limit for every generated continuation namelist
+  (correction of 11 December 2026). The rounding increment of at most 1 ms is retained for intermediate
+  save points, but must not exceed the regular end time, either in the calculation or when formatting
+  `end_time`. At the regular end, the original numerical value is kept unchanged. For example, 18:00
+  remains the end time; the dynamic weather forcing need not be extended artificially. The Liebig run
+  `kc_liebig_ist_v0_2_0_3` previously failed before its last section with PALM `MSN0005` because `_p3dr`
+  requested 32400.001 s while `_p3d` and the dynamic driver ended at 32400 s. This is a technical error
+  in time control, not an empirical model discrepancy.
 - Measured with the [restart test](../validation/palm/restart_test.sh) of 6 December 2026 (HumF 144×224×72,
   4 processes): seamless continuation (output 60/120 s, then 180/240 s), same time step (635 and 632 steps per
   2 min), initialisation 1 s instead of 6.5 s, palmrun about 5 s. One save point is 225 MiB; for MOF
   (320×328×128) roughly 1.3 GiB. One save point per hour therefore costs less than 1 % of computing time.
+  This short test uses a separate start path with `svfout`/`svfin` and extends the end time for
+  continuation. It documents the restart mechanism at that time, not the current automatic multipart workflow.
 - Only the latest save point is kept; the older one is deleted only after the new one has been written completely.
   When the run ends, restart data and old view factor files under `SVF/` are deleted. After a cancel, a crash or `sichern`, the last save
   point remains.
@@ -174,6 +184,12 @@ flowchart LR
   unwritten time slots from parallel NetCDF-4 cycles and converts them to `NETCDF4_CLASSIC`; the readers join them
   along the time axis (`ergebnisse.Dataset`, `netCDF4.MFDataset`). The preview of a running run shows only the
   current part.
+- To read several cycles together, the reader requires classic NetCDF or `NETCDF4_CLASSIC`.
+  It cannot jointly read several native `NETCDF4` files before conversion. If post-processing
+  fails, the run script logs the error, retains the affected raw files and still sets `FERTIG`
+  after a successful PALM calculation (`batch.lauf_block`). This status alone therefore does
+  not establish that the entire output sequence can already be read together. This affects
+  subsequent analysis, not the values computed by PALM.
 - Runs on the compute node (split operation) are also computed in parts; saving and continuing are not yet
   available there.
 - **Starting over when a save point exists** (creu 24.12.2026): when a start from the beginning is allowed,
@@ -290,8 +306,8 @@ via `status.json`.
 
 When a run process starts, it inherits the effective data root and the paths
 for packages, scenarios, jobs, batches and logs. This also applies when
-the worker starts with a configuration file. Report and archive processes use
-those same paths.
+the worker starts with a configuration file through `--konfig`. Report and archive processes must not
+fall back to another user-default directory when the paths are provided only in the configuration file.
 
 Reasons are never stored as text in `status.json`, but as a message code with parameters: reasons for waiting in
 `reasons`, reasons for aborting in `message` (codes `msg.run.*`, review sheet

@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Die Laufverwaltung erklärt die Formatvoraussetzung beim gemeinsamen Lesen
+  mehrerer Ausgabeteile und die Grenze nach fehlgeschlagener Nachbearbeitung.
+  Deutscher und englischer Text unterscheiden den historischen Restart-Test
+  vom heutigen Mehrteilablauf; die englische Endzeitkorrektur ist nachgetragen.
 - Auf der Anmeldeseite lässt sich ein Zugang per E-Mail anfragen. Der
   Empfänger wird erst beim Klick zusammengesetzt; Betreff und Texte in
   Deutsch und Englisch sind vorbereitet. Die Projektleitung vergibt die Zugänge.

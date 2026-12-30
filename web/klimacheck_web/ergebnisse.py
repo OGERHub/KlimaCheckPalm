@@ -83,7 +83,8 @@ def Dataset(pfad, *a, **k):
 
     Lesend über alle Zyklen einer PALM-Ausgabe (ausgabezyklen): netCDF4.MFDataset hängt die Zeitachse und alle
     zeitabhängigen Variablen aneinander, zeitunabhängige Variablen und Attribute stammen aus dem ersten Zyklus.
-    PALM schreibt klassisches netCDF (CDF-2), das MFDataset lesen kann."""
+    MFDataset liest klassische NetCDF-Dateien und NETCDF4_CLASSIC. Native NETCDF4-Zyklen müssen zuvor durch
+    zuschnitt.py gewandelt werden; die parallele PALM-Ausgabe kann dieses native Format verwenden."""
     from netCDF4 import Dataset as _Dataset
     with _NC_SPERRE:
         teile = ausgabezyklen(pfad) if a in ((), ("r",)) and not k else [pfad]   # nur lesend zusammensetzen

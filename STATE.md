@@ -1,5 +1,24 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Fortsetzung und Ausgabezyklen (30.12.2026)
+
+Start, Sichern und Weiterrechnen sind vom Webaufruf bis zur Teilsteuerung
+und Ausgabeübernahme am Quellstand `c9af704` verfolgt. 22 gezielte Tests
+bestanden; eine zusätzliche synthetische Gegenprobe prüft leere Anfangs-
+und zwei beschriebene Folgezyklen bis zum Kartenleser mit vorgegebenen
+linearen Feldern. Die Laufverwaltung in Deutsch und Englisch erläutert
+jetzt die Formatvoraussetzung und den begrenzten Nachweis des historischen
+Restart-Kurztests. Der fehlende englische Absatz zur Endzeitgrenze ist ergänzt.
+
+Technische Grenze: Nach fehlgeschlagener Formatwandlung kann eine erfolgreiche
+PALM-Rechnung als fertig markiert sein, obwohl mehrere native NetCDF4-Zyklen
+noch nicht gemeinsam lesbar sind. Ein tatsächlich betroffener Lauf ist nicht
+nachgewiesen; die Grenze und ihre Auswirkung auf die Auswertung sind dokumentiert.
+Die ausführbare Struktur des Ergebnislesers bleibt unverändert; sein falscher Format-Docstring ist korrigiert.
+Offen sind der aktuelle PALM-Mehrteillauf mit Prüfung der Mittelungszustände
+und die Rollen-/Browserabnahme der ganzen Bedienkette. Der Restumfang wird
+in der Arbeitsliste je Datei ausdrücklich nachgeführt.
+
 ## Zugangsanfrage auf der Anmeldeseite (30.12.2026)
 
 Die Anmeldeseite bietet eine E-Mail-Anfrage mit dem vorgegebenen Betreff.

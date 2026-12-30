@@ -164,6 +164,8 @@ flowchart LR
   Fortsetzung nahtlos (Ausgabe 60/120 s, dann 180/240 s), gleicher Zeitschritt (635 bzw. 632 Schritte je 2 min),
   Initialisierung 1 s statt 6,5 s, palmrun rund 5 s. Eine Sicherung sind 225 MiB; für MOF (320×328×128) grob
   1,3 GiB. Eine Sicherung je Stunde kostet damit unter 1 % Rechenzeit.
+  Dieser Kurztest verwendet einen eigenen Startweg mit `svfout`/`svfin` und verlängert die Endzeit für
+  die Fortsetzung. Er belegt den damaligen Restartmechanismus, nicht den heutigen automatischen Mehrteilablauf.
 - Behalten wird nur die jüngste Sicherung; die ältere wird erst gelöscht, wenn die neue vollständig geschrieben
   ist. Nach dem Ende des Laufs werden Restart-Daten und alte Sichtfaktordateien unter `SVF/` gelöscht. Nach Abbruch, Absturz oder
   `sichern` bleibt die letzte Sicherung.
@@ -183,6 +185,13 @@ flowchart LR
   ungeschriebene Zeitslots paralleler NetCDF-4-Dateien und komprimiert auf `NETCDF4_CLASSIC`; die Leser setzen die
   Zyklen entlang der Zeitachse zusammen (`ergebnisse.Dataset`, `netCDF4.MFDataset`). Die Vorschau eines laufenden
   Laufs zeigt nur den laufenden Teil.
+- Für den gemeinsamen Zugriff auf mehrere Zyklen benötigt der Leser klassisches NetCDF oder
+  `NETCDF4_CLASSIC`. Mehrere native `NETCDF4`-Dateien sind mit diesem Leser vor der Formatwandlung
+  nicht gemeinsam lesbar. Schlägt die Nachbearbeitung fehl, protokolliert das Laufskript den Fehler,
+  lässt die betroffenen Rohdateien erhalten und setzt nach erfolgreicher PALM-Rechnung dennoch
+  `FERTIG` (`batch.lauf_block`). Dieser Status allein belegt deshalb nicht, dass die gesamte
+  Ausgabefolge bereits gemeinsam gelesen werden kann. Das betrifft die nachgelagerte Auswertung,
+  nicht die berechneten PALM-Werte.
 - Läufe über den Rechenknoten (getrennter Betrieb) rechnen ebenfalls in Teilen; Sichern und Weiterrechnen gibt
   es dort noch nicht.
 - **Start von vorn bei vorhandener Sicherung** (creu 24.12.2026): Ist der Start von vorn erlaubt, räumt
