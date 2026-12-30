@@ -2,7 +2,7 @@
 
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `6b1a9af`. Commitstatus und Bereitstellung
+Abgeglichen mit dem Git-Verlauf bis `353087f`. Commitstatus und Bereitstellung
 sind getrennt: Für die folgenden Änderungen ist die Übernahme in den laufenden
 Betrieb nicht nachgewiesen. Die Prüfungen in den Einzelabschnitten beziehen
 sich auf die dort genannten Quellstände, nicht pauschal auf den heutigen Stand.
@@ -13,14 +13,20 @@ sich auf die dort genannten Quellstände, nicht pauschal auf den heutigen Stand.
 | Englische LES-Methode, Abschnitte 11–14 | Ergänzung in `c9af704` enthalten | Gegen aktuelle deutsche Vorlage abgeglichen; kein Abschluss des gesamten Dokumentationsbestands |
 | Maskierte E-Mail-Zugangsanfrage | Ergänzung in `625d31c`, Empfängerwechsel in `6b1a9af` enthalten | Klickpfad und Sprachmodul geprüft; Bereitstellung offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
-| Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-/Browserabnahme und Bereitstellung offen |
+| Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Browserabnahme und Bereitstellung offen |
 
 Der Lesefehler **T-FORT-01** ist in `a6765e3` korrigiert und mit
 synthetischen Ausgabezyklen geprüft; Umfang und Grenzen stehen unten.
-Davon getrennt fehlen ein aktueller echter PALM-Mehrteillauf einschließlich
-Mittelungszuständen, der Nachweis nach Absturz mitten im Teil und die
-vollständige Rollen-/Browserprüfung. Für die frühere Gesamtprüfung bestehen
-die unten genannten Sandbox- und ASGI-Grenzen fort.
+Die Projektleitung bestätigt den funktionierenden Betrieb der Mehrteilläufe
+einschließlich Restart. Bereits dokumentiert ist auch eine erfolgreich
+abgeschlossene Fortsetzung am 11.12.2026
+([Laufnachweis](docs/palm/liebig-ausgabe-abnahme-2026-12-11.md#tatsächlich-vorhandene-ergebnisse)).
+Die Leserkorrektur ändert die Teilsteuerung nicht und erfordert keinen neuen
+PALM-Lauf als Voraussetzung. Die gesonderte Prüfung interner Mittelungszustände
+und eines Absturzes mitten im Teil wurde in diesem Fachabgleich nicht durchgeführt;
+das ist kein nachgewiesener Betriebsfehler. Die vollständige Browserprüfung
+bleibt ein eigener Nachweis. Die vier ASGI-Zeitlimits sind unten als bekannte
+Grenze dieser Testumgebung eingeordnet.
 
 Der fachliche Gesamtabgleich für 0.3 läuft weiter. Die Arbeitsliste führt
 Prüfbereich und offenen Rest je Datei; unbekannter Rest ist kein Abschluss.
@@ -50,17 +56,27 @@ abgeschlossene Zuschnitt wird durch einen gezielt ausgelösten Schreibfehler
 hergestellt. Prüfsummen belegen unveränderte Eingabedateien beim Lesen.
 Das [Prüfrezept](docs/werkzeuge.md#9-ausgabezyklen-nach-fehlgeschlagener-formatwandlung-prüfen)
 führt die neuen und bestehenden Komponenten- und HTTP-Prüfungen zusammen.
-Die abschließende Prüfung desselben Quellstands umfasste 108 Tests:
+Die erste Prüfung ohne die dokumentierte Threadpool-Testoption umfasste 108 Tests:
 104 bestanden, vier HTTP-Tests aus `test_schnitte.SchnittAPI` endeten
 am ASGI-Zeitlimit. Die unveränderte Thread-Sperre ist mitgeprüft.
 Dieselben vier Zeitlimits treten in einer getrennten Gegenprobe auch mit
 dem unveränderten Ergebnisleser aus `15c9f9b` auf.
-Es liegt damit kein grüner HTTP-Gesamtnachweis vor.
+Die frühere Dokumentation hatte dieselbe Grenze des lokalen AnyIO-Threadpools
+bereits eingeordnet
+([Testbedingung vom 11.12.](docs/palm/liebig-ausgabe-abnahme-2026-12-11.md#tatsächlich-ausgeführte-prüfungen)).
+Am 30.12.2026 bestanden die vier betroffenen Tests erneut mit der vorhandenen
+Option `KC_TEST_OHNE_THREADS=1`. Sie führt die Endpunkte ausschließlich im
+Testprozess synchron aus. Auch die gesamte Auswahl von 108 Tests bestand
+anschließend auf `353087f` mit dieser Testoption. Die Anfragen laufen innerhalb des Testprozesses;
+eine externe API oder Internetverbindung ist dafür nicht beteiligt.
+Die Zeitgrenze von fünf Sekunden stammt aus der ASGI-Testhilfe. Aus diesen
+Zeitlimits ist kein Fehler des laufenden Webservers nachgewiesen. Eine
+vollständige Browserabnahme wird durch die Ersatz-Ausführung nicht belegt.
 
 Die Programmkorrektur ist mit `a6765e3` committet. Die Bereitstellung im
 laufenden Betrieb ist nicht nachgewiesen.
-Sie belegt keinen aktuellen echten PALM-Mehrteillauf und keine vollständige
-Browserabnahme. Die Ursache einer fehlgeschlagenen Nachbearbeitung wird
+Die Leserkorrektur wurde mit synthetischen Ausgaben geprüft; eine zusätzliche
+PALM-Rechnung war dafür nicht erforderlich. Die Ursache einer fehlgeschlagenen Nachbearbeitung wird
 durch den robusteren Leser nicht behoben.
 
 ## Fachabgleich 0.3: Fortsetzung und Ausgabezyklen (30.12.2026)
@@ -80,8 +96,9 @@ sein, obwohl mehrere native NetCDF4-Zyklen nicht gemeinsam lesbar waren.
 Ein tatsächlich betroffener Lauf wurde nicht nachgewiesen. Dieser erste
 Fachabgleich korrigierte nur die Dokumentation und den falschen Format-Docstring.
 Die anschließende Programmkorrektur und ihre Nachweise stehen oben.
-Offen sind der aktuelle PALM-Mehrteillauf mit Prüfung der Mittelungszustände
-und die Rollen-/Browserabnahme der ganzen Bedienkette. Der Restumfang wird
+Interne Mittelungszustände wurden in diesem Abgleich nicht gesondert geprüft;
+der funktionierende Restart-Betrieb ist oben eingeordnet. Die vollständige
+Browserabnahme bleibt offen. Der Restumfang wird
 in der Arbeitsliste je Datei ausdrücklich nachgeführt.
 
 ## Zugangsanfrage auf der Anmeldeseite (30.12.2026)

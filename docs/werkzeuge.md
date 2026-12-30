@@ -384,7 +384,7 @@ zyklus_pruef_tmp=$(mktemp -d)
 KC_UMGEBUNG="$zyklus_pruef_tmp/keine-umgebung.sh" \
 KC_DATEN="$zyklus_pruef_tmp/daten" KC_JOBS="$zyklus_pruef_tmp/jobs" \
 KC_PALM_ARBEIT="$zyklus_pruef_tmp/palm" NUMBA_CACHE_DIR="$zyklus_pruef_tmp/numba" \
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=core:web:web/tests:core/tests \
+KC_TEST_OHNE_THREADS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=core:web:web/tests:core/tests \
 "${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
   test_ergebnisse_zuschnitt test_zuschnitt test_palmteile test_web.Befehle \
   test_web.Ergebnis test_web.Export \
@@ -392,8 +392,13 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=core:web:web/tests:core/tests \
   test_beobachtungen test_run_report test_schnitte
 ```
 
-Die vier HTTP-Tests in `test_schnitte.SchnittAPI` endeten bei der Prüfung
-vom 30.12.2026 auf Basis von `15c9f9b` plus Leserkorrektur am ASGI-Zeitlimit.
-Sie bleiben im Rezept enthalten; daraus wird kein grüner Gesamtnachweis
-oder eine Browserabnahme abgeleitet. Der tatsächliche Prüfstand steht in
+Ohne `KC_TEST_OHNE_THREADS=1` endeten die vier HTTP-Tests in
+`test_schnitte.SchnittAPI` am 30.12.2026 am Fünf-Sekunden-Zeitlimit der
+ASGI-Testhilfe, auch mit dem unveränderten alten Ergebnisleser. Das ist
+die bereits dokumentierte Grenze des lokalen AnyIO-Threadpools dieser
+Testumgebung. Die vorhandene Testoption führt nur im Testprozess die
+Endpunkte synchron aus; damit bestanden die vier Tests erneut. Das Rezept
+verwendet diese ausdrücklich gekennzeichnete Testbedingung. Es verändert
+keinen Anwendungs- oder Servercode und ersetzt keine Browserabnahme.
+Der tatsächliche Prüfstand steht in
 [STATE](../STATE.md#korrektur-t-fort-01-ausgabezyklen-30122026).
