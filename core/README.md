@@ -1,18 +1,13 @@
 # core – Strang A: Adapter zwischen Standortpaket und PALM
 
-Der Adapter berechnet unter anderem Wetterprofile, Bodenanfangszustände,
-HOSTRADA-Strahlung und Komfortgrößen. Für LES schreibt er die dokumentierten
-PALM-Quelltextkorrekturen je Fall. Die Module und ihre Belegketten sind in
-[SCIENCE](../SCIENCE.md) und den [eigenen Verfahren](../docs/palm/eigene-physik.md) beschrieben.
-
-Stand 14.11.2026. Der Kern rechnet keine Atmosphäre. Er übersetzt ein Standortpaket
-([spec/standortpaket.md](../spec/standortpaket.md)) und einen Antrieb in die Eingaben von PALM 25.10.1,
-legt Gitter und Puffer fest und rechnet aus PALM-Ausgaben nach, was PALM selbst nicht liefert
-(UTCI im Oberflächenmodus). Grundlage: [ADR 0002](../docs/adr/0002-palm-vorrang.md) (PALM-Vorrang) und
-[ADR 0003](../docs/adr/0003-les-tagesgang-offline-nesting.md) (LES-Tagesgang über Offline-Nesting).
-Die Planung eines eigenen Kerns (Geometrie, Strahlung, Leitung, Konvektion, Wasser, Kopplung) ruht,
-ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
-`legacy/planung-eigener-kern/README.md` (nur im privaten Repository).
+Der Kern übersetzt [Standortpaket](../spec/standortpaket.md), Szenario und
+Wetter in die Eingaben von PALM 25.10.1. Er berechnet unter anderem
+Wetterprofile, Vorlauf- und Bodenanfangszustände, HOSTRADA-Strahlung und
+Komfortgrößen. Für LES schreibt der Fallbauer die dokumentierten
+PALM-Quelltextkorrekturen je Fall. Die Strömung, Oberflächenenergiebilanz
+und Strahlung im Gebiet berechnet PALM.
+[SCIENCE](../SCIENCE.md) · [Verfahren und Belege](../docs/palm/eigene-physik.md)
+· [ADR zum PALM-Vorrang](../docs/adr/0002-palm-vorrang.md).
 
 ## Module (`klimacheck_core/`)
 
@@ -26,6 +21,11 @@ ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
 | `palm_baum.py` | Einzelbäume über den Baumgenerator von palm_csd (zur Laufzeit aus der PALM-Installation, `KC_PALM_CSD`); Baumbibliothek (Literaturwerte je Gattung) aus der Materialdatenbank | `test_baumbibliothek.py`, `test_vegetation.py` |
 | `szenario.py` | Szenario = Ist-Standort + Maßnahmenliste (Belag, Baum, Begrünung); Prüfung je Maßnahme | `test_szenario.py` |
 | `antrieb.py` | Antrieb: ideales Meteo-Profil (wie ENVI-met Simple Forcing) oder gemessene Reihe (Stationsdaten, Wassertemperatur), stündliche Randprofile, PALM-meteo-Konfiguration, Strahlungsreihe, Sonnenstand und LES-Fenster | `test_antrieb.py` |
+| reihen_import.py, messreihe.py, ortszeit.py | Import, Herkunft, Zuordnung und Zeitbezug der Meteoreihen | test_antrieb.py, Webtests zum Reihenimport |
+| hostrada.py | Zellreihen, zeitlicher Bezug der Globalstrahlung, Diffus- und Gegenstrahlung | test_hostrada.py |
+| boden.py | Bodenanfang aus Jahreswelle, Handwert oder Ersatzwert des Idealtags | test_boden.py |
+| materialprofile.py | Auflösen und Binden eigener Material- und Schichtdefinitionen | test_materialprofile.py |
+| palm_quelltext.py | Quelltextkorrekturen je LES und Herkunftsprotokoll | test_palm_quelltext.py |
 | `domain.py` | vertikales Gitter (LES-Regel, Geländerelief, gleiche Stufen in PALM und PALM-meteo), Puffer, Kernmaske, Zuschnitt | `test_domain.py` |
 | `komfort.py` | UTCI in der Nachbearbeitung (Bröde et al. 2012 über pythermalcomfort), Feuchte aus q, Wind auf 10 m | `test_komfort.py` |
 | `ablage.py` | Datenwurzel `KC_DATEN`, PALM-Arbeits- und Jobordner; einzige Vorgabe in Python | `test_ablage.py` |
@@ -42,7 +42,7 @@ Wer die Module aufruft: `validation/palm/les_tag/fall_bauen.py` (Fallbau), die W
 ## Regeln
 
 - Der Kern importiert nichts aus `site/`, `web/` oder `validation/`.
-- PALM-Code (GPLv3) kommt nicht ins Repository; palm_csd wird zur Laufzeit geladen.
+- PALM liegt außerhalb des Repositorys. Die GPL-Patches stehen unter install/patches/. palm_csd wird zur Laufzeit geladen.
 - Annahmen stehen im Materialkatalog und in den Docstrings mit Quelle (PALM-Datei und Zeile oder
   Literatur aus [literatur.bib](../docs/literatur/literatur.md)).
 

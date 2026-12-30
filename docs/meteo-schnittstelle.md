@@ -18,10 +18,22 @@ gebaut. Beide Rasterwege nutzen die Zelle des Falls. Messreihen mit einer
 räumlich getrennten Station führen deren Lage als Herkunft mit.
 [Antriebswege](palm/antrieb-wege.md) · [Datenablage](ablage.md).
 
+Der Server führt CSV-Vorlage und Upload über die Wetter-API. Der Parser
+prüft Kopfzeile, Einheit, Zeitfenster und Metadaten. Der Speicher schreibt
+Rohdatei und verarbeitete Reihe in das Projekt. Die Fallplanung arbeitet mit
+der gebundenen Reihenkopie. Der Beobachtungsimport eines Unterrichtskurses
+hat einen eigenen Sensor- und Zeitvertrag.
+[CSV-Parser](../core/klimacheck_core/reihen_import.py)
+· [Wetter- und Kurs-API](../web/klimacheck_web/server.py)
+· [Speicherung](../web/klimacheck_web/speicher.py)
+· [Beobachtungsimport](web/de/unterrichtsprofile.md#mikroklima-auf-der-spur).
+
 ## Zeit- und Höhenbezug
 
 Bei einem Stundenmittel vor oder nach dem angegebenen Zeitstempel bilden
-die benachbarten Mittel den Wert zur vollen Stunde. Windrichtungen werden
+die benachbarten Mittel den Wert zur vollen Stunde. Bei stunde_davor
+stehen die beiden Mittel in den Zeilen h und h+1, bei stunde_danach in h−1
+und h. Bei mittel_um bleiben die Werte erhalten. Windrichtungen werden
 dabei aus den gewichteten Richtungsvektoren ermittelt. Kanalwerte ohne
 benachbartes Mittel am Rand fallen weg. Die gespeicherten Reihen verwenden
 MEZ als feste Modellzeit. Der Fall bestimmt seine Ortszeit über Standort

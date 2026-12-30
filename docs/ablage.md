@@ -41,6 +41,21 @@ Antrieb    Profil oder Reihe ──────┘   friert alles ein           
 
 Was wo gespiegelt und versioniert wird: Abschnitt [Drei Schichten](#drei-schichten-eingaben-ergebnisse-rohausgabe).
 
+## Pakete zum Auswerten und Nachrechnen
+
+| Gegenstand | Enthält | Verwendung und Herkunftsnachweis |
+| --- | --- | --- |
+| Standortpaket | Modellraster, Materialdefinitionen, Georeferenz und Importbericht | Ausgangspunkt, um einen Fall mit Szenario und Wetter zu bauen. Eingabeherkunft im Projekt und im Paketbericht. |
+| Fallordner | gebundenes Rezept, Wetter und Szenario, erzeugte Dateien unter INPUT sowie fallbezogene Konfiguration | Nachrechnen mit dokumentierten Softwareständen, benötigten PALM-Quellen und Prozesskonfiguration. Der Laufbericht enthält Eingaben und Prüfsummen. |
+| Domain und Eingabearchiv | eingefrorener Modellzustand vor PALM-Puffer. Das Eingabearchiv enthält zusätzlich vorbereitete Treiber und Rezeptdateien mit Hashes | Modelleingaben prüfen und extrahieren. Für einen Start muss daraus die passende PALM-Arbeitsumgebung hergestellt werden. |
+| Szenario- und Analysepaket | Maßnahmen, Modellzustand oder abgeleitete Karten und Tabellen je nach Export | Ortsbezogene Auswertung und QGIS. Ausgabeumfang und Zuschnitt ergeben sich aus dem jeweiligen Export. |
+| Rohpaket | TAR des Jobordners mit Laufbericht und externer Prüfsumme. Vergleichsordner und PID-Dateien entfallen. | Archivtransfer. Archiv und berichtete Laufdateien lassen sich getrennt prüfen. |
+| Lernpaar | Auswahl von Zeitpunkten und Ergebnisfeldern aus zwei vorbereiteten Läufen | Unterricht ohne neue Rechnung. AUSWAHL.json und SHA256SUMS dokumentieren Auswahl und Herkunft. |
+
+[Fallrezept](../spec/fallrezept.md) · [Eingabearchiv](../spec/modellexport.md)
+· [Rohpaketwerkzeug](../site/gemeinsam/scripts/lauf_paket.py)
+· [Lernpaar](methodenbericht/README.md#lernpaar).
+
 ## Wurzel und Aufbau
 
 Wurzel ist `KC_DATEN`, frei wählbar (Vorgabe `~/klimacheck_daten` in `core/klimacheck_core/ablage.py`,

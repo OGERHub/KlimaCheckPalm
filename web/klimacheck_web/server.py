@@ -179,7 +179,7 @@ def neuigkeiten_speicher():
 
 
 def nutzerprofil(request):
-    """Middleware und Profilantwort verwenden denselben Stand je Anfrage (nur Zugangsmodell 2, Schritt C)."""
+    """Middleware und Profilantwort verwenden denselben Stand des Zugangsmodells je Anfrage."""
     if not hasattr(request.state, "nutzerprofil"):
         d = benutzer_speicher().lesen()
         request.state.ordnung = d
@@ -193,7 +193,7 @@ ANSICHT = "kc_ansicht"   # Admin: „Ansicht als Zugang X“ (Login im Cookie, g
 
 
 def zuordnung_v2(request, d):
-    """Sicht eines Zugangs im Zugangsmodell 2 (zugaenge.zuordnung), auch für die Admin-Ansicht als Zugang."""
+    """Sicht nach dem aktuellen Zugangsmodell aus zugaenge.zuordnung, auch für die Admin-Ansicht als Zugang."""
     import time
     if getattr(request.state, "ansicht_als", None):
         z = d["zugaenge"].get(request.state.ansicht_als)

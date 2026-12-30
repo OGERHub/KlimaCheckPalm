@@ -1,9 +1,12 @@
 # Physikalischer Zustandsvertrag
 
-Stand: 10.11.2026. Verbindliche Spezifikation der physikalischen **Grundvariante**:
-Eingänge, Zustände, Schließungen und Aussagegrenzen. Sie gilt unabhängig
-davon, ob ein Baustein als PALM-Routine, über einen Adapter oder als eigene
-Implementierung ausgeführt wird; die Quelle legt P0.4 der
+Historischer Entwurf vom 10.11.2026 für eine physikalische Grundvariante.
+Den implementierten PALM-Weg, seine Grenzen und die KlimaCheck-eigenen
+Rechnungen beschreiben [SCIENCE](../SCIENCE.md) und die
+[Verfahrensübersicht](../docs/palm/eigene-physik.md).
+
+Der Entwurf beschreibt Eingänge, Zustände, Schließungen und Aussagegrenzen.
+Die geplante Quellenauswahl behandelt P0.4 der
 Umsetzungsfolge (`legacy/planung-eigener-kern/palm-prioritaet/umsetzungsfolge.md`, nur im privaten Repository) fest. Die hier gewählten
 Verfahren sind begründete Kandidaten und werden dort mit den
 PALM-USM/BSM-eigenen Zweigen verglichen. Externe Ersatzgrößen wie

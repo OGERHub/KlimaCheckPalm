@@ -26,7 +26,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Entfernt (29.12.2026, DECISIONS 22.12. „ENVI-met-Ausbau“: kein Code liest ENVI-met-Dateien): der ENVI-met-Lesecode
   (`site/gemeinsam/scripts/envimet_*`, `try_envimet_csv.py`, `mof_laubstreu.py`) mit Tests, die Archivwerkzeuge
   `materialdatenbank_extrahieren.py`, `paket_herkunft_pruefen.py` und `paket_envimet_bereinigen.py` mit Tests sowie
-  `docs/i18n/codes-envimet.csv`. Sie bleiben im git-Verlauf. Werkzeugliste, Verweise und Altlastenliste (373 → 365)
+  `docs/i18n/codes-envimet.csv`. Die entfernten Dateien fehlen auch in der gefilterten öffentlichen History. Werkzeugliste, Verweise und Altlastenliste (373 → 365)
   nachgezogen; der Werkzeuglisten-Test übergeht `out/`.
 - Doku und Hilfe (29.12.2026, Altlasten Phase A, DECISIONS): i-Knöpfe und Hilfe aus einer Quelle für alle Seiten.
   `parameter.json` trägt je Feld die Seite (`hauptseite`, `verwaltung`); `static/hilfeknopf.js` setzt die Knöpfe an

@@ -1564,23 +1564,23 @@ Weiter offen, ohne feste Reihenfolge:
 
 
 # Software
-Datenweg Helios) steht als Verlauf in [stand-und-naechste-schritte.md](docs/palm/stand-und-naechste-schritte.md).
 
 ## Software 1. Bausteine im Repository
 
-Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
-
-| Bereich | Inhalt | Beschreibung |
+| Bereich | Aktuelle Aufgabe | Einstieg |
 |---|---|---|
-| `core/klimacheck_core` | Standortpaket, statischer Treiber, Vegetation und palm_csd-Bäume, Szenarien, Antrieb (ideal und gemessen), Gitter und Puffer, UTCI, Daten- und Arbeitsordner, Laufzeitschätzung | [core/README.md](core/README.md) |
-| `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](site/README.md), [Ablage](docs/ablage.md) |
-| `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
-| `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |
-| `web/` | Weboberfläche 1.0.0 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/de/anleitung.md) |
-| `install/` | Rollenabhängige Einrichtung und Prüfung, Benutzerdienste für getrennte Knoten, Rauchtest für Einzelrechner, Datenwerkzeuge und PALM-meteo-Patches | [install/README.md](install/README.md) |
-| `scripts/` | Literaturliste, Dokumentationsprüfung, venv | [Werkzeuge](docs/werkzeuge.md) |
+| core/ | Wetterprofile, Bodenstart, Stoffwerte und Schichten, Vegetation, Gitter, Fallrezept, PALM-Korrekturen und Komfortgrößen | [Module](core/README.md), [SCIENCE](SCIENCE.md) |
+| site/ | Standortpakete aus offenen Geodaten, meteorologische Reihen aus TRY, Messdaten und HOSTRADA, Projektwerkzeuge und Rohpakete | [Standortbau](site/README.md), [Wetter](docs/meteo-schnittstelle.md), [Werkzeuge](docs/werkzeuge.md) |
+| validation/palm/les_tag/ | gemeinsamer Fallbau für LES, Oberflächenmodus und RANS, mit eingefrorenen Eingaben und fallbezogenen Treibern | [LES-Methode](docs/palm/methode-les-tagesgang.md), [Fallrezept](spec/fallrezept.md) |
+| web/ | Kartierung, Szenarien und Antrieb, Fallplanung und Ergebnisse, Lernpfade, Unterrichtsvorbereitung, Nutzer- und Projektverwaltung | [Weboberfläche](web/README.md), [Rollen und Unterricht](docs/web/de/unterrichtsprofile.md) |
+| install/ | Installation für Einzelrechner und getrennte Knoten, Softwarestände und PALM-meteo-Patches | [Installation](install/README.md) |
+| scripts/ | Werkzeuge für Betrieb, Datenpflege und Dokumentationsprüfungen | [Werkzeugverzeichnis](docs/werkzeuge.md) |
+| validation/ | Prüfskripte und datierte Nachweise mit ihrem jeweiligen Quellstand | [Prüfbereiche](validation/README.md), [Burntest](docs/palm/burntest.md) |
 
 ## Software 2. Tests
+
+Für den veröffentlichten Ausgangsstand gilt der Nachweis im Abschnitt „Stand der Veröffentlichung“ oben.
+Die folgenden Zahlen dokumentieren den historischen Prüfstand.
 
 Gezählt am 15.11.2026 in einer Umgebung nur mit numpy (übersprungen = braucht Zusatzpakete):
 
@@ -1609,24 +1609,14 @@ außerhalb des Repositorys. [Installationsanleitung](install/README.md#getrennte
 
 ## Software 4. Wie ein Fall entsteht
 
-```text
-Projekt (KC_DATEN/projekte/<p>)                       Weboberfläche
-  basis/standort.json ── site/projekt.sh <p> basis ──► paket/   ◄── Standort wählen, Szenario
-  klima/*.json        ── site/projekt.sh <p> klima ──► Messreihe       Meteo-Profil
-  projekt.json        ── site/projekt.sh <p> faelle ─► Batch  ◄────── Batch oder Einzelfall
-                                                         │
-                                 klimacheck_web.batch: starten.sh je Fall
-                                                         │
-   fall_bauen.py --paket --szenario --hmax --antrieb|--antrieb-reihe --modus les|oberflaeche
-        → INPUT/<fall>_static, _p3d, <fall>.yaml, <fall>_kern.npy, <fall>_fall.json
-   pmeteo -c <fall>.yaml → INPUT/<fall>_dynamic          (nur LES)
-   strahlung_einfuegen.py                                 (nur LES mit gemessener Strahlung)
-   palmrun -r <fall> -c gfortran_default -a "d3#" -X 8
-                                                         │
-                     Weboberfläche: Ergebnisse (Maske, 2-m-Diagnosen, UTCI), Differenzen
-```
-
-Jeder ausgeführte Befehl steht im Protokoll der Warteschlange (`KC_DATEN/warteschlange/protokoll.jsonl`, ältere Batches: `batch.log`) und im Erweitert-Modus der Weboberfläche.
+Standortpaket, Szenario und Wetter bilden die Eingaben. Web, Batch und CLI
+binden den Eingabestand in einem Fallrezept. Der Fallbauer erzeugt daraus
+Static Driver, Namelist und Fallangaben. Für die LES folgen PALM-meteo, der
+Dynamic Driver und bei Bedarf die externe Strahlung. Prozesszahl und
+Drucklöser ergeben sich aus dem jeweiligen Fall und der Rechenumgebung.
+Abgelegte Ergebnisse, Bericht und Ausgaben führen auf den eingefrorenen
+Eingabestand zurück. [Fallrezept](spec/fallrezept.md) · [Laufverwaltung](docs/laufverwaltung.md)
+· [Reproduktionspakete](docs/ablage.md#pakete-zum-auswerten-und-nachrechnen).
 
 ## Direktlink-Anmeldung
 

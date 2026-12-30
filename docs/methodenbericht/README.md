@@ -7,8 +7,9 @@ Kurszuordnung und die Zugänge gilt die [Anleitung zur Unterrichtsvorbereitung](
 Der Methodenbericht liegt als deutscher [Markdown-Entwurf](Bericht.de.md) und
 [PDF](KlimaCheck-0.1.0-Methodenbericht-Entwurf.pdf) sowie als englischer
 [Markdown-Entwurf](Bericht.md) und [PDF](KlimaCheck-0.1.0-Methods-Report-Draft.pdf) vor.
-R2, R6 und R7 sind vor dem Release offen. R5 und R8 wurden vom Projektleiter am 04.12.2026 als abgeschlossen bestätigt. F1 bis F3 betreffen weitere
-Forschung. Den Autorenbeiträgen folgt die
+R2, R6 und R7 waren im Entwurf vor dem Release als offen markiert. R5 und R8
+wurden am 04.12.2026 als abgeschlossen bestätigt. F1 bis F3 bezeichnen
+die damaligen Forschungspunkte. Den Autorenbeiträgen folgt die
 [Offenlegung der KI-Unterstützung](Bericht.md#ai-usage-disclosure). Ammoneit und
 Reudenbach sind alphabetisch nach Nachnamen aufgeführt. R1, R3, R4, R5 und R8 sind
 in der [Release-Checkliste](Bericht.md#for-the-first-release) abgehakt.
@@ -18,7 +19,7 @@ das Unterrichtsbeispiel, die Einrichtung und die Nachrechnung als
 Berichtstext. Anhang A enthält auch ein vollständiges importierbares
 Markdown-Beispiel. Anhang D bündelt die Nutzerunterstützung direkt im Bericht.
 Der Editorstand `7edaf67` wurde lokal im Adminbereich
-abgenommen. Die Abnahme mit normalem Lernzugang wurde am 04.12.2026 bestätigt. Das veröffentlichte Beispielmaterial wird mit R7 zusammengestellt.
+abgenommen. Die Abnahme mit normalem Lernzugang wurde am 04.12.2026 bestätigt. R7 bezeichnet im Bericht die damalige Zusammenstellung des Beispielmaterials.
 
 ## Dateien zum Entwurf
 

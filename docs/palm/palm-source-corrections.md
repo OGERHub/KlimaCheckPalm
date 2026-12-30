@@ -12,6 +12,22 @@ file). The run report lists them under model adjustments.
 
 Line numbers refer to `packages/palm/model/src/` of PALM 25.10.1.
 
+## Die fünf Änderungen im Überblick
+
+| Änderung | Wirkung |
+| --- | --- |
+| Querwind am Westrand | Der Turbulenzgenerator verwendet in der westlichen Geisterzelle den Randwert der Querkomponente. |
+| Feuchte am Südrand | Beim Offline-Nesting wird die zweite Feuchte-Zeitebene in die südliche Geisterzelle geschrieben. |
+| Ecken beim Offline-Nesting | Wo zwei Dirichlet-Ränder zusammentreffen, übernimmt die Ecke die aktuellen benachbarten Randwerte für u und v. |
+| Wurzel im a33-Zweig | Die betroffene Schleife wird von der GCC-Vektorisierung ausgenommen. Damit bleibt die Wurzel im vorgesehenen Zweig. |
+| Filter der Zufallsfelder | Der Filter wird als zwei eindimensionale Summen berechnet. Die geänderte Summationsfolge kann Rundungsunterschiede ergeben. |
+
+Der Fallbauer erzeugt die geänderten Kopien in USER_CODE und protokolliert
+die Originale und Korrekturen. Die Abschnitte unten nennen die PALM-Fundstellen,
+das Fehlerbild und die vorhandenen Nachweise für jede Änderung.
+[Implementierung](../../core/klimacheck_core/palm_quelltext.py)
+· [Tests](../../core/tests/test_palm_quelltext.py).
+
 ## Patch
 
 [`install/patches/palm_25.10.1_klimacheck.patch`](../../install/patches/palm_25.10.1_klimacheck.patch) contains all
@@ -31,8 +47,9 @@ licence.
 
 ## 1. Boundary errors
 
-These two change results. All earlier KlimaCheck LES use offline nesting and the synthetic turbulence generator and
-are affected; the results, the run list and the report mark LES computed without them.
+The three boundary corrections change boundary values where their respective
+conditions apply. The result view, run list and report identify LES runs
+computed without the corrections.
 
 **1a. v at the left (west) boundary** — `synthetic_turbulence_generator_mod.f90`, `stg_main`, line 1526, branch for
 offline nesting and child domains. Reason in `fall.json`: `stg_west_boundary_v`.

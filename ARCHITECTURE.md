@@ -1,14 +1,17 @@
 # ARCHITECTURE – verbindlicher Aufbau
 
-Kurzfassung der Architektur, ausführlich in den verlinkten Dokumenten. Begründungen und
+Kurzfassung der Architektur. Einzelheiten stehen in den verlinkten Dokumenten. Begründungen und
 verworfene Alternativen: [DECISIONS.md](DECISIONS.md). Was davon umgesetzt ist: [STATE.md](STATE.md).
 
 ## Grundsatz
 
 KlimaCheck ist ein Bildungs- und Planungswerkzeug um **PALM** als Rechenkern
 ([ADR 0002](docs/adr/0002-palm-vorrang.md)). KlimaCheck baut Eingaben, startet, verwaltet und wertet aus; es
-rechnet keine eigene Strömung und keine eigene Oberflächenenergiebilanz. Physik und zulässige Näherungen:
-[SCIENCE.md](SCIENCE.md).
+bereitet Wetterantrieb, Initialisierung, Standort und Vegetation auf und
+leitet Auswertegrößen ab. PALM löst Strömung, Energiebilanz und Strahlung.
+KlimaCheck ergänzt dazu fallbezogene PALM-Quelltextkorrekturen für LES.
+[SCIENCE](SCIENCE.md) · [Eigene Verfahren](docs/palm/eigene-physik.md)
+· [PALM-Quelltextkorrekturen](docs/palm/palm-source-corrections.md).
 
 Die vorgelagerte `projekt.json` plant Fälle. Jeder neue Einzel-/Batchfall
 verwendet vor dem Modellbau ein vollständiges `<fall>_rezept.json`, geprüft durch

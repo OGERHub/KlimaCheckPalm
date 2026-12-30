@@ -27,23 +27,17 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
   Strahlungstag. Gesucht sind die Wirkung von Maßnahmen (Bäume, Sonnensegel)
   und plausible Absolutwerte von Lufttemperatur, Wind, T_mrt und UTCI in
   Aufenthaltshöhe.
-- **Zeitfenster:** Aufenthaltszeiten bis zum Unterrichtsende um 18 Uhr. Das
-  LES-Fenster läuft von 08 bis 18 Uhr Ortszeit. In dieser Zeit müssen
-  Advektion und Transport im Gebiet wirksam sein. Projektleiter: Ab einer
-  Sonnenhöhe von etwa 30° ist auch ENVI-met nicht mehr stabil geschichtet.
-  Seit 21.12.2026 (DECISIONS S0-9) endet das LES-Fenster als Vorgabe mit
-  Sonnenuntergang (Schwelle 1,5°, siehe Abschnitt 11); seit 22.12.2026 beginnt die
-  LES um 0 Uhr Ortszeit des Lauftags (Projektleiter), der Vorlauf liegt 24 h davor.
-- **Modell:** PALM mit USM/BSM, LSM, RTM, PCM und BIO ([ADR 0002](../adr/0002-palm-vorrang.md)).
-  Es wird LES gerechnet. RANS ist aus Kostengründen verworfen, siehe
-  [Stand und nächste Schritte](stand-und-naechste-schritte.md).
-- **Rechner:** hal2, 8 Prozesse auf den P-Kernen. Das ist auf diesem Rechner
-  der schnellste Weg (Messreihe 2026-11-10). Die Kernzahl wird nicht weiter
-  untersucht (Projektentscheidung).
-- **Testszene:** die eingefrorene Legacy-Szene v0.8 auf 100 × 100 m bei 1 m,
-  dieselbe wie in allen bisherigen Läufen. Der Import echter Standortdaten
-  (Helios) folgt erst danach (Projektentscheidung: eine Baustelle nach der
-  anderen).
+- **Zeitfenster:** Die frühen Versuche zielten auf die Aufenthaltszeiten
+  zwischen 08 und 18 Uhr. Für heutige Rezeptfälle gilt der dokumentierte
+  S0-Stand. In der Vorgabe beginnt LES um Mitternacht Ortszeit, der
+  Oberflächenvorlauf liegt 24 Stunden davor. Das Ende folgt dem Sonnenfenster.
+- **Modell:** PALM mit USM/BSM, LSM, RTM, PCM und BIO. Dieser Bericht
+  beschreibt die LES. RANS war in der damaligen Methodenwahl verworfen und
+  ist heute ein eigener Rechenmodus.
+- **Versuchsaufbau:** Die gefrorene Hofgeometrie und die Prozesszahl in den
+  frühen Laufberichten bezeichnen den damaligen Versuch. Neue Fälle verwenden
+  das gebundene Standortpaket, den Rechenmodus und die Prozesszahl ihres Rezepts.
+  [PALM-Vorrang](../adr/0002-palm-vorrang.md) · [Fallrezept](../../spec/fallrezept.md).
 
 ## 2. Entscheidungen im Überblick
 
@@ -57,7 +51,7 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
 | Vertikales Gitter | dz = 1 m bis h_max + 5 m, darüber Streckung um 8 % bis dz = 4 m | fein in der Rauigkeitsunterschicht, sparsam darüber | 6.2 |
 | Anker h_max | Maximum aller Szenarien eines Standorts | gleiches Gitter für alle Szenarien, damit Differenzen keine Gitterwirkung enthalten | 6.2 |
 | Puffer | homogene Oberfläche (kurzer Rasen) luv, lee und seitlich, schrittweise erweitert und auf Stabilität getestet, in der GUI ausgeblendet | Gebäude nicht am Rand; Vorlauf für die Turbulenz | 6.3 |
-| Punktzahlen | durch 8 teilbar; FFT-Länge ohne ungünstige Primfaktoren | Zerlegung auf 8 Kerne; Leistung des FFT-Lösers | 6.4 |
+| Punktzahlen | Fallabhängige Zerlegung und FFT-Anpassung | Prozesszahl nach Fall, FFT-Wahl bei LES | 6.4 |
 
 ## 3. Seitenränder: warum Offline-Nesting
 
@@ -139,8 +133,9 @@ wurde nur das Konzept übernommen und kein Code.
 ### 4.3 Profile am Rand und am Oberrand (stündlich)
 
 - **Θ:**
-  - Bis z_i ist Θ höhenkonstant gleich T(t). Darüber liegt das feste
-    Morgenprofil Θ0 + γ z mit Θ0 = Tmin.
+  - Bis z_i bleibt Θ auf der aus T(t) und Falldruck berechneten
+    Mischungsschichttemperatur. Darüber folgt das Profil Θ0 + γ z.
+    Θ0 entsteht aus dem Temperaturminimum derselben Druckumrechnung.
   - γ = 3,3 K/km entspricht der Normatmosphäre: g/c_p − 6,5 K/km.
   - z_i nach dem Verfahren nach [Holzworth 1964](../literatur/literatur.md#holzworth1964);
     die Form (Θ_m − Θ0)/γ ist dessen Anwendung auf das lineare Profil und steht nicht im
@@ -153,12 +148,15 @@ wurde nur das Konzept übernommen und kein Code.
 - **q:** höhenkonstant aus rH(t), T(t) und dem Bodendruck. Der
   Sättigungsdampfdruck wird nach der Magnus-Formel mit den Konstanten aus
   PALM berechnet (`basic_constants_and_equations_mod.f90`, `magnus_0d`).
-- **u, v:** logarithmisches Profil durch den Wert in 10 m mit z0, ab 200 m
-  konstant. Die Windrichtung ist meteorologisch angegeben.
+- **u, v:** logarithmisches Profil durch den Geschwindigkeitswert der
+  Windbezugshöhe. Bei Messreihen gilt die dokumentierte Messhöhe. Ab der
+  Obergrenze des logarithmischen Profils bleibt die Geschwindigkeit konstant.
+  Wetterrichtungen sind meteorologisch und werden beim Fallbau in das
+  Modellgitter gedreht. Die LES kann stündliche Richtungen verwenden.
 - **Benannte Vereinfachungen:**
-  - T in 2 m wird als Θ der Mischungsschicht gesetzt. Tagesüber liegt die echte
-    Mischungsschicht 1–2 K darunter. Die bodennahe Schicht bildet PALM über dem
-    Hof selbst aus.
+  - Die aus der bodennahen Temperatur berechnete potentielle Temperatur
+    dient als Wert der Mischungsschicht. Das ist die in der Methode
+    dokumentierte Näherung. Die bodennahe Schicht über dem Hof bildet PALM aus.
   - Θ aus T mit dem Bodendruck des Falls: Θ = T·(1000 hPa/p)^(R/c_p), R/c_p = 287/1005 wie PALM
     (`basic_constants_and_equations_mod.f90`, `exner_function`; `core/klimacheck_core/antrieb.py`,
     `theta_aus_t`). Idealtag p = 1000 hPa; Messreihe das gemessene Mittel über den Vorlauf (S0-4-Fenster) und das
@@ -358,13 +356,15 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 
 ### 6.4 Punktzahlen
 
-- **Zerlegung:** Die Punktzahl je Richtung ist ein Vielfaches von 8, damit sich
-  das Gebiet auf 8 Kerne zerlegen lässt. nz wird ebenso aufgerundet.
-- **FFT-Länge:** Bei nicht-zyklischen Rändern rechnet die FFT mit nx bzw. ny,
-  also mit Punktzahl − 1 (`src/fft_xy_mod.f90`, Zeile 336 ff.). Sie darf nur
-  die Primfaktoren 2, 3, 5 und 7 sowie höchstens je einmal 11 und 13 enthalten
-  (Erläuterung zu PAC0203 in `docs/content/data/logging/palm_core.yml`).
-  `fall_bauen.py` rundet die Puffer entsprechend auf.
+Die Prozesszahl gehört zum jeweiligen Fall. Die Regel für die
+Gebietszerlegung und die Vorgabe des Drucklösers stehen in der
+[Laufverwaltung](../laufverwaltung.md). Bei der LES bestimmt die Wahl der
+FFT-Anpassung, ob die horizontale Länge verkleinert, vergrößert oder
+beibehalten wird. Die Funktionen fft_zellen und fft_punkte_anpassen wenden
+diese Wahl an. Für nichtzyklische Ränder bewertet die FFT die horizontale
+Punktzahl abzüglich eins. Die feste Prozesszahl und Rundung in den frühen
+Versuchen beziehen sich auf die damalige Konfiguration.
+[FFT-Auswahl im Code](../../core/klimacheck_core/domain.py).
 
 ## 7. Laufkonfiguration
 

@@ -18,15 +18,16 @@ LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](metho
 
 | Weg | Futter | Was PALM davon sieht | Stand in KlimaCheck |
 | --- | --- | --- | --- |
-| 1 Idealtag (Simple Forcing) | Tmin, Tmax, rH min/max mit Uhrzeiten, Wind 10 m, Richtung, z0 | konstruierte, horizontal homogene Profile; Strahlung clear-sky | umgesetzt, in der Oberfläche |
+| 1 Idealtag (Simple Forcing) | Tagesgang aus Temperatur- und Feuchteextremen mit Uhrzeiten, Wind und Rauigkeit | konstruierte Profile, wolkenlose Strahlung | in den Rechenmodi als Idealtag wählbar |
 | 2 Testreferenzjahr (TRY) | TRY-Datei der Rasterzelle (2015 oder 2045), gewählte Periode | wie 3, aber synthetische Stundenreihe; mit Windrichtung, Bedeckung und Strahlung | umgesetzt 15.11.2026: `reihe_bauen.py try` |
-| 3 Eigene Messung | Stations-CSV (T, rH, Wind) mit Metadaten; DWD-Strahlung und -Druck; oder eine von Hand zusammengestellte Stunden-CSV (Ecowitt, Weather Underground, Logger) | konstruierte Profile aus gemessenen Stundenwerten; gemessene Strahlung (`external`) | umgesetzt: `antrieb_bauen.py` (Station + DWD), `reihe_bauen.py csv` (eigene CSV mit HERKUNFT.md) |
+| 3 Eigene Messung | Stationsaufbereitung oder CSV mit Herkunft, optional Strahlung | Profile aus Stundenwerten, bei LES ggf. externe Strahlung | Reihenbau per CLI oder CSV-Upload mit [dokumentierter Schnittstelle](../meteo-schnittstelle.md) |
 | 4 Adapter zu anderen Modellen | Antriebsdateien anderer Modelle (als Quelle) | wie 3 | nicht umgesetzt; ENVI-met-Ausbau 22.12.2026: KlimaCheck liest und schreibt keine ENVI-met-Dateien mehr |
 | 5 DWD-Stationsnetz (ergänzt) | nächste DWD-Station: T, rH, Wind mit Richtung, Strahlung, Druck | wie 3, mit gemessener Windrichtung | teilweise: `dwd_holen.py` holt nur Strahlung und Lufttemperatur/Druck |
 | 6 Wettermodell (ergänzt) | Ausgaben von ICON, WRF oder ALADIN | echte 3D-Anfangs- und Randwerte, Windfeld, Schichtung, ggf. Strahlung | nicht umgesetzt; PALM-meteo kann es nativ |
 | 7 Klimaänderung als Delta (ergänzt) | Messung oder Idealtag plus Änderungssignal (z. B. +ΔT) | wie 1 oder 3 | nicht umgesetzt |
 | 8 Boden und Wasser (ergänzt) | Bodenfeuchte und -temperatur nach Tiefe, Wassertemperatur | Startwerte der Bodenschichten, Wassertemperatur | Wasser umgesetzt; Bodentemperatur aus der Jahreswelle der Bodenquelle (HOSTRADA der Zelle, TRY, Messmonate mit HOSTRADA ergänzt) oder einem Handwert mit Begründung; Potsdam-Monatsmittel nur beim Idealtag (S0-5, DECISIONS Datenbezug 7); Feuchte fest (Abschnitt 2.4) |
-| 9 Schwachwind (Annahme, ergänzt) | Reihe oder Idealtag ohne Mindestwind | Wind wie gemessen, bis 0 m/s | Eingaben möglich seit 0.9.19, LES-Stabilität in Probe (Abschnitt 4.9) |
+| 9 Schwachwind | Windreihe oder Windvorgabe des Idealtags | Wind entsprechend der Rechenart | LES verwendet die Messwerte. Für Oberfläche und RANS gilt die Mindestwindregel in der Fallkopie (Abschnitt 4.9). |
+| 10 HOSTRADA | Stundenwerte der Zelle des Falls, TRY für den Direktanteil | Profile, bei LES ggf. externe Strahlung | aus lokalem Spiegel, siehe [Abschnitt 8](#8-hostrada-aus-dem-lokalen-spiegel) |
 
 Kern der Analyse: Alle Wege außer 6 enden im selben Zwischenformat, einer stündlichen Punktreihe
 (Abschnitt 3). Aus ihr konstruiert KlimaCheck die Profile mit denselben Annahmen. Die Wege

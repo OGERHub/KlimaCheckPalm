@@ -1,4 +1,4 @@
-# web – Weboberfläche (KlimaCheck Web 0.2.0)
+# web – Weboberfläche
 
 Die Administration verwaltet Nutzervorlagen, Abweichungen je Zugang und
 die Lernpfadbibliothek. Die Mitgliedschaft am Projekt regelt zusammen mit
@@ -14,9 +14,28 @@ Bedienung in der Oberfläche unter „Hilfe“ und im Repository als [Anleitung 
 oder [User manual (English)](../docs/web/en/anleitung.md).
 
 Lokale Weboberfläche: Standortpaket laden, Szenarien mit Maßnahmen anlegen,
-daraus PALM-LES-Fälle bauen und starten, Ergebnisse im Hof ansehen und
-Szenarien vergleichen. Aufbau nach `legacy/klimacheck-v0.8/app` (FastAPI, ein
-Prozess, statisches HTML/JavaScript), Rechenkern ist PALM.
+einen Rechenfall vorbereiten, Ergebnisse ansehen und Szenarien vergleichen.
+Die Weboberfläche verwendet FastAPI und statisches HTML mit JavaScript.
+PALM berechnet die Fälle.
+
+## Unterricht und Zuständigkeiten
+
+| Funktion | Zuständigkeit |
+| --- | --- |
+| Administration | Verwaltet Lernpfadbibliothek, Zugänge sowie Rollen und individuelle Abweichungen. Richtet Kurse ein und weist Kursleitung und Lernzugänge zu. |
+| Kursleitung | Bereitet die zugewiesenen Kurse vor. Wählt das Laufpaar und die Aktionen und kann Aufträge und Belege je Schritt auf Deutsch und Englisch anpassen. |
+| Projektleitung | Verwaltet Varianten, Läufe und Freigaben ihres Projekts. Das Kursrecht ergibt sich aus der gesonderten Zuweisung. |
+| Lernzugang | Arbeitet mit den Aktionen, die das wirksame Profil und der Projektzugriff zulassen. Der Schulhofpfad setzt Projektmitgliedschaft und bei Vergleichsaktionen ein kompatibles Ist-/Plan-Paar voraus. |
+
+Die Bibliothek unterstützt Vorlagen und eigene Lernpfade. Für den
+Schulhofpfad kann die Kursleitung „Selbst ausprobieren“ zuschalten.
+Vorbereitete Oberflächenläufe decken den Vergleichsteil ohne zusätzliche
+Rechnung im Unterricht ab. Die Prüfung kontrolliert Herkunft des Ist-Laufs,
+Planfreigabe, Projektzugehörigkeit, Gitter, Zeit- und Raumbezug.
+[Unterrichtsvorbereitung](../docs/web/de/unterrichtsprofile.md#unterricht-vorbereiten)
+· [Serverregeln](klimacheck_web/server.py)
+· [Laufpaarprüfung](klimacheck_web/lernpfade.py)
+· [Projektrollen](klimacheck_web/zugaenge.py).
 
 ## Zweisprachige Webhilfe
 
@@ -33,7 +52,7 @@ web (Szenario = Maßnahmenliste, core/klimacheck_core/szenario.py; Meteo-Profil 
                                          ▼
 validation/palm/les_tag/fall_bauen.py --paket --szenario --hmax  ──▶  PALM-Job (KC_JOBS/<fall>)
                                          │
-pmeteo (nur LES) → strahlung_einfuegen.py (gemessene Strahlung) → palmrun (8 Kerne)
+pmeteo (nur LES) → strahlung_einfuegen.py (gemessene Strahlung) → palmrun (Prozesszahl des Falls)
                                          ▼
 web/klimacheck_web/ergebnisse.py ◀── OUTPUT: Maske (geländefolgend), 2-m/10-m-Diagnosen, xy, BIO; UTCI von KlimaCheck
 ```
@@ -50,8 +69,9 @@ web/klimacheck_web/ergebnisse.py ◀── OUTPUT: Maske (geländefolgend), 2-m/
   (Projektentscheidung, `docs/palm/methode-les-tagesgang.md`). Die Fallliste
   markiert Fälle, deren h_max vom aktuellen Wert abweicht (`≠h_max`): diese sind
   mit neueren Fällen nicht gitter­gleich.
-- Fallnamen `kc_<standort>_<szenario>[_ofl]_<n>`, höchstens 80 Zeichen (PALM); ein bestehender
-  Jobordner wird nie überschrieben.
+- Neue Fallnamen bestehen aus Projektkürzel, Szenario und Kennung der Rechenparameter.
+  Der Fallname bleibt auf 80 Zeichen begrenzt. Ein vorhandener Jobordner bleibt erhalten.
+  [Fallname und Herkunft](../docs/ablage.md#standort-und-projekt).
 - Vegetation in drei Stufen, frei kombinierbar: Zellvegetation mit Pinsel (Baumzellen, Hecke,
   entfernen; Legacy-Logik), Parameterbaum (Höhe, Ansatz, Radius, Dichte) und PALM-Baum
   (Gattung aus palm_csd, Höhe/Kronendurchmesser/LAI optional, sonst Vorgabe). Die Übersetzung
@@ -108,9 +128,9 @@ python3 web/hilfe_bauen.py --pruefen
 
 Der Hauptaufruf erzeugt zunächst alle Ausgaben im Speicher und weist eine während
 der Erzeugung geänderte Quellenbindung vor dem Schreiben zurück
-(`web/hilfe_bauen.py:452–459`).
+(hilfe_bauen.main zwischen quellstand und erzeuge_ausgaben).
 Der Schreibschritt überspringt Dateien mit bereits identischem Inhalt
-(`web/hilfe_bauen.py:433–439`).
+(hilfe_bauen.schreibe_ausgaben).
 Materialfestlegungen in den Repository-Quellen pflegen; alte HTML-Tabellen nicht
 als Ersatzquelle verwenden.
 

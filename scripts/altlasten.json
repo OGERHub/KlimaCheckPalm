@@ -1042,16 +1042,6 @@
    "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
   },
   {
-   "pruefung": "A5",
-   "fundstelle": "web/README.md: web/hilfe_bauen.py:433–439",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "web/README.md: web/hilfe_bauen.py:452–459",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
    "pruefung": "A6",
    "fundstelle": "ARCHITECTURE.md: Vorrang. Werte anderer Modellfamilien (ENVI-met, SOLWEIG, MITRAS als Beispiel) sind eig",
    "text": "ENVI-met außerhalb der vorgesehenen Dokumente"

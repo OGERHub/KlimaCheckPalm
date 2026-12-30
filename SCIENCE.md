@@ -17,8 +17,11 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
   Turbulenzgenerators. Beschreibung, PALM-Fundstellen und Prüfnachweise stehen
   beim [GPL-Patch](docs/palm/palm-source-corrections.md).
 - **Wetterantrieb, Initialisierung und Auswertegeometrie bleiben getrennt.**
-- **Vergleiche nur bei gleichem Gitter:** Alle Szenarien eines Standorts rechnen mit derselben Domainhöhe
-  (h_max über alle Szenarien), damit Differenzen keine Gitterwirkung enthalten.
+- **Vergleiche brauchen übereinstimmende Gitter und passende Ausgabezeiten.**
+  Der gemeinsame h_max ist die Ausgangsgröße für die Domainhöhe. Die
+  Auswertung prüft den tatsächlichen Rasterbezug und paart lokale Ausgabezeiten.
+  Für die Interpretation als Maßnahmenwirkung müssen auch Antrieb und
+  Rechenprofil passen. [Vergleichsbericht](docs/auswertung-konzept.md#2-lauf--und-vergleichsbericht).
 - **Physik nur so komplex, wie die Fragestellung es verlangt;** jede Näherung ist benannt, jede Modellanpassung je
   Fall sichtbar (`palm_anpassungen` in Fallangaben, Log, Bericht, Oberfläche).
 
@@ -30,6 +33,10 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 | Aussage | Modellwerte im Rahmen der Methode; örtliche Messgüte gesondert nachzuweisen | bedingte Modellwerte für Oberflächen, T_mrt und daraus berechneten UTCI bei vorgegebener Luft und vorgegebenem Wind; räumliche Unterschiede fast nur aus T_mrt und Oberflächentemperatur |
 | 2-m-Diagnosen (`ta_2m`, `theta_2m`, `qv_2m`, `wspeed_10m`) | gültig | nur Anfangsprofil, in der Oberfläche ausgeblendet |
 | Strahlung aus Messung | wirkt | wirkt nicht: PALM rechnet im Vorlauf bei `external` wolkenlos (hingenommen, DECISIONS 13.11.2026) |
+
+RANS ist ein eigener verfügbarer Rechenmodus. Die Tabelle stellt LES und
+Oberflächenmodus gegenüber. Rechenmodus, Einstellungen und Grenzen eines
+konkreten Laufs stehen im [Fallrezept](spec/fallrezept.md) und im Laufbericht.
 
 Ein absoluter numerischer Modellwert ist keine nachgewiesene Vorhersage einer
 konkreten Messsituation. Im Oberflächenmodus müssen Wettervorgaben, wolkenlose
