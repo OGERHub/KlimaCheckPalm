@@ -1535,14 +1535,14 @@ Ausgabe um hh:mm Uhr“.
 | --- | --- |
 | Lufttemperatur 2 m | PALM-Diagnose über der jeweiligen Oberfläche. In der Ergebnisansicht nur für Rechenarten mit fortgeschriebener Diagnose. |
 | Potenzielle Temperatur und Wind | Bei vorhandener Maskenausgabe geländefolgend über Grund, sonst aus der passenden gespeicherten XY-Ebene. Die Lage steht in der Feldbeschriftung. Im Oberflächenmodus sind Luft und Wind vorgegeben. |
-| UTCI aus LES | KlimaCheck bevorzugt geländefolgende Maskenfelder. Fehlen diese, verwendet es vorhandene 2-m-/10-m-Diagnosen, sonst die feste XY-Ebene nahe 1,5 m. Zum Wind gehören damit unterschiedliche Auswertewege. |
+| UTCI aus LES | KlimaCheck bevorzugt geländefolgende Maskenfelder. Fehlen diese, verwendet es vorhandene 2-m-/10-m-Diagnosen, sonst die feste XY-Ebene nahe 1,5 m. Der aktuelle Leser benötigt auch bei Masken oder Diagnosen die Felder der XY-Ebene. |
 | UTCI aus gemittelten Eingängen | KlimaCheck berechnet den Index aus gemittelten meteorologischen Feldern. Das Ergebnis ist ein Index dieser Eingänge. Eine zeitliche Mittelung der einzelnen UTCI-Werte kann davon abweichen. |
 | UTCI aus Oberflächenrechnung | Nachberechnet aus vorgegebener Luft und Feuchte, dem Strahlungsfeld und dem 10-m-Profilwind. Der Wind wird für das Polynom auf 0,5–17 m/s begrenzt. |
 | PALM-BIO-Größen und PT | Aus den tatsächlich vorhandenen BIO-Ausgaben des LES-Laufs. PT und UTCI verwenden verschiedene Körpermodelle. |
 | Strahlungstemperatur im Oberflächenmodus | Aus dem PALM-Strahlungsmodell. Die 3D-Spaltenauswertung setzt geeignete gespeicherte MRT-Werte voraus. Fehlende Werte bleiben leer. |
 | Direkte Sonnenstrahlung | Aus `rtm_rad_inswdir_up` auf Boden und Dächern. |
 | Direkte Sonne (%) | Direkte Sonnenstrahlung geteilt durch den Bezugswert des Gebiets zur selben Ausgabezeit. Bei zugeschnittenen Läufen kommt der vorher gesicherte Bezugswert aus dem Manifest. |
-| Sonnenstunden | Summe der erfassten Intervalle über höchstens die letzten 24 Stunden. Gezählt wird bei Sonnenhöhe mindestens 3° und direkter Normalstrahlung über 120 W/m². Die 3°-Grenze ist eine Modellannahme. Im Tagesgang steht der kumulative Verlauf. Bei groben Ausgabeintervallen sind kurze Schattenwechsel nur grob erfasst. |
+| Sonnenstunden | Die Karte summiert die Intervalle der Ausgaben im letzten 24-Stunden-Fenster. Gezählt wird bei Sonnenhöhe mindestens 3° und direkter Normalstrahlung über 120 W/m². Bei Lücken im Ausgabetakt kann ein gezähltes Intervall über das Fenster hinausreichen. Der Tagesgang zeigt den kumulativen Verlauf. Der QGIS-Export liefert die Kartensumme als einzelnes Rasterband. |
 
 Für UTCI begrenzt KlimaCheck den 10-m-Wind auf den Bereich des verwendeten
 Polynoms. Ungültige oder fehlende übrige Eingänge können zu leeren Werten

@@ -4,11 +4,16 @@ Status 25.12.2026. KlimaCheck changes two source files of PALM 25.10.1 (commit
 `d0c15822d0c60a665445286b3036ac04eef7a3d6`) for every LES. These corrections are **not confirmed by the PALM
 developers**.
 
-How it works: each LES gets corrected copies of the two files in `<job>/USER_CODE/`, and palmrun compiles them via
-`%user_source_path` (`core/klimacheck_core/palm_quelltext.py`, list `KORREKTUREN`). The installed PALM stays
-unchanged. Each correction must find its location exactly once, otherwise KlimaCheck stops with a message. The case
-file `fall.json` records each correction (`palm_quelltext`: file, reason, SHA-256 of the source and of the corrected
-file). The run report lists them under model adjustments.
+For each LES, KlimaCheck reads the two files from the build directory
+`MAKE_DEPOSITORY_<configuration>`. It writes the resulting copies to
+`<job>/USER_CODE/`, which palmrun compiles via `%user_source_path`.
+The code checks the expected locations for all five corrections. The
+separable filter affects four loops, and an already corrected source is
+recognised. Missing or ambiguous locations stop the case build with a
+message. The case file `fall.json` records each correction under
+`palm_quelltext`, including the reason and the SHA-256 hashes of the
+source file read and of the resulting USER_CODE file. The run report
+lists the corrections under model adjustments.
 
 Line numbers refer to `packages/palm/model/src/` of PALM 25.10.1.
 

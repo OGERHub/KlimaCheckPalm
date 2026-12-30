@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: aa34564296818033d89bf9e554de226249f359cd9b77a731b1d462dd46e71a9c -->
+<!-- source-sha256: 1ed6d6e666ce4a37c34b22d92b2cad551ded71326d49b4917edb636adfd93a60 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -1482,14 +1482,14 @@ of day: each map shows the output of its quantity at that time. If there is none
 | --- | --- |
 | Air temperature at 2 m | PALM’s diagnostic above the local surface. The results view offers it for modes that update this diagnostic. |
 | Potential temperature and wind | Terrain-following mask output when available, otherwise the relevant stored XY level. Labels identify the location. Surface-mode air and wind are prescribed. |
-| UTCI from LES | KlimaCheck prefers terrain-following mask fields. Otherwise it uses available 2 m/10 m diagnostics, then a fixed XY plane near 1.5 m. These routes therefore use different wind inputs. |
+| UTCI from LES | KlimaCheck prefers terrain-following mask fields. Otherwise it uses available 2 m/10 m diagnostics, then a fixed XY plane near 1.5 m. The current reader also requires the fixed XY fields when using masks or diagnostics. |
 | UTCI from averaged inputs | KlimaCheck computes the index from averaged meteorological fields. Averaging the individual UTCI values over time can give a different result. |
 | UTCI from surface mode | Computed from prescribed air and humidity, the radiation field and 10 m profile wind. Wind is limited to 0.5–17 m/s for the polynomial. |
 | PALM-BIO quantities and PT | From the BIO outputs actually available in an LES run. PT and UTCI use different human models. |
 | Surface-mode mean radiant temperature | From PALM’s radiation model. The 3D column evaluation requires suitable stored MRT values. Missing values remain empty. |
 | Direct solar radiation | From `rtm_rad_inswdir_up` on ground and roofs. |
 | Direct sun (%) | Direct solar radiation divided by the domain reference for the same output time. Cropped runs use the reference stored in the manifest before cropping. |
-| Sunshine duration | Sum of recorded intervals over at most the last 24 hours, counting when solar elevation is at least 3° and direct normal radiation exceeds 120 W/m². The 3° limit is a model assumption. The daily cycle shows the cumulative curve. Coarse output intervals resolve short changes in shade only approximately. |
+| Sunshine duration | The map sums the intervals of outputs in the last 24-hour window. An interval counts when solar elevation is at least 3° and direct normal irradiance exceeds 120 W/m². Gaps in the outputs can cause a counted interval to extend beyond the window. The daily cycle shows the cumulative curve. QGIS export writes the map total as a single raster band. |
 
 KlimaCheck limits the 10 m wind for UTCI to the range used by the polynomial.
 Missing or invalid other inputs can produce empty values. The computational

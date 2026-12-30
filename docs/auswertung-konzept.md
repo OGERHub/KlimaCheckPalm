@@ -46,6 +46,33 @@ liegt je Vergleich als HTML auf Deutsch und Englisch, JSON und Prüfsumme
 vor. Karten, Tagesgang und QGIS-Export haben eigene Ausgabewege.
 [Vergleichsvertrag](../spec/vergleichsbericht.md) · [Reproduktionspakete](ablage.md#pakete-zum-auswerten-und-nachrechnen).
 
+### Wind und Wärmebelastung
+
+Die Ergebniskarte und der Einzelbericht verwenden denselben Feldleser für
+Wind, potentielle Temperatur und den von KlimaCheck berechneten UTCI.
+Die Windkarte aus geländefolgender Maskenausgabe verwendet den Betrag
+des aus den Komponenten interpolierten Windvektors. Aus der festen
+xy-Ebene zeigt die Windkarte den horizontalen Betrag aus u und v. Bei
+gemittelten Komponenten sind das Beträge des mittleren Vektors. Die
+UTCI-Berechnung in der festen Ebene interpoliert die Komponenten zur
+Zellmitte und berücksichtigt w, wenn dessen Ausgabe verfügbar ist.
+
+Für UTCI wird Wind aus Komponenten aus seiner Ausgabehöhe auf das
+10-m-Referenzniveau umgerechnet. Liegen für UTCI die benötigten
+2-m- und 10-m-Diagnosen vor und greift die Maske zur Ausgabezeit nicht,
+verwendet der Leser deren Lufttemperatur, Mischungsverhältnis und
+10-m-Wind. Der Oberflächenmodus verwendet den 10-m-Wind des Fallprofils.
+KlimaCheck begrenzt den Wind für das UTCI-Polynom auf 0,5 bis 17 m/s.
+
+Die PALM-BIO-Felder für UTCI und die gefühlte Temperatur (PT) sind eigene
+Ausgaben. PALM 25.10.1 verwendet dafür eine Summe von
+Komponentenbeträgen und rechnet die Lufttemperatur aus der potentiellen
+Temperatur ohne den Falldruck zurück. Die Ergebnisansicht kennzeichnet
+die betroffenen PALM-BIO-Felder. Die mittlere Strahlungstemperatur aus
+PALM ist eine Eingangsgröße des KlimaCheck-UTCI.
+[Formeln und Quellen](palm/eigene-physik.md#6-auswertung)
+· [Einzelbericht](../spec/run-report.md#datenvertrag).
+
 Die Zonen und darüber hinausgehenden Kennzahlen in den folgenden
 Abschnitten stammen aus dem Studienentwurf. Sie sind als fachlicher
 Plan zu lesen.

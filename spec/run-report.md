@@ -49,9 +49,13 @@ Alle Fassungen lassen sich einlesen. [Roadmap für Schicht 3](../docs/i18n/roadm
   `default_wind_10m` für den Ersatzwert des Ergebnislesers. `utci` trägt
   `algorithm: klimacheck_komfort_utci`. Zeit und Mittelungsfenster stammen aus der
   Zeitachse der Datei unter `output`. Die Maske gilt nach `ergebnisse.maske_zeitindex`
-  (höchstens 60 s Abstand) nur, wenn sie zu jeder Ausgabezeit passt; passt sie nur
-  zu einem Teil, nennt `mask_times` (`used`, `total`), bei wie vielen Ausgabezeiten
-  die Karte die Maske nimmt (seit 28.12.2026).
+  (höchstens 60 s Abstand). Bei passender Maske für alle Ausgabezeiten
+  führen `method` und `inputs` den Maskenweg. Bei einer teilweise passenden
+  Maske führt `mask_times` (`used`, `total`) die Anzahl der betroffenen
+  Zeiten. Die Stichproben verwenden den Feldleser und damit zu diesen Zeiten
+  die Maske. Die gemeinsame Liste `inputs` beschreibt in diesem Fall den
+  Ausweichweg und führt die teilweise gelesene Maskendatei nicht als
+  Eingabe der Kennzahl auf.
 - `time_s` gibt die gespeicherte Modellzeit in Sekunden an. Die absolute
   Zeitachse ist durch `axis_origin_utc` und `timestamp_utc` belegt. Die Zeitreferenz
   des Bauprotokolls steht separat unter `run.case.origin_utc`. Die Ortszeit

@@ -134,9 +134,13 @@ the prescribed air and the 10-m wind recorded for the case.
 [Bröde et al. (2012)](../literatur/literatur.md#broede2012).
 
 Sunshine duration is derived from PALM's direct horizontal shortwave
-irradiance, solar elevation and actual output intervals. Direct normal
-irradiance above 120 W/m² counts as sunshine. Solar elevations below 3°
-are outside the documented calculation rule.
+irradiance and solar elevation. An interval counts when direct normal
+irradiance exceeds 120 W/m² and solar elevation is at least 3°. Each
+sample represents the time since the preceding output. For the first
+sample the reader uses the median positive interval. For a single
+output it uses `dt_data_output`, with 1800 seconds as the fallback.
+The map uses outputs within the final 24-hour window and counts an
+interval in full even if it extends beyond the start of the window.
 [Result calculations](../../web/klimacheck_web/ergebnisse.py) ·
 [WMO-No. 8 (2024)](../literatur/literatur.md#wmo_no8_2024).
 
