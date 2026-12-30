@@ -81,9 +81,14 @@ the reading of the units in the published expression.
 
 ## Grid and buffer
 
-Domain height and vertical stretching follow the case settings and the height
-of the structures. The common height parameter supports a fair scenario
-comparison. The comparison tools also check the actual grid. The buffer
+The vertical grid uses the greater of the case's tallest object and its common
+scenario height parameter. The case builder adds terrain relief and a fine-grid
+buffer to this height. Stretching starts at 20 m or at the calculated height,
+whichever is higher, rounded up to a multiple of the base layer thickness.
+The domain top also respects the case's minimum height.
+The case builder rounds the number of layers up to a multiple of eight. PALM-meteo
+separately checks the clearance above the surface canopy. The comparison tools
+check the actual grid. The buffer
 adds a homogeneous short-grass surface outside the mapped area used in
 the calculation. The surface mode uses a short strip with a minimum
 distance to the evaluation area. For LES the case records the selected

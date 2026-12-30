@@ -39,9 +39,15 @@ gespeicherten Rezeptvertrag. [Meldungsregister](../docs/i18n/meldungscodes.csv)
 
 Die bisherigen Rechenvorgaben stehen in `fallrezept.VORGABEN`. Zeitangaben
 sind Ortszeit mit ausdrücklichem UTC-Versatz. Räumliche Werte sind Meter,
-Pufferfaktoren ausdrücklich Vielfache von h_max. `hmax=null` heißt Maximum aus
-der gewählten Szene; bei Web/Projektvorbereitung wird der standortweite Anker
-vorab eingetragen. `sonne_ab=null` verwendet `von` und `bis`. Sonst bestimmt
+Pufferfaktoren ausdrücklich Vielfache von h_max. Bei `hmax=null` gilt die höchste
+Oberkante der gewählten Szene. Ein gesetzter Höhenanker dient als Untergrenze.
+Die Web-Fallvorbereitung trägt bei fehlendem Festwert einen Projektanker ein.
+Der Beginn der vertikalen Gitterstreckung liegt bei mindestens 20 m. Der
+Fallbau berücksichtigt dabei die tatsächlich gewählte Oberkante, das Relief
+des zugeschnittenen Pakets und den feinen Puffer.
+[Vertikales Gitter](../docs/palm/methode-les-tagesgang.md#62-vertikales-gitter)
+
+`sonne_ab=null` verwendet `von` und `bis`. Sonst bestimmt
 die letzte Minute mit Sonnenhöhe über der Schwelle das Fensterende, auf
 eine volle Ortsstunde aufgerundet (Vorgabe 1,5°, DECISIONS 21.12., S0-9).
 Bei LES und RANS beginnt das Antriebsfenster um 00:00 Ortszeit

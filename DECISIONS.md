@@ -1,5 +1,18 @@
 # DECISIONS – Entscheidungen
 
+## Entwicklung für 0.3 (30.12.2026)
+
+Die Projektleitung bestätigt 0.3 als Version des aktuellen Entwicklungsstands
+und der nächsten Veröffentlichung. [Changelog](CHANGELOG.md#03--in-entwicklung)
+
+## Untergrenze für den Beginn der Gitterstreckung (30.12.2026)
+
+Die Projektleitung setzt den Streckungsbeginn bei neuen Fallbauten auf
+mindestens 20 m über dem Modellnullpunkt. Ist die Höhe aus Gebäuden und
+Kronen, Relief und feinem Puffer zusammen größer, bestimmt sie den Beginn.
+Der Fallbau rundet den größeren Wert auf ein Vielfaches der
+Grundschichtdicke auf. [Vertikales Gitter](docs/palm/methode-les-tagesgang.md#62-vertikales-gitter)
+
 ## PALM-Feuchtdiagnose in 2 m (30.12.2026)
 
 Die Projektleitung hat die Korrektur des linearen Interpolationszweigs
@@ -35,8 +48,8 @@ verweisen auf dieselben Codefundstellen, Belege und Paketverträge.
 
 Die bereinigte öffentliche History auf main trägt die weitere Entwicklung.
 Die frühere private History bleibt Archiv. Der Changelog unterscheidet den
-Release 0.2.0 vom 14.12.2026 von der späteren Entwicklung. Die nächste
-Versionsnummer bleibt offen. Der Einstieg verlinkt den laufenden Server,
+Release 0.2.0 vom 14.12.2026 von der späteren Entwicklung für 0.3
+(bestätigt am 30.12.2026). Der Einstieg verlinkt den laufenden Server,
 Lernpfade, KlimaCheck-eigene Physik, PALM-Korrekturen und die Reproduktion aus
 den gebündelten Paketen. Die deutsche Fachdokumentation wird zuerst abgeglichen.
 Die englischen Anleitungen bleiben direkt auffindbar. Die parallele englische

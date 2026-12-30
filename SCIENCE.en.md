@@ -7,7 +7,8 @@ calculations for weather forcing, initial conditions, vegetation and
 evaluation. These include the pressure-consistent conversion of temperature
 and humidity, the annual soil temperature wave, HOSTRADA radiation inputs,
 canopy representation, UTCI and sunshine duration. For each LES, KlimaCheck
-applies five corrections to copies of two PALM source files. The case record
+applies six corrections to copies of three PALM source files, including
+the 2 m humidity diagnostic. The case record
 lists the model adjustments and the checksums of the PALM source copies.
 
 [KlimaCheck calculations and evidence](docs/palm/eigene-physik.en.md) ·

@@ -2,7 +2,7 @@
 
 ## Fachabgleich der öffentlichen Dokumentation am 30.12.2026
 
-Auf Basis von `993c4cf` wurden Formeln, Wetterübergabe, Unterrichtsrechte
+Für die Entwicklung von 0.3 wurden auf Basis von `993c4cf` Formeln, Wetterübergabe, Unterrichtsrechte
 und Teile der Betriebs- und Reproduktionsdokumentation weiter abgeglichen.
 Der Einzelabgleich des gesamten Bestands läuft. Die Methoden-PDFs zu 0.1.0
 entsprechen den im Manifest verzeichneten Dateien. Die öffentlichen
@@ -14,7 +14,7 @@ Berichtsfassungen nachgeführt werden. [Berichtsbau](docs/methodenbericht/README
 
 0.1.0 und 0.2.0 sind auf Zenodo veröffentlicht und laut Rückmeldung bereinigt.
 Main in OGERHub/KlimaCheckPalm trägt die weitere Entwicklung. Die frühere
-private Historie ist Archiv. Die nächste Versionsnummer ist offen.
+private Historie ist Archiv. Die nächste Version ist 0.3 (bestätigt am 30.12.2026).
 [Changelog](CHANGELOG.md) · [Release-Notiz 0.2.0](docs/release-0.2.0.md)
 
 Für den Ausgangsstand d229d75 der öffentlichen History sind 846 bestandene

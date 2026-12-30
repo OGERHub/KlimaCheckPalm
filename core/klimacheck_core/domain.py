@@ -2,20 +2,21 @@
 
 Projektentscheidungen 2026-11-11 (docs/palm/sparsamer-aufbau-100m.md, 8.4–8.6):
 
-* Anker h_max = höchste Oberkante (Gebäude, Kronen) über alle Szenarien eines
-  Standorts; alle Szenarien eines Standorts bekommen dasselbe Gitter.
-* 1 m (bzw. dz) gleichmäßig bis h_max + fein_puffer, darüber Streckung nach den
-  alten PALM-Parametern dz_stretch_level / dz_stretch_factor / dz_max, die auch
-  PALM-meteo kennt. Gesamthöhe mindestens hoehe_faktor · h_max (LES-Richtlinie
-  7,5H nach Zheng et al. 2021).
+* Der gemeinsame Höhenanker der Szenarien ist eine Untergrenze für h_max
+  (höchste Oberkante aus Gebäuden und Kronen im Fall).
+* Der Streckungsbeginn ergibt sich aus h_max, Relief und feinem Puffer,
+  mit einer Untergrenze von 20 m über dem Modellnullpunkt.
+  Die alten PALM-Parameter dz_stretch_level / dz_stretch_factor / dz_max gelten
+  auch für PALM-meteo. Zielhöhe mindestens hoehe_faktor · h_max + Relief
+  (Standardfaktor 7,5 nach Zheng et al. 2021).
 * Puffer luv, lee und seitlich mit homogener Oberfläche, schrittweise zu
   erweitern und auf Stabilität über den Tag zu testen; in der GUI ausblendbar
   (Maske `kern`).
 
-Höhenstufen: PALM (init_grid.f90) und PALM-meteo (palmmeteo_stdplugins/setup.py)
-beginnen die Streckung nach unterschiedlichen Bedingungen. Sie stimmen nur dann
-überein, wenn dz_stretch_level ein ganzzahliges Vielfaches von dz ist. Beide
-Verfahren sind hier nachgebildet und werden verglichen.
+Höhenstufen: PALM (init_grid.f90) und ungepatchtes PALM-meteo
+(palmmeteo_stdplugins/setup.py) beginnen die Streckung nach unterschiedlichen
+Bedingungen. Der Fallbau wählt ein ganzzahliges Vielfaches von dz als
+Streckungsbeginn und vergleicht die nachgebildeten Höhenstufen beider Verfahren.
 """
 from __future__ import annotations
 
@@ -62,6 +63,9 @@ def _zu_palmmeteo(dz, nz, level, faktor, dz_max):
     return np.array(z)
 
 
+MINDEST_STRECKHOEHE_M = 20.0
+
+
 def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
                       faktor: float = 1.08, dz_max: float = 4.0, hoehe_faktor: float = 7.5,
                       mindest_hoehe: float = 30.0, nz_vielfaches: int = 1, relief: float = 0.0) -> dict:
@@ -75,7 +79,8 @@ def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
     if faktor > 1.12:
         raise Meldung("msg.case_build.stretch_factor_too_large",
                       "Streckfaktor über 1,12 (PALM-Doku: Diskretisierungsfehler)", max=1.12, stretch_factor=float(faktor))
-    level = math.ceil((hmax + relief + fein_puffer) / dz) * dz     # ganzzahliges Vielfaches von dz
+    streckhoehe = max(MINDEST_STRECKHOEHE_M, hmax + relief + fein_puffer)
+    level = math.ceil(streckhoehe / dz) * dz                      # ganzzahliges Vielfaches von dz
     if level <= 1.5 * dz:
         level = 2 * dz                                             # PAC0216: nicht in der Bodenschicht
     ziel = max(hoehe_faktor * hmax + relief, mindest_hoehe, level + 4 * dz)

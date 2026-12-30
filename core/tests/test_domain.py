@@ -42,6 +42,14 @@ class Gitter(unittest.TestCase):
         self.assertGreaterEqual(g["oberrand"], 7.5 * 22.51 + 5.0)
         self.assertEqual(vertikales_gitter(22.51)["dz_stretch_level"], 28.0)          # ohne Gelände wie bisher
 
+    def test_streckungsbeginn_mindestens_20_meter(self):
+        for dz, erwartet in ((1.0, 20.0), (2.0, 20.0), (3.0, 21.0)):
+            with self.subTest(dz=dz):
+                g = vertikales_gitter(12.0, dz=dz)
+                self.assertEqual(g["dz_stretch_level"], erwartet)
+                fein = g["zu"][g["zu"] < erwartet]
+                np.testing.assert_allclose(np.diff(fein), dz)
+
     def test_ungerader_level_waere_falsch(self):
         # Bei Level auf einer zu-Ebene (25,5) beginnen PALM und PALM-meteo eine Ebene versetzt
         a = _zu_palm(1.0, 60, 25.5, 1.08, 4.0); b = _zu_palmmeteo(1.0, 60, 25.5, 1.08, 4.0)

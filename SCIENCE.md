@@ -14,9 +14,9 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
   Auswertung. Dazu zählen Temperatur und Feuchte mit konsistentem Druckbezug,
   Bodenjahreswelle, HOSTRADA-Strahlung, Kronenabbildung, UTCI und Sonnenstunden.
   [Eigene Verfahren und Belege](docs/palm/eigene-physik.md) · [Meteodatenschnittstelle](docs/meteo-schnittstelle.md).
-- **KlimaCheck korrigiert PALM je LES an fünf Stellen.** Drei betreffen
-  Randwerte, eine die Vektorisierung und eine den Filter des synthetischen
-  Turbulenzgenerators. Beschreibung, PALM-Fundstellen und Prüfnachweise stehen
+- **KlimaCheck bringt je LES sechs Korrekturen an PALM an.** Sie betreffen
+  drei Randwertbehandlungen, die Vektorisierung, den Filter des synthetischen
+  Turbulenzgenerators und die Feuchtdiagnose in 2 m. Beschreibung, PALM-Fundstellen und Prüfnachweise stehen
   beim [GPL-Patch](docs/palm/palm-source-corrections.md).
 - **Wetterantrieb, Initialisierung und Auswertegeometrie bleiben getrennt.**
 - **Vergleiche brauchen übereinstimmende Gitter und passende Ausgabezeiten.**

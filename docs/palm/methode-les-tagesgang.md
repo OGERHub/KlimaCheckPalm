@@ -47,9 +47,9 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
 | Antrieb | wie ENVI-met „Simple Forcing“: T und rH linear zwischen einstellbarem Min und Max, Wind konstant in 10 m, wolkenlos | einfachste anerkannte Form; einstellbar für Szenarien | 4 |
 | Vertikalprofil | Mischungsschicht über festem Morgenprofil, z_i nach der Parcel-Methode | Strahlungstag, ohne Advektion; konsistent mit Θ(t) | 4.3 |
 | Turbulenz am Rand | synthetischer Turbulenzgenerator (STG), Standardeinstellungen | Pflicht beim Offline-Nesting | 5 |
-| Domainhöhe | Gesamthöhe ≥ 7,5 · h_max | LES-Richtlinie für gebäudeauflösende Strömung | 6.1 |
-| Vertikales Gitter | dz = 1 m bis h_max + 5 m, darüber Streckung um 8 % bis dz = 4 m | fein in der Rauigkeitsunterschicht, sparsam darüber | 6.2 |
-| Anker h_max | Maximum aller Szenarien eines Standorts | gleiches Gitter für alle Szenarien, damit Differenzen keine Gitterwirkung enthalten | 6.2 |
+| Domainhöhe | In der Vorgabe mindestens 7,5 · h_max zuzüglich Relief, Mindesthöhe und Streckungsbeginn werden ebenfalls berücksichtigt | LES-Richtlinie für gebäudeauflösende Strömung | 6.1 |
+| Vertikales Gitter | Vorgabe: 1 m Grundschichtdicke, Streckungsbeginn bei mindestens 20 m oder h_max + Relief + 5 m, auf ein Vielfaches der Grundschichtdicke aufgerundet. Darüber Streckung um 8 % bis 4 m. | fein in der Rauigkeitsunterschicht, sparsam darüber | 6.2 |
+| Höhenanker | Ein gemeinsamer Projektanker kann die Mindesthöhe der Fälle vereinheitlichen. Der Fallbau berücksichtigt auch die höchste Oberkante der gewählten Szene. | Die Auswertung prüft die tatsächlichen Gitter vor einem Vergleich. | 6.2 |
 | Puffer | homogene Oberfläche (kurzer Rasen) luv, lee und seitlich, schrittweise erweitert und auf Stabilität getestet, in der GUI ausgeblendet | Gebäude nicht am Rand; Vorlauf für die Turbulenz | 6.3 |
 | Punktzahlen | Fallabhängige Zerlegung und FFT-Anpassung | Prozesszahl nach Fall, FFT-Wahl bei LES | 6.4 |
 
@@ -265,14 +265,23 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
   skaliert und die Breite mehrere Grenzschichthöhen umfasst
   ([Hellsten et al. 2021](../literatur/literatur.md#hellsten2021)). Auf
   100 × 100 m ist das nicht erfüllbar. Daraus folgt die Grenze in Abschnitt 5.
-- **Festlegung:** Gesamthöhe ≥ 7,5 · h_max (LES-Regel). Eine Dämpfungsschicht
-  liegt im oberen Drittel, wie in PALM voreingestellt; `rayleigh_damping_factor`
-  = 0,01. Zur Stärke der Dämpfung verweist die PALM-Doku auf
-  [Khan et al. 2025](../literatur/literatur.md#khan2025wes).
+- **Zielhöhe:** In der Vorgabe nimmt der Fallbau den größten Wert aus
+  7,5 · h_max + Relief, der Mindesthöhe des Falls und dem Streckungsbeginn
+  plus vier Grundschichtdicken. Die LES-Namelist setzt standardmäßig
+  `rayleigh_damping_factor = 0.01`. PALM setzt ohne vorgegebene Höhe den Beginn
+  der Dämpfung auf zwei Drittel der obersten skalaren Gitterhöhe
+  (`check_parameters.f90`, Zeilen 1192–1197). Bei einer Expertenvorgabe gilt
+  die wirksame Höhe aus der Namelist. Der Gitterblock in `fall.json` enthält
+  weiterhin den berechneten Standard. Zur Stärke der Dämpfung verweist die
+  PALM-Doku auf [Khan et al. 2025](../literatur/literatur.md#khan2025wes).
 
 ### 6.2 Vertikales Gitter
 
-- **Gleichmäßig fein bis h_max + 5 m, darüber gestreckt.**
+- **Feiner Bereich bis zur Streckungsgrenze.** Der Fallbau addiert zu h_max
+  das Relief (höchster minus tiefster Geländewert im zugeschnittenen Paket)
+  und den feinen Puffer. Der Puffer beträgt standardmäßig 5 m. Seit der
+  Entscheidung vom 30.12.2026 ist 20 m über dem Modellnullpunkt die
+  Untergrenze. Der größere Wert wird auf ein Vielfaches von dz aufgerundet.
   - Das ist das Gegenstück zum Teleskopieren in ENVI-met. Das Konzept wurde
     übernommen, nicht die Vorgabewerte.
   - ENVI-met teilt die unterste Zelle auf. In PALM gibt es dafür keine
@@ -281,9 +290,11 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
     der Höhe der bodennahen Schicht begrenzt.
 - **Streckfaktor 1,08**, höchstens 1,10–1,12 nach der PALM-Doku
   (`dz_stretch_factor`, mit Verweis auf Kalnay de Rivas 1972). dz_max ist 4 m.
-- **Anker h_max:** höchste Oberkante aus Gebäuden und Kronen über alle
-  Szenarien eines Standorts (Projektentscheidung). Ein neuer Baum über h_max
-  löst neue Basisläufe aus.
+- **Höhenanker:** Die Web-Fallvorbereitung trägt bei fehlendem Festwert
+  einen Projektanker in das Rezept ein. Der Fallbau verwendet den höheren
+  Wert aus diesem Anker und der höchsten Oberkante der gewählten Szene.
+  Der gemeinsame Anker unterstützt Fallvergleiche. Zusätzlich müssen das
+  Relief, Zuschnitt und Gitterparameter der verglichenen Fälle passen.
 - **PALM und PALM-meteo müssen dieselben Höhenstufen haben.**
   - PALM-meteo kennt nur die alten Streckungsparameter `dz_stretch_level`,
     `dz_stretch_factor` und `dz_max`. PALM nimmt sie noch an
@@ -291,16 +302,21 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
   - Die beiden Programme beginnen die Streckung nach unterschiedlichen
     Bedingungen (Abschnitt 8.2). PALM-meteo ist deshalb lokal an PALM angeglichen.
   - Zusätzlich wählt `domain.vertikales_gitter` die Streckhöhe als ganzzahliges
-    Vielfaches von dz und vergleicht beide Verfahren. Damit passt das Gitter
-    auch zu einer ungepatchten PALM-meteo-Version.
-- **Mindestabstand:** PALM-meteo verlangt mindestens 3 freie Schichten über
-  dem Bewuchs vor Beginn der Streckung (`nscl_free`).
+    Vielfaches von dz und vergleicht beide Verfahren mit einer Toleranz von
+    0,1 · dz. Die Schichtzahl des gebauten Falls ist ein Vielfaches von acht.
+- **Mindestabstand:** PALM-meteo berechnet aus dem Static Driver einen
+  Oberflächenindex und verlangt bis zur Streckung drei weitere Schichten
+  (`nscl_free`). Diese Prüfung verwendet Gelände, Gebäude und LAD aus dem
+  gebauten Treiber.
+
+Rechenprobe vom 30.12.2026 auf Basis von `0e000a3` mit der 20-m-Untergrenze,
+den Standardparametern des Fallbaus und flachem Gelände.
 
 | h_max | nz | fein bis | Oberrand |
 |---|---|---|---|
-| 12 m | 43 | 17 m | 91 m |
-| 14,8 m (Legacy-Szene) | 56 | 20 m | 134 m |
-| 20 m | 64 | 25 m | 151 m |
+| 12 m | 48 | 20 m | 101,9 m |
+| 14,8 m | 56 | 20 m | 133,9 m |
+| 20 m | 64 | 25 m | 150,9 m |
 
 ### 6.3 Puffer
 

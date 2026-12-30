@@ -6,13 +6,16 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
 
-## Entwicklung nach 0.2.0
+## 0.3 – in Entwicklung
 
-Änderung vom 30.12.2026:
+Änderungen vom 30.12.2026:
 
 - Die LES-Quellkopien korrigieren den linearen Interpolationszweig
   der PALM-Feuchtdiagnose `qv_2m`. Die Laufmappe belegt die
   Quelltextkorrektur. [PALM-Korrekturen](docs/palm/palm-source-corrections.md#4-humidity-at-2-m).
+- Neu gebaute Fälle beginnen die vertikale Gitterstreckung frühestens bei
+  20 m. Objekthöhe, Relief und feiner Puffer können einen höheren Beginn
+  ergeben. [Vertikales Gitter](docs/palm/methode-les-tagesgang.md#62-vertikales-gitter)
 
 Änderungen vom 15.–25.12.2026:
 
