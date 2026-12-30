@@ -683,13 +683,22 @@ class SingleRunReport(unittest.TestCase):
                                         "grund": "nesting_offl_corner_ghost_points", "palm_konfiguration": "gfortran_parallel",
                                         "quelle": "/x/MAKE_DEPOSITORY_gfortran_parallel/nesting_offl_mod.f90",
                                         "quelle_sha256": "b" * 64, "sha256": checksum(ecken), "zustand": "geschrieben"})
+        diagnose = user / "diagnostic_output_quantities_mod.f90"
+        diagnose.write_text("! diagnostic interpolation\n")
+        build["palm_quelltext"].append({"datei": "USER_CODE/diagnostic_output_quantities_mod.f90",
+                                        "grund": "diagnostic_2m_mixing_ratio_spacing",
+                                        "quelle_sha256": "c" * 64, "sha256": checksum(diagnose),
+                                        "zustand": "geschrieben"})
         self.build_record.write_text(json.dumps(build))
         target = run_report.create_report(self.job, "demo", self.output / "neu")
         report = self.read_report(target)
-        a, b = report.run_sheet.model_adjustments
+        a, b, qv = report.run_sheet.model_adjustments
         self.assertEqual((b.file, b.reason, b.sha256),
                          ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_corner_ghost_points", checksum(ecken)))
         for lang, text in (("de", "Eckpunkte"), ("en", "corner points")):
+            self.assertIn(text, run_report.render(report, lang))
+        self.assertEqual((qv.reason, qv.sha256), ("diagnostic_2m_mixing_ratio_spacing", checksum(diagnose)))
+        for lang, text in (("de", "Abstand der beiden Stützstellen"), ("en", "distance between the two grid levels")):
             self.assertIn(text, run_report.render(report, lang))
         self.assertEqual((a.file, a.reason, a.config, a.source_sha256, a.sha256),
                          ("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_a33_sqrt_vectorized",

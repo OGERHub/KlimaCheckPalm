@@ -53,8 +53,10 @@ def patch_text(palm: Path) -> str:
         if any(schon.values()):
             raise ValueError(f"{datei}: Quelle enthält schon {', '.join(g for g, s in schon.items() if s)}")
         kopf.append(f"Source {UNTERORDNER}/{datei} sha256 {hashlib.sha256(roh).hexdigest()}")
-        teile += difflib.unified_diff(alt.splitlines(keepends=True), neu.splitlines(keepends=True),
-                                      f"a/{UNTERORDNER}/{datei}", f"b/{UNTERORDNER}/{datei}", n=3)
+        diff = difflib.unified_diff(alt.splitlines(keepends=True), neu.splitlines(keepends=True),
+                                    f"a/{UNTERORDNER}/{datei}", f"b/{UNTERORDNER}/{datei}", n=3)
+        # Leere Kontextzeilen wie git diff --suppress-blank-empty ausgeben.
+        teile.extend("\n" if zeile == " \n" else zeile for zeile in diff)
     return "\n".join(kopf) + "\n\n" + "".join(teile)
 
 

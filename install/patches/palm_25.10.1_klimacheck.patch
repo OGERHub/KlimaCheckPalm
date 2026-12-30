@@ -10,8 +10,10 @@ Corrections:
   stg_west_boundary_v (synthetic_turbulence_generator_mod.f90)
   nesting_offl_corner_ghost_points (nesting_offl_mod.f90)
   nesting_offl_south_q_p (nesting_offl_mod.f90)
+  diagnostic_2m_mixing_ratio_spacing (diagnostic_output_quantities_mod.f90)
 Source packages/palm/model/src/synthetic_turbulence_generator_mod.f90 sha256 f85e180d5de2c49b26ac9f9e6ed0b7df77e51094833cb0479330c097d8bc2a60
 Source packages/palm/model/src/nesting_offl_mod.f90 sha256 1158005d7fe3340876b0c0a9ef7b976299781f1447dc6c62c7fdd6b15507d633
+Source packages/palm/model/src/diagnostic_output_quantities_mod.f90 sha256 14a0405b4dbfcec40378a147bcf9c290743d63842032c52679a74807168cfe64
 
 --- a/packages/palm/model/src/synthetic_turbulence_generator_mod.f90
 +++ b/packages/palm/model/src/synthetic_turbulence_generator_mod.f90
@@ -27,14 +29,14 @@ Source packages/palm/model/src/nesting_offl_mod.f90 sha256 1158005d7fe3340876b0c
 @@ -1827,6 +1827,7 @@
      REAL(wp), DIMENSION(nzb_x_stg:nzt_x_stg+1,nys:nyn) ::  f_n_l  !<  local velocity seed
      REAL(wp), DIMENSION(nzb:nzt+1,nys:nyn)             ::  f_n    !<  velocity seed
- 
+
 +    REAL(wp), DIMENSION(-mergp_y+nys:nyn+mergp_y) ::  seed_z  !< random numbers filtered along z
      REAL(wp), DIMENSION(:,:), ALLOCATABLE ::  rand_it  !< global array of random numbers
  !
  !-- Generate random numbers using the parallel random generator. The set of random numbers are
 @@ -1913,12 +1914,18 @@
      IF ( compute_velocity_seeds_local )  THEN
- 
+
         f_n  = 0.0_wp
 -       DO  j = nys, nyn
 -          DO  k = nzb, nzt+1
@@ -58,7 +60,7 @@ Source packages/palm/model/src/nesting_offl_mod.f90 sha256 1158005d7fe3340876b0c
         ENDDO
 @@ -1926,12 +1933,18 @@
      ELSE
- 
+
         f_n_l  = 0.0_wp
 -       DO  j = nys, nyn
 -          DO  k = nzb_x_stg, nzt_x_stg+1
@@ -83,14 +85,14 @@ Source packages/palm/model/src/nesting_offl_mod.f90 sha256 1158005d7fe3340876b0c
 @@ -2000,6 +2013,7 @@
      REAL(wp), DIMENSION(nzb_y_stg:nzt_y_stg+1,nxl:nxr) :: f_n_l   !<  local velocity seed
      REAL(wp), DIMENSION(nzb:nzt+1,nxl:nxr)             :: f_n     !<  velocity seed
- 
+
 +    REAL(wp), DIMENSION(-mergp_x+nxl:nxr+mergp_x) ::  seed_z  !< random numbers filtered along z
      REAL(wp), DIMENSION(:,:), ALLOCATABLE ::  rand_it   !< global array of random numbers
- 
+
  !
 @@ -2087,12 +2101,18 @@
      IF ( compute_velocity_seeds_local )  THEN
- 
+
         f_n  = 0.0_wp
 -       DO  i = nxl, nxr
 -          DO  k = nzb, nzt+1
@@ -114,7 +116,7 @@ Source packages/palm/model/src/nesting_offl_mod.f90 sha256 1158005d7fe3340876b0c
         ENDDO
 @@ -2100,12 +2120,18 @@
      ELSE
- 
+
         f_n_l  = 0.0_wp
 -       DO  i = nxl, nxr
 -          DO  k = nzb_y_stg, nzt_y_stg+1
@@ -139,7 +141,7 @@ Source packages/palm/model/src/nesting_offl_mod.f90 sha256 1158005d7fe3340876b0c
 @@ -2377,6 +2403,7 @@
         ENDIF
      ENDDO
- 
+
 +    !GCC$ NOVECTOR
      DO  k = nzb+1, nzt+1
         a33(k) = r33(k) - a31(k)**2 - a32(k)**2
@@ -184,3 +186,14 @@ Source packages/palm/model/src/nesting_offl_mod.f90 sha256 1158005d7fe3340876b0c
         DO  n = 1, UBOUND( chem_species, 1 )
            IF ( nest_offl%chem_from_file_t(n) )  THEN
               chem_species(n)%conc_p(:,nys-1,:) = chem_species(n)%conc(:,nys-1,:)
+--- a/packages/palm/model/src/diagnostic_output_quantities_mod.f90
++++ b/packages/palm/model/src/diagnostic_output_quantities_mod.f90
+@@ -4632,7 +4632,7 @@
+                 qv    = q(kk,j,i)
+              ENDIF
+
+-             qv_2m(j,i) = qv_m + ( qv - qv_m ) * ( zw(k-1) + 2.0_wp - zu(kk-1) ) *                 &
++             qv_2m(j,i) = qv_m + ( qv - qv_m ) * ( zw(k-1) + 2.0_wp - zu(kk-1) ) /                 &
+                                                  ( zu(kk)           - zu(kk-1) )
+           ENDIF
+        ENDIF

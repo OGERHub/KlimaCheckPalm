@@ -5039,6 +5039,7 @@
  "comparison_report.boundary_correction_differs": "Verschiedene Modellränder: eine LES ohne die Korrekturen an den Modellrändern (Wind v am Westrand bei Einstrom von Westen verfälscht, Feuchte am Südrand falsch gesetzt, Wirkung nicht beziffert). Werte nahe dem West- und Südrand nicht vergleichen.",
  "report.sheet.model_adjustment.reason.stg_west_boundary_v": "PALM-Quelle unverändert bis auf eine Zuweisung in stg_main (Turbulenzgenerator, linker Rand bei Offline-Nesting): v(k,j,-1) wird aus dem eigenen Randwert v(k,j,-1) gestört statt aus v(k,j,nxr+1), dem Ostrand des eigenen Teilgebiets. Von den PALM-Entwicklern nicht bestätigt.",
  "report.sheet.model_adjustment.reason.nesting_offl_south_q_p": "PALM-Quelle unverändert bis auf eine Zuweisung in nesting_offl_bc (Offline-Nesting, Südrand): das zweite Zeitniveau der Feuchte q_p wird im Geisterpunkt nys-1 gesetzt statt in der ersten Zeile im Gebiet nys+1. Von den PALM-Entwicklern nicht bestätigt.",
+ "report.sheet.model_adjustment.reason.diagnostic_2m_mixing_ratio_spacing": "Die lineare Interpolation der PALM-Feuchtdiagnose in 2 m teilt durch den Abstand der beiden Stützstellen. Bereits gespeicherte Ausgaben behalten ihre ursprünglichen Werte.",
  "ui.simulation.fft_preview.invalid": "Nicht möglich: {reason}.",
  "ui.simulation.fft_preview.invalid.buffer_below_zero": "der Puffer wäre auf einer Seite kleiner als null",
  "ui.simulation.fft_preview.invalid.no_fft_length": "es gibt keine günstige FFT-Länge",

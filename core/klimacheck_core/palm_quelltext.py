@@ -1,4 +1,4 @@
-"""PALM-Quelltextkorrekturen je LES-Fall (DECISIONS, creu 24.12.2026 und 25.12.2026).
+"""PALM-Quelltextkorrekturen je LES-Fall (DECISIONS, 24., 25. und 30.12.2026).
 
 1. synthetic_turbulence_generator_mod.f90 (Grund stg_a33_sqrt_vectorized, 24.12.2026): PALM 25.10.1 bricht mit SIGFPE
    in calc_coeff_matrix, dritte Schleife (a33), ab. Die Wurzel steht dort im Zweig IF ( a33(k) > 10E-6_wp ). GCC 13.3
@@ -24,10 +24,12 @@
    q_p(:,nys+1,:) = q(:,nys-1,:) setzt das zweite Zeitniveau der Feuchte in der ersten Zeile im Gebiet statt im
    Geisterpunkt. Korrektur: q_p(:,nys-1,:). Genau eine Fundstelle in nesting_offl_bc, sonst Meldung.
    4 und 5 sind von den PALM-Entwicklern nicht bestätigt (DECISIONS).
+6. diagnostic_output_quantities_mod.f90: calc_2m_mixing_ratio teilt für die lineare Interpolation von qv_2m
+   durch den Abstand der beiden Stützstellen. Der Zweig für das Ähnlichkeitsprofil bleibt unverändert.
 
 Die Quellen kommen aus dem MAKE_DEPOSITORY der palmrun-Konfiguration (-c) im PALM-Arbeitsordner (KC_PALM_ARBEIT) und
 werden nur gelesen. Die Ergebnisse liegen in <job>/USER_CODE/; palmrun übersetzt sie über %user_source_path mit.
-Der Nachweis steht in fall.json unter palm_quelltext, je Datei ein Eintrag (Datei, Grund, SHA-256 der Quelle und der
+Der Nachweis steht in fall.json unter palm_quelltext, je Korrektur ein Eintrag (Datei, Grund, SHA-256 der Quelle und der
 korrigierten Datei).
 
 Aufruf von Hand (Kommandozeile, nach einem Fallbau ohne bekannte Konfiguration):
@@ -232,9 +234,19 @@ SUED_Q_ALT = re.compile(r"^(\s*IF\s*\(\s*humidity\s*\)\s*q_p\(:,nys)\+1(,:\)\s*=
                         re.IGNORECASE)
 SUED_Q_NEU = re.compile(r"^\s*IF\s*\(\s*humidity\s*\)\s*q_p\(:,nys-1,:\)\s*=\s*q\(:,nys-1,:\)\s*$", re.IGNORECASE)
 
+# 6. Lineare Interpolation der 2-m-Feuchtdiagnose in PALM 25.10.1
+DATEI_DIAGNOSEN = "diagnostic_output_quantities_mod.f90"
+GRUND_QV_2M = "diagnostic_2m_mixing_ratio_spacing"
+QV_2M_ANFANG = re.compile(r"^\s*SUBROUTINE\s+calc_2m_mixing_ratio\s*$", re.IGNORECASE)
+QV_2M_ENDE = re.compile(r"^\s*END\s+SUBROUTINE\s+calc_2m_mixing_ratio\s*$", re.IGNORECASE)
+QV_2M_ZEILE = r"^(\s*qv_2m\(j,i\)\s*=\s*qv_m\s*\+\s*\( qv - qv_m \) \* \( zw\(k-1\) \+ 2\.0_wp - zu\(kk-1\) \)\s*)"
+QV_2M_ALT = re.compile(QV_2M_ZEILE + r"\*(\s*&\s*)$", re.IGNORECASE)
+QV_2M_NEU = re.compile(QV_2M_ZEILE + r"/\s*&\s*$", re.IGNORECASE)
+QV_2M_ABSTAND = re.compile(r"^\s*\( zu\(kk\)\s*-\s*zu\(kk-1\) \)\s*$", re.IGNORECASE)
+
 
 def _zeile_ersetzen(text: str, datei: str, alt: re.Pattern, neu: re.Pattern, ersatz: str,
-                    anfang: re.Pattern, ende: re.Pattern) -> tuple[str, bool]:
+                    anfang: re.Pattern, ende: re.Pattern, folgezeile: re.Pattern | None = None) -> tuple[str, bool]:
     """Eine Zeile innerhalb einer Routine (anfang … ende) ersetzen: (Text, schon korrigiert). Die alte Zeile muss in
     der ganzen Datei genau einmal und in der Routine stehen; schon korrigiert: keine alte, genau eine neue Zeile in
     der Routine. Sonst Meldung."""
@@ -244,7 +256,10 @@ def _zeile_ersetzen(text: str, datei: str, alt: re.Pattern, neu: re.Pattern, ers
     e = [i for i, z in enumerate(roh) if ende.match(z)]
     if len(a) != 1 or len(e) != 1 or not a[0] < e[0]:
         raise _nicht_eindeutig(datei, 0)
-    drin = lambda i: a[0] < i < e[0]
+    def drin(i):
+        return (a[0] < i < e[0] and
+                (folgezeile is None or (i + 1 < e[0] and folgezeile.match(roh[i + 1]) is not None)))
+
     stellen_alt = [i for i, z in enumerate(roh) if alt.match(z)]
     stellen_neu = [i for i, z in enumerate(roh) if neu.match(z)]
     if not stellen_alt:
@@ -270,12 +285,19 @@ def korrigieren_sued_q(text: str, datei: str = DATEI_ECKEN) -> tuple[str, bool]:
     return _zeile_ersetzen(text, datei, SUED_Q_ALT, SUED_Q_NEU, r"\g<1>-1\g<2>", SUB_ANFANG, SUB_ENDE)
 
 
+def korrigieren_qv_2m(text: str, datei: str = DATEI_DIAGNOSEN) -> tuple[str, bool]:
+    """Im linearen Zweig der 2-m-Feuchtdiagnose den Höhenunterschied normieren."""
+    return _zeile_ersetzen(text, datei, QV_2M_ALT, QV_2M_NEU, r"\g<1>/\g<2>",
+                           QV_2M_ANFANG, QV_2M_ENDE, QV_2M_ABSTAND)
+
+
 KORREKTUREN = (
     {"datei": DATEI, "grund": GRUND, "korrigieren": korrigieren},
     {"datei": DATEI, "grund": GRUND_SEED, "korrigieren": korrigieren_seed},
     {"datei": DATEI, "grund": GRUND_WEST_V, "korrigieren": korrigieren_west_v},
     {"datei": DATEI_ECKEN, "grund": GRUND_ECKEN, "korrigieren": korrigieren_ecken},
     {"datei": DATEI_ECKEN, "grund": GRUND_SUED_Q, "korrigieren": korrigieren_sued_q},
+    {"datei": DATEI_DIAGNOSEN, "grund": GRUND_QV_2M, "korrigieren": korrigieren_qv_2m},
 )
 DATEIEN = tuple(dict.fromkeys(k["datei"] for k in KORREKTUREN))
 GRUENDE = tuple(k["grund"] for k in KORREKTUREN)

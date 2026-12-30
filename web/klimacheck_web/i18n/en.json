@@ -5039,6 +5039,7 @@
  "comparison_report.boundary_correction_differs": "Different model boundaries: one LES without the model boundary corrections (wind v at the west boundary distorted with inflow from the west, humidity at the south boundary set wrongly, effect not quantified). Do not compare values near the west and south boundaries.",
  "report.sheet.model_adjustment.reason.stg_west_boundary_v": "PALM source unchanged except for one assignment in stg_main (turbulence generator, left boundary with offline nesting): v(k,j,-1) is perturbed from its own boundary value v(k,j,-1) instead of v(k,j,nxr+1), the east edge of the own subdomain. Not confirmed by the PALM developers.",
  "report.sheet.model_adjustment.reason.nesting_offl_south_q_p": "PALM source unchanged except for one assignment in nesting_offl_bc (offline nesting, south boundary): the second time level of humidity q_p is set at the ghost point nys-1 instead of the first row inside the domain nys+1. Not confirmed by the PALM developers.",
+ "report.sheet.model_adjustment.reason.diagnostic_2m_mixing_ratio_spacing": "The linear interpolation of PALM humidity at 2 m divides by the distance between the two grid levels. Previously saved outputs retain their original values.",
  "ui.simulation.fft_preview.invalid": "Not possible: {reason}.",
  "ui.simulation.fft_preview.invalid.buffer_below_zero": "the buffer would be below zero on one side",
  "ui.simulation.fft_preview.invalid.no_fft_length": "there is no favourable FFT length",

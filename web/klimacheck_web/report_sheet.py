@@ -46,7 +46,8 @@ ARCHIVE_PATHS = {
     "note": "notiz.md", "raw_package": ".tar",
 }
 MODEL_ADJUSTMENT_REASONS = ("stg_a33_sqrt_vectorized", "stg_seed_separable_filter", "nesting_offl_corner_ghost_points",
-                            "stg_west_boundary_v", "nesting_offl_south_q_p")   # palm_quelltext.KORREKTUREN
+                            "stg_west_boundary_v", "nesting_offl_south_q_p",
+                            "diagnostic_2m_mixing_ratio_spacing")   # palm_quelltext.KORREKTUREN
 TEXT_KEYS = (
     {f"report.sheet.basis.{key}" for key in get_args(PackageBasis)}
     | {f"report.sheet.package.{key}" for key in get_args(PackageField)}

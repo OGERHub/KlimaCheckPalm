@@ -113,15 +113,24 @@ QUELLE_ECKEN = """MODULE nesting_offl_mod
 END MODULE nesting_offl_mod
 """
 OPTIONEN = '-c gfortran_test -a "d3#" -X 8 -v -z'
+QUELLE_DIAGNOSEN = """MODULE diagnostic_output_quantities_mod
+ CONTAINS
+ SUBROUTINE calc_2m_mixing_ratio
+             qv_2m(j,i) = qv_m + ( qv - qv_m ) * ( zw(k-1) + 2.0_wp - zu(kk-1) ) *                 &
+                                                 ( zu(kk)           - zu(kk-1) )
+ END SUBROUTINE calc_2m_mixing_ratio
+END MODULE diagnostic_output_quantities_mod
+"""
 
 
 def arbeitsordner(r: Path, quelle: str = QUELLE, user_source: str | None = None, konf: str = "gfortran_test",
                   quelle_ecken: str = QUELLE_ECKEN, arbeit: Path | None = None) -> Path:
-    """Attrappe von KC_PALM_ARBEIT (Vorgabe r/palm) mit Konfiguration und MAKE_DEPOSITORY (beide Dateien)."""
+    """Attrappe von KC_PALM_ARBEIT mit Konfiguration und den Quelldateien im MAKE_DEPOSITORY."""
     arbeit = arbeit or r / "palm"
     (arbeit / f"MAKE_DEPOSITORY_{konf}").mkdir(parents=True, exist_ok=True)
     (arbeit / f"MAKE_DEPOSITORY_{konf}" / pq.DATEI).write_text(quelle, encoding="utf-8")
     (arbeit / f"MAKE_DEPOSITORY_{konf}" / pq.DATEI_ECKEN).write_text(quelle_ecken, encoding="utf-8")
+    (arbeit / f"MAKE_DEPOSITORY_{konf}" / pq.DATEI_DIAGNOSEN).write_text(QUELLE_DIAGNOSEN, encoding="utf-8")
     wert = user_source if user_source is not None else f"{r}/jobs/$run_identifier/USER_CODE"
     (arbeit / f".palm.config.{konf}").write_text(
         f"%base_data           {r}/jobs\n%user_source_path    {wert}\n%compiler_name_ser  gfortran\n", encoding="utf-8")
@@ -257,13 +266,17 @@ class Korrektur(unittest.TestCase):
                               ("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_seed_separable_filter", "geschrieben"),
                               ("USER_CODE/synthetic_turbulence_generator_mod.f90", "stg_west_boundary_v", "geschrieben"),
                               ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_corner_ghost_points", "geschrieben"),
-                              ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_south_q_p", "geschrieben")])
+                              ("USER_CODE/nesting_offl_mod.f90", "nesting_offl_south_q_p", "geschrieben"),
+                              ("USER_CODE/diagnostic_output_quantities_mod.f90", pq.GRUND_QV_2M, "geschrieben")])
             self.assertEqual(pq.GRUENDE, tuple(e["grund"] for e in n))
-            for e, d, q in zip(n, (pq.DATEI,) * 3 + (pq.DATEI_ECKEN,) * 2, (QUELLE,) * 3 + (QUELLE_ECKEN,) * 2):
+            quellen = {pq.DATEI: QUELLE, pq.DATEI_ECKEN: QUELLE_ECKEN, pq.DATEI_DIAGNOSEN: QUELLE_DIAGNOSEN}
+            for e in n:
+                d = Path(e["datei"]).name
+                q = quellen[d]
                 self.assertEqual(e["quelle_sha256"], pq.sha256(q.encode()))
                 self.assertEqual(e["sha256"], pq.sha256((job / "USER_CODE" / d).read_bytes()))
                 self.assertEqual((arbeit / "MAKE_DEPOSITORY_gfortran_test" / d).read_text(), q)
-            self.assertEqual([e["zustand"] for e in pq.alle_anwenden(job, arbeit, OPTIONEN)], ["vorhanden"] * 5)
+            self.assertEqual([e["zustand"] for e in pq.alle_anwenden(job, arbeit, OPTIONEN)], ["vorhanden"] * 6)
 
     def test_seed_schleifen_getrennt_sonst_unveraendert(self):
         """Dritte Korrektur (stg_seed_separable_filter, creu 25.12.2026): genau vier Seed-Schleifen umgestellt, je Routine
@@ -384,6 +397,17 @@ class Randwerte(unittest.TestCase):
         self.assertFalse(randkorrektur_fehlt({"modus": "oberflaeche"}))
 
 
+class Feuchtdiagnose(unittest.TestCase):
+    def test_linearer_zweig_teilt_durch_schichtweite(self):
+        alt = QUELLE_DIAGNOSEN
+        neu, schon = pq.korrigieren_qv_2m(alt)
+        self.assertFalse(schon)
+        self.assertEqual(neu, alt.replace("zu(kk-1) ) *", "zu(kk-1) ) /"))
+        self.assertEqual(pq.korrigieren_qv_2m(neu), (neu, True))
+        with self.assertRaises(Meldung):
+            pq.korrigieren_qv_2m(alt.replace("zu(kk)           - zu(kk-1)", "anderer_abstand"))
+
+
 class Nachtragen(unittest.TestCase):
     def test_les_bekommt_datei_und_nachweis_rans_und_oberflaeche_nicht(self):
         with tempfile.TemporaryDirectory() as t:
@@ -396,8 +420,9 @@ class Nachtragen(unittest.TestCase):
                 if modus == "les":
                     self.assertTrue((job / "USER_CODE" / pq.DATEI).is_file())
                     self.assertTrue((job / "USER_CODE" / pq.DATEI_ECKEN).is_file())
+                    self.assertTrue((job / "USER_CODE" / pq.DATEI_DIAGNOSEN).is_file())
                     self.assertEqual(fj["palm_quelltext"], [{**e, "nachgetragen": True} for e in n])
-                    self.assertEqual(len(n), 5)
+                    self.assertEqual(len(n), 6)
                     self.assertNotIn("palm_quelltext_offen", fj)
                 else:
                     self.assertIsNone(n)
@@ -463,7 +488,7 @@ class Nachtragen(unittest.TestCase):
             self.assertEqual((job / "USER_CODE" / pq.DATEI).read_text(encoding="utf-8"), alt)
 
     def test_fehlende_datei_wird_je_datei_nachgetragen(self):
-        """Ein Fall vom 24.12. hat nur die erste Korrektur: nur die Eckenkorrektur kommt dazu, der alte Eintrag bleibt."""
+        """Für neu hinzugekommene Quelldateien ergänzt der Start den Nachweis, vorhandene Einträge bleiben."""
         with tempfile.TemporaryDirectory() as t:
             r = Path(t)
             arbeit = arbeitsordner(r)
@@ -473,9 +498,8 @@ class Nachtragen(unittest.TestCase):
             fj.write_text(json.dumps({"fall": "kc_t", "modus": "les", "palm_quelltext": [alt]}), encoding="utf-8")
             erste = (job / "USER_CODE" / pq.DATEI).stat().st_mtime_ns
             n = pq.nachtragen(job, "kc_t", arbeit, OPTIONEN)
-            # Ecken neu; für die vorhandene Generatordatei die fehlenden Nachweise nach Prüfung (C7)
-            self.assertEqual([e["datei"] for e in n], ["USER_CODE/nesting_offl_mod.f90"] * 2 + [f"USER_CODE/{pq.DATEI}"] * 2)
-            self.assertEqual([e["grund"] for e in n[2:]], [pq.GRUND_SEED, pq.GRUND_WEST_V])
+            self.assertEqual([e["grund"] for e in n],
+                             [pq.GRUND_ECKEN, pq.GRUND_SUED_Q, pq.GRUND_QV_2M, pq.GRUND_SEED, pq.GRUND_WEST_V])
             self.assertEqual(json.loads(fj.read_text())["palm_quelltext"], [alt, *({**e, "nachgetragen": True} for e in n)])
             self.assertEqual((job / "USER_CODE" / pq.DATEI).stat().st_mtime_ns, erste)
             self.assertIsNone(pq.nachtragen(job, "kc_t", arbeit, OPTIONEN))
@@ -486,7 +510,7 @@ class Nachtragen(unittest.TestCase):
             arbeit, job = arbeitsordner(r), fall(r)
             with redirect_stdout(io.StringIO()) as aus:
                 self.assertEqual(pq.main([str(job), "--palm-arbeit", str(arbeit), "--optionen", OPTIONEN, "--sprache", "en"]), 0)
-            self.assertEqual([e["zustand"] for e in json.loads(aus.getvalue())], ["geschrieben"] * 5)
+            self.assertEqual([e["zustand"] for e in json.loads(aus.getvalue())], ["geschrieben"] * 6)
             self.assertTrue((job / "USER_CODE" / pq.DATEI).is_file())
             (arbeit / f"MAKE_DEPOSITORY_gfortran_test" / pq.DATEI).unlink()
             shutil.rmtree(job / "USER_CODE")
@@ -761,9 +785,9 @@ class PatchDatei(unittest.TestCase):
         spec.loader.exec_module(mod)
         datei = repo / "install" / "patches" / "palm_25.10.1_klimacheck.patch"
         text = datei.read_text(encoding="utf-8", errors="surrogateescape")
-        for k in pq.KORREKTUREN:                                   # alle fünf Korrekturen sind genannt
+        for k in pq.KORREKTUREN:
             self.assertIn(f"  {k['grund']} ({k['datei']})", text)
-        self.assertEqual(len(pq.KORREKTUREN), 5)
+        self.assertEqual(len(pq.KORREKTUREN), 6)
         if not (mod.QUELLBAUM / mod.UNTERORDNER).is_dir():
             self.skipTest(f"PALM-Quelltext 25.10.1 fehlt ({mod.QUELLBAUM}); Patch nicht gegen den Code geprüft")
         self.assertEqual(text, mod.patch_text(mod.QUELLBAUM))

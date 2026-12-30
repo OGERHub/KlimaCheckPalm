@@ -452,7 +452,7 @@ class ModelAdjustment(Record):
     Prüfsummen der PALM-Quelle und der korrigierten Datei. Modellanpassung, keine Warnung."""
     file: str
     reason: Literal["stg_a33_sqrt_vectorized", "stg_seed_separable_filter", "nesting_offl_corner_ghost_points",
-                    "stg_west_boundary_v", "nesting_offl_south_q_p"]
+                    "stg_west_boundary_v", "nesting_offl_south_q_p", "diagnostic_2m_mixing_ratio_spacing"]
     config: str | None = None
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
