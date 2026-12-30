@@ -367,3 +367,33 @@ Installationsprüfung bleibt `bash install/pruefen.sh`; sie liest die
 eingerichtete Umgebung und die dort angegebenen Datenpfade. Ein bestandener
 Test mit synthetischen Daten belegt keinen PALM-Referenzlauf und keine
 Bereitstellung im Betrieb.
+
+## 9. Ausgabezyklen nach fehlgeschlagener Formatwandlung prüfen
+
+Dieses Rezept prüft T-FORT-01 mit synthetischen NetCDF-Dateien: native,
+klassische und gemischte Formate, ungeschriebene Zeitslots, einen absichtlich
+abgebrochenen Zuschnitt, Karten, 3D-Schnitte und gespeicherte Laufberichte.
+Bekannte lineare Felder und Zeitgrenzen sind die Vergleichsgrundlage.
+Prüfsummen prüfen, dass das Lesen die Eingabedateien nicht verändert.
+Die bestehenden Ergebnis-, Export-, Messvergleichs- und Schnittprüfungen
+laufen mit. Es werden weder PALM noch Dienste gestartet oder Betriebsdaten
+verwendet.
+
+```bash
+zyklus_pruef_tmp=$(mktemp -d)
+KC_UMGEBUNG="$zyklus_pruef_tmp/keine-umgebung.sh" \
+KC_DATEN="$zyklus_pruef_tmp/daten" KC_JOBS="$zyklus_pruef_tmp/jobs" \
+KC_PALM_ARBEIT="$zyklus_pruef_tmp/palm" NUMBA_CACHE_DIR="$zyklus_pruef_tmp/numba" \
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=core:web:web/tests:core/tests \
+"${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
+  test_ergebnisse_zuschnitt test_zuschnitt test_palmteile test_web.Befehle \
+  test_web.Ergebnis test_web.Export \
+  test_web.Gelaende.test_netcdf_zugriffe_nacheinander \
+  test_beobachtungen test_run_report test_schnitte
+```
+
+Die vier HTTP-Tests in `test_schnitte.SchnittAPI` endeten bei der Prüfung
+vom 30.12.2026 auf Basis von `15c9f9b` plus Leserkorrektur am ASGI-Zeitlimit.
+Sie bleiben im Rezept enthalten; daraus wird kein grüner Gesamtnachweis
+oder eine Browserabnahme abgeleitet. Der tatsächliche Prüfstand steht in
+[STATE](../STATE.md#korrektur-t-fort-01-ausgabezyklen-30122026).

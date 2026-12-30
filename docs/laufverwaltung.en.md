@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: e406a05c45b161687930841d5b9dec5424ed6c4bad897dea4b79f618f625e2c8 -->
+<!-- source-sha256: 78c605be83c0799126d51f5c8dd0e9010be65293b9f0713b595d9439994b0d2d -->
 
 English version of the [German page](laufverwaltung.md). How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -182,14 +182,17 @@ flowchart LR
   continuation uses the case's frozen palmrun options.
 - Every part writes its own output files (`<case>_3d.000.nc`, `.001.nc` …). After the run, `zuschnitt.py` drops
   unwritten time slots from parallel NetCDF-4 cycles and converts them to `NETCDF4_CLASSIC`; the readers join them
-  along the time axis (`ergebnisse.Dataset`, `netCDF4.MFDataset`). The preview of a running run shows only the
+  along the time axis (`ergebnisse.Dataset`). The preview of a running run shows only the
   current part.
-- To read several cycles together, the reader requires classic NetCDF or `NETCDF4_CLASSIC`.
-  It cannot jointly read several native `NETCDF4` files before conversion. If post-processing
-  fails, the run script logs the error, retains the affected raw files and still sets `FERTIG`
-  after a successful PALM calculation (`batch.lauf_block`). This status alone therefore does
-  not establish that the entire output sequence can already be read together. This affects
-  subsequent analysis, not the values computed by PALM.
+- The result reader joins classic, native `NETCDF4` and mixed output cycles, omitting unwritten
+  time slots. The grid of the requested file is the reference for its core mask. Already cropped
+  and full grids are matched through their stored coordinates; cropped-away cells remain without
+  values. The reader does not interpolate or modify files. For the direct-sun fraction, cropped
+  cycles retain their saved open-area reference; for unchanged cycles, it is read from their output.
+- If post-processing fails, the run script logs the error, retains the affected raw files and still
+  sets `FERTIG` after a successful PALM calculation (`batch.lauf_block`). Valid native or partially
+  converted outputs remain jointly readable; the failed post-processing itself remains unresolved.
+  The correction affects subsequent analysis, not the values computed by PALM.
 - Runs on the compute node (split operation) are also computed in parts; saving and continuing are not yet
   available there.
 - **Starting over when a save point exists** (creu 24.12.2026): when a start from the beginning is allowed,

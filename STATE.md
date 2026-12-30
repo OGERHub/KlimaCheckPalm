@@ -1,5 +1,67 @@
 # STATE – Stand der Umsetzung
 
+## Aktuelle Einordnung für 0.3 (30.12.2026)
+
+Abgeglichen mit dem Git-Verlauf bis `15c9f9b`. Commitstatus und Bereitstellung
+sind getrennt: Für die folgenden Änderungen ist die Übernahme in den laufenden
+Betrieb nicht nachgewiesen. Die Prüfungen in den Einzelabschnitten beziehen
+sich auf die dort genannten Quellstände, nicht pauschal auf den heutigen Stand.
+
+| Änderungssatz | Implementierung und Commit | Nachweis und offener Rest |
+| --- | --- | --- |
+| Frühere Befundbereinigung | Korrekturen in `6acb4ff` enthalten | Gezielte Tests unten dokumentiert; vollständige Installations- und Betriebsprüfung offen |
+| Englische LES-Methode, Abschnitte 11–14 | Ergänzung in `c9af704` enthalten | Gegen aktuelle deutsche Vorlage abgeglichen; kein Abschluss des gesamten Dokumentationsbestands |
+| Maskierte E-Mail-Zugangsanfrage | Ergänzung in `625d31c` enthalten | Klickpfad und Sprachmodul geprüft; Bereitstellung offen |
+| Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
+| Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug im Arbeitsbaum korrigiert | Acht neue Regressionstests bestanden; HTTP-/Browserabnahme und Bereitstellung offen |
+
+Der Lesefehler **T-FORT-01** ist im Arbeitsbaum korrigiert und mit
+synthetischen Ausgabezyklen geprüft; Umfang und Grenzen stehen unten.
+Davon getrennt fehlen ein aktueller echter PALM-Mehrteillauf einschließlich
+Mittelungszuständen, der Nachweis nach Absturz mitten im Teil und die
+vollständige Rollen-/Browserprüfung. Für die frühere Gesamtprüfung bestehen
+die unten genannten Sandbox- und ASGI-Grenzen fort.
+
+Der fachliche Gesamtabgleich für 0.3 läuft weiter. Die Arbeitsliste führt
+Prüfbereich und offenen Rest je Datei; unbekannter Rest ist kein Abschluss.
+Die früher genannte Zahl von 234 Dateien mit Teilnachweisen bezeichnet keine
+Zahl vollständig geprüfter Dateien. Ältere datierte Abschnitte dieser Datei
+beschreiben ihren damaligen Stand; die vorliegende Übersicht ordnet die
+zuletzt bearbeiteten Änderungssätze ein.
+
+## Korrektur T-FORT-01: Ausgabezyklen (30.12.2026)
+
+Der Ergebnisleser setzt native, klassische und gemischte NetCDF-Zyklen
+zusammen. Ungeschriebene Zeitslots werden nach der Regel des Zuschnitts
+ausgelassen. Bereits zugeschnittene und volle Gitter werden über die
+gespeicherten Koordinaten auf das Gitter der angeforderten Datei bezogen;
+fehlende Zellen bleiben maskiert. Beim Sonnenanteil werden gesicherte
+Freiflächenbezüge zugeschnittener Teile mit direkt gelesenen Bezügen der
+unveränderten Teile verbunden. Ausgabedateien, PALM-Rechnung, Endstatus
+und Nachbearbeitung bleiben unverändert.
+
+Acht neue Regressionstests auf Basis von `15c9f9b` plus Leserkorrektur
+bestanden am 30.12.2026. Sie reproduzierten den ursprünglichen Formatfehler
+zunächst mit echten synthetischen NetCDF-Dateien. Die Korrektur ist für
+Karten, Zeitgrenzen, 3D-Schnitte einschließlich versetztem Windgitter und
+abgeschnittenen Höhen sowie einen gespeicherten und erneut eingelesenen
+Laufbericht mit Momentan- und Mittelwerten geprüft. Der teilweise
+abgeschlossene Zuschnitt wird durch einen gezielt ausgelösten Schreibfehler
+hergestellt. Prüfsummen belegen unveränderte Eingabedateien beim Lesen.
+Das [Prüfrezept](docs/werkzeuge.md#9-ausgabezyklen-nach-fehlgeschlagener-formatwandlung-prüfen)
+führt die neuen und bestehenden Komponenten- und HTTP-Prüfungen zusammen.
+Die abschließende Prüfung desselben Quellstands umfasste 108 Tests:
+104 bestanden, vier HTTP-Tests aus `test_schnitte.SchnittAPI` endeten
+am ASGI-Zeitlimit. Die unveränderte Thread-Sperre ist mitgeprüft.
+Dieselben vier Zeitlimits treten in einer getrennten Gegenprobe auch mit
+dem unveränderten Ergebnisleser aus `15c9f9b` auf.
+Es liegt damit kein grüner HTTP-Gesamtnachweis vor.
+
+Die Programmkorrektur ist noch nicht committet oder im Betrieb bereitgestellt.
+Sie belegt keinen aktuellen echten PALM-Mehrteillauf und keine vollständige
+Browserabnahme. Die Ursache einer fehlgeschlagenen Nachbearbeitung wird
+durch den robusteren Leser nicht behoben.
+
 ## Fachabgleich 0.3: Fortsetzung und Ausgabezyklen (30.12.2026)
 
 Start, Sichern und Weiterrechnen sind vom Webaufruf bis zur Teilsteuerung
@@ -9,12 +71,14 @@ und zwei beschriebene Folgezyklen bis zum Kartenleser mit vorgegebenen
 linearen Feldern. Die Laufverwaltung in Deutsch und Englisch erläutert
 jetzt die Formatvoraussetzung und den begrenzten Nachweis des historischen
 Restart-Kurztests. Der fehlende englische Absatz zur Endzeitgrenze ist ergänzt.
+Die Dokumentationskorrekturen sind mit `15c9f9b` committet.
 
-Technische Grenze: Nach fehlgeschlagener Formatwandlung kann eine erfolgreiche
-PALM-Rechnung als fertig markiert sein, obwohl mehrere native NetCDF4-Zyklen
-noch nicht gemeinsam lesbar sind. Ein tatsächlich betroffener Lauf ist nicht
-nachgewiesen; die Grenze und ihre Auswirkung auf die Auswertung sind dokumentiert.
-Die ausführbare Struktur des Ergebnislesers bleibt unverändert; sein falscher Format-Docstring ist korrigiert.
+Damals festgestellter Programmfehler **T-FORT-01**: Nach fehlgeschlagener
+Formatwandlung konnte eine erfolgreiche PALM-Rechnung als fertig markiert
+sein, obwohl mehrere native NetCDF4-Zyklen nicht gemeinsam lesbar waren.
+Ein tatsächlich betroffener Lauf wurde nicht nachgewiesen. Dieser erste
+Fachabgleich korrigierte nur die Dokumentation und den falschen Format-Docstring.
+Die anschließende Programmkorrektur und ihre Nachweise stehen oben.
 Offen sind der aktuelle PALM-Mehrteillauf mit Prüfung der Mittelungszustände
 und die Rollen-/Browserabnahme der ganzen Bedienkette. Der Restumfang wird
 in der Arbeitsliste je Datei ausdrücklich nachgeführt.
@@ -28,7 +92,8 @@ fertiger Mail-Link im HTML. Ein Bot mit JavaScript-Ausführung kann sie
 weiterhin ermitteln. Die Zugangsdaten vergibt die Projektleitung.
 Der Klickpfad und die Sprachwahl sind im Node-Test geprüft; 41 Tests des
 Sprachmoduls bestanden auf Basis von `c9af704` plus Arbeitsbaum.
-Die Änderung ist im Arbeitsbaum und noch nicht im Betrieb bereitgestellt.
+Die Änderung ist mit `625d31c` committet. Die Bereitstellung im laufenden
+Betrieb ist nicht nachgewiesen.
 
 ## Englische LES-Methode, Abschnitte 11–14 (30.12.2026)
 
@@ -38,11 +103,12 @@ Vergleichsläufe, Stand der Quellenprüfung, Vorgaben nach S0 und Literaturstand
 zu Vorlauf, LES-Beginn und Einschwingen. Zahlen, Formeln, Quellverweise und
 Aussagegrenzen wurden gegen die deutsche Vorlage abgeglichen. Die deutsche
 Quelle und die vorhandenen englischen Abschnitte 1–10 bleiben unverändert.
-Der Übersetzungsnachtrag ist vom vorherigen Bereinigungsstand getrennt.
+Der Übersetzungsnachtrag ist mit `c9af704` getrennt vom vorherigen
+Bereinigungsstand committet.
 
 ## Nachprüfung des Einzelabgleichs am 30.12.2026
 
-Im Arbeitsbaum: HOSTRADA-Zuschnitt mit Vorlauf für Mitternacht im Sommer,
+In `6acb4ff` enthalten: HOSTRADA-Zuschnitt mit Vorlauf für Mitternacht im Sommer,
 Parameterbäume mit schmaler Krone, Sonnenstunden und QGIS-Bandbezug,
 Laufbericht bei lückenhafter Maskenausgabe, UTCI und Messvergleich.
 Ergänzt sind die Kennzeichnung des Bodenfeuchte-Referenzprofils, der
@@ -72,7 +138,8 @@ Neuinstallationsablauf ein ASGI-Zeitlimit auf (`test_neuinstallation.py`,
 Die Ursache dieses neuen Befunds ist offen; Anmeldung und Middleware
 wurden dafür nicht geändert. Die abweichende README-Systemtabelle ist
 angeglichen, ihr eigener Testblock besteht.
-Die Änderungen sind weder committet noch im Betrieb bereitgestellt.
+Die Änderungen sind mit `6acb4ff` committet. Die Bereitstellung im laufenden
+Betrieb ist nicht nachgewiesen.
 
 Für Nr. 15 ergibt die Prüfung der KlimaCheck-Treiber keine doppelt
 angerechnete Dachhöhe. Die externe Höhenwahl in PALM-meteo und die

@@ -34,7 +34,7 @@ Messsituation ist gesondert nachzuweisen, auch für Differenzen zwischen Szenari
 from __future__ import annotations
 
 import threading
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -64,37 +64,136 @@ def ausgabezyklen(pfad) -> list[Path]:
     return teile or [p]
 
 
-class _Zyklen:
-    """MFDataset mit nc[name] wie netCDF4.Dataset (Dataset.__getitem__ setzt Gruppen voraus, die MFDataset nicht hat)."""
+class _ZeitDimension:
+    def __init__(self, quelle, laenge):
+        self._quelle, self._laenge = quelle, laenge
 
-    def __init__(self, mf):
-        self._mf = mf
+    def __len__(self):
+        return self._laenge
 
     def __getattr__(self, name):
-        return getattr(self._mf, name)
+        return getattr(self._quelle, name)
+
+
+class _ZyklusVariable:
+    """Lesende Sicht: nur angeforderte Zeitschritte laden, Raumachsen über Koordinaten zuordnen."""
+
+    def __init__(self, zyklen, name):
+        self._zyklen, self._name = zyklen, name
+        self._vorlage = zyklen._bezug.variables[name]
+        self.dimensions = self._vorlage.dimensions
+        self.ndim = len(self.dimensions)
+        self._zeitachse = self.dimensions.index("time")
+        self.shape = tuple(len(zyklen._zeiten) if d == "time" else n
+                           for d, n in zip(self.dimensions, self._vorlage.shape))
+
+    def __len__(self):
+        return self.shape[0]
+
+    def __getattr__(self, name):
+        return getattr(self._vorlage, name)
+
+    def __getitem__(self, index):
+        index = index if isinstance(index, tuple) else (index,)
+        if any(i is Ellipsis for i in index):
+            pos = next(i for i, wert in enumerate(index) if wert is Ellipsis)
+            index = index[:pos] + (slice(None),) * (self.ndim - len(index) + 1) + index[pos + 1:]
+        index += (slice(None),) * (self.ndim - len(index))
+        if len(index) != self.ndim:
+            raise IndexError("Zu viele Indizes für die Ausgabevariable")
+        zeitwahl = np.arange(len(self._zyklen._zeiten))[index[self._zeitachse]]
+        einzeln = np.ndim(zeitwahl) == 0
+        aus = []
+        for zeit in np.atleast_1d(zeitwahl):
+            zyklus, rohzeit = self._zyklen._zeiten[int(zeit)]
+            quelle = self._zyklen._dateien[zyklus]
+            var = quelle.variables[self._name]
+            lesen, fehlend = [], []
+            for dim, wahl in zip(self.dimensions, index):
+                if dim == "time":
+                    lesen.append(rohzeit)
+                else:
+                    zuordnung = self._zyklen._zuordnung(zyklus, dim)
+                    gewaehlte = zuordnung[wahl]
+                    lesen.append(np.maximum(gewaehlte, 0))
+                    fehlend.append(gewaehlte < 0)
+            feld = np.ma.asarray(var[tuple(lesen)])
+            # Koordinaten außerhalb eines schon zugeschnittenen Zyklus sind keine Mess-/Modellwerte.
+            restachse = 0
+            for maske in fehlend:
+                if np.ndim(maske) == 0:
+                    if maske:
+                        feld = np.ma.masked_all(feld.shape, dtype=feld.dtype)
+                else:
+                    if np.any(maske):
+                        form = [1] * feld.ndim
+                        form[restachse] = len(maske)
+                        feld = np.ma.array(feld, mask=np.ma.getmaskarray(feld) | np.asarray(maske).reshape(form))
+                    restachse += 1
+            aus.append(feld)
+        if einzeln:
+            return aus[0]
+        achse = sum(np.ndim(np.arange(n)[wahl]) != 0
+                    for n, wahl in zip(self.shape[:self._zeitachse], index[:self._zeitachse]))
+        if aus:
+            return np.ma.stack(aus, axis=achse)
+        form = tuple(np.asarray(np.arange(n)[wahl]).size for n, wahl in zip(self.shape, index)
+                     if np.ndim(np.arange(n)[wahl]) != 0)
+        return np.ma.masked_all(form, dtype=self._vorlage.dtype)
+
+
+class _Zyklen:
+    """Formatunabhängiger PALM-Zyklusleser mit dem Gitter der angeforderten Datei als Bezug."""
+
+    def __init__(self, dateien, bezug):
+        from klimacheck_core.zuschnitt import _gueltige_zeitindizes
+
+        self._dateien, self._bezug = dateien, bezug
+        self._zeiten = [(zyklus, zeit) for zyklus, nc in enumerate(dateien)
+                        for zeit in _gueltige_zeitindizes(nc)]
+        self._zuordnungen = {}
+        self.dimensions = dict(bezug.dimensions)
+        self.dimensions["time"] = _ZeitDimension(bezug.dimensions["time"], len(self._zeiten))
+        self.variables = {name: _ZyklusVariable(self, name) if "time" in v.dimensions else v
+                          for name, v in bezug.variables.items()}
+
+    def _zuordnung(self, zyklus, dim):
+        schluessel = (zyklus, dim)
+        if schluessel not in self._zuordnungen:
+            nc = self._dateien[zyklus]
+            quelle, ziel = nc.variables.get(dim), self._bezug.variables.get(dim)
+            if quelle is not None and ziel is not None and quelle.dimensions == ziel.dimensions == (dim,):
+                fundstellen = {wert: i for i, wert in enumerate(quelle[:].tolist())}
+                indizes = [fundstellen.get(wert, -1) for wert in ziel[:].tolist()]
+            elif len(nc.dimensions[dim]) == len(self._bezug.dimensions[dim]):
+                indizes = np.arange(len(nc.dimensions[dim]))
+            else:
+                raise ValueError(f"Ausgabeachse {dim}: unterschiedliche Längen ohne Koordinaten")
+            self._zuordnungen[schluessel] = np.asarray(indizes, dtype=int)
+        return self._zuordnungen[schluessel]
+
+    def __getattr__(self, name):
+        return getattr(self._bezug, name)
 
     def __getitem__(self, name):
-        return self._mf.variables[name]
+        return self.variables[name]
 
 
 @contextmanager
 def Dataset(pfad, *a, **k):
     """netCDF4.Dataset unter der Sperre _NC_SPERRE; Nutzung wie netCDF4.Dataset in einem with-Block.
 
-    Lesend über alle Zyklen einer PALM-Ausgabe (ausgabezyklen): netCDF4.MFDataset hängt die Zeitachse und alle
-    zeitabhängigen Variablen aneinander, zeitunabhängige Variablen und Attribute stammen aus dem ersten Zyklus.
-    MFDataset liest klassische NetCDF-Dateien und NETCDF4_CLASSIC. Native NETCDF4-Zyklen müssen zuvor durch
-    zuschnitt.py gewandelt werden; die parallele PALM-Ausgabe kann dieses native Format verwenden."""
+    Lesend über alle Zyklen einer PALM-Ausgabe (ausgabezyklen), unabhängig vom NetCDF-Format.
+    Ungeschriebene Zeitslots werden wie beim Zuschnitt ausgelassen. Gitter, zeitunabhängige Variablen
+    und Attribute stammen aus der angeforderten Datei, passend zu _kern. Andere Zyklen werden über ihre
+    gespeicherten Koordinaten zugeordnet; weggeschnittene Zellen bleiben maskiert. Die Dateien bleiben unverändert."""
     from netCDF4 import Dataset as _Dataset
     with _NC_SPERRE:
         teile = ausgabezyklen(pfad) if a in ((), ("r",)) and not k else [pfad]   # nur lesend zusammensetzen
         if len(teile) > 1:
-            from netCDF4 import MFDataset
-            nc = MFDataset([str(t) for t in teile], aggdim="time")
-            try:
-                yield _Zyklen(nc)
-            finally:
-                nc.close()
+            with ExitStack() as offen:
+                dateien = [offen.enter_context(_Dataset(t, "r")) for t in teile]
+                yield _Zyklen(dateien, dateien[teile.index(Path(pfad))])
             return
         with _Dataset(pfad, *a, **k) as nc:
             yield nc
@@ -153,7 +252,8 @@ def _inswdir_bezug(job: Path, fall: str, d: Path) -> list[float] | None:
 
     Der Zuschnitt schneidet die unverschatteten Puffer- und Dachflächen weg, die bisher den Bezug für
     direct_sun lieferten; er sichert das Maximum der vollen Domain vorher je Zyklusdatei. Fehlt ein
-    Eintrag (ungeschnittener Lauf), None: dann gilt wie bisher das Maximum der Datei."""
+    Eintrag für einen noch ungeschnittenen Zyklus, wird dessen Maximum direkt gelesen. Ohne Manifest
+    None: dann gilt wie bisher das Maximum der Datei."""
     from klimacheck_core import zuschnitt
     m = zuschnitt.manifest_laden(job, fall)
     if not m:
@@ -162,7 +262,11 @@ def _inswdir_bezug(job: Path, fall: str, d: Path) -> list[float] | None:
     for teil in ausgabezyklen(d):
         w = ((m.get("dateien") or {}).get(f"OUTPUT/{teil.name}") or {}).get("rtm_rad_inswdir_up_max_w_m2")
         if w is None:
-            return None
+            from netCDF4 import Dataset as _Dataset
+            with _NC_SPERRE, _Dataset(teil, "r") as nc:
+                w = zuschnitt._inswdir_max(nc, zuschnitt._gueltige_zeitindizes(nc))
+            if w is None:
+                return None
         werte.extend(float(x) for x in w)
     return werte
 

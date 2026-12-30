@@ -10,6 +10,14 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Der Ergebnisleser setzt auch native und gemischte NetCDF-Ausgabezyklen
+  nach fehlgeschlagener Formatwandlung zusammen. Ungeschriebene Zeitslots
+  entfallen; teilweise zugeschnittene Gitter werden über ihre Koordinaten
+  zugeordnet. Der gespeicherte Freiflächenbezug für den Sonnenanteil bleibt
+  erhalten. Das Lesen verändert keine Ausgabedateien.
+- Der Arbeitsstand trennt bestätigte Befunde, Korrekturen, Prüfnachweise,
+  Commits und Bereitstellung. Überholte Commitangaben sind nachgeführt;
+  offene Teilprüfungen gelten nicht als vollständiger Dateiabschluss.
 - Die Laufverwaltung erklärt die Formatvoraussetzung beim gemeinsamen Lesen
   mehrerer Ausgabeteile und die Grenze nach fehlgeschlagener Nachbearbeitung.
   Deutscher und englischer Text unterscheiden den historischen Restart-Test

@@ -1,5 +1,32 @@
 # DECISIONS – Entscheidungen
 
+## Ausgabezyklen nach fehlgeschlagener Formatwandlung lesen (30.12.2026)
+
+Die Projektleitung beauftragt die Programmkorrektur für T-FORT-01. Der
+Ergebnisleser setzt native, klassische und gemischte NetCDF-Ausgabezyklen
+lesend zusammen, auch wenn die Nachbearbeitung nur einen Teil der Dateien
+ersetzt hat. Ungeschriebene Zeitslots werden nach derselben Regel wie beim
+Zuschnitt ausgelassen. Bezug für das räumliche Gitter ist die angeforderte
+Datei, zu der auch die Kernmaske gehört. Bereits zugeschnittene und volle
+Gitter werden anhand ihrer gespeicherten Koordinaten zugeordnet; nicht mehr
+vorhandene Zellen bleiben ohne Wert. Es gibt keine Interpolation, erneute
+Rechnung oder Änderung der gespeicherten Ausgaben. Der gesicherte
+Freiflächenbezug für den Sonnenanteil bleibt auch beim teilweisen Zuschnitt
+erhalten. Eine fehlgeschlagene
+Nachbearbeitung bleibt im Laufprotokoll sichtbar. Eine neue Startsperre
+oder ein geänderter PALM-Endstatus ist damit nicht beauftragt.
+
+## Prüfstand und offener Rest für 0.3 (30.12.2026)
+
+Die Projektleitung verlangt eine konsistente Dokumentation für 0.3 und die
+Bearbeitung auffallender Fehler. Bei themenweiser Prüfung wird je berührter
+Datei festgehalten, welcher Umfang geprüft wurde und welcher Rest offen
+oder noch nicht erfasst ist. Eine einzelne Fundstelle bedeutet keinen
+vollständigen Dateiabschluss. Der aktuelle Stand in STATE trennt Befund,
+Korrektur, Prüfnachweis, Commit und Bereitstellung. Überholte Statusangaben
+werden anhand des Git-Verlaufs nachgeführt; fehlende Laufnachweise bleiben
+offen. Eine bloße Dokumentationskorrektur gilt nicht als Programmkorrektur.
+
 ## Zugangsanfrage per E-Mail (30.12.2026)
 
 Die Projektleitung wünscht auf der Anmeldeseite eine E-Mail-Anfrage mit

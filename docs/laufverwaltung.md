@@ -183,15 +183,19 @@ flowchart LR
   die Fortsetzung läuft mit den eingefrorenen palmrun-Optionen des Falls.
 - Jeder Teil schreibt eigene Ausgabedateien (`<fall>_3d.000.nc`, `.001.nc` …). Nach dem Lauf entfernt `zuschnitt.py`
   ungeschriebene Zeitslots paralleler NetCDF-4-Dateien und komprimiert auf `NETCDF4_CLASSIC`; die Leser setzen die
-  Zyklen entlang der Zeitachse zusammen (`ergebnisse.Dataset`, `netCDF4.MFDataset`). Die Vorschau eines laufenden
+  Zyklen entlang der Zeitachse zusammen (`ergebnisse.Dataset`). Die Vorschau eines laufenden
   Laufs zeigt nur den laufenden Teil.
-- Für den gemeinsamen Zugriff auf mehrere Zyklen benötigt der Leser klassisches NetCDF oder
-  `NETCDF4_CLASSIC`. Mehrere native `NETCDF4`-Dateien sind mit diesem Leser vor der Formatwandlung
-  nicht gemeinsam lesbar. Schlägt die Nachbearbeitung fehl, protokolliert das Laufskript den Fehler,
-  lässt die betroffenen Rohdateien erhalten und setzt nach erfolgreicher PALM-Rechnung dennoch
-  `FERTIG` (`batch.lauf_block`). Dieser Status allein belegt deshalb nicht, dass die gesamte
-  Ausgabefolge bereits gemeinsam gelesen werden kann. Das betrifft die nachgelagerte Auswertung,
-  nicht die berechneten PALM-Werte.
+- Der Ergebnisleser setzt klassische, native `NETCDF4`- und gemischte Ausgabezyklen gemeinsam
+  zusammen und lässt ungeschriebene Zeitslots aus. Das Gitter der angeforderten Datei ist der Bezug
+  für die zugehörige Kernmaske. Bereits zugeschnittene und volle Gitter werden über ihre gespeicherten
+  Koordinaten zugeordnet; weggeschnittene Zellen bleiben ohne Wert. Der Leser interpoliert nicht und
+  verändert keine Dateien. Beim Sonnenanteil bleibt der gesicherte Freiflächenbezug zugeschnittener
+  Zyklen erhalten; für unveränderte Zyklen wird er aus deren Ausgabe gelesen.
+- Schlägt die Nachbearbeitung fehl, protokolliert das Laufskript den Fehler, lässt die betroffenen
+  Rohdateien erhalten und setzt nach erfolgreicher PALM-Rechnung dennoch `FERTIG` (`batch.lauf_block`).
+  Gültige native oder teilweise gewandelte Ausgaben bleiben gemeinsam lesbar; die fehlgeschlagene
+  Nachbearbeitung selbst ist damit nicht erledigt. Die Korrektur betrifft die nachgelagerte
+  Auswertung, nicht die berechneten PALM-Werte.
 - Läufe über den Rechenknoten (getrennter Betrieb) rechnen ebenfalls in Teilen; Sichern und Weiterrechnen gibt
   es dort noch nicht.
 - **Start von vorn bei vorhandener Sicherung** (creu 24.12.2026): Ist der Start von vorn erlaubt, räumt
