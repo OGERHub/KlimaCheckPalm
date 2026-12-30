@@ -52,20 +52,39 @@ async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true, um
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 // Die echte Anmeldeseite gibt das Mailziel erst nach einer ausdrücklichen Aktion frei.
-{
+(async()=>{
  const seite=fs.readFileSync(__dirname+'/../klimacheck_web/benutzer.py','utf8');
  const adresse=['info','spatialmodeling.org'].join('@');
  assert(!seite.includes(adresse),'Empfänger nicht im Klartext im HTML-Quelltext');
  assert(!/<a[^>]+href=["']mailto:/i.test(seite),'kein fertiger Mail-Link für einfache Crawler');
  assert(/<button type="button" id="zuganganfragen" data-i18n="ui.login.request_access"/.test(seite));
  const skript=seite.match(/<script src="\/sprache\.js"><\/script><script>([\s\S]*?)<\/script>/)[1];
- const elemente=new Map(),location={href:'/anmelden'};
- const c={location,document:{getElementById:id=>{
-  if(!elemente.has(id))elemente.set(id,{});
+ const elemente=new Map(),location={href:'/anmelden'},kopiert=[];
+ const c={location,navigator:{clipboard:{writeText:async text=>{kopiert.push(text)}}},document:{getElementById:id=>{
+  if(!elemente.has(id))elemente.set(id,{value:'',open:false,focus(){this.fokussiert=true},select(){this.markiert=true}});
   return elemente.get(id);
  }}};
  vm.createContext(c);vm.runInContext(skript,c);
  assert.equal(location.href,'/anmelden','ohne Klick kein Öffnen des Mailprogramms');
+ assert(!elemente.has('zugangadresse')||!elemente.get('zugangadresse').value,'Adresse vor der Aktion leer');
+ const kontakt=elemente.get('zugangkontakt');
+ kontakt.ontoggle();
+ assert(!elemente.has('zugangadresse')||!elemente.get('zugangadresse').value,'geschlossen keine Adresse bereitstellen');
+ kontakt.open=true;kontakt.ontoggle();
+ assert.equal(elemente.get('zugangadresse').value,adresse);
+ assert.equal(location.href,'/anmelden','Webmailer-Anzeige öffnet kein Mailprogramm');
+ await elemente.get('zugangkopieren').onclick();
+ assert.deepEqual(kopiert,[adresse]);
+ assert.equal(location.href,'/anmelden');
+ assert.equal(elemente.get('zugangkopiert').textContent,'Adresse kopiert.');
+ for(const clipboard of [undefined,{writeText:async()=>{throw Error('Zugriff verweigert')}}]){
+  c.navigator.clipboard=clipboard;
+  const feld=elemente.get('zugangadresse');feld.markiert=false;feld.fokussiert=false;
+  await elemente.get('zugangkopieren').onclick();
+  assert(feld.markiert&&feld.fokussiert,'ohne Zwischenablage von Hand kopierbar');
+  assert.equal(feld.value,adresse);
+  assert.equal(elemente.get('zugangkopiert').textContent,'Bitte die angezeigte Adresse markieren und kopieren.');
+ }
  elemente.get('zuganganfragen').onclick();
  const ziel=new URL(location.href);
  assert.equal(ziel.protocol,'mailto:');
@@ -73,7 +92,9 @@ async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true, um
  assert.equal(ziel.searchParams.get('subject'),'klimacheck account anfrage');
  for(const sprache of ['de','en']){
   const texte=JSON.parse(fs.readFileSync(__dirname+'/../klimacheck_web/i18n/'+sprache+'.json','utf8'));
-  assert(texte['ui.login.no_access']&&texte['ui.login.request_access']);
+  for(const key of ['no_access','request_access','webmail','contact_address','contact_subject','copy_address','address_copied','copy_address_manual']){
+   assert(texte['ui.login.'+key],key+' in '+sprache);
+  }
  }
- console.log('Zugangsanfrage: Empfänger erst beim Klick, richtiger Betreff und Texte in Deutsch und Englisch.');
-}
+ console.log('Zugangsanfrage: Mailprogramm, Webmailer-Anzeige, Kopieren und Rückfall ohne Zwischenablage geprüft; Adresse zunächst maskiert.');
+})().catch(e=>{console.error(e);process.exitCode=1});

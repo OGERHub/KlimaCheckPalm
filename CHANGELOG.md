@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Auf der Anmeldeseite lässt sich die Kontaktadresse für Webmailer anzeigen
+  und kopieren. Der Betreff ist sichtbar; bei fehlender Zwischenablage bleibt
+  die Adresse von Hand kopierbar. Der Aufruf des lokalen Mailprogramms bleibt
+  zusätzlich verfügbar.
 - Der Empfänger für Zugangsanfragen ist auf die neue Kontaktadresse
   umgestellt; Maskierung und Betreff bleiben erhalten.
 - Der Ergebnisleser setzt auch native und gemischte NetCDF-Ausgabezyklen

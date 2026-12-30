@@ -277,7 +277,7 @@ def szenariokennung(typ, tags):
 SEITE_V2 = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}
-input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}#zuganganfragen{border:0;background:none;color:#23575d;padding:0;text-decoration:underline;cursor:pointer}</style>
+input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}#zuganganfragen,#zugangkopieren{border:0;background:none;color:#23575d;padding:0;text-decoration:underline;cursor:pointer}</style>
 </head><body>""" + ANMELDEKOPF + """
 <p data-i18n="ui.login.password_prompt">Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
 <form id="f"><label><span data-i18n="ui.login.login">Login</span> <input id="l" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
@@ -285,11 +285,31 @@ input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;m
 <p><a href="/datenschutz" target="_blank" rel="noopener" data-i18n="ui.login.privacy">Impressum und Datenschutzhinweise</a> <small data-i18n="ui.login.privacy_once">(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
 <div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox"><span data-i18n="ui.login.privacy_read">Ich habe die Hinweise zur Kenntnis genommen.</span></label></div>
 <button data-i18n="ui.login.submit">Anmelden</button></form><p id="m" role="status"></p>
-<p><span data-i18n="ui.login.no_access">Noch kein Zugang?</span> <button type="button" id="zuganganfragen" data-i18n="ui.login.request_access">Per E-Mail anfragen</button>.</p><a href="/admin" data-i18n="ui.login.admin">Admin-Anmeldung</a>
+<p><span data-i18n="ui.login.no_access">Noch kein Zugang?</span> <button type="button" id="zuganganfragen" data-i18n="ui.login.request_access">Per E-Mail anfragen</button>.</p>
+<details id="zugangkontakt"><summary data-i18n="ui.login.webmail">Webmailer: Adresse anzeigen</summary>
+<label><span data-i18n="ui.login.contact_address">E-Mail-Adresse</span><input id="zugangadresse" readonly autocomplete="off" spellcheck="false"></label>
+<p><span data-i18n="ui.login.contact_subject">Betreff</span>: <span>klimacheck account anfrage</span></p>
+<button type="button" id="zugangkopieren" data-i18n="ui.login.copy_address">Adresse kopieren</button>
+<p id="zugangkopiert" role="status"></p></details>
+<p><a href="/admin" data-i18n="ui.login.admin">Admin-Anmeldung</a></p>
 <script src="/sprache.js"></script><script>
+const zugangAdresse=()=>String.fromCharCode(105,110,102,111,64,115,112,97,116,105,97,108,109,111,100,101,108,105,110,103,46,111,114,103);
 document.getElementById('zuganganfragen').onclick=()=>{
- const adresse=String.fromCharCode(105,110,102,111,64,115,112,97,116,105,97,108,109,111,100,101,108,105,110,103,46,111,114,103);
- location.href='mailto:'+adresse+'?subject='+encodeURIComponent('klimacheck account anfrage');
+ location.href='mailto:'+zugangAdresse()+'?subject='+encodeURIComponent('klimacheck account anfrage');
+};
+document.getElementById('zugangkontakt').ontoggle=()=>{
+ if(document.getElementById('zugangkontakt').open)document.getElementById('zugangadresse').value=zugangAdresse();
+};
+document.getElementById('zugangkopieren').onclick=async()=>{
+ const feld=document.getElementById('zugangadresse'),status=document.getElementById('zugangkopiert');
+ feld.value=zugangAdresse();
+ try{
+  await navigator.clipboard.writeText(feld.value);
+  status.textContent=globalThis.KCSprache?.t('ui.login.address_copied')||'Adresse kopiert.';
+ }catch(e){
+  feld.focus();feld.select();
+  status.textContent=globalThis.KCSprache?.t('ui.login.copy_address_manual')||'Bitte die angezeigte Adresse markieren und kopieren.';
+ }
 };
 document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},

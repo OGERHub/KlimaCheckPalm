@@ -1,5 +1,14 @@
 # DECISIONS – Entscheidungen
 
+## Kontaktadresse auch für Webmailer (30.12.2026)
+
+Die Projektleitung verlangt neben dem Öffnen des lokalen Mailprogramms
+eine Kontaktadresse für Nutzer eines Webmailers. Die Anmeldeseite zeigt
+Adresse und Betreff auf Anforderung und bietet das Kopieren der Adresse.
+Ohne Zugriff auf die Zwischenablage kann die Adresse von Hand kopiert
+werden. Sie wird weiterhin erst nach der Nutzeraktion zusammengesetzt.
+Die Anwendung legt keinen Mailanbieter und kein Mailprogramm fest.
+
 ## Empfänger der Zugangsanfrage ersetzen (30.12.2026)
 
 Die Projektleitung ersetzt die bisherige Empfängeradresse durch das

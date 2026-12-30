@@ -103,6 +103,13 @@ in der Arbeitsliste je Datei ausdrücklich nachgeführt.
 
 ## Zugangsanfrage auf der Anmeldeseite (30.12.2026)
 
+Für Webmailer ist im Arbeitsbaum zusätzlich „Webmailer: Adresse anzeigen“
+ergänzt. Die Adresse wird erst beim Öffnen angezeigt, der Betreff steht
+daneben. Ein Kopierknopf übernimmt die Adresse; bei fehlender oder
+verweigerter Zwischenablage wird sie zum manuellen Kopieren markiert.
+Der Node-Test prüft diese Wege und den unveränderten Mailprogramm-Aufruf.
+Diese Ergänzung ist noch nicht committet oder im laufenden Betrieb geprüft.
+
 Die Anmeldeseite bietet eine E-Mail-Anfrage mit dem vorgegebenen Betreff.
 Der Empfänger wird erst beim Klick zusammengesetzt und an das Mailprogramm
 übergeben. Die Adresse steht nicht im Klartext der Seite und nicht als

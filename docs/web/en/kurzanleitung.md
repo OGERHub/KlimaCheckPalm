@@ -1,12 +1,15 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: a54b3a630db82dcf79cdcf8c730367f79791bfde9fcc3da933a111a5a6c668b0 -->
+<!-- source-sha256: 0b4748c7ba632e8bc8525c700b5ce8d0866872f3accb94fe30a7d65621c07d47 -->
 
 Version 0.2.0. [User manual](anleitung.md).
 
 Need an account? Select **Request access by email** on the sign-in page.
 This opens your email application with the recipient and the subject
 “klimacheck account anfrage”. The project lead provides your account details.
+If you use webmail, select **Using webmail? Show address** instead.
+You can copy the contact address and use the displayed subject in your webmail application.
+If clipboard access is unavailable, select and copy the address manually.
 
 ## Example: What would an extra tree do for the schoolyard?
 

@@ -5,6 +5,9 @@ Version 0.2.0. [Ausführliche Anleitung](anleitung.md).
 Noch kein Zugang? Wähle auf der Anmeldeseite **Per E-Mail anfragen**.
 Das öffnet dein Mailprogramm mit Empfänger und dem Betreff
 „klimacheck account anfrage“. Die Zugangsdaten erhältst du von der Projektleitung.
+Wenn du einen Webmailer verwendest, öffne stattdessen **Webmailer: Adresse anzeigen**.
+Dort kannst du die Kontaktadresse kopieren und den angezeigten Betreff übernehmen.
+Ohne Zugriff auf die Zwischenablage lässt sich die Adresse von Hand markieren und kopieren.
 
 ## Beispiel: Was bringt ein zusätzlicher Baum am Schulhof?
 
