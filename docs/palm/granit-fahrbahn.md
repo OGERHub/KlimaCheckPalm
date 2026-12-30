@@ -1,5 +1,12 @@
 # Granit-Fahrbahn: geschätzte Albedo
 
+Im aktuellen Katalog hat Granit-Fahrbahn (Code 16) die Albedo 0,28 als
+Mittel aus G002 und G005. Granit-Parktasche (Code 17) verwendet 0,22 nach
+G005. Die Materialdatenbank führt beide als literaturgestützte Projektwerte.
+[Kotthaus et al. (2014)](../literatur/literatur.md#kotthaus2014).
+
+## Historische Festlegung anhand der Fotos
+
 Festlegung vom 17. November 2026 für das vom Projektleiter bereitgestellte Foto.
 Die Referenzfläche beträgt laut Projektleiter 1 × 1 m. Sie bestimmt weder
 Modellraster noch Schichtdicke. Der Ausschnitt zeigt ein Gemisch heller und dunkler

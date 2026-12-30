@@ -74,7 +74,7 @@ Z0_UTCI = 0.01               # m; Referenzprofil der UTCI, wie PALM (Z. 1789–1
 
 def wind_auf_10m(ws, hoehe):
     """Wind in Höhe ``hoehe`` logarithmisch auf 10 m, z0 = 0,01 m (Umrechnung wie PALM-BIO,
-    dort mit Verweis auf Bröde et al. 2012, Gl. 3; die Gleichung selbst ist hier nicht im Volltext geprüft)."""
+    PALM-BIO verweist auf Bröde et al. 2012, Gl. 3)."""
     return np.asarray(ws, dtype=float) * np.log(10.0 / Z0_UTCI) / np.log(hoehe / Z0_UTCI)
 
 

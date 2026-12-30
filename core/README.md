@@ -1,5 +1,10 @@
 # core – Strang A: Adapter zwischen Standortpaket und PALM
 
+Der Adapter berechnet unter anderem Wetterprofile, Bodenanfangszustände,
+HOSTRADA-Strahlung und Komfortgrößen. Für LES schreibt er die dokumentierten
+PALM-Quelltextkorrekturen je Fall. Die Module und ihre Belegketten sind in
+[SCIENCE](../SCIENCE.md) und den [eigenen Verfahren](../docs/palm/eigene-physik.md) beschrieben.
+
 Stand 14.11.2026. Der Kern rechnet keine Atmosphäre. Er übersetzt ein Standortpaket
 ([spec/standortpaket.md](../spec/standortpaket.md)) und einen Antrieb in die Eingaben von PALM 25.10.1,
 legt Gitter und Puffer fest und rechnet aus PALM-Ausgaben nach, was PALM selbst nicht liefert

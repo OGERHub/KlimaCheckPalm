@@ -1,6 +1,6 @@
 # ARCHITECTURE – verbindlicher Aufbau
 
-Stand 05.12.2026, Version 0.2.0. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
+Kurzfassung der Architektur, ausführlich in den verlinkten Dokumenten. Begründungen und
 verworfene Alternativen: [DECISIONS.md](DECISIONS.md). Was davon umgesetzt ist: [STATE.md](STATE.md).
 
 ## Grundsatz
@@ -210,7 +210,9 @@ Drei Teile sollen getrennt liegen können: der **Webserver** (Oberfläche, Szena
   [Verteilter Betrieb](docs/verteilter-betrieb.md).
 
 
-## Entwicklung und Veröffentlichung (04.12.2026)
+## Frühere Veröffentlichungspraxis (04.12.2026)
+
+Seit dem 29.12.2026 trägt das bereinigte öffentliche main die Entwicklung. Siehe [DECISIONS](DECISIONS.md).
 
 Die führende Entwicklung bleibt `main` mit ihrer bisherigen Git-Abstammung.
 Die öffentliche Fassung 0.1.0 ist eine gezielt zusammengestellte Ausgabe dieses

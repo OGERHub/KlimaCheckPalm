@@ -1,6 +1,6 @@
 # Auswertung: gemeinsame Werkzeuge
 
-Stand 15.11.2026, Konzept, nichts davon umgesetzt. Diskutiert mit dem Projektleiter am 15.11.2026. Zwei Vorhaben
+Ausgangspunkt war der Entwurf vom 15.11.2026. Szenariopakete und Lauf- und Vergleichsberichte sind im Code vorhanden. Diskutiert mit dem Projektleiter am 15.11.2026. Zwei Vorhaben
 nutzen diese Werkzeuge mit **unterschiedlicher Stoßrichtung** und werden getrennt geführt:
 
 - Paper: Auswertungen für das Software-Metapaper (internes Archiv): zeigt, dass KlimaCheck seine eigenen
@@ -45,7 +45,7 @@ Basisdokument zu einem Lauf bzw. einem Vergleich, menschenlesbar, einmal am Ende
 
 **Umgesetzt (0.9.25, erste Stufe):** `web/klimacheck_web/bericht.py` (Aufruf in [Werkzeuge](werkzeuge.md)). HTML
 plus JSON als Datenpaket plus `.sha256`; Kennzahlen im Untersuchungsgebiet je Ausgabezeit (Min, P5, Mittel,
-Median, P95, Max sowie UTCI-Klassenanteile). Der Vergleichsbericht rechnet **Basislauf − Szenariolauf** (*Base run − Scenario run*) je Ausgabeindex
+Median, P95, Max sowie UTCI-Klassenanteile). Der Vergleichsbericht rechnet **Basislauf − Szenariolauf** (*Base run − Scenario run*) für gegenseitig nächstgelegene lokale Ausgabezeiten innerhalb der Vergleichstoleranz
 und schreibt beide HTML-Sprachfassungen (`.de.html`, `.en.html`) neben `.json` und `.sha256`.
 Der Bericht zeigt beide Ortszeiten, stellt Standort, Antrieb, Modus und Gitter gegenüber und lässt sich unter „Simulationen vergleichen“ direkt im Browser öffnen. Zellstatistiken setzen
 gleiche Rasterform, CRS und Transformation voraus. [Vergleichsbericht](i18n/roadmap-schicht-3.md#3-vergleichsbericht)

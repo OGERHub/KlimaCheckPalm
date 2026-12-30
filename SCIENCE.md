@@ -1,16 +1,21 @@
 # SCIENCE – physikalische Grundlagen und zulässige Näherungen
 
-Stand 19.11.2026. Normative Kurzfassung: was gerechnet wird, welche Näherungen gelten und wo sie begründet sind.
+Normative Kurzfassung: was gerechnet wird, welche Näherungen gelten und wo sie begründet sind.
 Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tagesgang.md),
 [Antrieb: Wege, Bedarf, Adapter](docs/palm/antrieb-wege.md), [Begrünung](docs/palm/begruenung.md),
 [Auswertung](docs/auswertung-konzept.md). Entscheidungen: [DECISIONS.md](DECISIONS.md).
 
 ## Grundsätze
 
-- **PALM rechnet die Physik** (PALM 25.10.1: LES, USM/BSM, RTM, LSM, PCM, BIO;
-  [ADR 0002](docs/adr/0002-palm-vorrang.md)). KlimaCheck entwickelt keinen eigenen Strömungslöser und keine eigene
-  Energiebilanz. Eigene Rechnungen gibt es nur für die Auswertung (UTCI; Sonnenstunden aus der PALM-Strahlung
-  `rtm_rad_inswdir_up`) und sind benannt. Eine eigene Schattenrechnung gibt es nicht mehr (DECISIONS 05.12.2026).
+- **PALM löst Strömung, Energiebilanz und Strahlung.** KlimaCheck ergänzt eigene
+  Berechnungen für Wetterantrieb, Initialisierung, Vegetationsabbildung und
+  Auswertung. Dazu zählen Temperatur und Feuchte mit konsistentem Druckbezug,
+  Bodenjahreswelle, HOSTRADA-Strahlung, Kronenabbildung, UTCI und Sonnenstunden.
+  [Eigene Verfahren und Belege](docs/palm/eigene-physik.md) · [Meteodatenschnittstelle](docs/meteo-schnittstelle.md).
+- **KlimaCheck korrigiert PALM je LES an fünf Stellen.** Drei betreffen
+  Randwerte, eine die Vektorisierung und eine den Filter des synthetischen
+  Turbulenzgenerators. Beschreibung, PALM-Fundstellen und Prüfnachweise stehen
+  beim [GPL-Patch](docs/palm/palm-source-corrections.md).
 - **Wetterantrieb, Initialisierung und Auswertegeometrie bleiben getrennt.**
 - **Vergleiche nur bei gleichem Gitter:** Alle Szenarien eines Standorts rechnen mit derselben Domainhöhe
   (h_max über alle Szenarien), damit Differenzen keine Gitterwirkung enthalten.

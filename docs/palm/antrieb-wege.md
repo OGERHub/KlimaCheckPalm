@@ -1,5 +1,10 @@
 # Antrieb für PALM: Wege, Bedarf, Adapter
 
+Die Beschreibung des laufenden Importwegs, der Zeitbezüge und der Übergabe an
+den Rechenfall steht in der [Meteodatenschnittstelle](../meteo-schnittstelle.md).
+Für TRY und HOSTRADA wird die Rasterzelle am Fallstandort verwendet. Der
+historische Einstieg unten stammt aus der frühen Adapterplanung.
+
 Stand 15.11.2026, Version 0.9.20. Analyse vor der Umsetzung, ergänzt um die ersten Adapter (TRY, eigene CSV) und die Ablage: Auf welchen Wegen lässt sich KlimaCheck
 antreiben, was braucht PALM dafür in welcher Auflösung und in welchem Format, und welches Futter braucht
 jeder Adapter. Gelesen wurden der PALM-Quelltext 25.10.1 (`netcdf_data_input_mod.f90`,

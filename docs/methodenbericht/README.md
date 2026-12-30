@@ -1,5 +1,9 @@
 # KlimaCheck 0.1.0 – Methodenbericht
 
+Der Bericht gehört zum veröffentlichten Stand 0.1.0. Das beschriebene
+Lernpaar enthält ausgewählte, bereits berechnete Ausgaben. Für die aktuelle
+Kurszuordnung und die Zugänge gilt die [Anleitung zur Unterrichtsvorbereitung](../web/de/unterrichtsprofile.md#unterricht-vorbereiten).
+
 Der Methodenbericht liegt als deutscher [Markdown-Entwurf](Bericht.de.md) und
 [PDF](KlimaCheck-0.1.0-Methodenbericht-Entwurf.pdf) sowie als englischer
 [Markdown-Entwurf](Bericht.md) und [PDF](KlimaCheck-0.1.0-Methods-Report-Draft.pdf) vor.

@@ -1,5 +1,14 @@
 # Datenablage: Projekte
 
+Für eine Reproduktion beginnt man beim Fallrezept, den gebundenen
+Eingaben und dem Laufbericht. Der Bericht hält Wetter, Materialgrundlagen,
+Quellstände, PALM-Anpassungen und Prüfsummen fest. Für erneutes Rechnen
+braucht man die passende PALM- und KlimaCheck-Umgebung sowie die
+vollständigen Eingaben des Falls. Das NetCDF-Eingabearchiv enthält die
+vorbereiteten Eingaben und Kontext. Das Analysepaket dient der
+Weiterarbeit an Ergebnissen. Das Lernpaar enthält ausgewählte Ausgaben für
+den Unterricht. [Eingabearchiv](../spec/modellexport.md) · [Lernpaar](methodenbericht/README.md#lernpaar).
+
 Stand 14.11.2026. Entscheidung des Projektleiters: Studien liegen in Datenordnern, getrennt vom Code,
 und sind für wissenschaftliche Nutzung zusätzlich versionierbar.
 

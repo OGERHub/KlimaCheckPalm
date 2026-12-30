@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Öffentliche Entwicklung und Dokumentation (29.12.2026)
+
+Die bereinigte öffentliche History auf main trägt die weitere Entwicklung.
+Die frühere private History bleibt Archiv. Der Changelog unterscheidet den
+Release 0.2.0 vom 14.12.2026 von der späteren Entwicklung. Die nächste
+Versionsnummer bleibt offen. Der Einstieg verlinkt den laufenden Server,
+Lernpfade, KlimaCheck-eigene Physik, PALM-Korrekturen und die Reproduktion aus
+den gebündelten Paketen. Die deutsche Fachdokumentation wird zuerst abgeglichen.
+Die englischen Anleitungen bleiben direkt auffindbar. Die parallele englische
+Fachdokumentation folgt als zweite Stufe.
+
 Index aller verbindlichen Entscheidungen, neueste zuerst. **Entschieden hat jeweils der Projektleiter**; Vorschläge
 und Recherchen kamen auch von KI-Assistenten ([AGENTS.md](AGENTS.md)). Eine Zeile je Entscheidung: was gilt, warum,
 was verworfen wurde, wo es ausführlich steht. Grundsatzentscheidungen haben eine Langfassung als ADR in

@@ -13,7 +13,7 @@ Die Stufen lassen sich in einem Standort mischen:
       veg_typ 3 (Bestand) mit veg_lai: LAD-Profil von palm_csd (palm_baum.lad_flaeche).
   2 Parameterbaum (mittel)
       standort.Baum: Höhe, Kronenansatz, Kronenradius, Dichteklasse -> Rotationsellipsoid,
-      LAD aus dem Materialkatalog (kronendichte_lad_m2_m3, Annahme).
+      LAD aus dem Materialkatalog (kronendichte_lad_m2_m3, mit Herkunft in der Materialdatenbank).
   3 PALM-Baum (ernsthaft)
       standort.pflanzen: Gattung, Position und wahlweise Höhe, Kronendurchmesser,
       Stammdurchmesser, LAI, Form. LAD und BAD erzeugt der Baumgenerator von PALM

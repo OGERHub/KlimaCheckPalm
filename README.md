@@ -1,111 +1,70 @@
 # KlimaCheck
 
-Version **0.2.0** (14.12.2026, [Release-Notiz](docs/release-0.2.0.md)); alle Versionen unter der Konzept-DOI
-`10.5281/zenodo.24750414`, Version 0.1.0 unter `10.5281/zenodo.24750415` (`OGERHub/KlimaCheckPalm`). Dieses Repository bleibt die
-führende Entwicklung mit ihrer bisherigen Git-Historie; `klimacheck-public` ist
-die Veröffentlichungskopie. Aktueller Stand und offene Arbeiten: [STATE.md](STATE.md).
-Beide Methodenberichte liegen unter [docs/methodenbericht/](docs/methodenbericht/README.md).
+**[Anwendung öffnen](https://palm.spatialmodeling.org/)** · [English user guide](docs/web/en/anleitung.md) · [English methods report (0.1.0)](docs/methodenbericht/Bericht.md)
 
+KlimaCheck ist eine Browseranwendung für Mikroklima in Schule, Lehre und
+Planung. Lernende und Planende untersuchen, wie Bäume, Beläge oder Gebäude
+Strahlung, Temperatur und thermische Belastung verändern. Standorte entstehen
+aus Geodaten oder eigener Kartierung. Mit PALM berechnete Karten und
+Zeitreihen lassen sich vergleichen und für QGIS ausgeben.
 
-Bildungs- und Partizipationswerkzeug für klimaresilientes, adaptives Verständnis:
-Schülerinnen und Schüler untersuchen am eigenen Schulhof, wie Bäume, Beläge und
-Gebäude Strahlung, Oberflächen- und Lufttemperatur und die thermische Belastung
-verändern – und begründen Maßnahmen mit dem Modell.
+## Unterricht
 
-**Ziel:** an beliebigen Standorten einsetzbar, physikalisch belastbar und
-schlicht, schnell auf einem normalen Mehrkernrechner, mit einfacher Web-Oberfläche.
-Gerechnet wird mit PALM 25.10.1 (LES-Tagesgang über Offline-Nesting oder Oberflächenmodus,
-[ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)); KlimaCheck baut die Eingaben, steuert
-die Läufe und bereitet die Ergebnisse auf. Einen eigenen Strömungs- oder Strahlungslöser gibt es nicht.
+Im Lernpfad **Schulhof planen** bilden Lernende Hypothesen und vergleichen
+vorbereitete Ist- und Plan-Ergebnisse im Tagesgang. Eigene Varianten und
+Rechnungen sind eine zuschaltbare Vertiefung. Lehrkräfte bereiten Laufpaar und
+Aufträge vor. Die Administration verwaltet Lernzugänge, Rollen und die
+zweisprachige Lernpfadbibliothek.
 
-**Zentrale Dokumente:** [AGENTS.md](AGENTS.md) (Arbeitsregeln), [ARCHITECTURE.md](ARCHITECTURE.md) (Aufbau),
-[SCIENCE.md](SCIENCE.md) (Physik und Näherungen), [STATE.md](STATE.md) (Stand), [DECISIONS.md](DECISIONS.md)
-(Entscheidungen), [CHANGELOG.md](CHANGELOG.md).
+[Handreichung Schulhof planen](docs/web/de/handreichung-schulhof.md) · [Kursvorbereitung und Rollen](docs/web/de/unterrichtsprofile.md)
 
-## Aufbau
+![Gezeichneter Beispielcampus mit zwei Messorten](web/klimacheck_web/static/lernpfad-illustrationen/kursort.png)
 
-| Ordner | Inhalt |
-| --- | --- |
-| `core/` | Strang A: Adapter Standortpaket → PALM (Treiber, Gitter, Antrieb, Szenarien, UTCI) ([core/README.md](core/README.md)) |
-| `site/` | Strang B: Basismodelle aus offenen Daten (Landesadapter, QGIS), Projektläufer ([site/README.md](site/README.md)) |
-| `spec/` | Standortpaket – die einzige Schnittstelle zwischen Strang A und B |
-| `web/` | Weboberfläche: Standort, Szenarien, Antrieb, Fälle und Batches, Ergebnisse ([web/README.md](web/README.md)) |
-| `validation/` | Fallbau für PALM (`palm/les_tag`), Burntest, Messreihen, Prüfstand |
-| `install/` | Einrichtung auf einem Rechner (PALM, PALM-meteo, venv, Prüfung) ([install/README.md](install/README.md)) |
-| `scripts/` | Dokumentationspflege und venv |
-| `legacy/` | KlimaCheck v0.8 und Planung eines eigenen Kerns (Diskussionsstand 14.11.2026), eingefroren; veröffentlicht ist davon nur `legacy/klimacheck-v0.8/app/geometry.json`, die Quelle des Legacy-Hofs |
-| `docs/` | Arbeitsstand, Methode, Entscheidungen (ADR), Werkzeuge, Ablage, Literatur |
+*Erfundener Campus aus dem Lernpfad „Mikroklima auf der Spur“, mit ImageGen erstellt. [Herkunft der Illustration](docs/web/de/unterrichtsprofile.md#mikroklima-auf-der-spur).*
 
-Die Daten (Projekte, Basismodelle, Antriebe, Batches) liegen nicht im Code-Repository, sondern im
-Datenordner `KC_DATEN` mit eigenem git-Verlauf ([Ablage](docs/ablage.md)). Die PALM-Läufe liegen in
-`KC_PALM_ARBEIT` (Vorgabe `~/dev/_palm_runs`). Welches Paket was enthält, von der Eingabe bis zur Ausgabe:
-[Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgabe).
+## Physik und PALM
 
-Die beiden Stränge bleiben getrennt: `core/` importiert nichts aus `site/`, und
-`site/` liefert nur ein Standortpaket nach `spec/`.
+PALM 25.10.1 rechnet die Strömung in der LES und die Oberflächen- und
+Strahlungsprozesse. Im Oberflächenmodus bleiben Luft und Wind vorgegeben.
+KlimaCheck berechnet Wetterprofile, Vorlauf- und Bodenanfangszustände,
+bildet Materialien und Vegetation ab und leitet Auswertegrößen wie UTCI ab.
+Für LES erstellt der Fallbauer korrigierte Kopien von zwei PALM-Quelldateien.
+Die Fallangaben protokollieren die Herkunft und Prüfsummen.
 
-## Stand
+[Physikalische Grundlagen](SCIENCE.md) · [Eigene Verfahren und Belege](docs/palm/eigene-physik.md) · [Fünf PALM-Korrekturen und Patch](docs/palm/palm-source-corrections.md)
 
-Was steht, läuft und offen ist, führt allein der [Arbeitsstand](STATE.md); was im
-Repository implementiert ist, der [Softwarestand](STATE.md#software); die Änderungen je Version
-das [CHANGELOG](CHANGELOG.md). Entscheidungen: [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)
-(Neustart, v0.8 eingefroren), [ADR 0002](docs/adr/0002-palm-vorrang.md) (PALM-Vorrang),
-[ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md) (LES-Tagesgang). Methode:
-[methode-les-tagesgang.md](docs/palm/methode-les-tagesgang.md).
+## Reproduzierbarkeit
 
-Für den Unterricht gibt es Lernpfade und Unterrichtsprofile ([Unterrichtsprofile](docs/web/de/unterrichtsprofile.md)).
-Die eingefrorene Vorgängerversion v0.8 bleibt mit den Grenzen der Lehrerhandreichung v0.8 startbar; sie liegt
-nur im privaten Repository (`legacy/klimacheck-v0.8`, `bash start.sh`) und ist nicht veröffentlicht.
+Das Standortpaket liefert das Basismodell. Ein Rechenfall friert Szenario,
+Wetter, Einstellungen und abgeleitete Eingaben ein. Laufbericht und
+Prüfsummen legen Herkunft und Stand offen. Für die Ergebnisanalyse gibt es
+Analysepakete und für ausgewählte Unterrichtsschritte ein vorbereitetes
+Lernpaar. Zum Nachrechnen gehören die vollständigen Falleingaben, passende
+Softwarestände und die dokumentierte Rechenumgebung.
 
-## Werkzeuge
-
-Alle Skripte mit Zweck, Standardaufruf und Doku: [docs/werkzeuge.md](docs/werkzeuge.md).
+[Ablage und Pakete](docs/ablage.md#überblick-eingabe-fall-ausgabe) · [Eingabearchiv](spec/modellexport.md) · [Lernpaar](docs/methodenbericht/README.md#lernpaar)
 
 ## Installation
 
-Einrichtung auf einem anderen Rechner (PALM, PALM-meteo, venv, Prüfung):
-[install/README.md](install/README.md), kurz `bash install/installieren.sh --ja`.
+Für die bereitgestellte Anwendung genügt ein Browser. Für eigene Läufe reicht
+ein einzelner x86-64-Linux-Rechner mit mehreren physischen CPU-Kernen. PALM nutzt
+MPI auf diesem Rechner. Die nötige Rechenzeit, der Arbeitsspeicher und der
+Plattenbedarf hängen von Gebiet, Gitter, Rechenart und Ausgaben ab. Die
+Installationsanleitung führt Compiler, Bibliotheken und Prüfstand für Debian 13
+und Ubuntu 24.04 LTS auf.
 
-Unterstützte Systeme, gleichwertig nebeneinander ([Einzelheiten](install/README.md#unterstützte-systeme)):
+[Installation und Systemprüfung](install/README.md)
 
-| System | Compiler | Python | Stand | Letzter vollständiger Durchlauf |
-| --- | --- | --- | --- | --- |
-| Debian 13 | GCC 14 | Python 3.13 | in Prüfung | – |
-| Ubuntu 24.04 LTS | GCC 13 | Python 3.12 | in Prüfung | – |
+## Dokumentation und Versionen
 
-## Dokumentation pflegen
+[Kurzanleitung](docs/web/de/kurzanleitung.md) · [Methodenbericht 0.1.0](docs/methodenbericht/README.md) · [Architektur](ARCHITECTURE.md) · [Arbeitsstand](STATE.md) · [Entscheidungen](DECISIONS.md) · [Changelog](CHANGELOG.md)
 
-Literaturangaben werden in `docs/literatur/literatur.bib` gepflegt; sie ist die Gesamtreferenz (Festlegung
-14.11.2026). Weitere BibTeX-Dateien bereitet `scripts/bib_zusammenfuehren.py` vor (Doppelte über DOI oder Titel); neue
-Einträge gehen in eine Arbeitsdatei außerhalb von `literatur.bib` und werden erst nach Prüfung am Original
-einzeln übernommen. Danach:
-
-```bash
-python3 scripts/literatur.py --write
-python3 scripts/pruefe_dokumentation.py
-```
-
-Die Prüfung kontrolliert Kennungen, lokale Verweise und Literaturziele; liegt eine DOCX mit
-Kennungen in `docs/`, vergleicht sie diese mit. Legacy wird bei konkreten Übernahmen gezielt
-als Referenz herangezogen; es gibt keine erneute Legacy-Abnahme als Vorbedingung.
-
-Die Planung eines eigenen Kerns (Modellziel, ROADMAP, Umsetzungsfolge P0–P5, Ausbauliste) ruht, ist
-aber nicht aufgegeben; ihr Diskussionsstand steht im privaten Repository unter `legacy/planung-eigener-kern/`
-(nicht veröffentlicht).
+0.2.0 erschien am 14.12.2026. Main enthält die weitere Entwicklung.
+Die Veröffentlichungen sind unter dem Konzept-DOI 10.5281/zenodo.24750414
+zusammengefasst. [Release-Notiz 0.2.0](docs/release-0.2.0.md).
 
 ## Lizenz
 
-Entscheidung des Projektleiters, 14.11.2026:
-
-- **Code** (`core/`, `site/`, `web/`, `validation/`, `install/`, `scripts/`, `legacy/`): GNU Affero
-  General Public License, Version 3 oder später (AGPL-3.0-or-later), Text in [LICENSE](LICENSE).
-  Wer KlimaCheck verändert und als Webdienst betreibt, muss den geänderten Quelltext den Nutzern
-  anbieten.
-- **Dokumentation** (`docs/`, `spec/`, README-Dateien): Creative Commons Namensnennung 4.0
-  International (CC BY 4.0), Text in [LICENSE-DOKU](LICENSE-DOKU).
-- **Fremde Inhalte** behalten ihre Lizenz: PALM und PALM-meteo (GPLv3, nicht im Repository, nur als
-  eigenständige Programme aufgerufen), DWD-Daten (CC BY 4.0), Geobasisdaten der Länder (laut
-  Länderrezept), Stationsdaten der Technikerschule Steinmühle (siehe deren `HERKUNFT.md`), zitierte
-  Literatur.
-
-Lizenztexte unverändert aus github/choosealicense.com (Commit 687dabb, ohne Kopfdaten).
+Die [Software](LICENSE) steht unter AGPL-3.0-or-later, die
+[Dokumentation](LICENSE-DOKU) unter CC BY 4.0. Für PALM, PALM-meteo und
+externe Daten gelten die Lizenzen der jeweiligen Quellen.

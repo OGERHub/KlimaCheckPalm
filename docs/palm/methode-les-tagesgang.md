@@ -1,5 +1,13 @@
 # Methode: LES eines Schulhofs über den Tag mit PALM
 
+Für neue Rezeptfälle gilt der Abschnitt zum aktuellen Rechenstand unten.
+LES und RANS beginnen in der Vorgabe um Mitternacht Ortszeit und laufen bis
+zum aufgerundeten Sonnenuntergang. Temperatur und Feuchte nutzen den
+dokumentierten Falldruck, Messwind seine Bezugshöhe. Ausgabemittelung und
+Prozesszahl folgen der Fallkonfiguration. Die ursprünglichen Versuchsfälle
+und ihre Ergebnisse sind jeweils datiert.
+[Eigene Verfahren](eigene-physik.md) · [Meteodatenschnittstelle](../meteo-schnittstelle.md) · [PALM-Korrekturen](palm-source-corrections.md).
+
 Stand: 11.11.2026, ergänzt bis 14.11.2026 (gemessener Antrieb 4.5, Gelände 6.2, Ausgabe und
 Verortung 7, Patch 8). Diese Beschreibung fasst die Methode zusammen, die am
 11.11.2026 aus PALM-Doku, PALM-Quelltext und Literatur abgeleitet und mit dem

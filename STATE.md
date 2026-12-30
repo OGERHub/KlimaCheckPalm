@@ -1,5 +1,20 @@
 # STATE – Stand der Umsetzung
 
+## Stand der Veröffentlichung am 29.12.2026
+
+0.1.0 und 0.2.0 sind auf Zenodo veröffentlicht und laut Rückmeldung bereinigt.
+Main in OGERHub/KlimaCheckPalm trägt die weitere Entwicklung. Die frühere
+private Historie ist Archiv. Die nächste Versionsnummer ist offen.
+[Changelog](CHANGELOG.md) · [Release-Notiz 0.2.0](docs/release-0.2.0.md)
+
+Für den Ausgangsstand d229d75 der öffentlichen History sind 846 bestandene
+Tests, die Filterprüfung und die Prüfung des vollständigen Bundles belegt.
+Die datierten Abschnitte unten beschreiben ihre jeweiligen Stände.
+
+Der aktuelle fachliche Einstieg führt über [SCIENCE](SCIENCE.md), die
+[Wetteranbindung](docs/meteo-schnittstelle.md), die [PALM-Korrekturen](docs/palm/palm-source-corrections.md)
+und die [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md).
+
 ## Stand 28.12.2026, neuer Rechner (Debian 13, Open MPI 5.0.7)
 
 **Erledigt:**
@@ -90,7 +105,7 @@ Browser-Abnahme 3b bestanden).
 - Nutzerverwaltung Schritte 4–6 im neuen Jahr (Auftrag (internes Archiv)).
 - Cloudflare Access für `/admin`.
 - Drop-in `60-klimacheck-main.conf` entfernen.
-- Release 0.2.0: Ablauf unten (Abschnitt „Release 0.2.0 auf Zenodo“); Funktionsstopp bis zur Veröffentlichung.
+- Der Funktionsstopp gehörte zur Release-Vorbereitung. 0.2.0 ist seit dem 14.12.2026 veröffentlicht.
 - Ensemble-Werkzeug (Projektleiter 21.12.2026, Entscheidungen (4) und (10) in DECISIONS.md): schlanke Rezeptserie
   aus einem eingefrorenen LES-Rezept, je Zufallsfolge (`ensemble`, PALM `ensemble_member_nr`) ein neues Fallrezept
   über `rezept_kopieren`; jedes wird einzeln geprüft, gebaut und gestartet. In Woche 4 des Umbaus, falls Puffer
@@ -569,7 +584,7 @@ Später, eigener Schritt: dynamisch zusammengesetzte Sprachschlüssel-Familien (
 `resource.*`) ausdrücklich anmelden, dann ein Test auf verwaiste Schlüssel. Der Bericht vom 13.12. ergab ohne
 Anmeldung 190 Meldungen, meist Fehlmeldungen; erst mit angemeldeten Familien ist ein Test zuverlässig.
 
-## Release 0.2.0 auf Zenodo (vorbereitet 13.12.2026, nichts veröffentlicht)
+## Historische Release-Vorbereitung 0.2.0 (Stand 13.12.2026)
 
 **0.1.0, wie veröffentlicht (Angaben Projektleiter 13.12.):** Versions-DOI `10.5281/zenodo.24750415`, Konzept-DOI
 `10.5281/zenodo.24750414`; Creators in dieser Reihenfolge Ammoneit, Reudenbach; Dateien `KlimaCheck-0.1.0-Zenodo.zip`

@@ -6,7 +6,22 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
 
-## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
+## Entwicklung nach 0.2.0
+
+Änderungen vom 15.–25.12.2026:
+
+- Wetter und Initialisierung mit gemeinsamem Falldruck für Temperatur und
+  Feuchte, angepasst berechneter Vorlaufluft und eigener Bodeninitialisierung
+  aus Jahresreihe oder Handwert.
+- HOSTRADA-Antrieb mit TRY-basierter Strahlungszerlegung und berechneter
+  Gegenstrahlung. Stündliche LES-Windrichtung, Wind im Modellrahmen und
+  windabhängiger Puffer. Mindestwind erst in der Fallkopie.
+- Fünf PALM-Quelltextkorrekturen je LES. Der Fall dokumentiert ihre Anwendung
+  und Prüfsummen. [Quelltextkorrekturen und Patch](docs/palm/palm-source-corrections.md).
+- Gemeinsames Fallformular mit Wetterwahl, Puffer- und FFT-Vorschau sowie
+  fortgeführter Pflege der deutschen und englischen Webhilfe.
+
+Änderungen vom 26.–29.12.2026:
 
 - Entfernt (29.12.2026, DECISIONS 22.12. „ENVI-met-Ausbau“: kein Code liest ENVI-met-Dateien): der ENVI-met-Lesecode
   (`site/gemeinsam/scripts/envimet_*`, `try_envimet_csv.py`, `mof_laubstreu.py`) mit Tests, die Archivwerkzeuge
@@ -125,6 +140,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   README.md und install/README.md aus der Liste `install/systeme.txt`; `installieren.sh` und `pruefen.sh` zeigen
   System und Stand aus `/etc/os-release`, ein anderes System nur mit Hinweis. Der Abschnitt „Linux-Empfehlung“
   entfällt; Hinweis für Debian ohne sudo-Recht.
+
+## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
 - Installer (Installationstest 0.2.0-rc1): `installieren.sh` liest den Schrittplan über einen eigenen
   Deskriptor; vorher verbrauchte `mpirun` in `02b_palm_parallel.sh` den Rest des Plans, und PALM-meteo,

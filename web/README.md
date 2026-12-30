@@ -1,5 +1,15 @@
 # web – Weboberfläche (KlimaCheck Web 0.2.0)
 
+Die Administration verwaltet Nutzervorlagen, Abweichungen je Zugang und
+die Lernpfadbibliothek. Die Mitgliedschaft am Projekt regelt zusammen mit
+dem wirksamen Profil, welche Varianten sichtbar oder bearbeitbar sind.
+Die Kursleitung pflegt den Lernpfad ihres Kurses, darunter Arbeitsaufträge,
+Aktionen und das Laufpaar. Projektleitung und Kursleitung werden getrennt
+zugewiesen. Beim Pfad „Schulhof planen“ sind die Lernzugänge Mitglieder.
+Das Laufpaar besteht aus fertigen, kompatiblen Oberflächenläufen desselben
+Projekts. Der Ist-Lauf stammt aus dem Ist, der Plan-Lauf aus einer
+freigegebenen Variante. [Unterricht vorbereiten](../docs/web/de/unterrichtsprofile.md#unterricht-vorbereiten).
+
 Bedienung in der Oberfläche unter „Hilfe“ und im Repository als [Anleitung auf Deutsch](../docs/web/de/anleitung.md)
 oder [User manual (English)](../docs/web/en/anleitung.md).
 

@@ -84,10 +84,13 @@ Die früheren Befunde R02 und R03 und die Regel `uebersetzung_schichten` beschri
 
 Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimmen mit den gelesenen PALM-Tabellen ueberein. Das ist ein Konsistenznachweis, keine Modellvalidierung.
 
-## Noch offene Nachweise
+## Historische Nachweise der Extraktion
 
 - Keine Rechnung einer realen Domain und kein Vergleich mit Messungen ausgefuehrt. Bestehende Ergebnisdateien oder laufende Pipelines wurden nicht gelesen oder veraendert.
-- Der Szenenresolver ist der naechste Schritt: konkrete Kombinationen aus Oberflaeche, Untergrund, Pflanze, Gebaeudeflaeche und Laufbedingungen sind noch nicht in einen vollstaendigen Fallzustand eingefroren.
+- Aktueller Fallbau: materialprofile.paketdefinition löst die Materialien und
+  Schichten mit ihren Belegen auf. Das Fallrezept bindet den Eingabestand,
+  der Laufbericht dokumentiert Materialgrundlagen und Prüfsummen.
+  [Fall- und Berichtspakete](ablage.md#überblick-eingabe-fall-ausgabe).
 - Beim früheren 3D-Pflanzenkatalog sind skalare Geometrie-/Blatteigenschaften und Metadaten erhalten; die urspruenglichen Voxelmatrizen wurden nicht als neue Pflanzendarstellung uebernommen. PALM-Pflanzen bleiben parametrische Vorlagen mit sechs Formkennungen und versioniertem Generatorbezug.
 - Unabhaengige Literaturpruefung aller urspruenglichen Datenbankangaben ist nicht Bestandteil dieser Extraktion. Die Datenstatus der früheren Projektlisten bleiben je Beleg erhalten (`datenstatus`); nicht belegte Annahmen werden nicht aufgewertet.
 - Keine automatische Gleichsetzung von Stoffen allein wegen gleicher Namen und keine Behauptung identischer Modellphysik. Effektive PALM-Schichtwerte und reduzierte Legacy-Speichertiefen bleiben entsprechend benannt.

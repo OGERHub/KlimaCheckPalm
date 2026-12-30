@@ -5,7 +5,7 @@ Orientierung: Das Standortpaket speichert Raster in Kartenorientierung
 Deshalb wird jede Zeilenachse gespiegelt. Variablennamen nach dem PALM Input
 Data Standard, wie sie das PALM-Beispiel create_basic_static_driver.py
 (PALM 25.10.1) schreibt. Alle Zuordnungen von Materialien und Kronendichten
-stammen aus dem Materialkatalog und sind dort als Annahmen gekennzeichnet.
+stammen aus dem Materialkatalog. Ihre Herkunft steht in der Materialdatenbank.
 """
 from __future__ import annotations
 

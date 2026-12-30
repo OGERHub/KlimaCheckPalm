@@ -1013,17 +1013,7 @@
   },
   {
    "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: reihe_bauen.py Z. 34–38",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
    "fundstelle": "docs/palm/eigene-physik.md: site/gemeinsam/scripts/gpkg_anlegen.py Z. 1–14",
-   "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
-  },
-  {
-   "pruefung": "A5",
-   "fundstelle": "docs/palm/eigene-physik.md: site/gemeinsam/scripts/station_antrieb.py Z. 14–31",
    "text": "Zeilenverweis auf eigenen Code statt Funktionsname"
   },
   {
