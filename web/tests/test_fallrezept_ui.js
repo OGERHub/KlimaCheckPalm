@@ -1,4 +1,4 @@
-/* Rezeptauswahl und Ausführung bleiben an denselben eingefrorenen Plan gebunden. */
+/* Rezeptauswahl, Ausführung und Lieferung eines Falls. */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync(__dirname+'/../klimacheck_web/static/index.html','utf8');
@@ -601,6 +601,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   wahl.value='school_lab';wahl.dispatchEvent({type:'change'});
   assert.equal(schule.querySelector('#ff-feld-modus').value,'oberflaeche');
   schule.querySelector('#ff-tab-pruefen').click();
+  assert.match(schule.querySelector('#ff-pruefen-zeit').textContent,/24 h (?:spin-up|bis)/);
   await schule.querySelector('form').onsubmit({preventDefault(){}});
   assert.equal(requests.length,2);
   assert.deepEqual(JSON.parse(JSON.stringify(requests[1].daten.rechnung.palm)),{standard_case:'school_lab'});
@@ -906,3 +907,26 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  assert(block.includes("tr.tabIndex=0")&&block.includes("'separator'")&&block.includes('ArrowLeft')&&block.includes('dblclick'));
  console.log('Spaltenbreiten: alle Kombinationen bei 1000, 1280 und 1920 px mit Trenner und ohne Rollbalken');
 }
+
+// Lieferstatus bis zum sichtbaren Download-Dialog: die ganze Prüfsumme bleibt kopierbar.
+(async()=>{
+ const hash='0123456789abcdef'.repeat(4),fall='hof_ist';
+ for(const sprache of ['de','en']){
+  const katalog=JSON.parse(fs.readFileSync(__dirname+'/../klimacheck_web/i18n/'+sprache+'.json','utf8'));
+  let dialog;
+  const d={document:{getElementById:()=>null,createElement:()=>({style:{},setAttribute(){},querySelector:()=>({})}),
+    body:{appendChild:b=>{dialog=b}}},$ :()=>({value:fall}),URLSearchParams,
+   besc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
+   seitentext:(key,fallback,p={})=>(katalog[key]??fallback).replace(/\{(\w+)\}/g,(_,k)=>p[k]),
+   api:async url=>{assert.equal(url,'/api/lieferung?fall='+fall);return {
+    ergebnisse:{vorhanden:false,ordner:'ergebnisse/'+fall},
+    rohpaket:{fertig:true,datei:fall+'_roh.tar',bytes:1024,sha256:hash,befehl:'lauf_paket.py packen'}}}};
+  vm.createContext(d);
+  vm.runInContext(html.slice(html.indexOf('const groesseText='),html.indexOf("$('lieferknopf').onclick=lieferungZeigen;")),d);
+  await d.lieferungZeigen();
+  assert(dialog.innerHTML.includes(hash),'vollständige Prüfsumme in '+sprache);
+  assert(dialog.innerHTML.includes('/api/lieferung/roh?fall='+fall),'Download bleibt nutzbar');
+  assert(!dialog.innerHTML.includes(hash.slice(0,12)+'…'),'keine verkürzte Prüfsumme');
+ }
+ console.log('Lieferung: vollständige TAR-Prüfsumme und Download-Link in Deutsch und Englisch');
+})().catch(e=>{console.error(e);process.exitCode=1});

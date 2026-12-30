@@ -888,23 +888,8 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "ARCHITECTURE.md: Vorrang. Werte anderer Modellfamilien (ENVI-met, SOLWEIG, MITRAS als Beispiel) sind eig",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "SCIENCE.md: | | Basismodelle Liebig und Steinmühle (ENVI-met) ohne Nachkartierung | bewusste Herkunf",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "core/klimacheck_core/antrieb.py: Ortszeit; utc_versatz (z. B. 2 für MESZ) verschiebt die Zeitstempel nach UTC, w",
    "text": "fest MESZ oder UTC+2"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "core/klimacheck_core/antrieb.py: rcing-Dialog im QGIS-Plugin geodata2ENVI-met (update_temp_and_hum_simpleforcing); ei",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
   {
    "pruefung": "A6",
@@ -958,38 +943,8 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/palm/antrieb-wege.md: PALM wird nicht an das Bodenprofil von ENVI-met angeglichen. Jedes Modell behält sein S",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "docs/palm/antrieb-wege.md: berfläche zeigt bei jeder Messreihe die feste Richtung für PALM und, nur bei einer Ausnahmereihe mit",
    "text": "feste Richtung bei LES"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/antrieb-wege.md: ene Profil abgestimmt, deshalb sind die ENVI-met-Schichten für PALM keine Wahrheit. ###",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/antrieb-wege.md: es Modell behält sein Standardprofil. ENVI-met nutzt den Boden als Randbedingung, PALM",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/antrieb-wege.md: iter, 15.11.2026, nach dem Kalender von ENVI-met):** Statt für jede Frage ein Fenster al",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/antrieb-wege.md: m 2 m/s; darunter wird es instabil ([ENVI-met nennt unter 0,8 m/s eine Prüfgrenze](..",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/antrieb-wege.md: tag` hat 2 m/s. Die Vorgabe ist aus dem ENVI-met-Weg übernommen; eine Begründung für gen",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
   {
    "pruefung": "A6",
@@ -998,53 +953,13 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/palm/methode-les-tagesgang.md: N, EPSG:25832; ältere nicht eingepasste ENVI-met-Pakete EPSG:32632, neue werden als 2583",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "docs/palm/methode-les-tagesgang.md: dem Oberrand. - **Zeit:** Die Ortszeit (MESZ) wird in UTC umgerechnet, da PALMs `o",
    "text": "fest MESZ oder UTC+2"
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/palm/methode-les-tagesgang.md: eine Werte wurden am Dialog von geodata2ENVI-met 5.2 auf 0,01 genau nachgeprüft. Dabei w",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/methode-les-tagesgang.md: indestens 2 H_max und mindestens 30 m | ENVI-met mit 1D-Randmodell | | LES-Richtlinie ([",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/methode-les-tagesgang.md: ist das Gegenstück zum Teleskopieren in ENVI-met. Das Konzept wurde übernommen, nich",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/methode-les-tagesgang.md: kierung < 3 % | Fußgängerwind, RANS | | ENVI-met ([KB05](../literatur/literatur.md#envim",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/methode-les-tagesgang.md: n heißer Tag. Die Werte stammen aus dem ENVI-met-Dialog des Projektleiters (Projektentsc",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "docs/palm/methode-les-tagesgang.md: ng −0,17 K, größte −4,4 K um 20 Uhr MESZ. - Vorgabe des Verfahrens nach Antrie",
    "text": "fest MESZ oder UTC+2"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/methode-les-tagesgang.md: ung entspricht es dem Rand-Reset von ENVI-met, das die Energie über ein 1D-Randmodell",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "docs/palm/methode-les-tagesgang.md: übernommen, nicht die Vorgabewerte. - ENVI-met teilt die unterste Zelle auf. In PALM g",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
   {
    "pruefung": "A6",
@@ -1065,21 +980,6 @@
    "pruefung": "A6",
    "fundstelle": "site/gemeinsam/scripts/reihe_bauen.py: ungsmittel der gewählten Tage (6–20 Uhr MESZ; dort leer: alle Stunden mit Wind und",
    "text": "fest MESZ oder UTC+2"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "spec/standortpaket.md: (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null; `emissivity`",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "spec/standortpaket.md: `rho_c`), `albedo`, `emissivity`, `z0` (ENVI-met-Adapter: PALMs 0,001 m), `fenster` (Ant",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "spec/standortpaket.md: t-eigene Materialsätze, z. B. aus einem ENVI-met-Modell: `{\"boden\": {code: satz}, \"gebae",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
   },
   {
    "pruefung": "A6",

@@ -1022,7 +1022,14 @@ globalThis.KCFallformular=(()=>{
   let pruefNr=0;
   function pruefen(){const v=lesen(),nr=++pruefNr,zeit=el('p');zeit.id='ff-pruefen-zeit';
    const art=({les:'LES',rans:'RANS'}[v.modus]||U('ui.recipe.preview_surface','Oberflächenrechnung'));
-   const fenster=(von,bis)=>U('ui.case_form.review_hours','{start}–{end} Uhr',{start:von,end:bis})+(v.sonne_ab===null?'':' ('+U('ui.case_form.review_sun','Sonne höher als {angle}°',{angle:zahlFormat(v.sonne_ab)})+')');
+   const fenster=(von,bis)=>{
+    if(v.modus==='oberflaeche'){
+     const dauer=palmRef?.lesen?.().surface_spinup_h??r.palm?.surface_spinup_h??24;
+     return U('ui.case_form.review_surface_window','Vorlauf {hours} h bis {end} Uhr Ortszeit',{hours:zahlFormat(dauer),end:bis});
+    }
+    return U('ui.case_form.review_hours','{start}–{end} Uhr',{start:von,end:bis})+
+     (v.sonne_ab===null?'':' ('+U('ui.case_form.review_sun','Sonne höher als {angle}°',{angle:zahlFormat(v.sonne_ab)})+')');
+   };
    zeit.textContent=art+' · '+(v.sonne_ab===null?fenster(v.von,v.bis):U('ui.case_form.review_sun','Sonne höher als {angle}°',{angle:zahlFormat(v.sonne_ab)}));
    if(v.sonne_ab!==null)ctx.api('/api/ortszeit?'+abfrage({standort:sid,tag:v.tag,modus:v.modus,sonne_ab:v.sonne_ab,von:v.von,bis:v.bis,...(v.minuten?{minuten:v.minuten}:{})}))
     .then(o=>{if(nr===pruefNr&&o.rechenfenster)zeit.textContent=art+' · '+fenster(o.rechenfenster.von,o.rechenfenster.bis)}).catch(()=>{});

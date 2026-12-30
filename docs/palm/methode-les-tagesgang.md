@@ -1,5 +1,7 @@
 # Methode: LES eines Schulhofs über den Tag mit PALM
 
+[English](methode-les-tagesgang.en.md)
+
 Für neue Rezeptfälle gilt der Abschnitt zum aktuellen Rechenstand unten.
 LES und RANS beginnen in der Vorgabe um Mitternacht Ortszeit und laufen bis
 zum aufgerundeten Sonnenuntergang. Temperatur und Feuchte nutzen den
@@ -44,7 +46,7 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
 | Thema | Festlegung | Begründung (Kurzform) | Abschnitt |
 |---|---|---|---|
 | Seitenränder | Offline-Nesting über den dynamischen Treiber, Dirichlet an allen vier Seiten und oben | Ein zyklisches Gebiet von 100 m rechnet einen „unendlichen Schulhof“, der seine eigene Abwärme ansaugt. Ein fester Einstrom liefert keinen Tagesgang. | 3 |
-| Antrieb | wie ENVI-met „Simple Forcing“: T und rH linear zwischen einstellbarem Min und Max, Wind konstant in 10 m, wolkenlos | einfachste anerkannte Form; einstellbar für Szenarien | 4 |
+| Antrieb | idealer Tagesgang: T und rH linear zwischen einstellbarem Min und Max, Wind konstant in 10 m, wolkenlos | einfachste anerkannte Form; einstellbar für Szenarien | 4 |
 | Vertikalprofil | Mischungsschicht über festem Morgenprofil, z_i nach der Parcel-Methode | Strahlungstag, ohne Advektion; konsistent mit Θ(t) | 4.3 |
 | Turbulenz am Rand | synthetischer Turbulenzgenerator (STG), Standardeinstellungen | Pflicht beim Offline-Nesting | 5 |
 | Domainhöhe | In der Vorgabe mindestens 7,5 · h_max zuzüglich Relief, Mindesthöhe und Streckungsbeginn werden ebenfalls berücksichtigt | LES-Richtlinie für gebäudeauflösende Strömung | 6.1 |
@@ -69,10 +71,7 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
 3. **Offline-Nesting** ([Kadasch et al. 2021](../literatur/literatur.md#kadasch2021))
    gibt zeitabhängige Randwerte an allen Seiten und oben vor. Das ist eine
    Randbedingung und kein Nudging und kein Large-Scale-Forcing
-   (Projektentscheidung). In der Wirkung entspricht es dem Rand-Reset von
-   ENVI-met, das die Energie über ein 1D-Randmodell bis 2500 m abführt
-   ([Ränder](../literatur/literatur.md#envimet_lbc),
-   [Konfiguration v3](../literatur/literatur.md#envimet_v3_config)).
+   (Projektentscheidung).
 
 Im Code von PALM 25.10.1 nachgeprüft:
 
@@ -96,8 +95,7 @@ Im Code von PALM 25.10.1 nachgeprüft:
 
 ### 4.1 Eingaben (einstellbar)
 
-Vorgabe ist ein heißer Tag. Die Werte stammen aus dem ENVI-met-Dialog des
-Projektleiters (Projektentscheidung). TRY-Tage dienen als Quelle für plausible
+Vorgabe ist ein heißer Tag mit den in der Tabelle festgelegten Projektwerten. TRY-Tage dienen als Quelle für plausible
 Werte. Für Stadtgebiete sind sie nur bedingt repräsentativ
 ([Wienert et al. 2013](../literatur/literatur.md#wienert2013);
 [Methodennotiz TRY](methodennotiz-antrieb-try.md)).
@@ -112,9 +110,7 @@ Werte. Für Stadtgebiete sind sie nur bedingt repräsentativ
 | Wind in 10 m, Richtung, z0 | 2 m/s, 180° (Süd; bis 11.11.2026 abends 90°, Ost), 0,1 m. Heiße Tage mit Wind aus Südost bis Südwest gelten als realitätsnäher (fachliche Einschätzung, Festlegung 11.11.2026, ohne Literaturbeleg) |
 | Bewölkung | 0 (fest); die Strahlung rechnet PALM als Clear-Sky |
 
-Den linearen Verlauf kennt man aus ENVI-met Simple Forcing. Seine Werte
-wurden am Dialog von geodata2ENVI-met 5.2 auf 0,01 genau nachgeprüft. Dabei
-wurde nur das Konzept übernommen und kein Code.
+KlimaCheck berechnet den Verlauf mit `antrieb.linearer_tagesgang`. Die Interpolation läuft stündlich, auch über Mitternacht.
 
 ### 4.2 Warum diese einfache Form genügt
 
@@ -265,7 +261,6 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 |---|---|---|
 | COST 732 (Franke et al. 2007), wiedergegeben in [FAIRMODE WG4](../literatur/literatur.md#fairmode_wg4) | mindestens 5 H_max über dem höchsten Gebäude | Stadtströmung, vorwiegend RANS |
 | AIJ ([Tominaga et al. 2008](../literatur/literatur.md#tominaga2008aij)) | 5H oder mehr; mit Umgebung so hoch wie die Grenzschicht; Blockierung < 3 % | Fußgängerwind, RANS |
-| ENVI-met ([KB05](../literatur/literatur.md#envimet_kb05)) | mindestens 2 H_max und mindestens 30 m | ENVI-met mit 1D-Randmodell |
 | LES-Richtlinie ([Zheng et al. 2021](../literatur/literatur.md#zheng2021les)) | Gesamthöhe 7,5H; luv 5H, lee 10H; 2,5H ist die gesamte Breite der quer periodischen Straßenschlucht, kein Seitenabstand | LES einer Straßenschlucht |
 
 - PALM nennt keine Zahl.
@@ -292,10 +287,8 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
   und den feinen Puffer. Der Puffer beträgt standardmäßig 5 m. Seit der
   Entscheidung vom 30.12.2026 ist 20 m über dem Modellnullpunkt die
   Untergrenze. Der größere Wert wird auf ein Vielfaches von dz aufgerundet.
-  - Das ist das Gegenstück zum Teleskopieren in ENVI-met. Das Konzept wurde
-    übernommen, nicht die Vorgabewerte.
-  - ENVI-met teilt die unterste Zelle auf. In PALM gibt es dafür keine
-    Entsprechung: Zwischen Boden und zu(1) = dz/2 gilt MOST.
+  - Zwischen Boden und zu(1) = dz/2 verwendet PALM die Ähnlichkeitstheorie
+    nach Monin und Obukhov (MOST).
   - Feiner ist dort nicht automatisch besser, denn z0 wird auf das 0,5-Fache
     der Höhe der bodennahen Schicht begrenzt.
 - **Streckfaktor 1,08**, höchstens 1,10–1,12 nach der PALM-Doku
@@ -401,7 +394,7 @@ Versuchen beziehen sich auf die damalige Konfiguration.
 | Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,15 (PALM-Vorgabe; bis 06.12.2026 0,3 ohne Quelle), `plant_canopy_transpiration = .T.` (ab 11.11.2026, externe Prüfung E7); ohne Krone kein PCM (PCM0013) | |
 | Komfort | BIO, `thermal_comfort = .T.`; Ausgabe `bio_mrt*`, `bio_utci*`, `bio_perct*` | |
 | Ausgabe | Der Fall setzt Ausgabeintervall und Mittelung. Für die LES können geländefolgende Masken und 2-m-/10-m-Diagnosen ausgegeben werden. Die wirksame Ausgabehöhe ergibt sich aus der zugehörigen Ebene und dem vertikalen Gitter. | Feste xy-Schnitte können in höher gelegenem Gelände leer sein. Im Oberflächenmodus bleiben Luft und Wind vorgegeben, die Diagnosen oberhalb der ersten Ebene geben Werte des Anfangsprofils wieder. [Auswertung und Höhenbezug](eigene-physik.md#6-auswertung) · [Namelist-Auflösung](../../core/klimacheck_core/palm_parameter.py) |
-| Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832; ältere nicht eingepasste ENVI-met-Pakete EPSG:32632, neue werden als 25832 gebaut); `origin_x/y` aus `origin_lat/lon` der Szene; `rotation_angle` modulo 360° | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
+| Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832); `origin_x/y` aus `origin_lat/lon` der Szene; `rotation_angle` modulo 360° | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
 
 Die frühere Ausgabe mit einem 30-Minuten-Mittel und den Schnitten der
 1-m-Konfiguration ist im Versuchsteil dokumentiert. Bei der Auswertung

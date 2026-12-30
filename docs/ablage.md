@@ -87,8 +87,6 @@ git-Repository.
     dwd/<station>/               DWD-Rohdaten (dwd_holen.py)
     MANIFEST.sha256
   batches/                       Batches (vorerst gemeinsam für alle Projekte)
-  archiv/envimet/                ENVI-met-Dateien, am 23.12.2026 verschoben (ENVI-met-Ausbau 22.12.2026); alter Ort
-                                 und sha256 in archiv/envimet/HERKUNFT.md; nicht in git, von keinem Werkzeug gelesen
   protokoll/                     Protokoll der Weboberfläche
 ```
 
@@ -158,12 +156,12 @@ hat der Server: Nur er rechnet und legt Ergebnisse ab; dezentrale Kopien sind Sp
 - **Schicht 3** übergibt `site/gemeinsam/scripts/lauf_paket.py packen <jobordner>` als tar nach
   `KC_PALM_ARBEIT/LIEFERUNG/`. Unter **Ergebnisse → Herunterladen** bietet die Oberfläche
   das Ergebnis-ZIP und das Rohpaket an. Der Rechenserver packt das Rohpaket. Der Dialog zeigt
-  den Anfang der TAR-Prüfsumme. Die vollständige SHA-256 steht im Lieferstatus und in der
+  die vollständige TAR-Prüfsumme. Dieselbe SHA-256 steht im Lieferstatus und in der
   serverseitigen Datei `<fall>_roh.sha256`. Im entpackten Jobordner vergleicht
   `lauf_paket.py pruefen <ordner>` die Dateien mit `lauf.pruefsummen` aus
   `<fall>_bericht.json`. Für eine vollständige Übereinstimmung muss die Ausgabe
-  null fehlende und null abweichende Dateien melden. Bei ausschließlich fehlenden
-  Dateien ist der Rückgabewert derzeit 0.
+  null fehlende und null abweichende Dateien melden; nur dann ist der Rückgabewert 0.
+  Fehlende oder abweichende Dateien ergeben Rückgabewert 1.
 - **Raster nie in git**, auch nicht über git-lfs (Festlegung 15.11.2026): schon ein Oberflächenfall legt etwa
   84 MB GeoTIFF ab, eine Kette hat Dutzende Fälle. Ein Klon des Datenordners bringt aus Schicht 2 nur die
   Textdateien (Bericht, Kennzahlen, Fallangaben, `ablage.json`); die Raster kommen auf demselben Weg wie
@@ -186,11 +184,12 @@ site/projekt.sh liebig faelle --rechnung oberflaeche_standard   # nur die kurzen
 site/projekt.sh steinmuehle faelle --klima messung_20260627    # nur der gemessene Tag
 ```
 
-## Zwei Wege zum Basismodell
+<a id="zwei-wege-zum-basismodell"></a>
 
-Das Standortrezept `basis/standort.json` nennt die Quelle. Einzige Quelle ist seit dem ENVI-met-Ausbau
-(Entscheidung 22.12.2026, löst 14.11.2026 ab) `download`, die offenen Daten des Landes; ein Rezept mit
-anderer Quelle bricht in `standort_bauen.py` ab. Die Überschrift bleibt wegen älterer Verweise.
+## Basismodell aus offenen Daten
+
+Das Standortrezept `basis/standort.json` verwendet `download` für die offenen Daten
+des Landes (Entscheidung 22.12.2026).
 
 | | `download` |
 |---|---|
@@ -199,9 +198,6 @@ anderer Quelle bricht in `standort_bauen.py` ab. Die Überschrift bleibt wegen �
 | Bauen | `site/projekt.sh <p> basis` → `standortpaket_exportieren.py` (Optionen unter `export`) |
 | Ergebnis | `paket/` mit `rezept.json`, `eingaben.sha256`, `bericht.json`; altes Paket nach `.sicherung/` |
 | Projekte | `opendata_steinmuehle` |
-
-Die Pakete von `liebig` und `steinmuehle` bleiben, wie sie gebaut sind; ihre Standortrezepte nennen noch die
-alte Quelle und lassen sich nicht neu bauen (`site/projekt.sh <p> basis` bricht ab).
 
 Mit aktiviertem DGM1 übernimmt der Paketbau `gelaende_m.tif` und den NHN-Bezug in
 das Standortpaket. Der Export erfasst die DGM1-Herkunft und die Prüfsumme der
@@ -249,19 +245,4 @@ Eingabe. Beim Bau des statischen Treibers bleibt der absolute Höhenbezug über
 - Die Weboberfläche liest Paket und Varianten zuerst aus `projekte/<id>/`, sonst aus der alten
   Ablage (`pakete/<id>`, `szenarien/<id>`). `legacy_hof` (Burntest) und Helios bleiben vorerst dort;
   `OpenData_Steinmuehle` ist seit 14.11.2026 das Projekt `opendata_steinmuehle`.
-- **Namen der Basismodelle** (Entscheidung 14.11.2026): `KAM_` steht für Klimaadaptationsmaßnahme
-  und kennzeichnet die Modelle aus dem ENVI-met-Vorläufer (`KAM_Liebigstrasse`, `KAM_Steinmuehle`).
-  Das Steinmühle-Modell aus offenen Daten (Projekt `opendata_steinmuehle`, Landesadapter Hessen) heißt
-  `OpenData_Steinmuehle` (vorher `steinmuehle_marburg`). Der Schlüssel
-  `steinmuehle_marburg` steht nur noch im gelöschten Pilotimport (git-Verlauf vor `e38e93b`).
-- **Liebigstraße und Steinmühle** (`liebig`, `steinmuehle`) waren die ersten Projekte; ihre Basismodelle stammten aus
-  dem Vorläufer-Skript des Projektleiters, ohne Herkunft aus Download und QGIS-Nachkartierung (bewusste Lücke,
-  Entscheidung 13.11.2026). Seit 29.12.2026 liegen beide, dazu `palm_liebig_ist`, gepackt in
-  `kc_archiv_v1v2/projekte/` (`scripts/projekte_packen.py`) und sind aus `projekte/` entfernt; die Messung vom
-  27.06.2026 gehört jetzt zu `opendata_steinmuehle`.
-- Arbeitsstände der ENVI-met-Korrektur vom 11./12.11.2026 (früher unversioniert in `docs/data`, verschoben
-  15.11.2026, Entscheidung Projektleiter): Datenbanken, Korrekturskripte, Korrekturpaket, Übergabe und
-  Wirksamkeits-CSVs lagen in `gemeinsam/envimet/`, Original-INX und Zwischenstände in `projekte/<p>/eingaben/historie/`;
-  seit 23.12.2026 liegen sie mit allen übrigen ENVI-met-Dateien unter `archiv/envimet/<alter Ort>` (ENVI-met-Ausbau,
-  Entscheidung 22.12.2026). Volltexte und Tabellen Dritter in `gemeinsam/quellen/` (nur lokal, nur Prüfsumme). Je
-  Ordner `HERKUNFT.md`.
+  Die Messung vom 27.06.2026 gehört zu `opendata_steinmuehle`.

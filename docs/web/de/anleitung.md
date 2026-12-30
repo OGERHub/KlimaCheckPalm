@@ -375,8 +375,7 @@ rundet KlimaCheck die Höhe auf ganze Schichten, damit die Krone an dieser Höhe
 eingegebene und gerechnete Höhe (`hoehe_gerechnet`). Überlappen sich Bäume, gilt je Zelle die größere Dichte.
 Laub über einem Dach steht im Treiber so, wie PALM es über dem Dach zählt. palm_csd
 wird zur Laufzeit aus der PALM-Installation geladen und ist nicht Teil des Repositorys
-(GPLv3). Die aus ENVI-met importierten Pflanzendaten der Legacy-Version werden nicht
-verwendet.
+(GPLv3).
 
 **Regeln für Bäume beim Speichern.** Ein Baum am Boden braucht eine offene Stammzelle: offenen Boden,
 Vegetation, Hecke, Wasser oder einen offenen Belag (Kies, Splitt, Schotter, Hackschnitzel, Tenne). Auf dichtem
@@ -562,8 +561,8 @@ der [Tabelle der Ergebnisgrößen](#laden-und-vergleichen). Dafür braucht der F
 
 ## 7. Wetter (Meteo-Profil)
 
-Der Idealtag folgt dem Konzept des Simple Forcing in ENVI-met: Lufttemperatur und relative
-Feuchte laufen linear zwischen Minimum und Maximum zu festen Uhrzeiten, der Wind ist fest
+Für den Idealtag werden Lufttemperatur und relative Feuchte zwischen Minimum und Maximum
+zu festen Uhrzeiten linear interpoliert. Der Wind ist fest
 (Umsetzung und Profilaufbau: [Methode, Abschnitt 4](../../palm/methode-les-tagesgang.md#4-antrieb)).
 Über einem Standardmorgenprofil wächst eine Mischungsschicht, deren Höhe nach der
 Paketmethode bestimmt wird ([Holzworth 1964](../../literatur/literatur.md#holzworth1964)); der
@@ -1542,7 +1541,7 @@ Ausgabe um hh:mm Uhr“.
 | Strahlungstemperatur im Oberflächenmodus | Aus dem PALM-Strahlungsmodell. Die 3D-Spaltenauswertung setzt geeignete gespeicherte MRT-Werte voraus. Fehlende Werte bleiben leer. |
 | Direkte Sonnenstrahlung | Aus `rtm_rad_inswdir_up` auf Boden und Dächern. |
 | Direkte Sonne (%) | Direkte Sonnenstrahlung geteilt durch den Bezugswert des Gebiets zur selben Ausgabezeit. Bei zugeschnittenen Läufen kommt der vorher gesicherte Bezugswert aus dem Manifest. |
-| Sonnenstunden | Die Karte summiert die Intervalle der Ausgaben im letzten 24-Stunden-Fenster. Gezählt wird bei Sonnenhöhe mindestens 3° und direkter Normalstrahlung über 120 W/m². Bei Lücken im Ausgabetakt kann ein gezähltes Intervall über das Fenster hinausreichen. Der Tagesgang zeigt den kumulativen Verlauf. Der QGIS-Export liefert die Kartensumme als einzelnes Rasterband. |
+| Sonnenstunden | Die Karte zählt nur den Anteil eines Ausgabeintervalls innerhalb der letzten 24 Stunden. Gezählt wird bei mindestens 3° Sonnenhöhe und über 120 W/m² direkter Normalstrahlung. Fehlende Ausgaben verlängern die nächste Sonnenscheindauer bei bekanntem Ausgabetakt nicht. Der Tagesgang zeigt die laufende Summe aller Ausgaben. Der QGIS-Export liefert die Kartensumme als einzelnes Rasterband mit `time_aggregation=sum`. |
 
 Für UTCI begrenzt KlimaCheck den 10-m-Wind auf den Bereich des verwendeten
 Polynoms. Ungültige oder fehlende übrige Eingänge können zu leeren Werten

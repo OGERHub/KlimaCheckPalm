@@ -20,7 +20,7 @@ und Strahlung im Gebiet berechnet PALM.
 | `vegetation.py` | Vegetation in drei Bearbeitungsstufen und Adapter auf LAD/BAD | `test_vegetation.py` |
 | `palm_baum.py` | Einzelbäume über den Baumgenerator von palm_csd (zur Laufzeit aus der PALM-Installation, `KC_PALM_CSD`); Baumbibliothek (Literaturwerte je Gattung) aus der Materialdatenbank | `test_baumbibliothek.py`, `test_vegetation.py` |
 | `szenario.py` | Szenario = Ist-Standort + Maßnahmenliste (Belag, Baum, Begrünung); Prüfung je Maßnahme | `test_szenario.py` |
-| `antrieb.py` | Antrieb: ideales Meteo-Profil (wie ENVI-met Simple Forcing) oder gemessene Reihe (Stationsdaten, Wassertemperatur), stündliche Randprofile, PALM-meteo-Konfiguration, Strahlungsreihe, Sonnenstand und LES-Fenster | `test_antrieb.py` |
+| `antrieb.py` | Antrieb: ideales Meteo-Profil mit linearem Temperatur- und Feuchtetagesgang oder gemessene Reihe (Stationsdaten, Wassertemperatur), stündliche Randprofile, PALM-meteo-Konfiguration, Strahlungsreihe, Sonnenstand und LES-Fenster | `test_antrieb.py` |
 | reihen_import.py, messreihe.py, ortszeit.py | Import, Herkunft, Zuordnung und Zeitbezug der Meteoreihen | test_antrieb.py, Webtests zum Reihenimport |
 | hostrada.py | Zellreihen, zeitlicher Bezug der Globalstrahlung, Diffus- und Gegenstrahlung | test_hostrada.py |
 | boden.py | Bodenanfang aus Jahreswelle, Handwert oder Ersatzwert des Idealtags | test_boden.py |

@@ -7,7 +7,8 @@
 
 Der Übertragungsweg (Download, FTP, Freigabe) ist bewusst offen. Grundlage der Prüfung ist der Laufbericht
 (<fall>_bericht.json, klimacheck_web.bericht): Er hält die SHA-256 aller Lauf-Dateien fest. Wer das Archiv
-entpackt und `pruefen` meldet keine Abweichung, hat genau die Daten, auf denen der Bericht beruht.
+entpackt und `pruefen` mit Rückgabewert 0 abschließt, hat alle im Bericht erfassten Dateien unverändert.
+Fehlende oder abweichende Dateien ergeben Rückgabewert 1.
 """
 from __future__ import annotations
 
@@ -61,7 +62,7 @@ def pruefen(ordner: Path, bericht: Path | None) -> int:
         print(f"  ABWEICHEND {r}")
     for r in fehlt:
         print(f"  fehlt      {r}")
-    return 1 if falsch else 0
+    return 1 if falsch or fehlt else 0
 
 
 def main(argv=None) -> int:

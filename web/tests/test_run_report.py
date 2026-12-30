@@ -797,10 +797,14 @@ class SingleRunReport(unittest.TestCase):
                 report = self.read_report(run_report.create_report(self.job, "demo", self.root / f"reports_m{versatz[0]:.0f}_{versatz[1]:.0f}"))
                 theta_q = report.metrics.quantities.theta
                 self.assertEqual(theta_q.method, methode)
-                gemischt = versatz == (30.0, 120.0)        # Antwort 1 (creu 28.12.2026): Zahl der Zeiten mit Maske
+                gemischt = versatz == (30.0, 120.0)
                 self.assertEqual((theta_q.mask_times.used, theta_q.mask_times.total) if theta_q.mask_times else None,
                                  (1, 2) if gemischt else None)
                 if gemischt:
+                    self.assertEqual({i.source.path for i in theta_q.inputs},
+                                     {str(average.relative_to(self.job)), str(mask.relative_to(self.job))})
+                    self.assertAlmostEqual(theta_q.times[0].statistics.mean, 27.85)
+                    self.assertAlmostEqual(theta_q.times[1].statistics.mean, 26.85)
                     for lang, text in (("de", "bei 1 von 2 Ausgabezeiten"), ("en", "at 1 of 2 output times")):
                         self.assertIn(text, run_report.render(report, lang))
                     continue

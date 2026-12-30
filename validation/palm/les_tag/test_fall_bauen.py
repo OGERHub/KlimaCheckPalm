@@ -991,6 +991,21 @@ class GemessenerAntrieb(unittest.TestCase):
                     fb.reihe_zuordnung(p, fall, mit_paket=True)
                 self.assertEqual(m.exception.code, code)
 
+    def test_handwert_beschreibt_anpassungsfenster(self):
+        from datetime import datetime, timedelta
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from klimacheck_core import boden
+        a = SimpleNamespace(boden_quelle="handwert", boden_tief_c=10., boden_begruendung="Test", palm={})
+        ende = datetime(2026, 6, 27, 12)
+        zeiten = [ende - timedelta(hours=i) for i in range(24, -1, -1)]
+        with patch.object(boden, "bodentyp", return_value=(2, {})), patch.object(boden, "anfangszustand", return_value={}) as start:
+            fb.boden_anfang(a, self.reihe, "test", ende - timedelta(hours=6), True, None, zeiten, list(range(25)))
+        hand = start.call_args.args[-1]
+        self.assertEqual(hand["t_oben_c"], 11.5)
+        self.assertIn("Anpassungsfenster", hand["t_oben_herkunft"])
+        self.assertIn("2026-06-26 12:00 bis 2026-06-27 11:00 UTC", hand["t_oben_herkunft"])
+
     def test_handwert_ohne_begruendung_abgelehnt(self):
         # Rezeptprüfung (fallrezept.rechnung, msg.case_recipe.soil_reason_required) → Aufruffehler wie bei den übrigen Feldern
         with self.assertRaises(SystemExit):

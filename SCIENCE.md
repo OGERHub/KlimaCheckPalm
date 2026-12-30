@@ -33,7 +33,7 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 
 | | LES-Tagesgang (Hauptweg) | Oberflächenmodus (schnell) |
 | --- | --- | --- |
-| Was | gebäudeauflösende LES mit Offline-Nesting (Dirichlet an Seiten und oben, synthetische Turbulenz am Einlass), Mischungsschicht-Antrieb nach ENVI-met „Simple Forcing“ ([ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)) | PALM-Vorlauf: Oberflächen und Strahlung prognostisch, Luft und Wind vorgegeben, keine Strömung |
+| Was | gebäudeauflösende LES mit Offline-Nesting (Dirichlet an Seiten und oben, synthetische Turbulenz am Einlass), Mischungsschicht-Antrieb aus dem Temperatur- und Feuchtetagesgang ([ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)) | PALM-Vorlauf: Oberflächen und Strahlung prognostisch, Luft und Wind vorgegeben, keine Strömung |
 | Aussage | Modellwerte im Rahmen der Methode; örtliche Messgüte gesondert nachzuweisen | bedingte Modellwerte für Oberflächen, T_mrt und daraus berechneten UTCI bei vorgegebener Luft und vorgegebenem Wind; räumliche Unterschiede fast nur aus T_mrt und Oberflächentemperatur |
 | Bodennahe Diagnosen (`ta_2m`, `theta_2m`, `qv_2m`, `wspeed_10m`) | PALM-Diagnosen, soweit ausgegeben. Für den Interpolationszweig von `qv_2m` gilt die [Einschränkung bei Schichtabständen ungleich 1 m](docs/palm/eigene-physik.md#6-auswertung). | nur Anfangsprofil, in der Oberfläche ausgeblendet |
 | Strahlung aus Messung | wirkt | wirkt nicht: PALM rechnet im Vorlauf bei `external` wolkenlos (hingenommen, DECISIONS 13.11.2026) |
@@ -66,9 +66,7 @@ empirisch abgesichert. Die Klarstellung ändert keine Rechnung oder Modellannahm
 | Stamm: palm_csd setzt die Stammflächendichte BAD = π r² unabhängig von Zellgröße und angeströmter Fläche; Beispiel 0,6 m Stamm bei 1 m Zelle: 0,28 statt 0,60 m²/m³ | bekannte Näherung, nicht geändert | creu 28.12.2026 (B9), `palm_csd/vegetation.py` 1024 |
 | Rasenpuffer um das untersuchte Gebiet. Neue Oberflächenfälle nutzen einen schmalen Rand. Je Seite zählen vorhandene Umgebung und Rasen zusammen mindestens 10 m. Außen liegen mindestens 2 m und zwei Zellen Rasen. | Abstand der Auswertefläche vom Modellrand. LES und RANS verwenden andere Pufferregeln, aufgezeichnet im Bauprotokoll. | `domain.rand_oberflaeche`, [Methode 6.3](docs/palm/methode-les-tagesgang.md#63-puffer) |
 | UTCI rechnet KlimaCheck (`klimacheck_core.komfort`) aus PALM-Feldern in beiden Modi, in der Höhe der zur gewählten Zeit verwendeten Quelle (B18, creu 29.12.2026): geländefolgende Maske (Ebene − ½) · dz über Grund, sonst 2-m- und 10-m-Diagnosen, sonst die xy-Ebene nächst 1,5 m; 1,5 m nur bei 1 m Schichtdicke; PALM-BIO-Werte nur zum Vergleich; gefühlte Temperatur als PT, nicht PET | eine Formel für beide Rechenarten | `web/klimacheck_web/ergebnisse.py`, [Auswertung](docs/auswertung-konzept.md) |
-| Koordinaten ENVI-met: EPSG:32632 als 25832 mit unveränderten Zahlen; Meridiankonvergenz hingenommen | kleine Lage- und Drehungsfehler; Lage Liebig manuell bestätigt, Stonemill aus offenen Daten (21.11.2026) | Git-Geschichte (früheres Adapter-Dokument), Aufgaben (internes Archiv) |
 | Eigenes Bodenprofil aus einem einzelnen Bodenstoff (ohne eigene Schichten, mit vollständiger Hydraulik): gleichförmige Säule über alle 8 PALM-Bodenschichten; soil_type bleibt Pflicht (PALM DRV0023), seine hydraulischen Werte werden von den Schichtwerten überschrieben | Annahme, wie bisher bei den PALM-Bodenarten; keine Tiefenstruktur des Stoffs; vom Projektleiter freigegeben (13.12.2026) | DECISIONS 13.12.2026, `core/klimacheck_core/materialprofile.py` (`paketdefinition`) |
-| Basismodelle Liebig und Steinmühle (ENVI-met) ohne Nachkartierung | bewusste Herkunftslücke | DECISIONS 13.11.2026 |
 
 ## Nicht zulässig
 

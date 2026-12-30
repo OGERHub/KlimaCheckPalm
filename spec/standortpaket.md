@@ -32,7 +32,7 @@ aus den Standortquellen. Ein Fall bindet den übernommenen Paketstand
 | `veg_lai.tif` | Bestände (veg_typ 3): LAI in m²/m², Profil nach palm_csd (Markkanen et al. 2003); Pflicht bei veg_typ 3 | bedingt |
 | `pflanzen.json` | PALM-Bäume (Stufe 3): `{"pflanzen": [{"gattung", "x", "y", optional "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form", "herkunft"}]}`, Gattung wie palm_csd `tree_defaults.csv` | nein |
 | `gebaeude_typ.tif` | PALM `building_type` je Zelle; sonst Vorgabe des Materialkatalogs | nein |
-| `materialien.json` | Paket-eigene Materialsätze, z. B. aus einem ENVI-met-Modell: `{"boden": {code: satz}, "gebaeude": {code: satz}}` (Aufbau unten) | nein |
+| `materialien.json` | Paket-eigene Materialsätze: `{"boden": {code: satz}, "gebaeude": {code: satz}}` (Aufbau unten) | nein |
 | `wand_code.tif`, `dach_code.tif` | Gebäudezellen: Code aus `materialien.json` „gebaeude“ für Wand bzw. Dach; 0 = Katalogvorgabe | nein |
 | `gruen_eg.tif`, `gruen_og.tif`, `gruen_dach.tif`, `gruen_dach_art.tif` | Gebäudebegrünung je Gebäudezelle: Anteil 0–1 der Wand (Erdgeschoss, Obergeschosse) bzw. des Dachs; Dachart 2 extensiv, 1 intensiv (PALM `green_type_roof`) | nein |
 | `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst vollständig deklariertes synthetisches Szenario) |
@@ -68,12 +68,12 @@ eingeschränkt ist. Das Infofenster zeigt gespeicherte Paketwerte und Schichten;
 fehlende Werte folgen gemäß dem Paketvertrag dem PALM-Basistyp.
 
 Bodensatz: `art` (`pavement`, `vegetation`, `water`), `herkunft`, optional `albedo` (fehlt oder
-null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null; `emissivity` null ebenso, beim Adapter für Wasser und bewachsene Flächen), Basistyp (`pavement_type`, `vegetation_type`,
+null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps), Basistyp (`pavement_type`, `vegetation_type`,
 `water_type`, `soil_type`), bei Vegetation optional `lai`; außer bei Wasser `schichten` mit genau
 8 Einträgen in PALM-Bodenschichten (`dz_soil_default`), je Schicht `art` `pavement` mit
 `lambda_h` [W/(m·K)] und `rho_c` [J/(m³·K)] oder `soil` mit den van-Genuchten-Größen von PALM
 `soil_pars`. Gebäudesatz: `schichten` (4, außen → innen, je `dicke` [m], `lambda`, `rho_c`),
-`albedo`, `emissivity`, `z0` (ENVI-met-Adapter: PALMs 0,001 m), `fenster` (Anteil 0–1), optional `fenster_palm_vorgabe` (true: Fensterflächen bekommen Schichten, Optik und Transmissivität des PALM-`building_type`; dann keine Fensterwerte im Satz), optional `transmissivitaet`, `herkunft`.
+`albedo`, `emissivity`, `z0`, `fenster` (Anteil 0–1), optional `fenster_palm_vorgabe` (true: Fensterflächen bekommen Schichten, Optik und Transmissivität des PALM-`building_type`; dann keine Fensterwerte im Satz), optional `transmissivitaet`, `herkunft`.
  Eine Maske bzw.
 explizite Ausdehnung kennzeichnet das dynamische Gebiet. Gebäude/Bäume im
 äußeren Kontext bleiben Strahlungsgeometrie, ohne zwingend dynamische

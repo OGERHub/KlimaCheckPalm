@@ -21,7 +21,7 @@ LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](metho
 | 1 Idealtag (Simple Forcing) | Tagesgang aus Temperatur- und Feuchteextremen mit Uhrzeiten, Wind und Rauigkeit | konstruierte Profile, wolkenlose Strahlung | in den Rechenmodi als Idealtag wählbar |
 | 2 Testreferenzjahr (TRY) | TRY-Datei der Rasterzelle (2015 oder 2045), gewählte Periode | wie 3, aber synthetische Stundenreihe; mit Windrichtung, Bedeckung und Strahlung | umgesetzt 15.11.2026: `reihe_bauen.py try` |
 | 3 Eigene Messung | Stationsaufbereitung oder CSV mit Herkunft, optional Strahlung | Profile aus Stundenwerten, bei LES ggf. externe Strahlung | Reihenbau per CLI oder CSV-Upload mit [dokumentierter Schnittstelle](../meteo-schnittstelle.md) |
-| 4 Adapter zu anderen Modellen | Antriebsdateien anderer Modelle (als Quelle) | wie 3 | nicht umgesetzt; ENVI-met-Ausbau 22.12.2026: KlimaCheck liest und schreibt keine ENVI-met-Dateien mehr |
+| 4 Adapter zu anderen Modellen | Antriebsdateien anderer Modelle (als Quelle) | wie 3 | nicht umgesetzt |
 | 5 DWD-Stationsnetz (ergänzt) | nächste DWD-Station: T, rH, Wind mit Richtung, Strahlung, Druck | wie 3, mit gemessener Windrichtung | teilweise: `dwd_holen.py` holt nur Strahlung und Lufttemperatur/Druck |
 | 6 Wettermodell (ergänzt) | Ausgaben von ICON, WRF oder ALADIN | echte 3D-Anfangs- und Randwerte, Windfeld, Schichtung, ggf. Strahlung | nicht umgesetzt; PALM-meteo kann es nativ |
 | 7 Klimaänderung als Delta (ergänzt) | Messung oder Idealtag plus Änderungssignal (z. B. +ΔT) | wie 1 oder 3 | nicht umgesetzt |
@@ -357,9 +357,7 @@ vorher gebaut wurden, haben keine `richtung_herkunft`; ihre feste Zahl gilt weit
 
 ### 4.4 Adapter zu anderen Modellen
 
-Keiner. Mit dem ENVI-met-Ausbau (Entscheidung 22.12.2026) schreibt `station_antrieb.py` keine FOX- und
-SIMX-Dateien mehr, und es gibt keinen Weg FOX → Reihe. Die früher geschriebenen Dateien liegen unter
-`<KC_DATEN>/archiv/envimet/`. Ein Adapter für Antriebsdateien anderer Modelle bliebe ein eigener Auftrag.
+Ein Adapter für Antriebsdateien anderer Modelle ist nicht Bestandteil dieses Datenwegs.
 
 ### 4.5 Windrichtung, wenn sie fehlt
 
@@ -447,9 +445,7 @@ Wassertemperatur. Angaben zur Bodenfeuchte werden separat am Fall gesetzt.
   ein aus Messwerten abgeleitetes schichtweises Startprofil übernehmen.
 - Die Wäldchen-Messungen der Steinmühle sind für den Standort begründbar übertragbar: Der Standort steht auf
   Bauschutt mit Mutterboden, einem Kultisol.
-- PALM wird nicht an das Bodenprofil von ENVI-met angeglichen. Jedes Modell behält sein Standardprofil.
-  ENVI-met nutzt den Boden als Randbedingung, PALM hat ein gekoppeltes Landoberflächenmodell. Diese Kopplung ist
-  auf das eigene Profil abgestimmt, deshalb sind die ENVI-met-Schichten für PALM keine Wahrheit.
+- PALM verwendet sein gekoppeltes Landoberflächenmodell mit der dazugehörigen Bodenschichtung.
 
 ### 4.9 Schwachwind und Windstille
 
@@ -461,8 +457,7 @@ Oberflächenmodus (Vorgabe 0,5 m/s) und RANS (2 m/s); neue LES-Fälle rechnen im
 **Worum es geht.** An heißen Tagen ist es in Höfen oft fast windstill. Gerade dann ist die
 Belastung am größten, und gerade dann zählen Schatten und Verdunstung am meisten. Bisher hebt
 KlimaCheck schwachen Wind an: `antrieb_bauen.py` und `reihe_bauen.py` setzen jede Stunde auf
-mindestens `--wind-min` (Vorgabe 2 m/s), der Idealtag `heisser_tag` hat 2 m/s. Die Vorgabe ist aus
-dem ENVI-met-Weg übernommen; eine Begründung für genau 2 m/s steht im Repository nicht. An der
+mindestens `--wind-min` (Vorgabe 2 m/s), der Idealtag `heisser_tag` hat 2 m/s. Eine Begründung für genau 2 m/s steht im Repository nicht. An der
 Liebigstraße wird so in `try2015_hitze` der Wind in 82 von 98 Stunden angehoben, das Modell rechnet
 also einen windigeren Tag als den gemessenen.
 
@@ -522,9 +517,8 @@ großräumige Strömung. Daraus folgt dreierlei:
 1. Die idealisierten Läufe in 45°-Schritten fangen die Richtungsfrage ein Stück weit ab; bei Schwachwind ist
    aber wichtiger, ob die kurzen thermischen Spitzen abgebildet werden.
 2. Eine LES erzeugt diese Ablösungen selbst, aus der Erwärmung der Oberflächen. Ein RANS-Modell muss sie
-   wegmitteln und braucht dafür einen Grundwind von um 2 m/s; darunter wird es instabil
-   ([ENVI-met nennt unter 0,8 m/s eine Prüfgrenze](../literatur/literatur.md#envimet_support)). RANS kann
-   Ablösungen nur sehr schwach nachbilden.
+   mitteln. Für den experimentellen KlimaCheck-RANS-Modus gilt die im Fallrezept
+   dokumentierte Mindestwindvorgabe.
 3. Auch die LES erzeugt Ablösungen nur dort, wo Gitter, Oberflächen und Antrieb sie zulassen. Die Stellen, an
    denen sie entstehen, werden damit entscheidend für die Belastung bei Windstille. Die Oberflächentemperatur ist
    zusammen mit der Struktur (Gebäude, Kanten, Flächenwechsel) im Verhältnis zur Windrichtung eine gute
@@ -562,7 +556,7 @@ Betrag der Verdunstung ist er eine Grenze.
 
 ### 4.10 Gesamtreihe und Kalender
 
-**Idee (Projektleiter, 15.11.2026, nach dem Kalender von ENVI-met):** Statt für jede Frage ein Fenster als
+**Idee (Projektleiter, 15.11.2026):** Statt für jede Frage ein Fenster als
 eigene Reihe zu bauen, wird jede Quelle einmal ganz gebaut. Ein Kalender zeigt die Tage nach Herkunft und
 Nutzbarkeit; der Fall wählt den Tag. Für fest definierte Ergebnisse (Studien, Burntest) bleibt das
 benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender flexibler.
@@ -654,7 +648,6 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
    3. TRY-Datei direkt.
    4. Wettermodell über PALM-meteo, als eigenes Vorhaben.
 
-   (Der frühere Punkt „FOX → Reihe“ entfällt mit dem ENVI-met-Ausbau vom 22.12.2026.)
 4. **Grenze für alle Punktquellen:** Die vertikale Struktur ist konstruiert. Aussagen über Schichtung
    und Windfeld über dem Hof kommen nicht aus den Daten, sondern aus den Annahmen in Abschnitt 3.
 
@@ -903,9 +896,6 @@ Steinmühle-Station: Ost 482950,78 / Nord 5624263,05 m (EPSG:25832), Zelle
 
 ## Herkunft des Idealtags (Weg 1)
 
-Die Eingabestruktur orientiert sich am früheren Simple Forcing von ENVI-met, heute Basic Meteorology
-[@envimet2025simpleforcing]: Tmin, Tmax, rH min und rH max mit je einer Uhrzeit, stündlich linear dazwischen,
-periodisch über Mitternacht. Umsetzung:
-`core/klimacheck_core/antrieb.py` (`linearer_tagesgang`), eigener Code. Laut Docstring liefert sie dasselbe Ergebnis wie
-der Simple-Forcing-Dialog im QGIS-Plugin Geodata to ENVI-met [@simon2022geodata2envimet] (`update_temp_and_hum_simpleforcing`);
-kein Code übernommen.
+Für Tmin, Tmax, rH min und rH max wird jeweils eine Uhrzeit angegeben.
+KlimaCheck interpoliert die Stundenwerte dazwischen linear und periodisch
+über Mitternacht (`core/klimacheck_core/antrieb.py`, `linearer_tagesgang`).

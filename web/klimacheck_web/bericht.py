@@ -41,8 +41,8 @@ KENN_GROESSEN = ("utci", "bio_mrt", "ta2m", "theta", "wind", "tsurf")
 GRENZEN = [
     # B19 (creu 28.12.2026): Bodenfeuchte aus fall.json des Laufs (grenzen_lauf), nicht mehr fest 0,25
     "Materialien und Vegetation sind Zuordnungen aus Kartierung und Katalog, keine Messungen.",
-    "Oberflächenmodus: Luft und Wind sind vorgegeben, nur Strahlung und Oberflächen werden gerechnet; "
-    "Ergebnisse nur relativ zwischen Varianten deuten.",
+    "Oberflächenmodus: Luft und Wind sind vorgegeben. Oberflächentemperatur, mittlere Strahlungstemperatur und UTCI "
+    "gelten unter diesen Bedingungen. Die Messgüte vor Ort ist gesondert zu prüfen.",
     "Kennzahlen gelten für das Untersuchungsgebiet (Kern ohne Puffer) und die Ausgabehöhe der jeweiligen Größe.",
 ]
 
@@ -68,6 +68,8 @@ def bodenfeuchte_text(fj: dict, sprache: str = "de") -> str:
     text = liste(werte)
     if boden.get("feuchte_begrenzt") and boden.get("feuchte_m3m3"):
         text = t("soil_moisture_capped", value=text, entered=liste(boden["feuchte_m3m3"]))
+    if boden.get("feuchte_gerechnet_m3m3") and boden.get("bodentyp") is not None:
+        text = t("soil_moisture_reference", value=text, soil_type=boden["bodentyp"])
     return text
 
 
@@ -331,8 +333,8 @@ def _kenn_html(k: dict, modus: str | None = None) -> str:
         t.append('<p class="warn">Oberflächenmodus: Luft und Wind sind vorgegeben, nicht berechnet. Θ zeigt die '
                  'Vorgabe der untersten Höhe. Die 2-m- und 10-m-Diagnosen von PALM (theta_2m*, ta_2m*, qv_2m*, '
                  'wspeed_10m*) bleiben im Vorlauf auf dem Anfangsprofil und fehlen deshalb hier '
-                 '(ergebnisse.OFL_ANFANGSWERT). Aussagekräftig sind T_mrt, Oberflächentemperatur und UTCI relativ '
-                 'zwischen Varianten.</p>')
+                 '(ergebnisse.OFL_ANFANGSWERT). T_mrt, Oberflächentemperatur und UTCI gelten für die '
+                 'vorgegebene Luft und den vorgegebenen Wind.</p>')
     for g, d in k["groessen"].items():
         zeilen = [[z["index"], z.get("ortszeit_h"), z.get("zellen"), z.get("min"), z.get("p5"), z.get("mittel"),
                    z.get("median"), z.get("p95"), z.get("max")] for z in d["zeiten"]]

@@ -65,7 +65,10 @@ als `degC`. `tsurf` bezeichnet Oberflächentemperatur. Dafür steht `height_m`
 auf null und die Herkunft beschreibt die Zieloberfläche. `ta2m` bezeichnet
 Lufttemperatur; ein Modellvergleich ist für zwei Meter über Grund möglich.
 `time` ist ein ISO-Zeitstempel mit Offset, bei Mittelwerten das Ende des
-Fensters. `interval_s` ist dessen Dauer in Sekunden, null für Momentanwerte.
+Fensters. `interval_s` ist dessen Dauer in Sekunden. Verwende für die regulären
+LES-Ausgaben 3600 für Stundenmittel oder 1800 für Halbstundenmittel, passend
+zum Messfenster. Null steht für eine Momentaufnahme. Liegen beide Ausgaben
+vor, bestimmt die Dauer jeder Messung, aus welcher Datei der Wert stammt.
 Sensorposition und Messhöhe bleiben je Sensor-ID gleich. Roh-CSV, Quelle,
 Nutzungsfreigabe, Erhalt und Aufbereitung stehen mit SHA‑256 unter
 `KC_DATEN/projekte/<projekt>/beobachtungen/<kennung>/`.

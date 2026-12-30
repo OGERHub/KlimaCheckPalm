@@ -10,6 +10,21 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Der Bodenfeuchtebericht bezeichnet das begrenzte Profil als Referenz für
+  den häufigsten Bodentyp und erläutert die örtliche Begrenzung in PALM.
+  Die Rohpaketprüfung meldet auch fehlende Dateien mit Rückgabewert 1.
+  Der Download-Dialog zeigt die vollständige TAR-Prüfsumme.
+- HOSTRADA liefert am ersten gewählten Tag den Vorlauf auch ab Mitternacht
+  Sommerzeit. Der Messvergleich liest Zeitmittel und Momentanwerte passend
+  zur Messdauer. Sonnenstunden berücksichtigen Ausgabelücken und den
+  Fensterrand. Im GeoTIFF trägt die Summe die Kennzeichnung `sum`.
+- Zwischen zwei Schichtmitten liegende Parameterkronen erhalten eine
+  Ersatzschicht. Die Blattfläche je erfasster Säule bleibt dabei erhalten.
+  Dachbäume behalten die Dachoberkante an der Stammzelle als Bezug.
+- Die UTCI-Karte liest vollständige Diagnosefelder auch ohne feste Schnitte.
+  Unendliche Windwerte bleiben in der Komfortrechnung leer. Bei wechselnder
+  Nutzung der bodenfolgenden Maske nennt die Laufmappe beide Quellen.
+
 - Die LES-Quellkopien korrigieren den linearen Interpolationszweig
   der PALM-Feuchtdiagnose `qv_2m`. Die Laufmappe belegt die
   Quelltextkorrektur. [PALM-Korrekturen](docs/palm/palm-source-corrections.md#4-humidity-at-2-m).

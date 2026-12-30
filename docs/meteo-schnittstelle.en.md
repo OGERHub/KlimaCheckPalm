@@ -1,6 +1,6 @@
 # Weather data interface
 
-[Deutsch](meteo-schnittstelle.md) · [English documentation](../README.en.md)
+[Deutsch](meteo-schnittstelle.md) · [English documentation](../README.md#english)
 
 ## Import
 

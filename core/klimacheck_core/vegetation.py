@@ -186,6 +186,17 @@ def lad_bad_feld(s, katalog: dict, dz: float):
             lad[k][innen] = np.maximum(lad[k][innen], werte[b.dichte])
             if k >= 1 and (d2 <= (b.kronenradius ** 2) * q).any():
                 schichten.append(k)
+        if not schichten:
+            # Keine Schichtmitte in der Krone: die senkrechte Sehne des Ellipsoids
+            # je Rasterspalte auf die nächste freie Schicht verteilen (LAD · dz bleibt).
+            i, j = np.nonzero(d2 < b.kronenradius ** 2)
+            halb = hz * np.sqrt(1 - d2[i, j] / b.kronenradius ** 2)
+            frei = np.maximum(0.0, zc + halb - np.maximum(zc - halb, geb[i, j]))
+            ebene = np.maximum(int(np.ceil(zc / dz)), np.searchsorted(zlad, geb[i, j], side="right"))
+            nutzbar = (frei > 0) & (ebene < nz)
+            pos = (ebene[nutzbar], i[nutzbar], j[nutzbar])
+            lad[pos] = np.maximum(lad[pos], werte[b.dichte] * frei[nutzbar] / dz)
+            schichten = np.unique(ebene[nutzbar]).tolist()
         baumberichte.append({"oberkante_gerechnet_m": float(max(schichten) * dz - aufsatz),
                              "kronenunterkante_gerechnet_m": float((min(schichten) - 1) * dz - aufsatz),
                              **({"auf_dach": True} if b.auf_dach else {})} if schichten else {})

@@ -172,8 +172,8 @@ def hostrada_bauen(a, name: str, jetzt: str) -> tuple[dict, str]:
     von, bis = dt.date.fromisoformat(a.von), dt.date.fromisoformat(a.bis)
     if bis < von:
         raise SystemExit("--bis vor --von")
-    # wie try: Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) = UTC eine Stunde früher; rsds eine Stunde darüber hinaus
-    u0 = dt.datetime.combine(von - dt.timedelta(days=1), dt.time()) - MEZ
+    # Wie tage_mit_fenster: im Sommer 24 h vor Mitternacht MESZ, auch am ersten angebotenen Tag.
+    u0 = dt.datetime.combine(von - dt.timedelta(days=1), dt.time()) - MEZ - dt.timedelta(hours=1)
     u1 = dt.datetime.combine(bis + dt.timedelta(days=1), dt.time(1)) - MEZ
     werte, dateien = {}, []
     for var in hostrada.ANTRIEB:
@@ -236,7 +236,8 @@ def hostrada_bauen(a, name: str, jetzt: str) -> tuple[dict, str]:
                "w = 4650·eo/To wie gedruckt (die Fußnote zu Tab. 1 nennt für w cm, der Zahlenwert entspricht mm bzw. "
                "kg/m²; Original Dilley & O'Brien nicht eingesehen), eo (kPa) aus tdew mit der Magnus-Formel wie PALM; εa = (1 − 0,84·c)·εclr + 0,84·c, "
                "εclr = Lclr/(σ·To^4), Ld = εa·σ·To^4, c = clt/8, σ = 5,67037E-08 wie PALM.",
-               "- Zeitraum: Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) um die gewählten Tage.", "", "## Annahmen", "", annahmen(prot)]
+               f"- Zeitraum: {u0:%Y-%m-%d %H:%M} bis {u1:%Y-%m-%d %H:%M} UTC, einschließlich Vorlauf.",
+               "", "## Annahmen", "", annahmen(prot)]
     return prot, "\n".join(zeilen)
 
 

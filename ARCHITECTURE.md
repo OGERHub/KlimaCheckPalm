@@ -96,13 +96,12 @@ Vertrag: `spec/materialdatenbank.schema.json`; Umfang, Belege und Inkonsistenzen
 
 Ziel (Festlegung 21.11.2026): Die Datenbank wird der einzige gepflegte Ort aller
 Parametrisierungen; PALM ist das Referenzsystem und hat Vorrang. Werte anderer Modellfamilien
-(ENVI-met, SOLWEIG, MITRAS als Beispiel) sind eigene Kalibrierungen und werden nicht 1:1
+(SOLWEIG, MITRAS als Beispiel) sind eigene Kalibrierungen und werden nicht 1:1
 übertragen; ein leichter eigener Kern oder SOLWEIG soll später dieselbe Parametrisierung lesen.
 Seit 07.12.2026 ist die Datenbank die einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9). Sie
 enthält PALM-Tabellen mit Zeilenbeleg, SOLWEIG, Katalog, Legacy, Projektannahmen (`annahme:`), Baumwerte mit
 Literaturbeleg und die belegten Projektmaterialien als flache Einträge (`material:`, `aufbau:`, `boden:`,
-`pflanze_1d:`); sie enthält keine ENVI-met-Kennungen, -Werte oder -Verweise; der Stand vor der Bereinigung liegt
-als Archivkopie unter `<KC_DATEN>/archiv/envimet/` ([DECISIONS](DECISIONS.md) 23.12.). Lader, Werte und Vorrang: `core/klimacheck_core/materialbestand.py`. Fallbau
+`pflanze_1d:`). Lader, Werte und Vorrang: `core/klimacheck_core/materialbestand.py`. Fallbau
 (`palm_treiber.py`: Albedotypen, Vegetationsrauigkeit, Fensteranteil, Belagaufbau), Baumgenerator (`palm_baum.py`),
 Weboberfläche, Laufmappe und Hilfe lesen von dort; der Belagkatalog verweist mit `db:<Kennung>#<Eigenschaft>` auf
 Einträge. Ein Test meldet Materialwerte, die im Code stehen statt in der Datenbank.
@@ -145,8 +144,7 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   Basismodell mit Eingaben, Plänen und **kuratierter Meteorologie**; Projekt = Arbeit an einem Standort mit eigenen
   Varianten, Klimafassungen, Fällen, Ergebnissen. Erbprojekte verweisen mit `"standort"` in `projekt.json`.
   Meteorologie wird vom Standort gespiegelt (Verweis), geändert nur im Projekt, zurück nur durch Kuratieren.
-- **Ein Weg zum Basismodell:** offene Daten (Landesadapter, QGIS-Nachkartierung); der frühere ENVI-met-Weg ist
-  ausgebaut (DECISIONS 22.12.2026), gebaute Pakete bleiben. Kein Rückweg von Ergebnissen nach QGIS.
+- **Basismodell:** offene Daten über Landesadapter mit QGIS-Nachkartierung (DECISIONS 22.12.2026). Kein Rückweg von Ergebnissen nach QGIS.
 - **Fallnamen** `<projektkürzel>_<szenario>_<kennung>`, die Kennung eine Prüfsumme der Rechenparameter
   (`laufkennung.py`, DECISIONS 29.12.2026); höchstens 80 Zeichen (PALM).
 

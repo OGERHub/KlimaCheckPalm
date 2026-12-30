@@ -91,8 +91,8 @@ class Hostrada(unittest.TestCase):
     def test_reihe_strahlung_und_herkunft(self):
         ziel, p = self.bauen()
         st = p["stunden"]
-        # Vortag 0 Uhr MEZ bis Folgetag 1 Uhr MEZ = 08.06. 23 UTC bis 11.06. 00 UTC
-        self.assertEqual((st[0]["utc"], st[-1]["utc"], len(st)), ("2026-06-08T23:00:00", "2026-06-11T00:00:00", 50))
+        # 24 h vor dem 10.06. um 0 Uhr MESZ bis zum Folgetag um 1 Uhr MEZ.
+        self.assertEqual((st[0]["utc"], st[-1]["utc"], len(st)), ("2026-06-08T22:00:00", "2026-06-11T00:00:00", 51))
         s = next(h for h in st if h["utc"] == "2026-06-10T10:00:00")
         self.assertEqual((s["t_c"], s["rh"], s["p_hpa"]), (25.0, 55.0, 992.0))       # ps in hPa trotz units „Pa“
         # rsds(10) = 500, rsds(11) = 600 → Global um 10 UTC = 550; Diffus = 550·(1 − 2/3)
@@ -112,6 +112,9 @@ class Hostrada(unittest.TestCase):
                      "DESCRIPTION_gridsgermany_hourly_hostrada_en.pdf"):
             self.assertIn(teil, h)
         r = reihe_laden(ziel / "h_protokoll.json")
+        beginn = dt.datetime(2026, 6, 10) - dt.timedelta(hours=2)
+        self.assertEqual(r.index(beginn - dt.timedelta(hours=24)), 0)
+        self.assertIn("2026-06-08 22:00 bis 2026-06-11 00:00 UTC", h)
         self.assertEqual(r.wind_hoehe_m, 10.0)
 
     def test_monat_fehlt_bricht_ab(self):

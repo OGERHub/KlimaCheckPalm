@@ -184,6 +184,39 @@ class Fensteroptik(unittest.TestCase):
         erfassung_pruefen(self.standort(3, transmissivitaet=0.6, fenster_palm_vorgabe=True), K, hof())
 
 
+class SchmaleKrone(unittest.TestCase):
+    def test_blattflaeche_bei_grober_schichtung(self):
+        from klimacheck_core.vegetation import lad_bad_feld
+        from klimacheck_core.palm_treiber import pids_felder
+        for dach in (False, True):
+            x = 1004.5 if dach else 1005.5
+            s = anwenden(hof(), [intensiv(), dachbaum(x=x, hoehe=3.5, kronenansatz=3.,
+                                                       kronenradius=0.5, auf_dach=dach)], K)[0]
+            for dz in (1., 0.5):
+                with self.subTest(dach=dach, dz=dz):
+                    _, lad, _, bericht = lad_bad_feld(s, K, dz)
+                    treiber = pids_felder(s, K, dz=dz)["felder"]["lad"][:, ::-1]
+                    # Auf der Stammachse ist die Sehne 0,5 m lang. Nachbarzentren liegen außerhalb.
+                    self.assertAlmostEqual(float(np.maximum(treiber, 0).sum() * dz),
+                                           K["kronendichte_lad_m2_m3"]["mittel"] * 0.5)
+                    self.assertEqual(np.flatnonzero(treiber[:, 2, int(x - 1000)] > 0).tolist(),
+                                     [4 if dz == 1. else 7])
+                    self.assertEqual((lad > 0).any(axis=0).sum(), 1)
+                    self.assertTrue(bericht["baeume"][0])
+
+    def test_dachkante_keine_kronenzellen_im_gebaeude(self):
+        from klimacheck_core.palm_treiber import pids_felder
+        for dach in (False, True):
+            s = anwenden(hof(), [intensiv(), dachbaum(x=1004.5 if dach else 1005.5, hoehe=3.5,
+                         kronenansatz=3., kronenradius=2., auf_dach=dach)], K)[0]
+            feld = pids_felder(s, K, dz=1.)["felder"]["lad"][:, ::-1]
+            self.assertTrue(feld[4, 2, 4 if dach else 5] > 0)
+            if dach:
+                self.assertTrue(feld[11, 2, 5] > 0)
+            else:
+                self.assertFalse((feld[:, 2, 4] > 0).any())
+
+
 @unittest.skipUnless(MIT_CSD, "palm_csd fehlt (KC_PALM_CSD)")
 class LaubUndAnzeige(unittest.TestCase):
     """A8, A10: Dachbaum 4 m auf 7 m Dach; Anzeige (lad_bad_feld) gleich Treiber (pids_felder)."""

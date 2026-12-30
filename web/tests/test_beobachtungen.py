@@ -86,6 +86,40 @@ class Beobachtungen(unittest.TestCase):
             self.assertEqual(mit["model_time_utc"], "2026-06-27T09:00:00+00:00")
             self.assertEqual(mit["time_offset_s"], -11)
 
+            # Gleiche Uhrzeit und gleicher Bandindex, aber verschiedene Messdauern.
+            with Dataset(job / "OUTPUT" / "fall_xy.000.nc", "w") as nc:
+                for name, laenge in (("time", 1), ("zu", 1), ("y", 2), ("x", 2)):
+                    nc.createDimension(name, laenge)
+                t = nc.createVariable("time", "f8", ("time",))
+                t.units = "seconds since 2026-06-27 08:00:00 +00:00"
+                t[:] = 3600.
+                a = nc.createVariable("ta_2m*_xy", "f8", ("time", "zu", "y", "x"))
+                a.units = "degree_Celsius"
+                a[:] = 27.
+            punkt = {**daten, "interval_s": 0}
+            paar = b.vergleichen(job, "fall", bau, [daten, punkt], "ta2m")
+            self.assertEqual([r["model"] for r in paar], [23., 27.])
+            self.assertEqual([r["time_offset_s"] for r in paar], [0., 0.])
+            # Nutzerweg: CSV speichern, erneut einlesen und mit beiden Ausgaben vergleichen.
+            roh = ",".join(b.FELDER) + "\n" + "".join(
+                f"A,{lon!r},{lat!r},2,ta2m,degC,2026-06-27T11:00:00+02:00,{intervall},21\n"
+                for intervall in (1800, 0))
+            ordner = job / "messungen"
+            herkunft = {"quelle": "Synthetische Messvergleichsprobe", "synthetisch": True}
+            gespeichert = b.ablegen(ordner, roh, herkunft)
+            self.assertEqual(b.ablegen(ordner, roh, herkunft), gespeichert)
+            _, wieder = b.daten(ordner, b.katalog(ordner)[0]["id"])
+            erneut = b.vergleichen(job, "fall", bau, wieder, "ta2m")
+            self.assertEqual([r["model"] for r in erneut], [23., 27.])
+            self.assertEqual([r["model_minus_observed"] for r in erneut], [2., 6.])
+            self.assertEqual((ordner / gespeichert["id"] / "beobachtungen.csv").read_bytes(), roh.encode())
+            # Die Mitteldatei enthält nur noch eine andere Größe.
+            with Dataset(job / "OUTPUT" / "fall_av_xy.000.nc", "r+") as nc:
+                nc.renameVariable("ta_2m*_xy", "theta_xy")
+            paar = b.vergleichen(job, "fall", bau, [daten, punkt], "ta2m")
+            self.assertIsNone(paar[0]["model"])
+            self.assertEqual(paar[1]["model"], 27.)
+
 
 
 if __name__ == "__main__":

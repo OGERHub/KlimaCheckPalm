@@ -131,10 +131,7 @@ def beispiel(standort, tag: date) -> str:
     return aus.getvalue()
 
 
-def _ausgabe(job, fall, bau, groesse):
-    if ergebnisse._vorschau(job, fall) is not None or (groesse == "ta2m" and bau.get("modus") != "les"):
-        return {}
-    art = ergebnisse._art(job, fall, groesse)
+def _ausgabe(job, fall, groesse, art):
     datei = ergebnisse._datei(job, fall, art)
     if datei is None:
         return {}
@@ -172,7 +169,7 @@ def _ausgabe(job, fall, bau, groesse):
 
 
 def _matching_time(achse, zeit, toleranz_s):
-    j = bisect_left(achse, (zeit, -1))
+    j = bisect_left(achse, (zeit,))
     naechste = achse[max(0, j - 1):j + 1]
     if not naechste:
         return None, None
@@ -190,14 +187,22 @@ def vergleichen(job: Path, fall: str, bau: dict, daten: list[dict], groesse: str
     ny, nx = raum["form"]
     proj = Transformer.from_crs(4326, raum["epsg"], always_xy=True)
     pixel = ~Affine(*ergebnisse.kartentransformation(raum, ny))
-    zeiten = _ausgabe(job, fall, bau, groesse)
+    # Die Messreihe kann Mittel und Momentanwerte am gleichen Termin enthalten.
+    # Jede Zeitachse behält deshalb ihre eigene Datei und ihren eigenen Index.
+    daten = [z for z in daten if z["quantity"] == groesse]
+    arten = {"xy" if z["interval_s"] == 0 else "av" for z in daten}
     achsen = {}
-    for (zeit, intervall), index in zeiten.items():
-        achsen.setdefault(intervall, []).append((zeit, index))
+    if ergebnisse._vorschau(job, fall) is None and (groesse != "ta2m" or bau.get("modus") == "les"):
+        for art in sorted(arten):
+            # Im Oberflächenmodus gibt es nur Momentanwerte.
+            if art == "av" and bau.get("modus") != "les":
+                continue
+            for (zeit, intervall), index in _ausgabe(job, fall, groesse, art).items():
+                achsen.setdefault(intervall, []).append((zeit, (art, index)))
     for achse in achsen.values():
         achse.sort()
     aus, nach_zeit = [], {}
-    for z in (z for z in daten if z["quantity"] == groesse):
+    for z in daten:
         x, y = pixel @ proj.transform(z["lon_deg"], z["lat_deg"])
         grund = None
         zeit = utc(z["time_utc"])
@@ -207,7 +212,7 @@ def vergleichen(job: Path, fall: str, bau: dict, daten: list[dict], groesse: str
         elif z["height_m"] != (2 if groesse == "ta2m" else 0):
             grund = "height"
         elif index is None:
-            grund = "time" if zeiten else "quantity"
+            grund = "time" if achsen else "quantity"
         eintrag = {**z, "model": None, "model_minus_observed": None, "reason": grund,
                    "model_time_utc": None, "time_offset_s": None}
         aus.append(eintrag)
@@ -215,8 +220,8 @@ def vergleichen(job: Path, fall: str, bau: dict, daten: list[dict], groesse: str
             eintrag.update(model_time_utc=modellzeit.isoformat(),
                            time_offset_s=round((modellzeit - zeit).total_seconds(), 3))
             nach_zeit.setdefault(index, []).append((eintrag, int(y), int(x)))
-    for index, orte in nach_zeit.items():
-        raster, _ = ergebnisse.feld(job, fall, groesse, index)
+    for (art, index), orte in nach_zeit.items():
+        raster, _ = ergebnisse.feld(job, fall, groesse, index, ausgabeart=art)
         if raster.shape != (ny, nx):
             raise Meldung("msg.results.georeference_unavailable", "Modellfeld und Kerngitter passen nicht zusammen")
         for zeile, i, j in orte:

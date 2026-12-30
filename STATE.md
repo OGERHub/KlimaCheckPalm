@@ -1,5 +1,43 @@
 # STATE – Stand der Umsetzung
 
+## Nachprüfung des Einzelabgleichs am 30.12.2026
+
+Im Arbeitsbaum: HOSTRADA-Zuschnitt mit Vorlauf für Mitternacht im Sommer,
+Parameterbäume mit schmaler Krone, Sonnenstunden und QGIS-Bandbezug,
+Laufbericht bei lückenhafter Maskenausgabe, UTCI und Messvergleich.
+Ergänzt sind die Kennzeichnung des Bodenfeuchte-Referenzprofils, der
+Fehlerstatus bei fehlenden Rohpaketdateien und die vollständige TAR-Prüfsumme
+im Download-Dialog. Die gezielte Prüfung auf Basis von `386a859` plus
+Arbeitsbaum bestand am 30.12.2026 mit 254 Testausführungen, einschließlich
+Speicherung und erneutem Einlesen einer Messreihe mit Mittel- und
+Momentanwert am selben Termin. Das wiederverwendbare
+[Prüfrezept](docs/werkzeuge.md#8-gezielte-prüfung-der-befundbereinigung)
+nennt den Umfang. Literaturabgleich, Dokumentationsprüfung und Hilfebau
+sind ausgeführt. Eine Installations- oder Betriebsabnahme ist das nicht.
+
+Von 19 zusätzlich ausgeführten Oberflächentestdateien bestanden 18;
+`test_ergebnis_ui.js` scheitert in der Sandbox beim synchronen Start
+eines Python-Unterprozesses mit `EPERM`. Der bei den Python-Tests
+auftretende `TypeError` ist dem externen `palm_csd`-Logformatter zugeordnet:
+Er formatiert Rasterio-Argumente zweimal. Die gezielten Tests enden
+trotz dieser Fremdlogger-Meldungen mit `OK`; der Fremdcode bleibt unverändert.
+Getrennt bestanden außerdem 139 Tests der Datenwerkzeuge (einer davon
+übersprungen) und 102 Fallbau- und Strahlungstests. Das Gesamtskript
+`install/pruefen.sh` wurde mit isolierten Datenpfaden ausgeführt: Der
+Kern-Testblock bestand, der Web-Testblock wurde ohne Abschluss abgebrochen.
+Eine vollständige grüne Web-Gesamtprüfung liegt deshalb nicht vor.
+Bei der getrennten Installationsprüfung trat außerdem im
+Neuinstallationsablauf ein ASGI-Zeitlimit auf (`test_neuinstallation.py`,
+`test_neuinstallation_startet_und_erstes_projekt_mit_mitglied`).
+Die Ursache dieses neuen Befunds ist offen; Anmeldung und Middleware
+wurden dafür nicht geändert. Die abweichende README-Systemtabelle ist
+angeglichen, ihr eigener Testblock besteht.
+Die Änderungen sind weder committet noch im Betrieb bereitgestellt.
+
+Für Nr. 15 ergibt die Prüfung der KlimaCheck-Treiber keine doppelt
+angerechnete Dachhöhe. Die externe Höhenwahl in PALM-meteo und die
+Strahlungsbilanz in der Dämmerung bleiben ohne Laufnachweis.
+
 ## Fachabgleich der öffentlichen Dokumentation am 30.12.2026
 
 Für die Entwicklung von 0.3 wurden auf Basis von `993c4cf` Formeln, Wetterübergabe, Unterrichtsrechte
@@ -1475,7 +1513,7 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/de/
 | Fallnamen | Modellkennung im Namen: `kc_<standort>_…`, `kb_legacy_hof_…`; höchstens 80 Zeichen (PALM) | |
 | Burntest | Stufe A gerechnet (12 Fälle, Jobordner `kb_a_*`), noch nicht ausgewertet; Ergebnisse tragen Code-Stand und Paket | [Burntest](docs/palm/burntest.md) |
 | Koordinaten | alle Pakete in EPSG:25832 (ENVI-met-Lagen in 32632 werden umgestellt) | Git-Geschichte (früheres Adapter-Dokument) |
-| Lizenz | Code AGPL-3.0-or-later, Doku CC BY 4.0 | [README](README.md#lizenz) |
+| Lizenz | Code AGPL-3.0-or-later, Doku CC BY 4.0 | [README](README.md#versionen-und-lizenz--releases-and-licence) |
 | Ergebnisse je Fall | Szenario-Paket (GIS-Fassung), Lauf- und Vergleichsbericht (einmalig, Prüfsummen), Ablage in drei Schichten: Ergebnisse nach `projekte/<p>/ergebnisse/<fall>/` nach jedem Lauf, Rohausgabe auf dem Server, Rohpaket mit Prüfung | [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgabe), [Werkzeuge](docs/werkzeuge.md) |
 | Modellanpassungen | sichtbar je Fall (`palm_anpassungen`, Log, Bericht, Oberfläche): Rauigkeitsgrenze (LSM0048), Gründach-Unterbau auf Metalldächern | [Methode §9](docs/palm/methode-les-tagesgang.md) |
 | Konsistente Datensätze (15.11.) | OpenData Steinmühle Oberflächenmodus: `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle` (heiss37_r180); KAM Steinmühle `ist_1`/`ist_ofl_1` (gemessener 27.06., Schichtdicken-Fehler, siehe Offen); Legacy-Hof Burntest A `kb_a_*` (Konzeptprobe) | `_palm_runs/JOBS`, Aufgaben (internes Archiv) |

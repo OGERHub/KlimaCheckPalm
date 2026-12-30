@@ -1,5 +1,32 @@
 # DECISIONS – Entscheidungen
 
+## Abschluss der beauftragten Befundbereinigung (30.12.2026)
+
+Die Fortsetzung der in der Sitzung begonnenen Bereinigung umfasst auch die
+noch offenen Berichtsaussagen und die Rohpaketübergabe. Das im Bericht
+angezeigte begrenzte Feuchteprofil wird als Referenz für den häufigsten
+Bodentyp bezeichnet; die örtliche Begrenzung in PALM bleibt davon zu
+unterscheiden. Fehlende Dateien ergeben bei der vorhandenen Rohpaketprüfung
+wie abweichende Dateien den Rückgabewert 1, vollständige Übereinstimmung 0.
+Der Download-Dialog zeigt die bereits im Lieferstatus vorhandene TAR-Prüfsumme
+vollständig. Zusätzliche Daten oder Modellparameter werden dafür nicht
+eingeführt. [Ablage](docs/ablage.md#drei-schichten-eingaben-ergebnisse-rohausgabe)
+
+## Schmale Parameterkronen, Sonnenstunden und Messvergleich (30.12.2026)
+
+Die Projektleitung hat die Ersatzschicht für Parameterbäume freigegeben.
+Trifft keine Schichtmitte die Krone, erhält die nächstgelegene freie
+Schicht die Blattfläche der Kronensäule. Die Blattflächendichte entspricht
+der Katalogdichte mal durchlaubter Länge geteilt durch Schichtdicke.
+Der Bezug der Dachbäume, der Gebäudebeschnitt und das Maximum bei
+Überlagerung gelten weiter. [Vegetation](docs/palm/eigene-physik.md)
+
+Sonnenstunden zählen die vorhandenen Ausgaben im Ausgabetakt. Der
+Tageswert umfasst nur den Anteil im letzten 24-Stunden-Fenster. Bei LES
+bleiben 60 und 30 Minuten die regulären Ausgabe- und Mittelungsintervalle.
+Der Messvergleich verwendet die angegebene Messdauer, auch wenn am
+selben Termin ein Mittel und ein Momentanwert gespeichert sind.
+
 ## Entwicklung für 0.3 (30.12.2026)
 
 Die Projektleitung bestätigt 0.3 als Version des aktuellen Entwicklungsstands

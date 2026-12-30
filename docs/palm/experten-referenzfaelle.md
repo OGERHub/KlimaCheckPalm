@@ -1,5 +1,7 @@
 # Referenzfälle für den PALM-Expertenmodus
 
+[English](experten-referenzfaelle.en.md)
+
 Stand 04.12.2026. Dieser Plan ergänzt den [Expertenmodus](../web/de/anleitung.md#palm-parameter-für-forschungsläufe).
 PALM, seine Testeingaben und die Referenzausgaben kommen aus dem festgelegten externen
 Quellstand. KlimaCheck dokumentiert pro Referenzfall den PALM-Commit, die Herkunft und

@@ -21,6 +21,12 @@ class Feuchte(unittest.TestCase):
 
 @unittest.skipUnless(HAT_PTC, "pythermalcomfort fehlt")
 class Utci(unittest.TestCase):
+    def test_fehlender_wind_bleibt_leer(self):
+        wind = np.array([np.inf, -np.inf, np.nan, 0., 30.])
+        vergleich = utci(30., 30., wind, 40.)
+        self.assertTrue(np.isnan(vergleich[:3]).all())
+        np.testing.assert_allclose(vergleich[3:], utci(30., 30., [0.5, 17.], 40.))
+
     def test_nan_und_monotonie(self):
         u = utci(np.array([30.0, 30.0, 30.0, np.nan]), np.array([40.0, 60.0, 80.0, 50.0]), 2.0, 40.0)
         self.assertTrue(np.isnan(u[3]))

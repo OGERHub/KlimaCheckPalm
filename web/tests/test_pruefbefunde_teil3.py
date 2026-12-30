@@ -39,6 +39,35 @@ def mit_boden(j: Path, fall: str, boden):
 
 
 class B19Bodenfeuchte(unittest.TestCase):
+    def test_referenzprofil_ist_keine_flaechendeckende_feuchte(self):
+        # Zwei Bodentypen: Das gespeicherte Profil gehört zum häufigeren Typ 3.
+        # Die Eingabe und die Begrenzung bleiben als getrennte Angaben erhalten.
+        boden = {"bodentyp": 3, "bodentyp_zellen": {"3": 7, "2": 2},
+                 "feuchte_m3m3": [0.55] * 8, "feuchte_gerechnet_m3m3": [0.439] * 8,
+                 "feuchte_begrenzt": True}
+        for sprache, referenz, eingabe, oertlich in (
+                ("de", "häufigsten Bodentyp (3)", "eingegeben 0,55", "örtlich"),
+                ("en", "most frequent soil type (3)", "entered 0.55", "locally")):
+            with self.subTest(sprache=sprache):
+                aus = b.bodenfeuchte_text({"boden": boden}, sprache)
+                self.assertIn(referenz, aus)
+                self.assertIn(eingabe, aus)
+                self.assertIn(oertlich, aus)
+        self.assertEqual(boden["feuchte_m3m3"], [0.55] * 8)
+
+    def test_startwerte_und_bedingte_modellwerte(self):
+        for sprache, messung, relativ in (("de", "keine Messung", "nur relativ"),
+                                          ("en", "not a measurement", "only relative")):
+            t = texte(sprache)
+            for key in ("soil_moisture", "soil_moisture_run"):
+                self.assertNotIn(messung, t["comparison_report.limit." + key])
+            for key in ("report.limitation.surface_mode_relative_only", "comparison_report.limit.surface_mode",
+                        "ui.results.surface_summary"):
+                self.assertNotIn(relativ, t[key])
+        self.assertIn("Startwert 0,3", b.grenzen_lauf({"boden": {"feuchte_m3m3": [0.3] * 8}})[0])
+        self.assertIn("RANS", texte("de")["cli.case_build.les_window"].format(
+            mode="RANS", start=0, end=12, origin="00:00", hours=24))
+
     def test_text(self):
         self.assertEqual(b.bodenfeuchte_text({"boden": {"feuchte_m3m3": [0.3] * 8, "feuchte_gerechnet_m3m3": [0.3] * 8}}),
                          "0,3 m³/m³ in allen Schichten")

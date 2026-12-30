@@ -914,9 +914,9 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
     profile_wind = "antrieb.wind_10m" if "wind_10m" in (record.get("antrieb") or {}) else "default_wind_10m"
     extra: dict = {}
     mask = ergebnisse._datei(job, case_id, "mask_av" if art == "av" else "mask")
-    mask_names = _variables(mask) if quantity != "utci" or art == "xy" else set()
-    # Dieselbe Regel wie ergebnisse.feld (ergebnisse.maske_zeitindex, auch der Zeitabstand von höchstens 60 s): die
-    # Maske gilt nur, wenn sie zu jeder Ausgabezeit der Achse passt (creu 28.12.2026)
+    uses_mask = (quantity == "utci" and art == "xy") or quantity == "theta" or (quantity == "wind" and not surface)
+    mask_names = _variables(mask) if uses_mask else set()
+    # Bei Mischreihen nennt die Methode den Ersatzweg, die Quellen enthalten beide Dateien.
     if mask_names and axis is not None:
         with ergebnisse.Dataset(axis) as nc:
             axis_times = np.asarray(nc["time"][:], dtype=float) if "time" in nc.variables else np.array([])
@@ -930,6 +930,15 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
 
     def field(path, variable, level=None):
         return FieldInput(source=sources.identify(path), variable=variable, level_index=level)
+
+    def mask_inputs(names):
+        variables = {"utci": ("theta", "q", "u", "v"), "theta": ("theta",), "wind": ("u", "v")}[quantity]
+        inputs = [field(mask, name, k) for name in variables]
+        if quantity in ("utci", "wind") and "w" in names:
+            inputs += [field(mask, "w", k - 1), field(mask, "w", k)]
+        return inputs
+
+    mask_fields = mask_inputs(_variables(mask)) if "mask_times" in extra else []
 
     # Lufttemperatur der UTCI aus Θ mit dem Bodendruck des Falls (DECISIONS 21.12., S0-3); ältere Fälle ohne Angabe
     # rechnen mit 1000 hPa (ergebnisse.bodendruck).
@@ -948,25 +957,21 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
             return None
         mrt = field(axis, "bio_mrt*_xy")
         if {"theta", "q", "u", "v"} <= mask_names:
-            inputs = [field(mask, name, k) for name in ("theta", "q", "u", "v")]
-            if "w" in mask_names:                             # ergebnisse._maske: mean of w levels k-1 and k
-                inputs += [field(mask, "w", k - 1), field(mask, "w", k)]
+            inputs = mask_inputs(mask_names)
             return dict(**extra, axis=axis, kind=art, method="masked_above_ground", height_reference="above_ground",
                         height_m=mask_height, inputs=[*inputs, mrt, *pressure])
         if ergebnisse.UTCI_DIAGNOSEN <= names:
             return dict(**extra, axis=axis, kind=art, method="les_diagnostics", height_reference="diagnostics_2m_10m",
-                        height_m=None, inputs=[field(axis, name) for name in ("ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy")] + [mrt, *pressure])
+                        height_m=None, inputs=[field(axis, name) for name in ("ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy")] + [mrt, *pressure, *mask_fields])
         level, height = _level(axis, 1.5)
         inputs = [field(axis, name, level) for name in ("theta_xy", "q_xy", "u_xy", "v_xy")]
         if {"w_xy", "zw_xy"} <= names:
             inputs.append(field(axis, "w_xy"))
         return dict(**extra, axis=axis, kind=art, method="xy_level", height_reference="output_level", height_m=height,
-                    inputs=[*inputs, mrt, *pressure])
+                    inputs=[*inputs, mrt, *pressure, *mask_fields])
     needed = {"theta"} if quantity == "theta" else {"u", "v"}
     if needed <= mask_names:                                  # same order as ergebnisse.feld: mask first
-        inputs = [field(mask, name, k) for name in sorted(needed)]
-        if quantity == "wind" and "w" in mask_names:          # ergebnisse._maske: mean of w levels k-1 and k
-            inputs += [field(mask, "w", k - 1), field(mask, "w", k)]
+        inputs = mask_inputs(mask_names)
         return dict(**extra, axis=axis, kind=art, method="masked_above_ground", height_reference="above_ground",
                     height_m=mask_height, inputs=inputs)
     if quantity == "wind" and surface:
@@ -978,7 +983,7 @@ def derived_plan(sources: JobSources, run: Run, quantity: str):
     level, height = _level(axis, None if surface else 1.5)
     return dict(**extra, axis=axis, kind=art, method="surface_prescribed" if surface else "xy_level",
                 height_reference="output_level", height_m=height,
-                inputs=[field(axis, name, level) for name in sorted(xy_names)])
+                inputs=[field(axis, name, level) for name in sorted(xy_names)] + mask_fields)
 
 
 def read_derived(sources: JobSources, run: Run, quantity: str, common: dict,

@@ -1175,6 +1175,23 @@ class Ergebnis(unittest.TestCase):
             sh2, _ = ergebnisse.feld(job2, "g", "sun_hours", -1)
             self.assertTrue(np.allclose(sh2, 0.0))
 
+            # Zwei sonnige Mittagsausgaben an verschiedenen Tagen, mit einer Lücke.
+            (job / "INPUT").mkdir(exist_ok=True)
+            (job / "INPUT" / "f_p3d").write_text(" dt_data_output = 1800.0,\n")
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "r+") as nc:
+                nc["time"][:] = [0, 30 * 3600]
+                nc["rtm_rad_inswdir_up"][:] = 800.
+            ergebnisse._SONNEN_CACHE.clear()
+            sonne = ergebnisse.sonnenstunden_daten(job, "f")
+            np.testing.assert_allclose(sonne["summe"], 0.5)
+            np.testing.assert_allclose(sonne["kurve"][:, 0, 0], [0.5, 1.0])
+
+            # Vom ersten Intervall liegen nur 15 Minuten im letzten Tag.
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "r+") as nc:
+                nc["time"][:] = [0, 24 * 3600 - 900]
+            ergebnisse._SONNEN_CACHE.clear()
+            np.testing.assert_allclose(ergebnisse.sonnenstunden_daten(job, "f")["summe"], 0.75)
+
             # Ohne geografische Lage keine stille Ersatzlage, sondern eine Meldung
             from klimacheck_core.meldungen import Meldung
             fj = json.loads((job2 / "g_fall.json").read_text(encoding="utf-8"))
@@ -1303,6 +1320,10 @@ class Ergebnis(unittest.TestCase):
                 for n, w in (("bio_mrt*_xy", 55.0), ("ta_2m*_xy", 31.0), ("qv_2m*_xy", 0.011), ("wspeed_10m*_xy", 2.0)):
                     nc.createVariable(n, "f4", ("time", "zu1_xy", "y", "x"))[:] = w
             f = ergebnisse.feld(job, "f", "utci", 0)[0]
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "r+") as nc:
+                for name in ("zu_xy", "theta_xy", "q_xy", "u_xy", "v_xy"):
+                    nc.renameVariable(name, "alt_" + name)
+            np.testing.assert_allclose(ergebnisse.feld(job, "f", "utci", 0)[0], f)
         soll = k.utci(np.array(31.0), np.array(55.0), np.array(2.0), k.rh_aus_q(np.array(0.011), np.array(31.0)))
         self.assertTrue(np.isfinite(f).all())
         np.testing.assert_allclose(f, float(soll), atol=1e-3)
@@ -1525,6 +1546,15 @@ class Groessenkatalog(unittest.TestCase):
 @unittest.skipUnless(HAT_NC and importlib.util.find_spec("rasterio") and importlib.util.find_spec("geopandas"),
                      "netCDF4, rasterio oder geopandas fehlt")
 class Export(unittest.TestCase):
+    def test_sonnenstunden_sind_eine_summe(self):
+        from klimacheck_web import export
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            band = export._bandzeiten(job, "fall", "3d", [3600.], {}, None)[0]
+            self.assertEqual(band["time_aggregation"], "instantaneous")
+            self.assertEqual(export._bandzeiten(job, "fall", "3d", [3600.], {}, None,
+                                                sonnenstunden=True)[0]["time_aggregation"], "sum")
+
     """GeoTIFF mit Lage aus dem gespeicherten Fall (auch gedreht), Band je Zeit, Unterschied, QML, Messpunkte.
     A5 (creu 28.12.2026): die Lage kommt nur noch aus INPUT-Static und Kernmaske, deshalb je Fall ein Static mit
     derselben Lage wie der Standort."""

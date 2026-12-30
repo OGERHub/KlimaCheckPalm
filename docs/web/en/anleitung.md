@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 1ed6d6e666ce4a37c34b22d92b2cad551ded71326d49b4917edb636adfd93a60 -->
+<!-- source-sha256: 7781132d40e7bd66ce827eaf1506974c1d7cc6ab7e24a463317827211eaba204 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -361,8 +361,7 @@ default crown diameter, height and trunk diameter. LAI, crown ratio and profile 
 For crown shapes 2 to 6, KlimaCheck rounds the height to whole layers so that the crown ends at that height. The
 case report gives the entered and the computed height (`hoehe_gerechnet`). Where trees overlap, each cell takes the
 larger density. Foliage above a roof is written as PALM counts it above the roof.
-KlimaCheck loads the GPLv3 palm_csd generator from the PALM installation at run time. This workflow
-uses the sources listed above and excludes plant data from the legacy ENVI-met import.
+KlimaCheck loads the GPLv3 palm_csd generator from the PALM installation at run time.
 
 **Rules for trees when saving.** A tree on the ground needs an open trunk cell: open soil, vegetation, a hedge,
 water or an open surface (gravel, fine gravel, pebbles, wood chips, clay). On a sealed surface (asphalt,
@@ -543,8 +542,8 @@ Shade and sun hours come from the PALM run, not from a separate calculation in t
 
 ## 7. Weather profiles
 
-The weather forcing follows the Simple Forcing concept in ENVI-met. Air temperature and relative
-humidity vary linearly between minima and maxima at fixed times. Wind is prescribed.
+For the idealised day, air temperature and relative humidity are interpolated linearly
+between minima and maxima at fixed times. Wind is prescribed.
 See the [method, section 4](../../palm/methode-les-tagesgang.md#4-antrieb) for implementation and profile
 construction. A mixed layer grows above a standard morning profile. Its height is set by the parcel method
 ([Holzworth 1964](../../literatur/literatur.md#holzworth1964)). Wind follows a logarithmic profile anchored at
@@ -1489,7 +1488,7 @@ of day: each map shows the output of its quantity at that time. If there is none
 | Surface-mode mean radiant temperature | From PALM’s radiation model. The 3D column evaluation requires suitable stored MRT values. Missing values remain empty. |
 | Direct solar radiation | From `rtm_rad_inswdir_up` on ground and roofs. |
 | Direct sun (%) | Direct solar radiation divided by the domain reference for the same output time. Cropped runs use the reference stored in the manifest before cropping. |
-| Sunshine duration | The map sums the intervals of outputs in the last 24-hour window. An interval counts when solar elevation is at least 3° and direct normal irradiance exceeds 120 W/m². Gaps in the outputs can cause a counted interval to extend beyond the window. The daily cycle shows the cumulative curve. QGIS export writes the map total as a single raster band. |
+| Sunshine duration | The map counts only the part of each output interval within the last 24 hours. Solar elevation must be at least 3° and direct normal irradiance must exceed 120 W/m². With a known output cadence, missing outputs do not extend the next interval. The daily cycle shows the running total for all outputs. QGIS export writes the map total as a single raster band with `time_aggregation=sum`. |
 
 KlimaCheck limits the 10 m wind for UTCI to the range used by the polynomial.
 Missing or invalid other inputs can produce empty values. The computational

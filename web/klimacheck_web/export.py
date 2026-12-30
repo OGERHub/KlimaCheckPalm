@@ -45,7 +45,7 @@ class Kerngitter:
     form: tuple[int, int]
 
 
-def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
+def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone, *, sonnenstunden=False):
     """Ausgabestempel und ggf. Grenzen in Modellsekunden je Band."""
     from .ergebnisse import Dataset                   # Sperre und alle Zyklen eines Laufs in Teilen
 
@@ -56,7 +56,7 @@ def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
     datei = ergebnisse._datei(job, fall, "3d" if art == "ofl" else art) if not art.startswith("vorschau") else None
     result = []
     for t in zeitwerte:
-        tag = {"model_time_s": t, "time_aggregation": "mean" if mittel else "instantaneous"}
+        tag = {"model_time_s": t, "time_aggregation": "sum" if sonnenstunden else "mean" if mittel else "instantaneous"}
         if has_null:
             tag.update(local_time_h=(null + t / 3600) % 24, time_reference="build_record")
         else:
@@ -289,9 +289,11 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
             fehlt.append(text("quantity_missing", quantity=g))
             continue
         art = m["art"][g]
-        if art not in zeitachsen:
-            zeitachsen[art] = _bandzeiten(job, fall, art, m["zeiten"][art], bau, zone)
-        baender = zeitachsen[art]
+        achse = "sun_hours" if g == "sun_hours" else art
+        if achse not in zeitachsen:
+            zeitachsen[achse] = _bandzeiten(job, fall, art, m["zeiten"][art], bau, zone,
+                                            sonnenstunden=g == "sun_hours")
+        baender = zeitachsen[achse]
         ks = [len(baender) - 1] if g == "sun_hours" and baender else ([zeit] if zeit is not None else list(range(len(baender))))
         if not ks:
             fehlt.append(text("quantity_missing", quantity=g))

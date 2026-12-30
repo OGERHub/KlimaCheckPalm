@@ -233,6 +233,7 @@ class Auswahl(unittest.TestCase):
 @mock.patch.object(ergebnisse, "meta", falsches_meta)
 class Rohpaket(unittest.TestCase):
     def test_packen_entpacken_pruefen(self):
+        from klimacheck_web import lieferung
         with tempfile.TemporaryDirectory() as t:
             t = Path(t); j = fertig(t / "JOBS", "a")
             ablegen.br.bericht(j, "a")
@@ -241,7 +242,17 @@ class Rohpaket(unittest.TestCase):
             with tarfile.open(tar) as x:
                 x.extractall(t / "empfang")
             self.assertEqual(lauf_paket.pruefen(t / "empfang" / "a", None), 0)
-            (t / "empfang" / "a" / "OUTPUT" / "a_xy.000.nc").write_bytes(b"geaendert")
+            datei = t / "empfang" / "a" / "OUTPUT" / "a_xy.000.nc"
+            original = datei.read_bytes()
+            datei.unlink()
+            self.assertEqual(lauf_paket.pruefen(t / "empfang" / "a", None), 1)
+            cli = subprocess.run([sys.executable, str(lieferung.LAUF_PAKET), "pruefen",
+                                  str(t / "empfang" / "a")], capture_output=True, text=True)
+            self.assertEqual(cli.returncode, 1, cli.stdout + cli.stderr)
+            self.assertIn("1 fehlen", cli.stdout)
+            datei.write_bytes(original)
+            self.assertEqual(lauf_paket.pruefen(t / "empfang" / "a", None), 0)
+            datei.write_bytes(b"geaendert")
             self.assertEqual(lauf_paket.pruefen(t / "empfang" / "a", None), 1)
 
 

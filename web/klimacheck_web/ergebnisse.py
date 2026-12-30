@@ -720,9 +720,6 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
     with Dataset(d) as nc:
         t = float(nc["time"][zeit])
-        zu = np.asarray(nc["zu_xy"][:], dtype=float)
-        k15 = int(np.argmin(np.abs(zu - 1.5)))
-        hoehe = float(zu[k15])
 
         def roh(name, ebene=None):
             a = np.ma.filled(nc[name][zeit], np.nan).astype(float)
@@ -730,23 +727,26 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
             a[np.abs(a) > 1e5] = np.nan
             return a
 
-        u, v = roh("u_xy", k15), roh("v_xy", k15)
-        uc = 0.5 * (u + np.roll(u, -1, axis=1))            # u(i) liegt an der linken Zellseite
-        vc = 0.5 * (v + np.roll(v, -1, axis=0))            # v(j) an der südlichen
-        if "w_xy" in nc.variables and "zw_xy" in nc.variables:
-            zw = np.asarray(nc["zw_xy"][:], dtype=float)
-            unten = int(np.clip(np.searchsorted(zw, hoehe) - 1, 0, len(zw) - 1))
-            oben = min(unten + 1, len(zw) - 1)
-            g = 0.0 if oben == unten else (hoehe - zw[unten]) / (zw[oben] - zw[unten])
-            wc = (1 - g) * roh("w_xy", unten) + g * roh("w_xy", oben)
-        else:
-            wc = np.zeros_like(uc)
-        felder = {"th": roh("theta_xy", k15), "q": roh("q_xy", k15), "mrt": roh("bio_mrt*_xy"),
-                  "ws": np.sqrt(uc ** 2 + vc ** 2 + wc ** 2)}
-        diagnosen = UTCI_DIAGNOSEN <= set(nc.variables)
-        if diagnosen:
+        felder = {"mrt": roh("bio_mrt*_xy")}
+        m = _maske(job, fall, art == "av", t)
+        if m is None and UTCI_DIAGNOSEN <= set(nc.variables):
             felder.update(ta2=roh("ta_2m*_xy"), q2=roh("qv_2m*_xy"), ws10=roh("wspeed_10m*_xy"))
-    m = _maske(job, fall, art == "av", t)                  # 1. geländefolgend in 1,5 m (Maske), wenn vorhanden
+        elif m is None:
+            zu = np.asarray(nc["zu_xy"][:], dtype=float)
+            k15 = int(np.argmin(np.abs(zu - 1.5)))
+            hoehe = float(zu[k15])
+            u, v = roh("u_xy", k15), roh("v_xy", k15)
+            uc = 0.5 * (u + np.roll(u, -1, axis=1))        # u(i) liegt an der linken Zellseite
+            vc = 0.5 * (v + np.roll(v, -1, axis=0))        # v(j) an der südlichen
+            if "w_xy" in nc.variables and "zw_xy" in nc.variables:
+                zw = np.asarray(nc["zw_xy"][:], dtype=float)
+                unten = int(np.clip(np.searchsorted(zw, hoehe) - 1, 0, len(zw) - 1))
+                oben = min(unten + 1, len(zw) - 1)
+                g = 0.0 if oben == unten else (hoehe - zw[unten]) / (zw[oben] - zw[unten])
+                wc = (1 - g) * roh("w_xy", unten) + g * roh("w_xy", oben)
+            else:
+                wc = np.zeros_like(uc)
+            felder.update(th=roh("theta_xy", k15), q=roh("q_xy", k15), ws=np.sqrt(uc ** 2 + vc ** 2 + wc ** 2))
     kerne = dict.fromkeys(felder, kern)
     if m is not None:
         felder.update(th=m["th"], q=m["q"], ws=m["ws"]); hoehe = m["hoehe"]
@@ -756,7 +756,7 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
         kn = kerne[n]
         a = a[: kn.shape[0], : kn.shape[1]]
         aus[n] = a[kn].reshape(ny, nx)[::-1]
-    if m is None and diagnosen:                            # 2. geländefolgende Diagnosen 2 m / 10 m
+    if "ta2" in aus:                                      # 2. geländefolgende Diagnosen 2 m / 10 m
         p2 = k.druck_aus_t(aus["ta2"], DIAGNOSE_HOEHE_M, bodendruck(job, fall))   # S0-3, Block A
         return k.utci(aus["ta2"], aus["mrt"], aus["ws10"], k.rh_aus_q(aus["q2"], aus["ta2"], p2)), t
     ta, pz = k.lufttemperatur(aus["th"], hoehe, bodendruck(job, fall))   # 3. feste xy-Ebene (über höherem Gelände leer)
@@ -1048,19 +1048,21 @@ def _ursprung_und_lage(job: Path, fall: str, nc) -> tuple:
 
 
 def _schrittweiten_s(job: Path, fall: str, zeiten: np.ndarray) -> np.ndarray:
-    """Intervalldauer (s) je Ausgabeschritt; bei einem einzelnen Schritt aus dt_data_output der Namelist."""
+    """Belegte Dauer je Ausgabe in Sekunden, begrenzt auf den Ausgabetakt."""
     import re
-    if len(zeiten) >= 2:
-        d = np.diff(zeiten)
-        positiv = d[d > 0]
-        erst = float(np.median(positiv)) if positiv.size else 1800.0
-        return np.concatenate(([erst], np.where(d > 0, d, erst)))
+    if not len(zeiten):
+        return np.array([], dtype=float)
+    abstaende = np.diff(zeiten)
+    positiv = abstaende[abstaende > 0]
+    takt = float(np.median(positiv)) if positiv.size else 1800.0
     p3d = job / "INPUT" / f"{fall}_p3d"
     if p3d.is_file():
-        m = re.search(r"dt_data_output\s*=\s*([0-9.]+)", p3d.read_text(encoding="utf-8", errors="replace"))
-        if m:
-            return np.array([float(m.group(1))])
-    return np.array([1800.0])
+        m = re.search(r"(?im)^[ \t]*dt_data_output\s*=\s*(\d+(?:\.\d*)?)",
+                      p3d.read_text(encoding="utf-8", errors="replace"))
+        if m and float(m.group(1)) > 0:
+            takt = float(m.group(1))
+    # Fehlende Ausgaben belegen keinen Sonnenschein. Doppelte Zeiten zählen einmal.
+    return np.concatenate(([takt], np.clip(abstaende, 0.0, takt)))
 
 
 def sonnenstunden_daten(job: Path, fall: str) -> dict:
@@ -1090,7 +1092,7 @@ def sonnenstunden_daten(job: Path, fall: str) -> dict:
     with Dataset(d) as nc:
         zeiten = np.asarray(nc["time"][:], dtype=float)
         origin, lat, lon = _ursprung_und_lage(job, fall, nc)
-        dt_h = _schrittweiten_s(job, fall, zeiten) / 3600.0
+        dauer_s = _schrittweiten_s(job, fall, zeiten)
         # Bei Vorläufen über 24 h zählt für die Tagessumme höchstens das letzte 24-Stunden-Fenster.
         fenster_start = float(zeiten[-1]) - 86400.0 if len(zeiten) else 0.0
         summe = np.zeros((ny, nx), dtype=float)
@@ -1108,10 +1110,10 @@ def sonnenstunden_daten(job: Path, fall: str) -> dict:
             sh = sonnenhoehe(lat, lon, utc.timetuple().tm_yday, sek)
             if sh >= SONNENSTUNDEN_MIN_HOEHE_GRAD:
                 dni = np.where(ist_ok, a / math.sin(math.radians(sh)), 0.0)
-                zuwachs = (dni > SONNENSTUNDEN_DNI_SCHWELLE).astype(float) * float(dt_h[k])
-                laufend = laufend + zuwachs
-                if len(zeiten) == 1 or float(ts) > fenster_start + 1.0:
-                    summe = summe + zuwachs
+                sonnig = dni > SONNENSTUNDEN_DNI_SCHWELLE
+                laufend = laufend + sonnig * (dauer_s[k] / 3600.0)
+                anteil_s = min(dauer_s[k], max(0.0, float(ts) - fenster_start))
+                summe = summe + sonnig * (anteil_s / 3600.0)
             kurve[k] = np.where(gueltig, laufend, np.nan)
     summe = np.where(gueltig, summe, np.nan)
     erg = {"summe": summe, "kurve": kurve, "zeiten": [float(x) for x in zeiten]}
@@ -1122,7 +1124,7 @@ def sonnenstunden_daten(job: Path, fall: str) -> dict:
     return erg
 
 
-def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray, float]:
+def feld(job: Path, fall: str, groesse: str, zeit: int = -1, *, ausgabeart: str | None = None) -> tuple[np.ndarray, float]:
     """Kernfeld (Kartenorientierung) und Zeit in s seit Simulationsbeginn."""
     v = _vorschau(job, fall)
     if v is not None:
@@ -1132,7 +1134,7 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
     if groesse not in GROESSEN:
         raise Meldung("msg.results.quantity_unknown", f"Größe {groesse!r} unbekannt", quantity=groesse)
     _, var, _ = GROESSEN[groesse]
-    art = _art(job, fall, groesse)
+    art = ausgabeart or _art(job, fall, groesse)
     if art == "ofl":
         return _utci_oberflaeche(job, fall, zeit)
     if groesse in ("utci", "utci_av"):

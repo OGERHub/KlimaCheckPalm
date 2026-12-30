@@ -33,7 +33,7 @@ th{position:sticky;top:0;background:#e6f2f1}.fehler{color:#8e2631}
 <details id="obs-import" hidden>
 <summary data-i18n="ui.observations.import">Beobachtungen importieren</summary>
 <form id="obs-import-form">
-<p data-i18n="ui.observations.import_hint">Verwende die Spalten aus der Beispiel-CSV. Gib Zeitstempel mit UTC-Offset und Mittelungsdauer in Sekunden an.</p>
+<p data-i18n="ui.observations.import_hint">Gib in der CSV das Ende des Messfensters mit UTC-Offset an. interval_s: 3600 für Stundenmittel, 1800 für Halbstundenmittel, 0 für Momentanwerte. Messung und Modell müssen dieselbe Mittelungsdauer haben.</p>
 <div class="zeile">
 <label><span data-i18n="ui.observations.csv">CSV-Datei</span><input id="obs-datei" type="file" accept=".csv,text/csv" required></label>
 <label><span data-i18n="ui.observations.source">Quelle oder Messgruppe</span><input id="obs-quelle" maxlength="500" required></label>

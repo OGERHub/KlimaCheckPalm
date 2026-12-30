@@ -3077,7 +3077,7 @@ function wetterUndTag(f){const t=tagText(f.lauftag);return [f.antrieb_name,t].fi
 function laufOption(f){const z=wetterUndTag(f);return `<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))}${z?' · '+besc(z):''} [${besc(f.fall)}]</option>`}
 function fallText(f){if(!f)return'';
  const range=f.les_ortszeit?.join('–'),w=range?seitentext('ui.runs.model_time',`Modellzeit ${range} Uhr`,{range}):'';
- const modus=f.modus==='oberflaeche'?seitentext('ui.results.surface_summary','Oberflächenmodus (schnell, nur relativ)'):f.modus==='rans'?'RANS':'LES';
+ const modus=f.modus==='oberflaeche'?seitentext('ui.results.surface_summary','Oberflächenmodus (Luft und Wind vorgegeben)'):f.modus==='rans'?'RANS':'LES';
  const wetter=f.antrieb_name||'heisser_tag';
  const tags=f.reihe_tags?seitentext('ui.results.series_tags',`Tags der Reihe: ${f.reihe_tags}`,{tags:f.reihe_tags}):'';   // eingefroren (Teil 3 A)
  const details=[modus,seitentext('ui.results.weather',`Wetter ${wetter}`,{name:wetter})+(tagText(f.lauftag)?', '+tagText(f.lauftag):''),tags,w].filter(Boolean);
@@ -3760,7 +3760,7 @@ async function lieferungZeigen(){const fall=$('efall').value;if(!fall){meldung((
     (e.einzelbericht?`<br><span class="hint">${t('single_run_report_included','Im ZIP liegt auch der Einzelbericht auf Deutsch und Englisch mit JSON und Prüfsummen.')}</span>`:'')
    :`<span class="hint">${t('not_archived','Noch nicht abgelegt; geschieht nach dem Lauf selbst, sonst')} <code>python -m klimacheck_web.ablegen ${besc(fall)}</code>.</span>`)+`</p>
   <p><b>${t('raw_package','Rohpaket')}</b> <span class="hint">(${t('raw_help','Alle Lauf-Dateien mit NetCDF. Die Prüfung beim Empfänger gegen den Bericht erfolgt mit')} <code>lauf_paket.py pruefen</code>)</span><br>`+
-  (r.fertig?`<a class="knopf" href="/api/lieferung/roh?fall=${f}" download>${t('raw_download',r.datei+' laden',{filename:r.datei})}</a> <span class="hint">${groesseText(r.bytes)}, SHA-256 ${besc((r.sha256||'').slice(0,12))}…</span>`
+  (r.fertig?`<a class="knopf" href="/api/lieferung/roh?fall=${f}" download>${t('raw_download',r.datei+' laden',{filename:r.datei})}</a> <span class="hint">${groesseText(r.bytes)}, SHA-256 <code style="overflow-wrap:anywhere">${besc(r.sha256||'')}</code></span>`
    :r.laeuft?`<span class="hint">${t('packing',`wird gepackt … (${groesseText(r.bytes)} bisher)`,{size:groesseText(r.bytes)})}</span> <button data-neu>${t('refresh','Aktualisieren')}</button>`
    :r.bericht?`<button data-packen>${t('pack','Auf dem Server packen')}</button> <span class="hint">${t('large','kann bei LES einige GB groß sein')}</span>`
    :`<span class="hint">${t('missing_report','Kein Laufbericht; erst')} <code>python -m klimacheck_web.bericht ${besc(fall)}</code>.</span>`)+

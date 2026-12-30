@@ -337,3 +337,33 @@ Eingaben sind Fehler vor dem Modellbau; ein vorhandener gebauter Fall wird nicht
 | `docs/methodenbericht/scripts/plot_figures.py` | Abbildungen für den Bericht erzeugen | `python3 docs/methodenbericht/scripts/plot_figures.py --help` | [Reproduktion](methodenbericht/README.md#reproduktion) |
 | `docs/methodenbericht/scripts/lernpaar_packen.py` | Kompakte, prüfsummengestützte Ausgabe der beiden archivierten Steinmühle-Fälle für den Lernpfad | `python3 docs/methodenbericht/scripts/lernpaar_packen.py --help` | [Lernpaar](methodenbericht/README.md#lernpaar) |
 | `web/klimacheck_web/lernpfade.py` | Vorlagen, DE/EN-Texte und feste Oberflächen-Fallpaare prüfen | Admin → Lernpfade | [Eigenständige Lernpfade](web/de/unterrichtsprofile.md#eigenständige-lernpfade) |
+
+## 8. Gezielte Prüfung der Befundbereinigung
+
+Das folgende Rezept prüft Wetterzuschnitt, Bodenstart, Kronenraster,
+Komfortrechnung, Messvergleich, Berichte und Export mit synthetischen Daten.
+Es startet weder PALM noch PALM-meteo. `KC_PALM_CSD` muss auf den für die
+Baumtests verfügbaren und freigegebenen PALM-Baumgenerator zeigen. Als Python
+dient `KC_PYTHON`, ohne diese Vorgabe die Projektumgebung `.venv`.
+Ein beschreibbarer Numba-Cache verhindert Schreibversuche in die gegebenenfalls
+nur lesbare Python-Umgebung.
+
+```bash
+pruef_tmp=$(mktemp -d)
+KC_DATEN="$pruef_tmp/daten" KC_JOBS="$pruef_tmp/jobs" \
+NUMBA_CACHE_DIR="$pruef_tmp/numba" PYTHONDONTWRITEBYTECODE=1 \
+PYTHONPATH=validation/palm/les_tag:core:web:site/gemeinsam/scripts:site/gemeinsam/tests:web/tests:core/tests \
+"${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
+  test_komfort test_datenbezug test_run_report test_beobachtungen \
+  test_erfassung test_web.Ergebnis test_web.Export test_pruefbefunde_teil3 \
+  test_hostrada test_ergebnisse_zuschnitt test_kronenvolumen test_vegetation \
+  test_ablegen test_bericht test_fall_bauen \
+  test_pruefbefunde_treiber.LaubUeberDach test_batch
+node web/tests/test_fallrezept_ui.js
+```
+
+Das ist eine gezielte Komponenten- und Integrationsprüfung. Die vollständige
+Installationsprüfung bleibt `bash install/pruefen.sh`; sie liest die
+eingerichtete Umgebung und die dort angegebenen Datenpfade. Ein bestandener
+Test mit synthetischen Daten belegt keinen PALM-Referenzlauf und keine
+Bereitstellung im Betrieb.

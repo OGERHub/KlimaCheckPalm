@@ -88,7 +88,7 @@ def utci(ta_c, tmrt_c, wind_10m, rh, wind_begrenzen=True):
                              nur_protokoll={"diagnostic_detail": "Install with pip install -r web/requirements.txt in the project venv"}) from exc
     ta, tr, v, r = np.broadcast_arrays(*(np.asarray(x, dtype=float) for x in (ta_c, tmrt_c, wind_10m, rh)))
     if wind_begrenzen:
-        v = np.clip(v, *WIND_GRENZEN)
+        v = np.where(np.isfinite(v), np.clip(v, *WIND_GRENZEN), np.nan)
     aus = np.full(ta.shape, np.nan)
     # B16 (creu 28.12.2026): über 100 % auf 100 begrenzt wie PALM-BIO (biometeorology_mod.f90 1538, Dampfdruck
     # höchstens Sättigung); fehlende und negative Werte bleiben leer

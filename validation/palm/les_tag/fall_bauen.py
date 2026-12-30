@@ -636,7 +636,7 @@ def boden_anfang(a, reihe, ziel: str, vorlauf_beginn_utc: datetime, mit_rand: bo
             if len(t24) != 24:
                 raise ValueError("Handwert: 24 Stundenwerte der Vorlauf-Luft fehlen")
             hand = {"t_tief_c": a.boden_tief_c, "t_oben_c": sum(t24) / 24.0, "begruendung": a.boden_begruendung,
-                    "t_oben_herkunft": f"24-h-Mittel der Lufttemperatur über den Vorlauf, {vorlauf_zeiten[0]:%Y-%m-%d %H:%M} "
+                    "t_oben_herkunft": f"Mittel der ersten 24 Stundenwerte der Lufttemperatur im Anpassungsfenster, {vorlauf_zeiten[0]:%Y-%m-%d %H:%M} "
                                        f"bis {vorlauf_zeiten[23]:%Y-%m-%d %H:%M} UTC"}
         else:
             jahr = boden.jahresreihe(quelle, a.antrieb_reihe, ablage.wurzel(), zelle, vorlauf_beginn_utc)
@@ -1487,7 +1487,7 @@ def main(argv=None) -> dict:
     if a.modus == "oberflaeche":
         print(T("cli.case_build.surface_mode", hours=f"{spinup_h:g}", hour=a.bis))
     else:
-        print(T("cli.case_build.les_window", start=a.von, end=a.bis, origin=str(origin), hours=f"{spinup_h:g}"))
+        print(T("cli.case_build.les_window", mode=a.modus.upper(), start=a.von, end=a.bis, origin=str(origin), hours=f"{spinup_h:g}"))
     return zusammen
 
 

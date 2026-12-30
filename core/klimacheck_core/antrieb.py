@@ -1,4 +1,4 @@
-"""Atmosphärischer Antrieb wie ENVI-met "Simple Forcing" für PALM-meteo `synthetic`.
+"""Atmosphärischer Antrieb aus Tagesprofilen für PALM-meteo `synthetic`.
 
 Projektentscheidung 2026-11-11 (docs/palm/sparsamer-aufbau-100m.md, Abschnitt 8):
 Tagesgang von T und rH linear zwischen einstellbarem Minimum und Maximum,
@@ -71,8 +71,7 @@ class SimpleForcing:
 def linearer_tagesgang(v_min: float, h_min: int, v_max: float, h_max: int) -> np.ndarray:
     """24 Stundenwerte (0–23 h), linear zwischen Min und Max, periodisch über Mitternacht.
 
-    Gleiches Ergebnis wie der Simple-Forcing-Dialog im QGIS-Plugin
-    geodata2ENVI-met (update_temp_and_hum_simpleforcing); eigene Umsetzung.
+    Die Steigung ergibt sich je Zweig aus der Wertedifferenz und der Zahl der Stunden.
     """
     if not (0 <= h_min < 24 and 0 <= h_max < 24) or h_min == h_max:
         raise Meldung("msg.forcing.min_max_hours_invalid", "Uhrzeiten von Min und Max müssen verschieden sein und in 0–23 liegen")

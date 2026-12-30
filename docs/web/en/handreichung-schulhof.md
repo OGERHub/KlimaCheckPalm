@@ -3,7 +3,7 @@
 <!-- source-sha256: ba0cb3e6fe0483e2fb5781863dc0175da8dc18aedbcf57839902247a611f37ee -->
 
 For teachers. [User manual](anleitung.md) ·
-[Course setup and permissions](unterrichtsprofile.md#set-up-planning-the-schoolyard).
+[Course setup and permissions](unterrichtsprofile.md#prepare-a-class).
 
 ## Goal
 
