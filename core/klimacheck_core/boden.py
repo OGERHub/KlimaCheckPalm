@@ -2,7 +2,7 @@
 
 Bodentemperatur aus der analytischen Jahreswelle
 
-    T(z, t) = Tm + A·exp(−z/d)·cos(ω(t − t_max) − z/d),   ω = 2π/365 d,   d = √(2κ/ω),   κ = λ/C,
+    T(z, t) = Tm + A·exp(−z/d)·cos(ω(t − t_max) − z/d),   ω = 2π/(365 Tage),   d = √(2κ/ω),   κ = λ/C,
 
 mit Tm, A, t_max aus der ersten Harmonischen (kleinste Quadrate) der Tagesmittel der Lufttemperatur einer
 Jahresreihe. Die Bodenoberfläche folgt damit der Jahreswelle der Luft ohne Versatz; das ist eine Vereinfachung. Die
@@ -14,7 +14,7 @@ Jahr der Zelle), „messung“ (fehlende Monate aus HOSTRADA derselben Zelle erg
 rückwärts vom Monat des Vorlaufbeginns, dieser eingeschlossen. Fehlt eine Quelle oder ein Monat: Abbruch.
 
 Ohne Jahresreihe (nicht Idealtag), boden_quelle „handwert“: tiefste Temperatur T_tief von Hand mit Begründung,
-Oberfläche T_oben = 24-h-Mittel der Lufttemperatur über den Vorlauf, dazwischen
+Oberfläche T_oben = Mittel der ersten 24 Stundenwerte im Anpassungsfenster der Vorlauf-Luft, dazwischen
 T(z) = T_tief + (T_oben − T_tief)·exp(−z/d). Vorschläge für T_tief im Formular: Potsdam-Monatsmittel in 2 m
 ([heissler2021], Tab. B-9) und [glocke2025] Tab. 3. Idealtag: Potsdam-Monatsmittel automatisch für alle Schichten und
 den Rand, als „standortfremde Ersatzparametrisierung“.

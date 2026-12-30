@@ -41,15 +41,20 @@ examples, parameter decisions and detailed source locations.
 The first harmonic of daily temperatures gives the mean T_m, amplitude A
 and phase t_max. With κ = λ/C and d = √(2κ/ω), the initial temperature at
 depth z is T_m + A·exp(−z/d)·cos(ω(t−t_max)−z/d). The calculation uses the
-midpoints of the soil layers at the start of spin-up. Conductivity and heat
-capacity depend on the soil type and moisture using the PALM soil model.
-The thermal parameters use the soil type occupying the largest area in the
-static driver. Its saturation limits the moisture used in the heat
-conduction calculation. The PALM inputs retain the supplied layer values
-and PALM limits moisture by surface and layer during initialisation.
+midpoints of the soil layers at the start of spin-up. For this initial
+temperature profile, KlimaCheck selects the most frequent soil type in the
+static driver, including buffer cells. It caps each of the eight moisture
+values at that type's saturation and takes their arithmetic mean. It uses
+the PALM conductivity and heat-capacity formulas with that mean to calculate
+one damping depth for the case. The PALM inputs retain the supplied layer
+values. PALM limits moisture by surface and layer during initialisation and
+uses the local soil properties or the pavement layer properties for heat
+conduction.
 The measured-data path can supplement missing months with HOSTRADA under
 the documented selection rules. With the manual option, the exponential
 temperature profile approaches the supplied deep value as depth increases.
+Its surface value uses the first 24 hourly temperatures of the spin-up air
+fitting window. This window can begin before spin-up itself.
 The idealised day uses the documented Potsdam monthly substitute.
 
 [Soil implementation](../../core/klimacheck_core/boden.py) ·

@@ -110,24 +110,32 @@ Literatur zu Vorlauf, LES-Beginn und Einschwingen: [Methode, Abschnitt 14](metho
   des Handwerts geben Nutzende T_tief mit Begründung an. Es gilt
   T(z) = T_tief + (T_oben − T_tief)·exp(−z/d). T_tief ist der Grenzwert, dem
   sich das Profil mit zunehmender Tiefe nähert. T_oben ist das Mittel der
-  ersten 24 Stundenwerte des Anpassungsfensters für die Vorlauf-Luft. Beim Idealtag gilt
+  ersten 24 Stundenwerte des Anpassungsfensters für die Vorlauf-Luft. Bei
+  einem kürzeren Vorlauf kann dieses Fenster vor dem Vorlauf beginnen. Beim Idealtag gilt
   das Monatsmittel in 2 m Tiefe in Potsdam ([heissler2021](../literatur/literatur.md#heissler2021), Tab. B-9,
   S. 193) für alle Schichten und den Rand, gekennzeichnet als standortfremde Ersatzparametrisierung. Die
   Bodenfeuchte startet standardmäßig mit 0,25 m³/m³ je Schicht. Über
   `soil_moisture` lässt sich ein eigenes Startprofil aus acht Schichtwerten
   eingeben, auch aus Messungen abgeleitet. Oberflächenmodus und RANS:
   `soil_temperature` an den acht Schichtmitten 0,005 … 2,0 m und `deep_soil_temperature` bei 3,86 m. LES:
-  `init_soil_t`/`init_soil_m` immer mit acht Werten auf denselben Schichtmitten; PALM interpoliert linear auf seine Schichten (zwischen den
+  Die YAML-Eingaben `soil_t` und `soil_m` liefern `init_soil_t` und `init_soil_m`
+  mit acht Werten auf denselben Schichtmitten. PALM interpoliert linear auf seine Schichten (zwischen den
   Stützstellen linear, außerhalb nächster Wert, `interpolate_soil_profile`, `land_surface_model_mod.f90:6277–6328`)
   und setzt den Rand gleich der untersten Schicht (:3589). Das PALM-LSM hat acht Schichten von 0,01 bis 1,86 m
   Dicke, zusammen 2,93 m (`dz_soil_default`, :213–216). Im Vorlauf bleibt die Feuchte stehen
   (`calc_soil_moisture_during_spinup = .F.`, Vorgabe), danach rechnet PALM sie prognostisch weiter
   (`lsm_soil_model`). Eigene Startwerte können über die Expertenparameter
   eingetragen werden. Die Fallangabe `boden` hält Verfahren, Bodenquelle,
-  Reihe, Bodentyp, Feuchte, κ, d, Tm, A, Phase sowie Schicht- und Randwerte fest.
-  Für die Wärmeleitung begrenzt KlimaCheck die Feuchte auf die Sättigung
-  des dominanten Bodentyps. Namelist und PALM-meteo-Eingaben enthalten die
-  eingegebenen Werte. Beim Initialisieren begrenzt PALM sie je Fläche und Schicht.
+  Reihe, Bodentyp, Feuchte, κ, d, Tm, A, Phase sowie die von KlimaCheck
+  berechneten Schicht- und Randtemperaturen fest, soweit sie zum Verfahren
+  gehören. Bei überschriebenen Temperaturen stehen die Eingabewerte in der
+  Namelist oder der PALM-meteo-YAML und unter `palm_parameter.eingabewerte`.
+  Für die Starttemperatur verwendet KlimaCheck eine Dämpfungstiefe für den
+  ganzen Fall. Sie beruht auf dem Mittel der acht Feuchtewerte nach Begrenzung
+  auf die Sättigung des häufigsten Bodentyps einschließlich der Pufferzellen.
+  Namelist und PALM-meteo-YAML enthalten die eingegebenen Feuchtewerte. Beim
+  Initialisieren begrenzt PALM sie je Fläche und Schicht.
+  [Wärmeleitungsformel](eigene-physik.md#wärmeleitung-für-den-bodenstart)
 - **Wind im Oberflächenmodus und RANS (DECISIONS S0-6):** logarithmisches Profil wie im LES-Treiber über
   `u_profile`, `v_profile`, `uv_heights` (`uv_heights(1) = 0`, u = v = 0); PALM interpoliert linear auf das
   Gitter und meldet PAC0060 (Coriolis an, Profile vorgegeben), ohne abzubrechen (`check_parameters.f90:654–703`).
@@ -424,13 +432,15 @@ auch aus Messungen abgeleitete Werte, über `soil_moisture` eingegeben werden.
 Der Standardfall Wald verlangt diese Eingabe. Die Zuordnung von
 Messtiefen zu den acht Schichtmitten (0,005 … 2,0 m) erfolgt vor der Eingabe.
 Im Oberflächenmodus und in RANS stehen die Werte in der Namelist unter
-`soil_moisture`, bei LES unter `init_soil_m` in der PALM-meteo-Eingabe.
+`soil_moisture`, bei LES unter `soil_m` in der PALM-meteo-YAML. Daraus
+schreibt PALM-meteo `init_soil_m` in den dynamischen Treiber.
 Der Wetterreihenimport verarbeitet Luft- und Strahlungsdaten sowie optional
 Wassertemperatur. Angaben zur Bodenfeuchte werden separat am Fall gesetzt.
 
-**Festlegung Projektleiter (15.11.2026):**
-- Gemessene Bodenfeuchte ersetzt nur den Startwert, die Tiefenverteilung bleibt PALMs Vorgabe. Das wird nicht zu
-  einem Profil ausgebaut, weil außer in Sonderexperimenten höchstens der Oberboden gemessen ist.
+**Historische Festlegung vom 15.11.2026:**
+- Damals war die Eingabe eines eigenen Tiefenprofils nicht vorgesehen, weil
+  in der Regel nur der Oberboden gemessen wurde. Der aktuelle Fallbau kann
+  ein aus Messwerten abgeleitetes schichtweises Startprofil übernehmen.
 - Die Wäldchen-Messungen der Steinmühle sind für den Standort begründbar übertragbar: Der Standort steht auf
   Bauschutt mit Mutterboden, einem Kultisol.
 - PALM wird nicht an das Bodenprofil von ENVI-met angeglichen. Jedes Modell behält sein Standardprofil.

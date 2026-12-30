@@ -2,9 +2,8 @@
 
 [English](eigene-physik.en.md)
 
-Fachabgleich mit dem Programmstand d229d75. Die Tabellen erfassen KlimaChecks eigene Rechnungen,
-Abbildungen und Auswertungen mit den vorhandenen Belegen. Datierte Beispiele
-behalten ihren ursprünglichen Quellstand.
+Die Tabellen erfassen KlimaChecks eigene Rechnungen, Abbildungen und Auswertungen
+mit den vorhandenen Belegen. Datierte Beispiele nennen den jeweils geprüften Quellstand.
 [Physikalische Grundlagen](../../SCIENCE.md) · [Meteodatenschnittstelle](../meteo-schnittstelle.md) · [PALM-Korrekturen](palm-source-corrections.md) · [Literatur](../literatur/literatur.md).
 
 Die Exner- und Feuchteformeln lassen sich in antrieb.py und komfort.py gegen
@@ -30,6 +29,29 @@ nachfolgenden Inventartabellen ergänzen Herkunft, Werte und Grenzen.
 | HOSTRADA-Kurzwelleneingang | G(t) = (rsds(t) + rsds(t+1 h))/2. Der Anteil f = ΣB/Σ(B+D) stammt aus der TRY derselben Zelle in der Klasse aus Bedeckung und Sonnenhöhe. Für den Diffusanteil gilt D = G·(1 − f). | [Berechnung](../../core/klimacheck_core/hostrada.py), [HOSTRADA](../literatur/literatur.md#dwd_hostrada2024), [TRY-Handbuch](../literatur/literatur.md#bbsr2017try) |
 | HOSTRADA-Gegenstrahlung | Aus dem Taupunkt folgt e₀ in kPa, aus Lufttemperatur T₀ in K und e₀ folgt der Zahlenwert w = 4650·e₀/T₀. Wolkenlos L_clr = 59,38 + 113,7·(T₀/273,16)^6 + 96,96·√(w/25). Mit c = clt/8 ergibt sich L = (1 − 0,84c)·L_clr + 0,84c·σT₀^4. Zur Einheitenlesart siehe die Erläuterung im Inventar unten. | [Berechnung](../../core/klimacheck_core/hostrada.py), [Handrechnungstest](../../core/tests/test_hostrada.py), [Flerchinger et al., Tab. 1 und 2](../literatur/literatur.md#flerchinger2009) |
 | Windhöhe für UTCI | u₁₀ = u(z)·ln(10/z₀)/ln(z/z₀) mit z₀ = 0,01 m. Die Auswertung nutzt die zur gewählten Ausgabe ermittelte Höhe und begrenzt anschließend den 10-m-Wert für die UTCI-Auswertung. | [Komfortrechnung](../../core/klimacheck_core/komfort.py), [Auswertungsquellen](../../web/klimacheck_web/ergebnisse.py), [PALM-BIO](../literatur/literatur.md#palm_src_docs_25_10) |
+
+### Wärmeleitung für den Bodenstart
+
+KlimaCheck zählt die gültigen `soil_type`-Zellen des gebauten Static Drivers
+einschließlich der Pufferflächen. Bei Gleichstand gilt die kleinere Typnummer.
+Der gewählte Typ liefert den Sättigungswert m_sat aus PALMs Bodentabelle.
+Für die Temperaturrechnung wird jeder der acht Feuchtewerte auf m_sat
+begrenzt. Ihr arithmetisches Mittel ist m. Für die volumetrische
+Wärmekapazität C und die Wärmeleitfähigkeit λ gelten die PALM-Formeln.
+
+- C = ρc_Boden · (1 − m_sat) + ρc_Wasser · m
+- λ_sat = λ_Matrix^(1 − m_sat) · λ_Wasser^m
+- Ke = 1 + log₁₀(max(0.1, m/m_sat))
+- λ = λ_trocken + Ke · (λ_sat − λ_trocken)
+
+Für Jahreswelle und Handwertprofil gilt eine Dämpfungstiefe aus λ/C für alle
+Schichten des Falls. PALM erhält die acht eingegebenen Feuchtewerte. Es
+begrenzt sie beim Initialisieren je Fläche und Schicht und berechnet die
+Wärmeleitung mit den lokalen Eigenschaften. Thermische Belagschichten
+verwenden dabei ihre eigenen Werte. Quellen sind `boden.bodentyp`,
+`boden.anfangszustand`, `boden.waermeleitung` und `land_surface_model_mod.f90`
+(PALM 25.10.1, Zeilen 204–210, 498–505, 3611–3627 und 3779–3797).
+[PALM-Bodenmodell](../literatur/literatur.md#palm_source25101)
 
 ## 1 Antrieb
 
