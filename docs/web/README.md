@@ -60,12 +60,12 @@ blendet Navigation und Sprachwahl aus.
 
 ## Weitere Webdokumente
 
-Diese Dateien liegen auf Deutsch vor. Für Übersetzungen gilt dieselbe Ordnerstruktur.
+Die deutsche Referenz und die verfügbaren englischen Einstiege liegen in parallelen Sprachordnern.
 
 | Datei | Verwendung und Pflege |
 | --- | --- |
 | Impressum und Datenschutz | Der Hilfebau erzeugt die gesonderte Seite `/datenschutz` aus [Deutsch](de/datenschutz.md) und [English](en/datenschutz.md). Die deutsche Fassung ist maßgeblich. Beide Sprachen verwenden dieselbe Bestätigung bei der Anmeldung. Der Quellstand wird wie bei der Webhilfe abgeglichen. |
-| [Unterrichtsprofile](de/unterrichtsprofile.md) | Referenz für die Konfiguration von Profilen, Lernpfaden und Rechten. Die Bedienungs- und Konfigurationsabschnitte sind für englischsprachige Lehrende und Administratoren relevant. |
+| [Unterrichtsprofile](de/unterrichtsprofile.md) · [Course setup and permissions](en/unterrichtsprofile.md) | Konfiguration von Profilen, Lernpfaden und Rechten. Der englische Einstieg führt durch Kursvorbereitung und Zuständigkeiten. |
 | [Zugangsmodell 3](de/zugaenge.md) | Referenz für Konten, Projektleitung, Mitglieder und Teilen; seit 14.12.2026 das einzige Zugangsmodell (Zugangsdatei mit `version: 3`; Modell 2 bricht den Start mit Umstellbefehl ab, Modell 1 ist entfallen). Bei Änderungen an diesem Modell aktualisieren. |
 | [Arbeitsräume und Referenzen](de/arbeitsraeume-und-referenzen.md) | Historisch: persönliche Konten mit Registrierung und Arbeitsräumen im Zugangsmodell 1, entfallen am 13.12.2026. Nicht mehr nachführen; gültig ist [Zugangsmodell 3](de/zugaenge.md). |
 | [Lauftypisierung](de/lauftypisierung.md) | Hält die umgesetzte Anzeige und den Entwurf für eine erweiterte Typisierung auseinander. Bei Umsetzung der Entwurfsteile die betroffenen Abschnitte nachführen. |

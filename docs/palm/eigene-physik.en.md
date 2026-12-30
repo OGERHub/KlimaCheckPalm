@@ -1,0 +1,141 @@
+# KlimaCheck calculations and their evidence
+
+[Deutsch: vollständiges Verfahrensinventar](eigene-physik.md) · [Science](../../SCIENCE.en.md)
+
+This guide follows the equations used in the code and links them to the
+sources and case records. The German inventory also records historical
+examples, parameter decisions and detailed source locations.
+
+## Air profiles and pressure
+
+- **Temperature.** Exner Π = (p/p₀)^(R_d/c_p). Potential temperature
+  Θ = T_K / Π and air temperature T_K = Θ·Π. For diagnostics above the
+  surface, the hydrostatic pressure is computed from the case surface
+  pressure, reference temperature and height. Archived cases without a
+  pressure record have a separate documented fallback.
+- **Humidity.** Relative humidity and the Magnus saturation pressure give
+  vapour pressure e. The mixing ratio is q = (R_d/R_v)·e/(p−e), with inverse
+  e = q·p/(R_d/R_v+q). New case profiles use the case pressure. The result
+  reader uses the pressure at the evaluation height for humidity recovery.
+- **Mixed layer.** Θ equals Θ_m up to the intersection
+  z_i = (Θ_m−Θ₀)/γ, then follows Θ₀+γz. This is the project's application of
+  Holzworth's intersection method to the selected linear profile.
+- **Wind.** The logarithmic profile passes through the given wind at the
+  reference height and stays constant above its configured top. The case
+  rotates meteorological directions into the model grid. LES can use
+  hourly directions. Surface and RANS cases use a fixed direction and apply
+  their minimum-wind rule to the case copy.
+- **Spin-up air.** The case supplies PALM with a mean and amplitude in
+  potential temperature. The available methods match extremes or fit the
+  documented sun-shaped reference curve to the preceding weather window.
+
+[Profile and pressure functions](../../core/klimacheck_core/antrieb.py) ·
+[Temperature and humidity recovery](../../core/klimacheck_core/komfort.py) ·
+[PALM sources](../literatur/literatur.md#palm_src_docs_25_10) ·
+[Holzworth (1964)](../literatur/literatur.md#holzworth1964).
+
+## Soil temperature
+
+The first harmonic of daily temperatures gives the mean T_m, amplitude A
+and phase t_max. With κ = λ/C and d = √(2κ/ω), the initial temperature at
+depth z is T_m + A·exp(−z/d)·cos(ω(t−t_max)−z/d). The calculation uses the
+midpoints of the soil layers at the start of spin-up. Conductivity and heat
+capacity depend on the soil type and moisture using the PALM soil model.
+The thermal parameters use the soil type occupying the largest area in the
+static driver. The measured-data path can supplement missing months with
+HOSTRADA under the documented selection rules. A justified hand value sets
+the deep temperature in the exponential profile when the case uses that
+option. The idealised day uses the documented Potsdam monthly substitute.
+
+[Soil implementation](../../core/klimacheck_core/boden.py) ·
+[Analytical and source selection tests](../../core/tests/test_boden.py) ·
+[PALM soil model](../literatur/literatur.md#palm_src_docs_25_10) ·
+[Source and hand-value selection (German)](antrieb-wege.md#24-initialisierung-in-klimacheck-heute).
+
+## Radiation inputs
+
+Measured global and diffuse shortwave radiation are bounded for calculation.
+Global irradiance is at least zero, diffuse irradiance is between zero and
+global, and horizontal direct irradiance is their difference. Raw values and
+the quality checks remain documented.
+
+For HOSTRADA, G(t) = (rsds(t) + rsds(t+1 h))/2. In each class of cloud cover
+and solar elevation, f = ΣB/Σ(B+D) in the TRY for the same grid cell.
+Diffuse irradiance is D = G·(1−f). Longwave irradiance combines a clear-sky
+expression with a cloud correction. For air temperature T₀ in K and vapour
+pressure e₀ in kPa from dew point, w = 4650·e₀/T₀ is the numeric value used
+in L_clr = 59.38 + 113.7·(T₀/273.16)^6 + 96.96·√(w/25). With cloud fraction
+c = clt/8, L = (1−0.84c)·L_clr + 0.84c·σT₀^4. The German inventory explains
+the reading of the units in the published expression.
+
+[Weather interface](../meteo-schnittstelle.en.md) ·
+[HOSTRADA implementation](../../core/klimacheck_core/hostrada.py) ·
+[Flerchinger et al., Tables 1 and 2](../literatur/literatur.md#flerchinger2009) ·
+[TRY handbook](../literatur/literatur.md#bbsr2017try) ·
+[BSRN checks](../literatur/literatur.md#long_dutton2002_bsrn_qc).
+
+## Grid and buffer
+
+Domain height and vertical stretching follow the case settings and the height
+of the structures. The common height parameter supports a fair scenario
+comparison. The comparison tools also check the actual grid. The buffer
+adds a homogeneous short-grass surface outside the study area. The case
+records the selected wind-dependent or uniform buffer and the LES FFT
+adjustment. These controls affect the domain that PALM solves.
+
+[Grid and buffer implementation](../../core/klimacheck_core/domain.py) ·
+[LES method, domain section (German)](methode-les-tagesgang.md#6-domain).
+
+## Materials and vegetation
+
+The material catalogue resolves surface and vegetation codes to documented
+database entries or PALM types. Case packages bind their material and layer
+definitions and the run report records what entered the model. The granite
+roadway and parking bay albedos come from the Kotthaus literature values.
+Earlier photographic estimates are historical.
+
+Vegetation can use legacy cell rules, parameterised trees or the PALM
+`palm_csd` canopy model. Parameterised crowns use documented density classes
+and idealised geometry. PALM trees use their resolved species and geometry
+parameters. For hedges, KlimaCheck derives leaf area from the documented
+Pocock relationship and maps it to the model layers. The PALM-version limits
+for green roofs, façades, trunks and canopy transpiration stay part of the
+interpretation.
+
+[Material and layer definitions](../../core/klimacheck_core/materialprofile.py) ·
+[Granite values](granit-fahrbahn.en.md) ·
+[Vegetation implementation](../../core/klimacheck_core/vegetation.py) ·
+[Hedge calculation](../../core/klimacheck_core/hecken.py) ·
+[Pocock et al. (2010)](../literatur/literatur.md#pocock2010) ·
+[PALM limits and their sources (German)](eigene-physik.md#7-palm-grenzen-die-klimacheck-übernimmt).
+
+## Thermal comfort and sunshine
+
+KlimaCheck computes UTCI with the operational polynomial using air
+temperature, humidity, mean radiant temperature and wind in 10 m. In LES,
+the output reader prefers the terrain-following mask, then the 2-m/10-m
+diagnostics and then a fixed slice near 1.5 m. When wind is derived from
+components it uses their Euclidean magnitude. The conversion from height z
+uses u₁₀ = u(z)·ln(10/z₀)/ln(z/z₀), with z₀ = 0.01 m. The 10-m wind input
+is bounded to 0.5–17 m/s for the UTCI calculation. The surface mode uses
+the prescribed air and the 10-m wind recorded for the case.
+[Comfort functions](../../core/klimacheck_core/komfort.py) ·
+[Output reader](../../web/klimacheck_web/ergebnisse.py) ·
+[Bröde et al. (2012)](../literatur/literatur.md#broede2012).
+
+Sunshine duration is derived from PALM's direct horizontal shortwave
+irradiance, solar elevation and actual output intervals. Direct normal
+irradiance above 120 W/m² counts as sunshine. Solar elevations below 3°
+are outside the documented calculation rule.
+[Result calculations](../../web/klimacheck_web/ergebnisse.py) ·
+[WMO-No. 8 (2024)](../literatur/literatur.md#wmo_no8_2024).
+
+## PALM source corrections
+
+The LES case builder writes two corrected source copies to `USER_CODE` and
+records the source and result checksums. The five changes address west
+boundary crosswind, south boundary humidity, offline-nesting corner values,
+vectorisation of the a33 loop and the separable turbulence seed filter.
+The detailed patch notes give the original locations and the scope of
+the evidence for each change.
+[Five PALM corrections](palm-source-corrections.md).

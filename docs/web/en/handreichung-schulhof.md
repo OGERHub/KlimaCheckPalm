@@ -2,8 +2,8 @@
 
 <!-- source-sha256: 21c02e901362c8482faf9dfacea58c468be145c221ee952fabb6dd4d6260545a -->
 
-Version 0.2.0. For teachers. Operation: [User manual](anleitung.md). Setup is described in German in
-`docs/web/de/unterrichtsprofile.md`, section "Unterricht vorbereiten".
+For teachers. [User manual](anleitung.md) ·
+[Course setup and permissions](unterrichtsprofile.md#set-up-planning-the-schoolyard).
 
 ## Goal
 

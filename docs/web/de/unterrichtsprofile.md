@@ -1,5 +1,7 @@
 # Unterrichtsprofile und Adminzugang
 
+[English: course setup and permissions](../en/unterrichtsprofile.md)
+
 Darstellung, Unterrichtsprofil und Berechtigung sind getrennt. Die Datei
 `web/klimacheck_web/unterrichtsprofile.json` liefert die Vorgaben; die Adminseite
 unter **Admin** in der Menüleiste bearbeitet dieselbe Struktur über Formulare.

@@ -1,5 +1,17 @@
 # DECISIONS – Entscheidungen
 
+## Granitbeläge und englische Fachdokumentation (30.12.2026)
+
+Für die Albedo der Granit-Fahrbahn und der Granit-Parktasche gelten allein
+die Literaturwerte in der Materialdatenbank. Die Fotoeinschätzungen vom
+17.11.2026 sind Vorgeschichte. Die gültigen Einträge beziehen sich auf
+Kotthaus et al., Tab. C.1. [Granitbeläge](docs/palm/granit-fahrbahn.md).
+
+Stufe 2 der Dokumentation ist freigegeben. Der englische Einstieg wird aus
+der Haupt-README direkt erreichbar. Die englischen Gegenstücke erläutern
+Physik, Wetterdaten, Unterricht und Reproduzierbarkeit. Beide Sprachwege
+verweisen auf dieselben Codefundstellen, Belege und Paketverträge.
+
 ## Öffentliche Entwicklung und Dokumentation (29.12.2026)
 
 Die bereinigte öffentliche History auf main trägt die weitere Entwicklung.

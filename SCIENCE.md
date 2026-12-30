@@ -1,5 +1,7 @@
 # SCIENCE – physikalische Grundlagen und zulässige Näherungen
 
+[English](SCIENCE.en.md)
+
 Normative Kurzfassung: was gerechnet wird, welche Näherungen gelten und wo sie begründet sind.
 Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tagesgang.md),
 [Antrieb: Wege, Bedarf, Adapter](docs/palm/antrieb-wege.md), [Begrünung](docs/palm/begruenung.md),

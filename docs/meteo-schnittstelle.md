@@ -1,5 +1,7 @@
 # Meteodatenschnittstelle
 
+[English](meteo-schnittstelle.en.md)
+
 ## Reihen übernehmen
 
 Eigene Wetterreihen werden als CSV im Wetterbereich hochgeladen. Die

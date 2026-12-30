@@ -1,6 +1,6 @@
 # KlimaCheck
 
-**[Anwendung öffnen](https://palm.spatialmodeling.org/)** · [English user guide](docs/web/en/anleitung.md) · [English methods report (0.1.0)](docs/methodenbericht/Bericht.md)
+**[Anwendung öffnen](https://palm.spatialmodeling.org/)** · **[English](README.en.md)** · [English user guide](docs/web/en/anleitung.md) · [English methods report (0.1.0)](docs/methodenbericht/Bericht.md)
 
 KlimaCheck ist eine Browseranwendung für Mikroklima in Schule, Lehre und
 Planung. Lernende und Planende untersuchen, wie Bäume, Beläge oder Gebäude

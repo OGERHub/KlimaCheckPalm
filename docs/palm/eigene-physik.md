@@ -1,5 +1,7 @@
 # Wo KlimaCheck selbst Physik macht
 
+[English](eigene-physik.en.md)
+
 Abgleich mit d229d75. Die Tabellen erfassen KlimaChecks eigene Rechnungen,
 Abbildungen und Auswertungen mit den vorhandenen Belegen. Datierte Beispiele
 behalten ihren ursprünglichen Quellstand.
