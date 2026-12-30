@@ -71,11 +71,15 @@ Nutzungsfreigabe, Erhalt und Aufbereitung stehen mit SHA‑256 unter
 `KC_DATEN/projekte/<projekt>/beobachtungen/<kennung>/`.
 
 Beim Vergleich werden die Koordinaten ins gespeicherte Kerngitter projiziert.
-Die NetCDF-Zeitachse bestimmt die absolute Modellzeit. Innerhalb des ausdrücklich
-gewählten Zeitversatzes wird der nächste Zeitstempel mit derselben Mittelungsdauer
-verwendet. Die Tabelle zeigt beide Zeitstempel, ihren Abstand, Beobachtung und
-Modellwert sowie Modell minus Beobachtung. Die Feldgrößen sind
-Oberflächentemperatur und die vorhandene 2-m-Ausgabe einer LES.
+Die NetCDF-Zeitachse bestimmt die absolute Modellzeit. Innerhalb der gewählten
+Zeittoleranz wird der nächstgelegene Ausgabezeitpunkt mit derselben
+Mittelungsdauer verwendet. Bei einer mittleren Ausgabe vergleicht der Leser
+die Enden der Intervalle. Der Modellwert stammt aus der Zelle, in die die
+Sensorposition fällt. Die Tabelle zeigt beide Zeitstempel, ihren Abstand,
+Beobachtung und Modellwert sowie Modell minus Beobachtung. Die Feldgrößen sind
+Oberflächentemperatur und die 2-m-Lufttemperatur einer LES. PALM bezieht die
+2-m-Höhe auf die jeweils nach oben gerichtete Modelloberfläche. Prüfe für
+die Interpretation daher auch die Zieloberfläche an der Sensorposition.
 Die Beobachtungen sind ein eigener Datenbestand. Gemessene Wetterreihen für den
 [Modellantrieb](anleitung.md#7-wetter-meteo-profil) werden weiterhin beim Wetter gewählt.
 

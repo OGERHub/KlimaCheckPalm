@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## PALM-Feuchtdiagnose in 2 m (30.12.2026)
+
+Die Projektleitung hat die Korrektur des linearen Interpolationszweigs
+von `calc_2m_mixing_ratio` in PALM 25.10.1 freigegeben. Der Abstand
+der beiden Stützstellen steht im Nenner. Die Korrektur folgt dem
+bestehenden Quellkopienweg für LES. Fallprotokoll und Laufmappe
+führen die korrigierte Quelle mit Prüfsummen. Bereits gespeicherte
+Ausgaben behalten den jeweiligen Quellstand. Für deren UTCI-Auswertung
+können geeignete gespeicherte Modellfelder nachträglich verwendet werden.
+[PALM-Korrekturen](docs/palm/palm-source-corrections.md)
+
 ## Methodenberichte je Softwarestand (30.12.2026)
 
 Die beiden Methoden-PDFs zu 0.1.0 bleiben als Bericht zum damaligen Stand

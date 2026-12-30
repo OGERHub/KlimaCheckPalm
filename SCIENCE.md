@@ -35,7 +35,7 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 | --- | --- | --- |
 | Was | gebäudeauflösende LES mit Offline-Nesting (Dirichlet an Seiten und oben, synthetische Turbulenz am Einlass), Mischungsschicht-Antrieb nach ENVI-met „Simple Forcing“ ([ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)) | PALM-Vorlauf: Oberflächen und Strahlung prognostisch, Luft und Wind vorgegeben, keine Strömung |
 | Aussage | Modellwerte im Rahmen der Methode; örtliche Messgüte gesondert nachzuweisen | bedingte Modellwerte für Oberflächen, T_mrt und daraus berechneten UTCI bei vorgegebener Luft und vorgegebenem Wind; räumliche Unterschiede fast nur aus T_mrt und Oberflächentemperatur |
-| 2-m-Diagnosen (`ta_2m`, `theta_2m`, `qv_2m`, `wspeed_10m`) | gültig | nur Anfangsprofil, in der Oberfläche ausgeblendet |
+| Bodennahe Diagnosen (`ta_2m`, `theta_2m`, `qv_2m`, `wspeed_10m`) | PALM-Diagnosen, soweit ausgegeben. Für den Interpolationszweig von `qv_2m` gilt die [Einschränkung bei Schichtabständen ungleich 1 m](docs/palm/eigene-physik.md#6-auswertung). | nur Anfangsprofil, in der Oberfläche ausgeblendet |
 | Strahlung aus Messung | wirkt | wirkt nicht: PALM rechnet im Vorlauf bei `external` wolkenlos (hingenommen, DECISIONS 13.11.2026) |
 
 Der experimentelle **RANS-Modus** verwendet `TKE-l`, periodische Seitenränder

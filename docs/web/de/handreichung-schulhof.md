@@ -68,7 +68,11 @@ Diese Hinweise stehen auch im Lernpfad, jeweils beim passenden Schritt.
 
 ## Grenzen
 
-- Ein Rechentag ist kein gemessener Tag. Vergleiche gelten nur zwischen Läufen mit gleichen Bedingungen; die Seite
-  vergleicht ungleiche Läufe nicht.
+- Ein Rechentag liefert Modellwerte unter vorgegebenen Bedingungen. Soll der
+  Vergleich zeigen, was allein die Maßnahme bewirkt, halten Sie die übrigen
+  Bedingungen gleich. Sie können auch eine unterschiedliche Bodentemperatur
+  untersuchen. Halten Sie dann im Vergleich fest, welche Startwerte Sie
+  gewählt haben. Die Seite prüft ausgewählte Angaben zu Antrieb, Raumbezug,
+  Gitter und Zeit. Die Bodeninitialisierung steht in den Laufberichten.
 - Wurde eine Idee nach der Rechnung geändert, gehört das Ergebnis zu einer früheren Fassung. Die Seite sagt das.
 - Die Oberflächenrechnung berechnet keine Strömung. Wirkungen über den Wind, etwa Durchlüftung, zeigt sie nicht.

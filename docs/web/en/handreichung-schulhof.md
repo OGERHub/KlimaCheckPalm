@@ -1,6 +1,6 @@
 # Teacher's guide: learning path "Planning the schoolyard"
 
-<!-- source-sha256: ab9f46de28591d2f796d8ec4d38ff8575aa6c297d1afc9b6dab1b2956d53b2f8 -->
+<!-- source-sha256: ba0cb3e6fe0483e2fb5781863dc0175da8dc18aedbcf57839902247a611f37ee -->
 
 For teachers. [User manual](anleitung.md) ·
 [Course setup and permissions](unterrichtsprofile.md#set-up-planning-the-schoolyard).
@@ -73,8 +73,12 @@ These hints are also in the learning path, each at the matching step.
 
 ## Limits
 
-- A computed day is not a measured day. Comparisons only hold between runs with the same conditions; the page does
-  not compare unequal runs.
+- A simulated day gives model values under prescribed conditions. To
+  isolate the effect of an intervention, keep the other conditions the
+  same. You can also investigate different starting soil temperatures.
+  Record the initial values you chose. The page checks selected forcing,
+  spatial, grid and timing settings. The run reports record soil
+  initialisation.
 - If an idea was changed after the calculation, the result belongs to an earlier version. The page says so.
 - The surface calculation does not compute airflow. It does not show effects through the wind, such as
   ventilation.

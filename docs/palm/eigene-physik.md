@@ -115,6 +115,20 @@ sind der Datensatz, sein Beleg und der beim Fallbau gebundene Stand.
 | T_mrt, direkte Sonne je Säule | ergebnisse.mrt_spalten und ergebnisse.inswdir_spalten | Maximum der gültigen Werte je Säule | Abbildung | |
 | Windrichtungskarte aus der Ausgabe | Kartenentwurf (DECISIONS 07.12.), unabhängig vom stündlich drehenden LES-Antrieb | aus `u_av`, `v_av` auf Zellmitte: atan2(u, v) · 180/π + 180, meteorologisch (Herkunft); wie PALM `diagnostic_output_quantities_mod.f90` Z. 1348–1352 | PALM-Formel; PALMs eigene Ausgabe `wdir` bricht mit SIGFPE ab (DECISIONS 07.12.) | Fehlwert bei u = v = 0; Gitterdrehung `drehung_grad` |
 
+**Feuchtdiagnose in 2 m.** Der Interpolationszweig von
+`calc_2m_mixing_ratio` in PALM 25.10.1 multipliziert den Abstand
+von der unteren Stützstelle mit der Schichtweite Δz. Bei linearer
+Interpolation steht Δz im Nenner. Bei einem Schichtabstand von 1 m
+sind beide Faktoren zahlenmäßig gleich. Bei anderen Abständen kann
+`qv_2m` abweichen. Für neue LES-Ausgaben teilt die fallbezogene
+PALM-Quellkopie durch Δz. KlimaCheck liest das gespeicherte
+`qv_2m`, wenn die UTCI-Auswertung auf die 2-m-/10-m-Diagnosen
+zurückfällt. Die geländefolgende Maske liefert dem UTCI ihren eigenen
+Feuchtewert aus `q`. Fundstellen sind `calc_2m_mixing_ratio` in
+`diagnostic_output_quantities_mod.f90` im PALM-Quellstand
+`d0c15822` und `ergebnisse._utci_les`.
+[Korrektur, Gegenprobe und Nachrechnung](palm-source-corrections.md#4-humidity-at-2-m)
+
 ## 7 PALM-Grenzen, die KlimaCheck übernimmt
 
 | Grenze | Fundstelle in PALM 25.10.1 | Wirkung | Umgang |

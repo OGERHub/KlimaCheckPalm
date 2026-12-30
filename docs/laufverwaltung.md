@@ -230,11 +230,15 @@ Korrektur: `core/klimacheck_core/palm_quelltext.py` liest die Datei aus `MAKE_DE
 `<job>/USER_CODE/`. Für `nesting_offl_mod.f90` setzt sie den Block „!-- KlimaCheck: update the corner ghost points“ vor
 „!-- Finally, set second time level.“ in `nesting_offl_bc`. In `synthetic_turbulence_generator_mod.f90` stellt sie
 zusätzlich die vier Seed-Schleifen um (Marke „!--    KlimaCheck: the filter is separable“, je Routine ein Hilfsfeld
-`seed_z`); genau vier Fundstellen, sonst Meldung `msg.palm_source.location_count`. palmrun übersetzt beide Dateien über
+`seed_z`); genau vier Fundstellen, sonst Meldung `msg.palm_source.location_count`. Hinzu kommt seit dem 30.12.2026
+`diagnostic_output_quantities_mod.f90` mit der korrigierten linearen Interpolation der 2-m-Feuchte.
+palmrun übersetzt die drei fallbezogenen Dateien über
 `%user_source_path` mit. Das
 installierte PALM bleibt unverändert.
 `fall.json` `palm_quelltext` belegt je Korrektur Datei, Grund, palmrun-Konfiguration und SHA-256 der Quelle und der korrigierten
 Datei; der Bericht zeigt das unter „Modellanpassungen“. „Alle Modelleingaben“ enthält `USER_CODE`.
+Bei einer später fortgesetzten LES wird die ergänzte Quellkopie für die
+neuen Ausgaben verwendet. Früher gespeicherte Felder bleiben dadurch unverändert.
 
 | Weg | Wann | Konfiguration |
 |---|---|---|

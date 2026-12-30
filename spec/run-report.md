@@ -159,7 +159,7 @@ Eingaben, die Materialgrundlagen und eine Übersicht der Ausgaben.
   Die palmrun-Konfiguration wird aufgeführt, sofern sie gespeichert ist.
   Die HTML-Fassungen zeigen die Angaben unter
   „Modellanpassungen“ bei den Eingaben. Das Feld ist optional, auch für
-  ältere Berichte in Schema 6. [Fünf Korrekturen und ihre Fundstellen](../docs/palm/palm-source-corrections.md#die-fünf-änderungen-im-überblick)
+  ältere Berichte in Schema 6. [Korrekturen und ihre Fundstellen](../docs/palm/palm-source-corrections.md#die-sechs-änderungen-im-überblick)
 
 Beide HTML-Fassungen lesen die Laufmappe aus dem gespeicherten JSON. Die
 Überschriften, Feldnamen, Einheitenanzeigen und Einordnungen stammen aus den

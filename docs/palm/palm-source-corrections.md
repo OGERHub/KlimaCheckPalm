@@ -1,13 +1,13 @@
 # PALM source corrections in KlimaCheck
 
-Status 25.12.2026. KlimaCheck changes two source files of PALM 25.10.1 (commit
+Status 30.12.2026. KlimaCheck changes three source files of PALM 25.10.1 (commit
 `d0c15822d0c60a665445286b3036ac04eef7a3d6`) for every LES. These corrections are **not confirmed by the PALM
 developers**.
 
-For each LES, KlimaCheck reads the two files from the build directory
+For each LES, KlimaCheck reads the three files from the build directory
 `MAKE_DEPOSITORY_<configuration>`. It writes the resulting copies to
 `<job>/USER_CODE/`, which palmrun compiles via `%user_source_path`.
-The code checks the expected locations for all five corrections. The
+The code checks the expected locations for all six corrections. The
 separable filter affects four loops, and an already corrected source is
 recognised. Missing or ambiguous locations stop the case build with a
 message. The case file `fall.json` records each correction under
@@ -17,7 +17,7 @@ lists the corrections under model adjustments.
 
 Line numbers refer to `packages/palm/model/src/` of PALM 25.10.1.
 
-## Die fünf Änderungen im Überblick
+## Die sechs Änderungen im Überblick
 
 Eine Geisterzelle ist eine Hilfszelle unmittelbar außerhalb des Rechengitters.
 PALM hinterlegt dort Randwerte für die Rechnung in den benachbarten
@@ -32,6 +32,7 @@ Südrand wurde im PALM-Quelltext gefunden.
 | Ecken beim Offline-Nesting | Wo zwei Dirichlet-Ränder zusammentreffen, übernimmt die Ecke die aktuellen benachbarten Randwerte für u und v. |
 | Wurzel im a33-Zweig | Die betroffene Schleife wird von der GCC-Vektorisierung ausgenommen. Damit bleibt die Wurzel im vorgesehenen Zweig. |
 | Filter der Zufallsfelder | Der Filter wird als zwei eindimensionale Summen berechnet. Die geänderte Summationsfolge kann Rundungsunterschiede ergeben. |
+| Feuchtdiagnose in 2 m | Die lineare Interpolation von `qv_2m` teilt durch den Höhenabstand der Stützstellen. |
 
 Der Fallbauer erzeugt die geänderten Kopien in USER_CODE und protokolliert
 die Originale und Korrekturen. Die Abschnitte unten nennen die PALM-Fundstellen,
@@ -42,7 +43,7 @@ das Fehlerbild und die vorhandenen Nachweise für jede Änderung.
 ## Patch
 
 [`install/patches/palm_25.10.1_klimacheck.patch`](../../install/patches/palm_25.10.1_klimacheck.patch) contains all
-five corrections against the unchanged files. It is generated from `palm_quelltext.KORREKTUREN` by
+six corrections against the unchanged files. It is generated from `palm_quelltext.KORREKTUREN` by
 `scripts/palm_patch_erzeugen.py`; the test `core/tests/test_palm_quelltext.py` (`PatchDatei`) checks that the patch
 matches the code. To apply it in a PALM 25.10.1 source tree:
 
@@ -77,7 +78,7 @@ offline nesting and child domains. Reason in `fall.json`: `stg_west_boundary_v`.
   during inflow from the west, v at x = 0 correlates with v at x = 106 with 0.99, and the correlation over x = 40 to
   204 is highest exactly at x = 106; u and w show no such maximum. Mean v 1:30 to 2:00 h: prescribed about
   −0.56 m/s, right boundary −0.60 m/s, left boundary −0.33 m/s, x = 106 −0.29 m/s.
-- Evidence with the correction: LES `kc_palm_liebig_ist_ist_v0_2_0_4` with all five corrections, otherwise the same as
+- Evidence with the correction: LES `kc_palm_liebig_ist_ist_v0_2_0_4` with the five corrections available on 25 December, otherwise the same as
   `kc_palm_liebig_ist_ist_v0_2_0_3`. Means of v at 14.5 m during inflow from the west, without the correction
   (`v0_2_0_3`) and with it (`v0_2_0_4`):
 
@@ -140,6 +141,36 @@ Reason: `stg_a33_sqrt_vectorized`.
   `STG f_n factors`. The test `core/tests/test_palm_quelltext.py` compiles the old and the new routines with the
   options of the palmrun configuration and compares them for eddy sizes of 3, 30 and 90 points: at most 1E-12 relative
   difference.
+
+## 4. Humidity at 2 m
+
+In PALM 25.10.1, the linear branch of `calc_2m_mixing_ratio` in
+`diagnostic_output_quantities_mod.f90` (lines 4635–4636) multiplies the
+height difference by the spacing of the two adjacent levels. The
+case-specific source divides by the spacing. The surface-layer
+similarity branch is untouched. The record in `fall.json` uses the
+reason `diagnostic_2m_mixing_ratio_spacing`.
+
+The two forms coincide numerically when the levels are 1 m apart.
+For wider spacing, the original formula increases the magnitude of
+the interpolation increment. In a calculation on 30 December 2026
+with synthetic humidity values of 8 and 10 g/kg centred on 2 m,
+the original expression at 2 m level spacing yields 12 g/kg and
+the corrected one 9 g/kg. Using the KlimaCheck UTCI calculation,
+with 2 m/s reference wind, 1000 hPa surface pressure and the
+air/radiant temperature pairs 30/55 °C and 35/60 °C, the difference
+is +0.60 and +0.49 °C respectively. This is a calculation with
+synthetic profiles using the comfort code at `acb3cb6`, without
+a PALM run.
+
+The case-local change affects future PALM output. A correction added
+before a continuation applies to the new output only. KlimaCheck
+calculates UTCI when reading the stored files. It preferentially uses
+the matching terrain-following mask where available. To reconstruct
+the exact linear 2-m humidity from stored fields, the two original
+vapour mixing ratios and the heights that bound the target level
+must be known. A stored `qv_2m` value alone gives insufficient
+information for that reconstruction.
 
 ## Known platform issues
 

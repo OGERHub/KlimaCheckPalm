@@ -52,9 +52,14 @@ Real observations are imported separately from weather forcing. The
 observation CSV records sensor, location, height, quantity, unit, time,
 averaging interval and value. Time includes its UTC offset. For mean
 values it marks the end of the averaging window. The comparison projects
-sensor coordinates into the stored grid, pairs data within the selected
-time offset with the same averaging duration and displays the actual
-timestamps and difference.
+sensor coordinates into the stored grid and reads the model cell at each
+sensor position. It selects the nearest output within the chosen time
+tolerance and with the same averaging duration. For averages it compares
+the end times of the intervals. The table shows both times and the model
+value minus the observation. The available fields are surface temperature
+and 2-m air temperature from LES. PALM measures the 2-m height from the
+upward-facing model surface. Check which surface the sensor is above when
+interpreting the comparison.
 
 [Observation reference (German)](../de/unterrichtsprofile.md#mikroklima-auf-der-spur) ·
 [Weather forcing interface](../../meteo-schnittstelle.en.md).

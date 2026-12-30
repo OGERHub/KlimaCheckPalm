@@ -220,11 +220,14 @@ configuration (`-c` in the palmrun options, in the PALM work folder `KC_PALM_ARB
 `<job>/USER_CODE/`. For `nesting_offl_mod.f90` it inserts the block “!-- KlimaCheck: update the corner ghost points”
 before “!-- Finally, set second time level.” in `nesting_offl_bc`. In `synthetic_turbulence_generator_mod.f90` it also
 rearranges the four seed loops (mark “!--    KlimaCheck: the filter is separable”, one helper array `seed_z` per
-routine); exactly four locations, otherwise message `msg.palm_source.location_count`. palmrun compiles both files
-through `%user_source_path`.
+routine); exactly four locations, otherwise message `msg.palm_source.location_count`. Since 30 December 2026,
+`diagnostic_output_quantities_mod.f90` also includes corrected linear interpolation of 2-m humidity.
+palmrun compiles the three case-specific files through `%user_source_path`.
 The installed PALM stays unchanged.
 `fall.json` `palm_quelltext` records for each correction file, reason, palmrun configuration and the SHA-256 of the source and of the
 corrected file; the report shows this under “Model adjustments”. “All model inputs” includes `USER_CODE`.
+When an existing LES is continued after the source copy is added, the
+correction applies to the new outputs. Earlier files retain their stored fields.
 
 | Path | When | Configuration |
 |---|---|---|

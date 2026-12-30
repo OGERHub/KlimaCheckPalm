@@ -133,6 +133,16 @@ the prescribed air and the 10-m wind recorded for the case.
 [Output reader](../../web/klimacheck_web/ergebnisse.py) ·
 [Bröde et al. (2012)](../literatur/literatur.md#broede2012).
 
+The interpolation branch for the PALM 25.10.1 humidity diagnostic
+`qv_2m` multiplies the distance above the lower level by the level
+spacing. Linear interpolation divides by that spacing. The factors
+coincide numerically at 1 m spacing. For other spacings, the diagnostic
+can differ from the linear interpolation. KlimaCheck uses this PALM
+value when its UTCI reader falls back to the 2-m/10-m diagnostics.
+For new LES outputs the case-specific PALM source divides by the
+spacing. The terrain-following mask supplies its own `q` value.
+[Correction, test values and recalculation](palm-source-corrections.md#4-humidity-at-2-m)
+
 Sunshine duration is derived from PALM's direct horizontal shortwave
 irradiance and solar elevation. An interval counts when direct normal
 irradiance exceeds 120 W/m² and solar elevation is at least 3°. Each
@@ -146,10 +156,11 @@ interval in full even if it extends beyond the start of the window.
 
 ## PALM source corrections
 
-The LES case builder writes two corrected source copies to `USER_CODE` and
-records the source and result checksums. The five changes address west
+The LES case builder writes three corrected source copies to `USER_CODE` and
+records the source and result checksums. The six changes address west
 boundary crosswind, south boundary humidity, offline-nesting corner values,
-vectorisation of the a33 loop and the separable turbulence seed filter.
+vectorisation of the a33 loop, the separable turbulence seed filter and
+interpolation of the 2-m humidity diagnostic.
 The detailed patch notes give the original locations and the scope of
 the evidence for each change.
-[Five PALM corrections](palm-source-corrections.md).
+[PALM corrections](palm-source-corrections.md).

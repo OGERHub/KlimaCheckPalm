@@ -8,6 +8,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Entwicklung nach 0.2.0
 
+Änderung vom 30.12.2026:
+
+- Die LES-Quellkopien korrigieren den linearen Interpolationszweig
+  der PALM-Feuchtdiagnose `qv_2m`. Die Laufmappe belegt die
+  Quelltextkorrektur. [PALM-Korrekturen](docs/palm/palm-source-corrections.md#4-humidity-at-2-m).
+
 Änderungen vom 15.–25.12.2026:
 
 - Wetter und Initialisierung mit gemeinsamem Falldruck für Temperatur und
