@@ -61,6 +61,10 @@ and 2-m air temperature from LES. PALM measures the 2-m height from the
 upward-facing model surface. Check which surface the sensor is above when
 interpreting the comparison.
 
+The site diagram maps observation points A and B from the plan of a
+fictional campus to the PALM grid. The colours indicate surfaces and
+shade. The diagram was made with the built-in ImageGen tool.
+
 [Observation reference (German)](../de/unterrichtsprofile.md#mikroklima-auf-der-spur) ·
 [Weather forcing interface](../../meteo-schnittstelle.en.md).
 

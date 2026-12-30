@@ -83,14 +83,16 @@ die Interpretation daher auch die Zieloberfläche an der Sensorposition.
 Die Beobachtungen sind ein eigener Datenbestand. Gemessene Wetterreihen für den
 [Modellantrieb](anleitung.md#7-wetter-meteo-profil) werden weiterhin beim Wetter gewählt.
 
-Die Standortzeichnung zeigt einen erfundenen Campus und wurde mit dem
+Die Standortzeichnung zeigt schematisch, wie die Messorte A und B vom
+Lageplan eines erfundenen Campus ins PALM-Gitter übertragen werden. Die
+Farben kennzeichnen Flächen und Schatten. Die Zeichnung wurde mit dem
 eingebauten ImageGen erstellt. Die drei Fachdiagramme zeigen Sensorbezug,
 UTC-Umrechnung und einen synthetischen Vergleich. Sie sind mit
 [dem Diagrammskript](../../../scripts/lernpfad_mikroklima_bilder.py) reproduzierbar.
 
 <details><summary>Bildprompt der Standortzeichnung</summary>
 
-> Use case: scientific-educational. Asset type: wide landscape spot illustration for a university microclimate field-practical lesson. Draw an imagined central-European campus courtyard from a slightly elevated three-quarter view. Low brick or neutral stone buildings frame a paved walking area beside a planted verge and a mature leafy tree. Indicate the sunlit paving with a warm wash and a clear soft tree shadow over part of the vegetation. Two small inconspicuous field instruments on thin tripods stand well apart, one over the pavement and one by the green area; use visually plausible white stacked-plate radiation shields. Restrained architectural fieldbook illustration, fine ink lines and watercolor, paper off-white background, muted spruce green, mineral grey and terracotta, clear silhouettes readable at small size. Keep the two locations and contrast easy to see. This is a generic illustrative site, never a factual depiction of HumF. No writing, labels, logos, symbols, axes, numbers, arrows, unrealistic large instruments, or people.
+> Scientific-educational diagram as a replacement for the referenced fictional campus illustration in a bilingual school microclimate learning path and a software README. Wide landscape 3:2, clean flat technical cartography, matte near-white background, large high-contrast shapes. Two side-by-side panels. Left: a simple campus plan with one neutral gray rectangular building along the top, warm light ochre paved courtyard below to the left, light green lawn with one round green tree crown below to the right, dark muted green patch at tree indicating shade. Mark exactly two circular, bold, contrasting A and B observation markers, centered on the pavement and beside the tree under the crown, respectively. Right: repeat the exact same top-down orientation and layout as a regular open square PALM model grid. Render building, pavement, grass and tree footprint as clearly gridded shapes in the same colors and repeated positions. Put A and B in the corresponding grid cells. A single prominent dark teal left-to-right arrow in the white gutter shows the transition from site to model. The only headline on the right is 'PALM', and the only other text anywhere is A and B once per panel. Every marker goes on an outdoor patch, never in the building. Equal panel sizes, generous margins. Strong readability on mobile, no decorative apparatus, naturalistic rendering, numerical values, heatmap, logos, simulation output or claims about a real location. The referenced image only establishes the same two environmental conditions, sunny paved ground and shade beside a tree.
 
 </details>
 

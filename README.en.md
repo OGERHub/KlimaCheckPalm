@@ -17,9 +17,9 @@ bilingual learning path library.
 
 [Teacher's guide](docs/web/en/handreichung-schulhof.md) · [Course setup, roles and permissions](docs/web/en/unterrichtsprofile.md)
 
-![Illustrated sample campus with two measurement sites](web/klimacheck_web/static/lernpfad-illustrationen/kursort.png)
+![Two measurement sites on the site plan and their positions in the PALM grid](web/klimacheck_web/static/lernpfad-illustrationen/kursort.png)
 
-*Fictional campus from the microclimate measurement learning path, created with ImageGen. [Image provenance (German)](docs/web/de/unterrichtsprofile.md#mikroklima-auf-der-spur).*
+*Site A is on sunlit paving and B is in the tree's shade. The panel on the right marks the same locations in the PALM grid. [Image provenance](docs/web/en/unterrichtsprofile.md#microclimate-observations).*
 
 ## Physics and PALM
 

@@ -18,9 +18,9 @@ zweisprachige Lernpfadbibliothek.
 
 [Handreichung Schulhof planen](docs/web/de/handreichung-schulhof.md) · [Kursvorbereitung und Rollen](docs/web/de/unterrichtsprofile.md)
 
-![Gezeichneter Beispielcampus mit zwei Messorten](web/klimacheck_web/static/lernpfad-illustrationen/kursort.png)
+![Zwei Messorte im Lageplan und ihre Zuordnung zum PALM-Gitter](web/klimacheck_web/static/lernpfad-illustrationen/kursort.png)
 
-*Erfundener Campus aus dem Lernpfad „Mikroklima auf der Spur“, mit ImageGen erstellt. [Herkunft der Illustration](docs/web/de/unterrichtsprofile.md#mikroklima-auf-der-spur).*
+*Messpunkt A liegt auf dem sonnigen Belag, B im Baumschatten. Rechts sind dieselben Orte im PALM-Gitter markiert. [Herkunft der schematischen Illustration](docs/web/de/unterrichtsprofile.md#mikroklima-auf-der-spur).*
 
 ## Physik und PALM
 
