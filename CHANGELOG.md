@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der Kronenvolumenvertrag unterscheidet NoData-Kennung, fachliche
+  Volumenprüfung und die PALM-Schichten über lokalem Gelände beziehungsweise
+  Gebäuden. Zusätzliche Tests prüfen auch zulässige Volumen oberhalb eines
+  Gebäudes; Rechenwege und Eingabedaten bleiben unverändert.
 - Der Standortvertrag präzisiert Höhen und Grundrisse aus Hessen und NRW,
   OSM-Flächenregeln, wirkungslose QGIS-Kartierfelder und die getrennten
   Prüfstellen von Export, Paket-/Szenariospeicherung und Projektübernahme.

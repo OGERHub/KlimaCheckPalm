@@ -27,7 +27,7 @@ aus den Standortquellen. Ein Fall bindet den übernommenen Paketstand
 | `gelaende_m.tif` | Geländehöhe. Bei DGM1 in Metern über dem Paketursprung `gelaende_ursprung_m_nhn` | nein |
 | `dom_objekthoehe_m.tif` | Objekthöhen in Metern über Gelände (DOM1 minus DGM1) für gezeichnete PALM-Baumkronen. LoD2-Gebäude sind maskiert. `paket.json` enthält unter `dom_baumhoehen` Verfahren und SHA‑256 des Rasters und der beiden Eingangsraster. | nein |
 | `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke, 3 Bestand (Gehölzfläche); Höhe in m | nein (nur gemeinsam) |
-| `veg_lad.tif` | Hecken (veg_typ 2): LAD in m²/m³, konstant bis veg_hoehe; 0 = Vorgabe | nein |
+| `veg_lad.tif` | Hecken (veg_typ 2): eingegebene LAD in m²/m³ bezogen auf veg_hoehe; 0 = Vorgabe. Der PALM-Adapter erhält den Blattflächenindex beim Verteilen auf ganze Höhenschichten. | nein |
 | `veg_lai.tif` | Bestände (veg_typ 3): LAI in m²/m², Profil nach palm_csd (Markkanen et al. 2003); Pflicht bei veg_typ 3 | bedingt |
 | `pflanzen.json` | PALM-Bäume (Stufe 3): `{"pflanzen": [{"gattung", "x", "y", optional "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form", "herkunft"}]}`, Gattung wie palm_csd `tree_defaults.csv` | nein |
 | `gebaeude_typ.tif` | PALM `building_type` je Zelle; sonst Vorgabe des Materialkatalogs | nein |
@@ -103,8 +103,15 @@ GeoTIFFs verwenden CRS, Ursprung, Rasterweite und Drehung des Standortpakets.
 Die Bänder enthalten Zellmittel der Blattflächendichte bzw. basalen Flächendichte
 in m²/m³, vom Boden aufwärts. Null ist eine leere Zelle. Alle Werte müssen
 endlich und nichtnegativ sein. NoData ist für diese Dateien unzulässig.
+Der Leser lehnt bereits eine gesetzte NoData-Kennung ab, auch wenn im
+Raster keine Zelle diesen Wert enthält. Die fachliche Volumenprüfung
+prüft zusätzlich Wertebereich, Form, zusammenpassende LAD/BAD-Bänder und
+Gebäudekollisionen. Ein Dichteband mit Unterkante unterhalb der Gebäudehöhe
+darf in dieser Säule keine positive Dichte tragen.
 `paket.json` gibt in `kronen_dz_m` die Schichtdicke in Metern an. Band 1 beginnt
-an der lokalen Geländeoberkante. Für PALM muss die Schichtdicke dem Modell-dz
+an der lokalen Geländeoberkante; sein Zellmittel gehört zur halben
+Schichtdicke. Der Adapter ergänzt für PALM eine leere Ebene bei Höhe null.
+Für PALM muss die Schichtdicke dem Modell-dz
 entsprechen. Der Treiber schreibt die Schichten unverschoben über lokalem Boden:
 PALM zählt LAD und BAD ab der Oberkante der Topografie, das Gelände geht damit
 genau einmal ein (creu 28.12.2026, B5). In Gebäudesäulen rückt das Laub um die

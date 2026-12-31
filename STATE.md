@@ -1,5 +1,28 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: aufgelöste Kronenvolumen (31.12.2026)
+
+Der Standortvertrag trennt Georeferenzprüfung beim Laden und fachliche
+Volumenprüfung. Bereits eine gesetzte NoData-Kennung ist unzulässig;
+der Treiber prüft außerdem passende Bänder, nichtnegative endliche Dichten
+und Gebäudekollisionen. Die Bandmitten liegen über lokalem Gelände, der
+PALM-Adapter ergänzt die leere Bodenebene und verschiebt Dichten oberhalb
+eines Gebäudes um dessen belegte Modellschichten. Die Eingabe einer Hecken-
+LAD wird von ihrer Verteilung auf ganze Höhenschichten unterschieden.
+
+Vier neue Tests prüfen ungültige Dichten, NoData/CRS/Ursprung, eine
+Gebäudekollision und ein zulässiges Volumen oberhalb eines Gebäudes.
+Alle zehn Kronenvolumentests bestanden, einschließlich Paket-/Domain-
+Speichern und erneutem Laden, Fallrezept-Prüfsummen, Geländebezug und
+fehlendem lad_vertical_reference im erzeugten Static Driver. Die gemeinsame
+Auswahl beider neuen Blöcke bestand mit 167 Tests auf Basis von `45e9fbc`
+plus Arbeitsbaum. Bestehende Prüfregeln und Rechenwege sind unverändert.
+Keine Standortdaten oder laufenden Rechnungen geändert.
+
+Der neue Nachweis betrifft die benannten Vertragsabschnitte; übrige Teile
+des Standortvertrags bleiben mit ihrem Rest in der Arbeitsliste erfasst.
+Noch nicht committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+
 ## Fachabgleich 0.3: Import- und Erfassungsregeln (31.12.2026)
 
 Standortvertrag und OpenData-Beschreibung unterscheiden jetzt die beiden

@@ -44,6 +44,53 @@ class KronenvolumenTest(unittest.TestCase):
         self.assertEqual(h_max([self.site]), 2.)
         self.assertNotIn("lad_vertikalbezug", result["bericht"])
 
+    def test_nicht_endliche_negative_und_unpassende_volumen_abgelehnt(self):
+        for art, wert in (("kronen_lad", float('nan')), ("kronen_lad", float('inf')),
+                          ("kronen_lad", -.1), ("kronen_bad", -.1),
+                          ("kronen_lad", float(np.finfo(np.float32).max) * 2)):
+            with self.subTest(art=art, wert=wert):
+                a = getattr(self.site, art).astype(np.float64).copy();a[0, 0, 0] = wert
+                with self.assertRaises(Meldung) as f:
+                    pids_felder(replace(self.site, **{art: a}), self.catalog)
+                self.assertEqual(f.exception.params['findings'][0]['code'], 'msg.case_build.canopy_volume_invalid')
+        with self.assertRaises(Meldung):
+            pids_felder(replace(self.site, kronen_bad=np.zeros((1, 2, 3))), self.catalog)
+
+    def test_geotiff_nodata_crs_und_verschobener_ursprung_abgelehnt(self):
+        import rasterio
+        from affine import Affine
+
+        for feld, wert in (('nodata', -9999.), ('crs', 'EPSG:32632'), ('transform', None)):
+            with self.subTest(feld=feld), TemporaryDirectory() as name:
+                p = schreibe_paket(self.site, Path(name) / 'paket')
+                with rasterio.open(p / 'kronen_lad.tif', 'r+') as raster:
+                    if feld == 'transform':
+                        t = raster.transform
+                        raster.transform = Affine(t.a, t.b, t.c + 1, t.d, t.e, t.f)
+                    else:
+                        setattr(raster, feld, wert)
+                with self.assertRaisesRegex(ValueError, 'Gitter, CRS oder NoData'):
+                    lade_paket(p)
+
+    def test_geliefertes_volumen_darf_keine_gebaeudeschicht_schneiden(self):
+        geb = self.site.gebaeude_hoehe.copy();geb[0, 0] = .5
+        boden = self.site.boden_code.copy();boden[0, 0] = 0
+        with self.assertRaises(Meldung) as f:
+            pids_felder(replace(self.site, gebaeude_hoehe=geb, boden_code=boden), self.catalog)
+        self.assertIn('Kronenvolumen schneidet ein Gebäude', str(f.exception))
+
+    def test_volumen_oberhalb_eines_gebaeudes_wird_nur_um_gebaeudeschichten_verschoben(self):
+        geb = self.site.gebaeude_hoehe.copy();geb[0, 0] = 1.
+        boden = self.site.boden_code.copy();boden[0, 0] = 0
+        lad = np.zeros((3, *self.site.form));lad[2, 0, 0] = 1.25
+        s = replace(self.site, gebaeude_hoehe=geb, boden_code=boden, veg_typ=None, veg_hoehe=None,
+                    kronen_lad=lad, kronen_bad=None)
+        f = pids_felder(s, self.catalog)['felder']
+        np.testing.assert_array_equal(f['zlad'], [0, .5, 1.5, 2.5])
+        # Eingabeband 3 liegt bei 2,5 m über Gelände, also 1,5 m über dem 1-m-Gebäude.
+        self.assertEqual(float(f['lad'][2, 1, 0]), 1.25)
+        self.assertAlmostEqual(float(np.where(f['lad'] == FILL_F, 0, f['lad']).sum()), 1.25)
+
     def test_neuschreiben_entfernt_optionale_altdateien(self):
         """Ein Standort ohne Kronen, Vegetation und Pflanzen, in denselben Ordner geschrieben, hinterlässt
         keine Dateien des früheren Stands (Prüfbericht 14.11.2026, E9)."""
