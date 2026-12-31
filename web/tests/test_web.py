@@ -85,6 +85,22 @@ class Ablage(unittest.TestCase):
         self.sp.loesche_szenario("hof", "plan_b")
         self.assertEqual(self.sp.szenarien("hof"), ["ist", "plan_a"])
 
+    def test_kopie_bleibt_nach_aenderung_der_vorlage_gespeichert_unabhaengig(self):
+        """Eine Szenariokopie bindet die damaligen Maßnahmen, keine lebende Vorlagenverknüpfung."""
+        self.sp.neues_szenario("hof", "vorlage")
+        self.sp.massnahme("hof", "vorlage", BAUM)
+        self.sp.neues_szenario("hof", "kopie", kopie_von="vorlage")
+        datei = self.sp._sz_datei("hof", "kopie")
+        vorher = datei.read_bytes()
+
+        self.sp.rueckgaengig("hof", "vorlage")
+        erneut = Speicher(self.sp.k, lader=hof)
+        self.assertEqual(erneut.szenario("hof", "vorlage")["massnahmen"], [])
+        self.assertEqual(erneut.szenario("hof", "kopie")["massnahmen"], [BAUM])
+        self.assertEqual(datei.read_bytes(), vorher)
+        self.assertEqual(len(erneut.angewendet("hof", "vorlage")[0].baeume), 1)
+        self.assertEqual(len(erneut.angewendet("hof", "kopie")[0].baeume), 2)
+
     def test_ungueltiges_wird_nicht_gespeichert(self):
         self.sp.neues_szenario("hof", "plan")
         auf_gebaeude = dict(BAUM, x=1001.0, y=2019.0)
