@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: de09762b73195eacc51c41ac761da9eec4bf9eb66877c3b6bcf88560459671c1 -->
+<!-- source-sha256: 2aef8686c58287f2f56b4953ff15706cf5238f37b0d61fd43aeb43453d3fbea0 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -318,43 +318,61 @@ a layer under **Imported features** also returns to that map.
 
 ## 5. Scenarios
 
-- **Create.** Select **Copy from** and provide a new name (1–24 characters,
-  a–z, 0–9, underscore), type and at least one tag. `ist`
-  or **Import basis** is the protected starting point. A **variant** is a
-  copy with your changes; it belongs to you.
-- <a id="varianten"></a>**Variants in a project led by someone else:** As a member you create your own variants. You can
-  copy anything you see. You see the baseline, your variants and the variants shared with the project. You can change
-  only your own. With **Share with the project**, all members see your variant and can copy it, but not change it. Use
-  the same switch to take the sharing back; the others' copies stay theirs. The project lead is in charge of the
-  project: they see and change all variants and runs, including the baseline and its materials; they delete runs of
-  their project permanently with the exact case ID. If they change the baseline, the page
-  says once: variants take over the change, because their measures lie on the current baseline; existing runs rest on
-  the earlier baseline. Recalculate the baseline before you compare.
-- **Computing as a member:** With the right to compute you compute your own variants and the baseline, at every level.
-  You cannot change the baseline. At the Simple level the button is called **Compute my idea**, for the baseline
-  **Compute baseline**: it saves and computes in one step and then
-  says in simple words whether the computation is waiting, running or done. At the Simple level each account has at
-  most one waiting or running computation. If you reload the page, it shows the state of your computation again.
-- <a id="hoehen"></a>**Maximum heights:** In a project, trees and buildings are at most as tall as the project lead
-  has set (without a setting 30 m each). This applies to members at the Simple and Teaching levels and to accounts
-  whose highest level is Simple. If a value is too high, the message names the highest allowed height. What exists
-  stays: a building that is already taller keeps its height. A tree crown is at most as wide as the maximum height for
-  trees. At Simple and Teaching the surface computation uses this height as the anchor for the grid (the raster of the
-  computation). So every allowed idea fits the baseline.
-- **New idea at the Simple level:** Under **Scenario** you give your idea a name, for example “Trees by the fence”.
-  Umlauts and spaces are allowed. Choose where to start from: the baseline (today's state) or a variant you can see.
-  Then click **New idea**. You do not need a type or tags here.
-- **Save and undo.** Interventions are saved automatically. Invalid inputs
-  are rejected. **Undo last intervention** removes the last change. Use
-  **Save** for **Description** and **Learning objective**.
-- **Export and import.** Export downloads the scenario as JSON. For import,
-  choose a project with the matching base model and supply the type and tags.
-  If you leave the name blank, the import uses the last part of the filename
-  after the last underscore. The interventions are checked.
-- **Archive and versions.** Select **Archive** to remove a scenario from the
-  active group. Find it under **Archive** to restore it. To continue from an
-  earlier version, create a new copy from it.
-  [Keep your work organised](betriebsanleitung.md#keep-your-work-organised)
+- **Create from Teaching.** Select **Copy from** and provide a unique ID (1–24 characters,
+  a–z, 0–9, underscore), type and at least one tag. `ist` or **Import basis** provides the
+  starting point. A variant saves the interventions present when it is copied and your
+  subsequent changes; later intervention changes to the source are not copied across.
+- <a id="varianten"></a>**Variants in a project led by someone else.** With editing permission,
+  members can create their own variants and copy visible scenarios. You see the baseline,
+  your variants, variants shared with the project and explicitly assigned variants. You can
+  edit your own variants and those explicitly assigned for editing. **Share with the project**
+  lets other members view and copy your variant; sharing alone does not grant editing access.
+  Taking sharing back preserves existing copies and explicit assignments. The project lead
+  and administrators can also see the variants. With the appropriate profile permissions,
+  the lead can manage all variants and runs in their project. Permanently deleting a run
+  requires deletion permission and the exact case ID.
+- **Baseline and shared model.** The tools add new interventions to variants rather than
+  directly to `ist`. The material editor also allows administrators and project leads with
+  the required permissions to edit baseline materials; this remains unavailable to project
+  leads whose highest level is Simple. Variants use the shared base model with their saved
+  interventions. Changes to this shared basis can affect new simulations of several variants.
+  Cases that have already been built retain their frozen inputs. After changing the basis
+  of a comparison, use matching baseline and variant runs again. For tracked baseline changes,
+  the page shows a notice about existing variants or runs once per session and project.
+- **Computing as a member.** With computation permission, you can run the baseline and your
+  own variants. Sharing someone else's variant or assigning it to you for editing does not
+  by itself let you run it; make your own copy. Allowed computation modes also depend on
+  your profile. At Simple, **Compute my idea** or **Compute baseline** saves the inputs and
+  submits the simulation to the queue. The display then reports whether it is waiting,
+  running or finished. Accounts whose highest permitted level is Simple can have at most
+  one of their own simulations waiting or running. Merely switching the view to Simple
+  does not impose this limit. Reloading the simple view displays an existing waiting or
+  running simulation of your own again.
+- <a id="hoehen"></a>**Maximum heights.** The project lead sets limits for trees and buildings;
+  each defaults to 30 m. They apply to accounts whose highest level is Simple and to members
+  whose highest level is Teaching. The highest permitted level determines this, rather than
+  the selected view. For new or edited trees, the tree limit also applies to crown width.
+  An existing dimension above its limit may be retained but not increased further. A new value above the limit produces a message naming the limit.
+  Surface recipes for accounts whose highest level is Simple or Teaching use the larger
+  project limit as the grid anchor unless a fixed value is specified. If the actual scene
+  is taller, its height applies when building. The anchor alone therefore does not guarantee
+  identical grids for arbitrary existing scenarios.
+- **New idea at Simple.** Enter, for example, “Trees by the fence” under **Name of your idea**.
+  Umlauts and spaces are allowed. Under **Start from**, choose the baseline or a visible
+  variant and click **New idea**. You do not need to enter the type and tags yourself here.
+- **Save and undo.** Interventions are saved automatically. Invalid inputs are rejected.
+  **Undo last intervention** removes the last change. Use **Save** for **Description** and
+  **Learning objective**.
+- **Export and import.** With export permission, download the scenario as JSON. With appropriate
+  permissions, project leads and administrators can import. Choose a project with
+  the matching base model and supply the type and tags. If you leave the name blank, the
+  interface takes the last part of the filename after the last underscore as the ID and
+  converts it to lowercase. The ID must be valid and available. Interventions are checked
+  before saving.
+- **Archive and versions.** **Archive** removes a variant from the active group while retaining
+  its files. Find it under **Archive** to restore it. Earlier saved versions are accessible
+  to the creator, project lead and administrators. Select a version as the source for a new
+  copy to continue from it. [Keep your work organised](betriebsanleitung.md#keep-your-work-organised)
 
 ## 6. Interventions and vegetation
 

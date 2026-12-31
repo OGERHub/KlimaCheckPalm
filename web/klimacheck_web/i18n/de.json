@@ -5187,7 +5187,7 @@
  "msg.site.tree_stem_surface_unclassified": "{tree_kind} {tree_id}: Für den Belag {material} unter dem Stamm ist nicht angegeben, ob er offen oder dicht ist.",
  "msg.access.height_limit_invalid": "Die Höchsthöhe muss zwischen {min_m} und {max_m} m liegen.",
  "ui.case_form.compute_baseline": "Ist berechnen",
- "ui.scenario.baseline_changed_hint": "Du hast das Ist geändert. Varianten übernehmen die Änderung, weil ihre Maßnahmen auf das jeweils aktuelle Ist gesetzt werden. Vorhandene Läufe beruhen auf dem früheren Ist: Rechne das Ist neu, bevor du Ergebnisse vergleichst.",
+ "ui.scenario.baseline_changed_hint": "Du hast das Ist geändert. Prüfe die Varianten: Änderungen an der gemeinsamen Modellbasis können auch ihre neuen Rechnungen betreffen. Vorhandene Läufe behalten ihren früheren Eingabestand. Für Vergleiche brauchst du zueinander passende Ist- und Variantenläufe.",
  "msg.access.project_lead_only": "Das ändert nur die Projektleitung.",
  "ui.course.heights": "Höchste Höhen im Projekt",
  "ui.course.heights_info": "Erklärung: Höchste Höhen",

@@ -783,14 +783,14 @@ async function api(pfad,opt){const r=await fetch(pfad,Object.assign({cache:'no-s
 const post=async(p,b)=>{try{const d=await api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});istGeaendert(p,b);return d}
  finally{befehleLaden()}};
 // Ist geändert (creu 26.12.2026): keine Sperre, ein Hinweis je Sitzung und Projekt, wenn es Varianten oder Läufe gibt.
-// Varianten setzen ihre Maßnahmen auf das jeweils aktuelle Ist (speicher.angewendet) und übernehmen die Änderung;
-// fertige Läufe beruhen auf dem Ist zur Zeit ihres Baus
+// Varianten verwenden die gemeinsame Paketbasis und ihre gespeicherten Maßnahmen (speicher.angewendet).
+// Szenariokopien halten die damalige Maßnahmenliste fest; gebaute Fälle behalten ihre eingefrorenen Eingaben.
 const IST_AENDERUNGEN=new Set(['/api/szenario/beschreibung','/api/szenario/kartierung_bestaetigen','/api/rueckgaengig','/api/szenario/quellzuweisung_aufheben','/api/materialien']);
 function istGeaendert(p,b){if(!IST_AENDERUNGEN.has(p)||b?.szenario!=='ist'||!Z||b.standort!==Z.standort)return;
  const marke='kc_ist_hinweis:'+Z.standort;if(sessionStorage.getItem(marke))return;
  const varianten=(Z.szenarien||[]).some(n=>n!=='ist'),laeufe=(faelle||[]).some(f=>f.standort_id===Z.standort);
  if(!varianten&&!laeufe)return;sessionStorage.setItem(marke,'1');
- meldung(seitentext('ui.scenario.baseline_changed_hint','Du hast das Ist geändert. Varianten übernehmen die Änderung, weil ihre Maßnahmen auf das jeweils aktuelle Ist gesetzt werden. Vorhandene Läufe beruhen auf dem früheren Ist: Rechne das Ist neu, bevor du Ergebnisse vergleichst.'))}
+ meldung(seitentext('ui.scenario.baseline_changed_hint','Du hast das Ist geändert. Prüfe die Varianten: Änderungen an der gemeinsamen Modellbasis können auch ihre neuen Rechnungen betreffen. Vorhandene Läufe behalten ihren früheren Eingabestand. Für Vergleiche brauchst du zueinander passende Ist- und Variantenläufe.'))}
 // ---------- Befehle (Erweitert): jede Aktion mit Kommandozeile steht im Protokoll (Feld befehle) ----------
 const besc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function befehleLaden(){if(!document.body.classList.contains('stufe-forschung'))return;

@@ -5187,7 +5187,7 @@
  "msg.site.tree_stem_surface_unclassified": "{tree_kind} {tree_id}: the surface {material} under the trunk is not marked as open or sealed.",
  "msg.access.height_limit_invalid": "The maximum height must be between {min_m} and {max_m} m.",
  "ui.case_form.compute_baseline": "Compute baseline",
- "ui.scenario.baseline_changed_hint": "You changed the baseline. Variants take over the change, because their measures are placed on the current baseline. Existing runs rest on the earlier baseline: recalculate the baseline before you compare results.",
+ "ui.scenario.baseline_changed_hint": "You changed the baseline. Check the variants: changes to the shared model basis can also affect their new simulations. Existing runs retain their earlier inputs. Comparisons need matching baseline and variant runs.",
  "msg.access.project_lead_only": "Only the project lead can change this.",
  "ui.course.heights": "Maximum heights in the project",
  "ui.course.heights_info": "Explanation: maximum heights",

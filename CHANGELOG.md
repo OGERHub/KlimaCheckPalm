@@ -10,6 +10,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Das Szenarienkapitel unterscheidet Kopierstand und gemeinsame Modellbasis,
+  Sichtbarkeit, Bearbeiten und Rechnen sowie die höchste erlaubte Stufe und
+  die gewählte Ansicht. Ist-Bearbeitung, Import, Versionen, Höchstwerte und
+  Gitteranker sind präzisiert, Deutsch und Englisch abgeglichen. Der
+  Ist-Hinweis verspricht keine pauschale Übernahme späterer Vorlagenänderungen.
+  Ein neuer Test prüft gespeicherte Kopien nach Vorlagenänderung und erneutem
+  Öffnen des Speichers. Speicher-, Rechte- und Rechenlogik bleiben unverändert.
 - Die Einstiegshilfe beschreibt die tatsächlich verfügbaren i-Knöpfe und
   Knopfnamen je Stufe, Baumnamen nach Oberflächensprache sowie Experten- und
   Diagnosefreigaben. Kartenzeiger, Fensterzustand und Spaltenbreiten sind

@@ -328,45 +328,66 @@ führt ebenfalls zurück zur Kernkarte.
 
 ## 5. Szenarien
 
-- **Anlegen:** Wähle **Kopie von**, einen eindeutigen Namen (1–24 Zeichen,
+- **Anlegen ab Unterricht:** Wähle **Kopie von**, eine eindeutige Kennung (1–24 Zeichen,
   a–z, 0–9, Unterstrich), Typ und mindestens einen Tag. `ist` beziehungsweise
-  **Importbasis** liefert den geschützten Ausgangsstand. Eine **Variante** ist eine
-  Kopie mit deinen Änderungen; sie gehört dir.
-- <a id="varianten"></a>**Varianten im Projekt einer Projektleitung:** Als Mitglied legst du eigene Varianten an.
-  Kopieren kannst du alles, was du siehst. Du siehst das Ist, deine Varianten und die für das Projekt freigegebenen.
-  Ändern kannst du nur deine eigenen. Mit **Für das Projekt freigeben** sehen alle Mitglieder deine Variante und können
-  sie kopieren, aber nicht ändern. Die Freigabe nimmst du mit demselben Schalter zurück; Kopien der anderen bleiben.
-  Die Projektleitung ist im Projekt Chef: Sie sieht und ändert alle Varianten und Läufe, auch das Ist und dessen
-  Materialien; Läufe ihres Projekts löscht sie endgültig mit der genauen Fallkennung. Ändert sie das
-  Ist, sagt die Seite einmal: Varianten übernehmen die Änderung, weil ihre Maßnahmen auf dem jeweils aktuellen Ist
-  liegen; vorhandene Läufe beruhen auf dem früheren Ist. Rechne dann das Ist neu, bevor du vergleichst.
-- **Rechnen als Mitglied:** Mit dem Recht zu rechnen rechnest du deine eigenen Varianten und das Ist, in jeder Stufe.
-  Das Ist ändern kannst du nicht. In der Stufe Einfach heißt der Knopf **Meine Idee berechnen**, beim Ist
-  **Ist berechnen**: Er speichert und rechnet in einem Schritt und
-  zeigt danach in einfachen Worten, ob die Rechnung wartet, läuft oder fertig ist. In der Stufe Einfach hat jeder
-  Zugang höchstens eine wartende oder laufende Rechnung. Lädst du die Seite neu, zeigt sie den Stand deiner Rechnung
-  wieder an.
-- <a id="hoehen"></a>**Höchste Höhen:** In einem Projekt sind Bäume und Gebäude höchstens so hoch, wie die
-  Projektleitung eingestellt hat (ohne Einstellung je 30 m). Das gilt für Mitglieder in den Stufen Einfach und
-  Unterricht und für Zugänge, deren höchste Stufe Einfach ist. Ist ein Wert zu hoch, nennt die Meldung die höchste
-  erlaubte Höhe. Was es schon gibt, bleibt: Ein Gebäude, das schon höher ist, behält seine Höhe. Die Krone eines Baums
-  ist höchstens so breit wie die Höchsthöhe für Bäume. In Einfach und Unterricht rechnet die Oberfläche mit dieser
-  Höhe als Anker für das Gitter (das Raster der Rechnung). So passt jede erlaubte Idee zum Ist.
-- **Neue Idee in der Stufe Einfach:** Unter **Szenario** gibst du deiner Idee einen Namen, zum Beispiel „Bäume am
-  Zaun“. Umlaute und Leerzeichen sind erlaubt. Wähle, wovon du startest: vom Ist (dem heutigen Zustand) oder von einer
-  Variante, die du siehst. Dann klickst du **Neue Idee**. Typ und Tags brauchst du hier nicht.
+  **Importbasis** liefert den Ausgangsstand. Eine Variante speichert die beim Kopieren
+  vorhandenen Maßnahmen und deine weiteren Änderungen; spätere Maßnahmenänderungen
+  der Vorlage werden nicht in die Kopie übernommen.
+- <a id="varianten"></a>**Varianten im Projekt einer Projektleitung:** Als Mitglied kannst du mit
+  Bearbeitungsrecht eigene Varianten anlegen und sichtbare Szenarien kopieren. Du siehst
+  das Ist, deine Varianten, die für das Projekt freigegebenen und ausdrücklich zugeordneten.
+  Bearbeiten kannst du eigene und ausdrücklich zur Bearbeitung zugeordnete Varianten.
+  Mit **Für das Projekt freigeben** können andere Mitglieder deine Variante ansehen und
+  kopieren; die Freigabe allein gibt ihnen kein Bearbeitungsrecht. Nimmst du sie zurück,
+  bleiben bereits angelegte Kopien und ausdrückliche Zuordnungen bestehen.
+  Projektleitung und Administration können die Varianten ebenfalls sehen; die Projektleitung
+  kann mit den passenden Profilrechten alle Varianten und Läufe ihres Projekts verwalten.
+  Für das endgültige Löschen eines Laufs braucht sie das Löschrecht und die genaue Fallkennung.
+- **Ist und gemeinsame Modellbasis:** Neue Maßnahmen setzen die Werkzeuge in Varianten,
+  nicht direkt in `ist`. Der Materialeditor erlaubt der Administration und einer Projektleitung
+  mit den nötigen Rechten auch die Bearbeitung der Ist-Materialien; für eine Projektleitung
+  mit höchster Stufe Einfach bleibt das gesperrt. Varianten verwenden das gemeinsame
+  Basismodell mit ihren gespeicherten Maßnahmen. Änderungen an dieser gemeinsamen Grundlage
+  können neue Rechnungen mehrerer Varianten betreffen. Bereits gebaute Fälle behalten ihre
+  eingefrorenen Eingaben. Nach einer Änderung der Vergleichsgrundlage brauchst du wieder
+  zueinander passende Ist- und Variantenläufe. Bei erfassten Ist-Änderungen weist die Seite
+  einmal je Sitzung und Projekt auf vorhandene Varianten oder Läufe hin.
+- **Rechnen als Mitglied:** Mit Rechenrecht kannst du das Ist und eigene Varianten rechnen.
+  Eine freigegebene oder zur Bearbeitung zugeordnete fremde Variante darfst du dadurch noch
+  nicht selbst rechnen; lege dafür eine eigene Kopie an. Welche Rechenart erlaubt ist,
+  hängt zusätzlich von deinem Profil ab. In Einfach heißt der Knopf **Meine Idee berechnen**,
+  beim Ist **Ist berechnen**. Er speichert die Eingaben und übergibt die Rechnung an die
+  Warteschlange. Die Anzeige nennt danach den Stand: wartet, läuft oder fertig.
+  Für Zugänge mit höchster erlaubter Stufe Einfach ist höchstens eine eigene wartende oder
+  laufende Rechnung zugelassen. Nur die Ansicht auf Einfach umzuschalten führt diese
+  Begrenzung nicht ein. Beim Neuladen zeigt die einfache Ansicht eine eigene wartende oder
+  laufende Rechnung wieder an.
+- <a id="hoehen"></a>**Höchste Höhen:** Die Projektleitung legt Höchstwerte für Bäume und Gebäude
+  fest; ohne Einstellung sind es je 30 m. Sie gelten für Zugänge mit höchster Stufe Einfach
+  sowie für Mitglieder mit höchster Stufe Unterricht. Maßgeblich ist die höchste erlaubte
+  Stufe, nicht die gewählte Ansicht. Bei neuen oder geänderten Bäumen gilt der Baumwert auch
+  für die Kronenbreite. Ein bereits über der Grenze liegendes Maß darf behalten,
+  aber nicht weiter erhöht werden. Bei einem zu hohen neuen Wert nennt die
+  Meldung die Grenze. Oberflächenrezepte für Zugänge mit höchster Stufe Einfach oder Unterricht
+  verwenden den größeren der beiden Projektwerte als Gitteranker, soweit kein fester Wert
+  vorgegeben ist. Ist die tatsächliche Szene höher, zählt beim Bau die Szene. Der Anker allein
+  garantiert daher nicht für beliebige vorhandene Szenarien identische Gitter.
+- **Neue Idee in Einfach:** Gib unter **Name deiner Idee** zum Beispiel „Bäume am Zaun“ ein.
+  Umlaute und Leerzeichen sind erlaubt. Wähle bei **Start von** das Ist oder eine sichtbare
+  Variante und klicke **Neue Idee**. Typ und Tags musst du hier nicht selbst eingeben.
 - **Speichern und zurücknehmen:** Maßnahmen werden automatisch gespeichert.
-  Ungültige Eingaben werden abgewiesen. Mit **Letzte Maßnahme zurücknehmen**
-  entfernst du den letzten Schritt. **Beschreibung** und **Lernziel** haben
-  einen eigenen **Speichern**-Knopf.
-- **Export / Import:** Export lädt den Szenariostand als JSON herunter. Beim
-  Import wählst du das zum Basismodell passende Zielprojekt und gibst Typ
-  und Tags an. Ohne Namenseingabe verwendet der Import den letzten Teil
-  des Dateinamens nach dem letzten Unterstrich. Die Maßnahmen werden geprüft.
-- **Archiv und Versionen:** Unter **Archivieren** entfernst du die Variante
-  aus der aktiven Gruppe. Unter **Archiv** kannst du sie wiederherstellen.
-  Um mit einem früheren Bearbeitungsstand weiterzuarbeiten, lege ihn als neue
-  Kopie an. [Ordnung halten](betriebsanleitung.md#ordnung-halten)
+  Ungültige Eingaben werden abgewiesen. Mit **Letzte Maßnahme zurücknehmen** entfernst du
+  den letzten Schritt. **Beschreibung** und **Lernziel** haben einen eigenen **Speichern**-Knopf.
+- **Export / Import:** Mit Exportrecht lädst du den Szenariostand als JSON herunter. Mit passenden
+  Rechten können Projektleitung und Administration importieren. Wähle ein zum Basismodell
+  passendes Zielprojekt und gib Typ und Tags an. Ohne Namenseingabe verwendet die Oberfläche
+  den letzten Teil des Dateinamens nach dem letzten Unterstrich als Kennung und schreibt ihn
+  klein. Die Kennung muss gültig und noch frei sein. Die Maßnahmen werden vor dem Speichern geprüft.
+- **Archiv und Versionen:** **Archivieren** entfernt die Variante aus der aktiven Gruppe;
+  ihre Dateien bleiben erhalten. Unter **Archiv** kannst du sie wiederherstellen.
+  Frühere gespeicherte Fassungen sind dem Ersteller, der Projektleitung und der Administration
+  zugänglich. Wähle eine solche Fassung als Vorlage, um mit einer neuen Kopie weiterzuarbeiten.
+  [Ordnung halten](betriebsanleitung.md#ordnung-halten)
 
 ## 6. Maßnahmen und Vegetation
 

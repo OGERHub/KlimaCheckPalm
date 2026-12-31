@@ -1,5 +1,44 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Szenarien, Kopien und höchste Stufe (31.12.2026)
+
+Abschnitt 5 der ausführlichen Anleitung ist im heutigen beschreibenden
+Umfang gegen Speicher, Rollenregeln und Oberfläche abgeglichen, einschließlich
+Deutsch und Englisch. Eigene, freigegebene und ausdrücklich zugeordnete
+Varianten sind unterschieden. Bearbeiten, Rechnen, Freigeben, Importieren,
+Versionen und Löschen haben ihre jeweils nötigen Rechte. Die Anleitung
+verspricht keine allgemeine Ist-Bearbeitung mit den Maßnahmenwerkzeugen;
+der Ist-Materialeditor hat einen eigenen Zugangsweg.
+
+Kopien halten die Maßnahmen ihrer Vorlage zum Kopierzeitpunkt fest. Spätere
+Vorlagenänderungen werden nicht automatisch übernommen. Gemeinsame Paketbasis
+und eingefrorene Eingaben gebauter Fälle sind davon getrennt. Der vorhandene
+Ist-Hinweis nennt diese Unterschiede genauer. Die Beschränkung auf eine
+eigene wartende oder laufende Rechnung und die Höchstwerte richten sich
+nach der höchsten erlaubten Stufe, nicht nach der gewählten Ansicht. Die
+Gitterankerbeschreibung nennt den größeren Projektwert und die Grenze bei
+bereits höheren Szenen. Rechenwege, Werte und Zugriffsprüfungen sind unverändert.
+
+Die gezielte Auswahl mit 116 Tests bestand auf Basis von `31b8c8f` plus
+Arbeitsbaum. Ein zusätzlicher Test kopiert eine echte gespeicherte Variante,
+ändert die Vorlage, öffnet den Speicher erneut und prüft unveränderte Bytes
+sowie die tatsächlich unterschiedlichen Baumstände. Die JavaScript-Prüfungen
+für Profiloberfläche und Fallformular bestanden ebenfalls. Beide Nutzerhilfen
+sind neu gebaut; keine PALM-Rechnung oder Browserabnahme.
+
+Die zusätzliche globale Sprachwahl im Fallformular besteht seit `93846dd`
+vom 22.11.2026, die Kopfwahl seit `a68ffb0` vom 23.11.; die Frage dazu ist
+am Code und Verlauf beantwortet. Beide schalten dieselbe Oberflächensprache.
+Eine Entfernung ist nicht beauftragt und wurde nicht vorgenommen. Der
+überarbeitete Handbuchentwurf ist separat mit gerenderten SVGs nachgeprüft;
+sechs konkrete Restpunkte sind im lokalen Review festgehalten. Konzept und
+Diagramme wurden nicht geändert, ein Sammler wurde nicht gebaut.
+
+Die Anleitung hat weiterhin keinen vollständigen Dateiabschluss. Offen bleiben
+Abschnitt 4 und 6–7 sowie die übrigen Teile von 8–13 neben ihren bisherigen
+Teilnachweisen; der OpenData-Gesamtabgleich ist zurückgestellt. Dieser Block
+ist noch nicht committet, die Auslieferung im laufenden Dienst nicht geprüft.
+
 ## Fachabgleich 0.3: Einstieg, Hilfeknöpfe und Kartenbedienung (31.12.2026)
 
 Die Abschnitte 1–3 der ausführlichen Anleitung sind im heutigen beschreibenden
@@ -33,8 +72,9 @@ gebaut; beide Adminhilfen blieben unverändert.
 Kein vollständiger Dateiabschluss der Anleitung: Die übrigen Abschnitte 4–7,
 weitere Teile von 8–9 und 10–13 behalten ihren einzeln erfassten Rest neben
 vorhandenen Teilnachweisen. Vollständige Browser-, System- und Betriebsabnahme
-bleiben offen; OpenData ist zurückgestellt. Dieser Block ist noch nicht
-committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+bleiben offen; OpenData ist zurückgestellt. Baumnamentest und Kommentare
+sind mit `16ca7bb`, Einstiegshilfe und Stufenhinweise mit `31b8c8f` committet;
+die Auslieferung im laufenden Dienst ist nicht geprüft.
 
 ## Fachabgleich 0.3: Kurzanleitung, Stufen und Sichtbarkeit (31.12.2026)
 
@@ -598,7 +638,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `955044c`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `31b8c8f`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -633,7 +673,8 @@ auf ihre jeweils genannten Quellstände.
 | Grundlagen und weitere LES-Aussagen | SCIENCE DE/EN, Methodenabschnitte und Hilfetext in `b0bf3af` enthalten | Abschlussauswahl mit 461 bestandenen und drei übersprungenen Tests; übrige Methoden-/Bedienabschnitte offen |
 | Puffer, Startwind und historische Versuche | Methoden- und Hilfekorrekturen sowie Original-Plugintest in `0121ee8` enthalten | 268 Tests bestanden, drei übersprungen; Fallformular-Komponentenprüfung bestanden; übriger Dateiabschluss und Auslieferung offen |
 | Kurzanleitung, Stufen und Sichtbarkeit | Tests in `7fb2b58`, beschreibender Dateiabschluss der Kurzanleitung DE/EN und weitere Bedienkorrekturen in `955044c` | 125 Tests und zusätzliche Sprachprüfung bestanden, drei JavaScript-Komponentenprüfungen bestanden; übrige Anleitungsteile, Browserabnahme und Auslieferung offen |
-| Einstieg, Hilfeknöpfe und Kartenbedienung | Beschreibender Abgleich der Anleitung 1–3 DE/EN, Stufentexte und zusätzlicher Baumnamentest im Arbeitsbaum | 126 Tests und drei JavaScript-Komponentenprogramme bestanden; Kartenzeiger separat geprüft; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
+| Einstieg, Hilfeknöpfe und Kartenbedienung | Baumnamentest in `16ca7bb`, beschreibender Abgleich der Anleitung 1–3 DE/EN und Stufentexte in `31b8c8f` | 126 Tests und drei JavaScript-Komponentenprogramme bestanden; Kartenzeiger separat geprüft; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
+| Szenarien, Kopien und höchste Stufe | Beschreibender Abgleich der Anleitung 5 DE/EN, Ist-Hinweis und zusätzlicher Kopiernachweis im Arbeitsbaum | 116 Tests sowie Profil-/Formular-Komponentenprüfung bestanden; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 
