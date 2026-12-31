@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 4e916df9d8b8844b6937ef056800000b2bd8a2fec0cf70d6484d0367aba187ce -->
+<!-- source-sha256: aa331d9eb4693a4d362a7151bbfb013a400daf2dfa93b201a5684aefdcbcd8f0 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -244,9 +244,17 @@ local data.
    Choose a layer and then a tree or area. Lines serve as drawing references.
    The importer identifies layers with a missing coordinate reference system or no usable coverage.
 3. Complete the values at the selected feature and confirm the assignment there.
-   KlimaCheck pre-fills valid `boden_code` and `boden_typ` fields for areas. Tree layers
+   For areas, KlimaCheck recognises system catalogue entries in `boden_code`
+   and soil types 0–6 in `boden_typ`. Any `boden_ref` must match the catalogue
+   surface. Package materials and unknown codes are not automatically mapped
+   to system surfaces with the same number. Tree layers
    can include `hoehe_m`, `kronenansatz_m`, `kronenradius_m` or `kronendurchmesser_m`,
    and `dichteklasse`. The saved intervention retains the source feature identifier.
+
+Field names are read without regard to case. Surface material and soil type
+remain separate choices; `boden_typ` 0 uses the material default. Uploading
+the same file bytes again retains the stored template and its first
+provenance record.
 
 Subtracting a digital terrain model from a digital surface model gives above-ground
 object heights. Check tree crowns against aerial imagery and building footprints.

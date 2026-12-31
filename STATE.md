@@ -1,5 +1,30 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: GeoPackage-Vorlagen und Modellpaket (31.12.2026)
+
+Der OpenData-Bericht und die deutschen/englischen Bedienhinweise nennen
+die tatsächliche Attributübernahme: bekannte Katalogoberfläche mit passender
+Referenz und PALM-Bodentyp sind getrennt. Paketgebundene Materialkennungen
+werden nicht einer gleich nummerierten Katalogoberfläche zugeordnet.
+Die unterstützten Baumfelder, unveränderte Originaldateien und der erste
+Herkunftsbeleg bei identischen Dateibytes sind präzisiert. Das Modellpaket
+bindet tatsächliche Archivbytes und übernimmt keine überholte Kartierungs-
+bestätigung nach einer Katalogänderung. Die Dateiaufbereitung ist von einer
+pauschalen Bytegleichheit des gesamten lokalen Basispakets unterschieden.
+
+Drei neue Tests prüfen diese Fälle mit tatsächlichen GeoPackage-Dateien,
+gespeicherten Vorlagen und ZIP-Export. Alle 22 OpenData-Tests bestanden;
+zusammen mit den fünf Neuinstallationsprüfungen waren es 27 Tests. Die
+gemeinsame Auswahl bestand auf Basis von `0113495` plus Arbeitsbaum mit
+199 Tests. Beide Nutzerhilfen sind neu gebaut. Import-, Zuordnungs- und
+Rechenlogik sowie Materialwerte sind unverändert.
+
+Der neue Abgleich betrifft die bezeichneten Vorlagen-/Exportabschnitte.
+Amtliche Bodendaten, übrige Bodenprofil-/DOM-Kartierungsdetails und die
+historischen Live-Befunde bleiben gesondert offen. Kein vollständiger
+Dateiabschluss, keine neue Live-Dienstprüfung und keine Browserabnahme.
+Noch nicht committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+
 ## Installation: isolierte Nutzerkette und Testzeitlimit (31.12.2026)
 
 Das dokumentierte Zeitlimit ist für die Neuinstallationsprüfung eingegrenzt:

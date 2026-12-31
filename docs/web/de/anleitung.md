@@ -249,10 +249,18 @@ verfeinern.
    dienen als Zeichenvorlage. Bei fehlendem Koordinatenbezug oder fehlender
    Überdeckung nennt der Import die betroffene Ebene.
 3. Ergänze die Modellwerte am ausgewählten Objekt und bestätige die Zuweisung dort.
-   Für Flächen füllt KlimaCheck gültige Felder `boden_code` und `boden_typ` voraus.
+   Für Flächen erkennt KlimaCheck bekannte Systemkatalogwerte in `boden_code`
+   und die Bodentypen 0–6 in `boden_typ`. Eine vorhandene `boden_ref` muss zur
+   Katalogoberfläche passen. Paketmaterialien und unbekannte Codes werden nicht
+   automatisch einer gleich nummerierten Systemoberfläche zugeordnet.
    Baumebenen können mit `hoehe_m`, `kronenansatz_m`, `kronenradius_m` oder
    `kronendurchmesser_m` und `dichteklasse` vorbelegt sein. Eine zustande gekommene
    Zuweisung speichert die Quellenkennung mit der Maßnahme.
+
+Die Feldnamen werden unabhängig von Groß-/Kleinschreibung gelesen. Belag und
+Bodentyp bleiben getrennte Entscheidungen; `boden_typ` 0 bedeutet die
+Materialvorgabe. Beim erneuten Upload derselben Dateibytes bleibt die bereits
+gespeicherte Vorlage samt erstem Herkunftsbeleg erhalten.
 
 Die Differenz aus digitalem Oberflächenmodell und digitalem Geländemodell liefert
 Objekthöhen über Grund. Prüfe Baumkronen mit Luftbild und Gebäudeumrissen. Bei

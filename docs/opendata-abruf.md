@@ -133,12 +133,47 @@ Für die Übernahme als Zeichenvorlage genügt eine georeferenzierte Ansicht mit
 
 Der automatische Import nutzt robuste öffentliche Grunddaten. Kommunale Dienste unterscheiden sich in Formaten, Attributen, Abdeckung und Verfügbarkeit. Projektspezifische Uploads ermöglichen die Verfeinerung des Bestands und halten den automatischen Import auf einen überprüfbaren Quellenumfang begrenzt. Die Webhilfe nennt Dienste, Downloads und Anlaufstellen für Hessen und NRW. [Webanleitung](web/de/anleitung.md#bezugsquellen-für-geodaten)
 
-Beim GeoPackage wählt der Browser nach dem Upload die erste verfügbare Vektorebene. Die Originaldatei bleibt am Projekt. KlimaCheck projiziert die Ebenen beim Upload ins Modellkoordinatensystem und speichert die zugeschnittenen Kartierobjekte des Auswertekerns. Ebenen ohne Koordinatenbezug oder verwendbare Überdeckung erscheinen im Befund. Zu jeder Datei gehören SHA‑256-Prüfsumme, Uploadzeit, Quelle sowie die verfügbaren Angaben zu Datenstand und Lizenz. GeoTIFFs behalten ihre räumliche Referenz und dienen zum Abzeichnen. [Vektorvorlagen](../web/klimacheck_web/vektorvorlagen.py) · [Rasterdarstellung](../web/klimacheck_web/plan.py)
+Beim GeoPackage wählt der Browser nach dem Upload die erste verwendbare
+Vektorebene. Der Leser verarbeitet alle räumlichen Ebenen und gruppiert
+Flächen, Punkte und Linien getrennt. Er projiziert die Geometrien ins
+Modellkoordinatensystem und speichert die auf den Auswertekern zugeschnittenen
+Kartierobjekte. Ebenen ohne Koordinatenbezug oder verwendbare Überdeckung
+erscheinen im Befund. Die Originaldatei bleibt unverändert am Projekt;
+SHA‑256-Prüfsumme, Uploadzeit und Quelle sowie gegebenenfalls Datenstand und
+Lizenz stehen im Herkunftsbeleg. Bei erneutem Upload identischer Dateibytes
+bleibt der zuerst gespeicherte Vorlagenstand samt Herkunft bestehen.
+GeoTIFFs bleiben eigenständige Zeichenvorlagen. Deren Beleg nennt unter
+anderem Originalnamen, Prüfsumme, Uploadzeit, Bemerkung und Rasterbezug;
+er erzeugt keine Materialzuweisung.
+[Vektorvorlagen](../web/klimacheck_web/vektorvorlagen.py) ·
+[Rasterdarstellung](../web/klimacheck_web/plan.py).
 
 - **Nachkartieren.** Baumstandorte und Flächen aus einer frei benannten Ebene anzeigen und auswählen. Auswahlgeometrie und Quellenkennung ins Szenario übernehmen. Fehlende Modellparameter können bei der Auswahl ergänzt werden. Ein Streuobstpolygon dient als Flächenreferenz. Einzelbäume brauchen jeweils eine Position.
-- **Vorhandene Zuweisungen übernehmen.** Gültige KlimaCheck-Material- und PALM-Bodencodes sowie erkennbare Baumparameter werden bei der Auswahl in die Kartierfelder übernommen. Die Szenariozuweisung entsteht nach dem Bestätigen durch die Nutzerin. Kommunale Feldwerte bleiben in der Originaldatei erhalten.
+- **Vorhandene Zuweisungen übernehmen.** Bekannte Katalogoberflächen und gültige PALM-Bodencodes sowie die unten genannten Baumparameter werden bei der Auswahl in die Kartierfelder übernommen. Paketgebundene Materialcodes werden nicht automatisch einer gleich nummerierten Katalogoberfläche zugeordnet. Die Szenariozuweisung entsteht nach dem Bestätigen durch die Nutzerin. Kommunale Feldwerte bleiben in der Originaldatei erhalten.
+
+| GeoPackage-Attribut | Tatsächliche Vorbelegung |
+| --- | --- |
+| `boden_code`, optional `boden_ref` | Nur eine bekannte Oberfläche des Systemkatalogs. Eine vorhandene Referenz muss `katalog:boden:<Code>` entsprechen; eine fremde oder paketgebundene Referenz wird nicht als Katalogmaterial übernommen. |
+| `boden_typ` | PALM-Bodentyp 1–6 oder ausdrücklich 0 für die Materialvorgabe; unabhängig von einer verwendbaren Materialzuordnung. Eine ungültige Zuordnung wird als Hinweis ausgewiesen, nicht stillschweigend ersetzt. |
+| `hoehe_m`, `kronenansatz_m`, `kronenradius_m` | Die entsprechend benannten Baummaße in Metern. |
+| `krone_m`, ersatzweise `kronendurchmesser_m` | Kronendurchmesser in Metern. |
+| `art`, ersatzweise `baumart` oder `botanischer_name` | Bezeichnung für die nachfolgende Baumart-/Gattungsauswahl. |
+| `dichteklasse` | Die vorhandenen Klassen `licht`, `mittel` oder `dicht` für das Kronenmodell. |
+
+Die Attributnamen werden ohne Unterschied der Groß-/Kleinschreibung gelesen.
+Dieser Vorlagenleser übernimmt keinen Stammdurchmesser und keinen LAI aus
+beliebigen GeoPackage-Spalten. Das ist von den ausdrücklich ausgewerteten
+Attributen des kommunalen Baumkatasters zu unterscheiden. Ein Materialcode,
+der im Quellprojekt gültig war, begründet keine passende Definition im
+Systemkatalog des Zielprojekts.
 
 Das Modellpaket enthält den angewendeten Auswertekern als `modell.nc`, das Szenario, das Basispaket und die verfügbaren Ursprungsdateien des eigenen Projekts. Das NetCDF-Modell hält die Katalogdefinitionen mit fest. Für getrennte Basisprojekte gelten die Zugriffsrechte auf deren Ursprungsdateien. `PRUEFSUMMEN.sha256` enthält die SHA‑256-Summe der tatsächlich archivierten Bytes jeder Datei. Der Download liefert zusätzlich die SHA‑256-Summe des ZIP im HTTP-Header. [Standortpaketvertrag](../spec/standortpaket.md) · [Modellpaketexport](../web/klimacheck_web/lieferung.py)
+
+Die Paket-JSONs können dabei die vorhandene Herkunftsaufbereitung durchlaufen;
+das Archiv verspricht keine pauschale Bytegleichheit aller Paketdateien mit
+der lokalen Basis. Originale GeoPackage-Vorlagen werden unverändert mit ihrer
+Prüfsumme übernommen. Eine nicht mehr zum Basispaket, Katalog oder Maßnahmenstand
+passende Kartierungsbestätigung wird nicht als gültige Bestätigung exportiert.
 
 ### Kartierter Ist-Zustand
 

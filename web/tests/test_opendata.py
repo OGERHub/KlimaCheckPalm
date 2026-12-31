@@ -372,6 +372,81 @@ class OpenDataImport(unittest.TestCase):
             {'ebene': 'unbekannt', 'grund': 'no_crs'}, {'ebene': 'ausserhalb', 'grund': 'no_features'}]})
         self.assertEqual(vektorvorlagen.vorlagen(projekt), {})
 
+    def test_geopackage_materialreferenz_und_bodentyp_werden_getrennt_aufgeloest(self):
+        import fiona
+        from shapely.geometry import box, mapping
+        kern, _ = self.sp.standort('hof')
+        datei = self.r / 'codes.gpkg'
+        faelle = [
+            ('katalog', '1', '', '2'),
+            ('katalog_ref', '1', 'katalog:boden:1', '0'),
+            ('paket_ref', '1', 'paket:boden:1', '6'),
+            ('fremd', '999', '', '2'),
+            ('boden_ungueltig', '1', '', '7'),
+        ]
+        with fiona.open(datei, 'w', driver='GPKG', layer='Codes', crs='EPSG:25832', schema={
+                'geometry': 'Polygon', 'properties': {
+                    'name': 'str', 'BODEN_CODE': 'str', 'BODEN_REF': 'str', 'BODEN_TYP': 'str'}}) as dst:
+            for i, (name, code, ref, boden) in enumerate(faelle):
+                dst.write({'geometry': mapping(box(1000+i, 2000, 1001+i, 2001)),
+                           'properties': dict(name=name, BODEN_CODE=code, BODEN_REF=ref, BODEN_TYP=boden)})
+        projekt = self.sp._projekt('hof')
+        result = vektorvorlagen.ablegen(projekt, datei, 'codes.gpkg', kern, self.sp.katalog)
+        self.assertEqual(len(result['ebenen']), 1)
+        objekte = {o['bezeichnung']: o for e in vektorvorlagen.vorlagen(projekt).values() for o in e['objekte']}
+        for name in ('katalog', 'katalog_ref', 'boden_ungueltig'):
+            self.assertEqual(objekte[name]['material'], 'pflaster_standard')
+        for name in ('paket_ref', 'fremd'):
+            self.assertNotIn('material', objekte[name])
+            self.assertTrue(objekte[name]['code_unbekannt'])
+        self.assertEqual([objekte[n]['boden_typ'] for n in ('katalog', 'katalog_ref', 'paket_ref', 'fremd')],
+                         [2, 0, 6, 2])
+        self.assertNotIn('boden_typ', objekte['boden_ungueltig'])
+        self.assertTrue(objekte['boden_ungueltig']['code_unbekannt'])
+        self.assertNotIn('code_unbekannt', objekte['katalog'])
+        self.assertNotIn('code_unbekannt', objekte['katalog_ref'])
+
+    def test_geopackage_gleiche_dateibytes_erhalten_ersten_herkunftseintrag(self):
+        import fiona
+        from shapely.geometry import Point, mapping
+        kern, _ = self.sp.standort('hof')
+        datei = self.r / 'ursprung.gpkg'
+        with fiona.open(datei, 'w', driver='GPKG', layer='Bäume', crs='EPSG:25832', schema={
+                'geometry': 'Point', 'properties': {'botanischer_name': 'str', 'kronendurchmesser_m': 'float'}}) as dst:
+            dst.write({'geometry': mapping(Point(1002, 2002)),
+                       'properties': {'botanischer_name': 'Tilia', 'kronendurchmesser_m': 6.0}})
+        original = datei.read_bytes()
+        projekt = self.sp._projekt('hof')
+        vorher = vektorvorlagen.ablegen(projekt, datei, datei.name, kern, self.sp.katalog,
+                                       'Erste Aufnahme', '2026', 'Testlizenz')
+        gespeichert, = vektorvorlagen.ordner(projekt).glob('*/herkunft.json')
+        beleg = gespeichert.read_bytes()
+        datei.write_bytes(original)
+        nachher = vektorvorlagen.ablegen(projekt, datei, 'anderer-name.gpkg', kern, self.sp.katalog,
+                                        'Andere Beschreibung', '2027', 'Andere Testlizenz')
+        self.assertEqual(nachher, vorher)
+        self.assertEqual(gespeichert.read_bytes(), beleg)
+        self.assertEqual(gespeichert.with_name('original.gpkg').read_bytes(), original)
+        obj, = next(iter(vektorvorlagen.vorlagen(projekt).values()))['objekte']
+        self.assertEqual((obj['art'], obj['krone_m']), ('Tilia', 6.0))
+
+    def test_modellpaket_verwirft_bestaetigung_nach_katalogaenderung(self):
+        import copy
+        sid, name = 'hof', 'nachkartiert'
+        _, kopf = self.sp.standort(sid)
+        kopf['opendata_import'] = {'abrufe': []}
+        self.sp.neues_szenario(sid, name, 'ist')
+        self.sp.kartierung_bestaetigen(sid, name)
+        self.assertIsNotNone(self.sp.zustand(sid, name)['kartierung_bestaetigt'])
+        self.sp.katalog = copy.deepcopy(self.sp.katalog)
+        self.sp.katalog['materialien']['1']['name'] += ' (Teständerung)'
+        self.assertIsNone(self.sp.zustand(sid, name)['kartierung_bestaetigt'])
+        pfad = lieferung.modellpaket_zip(self.sp, sid, name)
+        self.addCleanup(pfad.unlink)
+        with zipfile.ZipFile(pfad) as archiv:
+            self.assertNotIn('kartierung_bestaetigt', json.loads(archiv.read('szenario.json')))
+        self.assertEqual(self.sp.szenario(sid, 'ist')['massnahmen'], [])
+
     def test_modellpaket_bindet_mit_sha_alle_modell_und_quelldateien(self):
         projekt = self.sp._projekt('hof')
         projekt.mkdir(parents=True, exist_ok=True)

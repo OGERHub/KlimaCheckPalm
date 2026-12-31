@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- GeoPackage-Vorlagen sind hinsichtlich Katalogreferenzen, getrennter
+  Bodenklasse, Baumfeldern und wiederholtem Upload präzisiert, in Deutsch
+  und Englisch abgeglichen und getestet. Der Modellpaket-Nachweis umfasst
+  auch eine nach Katalogänderung nicht mehr gültige Kartierungsbestätigung;
+  die Zuordnungs- und Rechenlogik bleibt unverändert.
 - Der isolierte Neuinstallationsablauf bis zu Projekt, Leitung, Mitglied und
   eigenen Szenarien ist mit echten Endpunkten und Threads nachgewiesen.
   Eine getaktete Testhilfe behält die bisherige Fünf-Sekunden-Frist bei;
