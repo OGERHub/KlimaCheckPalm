@@ -1,25 +1,28 @@
-"""Vegetation in drei Bearbeitungsstufen und ihr Adapter auf die PALM-Felder LAD/BAD.
+"""Vegetationsdarstellungen und ihr gemeinsamer Adapter auf die PALM-Felder LAD/BAD.
 
-Das Bearbeitungsformat ist von PALM unabhängig; nur lad_bad_feld() übersetzt nach PALM
+Das Bearbeitungsformat ist von PALM unabhängig; lad_bad_feld() bündelt die Übersetzung nach PALM
 (Felder [zlad, Zeile, Spalte], Zeile 0 = Norden wie im Standortpaket; palm_treiber dreht).
-Die Stufen lassen sich in einem Standort mischen:
+Die Darstellungen lassen sich in einem Standort mischen; sie sind keine Bedienungsstufen
+(Einfach, Unterricht, Forschung) und legen keine Werkzeugrechte fest:
 
-  1 Zellvegetation (einfach, Legacy-Logik)
+  1 Zellvegetation (Legacy-Logik)
       Raster veg_typ (0 keine, 1 Baum, 2 Hecke) und veg_hoehe [m], mit Pinsel bemalbar.
       Übersetzung wie validation/palm/schulhof_synthetisch.py (szene_legacy):
       Baum LAD 1,0 m²/m³ für 0,4·h <= z <= h, Hecke LAD 2,0 m²/m³ für z <= h.
       Diese LAD-Werte und die 40-%-Regel sind Annahmen ohne Messgrundlage.
       Optional: veg_lad gibt die Hecken-LAD je Zelle vor (z. B. aus Literatur-LAI / Höhe),
       veg_typ 3 (Bestand) mit veg_lai: LAD-Profil von palm_csd (palm_baum.lad_flaeche).
-  2 Parameterbaum (mittel)
+  2 Parameterbaum
       standort.Baum: Höhe, Kronenansatz, Kronenradius, Dichteklasse -> Rotationsellipsoid,
       LAD aus dem Materialkatalog (kronendichte_lad_m2_m3, mit Herkunft in der Materialdatenbank).
-  3 PALM-Baum (ernsthaft)
+  3 PALM-Baum
       standort.pflanzen: Gattung, Position und wahlweise Höhe, Kronendurchmesser,
       Stammdurchmesser, LAI, Form. LAD und BAD erzeugt der Baumgenerator von PALM
       (palm_csd), siehe palm_baum.py; fehlende Werte aus der projekteigenen
       Baumbibliothek (mit Literaturquelle) oder den palm_csd-Vorgaben.
 
+Zellvegetation, Bestand und Parameterbäume erzeugen nur LAD, kein BAD. Aufgelöste Kronenvolumen
+nimmt der Adapter über kronenvolumen.lagen_ueber_grund entgegen, getrennt von Baumgeneratoren.
 Überlagerung: je Zelle und Höhe das Maximum. Kein Laub unterhalb der Gebäudehöhe einer Zelle.
 """
 from __future__ import annotations

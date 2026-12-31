@@ -2,6 +2,7 @@
 (PALM-Installation, KC_PALM_CSD) mit scipy und pydantic, sonst übersprungen."""
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,21 @@ def hof():
 
 
 class Stufen(unittest.TestCase):
+    def test_zellvegetation_und_parameterbaum_haben_nur_blattflaechen(self):
+        s = hof()
+        s.veg_typ = np.zeros(s.form, int)
+        s.veg_hoehe = np.zeros(s.form)
+        s.veg_lad = np.zeros(s.form)
+        s.veg_typ[10, 10], s.veg_hoehe[10, 10] = 1, 10.0
+        s.veg_typ[12, 12], s.veg_hoehe[12, 12] = 2, 4.0
+        s.veg_typ[14, 14], s.veg_hoehe[14, 14], s.veg_lad[14, 14] = 2, 1.4, 3.3
+        s.baeume = [Baum(1025.5, 2020.5, 12.0, 3.0, 3.0, "dicht")]
+        _, lad, bad, _ = lad_bad_feld(s, KAT, 1.0)
+        # Getrennte Standorte im Raster: jede Darstellung trägt Laub, keine erzeugt Stamm-/Astflächen.
+        for zeile, spalte in ((10, 10), (12, 12), (14, 14), (19, 25)):
+            self.assertGreater(float(lad[:, zeile, spalte].sum()), 0.0)
+        np.testing.assert_array_equal(bad, np.zeros_like(lad))
+
     def test_zellen_legacy_regel(self):
         s = hof()
         s.veg_typ = np.zeros(s.form, int); s.veg_hoehe = np.zeros(s.form)
@@ -64,6 +80,28 @@ class Stufen(unittest.TestCase):
 
 @unittest.skipUnless(PALM, "palm_csd nicht verfügbar")
 class PalmBaum(unittest.TestCase):
+    def test_gemischte_darstellungen_ueberlagern_mit_maximum(self):
+        s = hof()
+        s.pflanzen = [dict(gattung="Acer", x=1025.5, y=2020.5, hoehe=12.0,
+                          kronendurchmesser=6.0, stammdurchmesser=0.4, lai=3.0, form=1)]
+        vt, vh = np.zeros(s.form, int), np.zeros(s.form)
+        vt[19, 25], vh[19, 25] = 1, 12.0
+        baum = Baum(1025.5, 2020.5, 12.0, 2.0, 3.0, "dicht")
+        # Drei eigenständige Felder; Mischfeld muss ihre punktweisen Maxima ergeben.
+        einzeln = [lad_bad_feld(ort, KAT, 1.0) for ort in (
+            s, replace(s, pflanzen=[], veg_typ=vt, veg_hoehe=vh),
+            replace(s, pflanzen=[], baeume=[baum]))]
+        z, lad, bad, _ = lad_bad_feld(replace(s, baeume=[baum], veg_typ=vt, veg_hoehe=vh), KAT, 1.0)
+        for z_einzeln, *_ in einzeln:
+            np.testing.assert_array_equal(z[:len(z_einzeln)], z_einzeln)
+        # palm_csd liefert eine zusätzliche obere Ebene. Fehlende Ebenen der anderen Felder sind leer.
+        einzel_lad = [np.pad(e[1], ((0, len(z) - len(e[0])), (0, 0), (0, 0))) for e in einzeln]
+        self.assertTrue(np.any((einzel_lad[0] > 0) & (einzel_lad[1] > 0) & (einzel_lad[2] > 0)))
+        np.testing.assert_allclose(lad, np.maximum.reduce(einzel_lad))
+        np.testing.assert_allclose(bad, einzeln[0][2])
+        self.assertGreater(float(bad.sum()), 0.0)
+        self.assertTrue(np.any(lad < sum(einzel_lad)))
+
     def test_bad_stammformel_gilt_nur_bis_zur_rasterweite(self):
         # PALM 25.10.1 palm_csd/vegetation.py:1023–1030: zwei tatsächlich verschiedene Zweige.
         import math
