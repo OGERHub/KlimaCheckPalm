@@ -18,7 +18,7 @@ aus den Standortquellen. Ein Fall bindet den übernommenen Paketstand
 | --- | --- | --- |
 | `paket.json` | Kopfdaten: Name, Breite, Länge, Zeitzone, CRS (EPSG-Code), Zellgröße in m, Spalten, Zeilen, Nordrichtung, optional rechteckiger Gebietsausschnitt und Kontextumfang, Erstellungsdatum, Quellen. Rasterursprung und Drehung stehen in der Georeferenz der Raster. | ja |
 | `gebaeude_hoehe_m.tif` | Gebäudehöhe über Grund, 0 = kein Gebäude | ja |
-| `boden_code.tif` | Bodenmaterial als Code des Materialkatalogs oder als Paket-Code aus `materialien.json` (ab 101; über 255 als uint16) | ja |
+| `boden_code.tif` | 0 in Gebäudezellen; sonst Code des Materialkatalogs oder ein überschneidungsfreier Paket-Code aus `materialien.json`. Der gemeinsame Schreiber verwendet bis 255 uint8, darüber uint16. | ja |
 | `boden_typ.tif` | Ausdrücklich zugewiesener PALM-Standardbodentyp 1–6. 0 folgt der wirksamen Bodenvorgabe. | nein |
 | `boden_profil_code.tif` | Material- oder Paketcode des weiterverwendeten Unterbodens nach einer reinen Belagszuweisung. 0 folgt dem aktuellen Material. | nein |
 | `herkunft.tif` | Je Zelle: 1 geprüft, 2 automatisch, 3 Fallback | ja |
@@ -35,11 +35,68 @@ aus den Standortquellen. Ein Fall bindet den übernommenen Paketstand
 | `wand_code.tif`, `dach_code.tif` | Gebäudezellen: Code aus `materialien.json` „gebaeude“ für Wand bzw. Dach; 0 = Katalogvorgabe | nein |
 | `gruen_eg.tif`, `gruen_og.tif`, `gruen_dach.tif`, `gruen_dach_art.tif` | Gebäudebegrünung je Gebäudezelle: Anteil 0–1 der Wand (Erdgeschoss, Obergeschosse) bzw. des Dachs; Dachart 2 extensiv, 1 intensiv (PALM `green_type_roof`) | nein |
 
+### Kopfdaten und ihre Leser
+
+Das JSON-Schema beschreibt die Kopfdaten, nicht den gesamten Inhalt des
+Ordners. Der Standortleser führt keine automatische JSON-Schema-Prüfung
+durch. Seine Rasterprüfung und die anschließenden fachlichen Prüfungen
+haben die unten beschriebenen Aufgaben. Ein erfolgreiches Laden allein
+bestätigt deshalb noch kein verwendbares Paket.
+
+| Feld im Kopfdaten-Schema | Bedeutung und tatsächliche Verwendung |
+| --- | --- |
+| `schema_version` | Pflicht, Formatstand `0.1`; unabhängig von der Anwendungsfassung. |
+| `name` | Pflicht, nichtleerer Standortname; wird ins Standortobjekt übernommen. |
+| `breite`, `laenge` | Pflicht, geografische Breite und Länge. Der QGIS-Exporter schreibt die untere linke Rasterecke; der gemeinsame Paketschreiber übernimmt die Angaben des Standortobjekts. Die tatsächliche Gebietsmitte und die PALM-Ursprungskoordinaten werden aus der Georeferenz berechnet. |
+| `zeitzone` | Pflicht, IANA-Name. Der Ortszeitleser verwendet ihn für den UTC-Versatz am Lauftag; das Standortobjekt selbst hat kein Zeitzonenfeld. Der gemeinsame Paketschreiber verwendet ohne zusätzliche Kopfdaten `Europe/Berlin`. |
+| `epsg`, `zelle_m` | Pflicht, EPSG-Code und positive Zellgröße in Metern; gehen in Standortobjekt und Rasterabgleich ein. |
+| `spalten`, `zeilen` | Pflicht, positive ganze Rastermaße als Kopfangabe. Das Standortobjekt erhält seine Form aus dem Gebäudehöhenraster; der Leser gleicht die beiden Kopfangaben nicht gesondert dagegen ab. |
+| `nordrichtung_grad` | Pflicht, im Schema fest `0` als Bezug auf Gitternord. Eine Rasterdrehung steht separat in `drehung_grad`. |
+| `drehung_grad` | Optional, Modellnord gegen Gitternord im Uhrzeigersinn, im Schema −180 bis 180 Grad; ohne Angabe liest der Standortleser `0`. |
+| `zelle_3034` | Optional, Rechts- und Hochwert der 1-km-Zellmitte des TRY-/HOSTRADA-Gitters. Für die Antriebszuordnung wird die Zelle erneut aus der tatsächlichen Gebietsmitte bestimmt. |
+| `hoehenbezug` | Pflicht, beschreibender Höhenbezug. Die Geländeverschiebung im Treiber folgt dem eigenen Zahlenfeld `gelaende_ursprung_m_nhn`, nicht einer Auswertung dieses Textes. |
+| `katalog_version` | Pflicht im Schema. Der Standortleser verwendet bei fehlendem Feld den bisherigen Katalogstand `0.1`; die fachliche Prüfung vergleicht ihn mit dem geladenen Katalog. |
+| `kronen_dz_m` | Optionales positives Schichtmaß; bei aufgelösten Kronenvolumen nach deren unten beschriebenem Vertrag erforderlich. |
+| `dynamik_ausdehnung` | Optionaler rechteckiger Kern als vier ganze Zahlen. Der Kernzuschnitt erfolgt in Web- und Falllesern; `lade_paket` lädt zunächst das vollständige Raster. |
+| `kontext` | Optionales beschreibendes Objekt mit `umfang_m` und `strahlungsreichweite_m`. Die im Fall tatsächlich übernommene Umgebung wird über den Fallvertrag gewählt. |
+| `erstellt` | Pflicht, Zeitangabe mit Schemaformat `date-time`. Der Standortleser prüft dieses Datum nicht; auch ein gesonderter Schemaaufruf prüft Datumsformate nur mit eingerichtetem Formatprüfer. |
+| `quellen` | Pflicht, Liste von Belegen mit `inhalt` und `quelle`; `stand` und `lizenz` sind optionale Schemafelder. Der gemeinsame Schreiber übernimmt die ausdrücklich übergebene Liste. |
+
+Das Schema erlaubt weitere Schlüssel. Dazu zählen die tatsächlich verwendeten
+Erweiterungen `gelaende_ursprung_m_nhn`, `lage_synthetisch` und `dom_baumhoehen`.
+Der Standortleser übernimmt den Geländeursprung. Der Webleser erkennt die
+synthetische Lage, und das DOM-Kartierwerkzeug liest den Rasterbeleg;
+`dom_objekthoehe_m.tif` ist kein direktes Eingabefeld des PALM-Treibers.
+Export-, Herkunfts- und Qualitätsberichte können weitere Metadaten ergänzen.
+Das Schema prüft diese zusätzlichen Inhalte nicht näher.
+
+### Rasterprüfung und Speicherung
+
 Alle Raster haben dasselbe georeferenzierte Kontextgitter. Das Gitter darf gedreht sein:
 `drehung_grad` in `paket.json` ist die Drehung von Modellnord gegen Gitternord des CRS im
 Uhrzeigersinn (wie PALM `rotation_angle`); die Raster tragen dann eine gedrehte
 Affintransformation, Zeile 0 ist der Modell-Nordrand. Koordinaten in `pflanzen.json` und
 `baeume.gpkg` sind Weltkoordinaten im Paket-CRS.
+
+Bei zweidimensionalen Kartenrastern liest `lade_paket` jeweils Band 1 und
+vergleicht Zellgröße, Drehung und oberen linken Ursprung mit den Kopfdaten
+beziehungsweise dem Gebäudehöhenraster. Ein als EPSG-Code erkennbarer
+Rasterbezug wird mit `epsg` verglichen; fehlender oder nicht als EPSG-Code
+erkannter Bezug wird auf diesem Weg nicht als vollständiger CRS-Nachweis
+bestätigt. Gleiche Arrayformen und zulässige Modellwerte prüft anschließend
+`standortbefunde`, das auch der PALM-Treiber aufruft. Die strengere
+Volumenprüfung der Kronen ist unten gesondert beschrieben.
+
+Der gemeinsame Paketschreiber speichert Höhen, LAD/LAI und Begrünungsanteile
+als float32; Vegetations-, Gebäude- und Dachbegrünungstyp sowie Herkunft
+als uint8, `wand_code`, `dach_code`, `boden_typ` und `boden_profil_code` als
+int32. Die zweidimensionalen Raster haben ein Band. Beim erneuten Schreiben
+entfernt er zuvor vorhandene optionale eigene Raster, Material- und
+Baumdateien, die das neue Standortobjekt nicht mehr enthält. Zusätzliche
+Quellbeigaben wie Gebäudegrundrisse oder das DOM-Arbeitsraster gehören nicht
+zu dieser Löschliste. Zusätzliche Kopfdaten und Quellen muss der Aufrufer
+ausdrücklich übergeben; der Schreiber ist kein unveränderter Kopiervorgang
+des Quellordners.
 
 Enthält `paket.json` den optionalen Zahlenwert `gelaende_ursprung_m_nhn`, muss das Geländeraster
 die gesamte Paketfläche mit gültigen Höhen abdecken. Der Wert gibt die absolute Höhe des

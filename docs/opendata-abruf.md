@@ -1,6 +1,13 @@
 # OpenData-Abruf und Nachkartierung
 
-Stand 05.12.2026. Ausgangscode `fa12c05` mit OpenData-Import aus `693fc03`. Der Browser legt einen gerasterten Auswertekern und einen kartierten Rand an. Der Standortpaketbauer prüft das Raster nach dem Abruf. Der kartierte Rand und der später im Fallbau gewählte homogene PALM-Rechenpuffer haben unterschiedliche Funktionen. [Standortbau](../site/README.md) · [Paketvertrag](../spec/standortpaket.md)
+Grundfassung vom 05.12.2026 auf Ausgangscode `fa12c05` mit OpenData-Import aus
+`693fc03`; danach abschnittsweise für die Entwicklung von 0.3 ergänzt.
+Die Abschlusskriterien und Gelände-/Oberflächenhöhen sind am
+31.12.2026 erneut am aktuellen Code abgeglichen. Der Browser legt einen
+gerasterten Auswertekern und einen kartierten Rand an. Der Standortpaketbauer
+prüft das Raster nach dem Abruf. Der kartierte Rand und der später im Fallbau
+gewählte homogene PALM-Rechenpuffer haben unterschiedliche Funktionen.
+[Standortbau](../site/README.md) · [Paketvertrag](../spec/standortpaket.md)
 
 ## Datenebenen und Abschlusskriterien
 
@@ -35,6 +42,18 @@ Ein WFS-Trefferzähler wird aus der FeatureCollection oder einer `hits`-Abfrage 
 | `UNVERIFIED` | Objekte wurden geliefert, aber die verfügbare Antwort belegt die Vollständigkeit nicht. Der Import zeigt diese Einschränkung an. |
 | `NOT_CONFIGURED` | Für die optionale Quelle ist kein Dienst eingerichtet. |
 | `NOT_RUN` | Der Import endete, bevor diese Abfrage gestartet wurde. |
+
+Für die Übernahme eines neuen Browserprojekts müssen die Pflichtebenen
+`OK`, `EMPTY` oder `UNVERIFIED` melden; für DGM1 gilt gesondert ausschließlich
+`OK`. Ein ungeprüfter Vollständigkeitsstatus einer anderen Pflichtebene wird
+damit als Einschränkung übernommen, nicht als Vollständigkeitsnachweis.
+Der Paketbau und die Erfassungsprüfung müssen ebenfalls erfolgreich sein,
+bevor das vorbereitete Projekt registriert und an seinen Zielort übernommen
+wird. Ein fehlgeschlagener optionaler DOM1-Abruf verhindert diese Übernahme
+bei vollständigem DGM1 nicht; dann fehlt die DOM-gestützte Baumhöhenvorschau.
+Die Herkunftsdatei und die gespeicherte Abrufübersicht halten auch die
+optionalen Fehler fest. Das betrifft den Projektimport, nicht die Steuerung
+einer PALM-Rechnung.
 
 Die Adapter speichern während des Imports die laufende Abfrage als `RUNNING` und jeden abgeschlossenen Ebenenstatus. Der Webserver beendet den Landesabruf nach 180 s ohne Fortschrittsmeldung. Jeder gestartete Verarbeitungsschritt und tatsächlich gelesene HTTP-Antwortblöcke aktualisieren den Fortschritt im Importprotokoll. Ein fortlaufender Abruf hat kein Gesamtzeitlimit. Bei NRW-LoD2 gelten pro Anfrage weiterhin höchstens 10 s für den Verbindungsaufbau und 30 s für einzelne Lese-Wartezeiten. Das Protokoll nennt die angefragte Kachel und die Zahl der gelesenen Bytes. Bei laufender CityGML-Auswertung meldet es die Zahl der gelesenen Gebäude. Der Paketbau nach dem Landesabruf hat eine eigene Frist. [Web-Importer](../web/klimacheck_web/opendata.py) · [Kachelabruf](../site/gemeinsam/scripts/nrw_lod2/nrw_tile_download.py)
 
@@ -84,6 +103,19 @@ dafür vorgesehenen Materialdefinitionen und Kartierwerkzeuge festgelegt.
 Der Hessen-WCS-Probeabruf vom 13.11.2026 ist im Quellenrezept und in Commit `5e59869` dokumentiert. Die Geländeübernahme in den Static Driver wurde für die Steinmühle zuerst auf dem getrennten ENVI-met-Weg geprüft. Der Browser-Patch `693fc03` verwendete noch den OpenData-Standortexport ohne Gelände. [Quellenrezept Hessen](../site/gemeinsam/laender/he.json) · [OpenData-Standortexport](../site/gemeinsam/scripts/standortpaket_exportieren.py)
 
 Der Landesadapter lädt den DGM1-Ausschnitt einschließlich des kartierten Rands. Hessen verwendet die WCS-Coverage `he_dgm1`. In NRW wählt der Adapter mit dem amtlichen Kachelindex je angeschnittener Kachel die jüngste angebotene Datei. Die Höhendaten aus DHHN2016 werden per nächstem Nachbarn auf das EPSG:25832-Modellgitter ausgerichtet. Dateikennungen, Lizenz, Abrufgebiet und SHA-256-Prüfsummen stehen im Abrufbeleg. Der Paketbau prüft die Prüfsumme, Rasterlage und vollständige Abdeckung. Er schreibt `gelaende_m.tif` relativ zum tiefsten Geländepunkt der Paketfläche und hält dessen NHN-Höhe fest. Der Static Driver verschiebt den Nullpunkt auf den tiefsten Punkt der wirklich verwendeten Rechendomäne. `origin_z` enthält die absolute Höhe dieses Punkts, `zt` die relativen Geländehöhen. [Paketvertrag](../spec/standortpaket.md)
+
+Das Kacheljahr in NRW ist der jüngste Eintrag des abgefragten Index je
+angeschnittener Kachel, kein einheitliches Aufnahmejahr für das gesamte
+Gebiet. Die Rasteraufbereitung erwartet einkanalige 1-m-GeoTIFFs, einen
+geeigneten horizontalen Koordinatenbezug und Meter als Höheneinheit.
+NoData, der Fehlwert −9999 und nicht abgedeckte Zellen dürfen keine Lücke
+im fertigen Raster hinterlassen. Beim anschließenden Paketbau werden
+Rasterbytes gegen den gespeicherten SHA-256-Beleg sowie Gitterlage und
+Abdeckung erneut geprüft. DOM1 verwendet dieselbe Rasteraufbereitung;
+der Paketexport verlangt denselben Höhenbezug wie bei DGM1, bevor er beide
+Raster voneinander abzieht.
+[Höhenraster-Adapter](../site/gemeinsam/scripts/dgm1.py) ·
+[Paketexport](../site/gemeinsam/scripts/standortpaket_exportieren.py).
 
 Bestehende Pakete ohne DGM1 bleiben lesbar. Für bestehende Kommandozeilenrezepte kann `"dgm1": true` in der Standortkonfiguration gesetzt werden. Im Browser werden die absoluten Höhen in der Zellabfrage als **Geländehöhe über NHN** angezeigt.
 

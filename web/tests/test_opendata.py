@@ -165,6 +165,44 @@ class OpenDataImport(unittest.TestCase):
         self.assertEqual(error.exception.daten[-1]['status'], 'INCOMPLETE')
         self.assertFalse(self.sp._projekt(self.q.name).exists())
 
+    def test_optional_fehlendes_dom_mit_echtem_paket_registrieren_neu_laden_und_treiber(self):
+        import numpy as np
+        from klimacheck_core import dom_baum, palm_treiber, standort
+        def adapter(args, *, env, **kw):
+            ort = Path(env['KC_SITE_ROOT'])
+            if Path(args[1]).name == 'land_he.py':
+                self._adapter(args, env=env, **kw)
+                datei = ort / 'data/autoimport_status.json'
+                status = json.loads(datei.read_text())
+                status['datasources']['dom1'] = {'status': 'FAILED', 'pflicht': False}
+                datei.write_text(json.dumps(status))
+            else:
+                h = np.zeros((82, 102))
+                s = standort.Standort('synthetisch', 50.81, 8.77, 25832,
+                        self.kern[0]-1, self.kern[1]-1, 1, h, np.full(h.shape, 3), np.full(h.shape, 3),
+                        gelaende=np.arange(h.size).reshape(h.shape)*.125, gelaende_ursprung_m_nhn=99.)
+                standort.schreibe_paket(s, ort.parent / 'paket', kopf_extra={
+                    'dynamik_ausdehnung': [1, 81, 1, 101], 'export': {'geopackage': str(ort)}})
+        ziel = self.sp._projekt(self.q.name)
+        registrierungen = []
+        def registrieren(ablegen):
+            self.assertFalse(ziel.exists())
+            ablegen()
+            registrierungen.append(self.q.name)
+        # Nur die externen Abrufe und der vorgelagerte Bau werden ersetzt; Leser und Erfassungsprüfung sind echt.
+        ergebnis = opendata.bauen(self.sp, self.q, self.mitte, self.kern, registrieren,
+                                 lambda _: None, ausfuehren=adapter)
+        self.assertEqual(registrierungen, [self.q.name])
+        self.assertEqual(next(z['status'] for z in ergebnis['abrufe'] if z['ebene']=='dom1'), 'FAILED')
+        paket = ziel / 'paket'
+        neu = standort.lade_paket(paket)
+        kopf = json.loads((paket / 'paket.json').read_text())
+        self.assertFalse(dom_baum.verfuegbar(paket, kopf))
+        felder = palm_treiber.pids_felder(neu, standort.lade_katalog())
+        self.assertEqual(felder['meta']['origin_z'], 99.)
+        np.testing.assert_array_equal(felder['felder']['zt'], neu.gelaende[::-1])
+        self.assertIn(sha256(paket / 'paket.json'), (paket / 'PRUEFSUMMEN.sha256').read_text())
+
     def test_watchdog_laesst_aktiven_abruf_weiterlaufen_und_beendet_stillstand(self):
         for fortschritt in (True, False):
             with self.subTest(fortschritt=fortschritt), tempfile.TemporaryFile() as log:

@@ -1,5 +1,32 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Kopfdaten, Kartenraster und OpenData-Abschluss (31.12.2026)
+
+Der Standortvertrag führt alle 19 Schemafelder mit ihrem tatsächlichen Leser
+auf und trennt Kopfangaben, GeoTIFF-Georeferenz, Laden und fachliche Prüfung.
+Der gemeinsame Schreiber, optionale Raster und das Entfernen alter eigener
+Dateien sind beschrieben. Gebäudehöhenraster bestimmen die Form; PALM liest
+seinen geografischen Ursprung aus der Rasterlage. Der OpenData-Bericht nennt
+die bestehenden Abschlussregeln einschließlich ausschließlich OK für DGM1,
+eines optionalen DOM-Ausfalls und der Herkunft ungeprüfter Vollständigkeit.
+Indexjahr, Rasterabdeckung und erneuter SHA-256-Abgleich sind präzisiert.
+
+Drei neue Paketprüfungen und eine neue OpenData-Prüfung bestanden mit der
+gezielten Auswahl von 26 Tests auf Basis von `7ae2db7` plus Arbeitsbaum.
+Alle 14 Paketexporttests und 28 Landesadaptertests bestanden. Geprüft sind
+auch Registrierung, erneutes Laden und PALM-Treibererzeugung bei fehlendem
+DOM und vollständigem DGM sowie der Raster-Rundlauf der optionalen Felder.
+Das unveränderte Kopfdaten-Schema und ein tatsächlich geschriebenes Paket
+sind strukturell geprüft. Der Schemaaufruf im Systempython hat keinen
+eingerichteten Datumsformatprüfer; daraus wird kein Datumsnachweis abgeleitet.
+Leser, Exporter, Schema und Rechenparameter bleiben unverändert.
+
+Noch nicht committet. Der Standortvertrag bleibt hinsichtlich historischer
+Rollen, Verweise und Schlussabschnitt gesondert offen. Beim OpenData-Bericht
+bleiben die übrigen Kartierungs-, Boden- und Vorlagenabschnitte sowie die
+historischen Live-Befunde gesondert zu prüfen. Keine neuen Live-Abrufe,
+Standortdatenänderungen oder PALM-Läufe; der Gesamtabgleich bleibt offen.
+
 ## Fachabgleich 0.3: aufgelöste Kronenvolumen (31.12.2026)
 
 Der Standortvertrag trennt Georeferenzprüfung beim Laden und fachliche

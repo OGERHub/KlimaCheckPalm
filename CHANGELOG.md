@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der Standortvertrag ordnet Kopfdaten und Rasterprüfung ihren tatsächlichen
+  Lesern zu und beschreibt Speicherung und Entfernen optionaler Felder.
+  Der OpenData-Bericht präzisiert bestehende Abschlusskriterien, optionale
+  DOM-Ausfälle und die Höhenrasterprüfung; vier neue Tests ergänzen den
+  Nachweis. Eingabe- und Rechenlogik bleiben unverändert.
 - Der Kronenvolumenvertrag unterscheidet NoData-Kennung, fachliche
   Volumenprüfung und die PALM-Schichten über lokalem Gelände beziehungsweise
   Gebäuden. Zusätzliche Tests prüfen auch zulässige Volumen oberhalb eines

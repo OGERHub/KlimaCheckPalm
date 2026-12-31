@@ -276,6 +276,104 @@ class Paketvertrag(unittest.TestCase):
                 self.assertEqual(float(f["pavement_subsurface_pars"][0, 7, 0, 0]), FILL_F)
                 self.assertNotIn("soil_pars", f)
 
+    def test_optionale_kartenraster_speichern_laden_treiber_und_entfernen(self):
+        import tempfile
+        from klimacheck_core.standort import lade_paket, schreibe_paket
+        s = paket(drehung=31.0)
+        s.gelaende = np.arange(20).reshape(s.form) * 0.125
+        s.gelaende_ursprung_m_nhn = 100.0
+        geb = s.gebaeude_hoehe > 0
+        s.veg_typ = np.zeros(s.form, int)
+        s.veg_hoehe = np.zeros(s.form)
+        s.veg_lad = np.zeros(s.form)
+        s.veg_lai = np.zeros(s.form)
+        s.gebaeude_typ = np.where(geb, 2, 0)
+        s.gruen_eg = np.where(geb, .2, 0)
+        s.gruen_og = np.where(geb, .1, 0)
+        s.gruen_dach = np.where(geb & (s.dach_code != 2), .4, 0)  # das zweite Dach ist vollständig verglast
+        s.gruen_dach_art = np.where(geb, 2, 0)
+        s.boden_typ = np.where(geb, 0, 2)
+        s.boden_profil_code = np.where(geb, 0, 102)
+        attribute = ('gelaende', 'veg_typ', 'veg_hoehe', 'veg_lad', 'veg_lai', 'gebaeude_typ',
+                     'gruen_eg', 'gruen_og', 'gruen_dach', 'gruen_dach_art',
+                     'boden_typ', 'boden_profil_code', 'wand_code', 'dach_code')
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 'paket'
+            schreibe_paket(s, p)
+            neu = lade_paket(p)
+            for name in attribute:
+                np.testing.assert_array_equal(getattr(neu, name), getattr(s, name).astype('float32'), err_msg=name)
+            self.assertEqual(neu.materialien, s.materialien)
+            self.assertEqual(neu.gelaende_ursprung_m_nhn, 100.0)
+            vorher, nachher = (pids_felder(ort, K)['felder'] for ort in (s, neu))
+            self.assertEqual(set(vorher), set(nachher))
+            for name, a in vorher.items():
+                np.testing.assert_array_equal(nachher[name], a, err_msg=name)
+            # Ein nachfolgender Minimalstand darf die entfernten optionalen Felder nicht wieder einlesen.
+            schreibe_paket(self.klein(), p)
+            leer = lade_paket(p)
+            self.assertEqual({q.name for q in p.iterdir()},
+                             {'paket.json', 'gebaeude_hoehe_m.tif', 'boden_code.tif', 'herkunft.tif'})
+            for name in attribute:
+                self.assertIsNone(getattr(leer, name), name)
+
+    def test_rastermasse_und_palm_ursprung_folgen_geotiff_statt_beschreibenden_kopfdaten(self):
+        import json
+        import tempfile
+        from pyproj import Transformer
+        from klimacheck_core.standort import lade_paket, schreibe_paket
+        s = self.klein()
+        s.x0, s.y0, s.drehung_grad = 480000.0, 5620000.0, 90.0
+        with tempfile.TemporaryDirectory() as tmp:
+            p = schreibe_paket(s, Path(tmp) / 'paket')
+            kopf = json.loads((p / 'paket.json').read_text())
+            kopf.update(spalten=999, zeilen=888, breite=0, laenge=0)
+            (p / 'paket.json').write_text(json.dumps(kopf))
+            neu = lade_paket(p)
+            self.assertEqual(neu.form, (4, 5))
+            self.assertAlmostEqual(neu.x0, 480000.0)
+            self.assertAlmostEqual(neu.y0, 5620000.0)
+            meta = pids_felder(neu, K)['meta']
+            lon, lat = Transformer.from_crs(25832, 4326, always_xy=True).transform(480000, 5620000)
+            self.assertAlmostEqual(meta['origin_lat'], lat)
+            self.assertAlmostEqual(meta['origin_lon'], lon)
+
+    def test_kartenraster_pruefen_lage_beim_laden_und_form_im_treiber(self):
+        import tempfile
+        import rasterio
+        from affine import Affine
+        from klimacheck_core.meldungen import Meldung
+        from klimacheck_core.standort import lade_paket, schreibe_paket, standortbefunde
+        for art, code in [('zelle', 'raster_grid_mismatch'), ('crs', 'raster_crs_mismatch'),
+                          ('ursprung', 'raster_origin_mismatch'), ('form', 'raster_shape_mismatch')]:
+            with self.subTest(art=art), tempfile.TemporaryDirectory() as tmp:
+                p = schreibe_paket(self.klein(), Path(tmp) / 'paket')
+                pfad = p / 'boden_code.tif'
+                with rasterio.open(pfad) as raster:
+                    werte, profil = raster.read(1), raster.profile.copy()
+                t = profil['transform']
+                if art == 'zelle':
+                    profil['transform'] = Affine(2, 0, t.c, 0, -2, t.f)
+                elif art == 'crs':
+                    profil['crs'] = 'EPSG:25833'
+                elif art == 'ursprung':
+                    profil['transform'] = Affine(t.a, t.b, t.c+1, t.d, t.e, t.f)
+                else:
+                    werte = werte[:-1]
+                    profil['height'] -= 1
+                with rasterio.open(pfad, 'w', **profil) as raster:
+                    raster.write(werte, 1)
+                if art == 'form':
+                    neu = lade_paket(p)
+                    self.assertIn('msg.case_build.'+code, [b.code for b in standortbefunde(neu, K)])
+                    with self.assertRaises(Meldung) as fehler:
+                        pids_felder(neu, K)
+                    self.assertEqual(fehler.exception.code, 'msg.case_build.site_package_unusable')
+                else:
+                    with self.assertRaises(Meldung) as fehler:
+                        lade_paket(p)
+                    self.assertEqual(fehler.exception.code, 'msg.case_build.'+code)
+
     def test_angegebenes_bodenprofil_braucht_acht_schichten(self):
         from klimacheck_core.meldungen import Meldung
         s = self.klein()
