@@ -347,10 +347,10 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button data-w="info" class="an" title="Klick auf die Karte zeigt Material, Höhe, Vegetation, Bäume und Herkunft der Stelle." data-i18n-title="ui.page.t_klick_auf_die_karte_zeigt" data-i18n="ui.page.t_info">Info</button>
    <button data-w="rechteck" type="button" data-i18n="ui.map.surface_material">Belag</button>
    <button data-w="bodenprofil" type="button" data-i18n="ui.map.soil_tool">Bodenprofil</button>
-   <button data-w="vzelle" title="Stufe 1: Baumzellen oder Hecke mit dem Pinsel malen oder entfernen (Legacy-Logik)." data-i18n-title="ui.page.t_stufe_1_baumzellen_oder_hecke" data-i18n="ui.page.t_vegetation_malen">Vegetation malen</button>
-   <button data-w="baum" title="Stufe 2: Baum aus Höhe, Kronenansatz, Kronenradius und Dichte (Ellipsoid)." data-i18n-title="ui.page.t_stufe_2_baum_aus_hohe" data-i18n="ui.page.t_baum">Baum</button>
-   <button data-w="entfernen" title="Baum (Stufe 2) entfernen: in die Krone klicken." data-i18n-title="ui.page.t_nachsten_baum_stufe_2_im" data-i18n="ui.page.t_baum_entfernen">Baum entfernen</button>
-   <button data-w="p3d" title="Stufe 3: PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd)." data-i18n-title="ui.page.t_stufe_3_palm_baum_einer" data-i18n="ui.page.t_palm_baum">PALM-Baum</button>
+   <button data-w="vzelle" title="Baumzellen oder Hecke mit dem Pinsel malen oder entfernen (Legacy-Logik)." data-i18n-title="ui.page.t_stufe_1_baumzellen_oder_hecke" data-i18n="ui.page.t_vegetation_malen">Vegetation malen</button>
+   <button data-w="baum" title="Parameterbaum aus Höhe, Kronenansatz, Kronenradius und Dichte (Ellipsoid)." data-i18n-title="ui.page.t_stufe_2_baum_aus_hohe" data-i18n="ui.page.t_baum">Baum</button>
+   <button data-w="entfernen" title="Parameterbaum entfernen: in die Krone klicken." data-i18n-title="ui.page.t_nachsten_baum_stufe_2_im" data-i18n="ui.page.t_baum_entfernen">Baum entfernen</button>
+   <button data-w="p3d" title="PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd)." data-i18n-title="ui.page.t_stufe_3_palm_baum_einer" data-i18n="ui.page.t_palm_baum">PALM-Baum</button>
    <button data-w="p3dweg" title="PALM-Baum entfernen: in die Krone klicken." data-i18n-title="ui.page.t_nachsten_palm_baum_im_umkreis" data-i18n="ui.page.t_palm_baum_entfernen">PALM-Baum entfernen</button>
    <button data-w="fassade" title="Fassadenbegrünung: über Gebäude ziehen. Anteil der Wandfläche, Erdgeschoss/Obergeschosse." data-i18n-title="ui.page.t_fassadenbegrunung_uber_gebaude_ziehen_anteil" data-i18n="ui.page.t_fassade_begrunen">Fassade begrünen</button>
    <button data-w="dach" title="Dachbegrünung: über Gebäude ziehen. Anteil der Dachfläche, extensiv oder intensiv." data-i18n-title="ui.page.t_dachbegrunung_uber_gebaude_ziehen_anteil" data-i18n="ui.page.t_dach_begrunen">Dach begrünen</button>
@@ -744,8 +744,8 @@ const antriebWerte=()=>{const w={};AFELD.forEach(([k])=>{const v=$('af_'+k).valu
  else if(k!=='wasser_t'||v!=='')w[k]=+v});return w};
 const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',rechteck:'Form wählen und den Belag auf der Karte setzen.',
  bodenprofil:'Bodenprofil wählen und die Fläche zeichnen. Der Belag bleibt erhalten.',
- vzelle:'Klick malt Vegetation im Kreis (Stufe 1).',baum:'Klick setzt einen Baum (Stufe 2).',entfernen:'Klick in die Krone entfernt diesen Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.',
- p3d:'Klick setzt einen PALM-Baum (Stufe 3).',neubau:'Neubau: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',abriss:'Abriss: Fläche über Gebäude ziehen bzw. Ecken klicken.',gaendern:'Klick auf ein Gebäude ändert das ganze Gebäude.',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick in die Krone entfernt diesen PALM-Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.'};
+ vzelle:'Klick malt Vegetation im Kreis.',baum:'Klick setzt einen Parameterbaum.',entfernen:'Klick in die Krone entfernt diesen Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.',
+ p3d:'Klick setzt einen PALM-Baum.',neubau:'Neubau: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',abriss:'Abriss: Fläche über Gebäude ziehen bzw. Ecken klicken.',gaendern:'Klick auf ein Gebäude ändert das ganze Gebäude.',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick in die Krone entfernt diesen PALM-Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.'};
 const werkzeugHinweis=w=>['rechteck','bodenprofil'].includes(w)&&$('form').value==='kreis'
  ?seitentext('ui.map.shape_circle_hint','Radius einstellen und auf den Kreismittelpunkt klicken.')
  :seitentext('ui.intervention.hint.'+w,WHINWEIS[w]);

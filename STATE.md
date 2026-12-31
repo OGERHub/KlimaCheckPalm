@@ -1,5 +1,36 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Vegetationsdarstellungen und Baumangaben (31.12.2026)
+
+Der Vegetationsteil von Abschnitt 6 der Anleitung ist in Deutsch und Englisch
+gegen Adapter, Baumgenerator, Erfassungsregeln, Fallbau und Kartendarstellung
+abgeglichen. Zellvegetation, Parameterbaum und PALM-Baum sind von den
+Bedienungsstufen getrennt; die tatsächliche Werkzeugfreigabe bleibt beim Profil.
+Zellvegetation, flächiger Bestand und Parameterbäume erzeugen nur Blattflächen.
+Die Hilfe nennt den Aufruf von palm_csd und den getrennten Eingabeweg für
+aufgelöste Kronenvolumen. Heckenwerte werden nur bei neuen oder in der Höhe
+geänderten Zellen neu bestimmt; unvollständige Parameterbäume werden von
+PALM-Bäumen mit ergänzten Vorgabewerten unterschieden.
+
+Feld- und Themenhilfe, Werkzeughinweise, zugängliche Grafiktitel, Paketvertrag
+und Adapterkommentar sind entsprechend nachgeführt. Sprachschlüssel bleiben
+erhalten. Rechenlogik, Parameterwerte, Speicherung und Zugriffsregeln sind
+unverändert. Zwei neue Tests prüfen fehlende Astflächen bei Zellvegetation und
+Parameterbäumen sowie die Überlagerung mit echten palm_csd-Bäumen: punktweises
+Maximum der Blattflächen, unveränderte Astflächen des PALM-Baums.
+
+Auf Basis von `b07a11d` plus Arbeitsbaum bestanden 122 ausgewählte Tests und
+das JavaScript-Komponentenprogramm für die Profiloberfläche. Beide Nutzerhilfen
+sind neu gebaut; beide Adminhilfen blieben unverändert. Kein PALM-Lauf und
+keine vollständige Browser- oder Betriebsabnahme wurden durchgeführt.
+
+Kein vollständiger Abschluss der Anleitung oder von Abschnitt 6: Dort bleiben
+der einleitende Belags-/Materialteil, Gebäude, Kartieren, Planvorlage und
+Schatten neben den bisherigen Teilnachweisen zu prüfen. Außerdem bleiben
+Abschnitt 4 und 7 sowie die übrigen Teile von 8–13 offen; OpenData ist
+zurückgestellt. Der aktuelle Block ist noch nicht committet. Auslieferung
+im laufenden Dienst nicht geprüft.
+
 ## Fachabgleich 0.3: Szenarien, Kopien und höchste Stufe (31.12.2026)
 
 Abschnitt 5 der ausführlichen Anleitung ist im heutigen beschreibenden
@@ -37,7 +68,8 @@ Diagramme wurden nicht geändert, ein Sammler wurde nicht gebaut.
 Die Anleitung hat weiterhin keinen vollständigen Dateiabschluss. Offen bleiben
 Abschnitt 4 und 6–7 sowie die übrigen Teile von 8–13 neben ihren bisherigen
 Teilnachweisen; der OpenData-Gesamtabgleich ist zurückgestellt. Dieser Block
-ist noch nicht committet, die Auslieferung im laufenden Dienst nicht geprüft.
+ist mit `6ac8c8f` (Kopiernachweis) und `b07a11d` (Szenarienhilfe) committet;
+die Auslieferung im laufenden Dienst ist nicht geprüft.
 
 ## Fachabgleich 0.3: Einstieg, Hilfeknöpfe und Kartenbedienung (31.12.2026)
 
@@ -638,7 +670,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `31b8c8f`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `b07a11d`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -674,7 +706,8 @@ auf ihre jeweils genannten Quellstände.
 | Puffer, Startwind und historische Versuche | Methoden- und Hilfekorrekturen sowie Original-Plugintest in `0121ee8` enthalten | 268 Tests bestanden, drei übersprungen; Fallformular-Komponentenprüfung bestanden; übriger Dateiabschluss und Auslieferung offen |
 | Kurzanleitung, Stufen und Sichtbarkeit | Tests in `7fb2b58`, beschreibender Dateiabschluss der Kurzanleitung DE/EN und weitere Bedienkorrekturen in `955044c` | 125 Tests und zusätzliche Sprachprüfung bestanden, drei JavaScript-Komponentenprüfungen bestanden; übrige Anleitungsteile, Browserabnahme und Auslieferung offen |
 | Einstieg, Hilfeknöpfe und Kartenbedienung | Baumnamentest in `16ca7bb`, beschreibender Abgleich der Anleitung 1–3 DE/EN und Stufentexte in `31b8c8f` | 126 Tests und drei JavaScript-Komponentenprogramme bestanden; Kartenzeiger separat geprüft; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
-| Szenarien, Kopien und höchste Stufe | Beschreibender Abgleich der Anleitung 5 DE/EN, Ist-Hinweis und zusätzlicher Kopiernachweis im Arbeitsbaum | 116 Tests sowie Profil-/Formular-Komponentenprüfung bestanden; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
+| Szenarien, Kopien und höchste Stufe | Kopiernachweis in `6ac8c8f`, beschreibender Abgleich der Anleitung 5 DE/EN und Ist-Hinweis in `b07a11d` | 116 Tests sowie Profil-/Formular-Komponentenprüfung bestanden; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
+| Vegetationsdarstellungen und Baumangaben | Teilabgleich der Anleitung 6 DE/EN, Feld-/Themenhilfe und zwei neue Tests im Arbeitsbaum | 122 ausgewählte Tests und Profil-Komponentenprogramm bestanden; übriger Abschnitt 6, übrige Anleitung und Browser-/Betriebsabnahme offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

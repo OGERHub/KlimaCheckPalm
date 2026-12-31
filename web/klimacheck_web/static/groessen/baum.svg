@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" font-family="system-ui,sans-serif" font-size="12" fill="#202d32">
-<title data-i18n="figure.baum.label_1">Baum (Stufe 2): Ellipsoidkrone</title>
+<title data-i18n="figure.baum.label_1">Parameterbaum: Ellipsoidkrone</title>
 <defs><marker id="p50666b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#50666b"/></marker>
 <marker id="pe09a00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#e09a00"/></marker>
 <marker id="p5aa0d8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5aa0d8"/></marker></defs>

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 2aef8686c58287f2f56b4953ff15706cf5238f37b0d61fd43aeb43453d3fbea0 -->
+<!-- source-sha256: a5747996845ea204fde72b99eaa42c01b9969046a7e6745997f4dff8626960a2 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -402,15 +402,24 @@ Below the tools, **Explanations** offers **i** buttons for surface materials, ve
 trees, greenery and buildings. Each tool also has its own button beside the input fields.
 They open an explanation and a schematic diagram. See **Quantities and interventions explained** in Help.
 
-The three levels of vegetation can be combined. The editing format is independent of PALM.
-The file `core/klimacheck_core/vegetation.py` converts it to leaf area density (LAD) and branch area
-density (BAD) for PALM.
+Vegetation can be represented as cell vegetation, a parametric tree or a PALM tree and combined
+within a site. These are vegetation representations, not assignments to the Simple, Teaching
+and Research interface levels. Your profile determines which tools you may use. The editing
+format is independent of PALM. The shared adapter `core/klimacheck_core/vegetation.py` produces
+leaf area density (LAD) and branch area density (BAD) fields for PALM; it calls `palm_baum.py`
+and palm_csd for PALM trees and vegetation stands. Cell vegetation and parametric trees produce
+only LAD, without branch areas; their BAD remains zero.
 
-| Level | Tool | Inputs | Representation in PALM |
+| Representation | Tool | Inputs | Representation in PALM |
 | --- | --- | --- | --- |
-| 1, simple | Paint vegetation | Tree cells, hedge or remove, height and brush radius | Legacy rule. Trees use LAD 1.0 m²/m³ from 40 % of the height upwards. Hedges use 2.0 m²/m³ from the ground to the top. These values are assumptions without measurements. If the package has its own hedge LAD, new and changed hedges get the LAD after Pocock et al. (2010), class new hedge. They use whole layers, the leaf area index stays the same and the interface shows the computed height. |
-| 2, intermediate | Parametric tree | Height, crown base height, crown radius and density class | Ellipsoid of revolution. The density class in the material catalogue supplies the assumed LAD. |
-| 3, detailed | PALM tree | Genus, optional height, crown diameter and LAI | Tree generator in [palm_csd](../../literatur/literatur.md#palm_csd_25_10) |
+| Cell vegetation | Paint vegetation | Tree cells, hedge or remove, height and brush radius | Legacy rule. Trees use LAD 1.0 m²/m³ from 40 % of the height upwards. Hedges use 2.0 m²/m³ from the ground to the top. These values are assumptions without measurements. If the package has its own hedge LAD raster, new hedges and those with changed height get their LAD after [Pocock et al. (2010)](../../literatur/literatur.md#pocock2010), class new hedge. Unchanged cells retain their values. Positive custom hedge LAD is distributed over whole layers, preserving the leaf area index; the interface shows the computed height. |
+| Parametric tree | Tree | Height, crown base height, crown radius and density class | Ellipsoid of revolution. The density class in the material catalogue supplies the assumed LAD. |
+| PALM tree | PALM tree | Genus, optional height, crown diameter and LAI | Tree generator in [palm_csd](../../literatur/literatur.md#palm_csd_25_10) |
+
+Vegetation stands already present in a package can supply height and leaf area index; the
+adapter uses palm_csd to compute an LAD profile, also without BAD. A package with resolved
+crown volumes instead supplies its density fields directly; additional tree generators
+require a separate scenario. See [resolved crown volumes](../../../spec/standortpaket.md#aufgeloeste-kronenvolumen).
 
 **PALM tree.** PALM reads LAD and BAD from the static driver. The palm_csd generator constructs these
 fields from individual tree data: height, crown diameter, trunk diameter, crown shape (ellipsoid,
@@ -445,9 +454,11 @@ crowns are drawn as crowns; hedges, tree cells and stands remain cells. If the c
 the circles as entered with the note “Crowns not computed; the circles as entered are shown.”; the server log gives the
 reason.
 
-Trees with incomplete dimensions, such as a tree inventory entry without a crown base height, have
-dashed orange outlines. Building a case requires complete trees or the **Skip trees with incomplete data**
-option. The case report lists the omitted trees.
+Parametric trees missing height, crown base height, crown radius or density class, such as an
+inventory entry without a crown base height, have dashed orange outlines; these values are not
+filled in automatically. Building a case requires complete trees or the **Skip trees with incomplete data**
+option. The case report lists the omitted trees. PALM trees instead use the tree-library and
+palm_csd defaults described above to fill in missing values.
 
 ### Buildings: add, demolish and edit
 

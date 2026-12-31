@@ -10,6 +10,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Die Vegetationshilfe trennt Baumdarstellungen von Bedienungsstufen und
+  benennt die tatsächlich erzeugten Blatt- und Astflächen. Heckenänderungen,
+  unvollständige Parameterbäume und ergänzte PALM-Baumwerte sind präzisiert.
+  Deutsch, Englisch, Feld-/Themenhilfe, Grafiktitel und Paketvertrag sind
+  abgeglichen. Zwei neue Tests prüfen Astflächen und die Überlagerung gemischter
+  Darstellungen; Rechenlogik, Werte und Werkzeugfreigaben bleiben unverändert.
 - Das Szenarienkapitel unterscheidet Kopierstand und gemeinsame Modellbasis,
   Sichtbarkeit, Bearbeiten und Rechnen sowie die höchste erlaubte Stufe und
   die gewählte Ansicht. Ist-Bearbeitung, Import, Versionen, Höchstwerte und

@@ -143,13 +143,16 @@ Kontextdarstellung benötigt einen eigenen Raster- und Rechenvertrag.
 
 ## Vegetation in Bearbeitungsstufen
 
-Vegetation kann in drei Stufen beschrieben werden, die sich in einem Standort mischen
+Vegetation kann in drei Darstellungen beschrieben werden, die sich in einem Standort mischen
 lassen: Zellvegetation (Pinsel, Legacy-Logik), Parameterbaum (`baeume.gpkg`) und
 PALM-Baum (`pflanzen.json`; Gattung und Maße, Erzeugung durch den Baumgenerator von
-palm_csd). Das Format ist von PALM unabhängig; die Übersetzung in die LAD- und
-BAD-Felder des statischen Treibers macht allein der Adapter
-`core/klimacheck_core/vegetation.py` (`lad_bad_feld`). Weitere Stufen oder
-Ziele (anderes Modell) brauchen nur einen weiteren Adapter.
+palm_csd). Diese Darstellungen sind unabhängig von den Bedienungsstufen Einfach,
+Unterricht und Forschung; die Werkzeugfreigabe bestimmt das Profil. Das Format ist von
+PALM unabhängig. Der gemeinsame Adapter `core/klimacheck_core/vegetation.py`
+(`lad_bad_feld`) erzeugt die LAD- und BAD-Felder des statischen Treibers und ruft für
+PALM-Bäume und flächigen Bestand `palm_baum.py` und palm_csd auf. Zellvegetation,
+flächiger Bestand und Parameterbäume erzeugen nur LAD; BAD bleibt für sie null.
+Der folgende Abschnitt beschreibt den getrennten Eingabeweg für aufgelöste Kronenvolumen.
 
 <a id="aufgeloeste-kronenvolumen"></a>
 

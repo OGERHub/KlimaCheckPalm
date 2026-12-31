@@ -10,8 +10,8 @@
   },
   "vart": {
    "text_key": "field.paint_vegetation.vegetation_kind",
-   "kurz": "Baumzellen, Hecke oder Vegetation entfernen (Stufe 1, einfach).",
-   "text": "Stufe 1 malt Vegetation zellweise. Baumzellen: Blattflächendichte 1,0 m²/m³ von 40 % der Höhe bis zur Höhe; Hecke: 2,0 m²/m³ vom Boden bis zur Höhe. Beide Werte sind Annahmen ohne Messgrundlage (Legacy-Regel).",
+   "kurz": "Baumzellen, Hecke oder Vegetation entfernen.",
+   "text": "Das Werkzeug malt Vegetation zellweise. Baumzellen: Blattflächendichte 1,0 m²/m³ von 40 % der Höhe bis zur Höhe; Hecke: 2,0 m²/m³ vom Boden bis zur Höhe. Beide Werte sind Annahmen ohne Messgrundlage (Legacy-Regel). Hat das Paket ein eigenes Hecken-LAD-Raster, erhalten neue und in der Höhe geänderte Hecken Werte nach Pocock et al. (2010), Klasse neue Hecke; unveränderte Zellen behalten ihren Wert. Positive eigene Hecken-LAD wird unter Erhalt des Blattflächenindex auf ganze Schichten verteilt. Diese Darstellung erzeugt keine Astflächen.",
    "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
    "titel": "Vegetation: Art"
   },
@@ -32,7 +32,7 @@
   "bh": {
    "text_key": "field.tree.height_m",
    "kurz": "Gesamthöhe des Baums in Metern.",
-   "text": "Stufe 2 (Parameterbaum): Die Krone ist ein Rotationsellipsoid zwischen Kronenansatz und Gesamthöhe.",
+   "text": "Beim Parameterbaum ist die Krone ein Rotationsellipsoid zwischen Kronenansatz und Gesamthöhe. Er erzeugt Blattflächendichte, keine Astflächen. Diese Baumdarstellung ist keiner bestimmten Bedienungsstufe zugeordnet; die Werkzeugfreigabe bestimmt dein Profil.",
    "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
    "titel": "Baum: Höhe"
   },
@@ -74,7 +74,7 @@
   "ph": {
    "text_key": "field.palm_tree.height_m",
    "kurz": "Baumhöhe in Metern; leer = Vorgabe der Gattung.",
-   "text": "Stufe 3 (PALM-Baum über palm_csd). Fehlende Werte kommen aus der Maßnahme, der Baumbibliothek (nur Werte mit Literaturquelle) oder der Vorgabetabelle von palm_csd; die Herkunft steht im Fallbericht.",
+   "text": "Ein PALM-Baum verwendet den Baumgenerator palm_csd. Werte kommen zuerst aus der Maßnahme, danach aus der Baumbibliothek (nur Werte mit Literaturquelle), zuletzt aus der Vorgabetabelle von palm_csd; die Herkunft steht im Fallbericht. Diese Baumdarstellung ist keiner bestimmten Bedienungsstufe zugeordnet; die Werkzeugfreigabe bestimmt dein Profil.",
    "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
    "titel": "PALM-Baum: Höhe"
   },

@@ -416,15 +416,25 @@ Unter den Werkzeugen steht eine Zeile **Erklärungen** mit Knöpfen **i** für B
 Begrünung und Gebäude; dieselben Knöpfe stehen bei den Eingabefeldern des jeweiligen Werkzeugs. Sie öffnen Text
 und Schemazeichnung (Hilfe: „Größen und Gebäude erklärt“).
 
-Vegetation gibt es in drei Stufen, die sich mischen lassen. Das Bearbeitungsformat ist von
-PALM unabhängig; die Übersetzung in die PALM-Felder Blattflächendichte (LAD) und
-Astflächendichte (BAD) macht allein `core/klimacheck_core/vegetation.py`.
+Vegetation lässt sich als Zellvegetation, Parameterbaum oder PALM-Baum beschreiben und in
+einem Standort kombinieren. Das sind Darstellungen der Vegetation, keine Zuordnung zu den
+Bedienungsstufen Einfach, Unterricht und Forschung. Welche Werkzeuge du verwenden darfst,
+bestimmt dein Profil. Das Bearbeitungsformat ist von PALM unabhängig. Der gemeinsame Adapter
+`core/klimacheck_core/vegetation.py` erzeugt die PALM-Felder Blattflächendichte (LAD) und
+Astflächendichte (BAD); für PALM-Bäume und flächigen Bestand ruft er `palm_baum.py` und palm_csd auf.
+Zellvegetation und Parameterbäume erzeugen nur LAD, keine Astflächen; BAD bleibt für sie null.
 
-| Stufe | Werkzeug | Eingaben | Übersetzung nach PALM |
+| Darstellung | Werkzeug | Eingaben | Übersetzung nach PALM |
 | --- | --- | --- | --- |
-| 1 einfach | Vegetation malen | Baumzellen, Hecke oder entfernen; Höhe; Pinselradius | Legacy-Regel: Baum LAD 1,0 m²/m³ von 40 % der Höhe bis zur Höhe, Hecke 2,0 m²/m³ vom Boden bis zur Höhe (Annahmen ohne Messgrundlage). Hat das Paket eigene Hecken-LAD, bekommen neue und geänderte Hecken das LAD nach Pocock et al. (2010), Klasse neue Hecke; sie rechnen ganze Schichten, der Blattflächenindex bleibt gleich, die Oberfläche nennt die gerechnete Höhe |
-| 2 mittel | Parameterbaum | Höhe, Kronenansatz, Kronenradius, Dichteklasse | Rotationsellipsoid, LAD aus der Dichteklasse des Materialkatalogs (Annahme) |
-| 3 ernsthaft | PALM-Baum | Gattung; optional Höhe, Kronendurchmesser, LAI | Baumgenerator von palm_csd ([palm_csd](../../literatur/literatur.md#palm_csd_25_10)) |
+| Zellvegetation | Vegetation malen | Baumzellen, Hecke oder entfernen; Höhe; Pinselradius | Legacy-Regel: Baum LAD 1,0 m²/m³ von 40 % der Höhe bis zur Höhe, Hecke 2,0 m²/m³ vom Boden bis zur Höhe (Annahmen ohne Messgrundlage). Hat das Paket ein eigenes Hecken-LAD-Raster, bekommen neue und in der Höhe geänderte Hecken ihre LAD nach [Pocock et al. (2010)](../../literatur/literatur.md#pocock2010), Klasse neue Hecke; unveränderte Zellen behalten ihren Wert. Positive eigene Hecken-LAD wird auf ganze Schichten verteilt, der Blattflächenindex bleibt gleich, die Oberfläche nennt die gerechnete Höhe |
+| Parameterbaum | Baum | Höhe, Kronenansatz, Kronenradius, Dichteklasse | Rotationsellipsoid, LAD aus der Dichteklasse des Materialkatalogs (Annahme) |
+| PALM-Baum | PALM-Baum | Gattung; optional Höhe, Kronendurchmesser, LAI | Baumgenerator von palm_csd ([palm_csd](../../literatur/literatur.md#palm_csd_25_10)) |
+
+Bereits im Paket vorhandener flächiger Bestand kann Höhe und Blattflächenindex vorgeben;
+der Adapter berechnet daraus mit palm_csd ein LAD-Profil, ebenfalls ohne BAD.
+Ein Paket mit aufgelöstem Kronenvolumen liefert seine Dichtefelder dagegen direkt; zusätzliche
+Baumgeneratoren brauchen ein getrenntes Szenario. Siehe
+[aufgelöste Kronenvolumen](../../../spec/standortpaket.md#aufgeloeste-kronenvolumen).
 
 **PALM-Baum.** PALM selbst kennt keine Baumobjekte; es liest LAD und BAD aus dem statischen
 Treiber. Diese Felder erzeugt der zu PALM gehörende Generator palm_csd aus Einzelbaumdaten:
@@ -461,9 +471,11 @@ Oberkante und Kronenunterkante. Als Krone zeigt die Karte nur Baumkronen; Hecken
 Zellen. Lassen sich die Kronen nicht berechnen, zeigt die Karte die eingegebenen Kreise mit dem Hinweis „Kronen nicht
 berechnet, gezeigt sind die eingegebenen Kreise.“; den Grund nennt das Serverprotokoll.
 
-Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) werden orange
-gestrichelt gezeigt und nicht ergänzt. Der Fallbau bricht dann ab, außer „unvollständige
-Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
+Parameterbäume ohne vollständige Angaben zu Höhe, Kronenansatz, Kronenradius oder Dichteklasse
+(z. B. aus dem Baumkataster ohne Kronenansatz) werden orange gestrichelt gezeigt; diese Angaben
+werden nicht automatisch ergänzt. Der Fallbau bricht dann ab, außer „unvollständige Bäume
+weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht. Für PALM-Bäume gilt
+stattdessen die oben beschriebene Ergänzung aus Baumbibliothek und palm_csd-Vorgaben.
 
 ### Gebäude: Neubau, Abriss, Gebäude ändern
 
