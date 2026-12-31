@@ -17,6 +17,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   PALM-Brückenvorgaben stehen im Bauprotokoll; Hilfe und Methodenhinweise
   sind in Deutsch und Englisch ergänzt. Nachweise und Grenzen stehen in STATE.md.
 
+- `README.md` nennt beim LES-Fallbau in Deutsch und Englisch jetzt drei
+  korrigierte PALM-Quelldateien passend zum implementierten Stand.
+
 - Der Vergleichstest prüft nach Freigabe die Dämpfung des **Startwinds**
   in Deutsch und Englisch einschließlich Vergleichsbericht. Die Hilfe
   hebt die bestehende Kopplung an den maximal verkleinerten Puffer hervor;

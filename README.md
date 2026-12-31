@@ -20,7 +20,7 @@ PALM 25.10.1 rechnet die Strömung in der LES und die Oberflächen- und
 Strahlungsprozesse. Im Oberflächenmodus bleiben Luft und Wind vorgegeben.
 KlimaCheck berechnet Wetterprofile, Vorlauf- und Bodenanfangszustände,
 bildet Materialien und Vegetation ab und leitet Auswertegrößen wie UTCI ab.
-Für LES erstellt der Fallbauer korrigierte Kopien von zwei PALM-Quelldateien.
+Für LES erstellt der Fallbauer korrigierte Kopien von drei PALM-Quelldateien.
 Die Fallangaben protokollieren die Herkunft und Prüfsummen.
 
 Das Standortpaket liefert das Basismodell. Ein Rechenfall friert Szenario,
@@ -53,7 +53,7 @@ computes surface and radiation processes. The surface mode uses prescribed
 air conditions and wind. KlimaCheck computes weather profiles and initial
 conditions for spin-up and soil, maps materials and vegetation, and derives
 quantities such as UTCI. During case build, KlimaCheck prepares corrected
-copies of two PALM source files for LES. The build record logs provenance
+copies of three PALM source files for LES. The build record logs provenance
 and checksums.
 
 A site package supplies the base model. The saved case freezes the scenario,

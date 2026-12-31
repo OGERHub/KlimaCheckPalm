@@ -28,6 +28,53 @@ Gebäudezellen werden beim Zeichnen ausgelassen; ein anschließender Neubau
 ersetzt dort das Schattendach. Bestehende Szenarien ohne diese Maßnahme behalten
 ihren bisherigen zweidimensionalen Gebäudeexport.
 
+## Vollständiger Handbuchbau im Repository und englische Gegenfassungen (31.12.2026)
+
+Die Projektleitung beauftragt den vollständigen zweibändigen Handbuchbau über
+alle 38 Quellen (Band 1 und Band 2 in Deutsch und Englisch als Standalone-HTML,
+PDF und DOCX einschließlich Prüfung und Tests) mit Ablage direkt im Repository
+unter `docs/handbuch/` statt im unversionierten `out/`-Ordner. Die Option,
+zunächst nur einen Teilausschnitt zu bauen oder die Handbücher außerhalb des
+Repositorys abzulegen, wird verworfen. Parallel im Arbeitsbaum entstehende
+Änderungen (wie das Schattendach) werden über die Quellenkonfiguration
+nachgeführt.
+
+Für sämtliche bisher nur deutsch vorhandenen Handbuchquellen (`ARCHITECTURE.md`,
+`docs/web/de/zugaenge.md`, `docs/installationsanalyse.md`,
+`docs/installations-netz.md`, `docs/verteilter-betrieb.md`, `site/README.md`,
+`docs/opendata-abruf.md`, `docs/auswertung-konzept.md`,
+`docs/palm/antrieb-wege.md`, `docs/materialdatenbank.md`,
+`spec/standortpaket.md`, `spec/fallrezept.md`, `spec/materialeditor.md`,
+`spec/modellexport.md`, `spec/run-report.md`, `spec/vergleichsbericht.md`,
+`docs/literatur/gui-materialien.md` über `scripts/gui_materialliste.py --sprache en`
+und `docs/werkzeuge.md`) sowie als durchgehende englische Gegenfassung
+`install/README.en.md` für `install/README.md` werden englische
+Gegenfassungen an ihren kanonischen Repository-Pfaden angelegt und über
+`source-sha256` an den deutschen Ausgangsstand gebunden. Ihre Ablage,
+Quellbindung und Nachführung für die weitere Nutzung und künftige Umbauten
+werden in `docs/i18n/README.md` und im Handbuch-Manifest dokumentiert; die
+Alternative, die 18 Quellen im englischen Handbuch als deutsche
+Rückfallkapitel stehenzulassen, wird verworfen. Der technische
+Block-Rückfallmechanismus im Sammler bleibt als Absicherung bei künftigen
+Quelländerungen erhalten.
+
+## Festlegungen aus dem Handbuch-Review und README-Angleichung (31.12.2026)
+
+Die Projektleitung entscheidet die drei offenen Punkte aus dem erneuten Review
+des Handbuchkonzepts:
+
+1. Die vier Ablaufdiagramme aus `docs/laufverwaltung.md` werden für das
+   Handbuch redaktionell als Draw.io-/SVG-Paare geführt; ein automatischer
+   Mermaid-Konverter als zusätzliche Bauvorstufe wird verworfen.
+2. Gleichzeitige Handbuchbauten auf dasselbe Zielverzeichnis werden im
+   künftigen Bauwerkzeug über eine Dateisperre gegeneinander abgesichert,
+   statt parallele Aufrufe nur per Bedienvertrag auszuschließen.
+3. In `README.md` wird die Anzahl der beim LES-Fallbau korrigierten
+   PALM-Quelldateien in Deutsch und Englisch von zwei auf drei nachgezogen,
+   passend zum implementierten Stand in `core/klimacheck_core/palm_quelltext.py`
+   und `docs/web/de/anleitung.md` (`synthetic_turbulence_generator_mod.f90`,
+   `nesting_offl_mod.f90`, `diagnostic_output_quantities_mod.f90`).
+
 ## Startwind-Dämpfung im Vergleichstest festhalten (31.12.2026)
 
 Die Projektleitung gibt die Korrektur der veralteten Texterwartung in

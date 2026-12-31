@@ -49,6 +49,26 @@ ausgeführt. Die Browserabnahme und der Modelllauf bleiben offen. Der
 Arbeitsstand ist nicht im laufenden Dienst bereitgestellt und nicht
 committet; produktive Daten, Dienste und Warteschlangen wurden nicht geändert.
 
+## Handbuch-Review geprüft und README auf drei PALM-Quelldateien nachgezogen (31.12.2026)
+
+Der erneute Konzeptreview unter
+`out/handbuch-analyse-2026-12-31/review_handbuchbau_aktuell.md` ist gegen das
+lokale Konzept und die referenzierten Quelldateien im Repository geprüft. Die
+fünf Befunde (Sprachfilter bei gemischten Quellen, Datenvertrag für externe
+Bereichsadressierung samt bewusstem Ausschluss, strukturierter
+Literatursammelweg für Materialtabellen, einheitliche Generationsstruktur
+beim Erstbau und fehlende Grafikvorstufe für die vier Laufverwaltungsabläufe)
+sind am Bestand bestätigt.
+
+Die Projektleitung hat die drei daraus folgenden Entscheidungen getroffen
+(DECISIONS): Die vier Abläufe aus `docs/laufverwaltung.md` werden für das
+Handbuch redaktionell als Draw.io-/SVG-Paare geführt, gleichzeitige
+Handbuchbauten auf dasselbe Ziel erhalten im Konzept eine Dateisperre, und
+`README.md` ist in Deutsch und Englisch von zwei auf drei korrigierte
+PALM-Quelldateien je LES-Fall nachgezogen. Die lokalen Konzeptdateien unter
+`out/handbuch-analyse-2026-12-31/` und ein Handbuchsammler wurden in diesem
+Schritt noch nicht geändert beziehungsweise implementiert.
+
 ## Fachabgleich 0.3: Rest Anleitung 8–13, OpenData und Startwind (31.12.2026)
 
 Der beauftragte beschreibende Abgleich ist in der festgelegten Reihenfolge
