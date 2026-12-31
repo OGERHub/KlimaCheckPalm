@@ -12,6 +12,41 @@ zeigt Wirkung und Befehle ohne Änderungen. Die Ausführung verlangt die Eingabe
 `AUSFUEHREN`; fehlende Systempakete stoppen den Ablauf. Der Assistent verwendet
 keine Rechteerhöhung.
 
+Vor dem Plan einer vollständigen Installation fragt der Assistent die
+wichtigsten Einstellungen mit den geladenen Werten als Vorgabe ab:
+Rolle, Datenordner, Job- und Batchordner sowie je nach Rolle PALM-Arbeitsordner,
+Prozesszahl, Webport, Abarbeiter und Knotenschlüsseldatei. Dazu kommen ein
+optionales PALM-Archiv und die vorhandene Dienstauswahl. Unter **Rolle und
+Pfade einstellen → Wichtigste Einstellungen mit Vorgaben abfragen** lässt
+sich diese Folge auch gesondert öffnen. Weitere Pfade bleiben einzeln einstellbar.
+
+**Der Datenordner ist frei wählbar.** Ohne gespeicherte oder ausdrücklich
+gesetzte Angabe gilt `~/klimacheck_daten`; eine eigene Festplatte oder ein
+Verzeichnis namens `/datadisk` ist nicht erforderlich. Mit Enter bleibt der
+jeweils angezeigte Wert erhalten. Neue abhängige Ablagepfade folgen der
+gewählten Datenwurzel, ausdrücklich eingestellte Pfade bleiben sichtbar.
+Eigene Pfade absolut eingeben. Die Abfrage selbst verschiebt keine vorhandenen Daten. Der klassische
+Dialog `--interaktiv` fragt die Grundeinstellungen jetzt auch für die
+Rolle `gesamt` ab; `--rolle` ohne `--interaktiv` bleibt die steuerbare
+Kommandozeile ohne Fragen.
+
+### Essential settings (English)
+
+Before showing the plan for a full installation, the assistant asks for
+the role, data directory, job and batch directories and, depending on the
+role, the PALM working directory, process count, web port, worker and node
+key file. It also asks for an optional PALM archive and the existing service
+selection. Loaded values are shown as defaults; press Enter to keep them.
+The guided sequence is also available under **Configure role and paths**.
+Additional paths can still be edited individually.
+
+The data directory is freely selectable. The existing default is
+`~/klimacheck_daten`; `/datadisk` and a separate disk are optional. Derived
+storage paths follow the selected root, while explicit settings remain
+visible. Enter custom paths as absolute paths. Answering the questions does not move existing data. The classic
+`--interaktiv` dialogue now also covers the single-machine role `gesamt`;
+`--rolle` without `--interaktiv` keeps the non-interactive interface.
+
 ```bash
 bash install/installieren.sh --assistent --umgebung /absoluter/pfad/umgebung.sh
 bash install/installieren.sh --assistent --text --umgebung /absoluter/pfad/umgebung.sh

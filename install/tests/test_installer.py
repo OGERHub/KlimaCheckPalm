@@ -433,6 +433,51 @@ chmod +x "$v/bin/python"''')
         self.assertIn("KillMode=process", unit.read_text())
         self.assertNotIn("systemctl:", self.spur.read_text())
 
+    def test_gesamtdialog_freie_pfade_werden_gespeichert_und_erneut_geladen(self):
+        ziel = self.ort / 'eigene Daten mit Leerzeichen'
+        arbeit = self.ort / 'lokale Rechnungen'
+        jobs = self.ort / 'eigene Jobs'
+        # Den echten Dialog bis zu seinem gemeinsam verwendeten KlimaCheck-Schritt ausführen.
+        # Paketbezug, PALM-Bau und echte Dienste gehören nicht zu diesem Dialogtest.
+        self.write(self.repo / 'install/ablauf.py', '''import json, os, sys
+from pathlib import Path
+pfad = Path(__file__).with_name('dialog_plan.json')
+pfad.write_text(json.dumps({k: os.environ[k] for k in
+    ('KC_DATEN', 'KC_PALM_ARBEIT', 'KC_JOBS', 'KC_PORT', 'KC_KERNE', 'KC_ABARBEITER')}))
+cmd = ['bash', str(Path(__file__).with_name('04_klimacheck.sh'))]
+teile = ['klimacheck', str(len(cmd)), *cmd, 'pruefung', '1', 'true', 'ende', '0']
+sys.stdout.buffer.write(('\\0'.join(teile)+'\\0').encode())
+''')
+        eingabe = '\n'.join([str(ziel), str(arbeit), str(jobs), '4', '8123', '0', '', 'nein', 'j'])+'\n'
+        ausgabe = self.aufruf('installieren.sh', '--interaktiv', '--rolle', 'gesamt', eingabe=eingabe)
+        plan = json.loads((self.repo / 'install/dialog_plan.json').read_text())
+        self.assertEqual(plan, dict(KC_DATEN=str(ziel), KC_PALM_ARBEIT=str(arbeit), KC_JOBS=str(jobs),
+                                    KC_KERNE='4', KC_PORT='8123', KC_ABARBEITER='0'))
+        self.assertIn('Installation geprüft', ausgabe)
+        self.assertTrue((ziel / 'projekte').is_dir())
+        self.assertTrue((ziel / 'gemeinsam').is_dir())
+        vorher = self.umgebung.read_bytes()
+        # Ohne erneute Angaben die gespeicherte Umgebung im echten Shell-Lader wiederverwenden.
+        env = self.env.copy()
+        for name in ('KC_DATEN', 'KC_BATCHES', 'KC_KERNE'):
+            env.pop(name, None)
+        r = subprocess.run(['bash', '-c', 'source "$1"; lade_umgebung; install_vorgaben; '
+                            'printf "%s\\0" "$KC_DATEN" "$KC_JOBS" "$KC_PORT" "$KC_KERNE" "$KC_ABARBEITER"',
+                            '_', str(self.repo / 'install/lib.sh')], env=env, capture_output=True, check=True)
+        self.assertEqual(r.stdout.decode().split('\0')[:-1], [str(ziel), str(jobs), '8123', '4', '0'])
+        self.assertEqual(self.umgebung.read_bytes(), vorher)
+        self.assertNotIn('systemctl:', self.spur.read_text())
+
+    def test_gesamtdialog_enter_bestaetigt_vorgaben_ohne_installation(self):
+        ausgabe = self.aufruf('installieren.sh', '--interaktiv', eingabe='\n' * 10)
+        self.assertIn('Rolle (gesamt, web oder rechner) [gesamt]', ausgabe)
+        self.assertIn(f'Datenordner (frei wählbar) [{self.daten}]', ausgabe)
+        self.assertIn('Anzahl PALM-Prozesse [2]', ausgabe)
+        self.assertIn('Port des Webdienstes [8008]', ausgabe)
+        self.assertIn('Einrichtung abgebrochen.', ausgabe)
+        self.assertFalse(self.umgebung.exists())
+        self.assertFalse(self.spur.exists())
+
     def test_installationspruefung_ohne_datenmanifest_gesamttest_prueft_es(self):
         arbeit = self.ort/"palm_arbeit"
         quelle = self.ort/"palm_quelle"

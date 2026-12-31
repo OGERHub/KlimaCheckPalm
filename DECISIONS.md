@@ -1,5 +1,19 @@
 # DECISIONS – Entscheidungen
 
+## Installationsparameter mit Vorgaben abfragen (31.12.2026)
+
+Die Projektleitung verlangt eine frei wählbare Datenablage und eine Abfrage
+der wichtigsten Installationsparameter mit Vorgaben. Die Datenwurzel ist
+bereits konfigurierbar; ihre bestehende Vorgabe ist `~/klimacheck_daten`.
+Der klassische Dialog fragt künftig auch für den Einzelrechner Datenpfad,
+PALM-Arbeits- und Jobordner, Prozesszahl, Webport und Abarbeiter ab. Der
+Installationsassistent bietet dieselben Grundeinstellungen vor dem Plan
+der vollständigen Installation an. Geladene Werte und die vorhandenen
+rollenabhängigen Vorgaben bleiben die Grundlage; zusätzliche Pfade lassen
+sich weiterhin einzeln bearbeiten. Die Abfrage verschiebt keine Daten und
+startet keinen Dienst. Maßgeblich für die Ausführung bleiben der angezeigte
+Plan und die schon vorhandene Bestätigung.
+
 ## Materialflächen beim Digitalisieren unterscheiden (31.12.2026)
 
 Die Projektleitung bestätigt die Basisfarben, wünscht aber eine bessere

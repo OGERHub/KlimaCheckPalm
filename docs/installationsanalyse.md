@@ -1,6 +1,8 @@
 # Installationslogik und Terminalverwaltung
 
-Stand: 10.12.2026; ergänzt um die geführte Netzeinrichtung am 11.12.2026. Codeprüfung auf Basis `50ebab7` und der Änderungen im
+Grundfassung: 10.12.2026; ergänzt um die geführte Netzeinrichtung am 11.12.2026
+und die Parameterabfrage am 31.12.2026. Die damalige Codeprüfung beruhte auf
+`50ebab7` und den Änderungen im
 Arbeitszweig `feat/installationsassistent`. Dieser Bericht beschreibt den
 Repository-Stand. Er ist kein Nachweis einer ausgeführten Installation auf
 dem Betriebsrechner. Auftrag und Abgrenzung stehen in [DECISIONS](../DECISIONS.md).
@@ -112,6 +114,13 @@ Komponentenskripte bleiben maßgeblich; deren Herkunft und Lizenzen stehen in
 `KC_UMGEBUNG` ist die lokale Konfiguration, `KC_REPO` das aktuelle Checkout.
 `KC_DATEN` enthält den fachlichen Datenbestand. `KC_PAKETE`, `KC_SZENARIEN`,
 `KC_BATCHES` und `KC_PROTOKOLL` werden ohne eigene Vorgabe daraus abgeleitet.
+Vor dem Plan einer vollständigen Installation fragt der Assistent die
+wichtigsten Werte geführt ab; derselbe Dialog ist unter der Konfiguration
+erreichbar. Der Datenordner ist frei wählbar, mit der bestehenden Vorgabe
+`~/klimacheck_daten`. Der klassische Dialog berücksichtigt jetzt ebenfalls
+die Rolle `gesamt`, einschließlich Daten-/Jobpfad, Prozesszahl, Port und
+Abarbeiter. Der [Installationsleitfaden](../install/README.md) enthält die
+deutsche und englische Beschreibung dieser Abfrage.
 Bei Änderung der Datenwurzel werden solche abgeleiteten alten Dateivorgaben
 verworfen; ausdrücklich eingegebene Pfade bleiben sichtbar erhalten. Das
 ändert Pfadzuweisungen und verschiebt keine Daten.

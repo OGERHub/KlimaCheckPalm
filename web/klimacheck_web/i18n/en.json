@@ -4578,6 +4578,7 @@
  "cli.install_manager.field.palm_level": "PALM level by CPU (konservativ, v2, v3, v4, nativ)",
  "cli.install_manager.field.palm_level_confirmed": "PALM level confirmed (1)",
  "cli.install_manager.field.palm_level_default": "PALM level as default (1) or conservative (0)",
+ "cli.install_manager.basic_settings": "Review essential settings with defaults",
  "cli.install_manager.menu.konfiguration": "Configure role and paths",
  "cli.install_manager.menu.bestand": "Inspect files and system packages",
  "cli.install_manager.menu.plan": "Preview installation plan",

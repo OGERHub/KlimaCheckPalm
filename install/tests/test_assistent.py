@@ -217,20 +217,55 @@ class Assistent(unittest.TestCase):
 
     def test_textoberflaeche_bestaetigung_erforderlich(self):
         k = self.kontext()
-        with patch('builtins.input',side_effect=['6','','NEIN','13']), patch.object(a.Manager,'ausfuehren',side_effect=AssertionError('Keine Freigabe')), contextlib.redirect_stdout(io.StringIO()):
+        # Zehn Grundeinstellungen, danach Plananzeige und vorhandene Ausführungsbestätigung.
+        with patch('builtins.input',side_effect=['6', *([''] * 11), 'NEIN', '13']), patch.object(a.Manager,'ausfuehren',side_effect=AssertionError('Keine Freigabe')), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(ui.starten(k,textmodus=True),0)
         self.assertFalse(k.zustandsdatei.exists())
 
     def test_textoberflaeche_geaenderter_plan_sperrt_ausfuehrung(self):
         k = self.kontext()
-        def eingabe(*args):
-            k.setzen('KC_PORT','9011')
-            return 'AUSFUEHREN'
+        def eingabe(titel, vorgabe=''):
+            if titel == a.T('confirm', token='AUSFUEHREN'):
+                k.setzen('KC_PORT','9011')
+                return 'AUSFUEHREN'
+            return vorgabe
         with patch.object(ui.Zeilenansicht,'waehlen',side_effect=['ausfuehren','ende']), \
              patch.object(ui.Zeilenansicht,'zeigen'), patch.object(ui.Zeilenansicht,'eingabe',side_effect=eingabe), \
              patch.object(a.Manager,'ausfuehren',side_effect=AssertionError('Plan wurde verändert')):
             self.assertEqual(ui.starten(k,textmodus=True),0)
         self.assertFalse(k.zustandsdatei.exists())
+
+    def test_grundeinstellungen_freier_datenpfad_und_rollenabhaengige_vorgaben(self):
+        for rolle in ('gesamt', 'web', 'rechner'):
+            with self.subTest(rolle=rolle):
+                k = self.kontext(KC_ROLLE=rolle)
+                ziel = str(self.ort / 'frei gewählte Ablage')
+                fragen = []
+                def antwort(titel):
+                    fragen.append(titel)
+                    return ziel if titel.startswith(a.T('field.data')+' [') else ''
+                with patch('builtins.input', side_effect=antwort), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertTrue(ui.grundeinstellungen(k, ui.Zeilenansicht()))
+                self.assertEqual(k.werte['KC_DATEN'], ziel)
+                self.assertEqual(k.werte['KC_BATCHES'], ziel+'/batches')
+                self.assertEqual(k.werte['KC_PAKETE'], ziel+'/pakete')
+                self.assertEqual(k.werte['KC_SZENARIEN'], ziel+'/szenarien')
+                self.assertEqual(k.werte['KC_KERNE'], '2')
+                self.assertEqual(k.dienst, 'nein')
+                texte = '\n'.join(fragen)
+                self.assertEqual(a.T('field.cores')+' [' in texte, rolle != 'web')
+                self.assertEqual(a.T('field.port')+' [' in texte, rolle != 'rechner')
+                if rolle != 'gesamt':
+                    self.assertEqual(k.werte['KC_JOBS'], ziel+'/JOBS')
+                self.assertFalse(self.umgebung.exists())
+
+    def test_grundeinstellungen_eof_startet_keine_installation(self):
+        k = self.kontext()
+        with patch.object(ui.Zeilenansicht, 'waehlen', side_effect=['ausfuehren', 'ende']), \
+             patch('builtins.input', side_effect=EOFError), \
+             patch.object(a.Manager, 'ausfuehren', side_effect=AssertionError('Abfrage abgebrochen')):
+            self.assertEqual(ui.starten(k, textmodus=True), 0)
+        self.assertFalse(self.umgebung.exists())
 
     def test_rauchtest_prueft_zuerst_palm_jobpfade(self):
         plan = a.plan_erzeugen(self.kontext(),'rauchtest')

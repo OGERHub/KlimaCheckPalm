@@ -10,6 +10,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Die Installation fragt wichtige Parameter mit geladenen Vorgaben ab,
+  im Assistenten vor dem Plan und im klassischen Dialog nun auch für
+  Einzelrechner. Der Datenordner bleibt frei wählbar; die bisherige Vorgabe
+  ist ~/klimacheck_daten. Freie Pfade, Speicherung und erneute Nutzung sind
+  mit künstlichen Installationen geprüft; der bestehende Neuinstallations-
+  Webtest mit ASGI-Zeitlimit bleibt ein gesonderter offener Nachweis.
 - Der Standortvertrag ordnet Kopfdaten und Rasterprüfung ihren tatsächlichen
   Lesern zu und beschreibt Speicherung und Entfernen optionaler Felder.
   Der OpenData-Bericht präzisiert bestehende Abschlusskriterien, optionale

@@ -57,7 +57,7 @@ if [ -n "$rolle" ]; then export KC_ROLLE=$rolle; fi
 lade_umgebung
 repo_pruefen          # vor jedem Schreiben und jedem Teilschritt (Nachtrag B1, creu 23.12.2026)
 if [ "$dialog" -eq 1 ] && [ -z "$rolle" ]; then
-  frage rolle "Rolle (web, rechner oder gesamt)" "${KC_ROLLE:-web}"
+  frage rolle "Rolle (gesamt, web oder rechner)" "${KC_ROLLE:-gesamt}"
   if [ -f "$KC_UMGEBUNG" ] && [ "$rolle" != "${KC_ROLLE:-gesamt}" ]; then
     echo "Die Umgebungsdatei gehört zur Rolle ${KC_ROLLE:-gesamt}. Für die neue Rolle eine andere KC_UMGEBUNG wählen." >&2
     exit 2
@@ -65,6 +65,22 @@ if [ "$dialog" -eq 1 ] && [ -z "$rolle" ]; then
   export KC_ROLLE=$rolle
 fi
 case "${KC_ROLLE:-gesamt}" in
+  gesamt)
+    if [ "$dialog" -eq 1 ]; then
+      alte_daten=${KC_DATEN:-}
+      frage KC_DATEN "Datenordner (frei wählbar)" "${KC_DATEN:-$HOME/klimacheck_daten}"
+      if [ -n "$alte_daten" ] && [ "$alte_daten" != "$KC_DATEN" ]; then
+        unset KC_BATCHES KC_PAKETE KC_SZENARIEN KC_PROTOKOLL
+      fi
+      frage KC_PALM_ARBEIT "Lokaler PALM-Arbeitsordner" "${KC_PALM_ARBEIT:-${KC_DEV:-$HOME/dev}/_palm_runs}"
+      frage KC_JOBS "PALM-Jobordner" "${KC_JOBS:-$KC_PALM_ARBEIT/JOBS}"
+      frage KC_KERNE "Anzahl PALM-Prozesse" "${KC_KERNE:-$(python3 "$H/../core/klimacheck_core/laufzeit.py" kerne 2>/dev/null || echo 8)}"
+      frage KC_PORT "Port des Webdienstes" "${KC_PORT:-8008}"
+      frage KC_ABARBEITER "Aufträge auf diesem Rechner abarbeiten (1 ja, 0 nein)" "${KC_ABARBEITER:-1}"
+      [ -n "$archiv" ] || frage archiv "Pfad zum PALM-Archiv (leer für vorhandene Dateien oder Download)"
+      [ -n "$dienst" ] || frage dienst "Benutzerdienst (nein, vorbereiten oder starten)" nein
+    fi
+    ;;
   web|rechner)
     if [ "$dialog" -eq 1 ]; then
       alte_daten=${KC_DATEN:-}

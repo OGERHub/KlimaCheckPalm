@@ -4578,6 +4578,7 @@
  "cli.install_manager.field.palm_level": "PALM-Stufe nach CPU (konservativ, v2, v3, v4, nativ)",
  "cli.install_manager.field.palm_level_confirmed": "PALM-Stufe bestätigt (1)",
  "cli.install_manager.field.palm_level_default": "PALM-Stufe als Vorgabe (1) oder konservativ (0)",
+ "cli.install_manager.basic_settings": "Wichtigste Einstellungen mit Vorgaben abfragen",
  "cli.install_manager.menu.konfiguration": "Rolle und Pfade einstellen",
  "cli.install_manager.menu.bestand": "Vorhandene Dateien und Systempakete anzeigen",
  "cli.install_manager.menu.plan": "Installationsplan nur ansehen",

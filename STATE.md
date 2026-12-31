@@ -1,5 +1,33 @@
 # STATE – Stand der Umsetzung
 
+## Installation: wichtige Einstellungen geführt abfragen (31.12.2026)
+
+Vor dem Plan einer vollständigen Installation fragt der Assistent die
+wichtigsten Werte mit den geladenen Einstellungen als Vorgaben ab. Die
+Folge ist auch im Konfigurationsmenü erreichbar. Im klassischen Dialog
+werden jetzt ebenfalls für gesamt Daten-, PALM-Arbeits- und Jobordner,
+Prozesszahl, Port und Abarbeiter abgefragt. Für eine neue Umgebung folgt
+die Rolle der gemeinsamen Vorgabe gesamt. Die Datenwurzel ist frei wählbar;
+ohne Vorgabe gilt weiterhin ~/klimacheck_daten. Die bestehenden Bestätigungen
+und der ausführbare Schrittplan bleiben erhalten; die Abfrage verschiebt
+keine Daten. Leitfaden und neue Oberflächentexte sind DE/EN abgeglichen.
+
+Vier neue Tests prüfen Vorgaben, rollenabhängige Fragen, Abbruch sowie freie
+Pfade mit Leerzeichen, Speicherung durch den echten KlimaCheck-Schritt und
+erneutes Laden. Die gemeinsame Auswahl zu Installation, Paketvertrag,
+OpenData, Hilfe und Sprache bestand auf Basis von `7ae2db7` plus Arbeitsbaum
+mit 169 Tests. Downloads, PALM-Bau und Dienste sind in den Dialogtests durch
+isolierte Ersatzprogramme abgegrenzt; keine reale Neuinstallation behauptet.
+
+Die getrennte bestehende Neuinstallationsprüfung bestand mit einem von zwei
+Tests: Die Server-Startprüfung bestand; die Nutzerkette bis zum ersten
+Projekt endet weiterhin bei der ersten Anfrage an /api/standorte im
+5-s-ASGI-Zeitlimit. Dieser bereits dokumentierte fehlende Nachweis bleibt
+offen. Der Test entfernt geerbte KC-Variablen vor seinem Kindprozess;
+die außen gesetzte Testoption für Threads ändert diesen Ablauf nicht.
+Keine Anmeldung, Middleware, Dienste oder laufenden Rechnungen geändert.
+Noch nicht committet; keine Auslieferung im laufenden Dienst geprüft.
+
 ## Fachabgleich 0.3: Kopfdaten, Kartenraster und OpenData-Abschluss (31.12.2026)
 
 Der Standortvertrag führt alle 19 Schemafelder mit ihrem tatsächlichen Leser

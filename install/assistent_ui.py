@@ -177,6 +177,46 @@ class Bildschirm:
             self.f.refresh()
 
 
+def grundeinstellungen(k, ui):
+    """Wichtige Parameter vor dem Installationsplan, mit den geladenen Vorgaben."""
+    def frage(name):
+        alt = k.werte.get(name, '')
+        titel = T('field.'+FELDER[name])
+        if name == 'KC_ROLLE':
+            titel += ' (gesamt / web / rechner)'
+        wert = ui.eingabe(titel, alt)
+        if wert is None:
+            return False
+        if wert != alt:
+            k.setzen(name, wert)
+        return True
+
+    if not frage('KC_ROLLE') or not frage('KC_DATEN'):
+        return False
+    rolle = k.werte['KC_ROLLE']
+    felder = []
+    if rolle != 'web':
+        felder.append('KC_PALM_ARBEIT')
+    felder += ['KC_JOBS', 'KC_BATCHES']
+    if rolle != 'web':
+        felder.append('KC_KERNE')
+    if rolle != 'rechner':
+        felder += ['KC_PORT', 'KC_ABARBEITER']
+    if rolle != 'gesamt':
+        felder.append('KC_KNOTENSCHLUESSEL')
+    for name in felder:
+        if not frage(name):
+            return False
+    archiv = ui.eingabe(T('archive_input'), k.archiv)
+    if archiv is None:
+        return False
+    dienst = ui.eingabe(T('service_mode')+' (nein / vorbereiten / starten)', k.dienst)
+    if dienst is None:
+        return False
+    k.archiv, k.dienst = archiv, dienst
+    return True
+
+
 def bedienen(k, ui):
     while True:
         titel = T('title')+' | '+k.werte['KC_ROLLE']+' | '+str(k.umgebung)
@@ -193,13 +233,16 @@ def bedienen(k, ui):
             elif auswahl == 'konfiguration':
                 while True:
                     feld = ui.waehlen(T('menu.konfiguration'),
+                        [('GRUNDEINSTELLUNGEN', T('basic_settings'))]+
                         [(name, T('field.'+code)+': '+k.werte.get(name, '')) for name, code in FELDER.items()]+
                         [('PALM_ARCHIV', T('archive_input')+': '+k.archiv),
                          ('DIENST', T('service_mode')+': '+k.dienst),
                          ('PALM_STUFE', T('palm_level_dialog')+': '+(k.werte.get('KC_PALM_STUFE') or 'konservativ'))])
                     if feld is None:
                         break
-                    if feld == 'PALM_STUFE':
+                    if feld == 'GRUNDEINSTELLUNGEN':
+                        grundeinstellungen(k, ui)
+                    elif feld == 'PALM_STUFE':
                         palm_stufe_dialog(k, ui)
                     elif feld == 'DIENST':
                         wert = ui.waehlen(T('service_mode'), [(x, T('service.'+x)) for x in ('nein','vorbereiten','starten')])
@@ -223,6 +266,8 @@ def bedienen(k, ui):
             else:
                 fortsetzen = auswahl == 'fortsetzen'
                 aktion, ziel, instanz = 'installation', '', '0.2'
+                if auswahl == 'ausfuehren' and not grundeinstellungen(k, ui):
+                    continue
                 if fortsetzen:
                     alt = Manager(plan_erzeugen(k)).lesen()
                     if not alt:
