@@ -44,6 +44,11 @@ daraus, ohne aktuelle Projektdaten nachzuladen. Das vollständige NetCDF-Eingabe
 bündelt vorbereitete PALM-Eingaben, Meteo und Fallsteuerung; Ergebnisdaten bleiben
 getrennt. Vertrag: [Modellexport](spec/modellexport.md).
 
+Die reguläre [Schattendachmaßnahme](docs/palm/schattendach.md) verwendet
+eigene Höhen-/Aufbauraster, die Paket-, Domain- und GeoPackage-Export erhalten.
+Der PALM-Adapter ergänzt bei vorhandenen Dächern die 3D-Gebäudegeometrie
+mit Typ 7 und freiem Luftraum darunter; ohne Dächer bleibt der 2D-Export erhalten.
+
 ## Stränge und Schnittstellen
 
 | Strang | Ordner | Aufgabe | darf importieren |

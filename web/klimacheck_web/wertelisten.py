@@ -31,6 +31,7 @@ WERKZEUGE = {
     "gebaeude": "tool.new_building",
     "abriss": "tool.demolition",
     "gebaeude_aendern": "tool.modify_building",
+    "schattendach": "tool.shade_roof",
 }
 
 AUSWERTUNGEN = {

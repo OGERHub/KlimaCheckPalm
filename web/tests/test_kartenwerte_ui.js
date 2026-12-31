@@ -27,6 +27,8 @@ for(const zeile of ['t_material: Laubstreu auf Lehm','soil_type: 2','albedo: 0.0
 const wiese=K.text(K.eingabezelle(z,0,1,leser));
 assert(wiese.includes('t_material: Wiese')&&!wiese.includes('veg_lai:')&&!wiese.includes('soil_type:'));
 assert(K.text(K.eingabezelle(z,0,2,leser)).includes('wall: Lehmwand'));
+const dach=K.text(K.eingabezelle({...z,schattendach_unterkante:[[3.2,0,0]],schattendach_code:[[0,0,0]]},0,0,leser));
+assert(dach.includes('base: 3.2 m')&&dach.includes('roof: default')&&dach.includes('t_material: Laubstreu auf Lehm'));
 assert(K.text(K.eingabezelle({...z,kartenherkunft:[[4,2,3]]},0,0,leser)).includes('source: 4'));
 assert(K.text(K.eingabezelle({...z,boden_typ:[[6,0,0]]},0,0,leser)).includes('soil_type: 6'));
 assert(K.text(K.eingabezelle({...z,gelaende:[[1.25,2,null]],gelaende_ursprung_m_nhn:110},0,0,leser)).includes('terrain_nhn: 111.25 m'));

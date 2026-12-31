@@ -1060,7 +1060,8 @@ class Speicher:
                                        | ({"winddamp": True} if e.get("pufferart") == "gleichmaessig" else {}))
         rechnung["utc_versatz"] = versatz_fuer_fall(paket, rechnung["tag"], rechnung["utc_versatz"])["utc_versatz"]
         hm = round(max(e.get("_hmax") or self.hmax(sid),
-                       fft_vorschau.szene_hmax(paket, float(rechnung["kontext"] or 0.0), massnahmen)), 2)
+                       fft_vorschau.szene_hmax(paket, float(rechnung["kontext"] or 0.0), massnahmen,
+                                               dz=(e.get("palm") or {}).get("dz_m"))), 2)
         prot = ideal = None
         if e.get("antrieb_reihe"):
             prot = json.loads(Path(e["antrieb_reihe"]).read_text(encoding="utf-8"))
@@ -1238,6 +1239,8 @@ class Speicher:
             "gebaeude_typ_vorgabe": int(self.katalog["gebaeude"]["palm_building_type"]),
             "wand_code": None if a.wand_code is None else a.wand_code.astype(int).tolist(),
             "dach_code": None if a.dach_code is None else a.dach_code.astype(int).tolist(),
+            "schattendach_unterkante": raster(a.schattendach_unterkante),
+            "schattendach_code": None if a.schattendach_code is None else a.schattendach_code.astype(int).tolist(),
             "gebaeude_materialien": {int(c): m.get("name") or m.get("herkunft", f"Satz {c}")
                                      for c, m in (anzeige_mat.get("gebaeude") or {}).items()},
             "boden_code": a.boden_code.astype(int).tolist(),
@@ -2130,7 +2133,8 @@ class Speicher:
             r["hmax"] = float(basis_hm)
         anker = r["hmax"]
         hm = round(max(float(anker), fft_vorschau.szene_hmax(
-            alt["eingaben"]["paket"], float(r.get("kontext") or 0.0), (sz or {}).get("massnahmen"))), 2)
+            alt["eingaben"]["paket"], float(r.get("kontext") or 0.0), (sz or {}).get("massnahmen"),
+            dz=(r.get("palm") or {}).get("dz_m"))), 2)
         if hm > float(basis_hm) + 1e-9:
             raise Meldung("msg.course.idea_changes_grid",
                           "Die Idee ist höher als der Basislauf; das Gitter ändert sich und ein Vergleich ist nicht möglich",

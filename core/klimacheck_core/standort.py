@@ -69,6 +69,8 @@ class Standort:
     boden_typ: np.ndarray | None = None   # PALM-Standardtyp im Szenario, 0 = Vorgabe des Materials
     boden_profil_code: np.ndarray | None = None  # ursprünglicher Bodensatz bei reiner Belagszuweisung
     gelaende_ursprung_m_nhn: float | None = None  # NHN-Höhe, zu der das Geländeraster relativ ist
+    schattendach_unterkante: np.ndarray | None = None  # [m über lokalem Grund], 0 = kein Dach
+    schattendach_code: np.ndarray | None = None        # Gebäudesatz; 0 = PALM-Brückenvorgabe
 
     @property
     def form(self) -> tuple[int, int]:
@@ -76,8 +78,8 @@ class Standort:
 
 
 GRUEN = ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")
-PAKET_CODE_RASTER = ("wand_code", "dach_code", "boden_typ", "boden_profil_code")
-PAKET_RASTER = (*PAKET_CODE_RASTER, "veg_lad", "veg_lai")
+PAKET_CODE_RASTER = ("wand_code", "dach_code", "boden_typ", "boden_profil_code", "schattendach_code")
+PAKET_RASTER = (*PAKET_CODE_RASTER, "veg_lad", "veg_lai", "schattendach_unterkante")
 VEG_TYPEN = {0, 1, 2, 3}                     # keine, Baum, Hecke, Bestand
 PALM_BODENTYPEN = tuple(range(1, 7))         # soil_type_name in land_surface_model_mod.f90, PALM 25.10.1
 
@@ -266,6 +268,15 @@ def standortbefunde(s: Standort, katalog: dict, *, erfassung: bool = False) -> l
     geb = s.gebaeude_hoehe > 0
     if np.any(np.isnan(s.gebaeude_hoehe)):
         f.append(Meldung("msg.case_build.building_height_nan", "gebaeude_hoehe enthält NaN"))
+    sh = s.schattendach_unterkante
+    sd = np.zeros(form, bool) if sh is None else sh > 0
+    if sh is not None and (not np.isfinite(sh).all() or np.any(sh < 0) or np.any(sd & geb)):
+        f.append(Meldung("msg.case_build.shade_roof_invalid", "Ungültige Schattendachgeometrie."))
+    if s.schattendach_code is not None:
+        codes = s.schattendach_code
+        fehlt = sorted(set(np.unique(codes[sd]).tolist()) - {0} - _materialcodes(s, "gebaeude"))
+        if fehlt or np.any(codes < 0) or np.any((codes != 0) & ~sd):
+            f.append(Meldung("msg.case_build.shade_roof_material_invalid", "Ungültige Dachaufbaucodes."))
     n = int(np.count_nonzero(s.boden_code[geb]))
     if n:
         f.append(Meldung("msg.case_build.building_cells_with_ground_material",

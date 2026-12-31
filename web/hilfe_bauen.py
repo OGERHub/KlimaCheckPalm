@@ -76,6 +76,8 @@ ABSCHNITTSANKER = {
     '6. Interventions and vegetation': '6-maßnahmen-und-vegetation',
     'Gebäude: Neubau, Abriss, Gebäude ändern': 'gebäude-neubau-abriss-gebäude-ändern',
     'Buildings: add, demolish and edit': 'gebäude-neubau-abriss-gebäude-ändern',
+    'Schattendach': 'schattendach',
+    'Shade roof': 'schattendach',
     'Fassaden- und Dachbegrünung': 'fassaden--und-dachbegrünung',
     'Green facades and roofs': 'fassaden--und-dachbegrünung',
     'Plan als Vorlage': 'plan-als-vorlage',

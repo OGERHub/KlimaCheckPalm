@@ -146,7 +146,7 @@ def domain_gpkg(pfad, domain_datei):
     raster = {f.name: getattr(s, f.name) for f in fields(s)
               if isinstance(getattr(s, f.name), np.ndarray) and f.name not in KRONENRASTER}
     props = {name: "float" if values.dtype.kind == "f" else "int" for name, values in raster.items()}
-    props.update(zeile="int", spalte="int", boden_ref="str", wand_ref="str", dach_ref="str")
+    props.update(zeile="int", spalte="int", boden_ref="str", wand_ref="str", dach_ref="str", schattendach_ref="str")
     mat = _materialien(s, katalog)
     available = {r["referenz"] for r in mat}
     a, b, c, d, e, f = transform(s)
@@ -171,7 +171,9 @@ def domain_gpkg(pfad, domain_datei):
                     p.update(zeile=i, spalte=j,
                              boden_ref=ref("boden", int(s.boden_code[i, j])) if not geb else "",
                              wand_ref=ref("gebaeude", int(p.get("wand_code", 0))) if geb else "",
-                             dach_ref=ref("gebaeude", int(p.get("dach_code", 0))) if geb else "")
+                             dach_ref=ref("gebaeude", int(p.get("dach_code", 0))) if geb else "",
+                             schattendach_ref=(ref("gebaeude", int(p.get("schattendach_code", 0)))
+                                              if p.get("schattendach_unterkante", 0) > 0 else ""))
                     yield {"geometry": mapping(Polygon([welt(i,j),welt(i,j+1),welt(i+1,j+1),welt(i+1,j)])), "properties": p}
             dst.writerecords(features())
         with fiona.open(tmp, "w", driver="GPKG", layer="domain", crs=f"EPSG:{s.epsg}",

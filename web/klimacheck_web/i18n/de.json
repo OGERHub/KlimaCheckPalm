@@ -5316,5 +5316,18 @@
  "field.ui.admin_project_lead.short": "Zugang, der das Projekt leitet.",
  "field.ui.admin_project_lead.text": "Zugang, der das Projekt leitet. Die Leitung ändert im Projekt alle Varianten und Läufe wie der Admin, auch das Ist. Ohne Auswahl leitet nur der Admin.",
  "ui.field_help.more": "Mehr in der Hilfe",
- "ui.run_id.button_label": "Parameter"
+ "ui.run_id.button_label": "Parameter",
+ "tool.shade_roof": "Schattendach",
+ "ui.shade_roof.base": "Dachunterkante über Grund m (0 entfernt)",
+ "ui.shade_roof.hint": "Waagerechtes, undurchlässiges Dach. Boden und Luftraum darunter bleiben. Das Modell rundet die Unterkante nach oben auf das vertikale Raster; der Dachkörper ist eine Rasterlage dick. Ohne eigenen Aufbau gelten PALMs Brückenvorgaben.",
+ "ui.shade_roof.default": "PALM-Brückenvorgabe",
+ "ui.shade_roof.description": "Schattendach, Unterkante {height} m",
+ "ui.shade_roof.removed": "Schattendach entfernt",
+ "msg.scenario.shade_roof_height_invalid": "Schattendach: Unterkante in Metern ab 0 angeben.",
+ "msg.case_build.shade_roof_invalid": "Ungültige Schattendachgeometrie.",
+ "msg.case_build.shade_roof_material_invalid": "Ungültige Dachaufbaucodes.",
+ "msg.case_build.shade_roof_layers": "Schattendach: eingegebene Unterkante {entered_m} m über Grund; im Modell Unterkante {lower_m} m, Oberkante {upper_m} m ({cell_count} Zellen). Der numerische Dachkörper ist eine Rasterlage dick; dies ist keine reale Materialdicke.",
+ "msg.case_build.shade_roof_bridge_default": "Schattendach: Für {cell_count} Zellen ohne eigenen Dachaufbau gelten PALMs Brückenvorgaben (Gebäudetyp 7).",
+ "ui.intervention.hint.schattendach": "Unterkante und Dachaufbau wählen, dann eine Fläche zeichnen. Unterkante 0 entfernt das Dach.",
+ "ui.shade_roof.hint_title": "Schattendach: Unterkante und Dachaufbau"
 }

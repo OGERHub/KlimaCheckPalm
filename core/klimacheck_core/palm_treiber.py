@@ -10,6 +10,7 @@ stammen aus dem Materialkatalog. Ihre Herkunft steht in der Materialdatenbank.
 from __future__ import annotations
 
 from collections import deque
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -329,7 +330,8 @@ def gruendach_meldung(b: dict) -> Meldung:
                   replacement_conductance_w_m2k=b["ersatz_leitwert"])
 
 
-def parameterfelder(s: Standort, geb: np.ndarray, standard_typ: int = 1) -> tuple[dict, dict]:
+def parameterfelder(s: Standort, geb: np.ndarray, standard_typ: int = 1,
+                    schattendaecher: np.ndarray | None = None) -> tuple[dict, dict]:
     """PIDS-Parameterfelder aus s.materialien (Kartenorientierung) und Bericht.
 
     Füllwert bedeutet: PALM nimmt den Wert des Basistyps (pavement_type, vegetation_type, …).
@@ -417,7 +419,7 @@ def parameterfelder(s: Standort, geb: np.ndarray, standard_typ: int = 1) -> tupl
             if raster is None:
                 continue
             for code, sz in gs.items():
-                sel = geb & (raster == int(code))
+                sel = (geb if schattendaecher is None else geb | schattendaecher) & (raster == int(code))
                 if not sel.any():
                     continue
                 bericht["gebaeude_saetze"] += 1
@@ -547,6 +549,48 @@ def unterbau_ergaenzen(par: dict, pav: np.ndarray) -> int:
     return int(leer.sum())
 
 
+def schattendach_geometrie(s: Standort, dz: float) -> tuple[dict, dict]:
+    """Zusätzliche 3D-Geometrie in Kartenorientierung; PALM 25.10.1 topography_mod 767–803, 2034–2073.
+
+    z ist die PALM-zu-Achse einschließlich zu(0)=0. Normale Gebäude behalten ihre
+    Schichtbelegung des bisherigen LoD-1-Exports. Typ 7 setzt den Dachkörper über
+    lokalem Gelände auf, ohne den Luftraum darunter oder die Geländeform aufzufüllen.
+    """
+    h = s.schattendach_unterkante
+    if h is None or not np.any(h > 0):
+        return {}, {}
+    dach = h > 0
+    geb = s.gebaeude_hoehe > 0
+    unten = np.ceil(h / dz).astype(int)
+    oben = unten + 1
+    hoehe = np.floor(s.gebaeude_hoehe / dz + 0.5 + 1e-9).astype(int)
+    nz = max(int(oben[dach].max()), int(hoehe.max())) + 1
+    z = np.r_[0.0, (np.arange(1, nz) - 0.5) * dz].astype(np.float32)
+    volume = np.zeros((nz,) + s.form, np.int8)
+    # PALM erhält auch Gebäude unter einer halben Rasterhöhe als Stadtoberfläche
+    # (LoD 1: topography_mod.f90 2016–2031). Ihr Körper liegt auf Ebene 0.
+    volume[0] = geb & (hoehe == 0)
+    for k in range(1, nz):
+        volume[k] = (geb & (k <= hoehe)) | (dach & (k == oben))
+    ids = gebaeude_ids(geb)
+    dach_ids = gebaeude_ids(dach)
+    ids[dach] = dach_ids[dach] + int(ids.max())
+    typen = np.where(geb, s.gebaeude_typ if s.gebaeude_typ is not None else 0, FILL_I1).astype(np.int8)
+    typen[dach] = 7
+    report = {"zellen": int(dach.sum()), "anzahl": int(dach_ids.max()), "dicke_m": float(dz),
+              "building_type": 7, "lod": 2, "hoehen": []}
+    codes = s.schattendach_code if s.schattendach_code is not None else np.zeros(s.form, int)
+    for eingabe in np.unique(h[dach]):
+        sel = dach & (h == eingabe)
+        uk = float(unten[sel][0] * dz)
+        report["hoehen"].append({"unterkante_eingabe_m": float(eingabe), "unterkante_modell_m": uk,
+                                 "oberkante_modell_m": uk + float(dz), "zellen": int(sel.sum())})
+    report["palm_vorgabe_zellen"] = int((dach & (codes == 0)).sum())
+    report["aufbau_codes"] = sorted(int(c) for c in np.unique(codes[dach]) if c > 0)
+    return {"z": z, "buildings_3d": volume, "building_id": np.where(geb | dach, ids, FILL_I4),
+            "building_type": typen}, report
+
+
 def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: bool = True) -> dict:
     """Alle Felder des Static Drivers in PALM-Orientierung, plus Bericht."""
     befunde = standortbefunde(s, katalog)
@@ -555,6 +599,7 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     dz = dz or s.zelle
     ny, nx = s.form
     geb = s.gebaeude_hoehe > 0
+    sd = np.zeros(s.form, bool) if s.schattendach_unterkante is None else s.schattendach_unterkante > 0
     pav = np.full((ny, nx), FILL_I1, np.int8)
     veg = np.full((ny, nx), FILL_I1, np.int8)
     wat = np.full((ny, nx), FILL_I1, np.int8)
@@ -570,7 +615,14 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
             soil[sel] = p.get("soil_type", 2)
         if "water_type" in p:
             wat[sel] = p["water_type"]
-    par, pbericht = (parameterfelder(s, geb, katalog["gebaeude"]["palm_building_type"]) if s.materialien else ({}, {}))
+    params = s
+    if sd.any():
+        typ = s.gebaeude_typ if s.gebaeude_typ is not None else np.full(s.form, katalog["gebaeude"]["palm_building_type"])
+        dc = s.dach_code if s.dach_code is not None else np.zeros(s.form, int)
+        sc = s.schattendach_code if s.schattendach_code is not None else np.zeros(s.form, int)
+        params = replace(s, gebaeude_typ=np.where(sd, 7, typ), dach_code=np.where(sd, sc, dc))
+    par, pbericht = (parameterfelder(params, geb, katalog["gebaeude"]["palm_building_type"], sd)
+                     if s.materialien else ({}, {}))
     # Katalogbeläge mit eigenen PALM-Parametern je Zelle (materialkatalog: "palm_pars" = {Tabelle: {Index: Wert}}),
     # z. B. Sand mit dem Albedotyp „desert, sandy“ statt der dunklen Vorgabe für offenen Boden
     groesse = {"vegetation_pars": NV, "pavement_pars": NP, "water_pars": NW, "albedo_pars": NA}
@@ -665,6 +717,11 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     for name, a in par.items():                       # Paket-Parameterfelder nur, wenn etwas gesetzt ist
         if np.any(a != (FILL_I4 if a.dtype == np.int32 else FILL_F)):
             felder[name] = flip(a)
+    geometrie, sd_bericht = schattendach_geometrie(s, dz)
+    if geometrie:
+        geometrie["building_type"][geb] = felder["building_type"][::-1, :][geb]
+        for name, a in geometrie.items():
+            felder[name] = a if name == "z" else flip(a)
     if gzellen:
         bf = gfelder["building_fraction"]
         if "building_fraction" in par:                 # Grün überschreibt die Anteile der Materialsätze
@@ -675,6 +732,12 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
                     bf[t][gruen[st]] = gfelder["building_fraction"][t][gruen[st]]
         felder["building_fraction"] = flip(bf)
         felder["building_general_pars"] = flip(gfelder["building_general_pars"])
+    if sd.any():
+        # Undurchlässiges Dach: feste Oberflächen, ohne Fenster oder Begrünung.
+        bf = felder.setdefault("building_fraction", np.full((9, ny, nx), FILL_F, np.float32))
+        roof = flip(sd)
+        bf[:, roof] = 0.0
+        bf[0:3, roof] = 1.0
     if gbefunde and streng:
         raise sammelmeldung("msg.case_build.greening_unusable", "Begrünung nicht verwendbar:\n  ", gbefunde)
     bericht = {
@@ -694,6 +757,8 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     }
     if laub_dach:
         bericht["laub_ueber_dach_zellen"] = laub_dach            # B1: abgesenkte Säulen
+    if sd_bericht:
+        bericht["schattendaecher"] = sd_bericht
     if erste_flaeche:
         bericht["gruendach_bodenwerte"] = "erste_flaeche"        # B3: Hinweis im Bau- und Laufbericht
     if vbericht.get("hecken_hoehen"):
@@ -722,6 +787,9 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
     nc.source = f"KlimaCheck core palm_treiber, Katalog {ergebnis['bericht']['katalog_version']}"
     nc.createDimension("x", len(f["x"])); nc.createDimension("y", len(f["y"]))
     nc.createDimension("zlad", len(f["zlad"])); nc.createDimension("nsurface_fraction", 3)
+    if "z" in f:
+        nc.createDimension("z", len(f["z"]))
+        v = nc.createVariable("z", "f4", ("z",)); v.units = "m"; v.axis = "Z"; v[:] = f["z"]
     for n, achse in (("x", "X"), ("y", "Y"), ("zlad", "Z")):
         v = nc.createVariable(n, "f4", (n,)); v.units = "m"; v.axis = achse; v[:] = f[n]
     v = nc.createVariable("nsurface_fraction", "i4", ("nsurface_fraction",)); v[:] = np.arange(3)
@@ -743,6 +811,7 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
         v[:] = np.cumsum(DZ_SOIL) - np.array(DZ_SOIL) / 2
     spez = {"zt": ("f4", FILL_F, ("y", "x")), "building_id": ("i4", FILL_I4, ("y", "x")),
             "buildings_2d": ("f4", FILL_F, ("y", "x")), "building_type": ("i1", FILL_I1, ("y", "x")),
+            "buildings_3d": ("i1", FILL_I1, ("z", "y", "x")),
             "pavement_type": ("i1", FILL_I1, ("y", "x")), "vegetation_type": ("i1", FILL_I1, ("y", "x")),
             "water_type": ("i1", FILL_I1, ("y", "x")), "soil_type": ("i1", FILL_I1, ("y", "x")),
             "surface_fraction": ("f4", FILL_F, ("nsurface_fraction", "y", "x")),
@@ -760,6 +829,8 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
             v.units = "m2 m-3"
         if n in ("buildings_2d", "soil_type"):
             v.lod = np.int32(1)
+        if n == "buildings_3d":
+            v.lod = np.int32(2)
         if n == "soil_pars":
             v.lod = np.int32(2)
         v[:] = f[n]

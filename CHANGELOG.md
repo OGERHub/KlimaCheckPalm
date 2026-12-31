@@ -10,6 +10,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Ein undurchlässiges Schattendach lässt sich als Szenariomaßnahme zeichnen,
+  speichern und entfernen. Belag und Luftraum darunter bleiben erhalten.
+  Paket-/Domain-/GeoPackage-Export und PALM-3D-Eingaben enthalten die
+  Dachgeometrie und den gewählten Dachaufbau. Rasterabbildung und
+  PALM-Brückenvorgaben stehen im Bauprotokoll; Hilfe und Methodenhinweise
+  sind in Deutsch und Englisch ergänzt. Nachweise und Grenzen stehen in STATE.md.
+
 - Der Vergleichstest prüft nach Freigabe die Dämpfung des **Startwinds**
   in Deutsch und Englisch einschließlich Vergleichsbericht. Die Hilfe
   hebt die bestehende Kopplung an den maximal verkleinerten Puffer hervor;

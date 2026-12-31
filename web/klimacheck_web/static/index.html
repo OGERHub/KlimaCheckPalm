@@ -373,6 +373,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button data-w="fassade" title="Fassadenbegrünung: über Gebäude ziehen. Anteil der Wandfläche, Erdgeschoss/Obergeschosse." data-i18n-title="ui.page.t_fassadenbegrunung_uber_gebaude_ziehen_anteil" data-i18n="ui.page.t_fassade_begrunen">Fassade begrünen</button>
    <button data-w="dach" title="Dachbegrünung: über Gebäude ziehen. Anteil der Dachfläche, extensiv oder intensiv." data-i18n-title="ui.page.t_dachbegrunung_uber_gebaude_ziehen_anteil" data-i18n="ui.page.t_dach_begrunen">Dach begrünen</button>
    <button data-w="neubau" title="Neues Gebäude: Rechteck ziehen oder Grundriss als Polygon klicken; Höhe und Gebäudetyp wählen." data-i18n-title="ui.page.t_neues_gebaude_rechteck_ziehen_oder" data-i18n="ui.page.t_neubau">Neubau</button>
+   <button data-w="schattendach" data-i18n="tool.shade_roof">Schattendach</button>
    <button data-w="abriss" title="Gebäude abreißen: Fläche ziehen oder klicken; die Gebäudezellen werden Boden mit dem gewählten Belag." data-i18n-title="ui.page.t_gebaude_abreissen_flache_ziehen_oder" data-i18n="ui.page.t_abriss">Abriss</button>
    <button data-w="gaendern" title="Klick auf ein Gebäude: Höhe, Typ oder Material des ganzen Gebäudes ändern (Aufstocken, Sanierung)." data-i18n-title="ui.page.t_klick_auf_ein_gebaude_hohe" data-i18n="ui.page.t_gebaude_andern">Gebäude ändern</button>
   </div>
@@ -386,10 +387,14 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
      <select id="bodenprofil"></select></div>
    </div>
   </div>
-  <div class="werkzeugfeld" data-fuer="rechteck neubau abriss bodenprofil"><div class="row"><label><span data-i18n="ui.map.shape">Form</span> <select id="form" title="Rechteck: ziehen. Polygon: Ecken nacheinander anklicken, Doppelklick schließt, Esc bricht ab." data-i18n-title="ui.page.form_title">
+  <div class="werkzeugfeld" data-fuer="rechteck neubau abriss bodenprofil schattendach"><div class="row"><label><span data-i18n="ui.map.shape">Form</span> <select id="form" title="Rechteck: ziehen. Polygon: Ecken nacheinander anklicken, Doppelklick schließt, Esc bricht ab." data-i18n-title="ui.page.form_title">
    <option value="rechteck" data-i18n="ui.page.t_rechteck_ziehen">Rechteck (ziehen)</option><option value="polygon" data-i18n="ui.page.t_polygon_ecken_klicken_doppelklick_schliesst">Polygon (Ecken klicken, Doppelklick schließt)</option>
    <option id="formkreis" value="kreis" data-i18n="ui.map.shape_circle">Kreis (Mitte anklicken)</option></select></label>
    <label id="radiusfeld" hidden><span data-i18n="ui.map.radius_m">Radius m</span> <input id="radius" type="number" value="3" min="0.5" step="0.5"></label></div></div>
+  <div class="werkzeugfeld" data-fuer="schattendach"><div class="row">
+   <label><span data-i18n="ui.shade_roof.base">Dachunterkante über Grund m (0 entfernt)</span> <input id="sdh" type="number" min="0" step="any"><button class="ibtn" data-erkl="!ui.shade_roof.hint" title="Erklärung" data-i18n-title="ui.page.t_erklarung" data-i18n-aria-label="ui.shade_roof.hint_title">i</button></label>
+   <label><span data-i18n="ui.map.roof">Dach</span> <select id="sdach"></select><button class="ibtn" data-erkl="!ui.shade_roof.hint" title="Erklärung" data-i18n-title="ui.page.t_erklarung" data-i18n-aria-label="ui.shade_roof.hint_title">i</button></label></div>
+   <p class="hint" data-i18n="ui.shade_roof.hint">Waagerechtes, undurchlässiges Dach. Boden und Luftraum darunter bleiben. Das Modell rundet die Unterkante nach oben auf das vertikale Raster; der Dachkörper ist eine Rasterlage dick. Ohne eigenen Aufbau gelten PALMs Brückenvorgaben.</p></div>
   <div class="werkzeugfeld" data-fuer="neubau gaendern"><div class="row">
    <label><span data-i18n="ui.map.height_m">Höhe m</span> <input id="gh" type="number" value="10" min="1" max="300" step="0.5" title="Höhe der Oberkante über Grund; beim Ändern leer = unverändert" data-i18n-title="ui.page.gh_title"></label>
    <label><span data-i18n="ui.map.building_type">Gebäudetyp</span> <select id="gtyp" title="PALM-Gebäudetyp: liefert Vorgaben für Wandaufbau, Fensteranteil, Albedo und Innenraumwerte (urban_surface_mod.f90). Prüfe Typ und Aufbau für das konkrete Gebäude." data-i18n-title="ui.page.gtyp_title"></select></label><button class="ibtn" data-erkl="@gebaeude" title="Erklärung" data-i18n-title="ui.page.t_erklarung">i</button></div>
@@ -764,7 +769,7 @@ const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',rechteck:'Form w
  bodenprofil:'Bodenprofil wählen und die Fläche zeichnen. Der Belag bleibt erhalten.',
  vzelle:'Klick malt Vegetation im Kreis.',baum:'Klick setzt einen Parameterbaum.',entfernen:'Klick in die Krone entfernt diesen Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.',
  p3d:'Klick setzt einen PALM-Baum.',neubau:'Neubau: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',abriss:'Abriss: Fläche über Gebäude ziehen bzw. Ecken klicken.',gaendern:'Klick auf ein Gebäude ändert das ganze Gebäude.',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick in die Krone entfernt diesen PALM-Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.'};
-const werkzeugHinweis=w=>['rechteck','bodenprofil'].includes(w)&&$('form').value==='kreis'
+const werkzeugHinweis=w=>['rechteck','bodenprofil','schattendach'].includes(w)&&$('form').value==='kreis'
  ?seitentext('ui.map.shape_circle_hint','Radius einstellen und auf den Kreismittelpunkt klicken.')
  :seitentext('ui.intervention.hint.'+w,WHINWEIS[w]);
 let domModus=null;
@@ -1385,6 +1390,9 @@ function zeigen(){
   const mo=`<option value="">${besc(seitentext('ui.map.leave_default','Vorgabe bzw. unverändert'))}</option><option value="0">${besc(seitentext('ui.map.default_construction','Aufbau des Gebäudetyps'))}</option>`+Object.entries(gm).map(([c,n])=>`<option value="${c}">${besc(n)}</option>`).join('');
   $('gwand').innerHTML=mo;$('gdach').innerHTML=mo;$('gmatzeile').style.display=Object.keys(gm).length?'':'none';
   [$('gtyp').value,$('gwand').value,$('gdach').value]=alt.map((v,i)=>[...[$('gtyp'),$('gwand'),$('gdach')][i].options].some(o=>o.value===v)?v:'')}
+ {const alt=$('sdach').value;$('sdach').replaceChildren(new Option(seitentext('ui.shade_roof.default','PALM-Brückenvorgabe'), '0'));
+  for(const [code,name] of Object.entries(Z.gebaeude_materialien||{}))$('sdach').add(new Option(name,code));
+  if([...$('sdach').options].some(o=>o.value===alt))$('sdach').value=alt;}
  const baumVorlagen=KCProfil.aktuell()?.profil?.unterricht?.baumvorlagen;
  const baumEdit=Z.szenario_bearbeitbar&&KCProfil.werkzeug('p3d')&&(!baumVorlagen||KCProfil.aktuell()?.admin);
  $('massnahmen').innerHTML=Z.massnahmen.map((m,i)=>{
@@ -1433,6 +1441,7 @@ function beschreibe(m){
   return seitentext("ui.display.green_facade","Fassade begrünt {percent} % ({floors})",{percent:Math.round(m.anteil*100),floors:stockwerke[m.geschoss||'beide']})}
  if(m.typ==='dachgruen')return seitentext("ui.display.green_roof","Dach begrünt {percent} %, {type}",{percent:Math.round(m.anteil*100),type:seitentext(m.art==='intensiv'?'ui.map.cell.intensive':'ui.map.cell.extensive',m.art||'extensiv')});
  if(m.typ==='gebaeude')return teile(seitentext("ui.display.new_building","Neubau {height} m",{height:m.hoehe}),m.gebaeudetyp&&GTYP[m.gebaeudetyp],flaecheText(m));
+ if(m.typ==='schattendach')return teile(m.unterkante>0?seitentext('ui.shade_roof.description','Schattendach, Unterkante {height} m',{height:m.unterkante}):seitentext('ui.shade_roof.removed','Schattendach entfernt'),flaecheText(m));
  if(m.typ==='abriss')return teile(seitentext("ui.display.demolition","Abriss, Boden {material}",{material:materialname(m.material)}),profil,flaecheText(m));
  if(m.typ==='gebaeude_aendern')return seitentext("ui.display.building_changed","Gebäude geändert: {changes}",{changes:teile(hoehe,m.gebaeudetyp&&GTYP[m.gebaeudetyp],m.wand!=null?seitentext("ui.display.wall","Wand"):'',m.dach!=null?seitentext("ui.display.roof","Dach"):'')});
  return seitentext("ui.display.tree_removed","Baum entfernt");
@@ -1906,6 +1915,12 @@ function laubMalen(ctx,p,fuellen){const L=Z.laub;if(!L||L.length!==Z.zeilen)retu
  ctx.stroke();ctx.restore()}
 function stammMalen(ctx,cx,cy,p,farbe,dach){ctx.beginPath();ctx.arc(cx,cy,Math.max(2,p*.25),0,7);ctx.fillStyle=farbe;ctx.fill();
  if(dach){ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke()}}
+function schattendaecherMalen(c,z,p){
+ for(let i=0;i<z.zeilen;i++)for(let j=0;j<z.spalten;j++)if(z.schattendach_unterkante?.[i]?.[j]>0){
+  c.fillStyle='#336fa044';c.fillRect(j*p,i*p,p,p);
+  c.strokeStyle='#24577d';c.lineWidth=1;c.strokeRect(j*p+.5,i*p+.5,p-1,p-1);
+ }
+}
 function zeichnen(){
  if(!Z)return;const p=px();$('karte').width=Z.spalten*p;$('karte').height=Z.zeilen*p;
  const a=$('ansicht').value,offeneBelaege=a==='offene-belaege',herkunftAnsicht=a==='herkunft'||offeneBelaege;let hmax=0;
@@ -1929,6 +1944,7 @@ function zeichnen(){
   const v=Z.veg_typ?Z.veg_typ[i][j]:0;
   if(v&&!herkunftAnsicht){ctx.fillStyle=v===1?'#1f5f2acc':'#6b8e23cc';ctx.fillRect(j*p+p*.15,i*p+p*.15,p*.7,p*.7)}
  }
+ if(!herkunftAnsicht)schattendaecherMalen(ctx,Z,p);
  planMalen();
  const offeneFlaeche=offeneBelaege?offeneBelaegeMalen(ctx,Z,p):0;
  const bodenZahlen=a==='bodenprofile'&&bodenprofileMalen(ctx,Z,p,$('karte').clientWidth/Z.spalten);
@@ -1967,6 +1983,7 @@ function zeichnen(){
   .map(([code,[farbe,titel]])=>symbol('background:'+farbe,herkunftName(code,titel))).join(''):
   [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>symbol('background:'+mfarbe(c,a==='material-kontrast'),mbezeichnung(c))).join('')+
   symbol('background:#777',seitentext('ui.map.building','Gebäude'))+
+  symbol('background:#336fa044;border:1px solid #24577d',seitentext('tool.shade_roof','Schattendach'))+
   symbol('background:#1f5f2a',seitentext('ui.map.tree_cells','Baumzellen'))+
   symbol('background:#6b8e23',seitentext('ui.map.hedge','Hecke'))+
   symbol('background:rgba(80,160,60,.7)',seitentext('ui.map.green_roof','Gründach'))+
@@ -2011,7 +2028,7 @@ function belagsMassnahme(typ,form,w=werkzeug){
 $('material').onchange=()=>bodenwerkzeugAktualisieren(quellmaske?$('quellmodus').value:werkzeug);
 document.addEventListener('kc-sprache',()=>{if(K){materialAuswahl();KCProfil.anwenden();bodenprofileAnzeigen()}});
 function kartierformAktualisieren(){
- const feld=$('form'),kreisErlaubt=['rechteck','bodenprofil'].includes(werkzeug);
+ const feld=$('form'),kreisErlaubt=['rechteck','bodenprofil','schattendach'].includes(werkzeug);
  $('formkreis').hidden=$('formkreis').disabled=!kreisErlaubt;
  if(!kreisErlaubt&&feld.value==='kreis'&&['neubau','abriss'].includes(werkzeug))feld.value='rechteck';
  $('radiusfeld').hidden=!(kreisErlaubt&&feld.value==='kreis');
@@ -2129,7 +2146,7 @@ $('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const
  }
  if(werkzeug==='info'){info(q);return}
  if(Z.szenario==='ist'){meldung((globalThis.kcD??String)('Maßnahmen nur in einem Szenario: im Reiter „Szenario“ eines anlegen.'),1);return}
- if(['rechteck','bodenprofil'].includes(werkzeug)&&$('form').value==='kreis')setze(belagsMassnahme('belag',{kreis:[rund(q.x),rund(q.y),+$('radius').value]}));
+ if(['rechteck','bodenprofil','schattendach'].includes(werkzeug)&&$('form').value==='kreis')flaecheSetzen({kreis:[rund(q.x),rund(q.y),+$('radius').value]});
  else if(werkzeug==='baum')setze(baumMassnahme(rund(q.x),rund(q.y)));
  else if(werkzeug==='entfernen')setze({typ:'baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='vzelle'){const m={typ:'vegetation_zellen',art:$('vart').value,kreis:[rund(q.x),rund(q.y),+$('vradius').value]};if(m.art!=='keine')m.hoehe=+$('vh').value;setze(m)}
@@ -2142,8 +2159,8 @@ $('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const
  else if(werkzeug==='p3dweg')setze({typ:'palm_baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='gaendern'){const w=gebaeudeWerte(false);if(!Object.keys(w).length){meldung((globalThis.kcD??String)('Erst Höhe, Gebäudetyp oder Material angeben, dann auf das Gebäude klicken.'),1);return}
   setze({typ:'gebaeude_aendern',x:rund(q.x),y:rund(q.y),...w})}
- else if(['rechteck','bodenprofil','neubau','abriss'].includes(werkzeug)&&$('form').value==='polygon'){if(!poly)poly=[];poly.push({x:rund(q.x),y:rund(q.y),mx:q.mx,my:q.my});zeichnen()}
- else if(['rechteck','bodenprofil','fassade','dach','neubau','abriss'].includes(werkzeug)){zug={a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId)}});
+ else if(['rechteck','bodenprofil','neubau','abriss','schattendach'].includes(werkzeug)&&$('form').value==='polygon'){if(!poly)poly=[];poly.push({x:rund(q.x),y:rund(q.y),mx:q.mx,my:q.my});zeichnen()}
+ else if(['rechteck','bodenprofil','fassade','dach','neubau','abriss','schattendach'].includes(werkzeug)){zug={a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId)}});
 // Höhe, Typ, Material für Neubau (neu) bzw. Ändern; leere Felder fehlen in der Maßnahme
 function gebaeudeWerte(neu){const w={};if($('gh').value!=='')w.hoehe=+$('gh').value;if($('gtyp').value)w.gebaeudetyp=+$('gtyp').value;
  if($('gwand').value!=='')w.wand=+$('gwand').value;if($('gdach').value!=='')w.dach=+$('gdach').value;return w}
@@ -2156,6 +2173,7 @@ function flaecheSetzen(fl){
  if(werkzeug==='fassade')setze({typ:'fassadengruen',anteil:+$('gruenanteil').value/100,geschoss:$('gruengeschoss').value,...fl});
  else if(werkzeug==='dach')setze({typ:'dachgruen',anteil:+$('gruenanteil').value/100,art:$('dachart').value,...fl});
  else if(werkzeug==='neubau'){const w=gebaeudeWerte(true);if(!(w.hoehe>0)){meldung((globalThis.kcD??String)('Neubau: Höhe angeben.'),1);return}setze({typ:'gebaeude',...fl,...w})}
+ else if(werkzeug==='schattendach'){const h=$('sdh').value.trim();if(h===''||!Number.isFinite(+h)||+h<0){meldung(seitentext('msg.scenario.shade_roof_height_invalid','Schattendach: Unterkante in Metern ab 0 angeben.'),1);return}setze({typ:'schattendach',unterkante:+h,dach:+$('sdach').value,...fl})}
  else setze(belagsMassnahme(werkzeug==='abriss'?'abriss':'belag',fl))}
 $('karte').addEventListener('dblclick',ev=>{if(!poly)return;ev.preventDefault();
  const p=[];poly.forEach(e=>{const l=p[p.length-1];if(!l||Math.hypot(l.x-e.x,l.y-e.y)>=Z.zelle_m/2)p.push(e)});poly=null;   // Doppelklick setzt doppelte Ecken
@@ -3745,7 +3763,7 @@ function erklaeren(quelle){
  $('erklaergrafik').innerHTML='';
  if(quelle.startsWith('!')){const key=quelle.slice(1);   // nur Text (Freigabe einer Variante, Schritt 4)
   $('erklaerbild').style.display='none';$('erklaertitel').textContent=seitentext(key+'_title',ERKLTEXT[key+'_title']);$('erklaerkurz').textContent='';
-  $('erklaertext').textContent=seitentext(key,ERKLTEXT[key]);$('erklaerhilfe').href='/hilfe#varianten';$('erklaerbox').style.display='block';return}
+  $('erklaertext').textContent=seitentext(key,ERKLTEXT[key]);$('erklaerhilfe').href=key==='ui.shade_roof.hint'?'/hilfe#schattendach':'/hilfe#varianten';$('erklaerbox').style.display='block';return}
  if(quelle==='material'){const eintrag=materialEintrag($('material').value);
   if(eintrag?.definition){$('erklaertitel').textContent=eintrag.name;$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
    $('erklaertext').textContent=modellMaterialText(eintrag);$('erklaerhilfe').href='/hilfe#belaege';$('erklaerbox').style.display='block';return}

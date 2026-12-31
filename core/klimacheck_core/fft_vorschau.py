@@ -58,7 +58,8 @@ def umgebung_m(kopf: dict) -> dict:
             "nord": round(z0 * zelle, 3)}
 
 
-def szene_hmax(paket: str | Path, kontext_m: float = 0.0, massnahmen: list | None = None) -> float:
+def szene_hmax(paket: str | Path, kontext_m: float = 0.0, massnahmen: list | None = None,
+               dz: float | None = None) -> float:
     """h_max der gebauten Szene wie fall_bauen (paket_laden, dann szenario.anwenden, h_max): Ausschnitt nach
     dynamik_ausdehnung mit dem Umgebungsring kontext_m, Maßnahmen des Szenarios. Die Verfeinerung ändert keine Höhe."""
     from .domain import ausschneiden, h_max
@@ -73,7 +74,7 @@ def szene_hmax(paket: str | Path, kontext_m: float = 0.0, massnahmen: list | Non
     if massnahmen:
         from .szenario import anwenden
         s, _ = anwenden(s, massnahmen, lade_katalog())
-    return h_max([s])
+    return h_max([s], dz=dz)
 
 
 def relief(paket: str | Path) -> float:

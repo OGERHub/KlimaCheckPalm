@@ -1,5 +1,54 @@
 # STATE – Stand der Umsetzung
 
+## Schattendach implementiert; Eingabebau geprüft, Browsernachweis offen (31.12.2026)
+
+Die beauftragte und in DECISIONS festgelegte Schattendachmaßnahme ist im
+Arbeitsbaum ergänzt: Rechteck, Polygon und Kreis mit Unterkante über Grund,
+vorhandenem Paket-Dachaufbau oder ausdrücklich bezeichneten PALM-
+Brückenvorgaben. Unterkante 0 entfernt das Dach. Gebäudezellen werden
+ausgelassen; ein anschließender Neubau ersetzt das Dach. Boden und
+Luftraum darunter bleiben in der exportierten Geometrie erhalten. Karte,
+Zellablesung und Erklärungsknöpfe enthalten deutsche und englische Texte.
+
+Paket-, Domain- und GeoPackage-Speicherung, Ausschnitt, Verfeinerung und
+Puffer führen die neuen Raster mit. Der PALM-Adapter ergänzt bei vorhandenen
+Dächern `buildings_3d` mit Typ 7. Ohne Schattendach bleibt der 2D-Export
+erhalten. Eingegebene und auf das vertikale Raster abgebildete Unterkante,
+Oberkante und Brückenvorgaben stehen im Bauprotokoll und in den regulären
+Modellanpassungshinweisen. Eine Rasterlage ist die numerische Körperdicke,
+keine reale Materialdicke. Der Höhenleser berücksichtigt jetzt auch reine
+Schattendachtreiber ohne gewöhnliche Gebäude. Methode, Paketvertrag,
+SCIENCE und Nutzerhilfe sind abgeglichen. Einzelheiten:
+[Schattendach](docs/palm/schattendach.md), [English](docs/palm/schattendach.en.md).
+
+Auf Basis von `baeb6ea` plus diesem Arbeitsstand bestanden am 31.12.2026
+im [Prüfrezept 16](docs/werkzeuge.md#16-schattendach-prüfen) 245 Python-Tests
+und die drei JavaScript-Prüfprogramme für Schattendach, Kartenwerte und
+Profile. Der neue API-Test speichert über den tatsächlichen Endpunkt,
+lädt mit einer neuen Speicherinstanz und dem echten Paketleser, erstellt
+ein Fallrezept, baut dessen PALM-Eingaben ohne Start, prüft die geschriebenen
+NetCDF-Felder und den eingefrorenen Domainstand, lädt das Rezept erneut
+und entfernt das Dach. Geometrieprüfungen vergleichen die Schichtbelegung
+mit analytischen Erwartungen und dem gelesenen PALM-Schnittstellenvertrag;
+Paket-/GeoPackage-Prüfungen lesen die tatsächlich geschriebenen Dateien.
+Verwendet wurden die bestehende venv unter `~/dev/klimacheck/.venv`,
+Quellpfade dieses Checkouts und ausschließlich temporäre Testdatenpfade.
+Meldungscodeprüfung ohne Befunde und Dokumentationsprüfung einschließlich
+Aktualitätsprüfung bestanden; Literaturabgleich und Hilfebau wurden
+ausgeführt. Beide Nutzerhilfen sind neu gebaut, die Adminhilfen unverändert.
+Der Einzelkennungsabgleich der fehlenden historischen Legacy-Ausbauliste
+wird weiterhin mit Hinweis übersprungen.
+
+Der zusätzlich angelegte echte Browsertest scheitert hier bereits beim
+Anlegen des lokalen Testsockets mit `PermissionError: Operation not
+permitted`; die Browserbedienung ist daher nicht nachgewiesen. Dieser
+Fehler wurde weder übersprungen noch durch Rechteerhöhung umgangen.
+Ein PALM-Lauf, eine wissenschaftliche Validierung und die vollständige
+Installationsprüfung `install/pruefen.sh` wurden in diesem Auftrag nicht
+ausgeführt. Die Browserabnahme und der Modelllauf bleiben offen. Der
+Arbeitsstand ist nicht im laufenden Dienst bereitgestellt und nicht
+committet; produktive Daten, Dienste und Warteschlangen wurden nicht geändert.
+
 ## Fachabgleich 0.3: Rest Anleitung 8–13, OpenData und Startwind (31.12.2026)
 
 Der beauftragte beschreibende Abgleich ist in der festgelegten Reihenfolge

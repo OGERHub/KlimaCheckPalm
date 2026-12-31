@@ -46,6 +46,9 @@ Maßnahmen (dict, Schlüssel "typ"):
                   x, y: das ganze zusammenhängende Gebäude an dieser Stelle (4er-Nachbarschaft wie
                   building_id) bekommt die angegebenen Werte: hoehe, gebaeudetyp, wand, dach (je optional,
                   mindestens einer).
+  schattendach    Fläche wie belag (ohne multipolygon), unterkante [m über Grund]; 0 entfernt
+                  das Dach. Optional dach = Paket-Gebäudesatz, 0 = PALM-Brückenvorgabe.
+                  Der numerische Dachkörper ist eine vertikale Rasterlage dick; der Boden bleibt.
 
 Welche Stufe eine Maßnahme nutzt, ist Sache der Bearbeitung; die Übersetzung nach
 PALM für alle Stufen macht vegetation.lad_feld.
@@ -61,7 +64,7 @@ from .meldungen import Meldung
 from .standort import Baum, PALM_BODENTYPEN, Standort, modell_zu_welt, welt_zu_modell
 
 TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen",
-         "fassadengruen", "dachgruen", "gebaeude", "abriss", "gebaeude_aendern")
+         "fassadengruen", "dachgruen", "gebaeude", "abriss", "gebaeude_aendern", "schattendach")
 GEBAEUDETYPEN = range(1, 7)                     # PALM building_type 1–6 (7 = Brücke, nicht als Gebäude)
 HOEHE_MAX = 300.0
 GESCHOSSE = ("eg", "og", "beide")
@@ -77,6 +80,7 @@ MASSNAHMENCODES = {
     "palm_baum_entfernen": "remove_palm_tree", "fassadengruen": "green_facade",
     "dachgruen": "green_roof", "gebaeude": "new_building", "abriss": "demolition",
     "gebaeude_aendern": "modify_building",
+    "schattendach": "shade_roof",
 }
 FLAECHENCODES = {"kreis": "circle", "rechteck": "rectangle", "viereck": "quadrilateral", "polygon": "polygon",
                  "multipolygon": "multipolygon"}
@@ -245,6 +249,14 @@ def pruefe_massnahme(m: dict, katalog: dict, paket_boden: dict | None = None) ->
         if typ == "dachgruen" and m.get("art", "extensiv") not in DACHARTEN:
             raise Meldung("msg.common.value_not_allowed", f"dachgruen: art {m.get('art')!r}; erlaubt {list(DACHARTEN)}",
                               field="green_roof.green_roof_kind", value=m.get("art"), allowed=["extensive", "intensive"])
+    elif typ == "schattendach":
+        _flaeche(m)
+        h = m.get("unterkante")
+        if type(h) not in (int, float) or not math.isfinite(h) or h < 0:
+            raise Meldung("msg.scenario.shade_roof_height_invalid", "Schattendach: Unterkante in Metern ab 0 angeben.")
+        if m.get("dach") is not None and (type(m["dach"]) is not int or m["dach"] < 0):
+            raise Meldung("msg.scenario.material_code_invalid", "Schattendach: ungültiger Dachaufbau",
+                          field=GEBAEUDEFELDER["dach"])
     elif typ in ("gebaeude", "abriss"):
         _flaeche(m, ("rechteck", "viereck", "polygon"))
         if typ == "abriss":
@@ -365,6 +377,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
     geb = gf["hoehe"] > 0
     X, Y = _zellmitten(s)
     bericht = []
+    sd_h = None if s.schattendach_unterkante is None else s.schattendach_unterkante.copy()
+    sd_c = None if s.schattendach_code is None else s.schattendach_code.copy()
     for i, m in enumerate(massnahmen):
         if m.get('materialbindungen'):
             from .materialprofile import einbinden
@@ -441,12 +455,33 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
                     gruen["gruen_dach_art"] = np.zeros(s.form, int)
                 gruen["gruen_dach_art"][sel] = DACHARTEN[m.get("art", "extensiv")] if float(m["anteil"]) > 0 else 0
             bericht.append({"nr": i, "typ": m["typ"], "gebaeudezellen": int(sel.sum()), "anteil": float(m["anteil"])})
+        elif m["typ"] == "schattendach":
+            innen = _maske(m, X, Y)
+            sel = innen & ~geb
+            code = int(m.get("dach") or 0)
+            if code and str(code) not in (s.materialien or {}).get("gebaeude", {}):
+                raise Meldung("msg.scenario.building_set_unknown", "Unbekannter Dachaufbau",
+                              field=GEBAEUDEFELDER["dach"], code=code,
+                              allowed=sorted(int(c) for c in (s.materialien or {}).get("gebaeude", {})))
+            if sd_h is None:
+                sd_h, sd_c = np.zeros(s.form), np.zeros(s.form, np.int32)
+            elif sd_c is None:
+                sd_c = np.zeros(s.form, np.int32)
+            sd_h[sel] = float(m["unterkante"])
+            sd_c[sel] = code if m["unterkante"] > 0 else 0
+            bericht.append({"nr": i, "typ": "schattendach", "zellen": int(sel.sum()),
+                            "unterkante": float(m["unterkante"]), "dach": code,
+                            "gebaeudezellen_ausgelassen": int((innen & geb).sum())})
         elif m["typ"] == "gebaeude":
             sel = _maske(m, X, Y)
             if not sel.any():
                 raise Meldung("msg.scenario.new_building_no_cell", f"Maßnahme {i}: Neubau trifft keine Zelle (Fläche kleiner als eine Zelle?)",
                               index=i + 1)
             neu = sel & ~geb
+            if sd_h is not None:
+                sd_h[sel] = 0
+                if sd_c is not None:
+                    sd_c[sel] = 0
             _gebaeude_setzen(s, gf, sel, m, katalog)
             boden[sel] = 0
             if profil_code is not None:
@@ -603,5 +638,6 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
                               "ausserhalb_messbereich": int(draussen)}
     return (replace(s, boden_code=boden, boden_typ=boden_typ, boden_profil_code=profil_code, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh, veg_lad=veg_lad,
                     pflanzen=pflanzen, gebaeude_hoehe=gf["hoehe"], gebaeude_typ=gf["typ"],
-                    wand_code=gf["wand_code"], dach_code=gf["dach_code"], **gruen),
+                    wand_code=gf["wand_code"], dach_code=gf["dach_code"],
+                    schattendach_unterkante=sd_h, schattendach_code=sd_c, **gruen),
             {"massnahmen": bericht, **({"hecken_lad": hecken_bericht} if hecken_bericht else {})})

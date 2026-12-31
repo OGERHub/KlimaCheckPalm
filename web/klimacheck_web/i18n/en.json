@@ -5316,5 +5316,18 @@
  "field.ui.admin_project_lead.short": "Account that leads the project.",
  "field.ui.admin_project_lead.text": "Account that leads the project. The lead changes all variants and runs in the project like the admin, including the current state. Without a selection only the admin leads.",
  "ui.field_help.more": "More in the help",
- "ui.run_id.button_label": "Parameters"
+ "ui.run_id.button_label": "Parameters",
+ "tool.shade_roof": "Shade roof",
+ "ui.shade_roof.base": "Roof underside above ground m (0 removes)",
+ "ui.shade_roof.hint": "Horizontal opaque roof. The ground and air space below remain. The model rounds the underside up to the vertical grid; the roof body occupies one grid layer. Without a custom construction, PALM bridge defaults apply.",
+ "ui.shade_roof.default": "PALM bridge default",
+ "ui.shade_roof.description": "Shade roof, underside {height} m",
+ "ui.shade_roof.removed": "Shade roof removed",
+ "msg.scenario.shade_roof_height_invalid": "Shade roof: enter the underside height in metres, at least 0.",
+ "msg.case_build.shade_roof_invalid": "Invalid shade roof geometry.",
+ "msg.case_build.shade_roof_material_invalid": "Invalid shade roof construction codes.",
+ "msg.case_build.shade_roof_layers": "Shade roof: entered underside {entered_m} m above ground; model underside {lower_m} m, top {upper_m} m ({cell_count} cells). The numerical roof body occupies one grid layer; this is not a physical material thickness.",
+ "msg.case_build.shade_roof_bridge_default": "Shade roof: PALM bridge defaults (building type 7) apply to {cell_count} cells without a custom roof construction.",
+ "ui.intervention.hint.schattendach": "Choose underside height and roof construction, then draw an area. Height 0 removes the roof.",
+ "ui.shade_roof.hint_title": "Shade roof: underside height and construction"
 }

@@ -717,7 +717,10 @@ Punkte sind nach diesem heutigen Stand einzuordnen.
 - Schwelle für die Konvergenz der Puffer.
 - Sonnensegel waren als Maßnahme vorgesehen; seit der Entscheidung vom
   15.11.2026 werden sie nicht als eigene Maßnahme angeboten
-  ([DECISIONS](../../DECISIONS.md), [Studien](../studien.md)).
+  ([DECISIONS](../../DECISIONS.md), [Studien](../studien.md)). Die Festlegung
+  vom 31.12.2026 erweitert dies um ein undurchlässiges
+  [Schattendach](schattendach.md) mit freiem Luftraum darunter;
+  durchlässige Tücher und eine elektrische PV-Bilanz bleiben außerhalb des Umfangs.
 - Der Import der Helios-Standortdaten über `core/klimacheck_core/palm_treiber.py`
   und `domain.mit_puffer` war hier als damaliger Arbeitsauftrag vermerkt.
   Der heutige Paket-/Fallbau ist oben beschrieben; der alte Eintrag ist kein

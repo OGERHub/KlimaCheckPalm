@@ -129,6 +129,59 @@ def formular_koerper(werte, ablauf="wissenschaft"):
             "rechnung": {k: v for k, v in werte.items() if k not in _OBEN}, "ablauf": ablauf}
 
 class ProfilAPI(unittest.TestCase):
+    def test_schattendach_speichern_neu_laden_und_fall_bauen(self):
+        from netCDF4 import Dataset
+        from klimacheck_core.modellexport import domain_laden
+        from klimacheck_core.standort import lade_paket, schreibe_paket
+
+        standort, _ = self.sp.standort('hof')
+        schreibe_paket(standort, self.sp.paket_ordner('hof'))
+        code, _, d = self.api('POST', '/api/szenario', {'standort': 'hof', 'name': 'dach'}, admin=True)
+        self.assertEqual(code, 200, d)
+        ziel = {'standort': 'hof', 'szenario': 'dach'}
+        m = {'typ': 'schattendach', 'rechteck': [1002, 2002, 1006, 2006], 'unterkante': 3.2, 'dach': 0}
+        code, _, d = self.api('POST', '/api/massnahme', {**ziel, 'massnahme': m}, admin=True)
+        self.assertEqual(code, 200, d)
+        self.assertEqual(np.count_nonzero(d['schattendach_unterkante']), 16)
+        np.testing.assert_array_equal(d['boden_code'], standort.boden_code)
+        # Neue Speicherinstanz mit tatsächlichem Paketlader: keine vorberechnete Szene übernehmen.
+        self.sp = Speicher(self.sp.k, lader=lambda p: (lade_paket(p), json.loads((p/'paket.json').read_text())))
+        self.server.sp = self.sp
+        code, _, erneut = self.api('GET', '/api/zustand?standort=hof&szenario=dach', admin=True)
+        self.assertEqual(code, 200, erneut)
+        self.assertEqual(erneut['massnahmen'][0]['unterkante'], 3.2)
+        self.assertEqual(erneut['schattendach_unterkante'], d['schattendach_unterkante'])
+        code, _, plan = self.api('POST', '/api/fall/formular', {
+            **ziel, 'ablauf': 'wissenschaft', 'rechnung': {'modus': 'oberflaeche', 'palm': {'dz_m': 2}}}, admin=True)
+        self.assertEqual(code, 200, plan)
+        code, _, bau = self.api('POST', '/api/fall/ausfuehren', {
+            'fall': plan['fall'], 'sha256': plan['sha256'], 'starten': False}, admin=True)
+        self.assertEqual(code, 200, bau)
+        job = self.sp.k.jobs / plan['fall']
+        protokoll = json.loads((job/f"{plan['fall']}_fall.json").read_text())
+        hinweise = {m['code']: m['params'] for m in protokoll['palm_anpassungen']}
+        self.assertEqual(hinweise['msg.case_build.shade_roof_layers'], {
+            'entered_m': 3.2, 'lower_m': 4., 'upper_m': 6., 'cell_count': 16})
+        self.assertEqual(hinweise['msg.case_build.shade_roof_bridge_default']['cell_count'], 16)
+        with Dataset(job/'INPUT'/f"{plan['fall']}_static") as nc:
+            typ = np.ma.filled(nc['building_type'][:], 0)
+            dach = typ == 7
+            self.assertEqual(int(dach.sum()), 16)
+            volumen = np.ma.filled(nc['buildings_3d'][:], 0)
+            self.assertTrue(np.all(volumen[:3, dach] == 0))
+            self.assertTrue(np.all(volumen[3, dach] == 1))
+            self.assertTrue(np.all(nc['pavement_type'][:][dach] == 2))
+            self.assertEqual(nc['z'][3] + 1, 6)
+        szene, _, _ = domain_laden(job/f"{plan['fall']}_domain.nc")
+        self.assertEqual(int((szene.schattendach_unterkante > 0).sum()), 16)
+        code, _, rezept = self.api('GET', f"/api/fall/rezept?fall={plan['fall']}", admin=True)
+        self.assertEqual(code, 200, rezept)
+        self.assertEqual(rezept['sha256'], plan['sha256'])
+        code, _, entfernt = self.api('POST', '/api/massnahme', {
+            **ziel, 'massnahme': {**m, 'unterkante': 0}}, admin=True)
+        self.assertEqual(code, 200, entfernt)
+        self.assertEqual(np.count_nonzero(entfernt['schattendach_unterkante']), 0)
+
     def test_dom_kronenkreis_vorschau_und_uebernahme(self):
         import rasterio
         from rasterio.transform import from_origin

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 69fe75da32981f7d9a89caa2f4fc0acfcc6d8f65a0c77e170cf2fd6fdb42e13c -->
+<!-- source-sha256: a89a08e3474c9d1697e8a49e9923a52995b9c9e6e3b6795384f74af500328233 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -477,6 +477,22 @@ inventory entry without a crown base height, have dashed orange outlines; these 
 filled in automatically. Building a case requires complete trees or the **Skip trees with incomplete data**
 option. The case report lists the omitted trees. PALM trees instead use the tree-library and
 palm_csd defaults described above to fill in missing values.
+
+### Shade roof
+
+In an editable scenario, select **Shade roof**, enter the underside height
+in metres above ground and draw a rectangle, polygon or circle. The ground
+below remains. Existing buildings are skipped; a subsequent new building
+replaces the roof in its footprint. Height **0** removes the shade roof
+inside the drawn area. The intervention is saved immediately and shown
+again after reloading. Blue roof cells mark the model, not computed shadows.
+
+Choose an existing package roof construction or explicitly use **PALM
+bridge defaults**. The roof is opaque. Its underside is rounded up to the
+vertical model grid; the numerical body occupies one grid layer. This is
+not a physical material thickness. The build report records entered and
+computed underside/top. Permeable shade sails and electrical PV output
+are outside this scope. [Mapping and limitations](../../palm/schattendach.en.md).
 
 ### Buildings: add, demolish and edit
 
@@ -1855,8 +1871,9 @@ cross-project logs and queue management.
 
 ## 13. Known limitations
 
-- Shade sails are not yet available as an intervention. Buildings, facade greening and green roofs
-  are available.
+- Permeable shade sails are not available as an intervention. An opaque
+  shade roof is available; its grid thickness does not demonstrate thermal
+  accuracy for a thin fabric.
 - The tree library includes only values supported by literature. Any missing value uses the
   palm_csd default.
 - Memory requirements are estimated before startup. Unexpected growth in other programs can

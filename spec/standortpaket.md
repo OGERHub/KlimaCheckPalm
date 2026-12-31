@@ -33,9 +33,15 @@ aus den Standortquellen. Ein Fall bindet den übernommenen Paketstand
 | `gebaeude_typ.tif` | PALM `building_type` je Zelle; sonst Vorgabe des Materialkatalogs | nein |
 | `materialien.json` | Paket-eigene Materialsätze: `{"boden": {code: satz}, "gebaeude": {code: satz}}` (Aufbau unten) | nein |
 | `wand_code.tif`, `dach_code.tif` | Gebäudezellen: Code aus `materialien.json` „gebaeude“ für Wand bzw. Dach; 0 = Katalogvorgabe | nein |
+| `schattendach_unterkante.tif` | Schattendachunterkante in Metern über lokalem Grund; 0 = kein Dach. Boden und Gebäudehöhe bleiben eigene Felder. | nein |
+| `schattendach_code.tif` | Schattendachzellen: Dachaufbau aus `materialien.json` „gebaeude“; 0 = PALM-Brückenvorgabe (Typ 7). | nein |
 | `gruen_eg.tif`, `gruen_og.tif`, `gruen_dach.tif`, `gruen_dach_art.tif` | Gebäudebegrünung je Gebäudezelle: Anteil 0–1 der Wand (Erdgeschoss, Obergeschosse) bzw. des Dachs; Dachart 2 extensiv, 1 intensiv (PALM `green_type_roof`) | nein |
 
 ### Kopfdaten und ihre Leser
+
+Schattendächer werden beim [PALM-Export](../docs/palm/schattendach.md) als
+dreidimensionale Baukörper mit freiem Luftraum darunter abgebildet. Ohne
+Schattendächer bleibt der bisherige zweidimensionale Gebäudeexport erhalten.
 
 Das JSON-Schema beschreibt die Kopfdaten, nicht den gesamten Inhalt des
 Ordners. Der Standortleser führt keine automatische JSON-Schema-Prüfung

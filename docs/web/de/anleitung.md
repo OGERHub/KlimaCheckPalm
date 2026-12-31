@@ -498,6 +498,24 @@ werden nicht automatisch ergänzt. Der Fallbau bricht dann ab, außer „unvolls
 weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht. Für PALM-Bäume gilt
 stattdessen die oben beschriebene Ergänzung aus Baumbibliothek und palm_csd-Vorgaben.
 
+### Schattendach
+
+In einem bearbeitbaren Szenario **Schattendach** wählen, die Dachunterkante
+in Metern über Grund eingeben und ein Rechteck, Polygon oder einen Kreis
+zeichnen. Der Boden darunter bleibt erhalten. Bestehende Gebäude werden
+ausgelassen; ein späterer Neubau ersetzt das Dach in seiner Fläche.
+Unterkante **0** entfernt das Schattendach in der gezeichneten Fläche.
+Die Maßnahme wird sofort gespeichert und nach erneutem Laden wieder gezeigt.
+Die blauen Dachzellen sind eine Kennzeichnung des Modells, keine berechneten Schatten.
+
+Ein vorhandener Paket-Dachaufbau ist auswählbar. Ohne eigenen Aufbau gelten
+ausdrücklich **PALM-Brückenvorgaben**. Das Dach ist undurchlässig. Die
+Unterkante wird im Modell nach oben auf das vertikale Raster abgebildet;
+der numerische Dachkörper ist eine Rasterlage dick. Das ist keine reale
+Materialdicke. Das Bauprotokoll nennt Eingabe und gerechnete Unter-/Oberkante.
+Durchlässige Sonnensegel und eine elektrische PV-Bilanz sind nicht enthalten.
+[Abbildung und Grenzen](../../palm/schattendach.md).
+
 ### Gebäude: Neubau, Abriss, Gebäude ändern
 
 Unter **Modellbau → Materialien, Profile und Gebäude** lassen sich die
@@ -1926,7 +1944,9 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 
 ## 13. Bekannte Grenzen
 
-- Sonnensegel fehlen als Maßnahme (Fassaden- und Dachbegrünung, Gebäude gibt es).
+- Durchlässige Sonnensegel fehlen als Maßnahme. Ein undurchlässiges
+  Schattendach ist verfügbar; seine Rasterdicke belegt keine thermische
+  Eignung für ein dünnes Tuch.
 - Die Baumbibliothek enthält nur Werte mit Literaturquelle; fehlt ein Wert, gilt die palm_csd-Vorgabe.
 - Speicherbedarfe werden vor dem Start geschätzt; unerwartetes Wachstum anderer Programme kann die freie Reserve verringern.
   In diesem Fall werden keine weiteren Fälle zugelassen; bestehende Simulationen werden nicht automatisch beendet.

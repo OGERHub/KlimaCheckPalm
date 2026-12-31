@@ -66,7 +66,7 @@ WERKZEUGE = {"belag": "Beläge", "vegetation_zellen": "Vegetation malen", "baum"
              "baum_entfernen": "Baum entfernen", "palm_baum": "PALM-Baum",
              "palm_baum_entfernen": "PALM-Baum entfernen", "fassadengruen": "Fassade begrünen",
              "dachgruen": "Dach begrünen", "gebaeude": "Neubau", "abriss": "Abriss",
-             "gebaeude_aendern": "Gebäude ändern"}
+             "gebaeude_aendern": "Gebäude ändern", "schattendach": "Schattendach"}
 AUSWERTUNGEN = {"utci": "UTCI", "pt": "PT (nicht PET)", "mrt": "Tₘᵣₜ", "ofl": "Oberflächentemperatur",
                 "luft": "Lufttemperatur", "wind": "Wind", "bilanz": "Energiebilanz",
                 "tiefe": "Bodentemperatur nach Tiefe", "schatten": "Schattenwurf und Sonnenstunden",

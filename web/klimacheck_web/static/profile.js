@@ -7,7 +7,7 @@ var KCProfil = (() => {
   const key='ui.profile_ui.'+name,wert=globalThis.KCSprache?.t(key,params);
   return wert&&wert!==key?wert:deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>params?.[n]??m);
  }
- const werkzeuge={rechteck:'belag',bodenprofil:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern'};
+ const werkzeuge={rechteck:'belag',bodenprofil:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern',schattendach:'schattendach'};
  const gruppe=g=>({utci:'utci',bio_utci:'utci',bio_perct:'pt',bio_mrt:'mrt',sw_dir:'schatten',direct_sun:'schatten',sun_hours:'schatten',tsurf:'ofl',ta2m:'luft',ta_2m:'luft',wind:'wind',bilanz:'bilanz',tiefe:'tiefe',rad_net:'bilanz',shf:'bilanz',qsws:'bilanz',ghf:'bilanz'}[g.replace(/_av$/,'')]||'weitere');
  const aktiv=()=>stand&&!stand.admin;
  const auswahl=(feld,w)=>!aktiv()||stand.profil.unterricht[feld]===null||stand.profil.unterricht[feld].includes(w);

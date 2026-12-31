@@ -29,13 +29,18 @@ from .meldungen import Laufzeitfehler, Meldung
 from .standort import Baum, Standort, modell_zu_welt, welt_zu_modell
 
 
-def h_max(standorte: list[Standort]) -> float:
-    """Höchste Oberkante aus Gebäuden und allen Vegetationsstufen über alle Szenarien."""
+def h_max(standorte: list[Standort], dz: float | None = None) -> float:
+    """Höchste Oberkante aus Gebäuden, Schattendächern und Vegetation über alle Szenarien."""
     from .vegetation import hoehe_max
     werte = [0.0]
     for s in standorte:
         werte.append(float(np.nanmax(s.gebaeude_hoehe)) if s.gebaeude_hoehe.size else 0.0)
         werte.append(hoehe_max(s))
+        if s.schattendach_unterkante is not None:
+            h = s.schattendach_unterkante[s.schattendach_unterkante > 0]
+            if h.size:
+                z = dz or 1.0  # Standard von vertikales_gitter; im Fallbau gilt die gewählte dz_m.
+                werte.append(float((np.ceil(h.max() / z) + 1) * z))
     return max(werte)
 
 
@@ -386,6 +391,7 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
                    gruen_dach_art=cut(s.gruen_dach_art),
                    wand_code=cut(s.wand_code), dach_code=cut(s.dach_code), veg_lad=cut(s.veg_lad),
                    veg_lai=cut(s.veg_lai), pflanzen=pfl,
+                   schattendach_unterkante=cut(s.schattendach_unterkante), schattendach_code=cut(s.schattendach_code),
                    kronen_lad=cut(s.kronen_lad), kronen_bad=cut(s.kronen_bad))
 
 
@@ -435,5 +441,6 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
                   gruen_dach_art=opt(s.gruen_dach_art, 0),
                   wand_code=opt(s.wand_code, 0), dach_code=opt(s.dach_code, 0),
                   veg_lad=opt(s.veg_lad, 0.0), veg_lai=opt(s.veg_lai, 0.0),
+                  schattendach_unterkante=opt(s.schattendach_unterkante, 0.0), schattendach_code=opt(s.schattendach_code, 0),
                   kronen_lad=opt(s.kronen_lad, 0.0), kronen_bad=opt(s.kronen_bad, 0.0))
     return neu, kern, {"rollen": rolle, "zellen": n}

@@ -1672,6 +1672,12 @@ systemd-Projekt (o. J.). *systemd-run: Run programs in transient scope units, se
 
 systemd-Projekt (o. J.). *systemd.service: Service unit configuration*. https://www.freedesktop.org/software/systemd/man/262/systemd.service.html — Primaerdokumentation geprueft: Restart=on-failure behandelt Prozessfehler; WatchdogSec erfordert regelmaessige sd_notify-Meldungen des Dienstes. Kein Publikationsdatum ausgewiesen
 
+<a id="suehring2024_uv_sonnenschutz"></a>
+
+**`suehring2024_uv_sonnenschutz`**
+
+Sühring, M., Gehrke, K., & Knoop, H. (2024). *Mikroskalige Modellierung von UV-Belastungen und gefühlter Temperatur in urbanen Umgebungen für verschiedene Bevölkerungsgruppen zur Hautkrebsprävention* (BfS-RESFOR-234/24). Bundesamt für Strahlenschutz. https://doris.bfs.de/jspui/bitstream/urn:nbn:de:0221-2024101847245/4/BfS_2024_3621S72430.pdf — Am Original gelesen: Titel und Impressum (Veröffentlichung Oktober 2024, Auftragnehmerbericht November 2023), Kurzfassung, Abschnitt 3.2 zu Sonnenschutzvorrichtungen und künstlicher Verdickung auf eine vertikale Gitterweite, Abschnitte 3.6.1–3.6.2 zum Kindergarten mit manuell ergänztem Sonnensegel sowie Abschnitt 3.6.6 zur Codeveröffentlichung. Zwei getrennte Zustände mit geöffnetem und geschlossenem Segel; UV-Berechnung während des Oberflächen-Spinups ohne anschließende dreidimensionale Strömungssimulation. Kein Nachweis der thermischen Eigenschaften dünner Tücher.
+
 <a id="tartarini2020"></a>
 
 **`tartarini2020`**
@@ -1929,6 +1935,12 @@ Zenodo (o. J.). *Quick start* [Offizielle Dokumentation]. https://help.zenodo.or
 **`zenodo_versioning`**
 
 Zenodo (o. J.). *DOI versioning* [Offizielle Dokumentation]. https://zenodo.org/help/versioning — Geprüft: eigener DOI je Version und Concept-DOI über alle Versionen. Für die tatsächlich untersuchte Software- und Materialfassung ist der Versions-DOI die präzise Referenz
+
+<a id="zhai2026_palm_dachphotovoltaik"></a>
+
+**`zhai2026_palm_dachphotovoltaik`**
+
+Zhai, H., Anders, J., Maronga, B., Biehl, J. L., Riechelmann, S., & Mauder, M. (2026). Evaluation of a rooftop photovoltaics parameterization in the PALM model system using eddy-covariance observations. *Frontiers in Sustainable Cities, 8*, Artikel 1866648. https://doi.org/10.3389/frsc.2026.1866648 — Am Original gelesen: Autoren, Veröffentlichungsdatum 25.08.2026, Einleitung zur bestehenden PALM-PV-Implementierung, Abschnitt 2.1 mit Modulenergiebilanz, Wärmeaustausch im Spalt zwischen Modul und Gebäudedach und elektrischer Leistung sowie Datenverfügbarkeit. Dachgebundene PV; keine unmittelbare Implementierung eines frei stehenden Solarpilzes. Quellcodepaket nicht abgerufen oder kompiliert.
 
 <a id="zheng2021les"></a>
 

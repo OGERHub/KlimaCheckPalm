@@ -76,6 +76,12 @@ globalThis.KCKartenwerte=(()=>{
       albedo:'',emissivity:'',z0:'m',lai:'m²/m²',herkunft:''}))add(titel(key),definition[key],einheit);
    }
   }
+  const unterkante=raster('schattendach_unterkante');
+  if(unterkante>0){
+   add(t('ui.shade_roof.base'),unterkante,'m');
+   const code=raster('schattendach_code');
+   add(titel('roof'),code>0?(z.gebaeude_materialien?.[code]??code):t('ui.shade_roof.default'));
+  }
   const typ=['','tree','hedge','stand'][raster('veg_typ')];
   if(typ){add(t('ui.map.vegetation'),titel(typ));add(titel('vegetation_height'),raster('veg_hoehe'),'m');}
   for(const [feld,einheit] of Object.entries({veg_lad:'m²/m³',veg_lai:'m²/m²',kronen_lai:'m²/m²',kronen_bai:'m²/m²'})){

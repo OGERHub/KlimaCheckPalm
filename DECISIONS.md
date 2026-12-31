@@ -1,5 +1,33 @@
 # DECISIONS – Entscheidungen
 
+## Schattendach als Maßnahme mit freiem Luftraum darunter (31.12.2026)
+
+Die Projektleitung beauftragt den einfachsten vorgeschlagenen Einstieg:
+ein waagerechtes, lichtundurchlässiges Schattendach als reguläre Maßnahme,
+einschließlich Speicherung, PALM-Export und Dokumentation. Damit wird der
+Ausschluss einer eigenen Sonnensegelmaßnahme vom 15.11. für diesen konkret
+abgegrenzten Dachtyp erweitert. Dünne durchlässige Tücher und eine elektrische
+PV-Bilanz sind davon nicht umfasst.
+
+Die Umsetzung verwendet die vorhandene `buildings_3d`-Schnittstelle und
+`building_type=7` für frei liegende Baukörper im gebundenen PALM-Quellstand
+`d0c15822`. Belag und Boden unter dem Dach bleiben erhalten. Die eingegebene
+Unterkante liegt über lokalem Grund; sie wird nach oben auf die nächste
+vertikale Rastergrenze abgebildet. Der numerische Dachkörper belegt eine
+vertikale Rasterlage. Eingabe und tatsächlich exportierte Unter-/Oberkante
+werden im Bauprotokoll unterschieden. Das ist keine reale Materialdicke.
+Der entsprechende Ansatz ist im [BfS-Bericht](docs/literatur/literatur.md#suehring2024_uv_sonnenschutz)
+beschrieben; dessen UV-Vergleich wird nicht auf die thermische Güte eines
+dünnen Tuchs übertragen.
+
+Ein gewählter Dachaufbau stammt aus den vorhandenen Paket-/Materialeinträgen;
+ohne eigenen Aufbau gelten ausdrücklich PALMs Brückenvorgaben. Die Maßnahme
+bleibt undurchlässig und besitzt keinen Fenster- oder Grünanteil. Die
+Unterkante 0 entfernt das Schattendach in der gewählten Fläche. Bestehende
+Gebäudezellen werden beim Zeichnen ausgelassen; ein anschließender Neubau
+ersetzt dort das Schattendach. Bestehende Szenarien ohne diese Maßnahme behalten
+ihren bisherigen zweidimensionalen Gebäudeexport.
+
 ## Startwind-Dämpfung im Vergleichstest festhalten (31.12.2026)
 
 Die Projektleitung gibt die Korrektur der veralteten Texterwartung in

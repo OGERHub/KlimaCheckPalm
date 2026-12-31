@@ -236,7 +236,13 @@ def windregel_angabe(a, reihenkopf: dict | None) -> dict:
 
 def hmax_static(pfad: str) -> float:
     d = Dataset(pfad)
-    h = float(np.ma.max(d["buildings_2d"][:])) if "buildings_2d" in d.variables else 0.0
+    h = float(np.ma.filled(np.ma.max(d["buildings_2d"][:]), 0.0)) if "buildings_2d" in d.variables else 0.0
+    if "buildings_3d" in d.variables:
+        belegt = np.ma.filled(d["buildings_3d"][:], 0) == 1
+        hat = np.flatnonzero(belegt.any(axis=(1, 2)))
+        if hat.size:
+            z = d["z"][:]
+            h = max(h, float(z[hat[-1]]) + float(z[2] - z[1]) / 2)
     if "lad" in d.variables:
         lad = np.ma.filled(d["lad"][:], 0.0)
         hat = np.where((lad > 0).any(axis=(1, 2)))[0]
@@ -1025,7 +1031,7 @@ def main(argv=None) -> dict:
             if a.szenario:
                 basis = horizontal_verfeinern(basis, faktor)
             ring = {seite: zellen * faktor for seite, zellen in ring.items()}
-        hm_szene = h_max([szene])
+        hm_szene = h_max([szene], dz=a.palm.get("dz_m", 1.0))
         if szene.drehung_grad and f.richtung is not None:   # gedrehtes Gitter (z. B. ENVI-met): Wind im Modellrahmen
             from dataclasses import replace as _ersetze
             richtung_geo = f.richtung
@@ -1345,6 +1351,14 @@ def main(argv=None) -> dict:
     from klimacheck_core.meldungen import Meldung as _M
     for b in (erfassung_befunde if a.paket else []):            # A9: alte Erfassungsverstöße, kein Abbruch
         anpassungen.append(_M(b["code"], b["code"], **b.get("params", {})))
+    schattendaecher = treiber.get("schattendaecher") or {}
+    for dach in schattendaecher.get("hoehen", []):
+        anpassungen.append(_M("msg.case_build.shade_roof_layers", "Schattendach auf dem vertikalen Modellraster",
+                              entered_m=dach["unterkante_eingabe_m"], lower_m=dach["unterkante_modell_m"],
+                              upper_m=dach["oberkante_modell_m"], cell_count=dach["zellen"]))
+    if schattendaecher.get("palm_vorgabe_zellen"):
+        anpassungen.append(_M("msg.case_build.shade_roof_bridge_default", "Schattendach mit PALM-Brückenvorgaben",
+                              cell_count=schattendaecher["palm_vorgabe_zellen"]))
     if treiber.get("gruendach_bodenwerte") == "erste_flaeche":
         anpassungen.append(_M("msg.case_build.green_roof_soil_first_surface",
                               "PALM nimmt die Bodenwerte der Begrünung von der ersten Gebäudefläche je Prozess"))

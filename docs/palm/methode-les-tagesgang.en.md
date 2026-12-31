@@ -804,6 +804,9 @@ points in that current context.
 - Shade sails were planned as an intervention. Since the decision of
   15 November 2026, they have not been offered as a separate intervention
   ([DECISIONS (German)](../../DECISIONS.md), [studies (German)](../studien.md)).
+  The decision of 31 December 2026 adds an opaque
+  [shade roof](schattendach.en.md) with air space below; permeable fabrics
+  and electrical PV output remain outside its scope.
 - Import of the Helios site data through `core/klimacheck_core/palm_treiber.py`
   and `domain.mit_puffer` was recorded here as planned work at the time.
   The current package/case workflow is described above. The old entry is

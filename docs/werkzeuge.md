@@ -647,3 +647,49 @@ in STATE.md. Die separate
 Browserauswahl `web.tests.test_ergebnis_ui` konnte hier Sockets und benötigte
 Unterprozesse nicht anlegen; sie ist kein Bestandteil des obigen
 Komponentenrezepts und hat in dieser Umgebung keinen erfolgreichen Nachweis.
+
+## 16. Schattendach prüfen
+
+Das Rezept prüft die [Schattendachmaßnahme](palm/schattendach.md), ihre
+Rasterwege, Paket-/Domain-/GeoPackage-Speicherung, PIDS-Geometrie und den
+tatsächlichen API-Weg bis zum Eingabebau ohne PALM-Start. Es verwendet
+künstliche Daten und temporäre Pfade. `KC_PYTHON` kann auf eine bestehende
+venv zeigen. Die JavaScript-Prüfungen verwenden die tatsächlichen
+Zeichenfunktionen und die Kartenablesung.
+
+```bash
+(
+  schattendach_pruef_tmp=$(mktemp -d)
+  trap 'rm -rf "$schattendach_pruef_tmp"' EXIT
+  export PYTHONPATH="$PWD/core:$PWD/web"
+  export KC_DATEN="$schattendach_pruef_tmp/daten" KC_JOBS="$schattendach_pruef_tmp/jobs"
+  export KC_PROTOKOLL="$schattendach_pruef_tmp/web.jsonl" KC_BATCHES="$schattendach_pruef_tmp/batches"
+  export NUMBA_CACHE_DIR="$schattendach_pruef_tmp/numba" MPLCONFIGDIR="$schattendach_pruef_tmp/mpl"
+  "${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
+    core.tests.test_schattendach core.tests.test_szenario \
+    core.tests.test_palm_treiber core.tests.test_paket_materialien \
+    core.tests.test_modellexport core.tests.test_szenario_paket \
+    core.tests.test_materialprofile core.tests.test_materialwerte_im_code \
+    core.tests.test_referenz_export core.tests.test_domain core.tests.test_fft_vorschau \
+    web.tests.test_profile.ProfilAPI.test_schattendach_speichern_neu_laden_und_fall_bauen \
+    web.tests.test_sprachmodul web.tests.test_hilfebau \
+    validation.palm.les_tag.test_fall_bauen
+  node web/tests/test_schattendach_ui.js
+  node web/tests/test_kartenwerte_ui.js
+  node web/tests/test_profile_ui.js
+  python3 scripts/meldungscodes.py --check
+)
+```
+
+Der eigenständige Browserweg besteht aus
+`web/tests/test_schattendach_browser.py` und
+`web/tests/schattendach_browser.js`. Er benötigt erlaubte lokale Sockets,
+Node, Playwright und Chrome/Chromium. Er zeichnet ein Dach auf der echten
+Karte, lädt es erneut und entfernt es durch erneutes Zeichnen mit Höhe 0:
+
+```bash
+PYTHONPATH=core:web "${KC_PYTHON:-.venv/bin/python}" -B -m unittest web.tests.test_schattendach_browser
+```
+
+Ein verweigerter Socket- oder Browserstart ist kein bestandener Browsernachweis.
+Der geprüfte Arbeitsstand und die ausgeführten Prüfungen stehen in STATE.md.
