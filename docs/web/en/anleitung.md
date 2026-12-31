@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: ebffd6a89167fdedb0de007ce245337263f10f0d5f426c4be3a4c14972e91dfb -->
+<!-- source-sha256: 40df05e519e6e18c1df4d628b05f1dde5495e589ef1d9b9950ad36e72160b0c6 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -105,6 +105,14 @@ height. Provenance indicates whether a value was checked or specified,
 assigned automatically, or supplied as a fallback. The case builder can
 include modelled surroundings and a simulation buffer. Use the same analysis
 area in both runs when comparing an intervention.
+
+Material colours for asphalt, granite, concrete, planting beds, grass and
+gravel follow the Liebig legend. Package surfaces without a catalogue
+assignment use grey or grass green as the base colour of their surface type,
+with a slight variation in brightness. Water, bare soil and other catalogue
+materials retain their previous colours. The legend continues to list each
+material separately.
+Colours affect the display, not the physical material properties.
 
 ### Create a site from open data
 

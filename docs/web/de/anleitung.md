@@ -106,6 +106,13 @@ automatisch zugewiesen oder als Vorgabe übernommen wurde. Der Fallbau kann
 kartierte Umgebung und einen Rechenpuffer hinzufügen. Den Auswertekern wählst
 du passend zur Fragestellung und behältst ihn für den Vergleich bei.
 
+Die Materialfarben für Asphalt, Granit, Beton, Beete, Rasen und Kies folgen
+der Liebig-Legende. Paketoberflächen ohne Katalogzuordnung verwenden Grau
+oder Rasengrün als Grundfarbe ihrer Flächenart mit leichter Helligkeitsstreuung.
+Wasser, offener Boden und weitere Katalogmaterialien behalten ihre bisherigen
+Farben. Die Legende nennt weiterhin jedes Material einzeln.
+Die Farben betreffen die Darstellung, nicht die Materialeigenschaften.
+
 ### Standort aus offenen Daten anlegen
 
 Der Import steht der Administration und Zugängen mit Projektverwaltung und

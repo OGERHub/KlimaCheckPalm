@@ -1,5 +1,22 @@
 # STATE – Stand der Umsetzung
 
+## Materialkarte: Basisfarben aus der Liebig-Legende (31.12.2026)
+
+Sieben Katalogoberflächen und die graue bzw. grüne Basisfarbe für
+Paketoberflächen sind an die bereitgestellte Farbvorlage angepasst.
+Vorhandene Katalogzuordnungen eines Paketmaterials werden weiterverwendet;
+es gibt keine neue Liste einzelner Paketnamen oder eine globale Zuordnung
+der Liebig-Bodencodes. Ein Farbtabelleneditor ist nach dem Nachtrag der
+Projektleitung nicht vorrangig und hier nicht implementiert.
+
+Fünf JavaScript-Prüfungen über unittest prüfen die vorgegebenen HEX-Werte,
+Paketzuordnung, andere Bedeutungen gleicher Codes, übrige Farben sowie die
+tatsächliche Zeichenfunktion und ihre Legende mit aufgezeichnetem Canvas/DOM.
+Ein vollständiger Browserablauf ist damit nicht belegt; ein zusätzlicher
+Playwright-Versuch scheiterte am lokalen Werkzeug mit „rimraf: callback
+function required“. Keine Änderung von Modellparametern oder Standortdaten,
+kein Dienstneustart; noch nicht committet oder im Betrieb bereitgestellt.
+
 ## Fachabgleich 0.3: Schattenkontext und Planungswerkzeug (31.12.2026)
 
 Die Schattenkontextseite und die neue englische Fassung trennen die
@@ -19,8 +36,9 @@ Die ausführbare Struktur der Funktionen sonne und reichweite stimmt mit
 `a2f9ac6` überein; für alle drei Tabellentage ist die Kommandozeilenausgabe
 vor und nach der Änderung exakt gleich. Es wurde kein PALM-Lauf gestartet.
 Die gemeinsame Auswahl bestand mit 147 Tests; zusätzlich bestanden drei
-Fensteroptikprüfungen. Die Material-, Paket- und Schattenblöcke sind getrennt
-zur Übernahme vorbereitet; der fachliche Gesamtabgleich für 0.3 ist weiterhin offen.
+Fensteroptikprüfungen. Die Material-, Paket- und Schattenblöcke sind mit
+`b65dd07`, `2b9d003` und `65479cf` getrennt committet; eine Bereitstellung
+ist noch nicht belegt. Der fachliche Gesamtabgleich für 0.3 ist weiterhin offen.
 
 ## Fachabgleich 0.3: Paketvertrag und Bodenprofile (31.12.2026)
 
@@ -68,7 +86,8 @@ Ein fehlender Volltext im öffentlichen Arbeitsbereich ist kein neuer
 Quellenmangel. Datenbankwerte, Quellenzuordnungen und Rechenparameter sind
 unverändert. Die übrigen Methodenabschnitte der Materialdokumentation
 werden gesondert abgeglichen; Tabellenkonsistenz ist keine Modellvalidierung.
-Die aktuellen Korrekturen sind noch nicht committet oder bereitgestellt.
+Die Korrekturen sind mit `b65dd07` committet; eine Bereitstellung ist noch
+nicht belegt.
 
 ## Fachabgleich 0.3: Fassaden- und Dachbegrünung (30.12.2026)
 
@@ -159,7 +178,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `a2f9ac6`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `65479cf`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -176,6 +195,9 @@ auf ihre jeweils genannten Quellstände.
 | Materialherkunft | Bereinigung in `2f843a2` enthalten | 67 Herkunfts-/Material-/Berichts-/Speichertests und 25 Materialeditor-Tests bestanden; Quellstand bereitgestellt |
 | Ist-Flächen PALM-Steinmühle | Werkzeug in `04441ee` enthalten; durch Projektleitung eingespielt | 15 gezielte Tests, Paketkopie und PALM-Feldbau geprüft; Ist-Karte im Betrieb bestätigt |
 | Fachabgleich Begrünung | Korrekturen und englische Detailseite in `a2f9ac6` enthalten | 14 Begrünungs- und 51 Hilfe-/Sprachtests bestanden; spätere Bereitstellung noch nicht dokumentiert |
+| Fachabgleich Materialtabellen | Korrekturen und Quellenklärung in `b65dd07` enthalten | 39 Materialprüfungen bestanden; Bereitstellung noch nicht belegt |
+| Fachabgleich Standortvertrag | Präzisierungen in `2b9d003` enthalten | 40 Paket-/Treiber-/Baumprüfungen und separate Schema-Prüfung bestanden; Bereitstellung noch nicht belegt |
+| Fachabgleich Schattenkontext | Dokumentation und Werkzeugkorrektur in `65479cf` enthalten | Fünf neue Schattenprüfungen bestanden; gemeinsame Auswahl damals 147 Tests; Bereitstellung noch nicht belegt |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

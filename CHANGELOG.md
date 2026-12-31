@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Die Materialkarte verwendet für Asphalt, Beton, Granit, Beete, Rasen und
+  Kies die Basisfarben der bereitgestellten Liebig-Legende. Auch die graue
+  und grüne Grundfarbe paket-eigener Oberflächen folgt dieser Vorlage.
+  Materialwerte und Ergebnisfarbskalen ändern sich dadurch nicht.
 - Das Schattenreichweiten-Werkzeug meldet Tage ohne Zeitfenster oberhalb
   der Mindesthöhe ohne Absturz. Sonnenformel und Reichweitenrechnung
   bleiben unverändert. Deutsche und englische Beschreibung trennen

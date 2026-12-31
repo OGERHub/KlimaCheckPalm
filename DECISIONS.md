@@ -1,5 +1,17 @@
 # DECISIONS – Entscheidungen
 
+## Materialfarben an die Liebig-Legende angleichen (31.12.2026)
+
+Die Projektleitung stellt die Liebig-Legende (Modelldaten 25.12., QGIS-Stand
+27.12.2026) als Vorlage für Basisfarben bereit. Asphalt, Beton, die beiden
+Granitbeläge, Beete, Rasen und Kies im Katalog erhalten deren HEX-Farben.
+Paketoberflächen ohne Katalogzuordnung verwenden weiterhin ihre Flächenart
+mit leichter Helligkeitsstreuung; deren Belag- und Vegetationsgrundfarben
+folgen jetzt ebenfalls dem Grau und Rasengrün der Vorlage. Paketbezogene
+Bodencodes werden nicht global zugeordnet. Eine editierbare Farbpalette je
+Modell ist nach ausdrücklichem Nachtrag nicht vorrangig und wird hier nicht
+gebaut. Kartenfarben ändern keine Modellparameter oder gespeicherten Pakete.
+
 ## Bereitgestellte Quellen als Grundlage des Abgleichs (30.12.2026)
 
 Die Projektleitung bestätigt, die bereitgestellten Fachquellen gelesen und
