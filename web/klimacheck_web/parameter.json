@@ -364,7 +364,7 @@
    "text_key": "field.header.level",
    "titel": "Stufe",
    "kurz": "Wie viel du einstellen kannst: Einfach, Unterricht oder Forschung.",
-   "text": "Einfach: Du wählst Gebiet und Szenario und gestaltest mit Werkzeugen und Materialien. Tag, Wetter, Rand und Rechenwerte sind fest; der Vergleich mit dem Ist-Lauf bleibt. Unterricht: dazu Tag, Wetter (Idealtag oder Messreihe) und Umgebung; gerechnet wird nur die Oberflächenrechnung. Forschung: alle Einstellungen, dazu die LES (Large-Eddy-Simulation, sie berechnet die Luftströmung). Die PALM-Parameter gibt es nur mit eigener Freigabe am Zugang. Welche Stufen du wählen kannst, legt die Administration fest. Die Wahl ändert nur die Ansicht; was erlaubt ist, prüft der Server.",
+   "text": "Einfach: Du wählst Gebiet und Szenario und gestaltest mit Werkzeugen und Materialien. Tag, Wetter, Rand und Rechenwerte sind fest; mit diesen Vorgaben kannst du Oberflächenrechnungen starten und mit dem Ist-Lauf vergleichen. Unterricht: dazu Tag, Wetter (Idealtag oder Messreihe) und Umgebung; gerechnet wird nur die Oberflächenrechnung. Forschung: zusätzliche Facheinstellungen und LES (Large-Eddy-Simulation, sie berechnet die Luftströmung). Eigene PALM-Parameter und experimentelles RANS brauchen eine gesonderte Expertenfreigabe am Zugang. Welche Stufen du wählen kannst, legt die Administration fest. Die Wahl ändert nur die Ansicht; was erlaubt ist, prüft der Server. Profil- und Projektrechte gelten zusätzlich.",
    "quelle": "anleitung.md#3-aufbau-der-oberfläche"
   },
   "efall": {

@@ -1,13 +1,13 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: d5f0c6a823d86348f74d709ca074c34c3c34a667f371067a213fb126d79218c7 -->
+<!-- source-sha256: de09762b73195eacc51c41ac761da9eec4bf9eb66877c3b6bcf88560459671c1 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
 by section for the development of 0.3. [STATE](../../../STATE.md) records the
 scope of the individual reviews. See the [Quick guide](kurzanleitung.md) for an overview.
-The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
-The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
+The [software status](../../../STATE.md) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
+The [LES daily cycle method](../../palm/methode-les-tagesgang.en.md) explains the scientific basis of the LES setup.
 
 ## 1. Purpose and limitations
 
@@ -35,8 +35,8 @@ what appears in the project menu.
 ## 3. Interface layout
 
 - The header shows your account and profile. **My work** opens your work
-  overview when available. The toolbar’s **Plan a case** jumps to the case form in **Plan simulation**
-  when you can start simulations in the project. **Open learning path** opens
+  overview when available. The toolbar’s **Compute idea** (Simple) or **Plan a case** (from Teaching)
+  opens the case form in **Plan simulation** when you can start simulations in the project. **Open learning path** opens
   your assignment when a path is available. **Level** selects Simple, Teaching or Research; it appears only
   when your account has more than one level.
 - In **Study area** or **Schoolyard** on the left, choose a project and
@@ -52,13 +52,16 @@ what appears in the project menu.
   The selected simulation tab initially shows perceived heat (UTCI, with PT as an option),
   mean radiant temperature T_mrt and surface temperature. Compare simulations shows A against B.
   Compare interventions shows the difference between each variant and the baseline. All three tabs
-  have the **Daily cycle** panel with the measurement points. In the simulation comparison, it is below
-  the means table and above the maps. Use Ctrl + mouse wheel or the buttons at the top right
+  have the **Daily cycle** panel with the measurement points. In the default panel order, the simulation comparison
+  places it below the means table and above the maps. Use Ctrl + mouse wheel or the buttons at the top right
   (−, +, ⟲) to zoom any result map. Move around with the scrollbars. **⤢** opens a floating window
   over the page. Drag the title bar to move it or the lower right corner to resize it. Use ✕ or Esc
   to return the map to the page. When several windows are open (for example A, B and A − B),
-  hovering over one places a circle at the corresponding position in all maps of the same shape.
-  Setting a measurement point or changing the time preserves zoom, map position and open windows.
+  hovering over one places a circle at the same relative image position in maps with approximately
+  the same aspect ratio. The pointer does not check whether the maps show the same geographical
+  location; their spatial reference determines that. Redrawing the same map, for example after
+  setting a measurement point or changing the time, preserves zoom, map position and open windows.
+  A different map or map title can have its own window state.
 
 **Display and permissions.** Your profile controls tools, simulation settings
 and views. Your role in the project (lead, member, shared) determines where you
@@ -70,7 +73,7 @@ can make changes. Tools such as new buildings and demolition can also be availab
 |---|---|---|
 | Simple | Choose the area and scenario and design them with tools and materials; compare with the existing-state run. Day, weather, margin and computation values are fixed and shown as a short text in the form | surface run only |
 | Teaching | also choose day, weather (ideal day or measurement series) and surroundings; your own measurement series, open data, materials and learning paths as your rights allow | surface run only |
-| Research | all settings, plus LES (large-eddy simulation: it computes the air flow itself); experimental RANS is also available with separately granted PALM expert access | surface and LES; RANS with expert access |
+| Research | additional technical settings and LES (large-eddy simulation: it computes the air flow itself); PALM parameters and experimental RANS require separate expert access on the account | surface and LES; RANS with expert access |
 
 The surface run prescribes air and wind and computes radiation, surfaces and soil.
 The administration sets the highest level on your account. If you may switch, choose a lower level at the top and
@@ -78,22 +81,30 @@ switch back again. The browser remembers your choice; if it is no longer allowed
 The choice only changes the view: the server checks what you may save, build and start against your highest level.
 Results of existing LES runs remain visible at every level, as far as you may see the run.
 
-RANS is a separate experimental workflow. It requires Research and PALM
-expert access granted to the account; Research alone does not grant that
-access. [RANS workflow](../../palm/experten-referenzfaelle.en.md#experimental-rans-workflow)
+RANS is a separate experimental workflow. Both RANS and custom PALM
+parameters require Research and PALM expert access granted to the account;
+Research alone does not grant that access. [RANS workflow](../../palm/experten-referenzfaelle.en.md#experimental-rans-workflow)
 
-At Simple and Teaching, technical terms are shorter and tree species have common names. Long help texts and the
-i buttons next to quantities appear from Teaching. Only Research shows the expert quantities in the results, the
-spatial sections, **Tools** at the top and the executed commands. **Log** in the run list appears from Teaching with
-the diagnosis right.
+The genus selector uses botanical names at Research. Simple and Teaching add the name in the
+selected language where the catalogue provides it. Custom tree template names are preserved.
+Automatically added field help buttons and long explanations appear from Teaching. The i buttons
+next to result quantities and the level selector are also available at Simple; the explanation
+window shows the title and diagram there. Use **Help buttons** at the top to hide or show
+the i buttons together. The browser remembers this choice.
+
+Expert result quantities and spatial sections appear only at Research, where permitted and
+available. **Tools** and the executed commands additionally require the diagnosis right.
+**Log** in the run list appears from Teaching with that right.
 
 **Collapse and expand columns.** The **Plan simulation** column starts collapsed on your first visit.
 Use **Collapse** to reduce a column to its narrow handle. Click
 the handle with the column name to expand it again. The remaining columns use the available width. For example,
 you can keep just the editing map open to trace a plan. At least one column is always visible. Drag a
-column divider to adjust the widths. This also works when **Plan simulation** is collapsed and the map
-and results are side by side. Double-click to reset the widths for the current layout. The browser
-remembers the widths for each layout separately.
+column divider to adjust the widths. On narrow screens the sections are stacked, so there is
+no sideways width control. In a side-by-side layout, widths can also be adjusted with
+**Plan simulation** collapsed. Double-clicking a divider resets the width saved for that divider
+in the current column combination. The browser remembers which columns are open and stores
+widths separately for each combination of open columns.
 
 **Zoom in the Study area.** Use **+** and **−** above the map or Ctrl + mouse wheel to zoom up to 800 %,
 centred on the pointer. **Fit entire area** shows the whole area again. Use the scrollbars or mouse wheel to move

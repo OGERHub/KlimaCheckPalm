@@ -1,5 +1,15 @@
 # DECISIONS – Entscheidungen
 
+## Bestehende Hilfe vor dem Handbuchbau fachlich bereinigen (31.12.2026)
+
+Die Projektleitung beauftragt zuerst einen kritischen Review des lokalen
+Handbuchkonzepts und anschließend die Fortsetzung der bestehenden Korrekturen.
+Die vorhandenen Fachquellen und Hilfetexte bleiben die Grundlage; Deutsch,
+Englisch, Feldhilfe und tatsächliche Oberfläche werden zusammen abgeglichen.
+Handbuchsammler, Strukturmarker und neue Ausgabeformate werden in diesem
+Arbeitsblock nicht umgesetzt. Die im Review genannten Ergänzungen sind
+Vorschläge für die spätere Konzeptarbeit, keine bereits eingeführten Regeln.
+
 ## Getaktete Testhilfe auch für bestehende API-Prüfungen verwenden (31.12.2026)
 
 Beim Bedienabgleich erreichen weitere vorhandene ASGI-Tests das bereits

@@ -3,7 +3,7 @@
 Grundfassung vom 24.12.2026 für Version 0.2.0, seither abschnittsweise für
 die Entwicklung von 0.3 ergänzt. Den Umfang der Einzelabgleiche führt
 [STATE](../../../STATE.md). Kurzfassung: [Kurzanleitung](kurzanleitung.md).
-Technischer Stand und Tests: [Softwarestand](../../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
+Technischer Stand und Tests: [Softwarestand](../../../STATE.md). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../../palm/methode-les-tagesgang.md).
 
 ## 1. Zweck und Grenzen
@@ -33,7 +33,8 @@ erklärt, was du in der Projektauswahl siehst.
 
 - Die Kopfzeile zeigt Zugang und Profil und öffnet **Meine Arbeit**, wenn
   eine persönliche Arbeitsübersicht verfügbar ist. In der Werkzeugzeile springt
-  **Fall planen** zum Fallformular in **Simulation planen**, sofern du dort rechnen darfst.
+  **Idee berechnen** (Einfach) beziehungsweise **Fall planen** (ab Unterricht)
+  zum Fallformular in **Simulation planen**, sofern du dort rechnen darfst.
   **Lernpfad öffnen** führt zu deiner Aufgabe, wenn ein zugewiesener Lernpfad
   verfügbar ist. **Stufe** wählt Einfach, Unterricht oder Forschung; die Wahl erscheint nur,
   wenn dein Zugang mehr als eine Stufe hat.
@@ -49,13 +50,16 @@ erklärt, was du in der Projektauswahl siehst.
   Darunter stehen **Ausgewählte Simulation**
   (Vorgabe mit drei Hauptkarten, soweit verfügbar: gefühlte Hitze UTCI, wahlweise PT, Strahlung auf den Körper T_mrt,
   Oberflächentemperatur), **Simulationen vergleichen** (A gegen B) und **Maßnahmen vergleichen** (jede Variante
-  als Unterschied zur Basis); in allen dreien das Feld **Tagesgang** mit den Messpunkten, bei „Simulationen vergleichen“ direkt
-  unter der Tabelle der Mittelwerte, vor den Karten. Jede Ergebniskarte lässt sich mit Strg + Mausrad oder den
+  als Unterschied zur Basis); in allen dreien das Feld **Tagesgang** mit den Messpunkten. In der Standardreihenfolge
+  steht es bei „Simulationen vergleichen“ direkt unter der Tabelle der Mittelwerte, vor den Karten. Jede Ergebniskarte lässt sich mit Strg + Mausrad oder den
   Knöpfen oben rechts (−, +, ⟲) vergrößern; verschoben wird mit den Rollbalken. **⤢** öffnet die Karte in
   einem eigenen Fenster über der Seite: am Kopf verschieben, an der unteren rechten Ecke größer ziehen,
   ✕ oder Esc holt sie zurück. Mehrere Fenster nebeneinander (z. B. A, B und A − B) zeigen beim Überfahren
-  dieselbe Stelle mit einem Kreis in allen Karten gleicher Form. Zoom, Ausschnitt und offene Fenster bleiben
-  erhalten, wenn ein Messpunkt gesetzt oder die Uhrzeit gewechselt wird.
+  einen Kreis an derselben relativen Bildposition in Karten mit ungefähr gleichem Seitenverhältnis.
+  Der Zeiger prüft nicht, ob die Karten tatsächlich denselben geografischen Ort zeigen. Dafür ist der
+  Raumbezug der Karten maßgeblich. Zoom, Ausschnitt und offene Fenster bleiben beim Neuzeichnen
+  derselben Karte erhalten, etwa nach dem Setzen eines Messpunkts oder einem Uhrzeitwechsel.
+  Eine andere Karte oder ein anderer Kartentitel kann einen eigenen Fensterzustand haben.
 
 **Darstellung und Freigaben.** Das Profil steuert Werkzeuge, Recheneinstellungen
 und Ansichten. Deine Rolle im Projekt (Leitung, Mitglied, geteilt) begrenzt, wo Änderungen
@@ -67,7 +71,7 @@ möglich sind. Auch in der Stufe Einfach können Werkzeuge wie Neubau oder Abris
 |---|---|---|
 | Einfach | Gebiet und Szenario wählen und mit Werkzeugen und Materialien gestalten; mit dem Ist-Lauf vergleichen. Tag, Wetter, Rand und Rechenwerte sind fest und stehen als kurzer Text im Formular | nur Oberflächenrechnung |
 | Unterricht | dazu Tag, Wetter (Idealtag oder Messreihe) und Umgebung wählen; eigene Messreihen, offene Daten, Materialien und Lernpfade, soweit deine Rechte es erlauben | nur Oberflächenrechnung |
-| Forschung | alle Einstellungen, dazu die LES (Large-Eddy-Simulation: sie berechnet die Luftströmung selbst); bei gesondert freigegebenem PALM-Expertenmodus auch experimentelles RANS | Oberfläche und LES; RANS mit Expertenfreigabe |
+| Forschung | zusätzliche Facheinstellungen und LES (Large-Eddy-Simulation: sie berechnet die Luftströmung selbst); PALM-Parameter und experimentelles RANS mit gesonderter Expertenfreigabe am Zugang | Oberfläche und LES; RANS mit Expertenfreigabe |
 
 Die Oberflächenrechnung gibt Luft und Wind vor und berechnet Strahlung, Oberflächen und Boden.
 Die höchste Stufe legt die Administration an deinem Zugang fest. Darfst du wechseln, wählst du oben
@@ -76,22 +80,30 @@ gilt die höchste erlaubte. Die Wahl ändert nur die Ansicht: Was du speichern, 
 prüft der Server nach deiner höchsten Stufe. Ergebnisse vorhandener LES-Läufe siehst du in jeder Stufe,
 soweit du den Lauf sehen darfst.
 
-RANS ist ein gesonderter experimenteller Rechenweg. Dafür brauchst du
-Forschung und die am Zugang erteilte PALM-Expertenfreigabe; Forschung allein
-erteilt diese Freigabe nicht. [RANS-Rechenweg](../../palm/experten-referenzfaelle.md#experimenteller-rans-rechenweg)
+RANS ist ein gesonderter experimenteller Rechenweg. Dafür und für eigene
+PALM-Parameter brauchst du Forschung und die am Zugang erteilte
+PALM-Expertenfreigabe; Forschung allein erteilt diese Freigabe nicht. [RANS-Rechenweg](../../palm/experten-referenzfaelle.md#experimenteller-rans-rechenweg)
 
-In Einfach und Unterricht stehen Fachbegriffe kürzer da, Baumarten mit deutschem Namen. Lange Hilfetexte
-und die i-Knöpfe an Messgrößen erscheinen ab Unterricht. Nur in Forschung erscheinen die Expertengrößen der
-Ergebnisse, die räumlichen Schnitte, oben **Werkzeuge** und die ausgeführten Befehle. **Log** in der
-Laufliste erscheint ab Unterricht mit dem Recht Diagnose.
+In der Gattungsauswahl stehen in Forschung die botanischen Bezeichnungen. Einfach und Unterricht
+ergänzen den Namen in der gewählten Sprache, soweit der Katalog ihn enthält. Namen eigener
+Baumvorlagen bleiben erhalten. Automatisch ergänzte Feldhilfe-Knöpfe und lange Erklärtexte erscheinen
+ab Unterricht. Die i-Knöpfe an Ergebnisgrößen und an der Stufenwahl sind auch in Einfach verfügbar;
+das Erklärfenster zeigt dort Titel und Grafik. Mit **Hilfeknöpfe** oben blendest du die i-Knöpfe
+insgesamt aus oder wieder ein. Der Browser merkt sich diese Wahl.
+
+Expertengrößen der Ergebnisse und räumliche Schnitte erscheinen nur in Forschung, soweit sie
+freigegeben und vorhanden sind. **Werkzeuge** und die ausgeführten Befehle brauchen zusätzlich
+das Recht Diagnose. **Log** in der Laufliste erscheint ab Unterricht mit diesem Recht.
 
 **Felder ein- und ausklappen.** Die Spalte **Simulation planen** ist beim ersten Öffnen der Seite eingeklappt.
 Mit **einklappen** verkleinerst du eine Spalte auf einen
 schmalen Griff mit ihrem Namen. Ein Klick darauf klappt sie wieder auf. Die übrigen Spalten nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen
 eines Plans. Eine Spalte bleibt immer sichtbar. Ziehe die Trennlinie zwischen den Spalten, um ihre
-Breite zu ändern. Das geht auch bei eingeklapptem „Simulation planen“, wenn Karte und Ergebnisse
-nebeneinander stehen. Ein Doppelklick setzt die Breiten der aktuellen Ansicht zurück. Der Browser
-speichert die Breiten für beide Ansichten getrennt.
+Breite zu ändern. Auf schmalen Bildschirmen stehen die Bereiche untereinander; dort gibt es
+keinen seitlichen Breitenregler. Nebeneinander lässt sich die Breite auch bei eingeklapptem
+„Simulation planen“ ändern. Ein Doppelklick auf einen Trenner setzt die an diesem Trenner
+gespeicherte Breite für die aktuelle Spaltenkombination zurück. Der Browser merkt sich
+die offenen Spalten und speichert die Breiten je Kombination geöffneter Spalten getrennt.
 
 **Zoomen in „Untersuchungsgebiet“.** **+** und **−** über der Karte oder Strg + Mausrad (um die Mausposition)
 vergrößern bis 800 %, **Ganz** zeigt wieder das ganze Gebiet. Verschoben wird mit den Rollbalken oder dem

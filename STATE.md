@@ -1,5 +1,41 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Einstieg, Hilfeknöpfe und Kartenbedienung (31.12.2026)
+
+Die Abschnitte 1–3 der ausführlichen Anleitung sind im heutigen beschreibenden
+Umfang gegen Oberfläche, Rechteprüfung und vorhandene Fachbelege abgeglichen,
+einschließlich der englischen Gegenfassung. Einstiegsknopf, Sichtbarkeit der
+i-Knöpfe, sprachabhängige Baumnamen, Expertenfreigabe und Diagnosezugang sind
+präzisiert. Der Kartenzeiger überträgt relative Bildpositionen bei passendem
+Seitenverhältnis; er prüft keine geografische Ortsgleichheit. Fensterzustand,
+Standardanordnung und Speicherung der Spaltenbreiten sind genauer beschrieben.
+Der ungültige Software-Sprunganker entfällt; der englische Methodeneinstieg
+führt zur vorhandenen englischen Fassung.
+
+Drei Stufentexte je Sprachkatalog, ihre zwei deutschen Rückfalltexte und die
+Parameterhilfe nennen Rechnen mit festen Vorgaben in Einfach und die gesonderte
+Expertenfreigabe für eigene PALM-Parameter und experimentelles RANS. Die
+Bedienung, Zugriffsregeln, Rechenwege und Parameterwerte sind unverändert.
+Zwei überholte Quellkommentare zur Sprache und Stufenwahl sind berichtigt.
+Der beauftragte kritische Review des Handbuchkonzepts ist separat abgelegt;
+Konzeptdateien, Diagramme und Handbuchbau sind unverändert. Die Projektleitung
+priorisiert die bestehende fachliche Bereinigung vor dem neuen Buchbau.
+
+Die Abschlussauswahl bestand auf Basis von `955044c` plus Arbeitsbaum mit
+126 Tests. Drei JavaScript-Komponentenprogramme bestanden ebenfalls. Ein
+neuer Fall im Profiltest prüft tatsächliche Baumbeschriftungen in Deutsch
+und Englisch, Stufenwechsel, eigene Vorlagennamen und fehlende Katalognamen.
+Eine gesonderte Probe führt die unveränderten Zeigerfunktionen an künstlichen
+Canvas-Geometrien aus; sie belegt die relative Übertragung und das Ausblenden,
+keine geografische Zuordnung oder Browserabnahme. Beide Nutzerhilfen sind neu
+gebaut; beide Adminhilfen blieben unverändert.
+
+Kein vollständiger Dateiabschluss der Anleitung: Die übrigen Abschnitte 4–7,
+weitere Teile von 8–9 und 10–13 behalten ihren einzeln erfassten Rest neben
+vorhandenen Teilnachweisen. Vollständige Browser-, System- und Betriebsabnahme
+bleiben offen; OpenData ist zurückgestellt. Dieser Block ist noch nicht
+committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+
 ## Fachabgleich 0.3: Kurzanleitung, Stufen und Sichtbarkeit (31.12.2026)
 
 Die Kurzanleitung ist in Deutsch und Englisch im heutigen beschreibenden
@@ -30,8 +66,9 @@ bestehen. Beide Nutzerhilfen sind neu gebaut.
 Der Dateiabschluss betrifft die Kurzanleitung DE/EN. Die ausführliche
 Anleitung ist in den benannten Abschnitten zusätzlich geprüft; ihr übriger
 Rest und der der LES-Methode bleiben je Datei erfasst. Eine vollständige
-Browser-, System- oder Betriebsabnahme ist das nicht. Änderungen dieses
-Blocks noch nicht committet; Auslieferung im laufenden Dienst nicht geprüft.
+Browser-, System- oder Betriebsabnahme ist das nicht. Tests und Testhilfe
+sind mit `7fb2b58`, Bedienkorrekturen mit `955044c` committet; die
+Auslieferung im laufenden Dienst ist nicht geprüft.
 
 ## Fachabgleich 0.3: Puffer, Startwind und historische Versuche (31.12.2026)
 
@@ -561,7 +598,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `0121ee8`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `955044c`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -595,7 +632,8 @@ auf ihre jeweils genannten Quellstände.
 | Installationsleitfaden und Analyse | Abgleich und drei neue Tests in `d253f56` enthalten | 177 ausgewählte Tests und Compilervergleich am PALM-Original bestanden; reale System-/Betriebsabnahme bleibt offen |
 | Grundlagen und weitere LES-Aussagen | SCIENCE DE/EN, Methodenabschnitte und Hilfetext in `b0bf3af` enthalten | Abschlussauswahl mit 461 bestandenen und drei übersprungenen Tests; übrige Methoden-/Bedienabschnitte offen |
 | Puffer, Startwind und historische Versuche | Methoden- und Hilfekorrekturen sowie Original-Plugintest in `0121ee8` enthalten | 268 Tests bestanden, drei übersprungen; Fallformular-Komponentenprüfung bestanden; übriger Dateiabschluss und Auslieferung offen |
-| Kurzanleitung, Stufen und Sichtbarkeit | Beschreibender Dateiabschluss der Kurzanleitung DE/EN, weitere Anleitungsteile und Oberflächenhinweise im Arbeitsbaum | 125 Tests und zusätzliche Sprachprüfung bestanden, drei JavaScript-Komponentenprüfungen bestanden; übrige Anleitungsteile, Browserabnahme und Auslieferung offen |
+| Kurzanleitung, Stufen und Sichtbarkeit | Tests in `7fb2b58`, beschreibender Dateiabschluss der Kurzanleitung DE/EN und weitere Bedienkorrekturen in `955044c` | 125 Tests und zusätzliche Sprachprüfung bestanden, drei JavaScript-Komponentenprüfungen bestanden; übrige Anleitungsteile, Browserabnahme und Auslieferung offen |
+| Einstieg, Hilfeknöpfe und Kartenbedienung | Beschreibender Abgleich der Anleitung 1–3 DE/EN, Stufentexte und zusätzlicher Baumnamentest im Arbeitsbaum | 126 Tests und drei JavaScript-Komponentenprogramme bestanden; Kartenzeiger separat geprüft; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

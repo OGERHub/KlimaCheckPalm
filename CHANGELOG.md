@@ -10,6 +10,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Die Einstiegshilfe beschreibt die tatsächlich verfügbaren i-Knöpfe und
+  Knopfnamen je Stufe, Baumnamen nach Oberflächensprache sowie Experten- und
+  Diagnosefreigaben. Kartenzeiger, Fensterzustand und Spaltenbreiten sind
+  präzisiert. Deutsch, Englisch und drei Stufenhinweise einschließlich
+  Feldhilfe sind abgeglichen. Ein zusätzlicher Komponententest prüft die
+  Baumbeschriftungen und erhält eigene Vorlagennamen. Bedienung und Rechnung
+  bleiben unverändert; der künftige Handbuchbau wird dadurch nicht eingeführt.
 - Kurzanleitung und Anleitung unterscheiden in Deutsch und Englisch die
   Ideenanlage und den Rechenstart je Stufe, benennen Sichtbarkeit und
   RANS-Expertenfreigabe genauer und begrenzen den Einschwingrichtwert.
