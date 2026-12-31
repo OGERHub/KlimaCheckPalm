@@ -51,7 +51,7 @@ var KCProfil = (() => {
   document.querySelectorAll('.werkzeugfeld').forEach(f=>{if(f.dataset.fuer===w)f.classList.toggle('an',frei)});
  }
  function bibliotheksfarbe(s){s.style.color=s.selectedOptions[0]?.dataset.bibliothek==='1'?'#1b6b42':''}
- function baumnamenSetzen(){if(typeof document==='undefined')return;const einfach=!document.body.classList.contains('stufe-forschung');   // Einfach und Unterricht: deutsche Namen
+ function baumnamenSetzen(){if(typeof document==='undefined')return;const einfach=!document.body.classList.contains('stufe-forschung');   // Einfach und Unterricht: Name nach Oberflächensprache, soweit vorhanden
   for(const id of ['part','baumvorlage'])for(const o of elem(id).options){if(!o.dataset.gattung)continue;
    const latein=o.dataset.gattung,key='species.'+latein+'.name',lokal=globalThis.KCSprache?.t(key);
    const name=lokal&&lokal!==key?lokal:namen.get(latein);

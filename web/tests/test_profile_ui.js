@@ -8,6 +8,31 @@ const P=require('../klimacheck_web/static/profile.js');
 const d=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/unterrichtsprofile.json'),'utf8'));
 const hauptseite=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
 
+// Die Gattungsnamen folgen der gewählten Sprache; eigene Vorlagennamen bleiben erhalten.
+{
+ const kataloge=Object.fromEntries(['de','en'].map(code=>[code,
+  JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',code+'.json'),'utf8'))]));
+ let sprache='de',stufe='einfach';
+ const option=name=>({dataset:{gattung:'Acer',name},textContent:''});
+ const gattung=option('Acer'),vorlage=option('Mein Baum am Eingang');
+ const elemente={part:{options:[gattung]},baumvorlage:{options:[vorlage]}};
+ const c=vm.createContext({document:{addEventListener(){},getElementById:id=>elemente[id],
+  body:{classList:{contains:klasse=>klasse==='stufe-'+stufe}}},
+  KCSprache:{t:key=>kataloge[sprache][key]??key}});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8'),c);
+ for(const [spracheNeu,stufeNeu,erwartet] of [
+  ['de','einfach','Ahorn (Acer)'],['en','einfach','Maple (Acer)'],
+  ['en','unterricht','Maple (Acer)'],['en','forschung','Acer'],['de','unterricht','Ahorn (Acer)']]){
+  sprache=spracheNeu;stufe=stufeNeu;c.KCProfil.baumnamenSetzen();
+  assert.equal(gattung.textContent,erwartet);
+  assert.equal(vorlage.textContent,'Mein Baum am Eingang');
+ }
+ gattung.dataset.gattung=gattung.dataset.name='GattungOhneKatalogname';
+ c.KCProfil.baumnamenSetzen();
+ assert.equal(gattung.textContent,'GattungOhneKatalogname');
+ console.log('Baumauswahl: Deutsch/Englisch, Stufenwechsel, eigene Vorlagennamen und fehlender Katalogname geprüft.');
+}
+
 async function hauptseiteStartet(){
  const elemente=new Map(),ereignisse=new Map(),abrufe=[],geladen=[],meldungen=[];
  const element=()=>({classList:{toggle(){},contains(){return false}},style:{},options:[],selectedOptions:[],children:[]});
@@ -94,7 +119,7 @@ assert.equal(P.frei('transpiration'),false);assert.equal(P.frei('puffer'),false)
 P._setzen({profil:d.profile.offen,admin:false,rechnung:{transpiration:true,puffer:2},stufen:['einfach','unterricht','forschung']});
 assert.deepEqual(P.stufen(),['einfach','unterricht','forschung']);
 assert.equal(P.frei('transpiration'),true);assert.equal(P.frei('puffer'),true);
-// Admin ohne „Ansicht als“: kein Profil (Schritt B, „aktiv“ entfällt); Start in „einfach“, Umschalter frei.
+// Admin ohne „Ansicht als“: kein Profil (Schritt B, „aktiv“ entfällt); alle Stufen stehen zur Wahl.
 P._setzen({szenarioschutz:1,profil:null,admin:true,rechnung:{transpiration:true,puffer:2}});
 assert.deepEqual(P.stufen(),['einfach','unterricht','forschung'],'Admin: alle Stufen');
 assert.equal(P.kartentitel(),'study_area');
