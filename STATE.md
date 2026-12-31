@@ -1,5 +1,32 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Installation, Compiler, Datenumzug und Betrieb (31.12.2026)
+
+Installationsleitfaden und Analysebericht sind in ihrem heutigen
+beschreibenden Umfang gegen die Skripte und vorhandenen Nachweise
+abgeglichen. Rollenfolge und Passwortabfrage, Paketprüfung, Wiederholung,
+Python-Umgebungen, Datenarchive, Umzug, Compiler und Dienstübernahme sind
+präzisiert; die englischen Gegenabschnitte im Leitfaden sind nachgeführt.
+Die Compileroptionen stimmen bis auf das bewusst entfernte -Werror mit
+der originalen PALM-Testbauvorlage überein. Beide PALM-meteo-Patches sind
+benannt. Historische Testergebnisse bleiben datierte damalige Angaben.
+
+Drei neue Tests führen Archiv und Umzug an temporären Dateien aus. Sie
+prüfen den tatsächlichen Archivumfang, unveränderte Testbytes, die
+Pfadableitungen und die ältere Warteschlangenprüfung; die anschließende
+Einrichtung ist ein Ersatzprogramm. Die ausgewählten 177 Installations-,
+CPU-, Sprach-, Hilfe- und Werkzeugtests bestanden auf Basis von `33ebfdd`
+plus Arbeitsbaum. Testfälle mit temporären Git-Schreibbefehlen sind in
+dieser Auswahl ausdrücklich nicht enthalten.
+
+Der Dokumentationsabgleich der beiden Dateien ist abgeschlossen. Offen
+bleiben die reale Neuinstallation auf den unterstützten Systemen, die
+Zwei-Rechner-Abnahme und die übrigen Betriebs-/Browsernachweise. Das
+Umzugsskript erhält dadurch keine zusätzliche Arbeitsprüfung oder neue
+Pfadbehandlung: Die vorhandenen Grenzen sind ausdrücklich beschrieben.
+Keine Dienste, produktiven Daten oder PALM-Läufe geändert. Noch nicht
+committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+
 ## Fachabgleich 0.3: GeoPackage-Vorlagen und Modellpaket (31.12.2026)
 
 Der OpenData-Bericht und die deutschen/englischen Bedienhinweise nennen
@@ -464,6 +491,7 @@ auf ihre jeweils genannten Quellstände.
 | Geführte Installationsparameter | Ergänzung in `0113495` enthalten | Vier neue Tests; gemeinsame Auswahl damals 169 Tests bestanden; Neuinstallations-Webnachweis siehe aktuellen Abschnitt, Auslieferung nicht geprüft |
 | Isolierter Neuinstallationsnachweis | Testhilfe und Textkorrektur in `0b9b4f9` enthalten | Alle fünf Tests bestanden, echte Threads und erhaltene Frist belegt; keine Systeminstallation oder Browserabnahme |
 | GeoPackage-Vorlagen und Modellpaket | Präzisierungen in `33ebfdd` enthalten | Drei neue Tests, alle 22 OpenData-Tests und gemeinsame Auswahl von 199 Tests bestanden; Auslieferung nicht geprüft |
+| Installationsleitfaden und Analyse | Dokumentationsabgleich und drei neue Tests im Arbeitsbaum | 177 ausgewählte Tests und Compilervergleich am PALM-Original bestanden; reale System-/Betriebsabnahme bleibt offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 
@@ -482,6 +510,8 @@ Grenze dieser Testumgebung eingeordnet.
 
 Der fachliche Gesamtabgleich für 0.3 läuft weiter. Die Arbeitsliste führt
 Prüfbereich und offenen Rest je Datei; unbekannter Rest ist kein Abschluss.
+Vorgezogen sind auf Auftrag der Projektleitung Installation und übrige
+Fachdokumentation; der verbleibende OpenData-Abgleich ist zurückgestellt.
 Die früher genannte Zahl von 234 Dateien mit Teilnachweisen bezeichnet keine
 Zahl vollständig geprüfter Dateien. Ältere datierte Abschnitte dieser Datei
 beschreiben ihren damaligen Stand; die vorliegende Übersicht ordnet die

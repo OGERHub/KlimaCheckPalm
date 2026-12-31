@@ -3,8 +3,10 @@
 Grundfassung: 10.12.2026; ergänzt um die geführte Netzeinrichtung am 11.12.2026
 und die Parameterabfrage am 31.12.2026. Die damalige Codeprüfung beruhte auf
 `50ebab7` und den Änderungen im
-Arbeitszweig `feat/installationsassistent`. Dieser Bericht beschreibt den
-Repository-Stand. Er ist kein Nachweis einer ausgeführten Installation auf
+Arbeitszweig `feat/installationsassistent`. Der Aussagenabgleich gegen den
+aktuellen Code wurde am 31.12.2026 auf Basis von `33ebfdd` fortgesetzt;
+die datierten damaligen Testergebnisse unten bleiben historische Nachweise.
+Dieser Bericht beschreibt den Repository-Stand. Er ist kein Nachweis einer ausgeführten Installation auf
 dem Betriebsrechner. Auftrag und Abgrenzung stehen in [DECISIONS](../DECISIONS.md).
 
 ## Einstieg und Bedienung
@@ -63,8 +65,8 @@ vor. Der aktuelle Compiler-, Paket- oder Prüfprozess läuft dabei zu Ende.
 
 | Rolle | Schritte vor der Abschlussprüfung |
 | --- | --- |
-| `gesamt` | Systempaketprüfung → PALM → paralleles NetCDF/PALM → PALM-meteo → KlimaCheck und Umgebung |
-| `web` | Pfad-/Rollenvorprüfung → Systempaketprüfung → palm_csd → KlimaCheck und Umgebung |
+| `gesamt` | Systempaketprüfung → PALM → paralleles NetCDF/PALM → PALM-meteo → KlimaCheck und Umgebung → fehlendes Adminpasswort einrichten |
+| `web` | Pfad-/Rollenvorprüfung → Systempaketprüfung → palm_csd → KlimaCheck und Umgebung → fehlendes Adminpasswort einrichten |
 | `rechner` | Pfad-/Rollenvorprüfung → Systempaketprüfung → PALM → paralleles NetCDF/PALM → PALM-meteo → KlimaCheck und Umgebung |
 
 Alle Rollen enden mit `install/pruefen.sh --installation`. Optional folgen
@@ -154,8 +156,9 @@ Sein Dateiname enthält deren Namen und einen Pfad-Hash. Es enthält öffentlich
 Auswahlwerte, Quellprüfsummen, Schrittstände, UTC-Zeitpunkte, Rückgabewerte
 und Protokollpfade. Journal, Ausgabeprotokoll und Konfigurationssicherung sind
 nur für den ausführenden Benutzer lesbar. Eine vorhandene Umgebungsdatei wird
-vor einem schreibenden Ablauf gesichert. Diese Sicherung enthält wie das
-Original Zugangsdaten und gehört nicht ins Repository.
+vor einem schreibenden Schritt gesichert. Diese Sicherung enthält wie das
+Original Zugangsdaten und gehört nicht ins Repository. Auch ein Plan mit nur
+lesenden Schritten erzeugt bei Ausführung ein Journal und Ausgabeprotokoll.
 
 Eine Dateisperre verhindert gleichzeitige Abläufe derselben Konfiguration.
 Der ausgeführte Kindprozess hält die Sperre auch bei unerwartetem Ende des
@@ -266,6 +269,38 @@ einschließlich einer Oberfläche in einem Pseudoterminal. Shellsyntax und `git 
 lokale Dokumentationsverweise und der Bau beider Hilfe-Sprachfassungen sind
 geprüft.
 
+### Aussagenabgleich am 31.12.2026
+
+Leitfaden und Analyse sind gegen den Code auf Basis von `33ebfdd` plus
+Arbeitsbaum abgeglichen: Einstieg, Rollenfolge, Pfadvorgaben, Komponenten,
+Compiler, Wiederaufnahme, Archiv, Umzug und Dienstübernahme. Die oben
+datierten Testergebnisse bleiben damalige Angaben; sie sind keine neue
+Systemabnahme. Die deutschen und englischen Abschnitte des Leitfadens sind
+inhaltlich abgeglichen.
+
+Die PALM-Compileroptionen entsprechen exakt den beiden `default`-Listen
+der originalen Testbauvorlage aus PALM 25.10.1 ohne `-Werror`. Eine vorhandene
+Konfiguration behält ihre Compileroptionen; der Rechenknoten kann ihre
+Ablagepfade anpassen. Beide PALM-meteo-Patches werden auch bei vorhandener
+Installation geprüft. Ein übersprungener Bau belegt die vorhandenen
+Artefaktprüfungen, keine vollständige inhaltliche Neubauprüfung.
+
+Drei neue Tests in `install/tests/test_installer.py` führen das Archivieren
+und Verschieben tatsächlich an temporären Dateien aus. Sie prüfen den
+Archivumfang, unveränderte Testbytes, die neu abgeleiteten Ablagepfade, den
+erhaltenen alten Jobpfad und den Abbruch bei belegter älterer Warteschlange.
+Der anschließende Einrichtungsschritt ist dabei ein Ersatzprogramm. Das ist
+keine Migration produktiver Daten oder Prüfung aller heutigen Aufträge.
+
+Die aktuelle Auswahl bestand mit 177 Tests: Assistent, Installer, Ableitung,
+Altzeilen, Zugangsdatei, Neuinstallation, Netzdialog, Compileroptionen,
+Systemliste, CPU-Stufen, Sprachmodul, Hilfebau und Werkzeugliste. Die fünf
+Neuinstallationsprüfungen enthalten den tatsächlichen isolierten Nutzerablauf
+mit echten Endpunkten und Threads; der Startskripttest verwendet weiterhin
+einen Ersatzserver. `test_betriebsstand` gehört nicht zu dieser Auswahl,
+weil seine temporären Git-Schreibbefehle der Projektleitung vorbehalten sind.
+
 Eine echte Neuinstallation, Verteilung auf zwei Rechner und ein PALM-Rauchtest
 sind gesonderte Abnahmen nach [Installationsanleitung](../install/README.md).
-Sie wurden im Rahmen dieser Implementierung nicht ausgeführt.
+Sie wurden im Rahmen dieses Abgleichs nicht ausgeführt. Auch die Auslieferung
+im laufenden Dienst und die Browserabnahme sind hier nicht geprüft.

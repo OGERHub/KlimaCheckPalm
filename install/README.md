@@ -104,14 +104,11 @@ die Pakete der Distribution. Die Tabelle folgt der Liste `install/systeme.txt`. 
 lesen `/etc/os-release` und zeigen System und Stand aus dieser Liste. Auf einem anderen System zeigen sie nur einen
 Hinweis; die Einrichtung läuft weiter.
 
-**Debian ohne sudo:** Der Installer ruft fehlende Pakete über `sudo apt` ab. Hat der Benutzer kein sudo-Recht,
-zuerst als root `sudo` installieren und den Benutzer in die Gruppe `sudo` aufnehmen, danach neu anmelden:
-
-```bash
-su -
-apt install sudo
-usermod -aG sudo BENUTZERNAME
-```
+**Systempakete:** Ohne `--ja` prüft der klassische Installer die Pakete und
+gibt bei fehlenden Paketen den Installationsbefehl aus; der Assistent verwendet
+ebenfalls diesen Prüfmodus. Nur der ausdrücklich gewählte klassische Aufruf
+mit `--ja` ruft `sudo apt-get` auf. Die Systemverwaltung stellt die benötigten
+Pakete und Berechtigungen bereit. Die Installation beschafft keine Rechte.
 
 **Rechnen ohne Netz:** Eine Rechnung braucht weder Internet noch Netzwerkverbindung; das Laufskript setzt dafür
 `OMPI_MCA_oob_tcp_if_include=lo`, wenn nichts anderes gesetzt ist ([Rechnen ohne Netz](../docs/laufverwaltung.md#rechnen-ohne-netz)).
@@ -138,14 +135,18 @@ the date of that run; otherwise **in Prüfung** (being tested).
 | Ubuntu 24.04 LTS | GCC 13 | Python 3.12 | in Prüfung | – |
 
 The table follows `install/systeme.txt`. `installieren.sh` and `pruefen.sh` read `/etc/os-release` and show system
-and status from that list; on any other system they only show a note and the setup continues. Debian without sudo
-rights: first, as root, install `sudo` and add the user to the group `sudo`, then log in again.
+and status from that list; on any other system they only show a note and the setup continues.
+Without `--ja`, the classic installer checks packages and prints the command
+for missing ones; the assistant also uses this check mode. Only an explicit
+classic invocation with `--ja` calls `sudo apt-get`. The system administrator
+provides the required packages and permissions; setup does not obtain privileges.
 
 Computing without a network: a run needs neither the internet nor a network connection; the run script sets
 `OMPI_MCA_oob_tcp_if_include=lo` unless something else is set
 ([Computing without a network](../docs/laufverwaltung.en.md#computing-without-a-network)). Tested with Open MPI 4.1.6.
 For Open MPI 5 (Debian 13) it also sets `PMIX_MCA_ptl_tcp_if_include=lo`; otherwise a run fails at its end if the
-network goes off meanwhile. Test with the network switched off (NetworkManager); if `mpirun` prints the host
+network goes off meanwhile. It also sets `PRTE_MCA_hwloc_default_binding_policy=none`
+so concurrent runs are not bound to the same cores. Test with the network switched off (NetworkManager); if `mpirun` prints the host
 name twice, starting without a network works:
 
 ```bash
@@ -260,13 +261,17 @@ bash install/rauchtest.sh
 bash web/starten.sh
 ```
 
-Der Installer fragt am Ende das Adminpasswort ab (mindestens 12 Zeichen, zweimal) und legt dafür
+Nach der KlimaCheck-Einrichtung und vor der Abschlussprüfung fragt der Installer
+ein noch fehlendes Adminpasswort ab (mindestens 12 Zeichen, zweimal) und legt dafür
 `KC_ADMIN_PASSWORT_HASH` und einen Sitzungsschlüssel in der Umgebungsdatei an. Ein vorhandener Hash bleibt; für
 eine unbeaufsichtigte Installation kann ein fertiger Hash in `KC_ADMIN_PASSWORT_HASH` übergeben werden.
 „Installation geprüft“ meldet er nur, wenn alle Schritte gelaufen sind und `pruefen.sh --installation` nichts
 vermisst. Vorhandenes PALM (Quelltext, `MAKE_DEPOSITORY_gfortran_default` und `_gfortran_parallel`, paralleles
 netcdf-fortran) erkennt er an Version und Build-Prüfung (`ldd`) und meldet „PALM vorhanden, übersprungen“. Ein
-zweiter Lauf lädt und übersetzt nichts; die KlimaCheck-venv bleibt, solange die Anforderungslisten gleich sind.
+zweiter Lauf kann diese Bausteine überspringen, wenn die vorhandenen Artefakte
+ihre jeweiligen Prüfungen bestehen. Die KlimaCheck-venv wird nur übersprungen,
+wenn Anforderungs-Prüfsumme und Importprüfung passen. PALM-meteo prüft seine
+Patches und seine getrennte Python-Umgebung weiterhin.
 
 Der Rauchtest legt bei Bedarf den synthetischen **KlimaCheck-Testhof** an und
 rechnet darin einen PALM-Fall im Oberflächenmodus. Er legt den Ergebnisbericht
@@ -291,9 +296,26 @@ Pakets und dokumentiert ihre Herkunft. [Früheres Lehrangebot](https://github.co
 
 ### Vorhandene Installation und Daten übernehmen
 
-Am bisherigen Rechner `bash install/daten_packen.sh` aufrufen und das Archiv
-am neuen Rechner im Elternordner des gewünschten `KC_DATEN` entpacken. Pfade
-im Installer für die bestehende Datenablage setzen.
+Am bisherigen Rechner die passende Umgebungsdatei selbst laden, damit
+`KC_DATEN` gesetzt ist; `daten_packen.sh` lädt sie nicht selbst. Dann
+`bash install/daten_packen.sh /absoluter/pfad/zum/archiv.tar.gz` aufrufen und
+das Archiv am neuen Rechner im Elternordner des gewünschten `KC_DATEN`
+entpacken. Pfade im Installer für die bestehende Datenablage setzen.
+Das Archiv umfasst die vorhandenen Teilbäume `projekte`, `gemeinsam`,
+`pakete`, `szenarien`, `antriebe`, `.git` und `.gitignore`. Externe Ablagen,
+Jobs, Batches, Warteschlangen, Instanzordner und Protokolle werden damit
+nicht vollständig gesichert. Die Aufnahme erfolgt ohne Konsistenzsperre;
+für eine zusammengehörige Sicherung den Schreibbetrieb vorher geordnet anhalten.
+
+`daten_umziehen.sh` ist ein getrenntes manuelles Werkzeug. Es verschiebt
+die Datenwurzel und ruft anschließend die KlimaCheck-Einrichtung auf.
+Es prüft eine ältere Warteschlange und Batch-PIDs unter der bisherigen
+Standardablage, nicht vollständig die heutigen Aufträge oder frei gewählte
+Batchpfade. Es ist deshalb keine vollständige Prüfung auf laufende Arbeit.
+Die Standardableitungen für Pakete, Szenarien, Batches und Protokoll werden
+neu gesetzt; andere gespeicherte Pfade, insbesondere ein eigener Jobpfad,
+müssen nach dem Umzug geprüft werden. Der Umzug ändert die Daten tatsächlich
+und ist kein Vorschau- oder Archivaufruf.
 
 Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 `--archiv DATEI` verwenden. Der Quellstand und seine Prüfsumme sind festgelegt.
@@ -301,16 +323,21 @@ Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 #### Umzug per rsync vom alten zum neuen Rechner
 
 Statt des Archivs lassen sich die Daten auch mit `rsync` holen (creu 27.12.2026). Die Befehle laufen auf dem neuen
-Rechner, nachdem der Installer dort durchgelaufen ist. `ALT` ist der Zugang zum alten Rechner, `ALTE_DATEN` sein
-`KC_DATEN`, `ALTE_JOBS` sein Jobordner (`KC_JOBS`); `KC_DATEN` und `KC_JOBS` stehen in der Umgebung des neuen Rechners.
+Rechner, nachdem der Installer dort durchgelaufen ist und seine Umgebung geladen wurde.
+`ALT` ist der Zugang zum alten Rechner, `ALTE_DATEN` sein `KC_DATEN`,
+`ALTE_JOBS` sein Jobordner (`KC_JOBS`) und `ALTE_BENUTZERDATEI` seine Zugangsdatei.
+`KC_DATEN`, `KC_JOBS` und `KC_BENUTZER` stehen in der Umgebung des neuen Rechners.
 
 ```bash
-ALT=benutzer@alter-rechner; ALTE_DATEN=/datadisk/klimacheck_daten; ALTE_JOBS=/home/benutzer/dev/_palm_runs/JOBS
+ALT=benutzer@alter-rechner
+ALTE_DATEN=/pfad/zur/alten/datenablage
+ALTE_JOBS=/pfad/zum/alten/jobordner
+ALTE_BENUTZERDATEI=/absoluter/pfad/zur/alten/benutzer_profile.json
 # Projekte und gemeinsame Daten, ohne die Sicherungen
 rsync -a "$ALT:$ALTE_DATEN/projekte/" "$KC_DATEN/projekte/"
 rsync -a --exclude=/sicherungen/ "$ALT:$ALTE_DATEN/gemeinsam/" "$KC_DATEN/gemeinsam/"
 # Zugangsdatei (KC_BENUTZER)
-rsync -a "$ALT:.config/klimacheck/benutzer_profile.json" "$HOME/.config/klimacheck/"
+rsync -a "$ALT:$ALTE_BENUTZERDATEI" "$KC_BENUTZER"
 # ausgewählte Läufe, ohne Sicherungsdaten
 rsync -a --exclude=RESTART/ "$ALT:$ALTE_JOBS/FALL" "$ALT:$ALTE_JOBS/FALL_*" "$KC_JOBS/"
 ```
@@ -319,6 +346,11 @@ Nicht kopiert werden die Instanzordner (etwa `0.2`), `warteschlange`, `batches`,
 `gemeinsam/sicherungen`; sie gehören zum Betrieb des alten Rechners. `FALL` steht für die Kennung eines Laufs; die
 Dateien mit dieser Kennung am Anfang gehören dazu. Ohne `RESTART/` lässt sich ein übernommener Lauf nicht
 weiterrechnen, nur ansehen oder neu starten.
+
+Die Befehle kopieren ausdrücklich nur Projekte, den ausgewählten gemeinsamen
+Bestand, die angegebene Zugangsdatei und ausgewählte Jobs. Sie sind kein
+Ersatz für alle Inhalte des Datenarchivs; etwa eigenständige Altablagen,
+Antriebsordner und Daten-Git werden hier nicht zusätzlich übernommen.
 
 - `~/.config/klimacheck/umgebung.sh` **nicht** kopieren: Sie beschreibt Pfade, PALM-Fassung und Kernzahl des alten
   Rechners. Der Installer schreibt sie am neuen Rechner neu.
@@ -330,16 +362,20 @@ weiterrechnen, nur ansehen oder neu starten.
 
 Instead of the archive, the data can be fetched with `rsync` (creu 27.12.2026). Run the commands on the new machine
 after the installer has finished there. `ALT` is the login to the old machine, `ALTE_DATEN` its `KC_DATEN`,
-`ALTE_JOBS` its job folder (`KC_JOBS`); `KC_DATEN` and `KC_JOBS` come from the environment of the new machine. The
+`ALTE_JOBS` its job folder (`KC_JOBS`) and `ALTE_BENUTZERDATEI` its account file;
+`KC_DATEN`, `KC_JOBS` and `KC_BENUTZER` come from the environment of the new machine. The
 commands are the same as in the German block above:
 
 ```bash
-ALT=user@old-machine; ALTE_DATEN=/datadisk/klimacheck_daten; ALTE_JOBS=/home/user/dev/_palm_runs/JOBS
+ALT=user@old-machine
+ALTE_DATEN=/path/to/old/data
+ALTE_JOBS=/path/to/old/jobs
+ALTE_BENUTZERDATEI=/absolute/path/to/old/benutzer_profile.json
 # projects and shared data, without the backups
 rsync -a "$ALT:$ALTE_DATEN/projekte/" "$KC_DATEN/projekte/"
 rsync -a --exclude=/sicherungen/ "$ALT:$ALTE_DATEN/gemeinsam/" "$KC_DATEN/gemeinsam/"
 # access file (KC_BENUTZER)
-rsync -a "$ALT:.config/klimacheck/benutzer_profile.json" "$HOME/.config/klimacheck/"
+rsync -a "$ALT:$ALTE_BENUTZERDATEI" "$KC_BENUTZER"
 # selected runs, without restart data
 rsync -a --exclude=RESTART/ "$ALT:$ALTE_JOBS/FALL" "$ALT:$ALTE_JOBS/FALL_*" "$KC_JOBS/"
 ```
@@ -348,6 +384,18 @@ Do not copy the instance folders (such as `0.2`), `warteschlange`, `batches`, `p
 `gemeinsam/sicherungen`; they belong to the operation of the old machine. `FALL` is the identifier of a run; the
 files starting with this identifier belong to it. Without `RESTART/` a copied run cannot be continued, only viewed or
 started again.
+
+The commands copy only projects, the selected shared data, the explicitly
+chosen account file and selected jobs. They do not replace the full data
+archive; separate legacy storage, forcing directories and the data Git
+history are not additionally included here. Load the new machine's environment
+first and set the old paths explicitly; neither data directory must be `/datadisk`.
+Before running `daten_packen.sh`, load the old environment yourself; that
+script does not load it. It archives the present projects, shared data,
+package/scenario/forcing storage and data Git files, with no consistency lock.
+The separate `daten_umziehen.sh` really moves data. Its checks cover older
+queue and batch locations, not all current or customised work queues, and
+custom job paths are not automatically rewritten.
 
 - Do **not** copy `~/.config/klimacheck/umgebung.sh`: it describes paths, PALM build and core count of the old
   machine. The installer writes it anew on the new machine.
@@ -377,13 +425,15 @@ Installationsprotokoll nennt sie. Ebenfalls wie auf dem Arbeitsrechner:
 - In `%linker_options` und `%linker_options_rrtmg` entfällt `-Ofast`; die Bibliotheken bleiben. Mit `-Ofast` bindet
   gcc beim Linken `crtfastmath.o` ein, das sehr kleine Zahlen auf null setzt.
 
-`%c_compiler_options` bleibt. `02b_palm_parallel.sh` und die CPU-Stufen leiten davon ab. Eine vorhandene
-Konfiguration bleibt, wie sie ist.
+`%c_compiler_options` bleibt. `02b_palm_parallel.sh` und die CPU-Stufen leiten davon ab.
+Die Compileroptionen einer vorhandenen Konfiguration werden nicht umgestellt;
+der Rechenknoten kann ihre Ablagepfade mit Sicherung anpassen.
 
 ## PALM-Übersetzung nach CPU-Stufe
 
 Vorgabe bleibt die konservative Übersetzung: gfortran ohne `-march`, also mit seiner Vorgabe
-`-march=x86-64 -mtune=generic`. Sie läuft auf jedem x86-64-Rechner. Zusätzlich kann `02b_palm_parallel.sh` eine
+`-march=x86-64 -mtune=generic`. Der Befehlssatz bleibt auf der x86-64-Basis;
+passende Laufzeitbibliotheken bleiben erforderlich. Zusätzlich kann `02b_palm_parallel.sh` eine
 Fassung für die CPU bauen (`core/klimacheck_core/palm_stufe.py`, creu 25.12.2026):
 
 | Stufe | Compileroption | Braucht |
@@ -434,12 +484,14 @@ computer: `%cpp_options` gets `-D__netcdf4` and `-D__netcdf4_parallel` if they a
 `__netcdf4_parallel`, PALM stops as soon as the surface output writes to NetCDF, message `SDO0004`; every KlimaCheck
 LES requests this output), and `-Ofast` is dropped from `%linker_options` and `%linker_options_rrtmg` (with
 `-Ofast`, gcc links `crtfastmath.o`, which sets very small numbers to zero); the libraries stay.
-`%c_compiler_options` stays. An existing configuration stays as it is.
+`%c_compiler_options` stays. An existing configuration keeps its compiler options;
+the compute-node setup can adjust its storage paths after saving a backup.
 
 ### PALM compilation by CPU level (English)
 
 The conservative compilation remains the default: gfortran without `-march`, that is its default
-`-march=x86-64 -mtune=generic`, which runs on every x86-64 computer. In addition, `02b_palm_parallel.sh` can build a
+`-march=x86-64 -mtune=generic`. Its instruction set remains at the x86-64 baseline;
+compatible runtime libraries are still required. In addition, `02b_palm_parallel.sh` can build a
 version for the CPU (`core/klimacheck_core/palm_stufe.py`): `v2` (`-march=x86-64-v2`, SSE4.2, POPCNT), `v3`
 (`-march=x86-64-v3`, AVX2, FMA), `v4` (`-march=x86-64-v4`, AVX-512) or `nativ` (`-march=native`).
 
@@ -468,10 +520,10 @@ version for the CPU (`core/klimacheck_core/palm_stufe.py`): `v2` (`-march=x86-64
 | `01_systempakete.sh` | Rollenabhängige apt-Pakete prüfen, mit `--ja` installieren (sudo) | Python mit venv, auf Rechen- und Einzelknoten zusätzlich Compiler, MPI, NetCDF (seriell und parallel: `libnetcdf-mpi-dev`, `libhdf5-mpi-dev`), FFTW, CMake und GDAL |
 | `02_palm.sh` | PALM-Archiv des festgelegten Commits holen, SHA-256 prüfen, mit dem PALM-Installer bauen und `palmbuild -c gfortran_default` ausführen. `--nur-csd` entpackt den Baumgenerator für den Webknoten. Vorhandenen Quelltext und Build mit bestandener `ldd`-Prüfung überspringt er („PALM vorhanden, übersprungen“). | Quelltext, `palmrun` und lokale PALM-Konfiguration oder `palm_csd` |
 | `02b_palm_parallel.sh` | Ab 0.2, von `installieren.sh` nach `02_palm.sh` aufgerufen: netcdf-fortran gegen paralleles NetCDF-C (`libnetcdf-mpi-dev`, `libhdf5-mpi-dev`) bauen, paralleles Schreiben prüfen, `.palm.config.gfortran_parallel` ableiten und `palmbuild -c gfortran_parallel`. Für die PALM-Flächenausgabe; Läufe, `pruefen.sh` und Rauchtest nutzen diese Konfiguration (`core/klimacheck_core/laufzeit.py`). Danach auf Wunsch eine zusätzliche Fassung nach CPU-Stufe (Abschnitt oben). | `~/dev/_palm_libs/netcdf-fortran-4.5.4-mpi`, `MAKE_DEPOSITORY_gfortran_parallel/palm`, optional `MAKE_DEPOSITORY_gfortran_parallel_<stufe>/palm` |
-| `03_palm_meteo.sh` | PALM-meteo aus dem PALM-Quelltext kopieren, KlimaCheck-Korrekturen anwenden, eigene venv ohne Systempakete (numpy, cftime, netCDF4 darin; pip mit Timeout 120 s, 10 Wiederholungen), Importtest; eine venv mit Systempaketen wird neu angelegt | `~/dev/_palm_meteo/.venv/bin/pmeteo` |
+| `03_palm_meteo.sh` | Fehlendes PALM-meteo aus dem PALM-Quelltext kopieren, beide KlimaCheck-Patches prüfen/anwenden, Importtest. Bei nötiger Einrichtung eigene venv (numpy, cftime, netCDF4 darin; pip mit Timeout 120 s, 10 Wiederholungen); eine vorhandene venv mit Systempaketen wird nur bei gescheitertem Importtest neu angelegt. | `~/dev/_palm_meteo/.venv/bin/pmeteo` |
 | `04_klimacheck.sh` | KlimaCheck-venv (`scripts/venv_anlegen.sh`), Datenordner, Umgebungsdatei (`KC_HOST=127.0.0.1`; bricht ab, solange `KC_PUBLIC_MODE` oder `KC_ZUGANG` darin stehen) | `<repo>/.venv`, `~/.config/klimacheck/umgebung.sh` |
 | `pruefen.sh` | Werkzeuge und Datenpfade der eingerichteten Rolle prüfen; nach jedem Update des Repositorys ausführen, weil neue PALM-meteo-Patches erst `03_palm_meteo.sh` anwendet (fehlende meldet auch der Webserver beim Start und in der Admin-Pipeline). Bei `gesamt` ohne `--installation` zusätzlich Datenmanifest und Tests. `--installation` prüft Komponenten und Grundordner auch bei einer leeren Datenablage. `--rauchtest` rechnet ein Beispiel und erzeugt den Bericht. | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |
-| `daten_umziehen.sh` | Datenordner an einen neuen Ort verschieben (z. B. `<KC_DATEN>`), Umgebungsdatei neu schreiben; bricht ab, wenn ein Batch läuft | `bash install/daten_umziehen.sh <ziel>` |
+| `daten_umziehen.sh` | Datenordner tatsächlich verschieben und die Umgebung neu schreiben; prüft ältere Warteschlangen-/Batchpfade, keine vollständige heutige Arbeitsprüfung. Eigene Jobpfade gesondert prüfen. | `bash install/daten_umziehen.sh <ziel>` |
 | `daten_packen.sh` | auf dem alten Rechner: Datenordner packen (Projekte, Gemeinsames, Altablage, git-Verlauf) | `klimacheck_daten_<datum>.tar.gz` |
 | `umgebung_ableiten.sh` | Zweite Instanz auf demselben Rechner (Entwicklung neben dem Betrieb): eigene Umgebungsdatei mit eigener Warteschlange und eigenem Abarbeiter (`KC_BATCHES` unter `$KC_DATEN/<instanz>/`) und der PALM-Konfiguration dieses Repositorys in `KC_PALMRUN_OPTIONEN`; Projekte, Szenarien und Zugang bleiben gemeinsam; Jobs und Batches sind getrennt und `KC_ABARBEITER=0`. Ohne eigene Datei teilen sich beide Instanzen Warteschlange und Abarbeiter, dann startet der zuerst gestartete Server auch die Fälle der anderen. | `~/.config/klimacheck/umgebung-0.2.sh`; Start mit `KC_UMGEBUNG=… KC_PORT=18008 bash web/starten.sh` |
 
@@ -484,7 +536,7 @@ in `protokoll/` neben der Umgebungsdatei und bei `gesamt` unter `$KC_DATEN/proto
 
 Vorgaben über Umgebungsvariablen vor dem Aufruf änderbar (`install/lib.sh`):
 `KC_DEV` (`~/dev`), `KC_PALM_SRC`, `KC_PALM_BUILD`, `KC_PALM_ARBEIT` (`~/dev/_palm_runs`),
-`KC_PMETEO`, `KC_DATEN` (`~/klimacheck_daten`; Wurzel des Datenordners, frei wählbar; [Ablage](../docs/ablage.md)), `KC_VENV`, `KC_KERNE` (8, höchste Zahl der
+`KC_PMETEO`, `KC_DATEN` (`~/klimacheck_daten`; Wurzel des Datenordners, frei wählbar; [Ablage](../docs/ablage.md)), `KC_VENV`, `KC_KERNE` (aus physischen Leistungskernen abgeleitete Zweierpotenz, bei fehlender Erkennung 8; höchste Zahl der
 PALM-Prozesse je Lauf; kleine Gebiete rechnen mit weniger, [Laufverwaltung](../docs/laufverwaltung.md)). `04_klimacheck.sh` schreibt sie nach `~/.config/klimacheck/umgebung.sh`
 (`KC_UMGEBUNG`); `web/starten.sh` liest diese Datei, damit gelten sie auch für Batchläufe.
 Für Burntest und Hand-Starts vorher `source ~/.config/klimacheck/umgebung.sh`.
@@ -507,7 +559,11 @@ das Verhalten bei Gleitkommafehlern abweichen.
   einzeln geprüft. Sie ist abgesichert durch die SHA-256-Prüfsumme des geprüften
   Archivs. Stimmt die Summe nicht, bricht das Skript ab.
 - **PALM-meteo** liegt im PALM-Quelltext (`packages/dynamic_driver/palm_meteo`), GPL-3.0-or-later.
-  `patches/palm_meteo_25.10.1_klimacheck.patch` enthält die zwei lokalen Korrekturen
-  ([Methode](../docs/palm/methode-les-tagesgang.md#8-eingriffe-in-werkzeuge)). Der Patch steht
-  selbst unter GPL-3.0-or-later und enthält wenige Kontextzeilen von PALM-meteo; sonst liegt kein
-  PALM-Code im Repository.
+  Die Installation verwendet `patches/palm_meteo_25.10.1_klimacheck.patch`
+  für die beiden Grundkorrekturen und `patches/palm_meteo_lad_modellgitter.patch`
+  für den dokumentierten Kronenhöhenbezug
+  ([Methode](../docs/palm/methode-les-tagesgang.md#8-eingriffe-in-werkzeuge),
+  [Kronenvolumen](../spec/standortpaket.md#aufgeloeste-kronenvolumen)).
+  Beide Patches stehen unter GPL-3.0-or-later. Die vollständigen PALM-Quellen
+  liegen außerhalb des Repositorys; weitere fallbezogene Anpassungen und
+  ihr GPL-Bezug sind bei den [PALM-Quelltextkorrekturen](../docs/palm/palm-source-corrections.md) dokumentiert.

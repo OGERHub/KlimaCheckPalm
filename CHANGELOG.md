@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Installationsleitfaden und Analysebericht sind gegen die tatsächlichen
+  Rollen-, Compiler-, Wiederholungs-, Umzugs- und Betriebsabläufe abgeglichen.
+  Archivumfang und Grenzen des manuellen Datenumzugs sind präzisiert und
+  mit temporären Dateien geprüft; die englischen Leitfadenabschnitte sind
+  nachgeführt. Installations- und Betriebslogik bleiben unverändert.
 - GeoPackage-Vorlagen sind hinsichtlich Katalogreferenzen, getrennter
   Bodenklasse, Baumfeldern und wiederholtem Upload präzisiert, in Deutsch
   und Englisch abgeglichen und getestet. Der Modellpaket-Nachweis umfasst

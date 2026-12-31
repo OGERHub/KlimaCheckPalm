@@ -411,6 +411,51 @@ chmod +x "$v/bin/python"''')
         self.assertNotIn("gfortran", ausgabe)
         self.assertFalse(self.umgebung.exists())
 
+    def test_datenarchiv_enthaelt_nur_die_benannten_teilbaeume(self):
+        import tarfile
+        enthalten = ['projekte/p/paket/paket.json', 'gemeinsam/werte.txt', 'gemeinsam/sicherungen/kopie.txt',
+                     'pakete/alt.txt', 'szenarien/alt.json', 'antriebe/reihe.csv', '.git/config', '.gitignore']
+        ausgeschlossen = ['JOBS/fall/OUTPUT/werte.nc', 'batches/auftrag.json', 'warteschlange/auftrag.json',
+                           'protokoll/alt.log', '.sicherung/alt.txt', '0.2/instanz.txt']
+        for relativ in enthalten + ausgeschlossen:
+            self.write(self.daten / relativ, 'synthetisch: '+relativ)
+        archiv = self.ort / 'Archiv mit Leerzeichen.tar.gz'
+        self.aufruf('daten_packen.sh', str(archiv))
+        with tarfile.open(archiv, 'r:gz') as paket:
+            for relativ in enthalten:
+                name = self.daten.name+'/'+relativ
+                self.assertEqual(paket.extractfile(name).read(), ('synthetisch: '+relativ).encode())
+            for relativ in ausgeschlossen:
+                self.assertNotIn(self.daten.name+'/'+relativ, paket.getnames())
+        for relativ in enthalten + ausgeschlossen:
+            self.assertEqual((self.daten / relativ).read_text(), 'synthetisch: '+relativ)
+
+    def test_datenumzug_verschiebt_dateien_und_leitet_nur_seine_ablagepfade_neu_ab(self):
+        ziel = self.ort / 'neue Daten mit Leerzeichen'
+        self.write(self.daten / 'projekte/test/datei.txt', 'unveränderter Inhalt')
+        # Ausschließlich die künstliche lokale Konfiguration lesen; echte Einrichtung am Schluss ersetzen.
+        self.write(self.umgebung, f'export KC_DATEN={self.daten}\nexport KC_JOBS={self.daten}/JOBS\n')
+        beleg = self.ort / 'umzugsbeleg.txt'
+        self.programm(self.repo / 'install/04_klimacheck.sh',
+            'printf "%s\\n" "$KC_DATEN" "$KC_JOBS" "$KC_PAKETE" "$KC_SZENARIEN" "$KC_BATCHES" "$KC_PROTOKOLL" > "$KC_TEST_UMZUG_BELEG"')
+        self.aufruf('daten_umziehen.sh', str(ziel), env=self.env | {'KC_TEST_UMZUG_BELEG': str(beleg), 'TMPDIR': str(self.ort)})
+        self.assertFalse(self.daten.exists())
+        self.assertEqual((ziel / 'projekte/test/datei.txt').read_text(), 'unveränderter Inhalt')
+        self.assertEqual(beleg.read_text().splitlines(), [str(ziel), str(self.daten / 'JOBS'), str(ziel / 'pakete'),
+                         str(ziel / 'szenarien'), str(ziel / 'batches'), str(ziel / 'protokoll/web.jsonl')])
+        self.assertTrue(list((ziel / 'protokoll').glob('klimacheck_umzug_*.log')))
+        self.assertFalse(self.spur.exists())
+
+    def test_datenumzug_alte_warteschlange_verhindert_das_verschieben(self):
+        self.write(self.daten / 'warteschlange/auftrag.json', '{}')
+        self.write(self.daten / 'projekte/test.txt', 'unverändert')
+        ziel = self.ort / 'neuer_ort'
+        ausgabe = self.aufruf('daten_umziehen.sh', str(ziel), erwartet=2)
+        self.assertIn('Warteschlange nicht leer', ausgabe)
+        self.assertFalse(ziel.exists())
+        self.assertEqual((self.daten / 'projekte/test.txt').read_text(), 'unverändert')
+        self.assertFalse(self.spur.exists())
+
     def test_gesamt_erhaelt_ableitung_und_abarbeiter_und_bereitet_webdienst_vor(self):
         optionen = '-c gfortran_parallel_test -a "d3#" -X 2 -v -z'
         env = self.env | {"KC_ROLLE": "gesamt", "KC_PALMRUN_OPTIONEN": optionen, "KC_ABARBEITER": "0"}
