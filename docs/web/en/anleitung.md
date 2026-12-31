@@ -1,8 +1,11 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 7f2f117aed82353e93b613218cb3bc4dfaaad2afaecc3402820d53e068c48795 -->
+<!-- source-sha256: 4e916df9d8b8844b6937ef056800000b2bd8a2fec0cf70d6484d0367aba187ce -->
 
-English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md), based on the
+24 December 2026 edition for version 0.2.0 and subsequently updated section
+by section for the development of 0.3. [STATE](../../../STATE.md) records the
+scope of the individual reviews. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -134,6 +137,12 @@ data, checks the package and opens the import basis for the new project. Review 
 buildings, surface materials and data sources before preparing a simulation.
 The regional adapter imports DGM1 elevations for the study area and mapped surroundings.
 Pointer values show them as **Terrain height above NHN**.
+
+Buildings and building parts use their own height attributes or a height
+derived from their own surfaces. A missing part height is not replaced by
+the parent building's height. Footprints are two-dimensional projections
+and should be reviewed together with the heights.
+[Building geometry and limitations (German)](../../opendata-abruf.md#gebäudegrundrisse-und-gebäudeteile)
 
 **Model building → Open data import** shows the rasterised study area dimensions, the baseline
 area assigned to default paving and the download status for each layer.

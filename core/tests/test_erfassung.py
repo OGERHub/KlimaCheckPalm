@@ -75,6 +75,16 @@ class Stamm(unittest.TestCase):
         with self.assertRaises(Meldung):
             erfassung_pruefen(alt, K)                                    # ohne Vorstand ist es neu
 
+    def test_bestandsvergleich_ignoriert_nur_herkunft_aber_nicht_geaenderte_baummasse(self):
+        baum = Baum(1008.5, 2002.5, 8.0, 2.0, 2.0, "mittel")
+        alt = replace(hof("asphalt"), baeume=[baum])
+        nur_quelle = replace(alt, baeume=[replace(baum, herkunft="Andere Quellenbeschreibung")])
+        erfassung_pruefen(nur_quelle, K, alt)
+        andere_hoehe = replace(alt, baeume=[replace(baum, hoehe=9.)])
+        with self.assertRaises(Meldung) as f:
+            erfassung_pruefen(andere_hoehe, K, alt)
+        self.assertEqual(codes(f), ["msg.site.tree_stem_on_sealed_surface"])
+
     def test_im_gebaeude_auch_mit_bestandsposition(self):
         m = {"typ": "palm_baum", "gattung": "Default", "x": 1001.5, "y": 2008.5, "hoehe": 6.0,
              "kronendurchmesser": 3.0, "quellobjekt": {"ebene": "kataster", "kennung": "k1",

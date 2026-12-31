@@ -1,5 +1,31 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Import- und Erfassungsregeln (31.12.2026)
+
+Standortvertrag und OpenData-Beschreibung unterscheiden jetzt die beiden
+Gebäudeimporte: Hessen verwendet eine eigene Höhenangabe oder die z-Spanne
+der eigenen Flächen; NRW eine eigene Höhenangabe oder die Differenz aus
+eigenem Dach und Boden. Gebäudeteile erben keine Elternhöhe. Getrennte
+Objekte garantieren keine überschneidungsfreien zweidimensionalen Projektionen.
+Der QGIS-Export schreibt Erfassungsbefunde mit nicht verwendbarem Status;
+der Browserimport prüft vor der Projektanlage. Der bestehende Baumvergleich
+behandelt geänderte Maße als neue Eingabe, eine reine Herkunftsänderung nicht.
+
+Vier neue Prüfungen sichern diese Angaben: beide Gebäudeformate mit
+angegebener, geometrisch abgeleiteter und fehlender Teilhöhe, den tatsächlichen
+QGIS-Bericht samt unveränderten PALM-Feldern und den Bestandsvergleich.
+Der OSM-Test umfasst zusätzlich einen offenen Weg mit area=yes und einen
+geschlossenen Weg mit area=no. Alle sieben Importregeltests, 14 Paketexport-
+und 17 Erfassungstests bestanden. In der gemeinsamen Auswahl des gesamten
+Arbeitsstands einschließlich Kronenvolumen bestanden auf Basis von `45e9fbc`
+plus Arbeitsbaum 167 Tests. Deutsch und Englisch der Bedienhinweise sind
+abgeglichen; beide Nutzerhilfen sind neu gebaut.
+
+Geändert sind Dokumentation und Tests, keine Import-, Erfassungs- oder
+Rechenlogik. Der neue Abgleich schließt die benannten Vertragsabschnitte
+ab, nicht den übrigen Standortvertrag oder den gesamten OpenData-Bericht.
+Noch nicht committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+
 ## Materialkarte: zusätzliche Kontrastansicht (31.12.2026)
 
 Unter Ansicht steht „Material – Kontrast“ neben den bisherigen Basisfarben.
@@ -18,7 +44,7 @@ unterschiedliche Kontrastfarben und ein lokaler Farbvergleich vor.
 Der vollständige Browserablauf ist nicht nachgewiesen: Chrome bricht in
 dieser Umgebung mit „setsockopt: Operation not permitted“ ab; Rechte oder
 Sandbox-Einstellungen wurden dafür nicht geändert. Die Funktion ist
-implementiert und komponentengeprüft, noch nicht committet. Die Auslieferung
+implementiert und komponentengeprüft, mit `45e9fbc` committet. Die Auslieferung
 im laufenden Dienst ist nicht geprüft.
 Modellparameter und laufende Rechnungen bleiben unberührt.
 
@@ -33,7 +59,7 @@ bestätigt noch geändert; alte Freigabeangaben gelten als damalige Angaben.
 Die aktuellen Aufgaben und Nachweise stehen in STATE und der Arbeitsliste.
 Der Abgleich dieses Teilberichts umfasst die Einordnung und die genannten
 Statusaussagen, keinen vollständigen Neuabgleich aller historischen Zahlen.
-Diese Textkorrektur ist noch nicht committet; ihre Auslieferung im laufenden
+Diese Textkorrektur ist mit `49b5105` committet; ihre Auslieferung im laufenden
 Dienst ist nicht geprüft.
 
 ## Fachabgleich 0.3: Materialregister und übrige Regeln (31.12.2026)
@@ -67,7 +93,7 @@ Modulkommentar. Keine Standortdaten oder laufenden Rechnungen geändert.
 Der Dateiabschluss betrifft den Dokumentationsabgleich, keine neue
 empirische Modellvalidierung. Der Gesamtabgleich für 0.3 bleibt offen;
 die übrigen Dateien behalten ihren einzeln erfassten Rest. Dieser neue
-Block ist noch nicht committet; seine Auslieferung im laufenden Dienst ist
+Block ist mit `de78d3f` committet; seine Auslieferung im laufenden Dienst ist
 nicht geprüft.
 
 ## Fachabgleich 0.3: weitere Materialregeln (31.12.2026)
@@ -278,7 +304,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `6f35573`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `45e9fbc`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -300,6 +326,9 @@ auf ihre jeweils genannten Quellstände.
 | Fachabgleich Schattenkontext | Dokumentation und Werkzeugkorrektur in `65479cf` enthalten | Fünf neue Schattenprüfungen bestanden; gemeinsame Auswahl damals 147 Tests; Bereitstellung noch nicht belegt |
 | Basisfarben Materialkarte | Änderung in `c03640a` enthalten | Fünf JavaScript-Prüfungen mit aufgezeichnetem Canvas/DOM bestanden; vollständiger Browserablauf und Bereitstellung noch nicht belegt |
 | Weitere Materialregeln | Abgleich und sieben neue Tests in `6f35573` enthalten | Gemeinsame Auswahl damals 171 Tests bestanden; Bereitstellung noch nicht belegt |
+| Dateiabschluss Materialbericht | Abgleich in `de78d3f` enthalten | 202 Tests, Schema und Originaltabellenvergleich bestanden; Auslieferung nicht geprüft |
+| Historischer Homogenisierungsbericht | Einordnung in `49b5105` enthalten | Dokumentation formal geprüft; übrige historische Zahlen nicht neu abgeglichen |
+| Kontrastansicht Materialkarte | Ergänzung in `45e9fbc` enthalten | Acht JavaScript-Komponentenprüfungen, gemeinsame Auswahl damals 205 Tests; vollständiger Browsernachweis und Auslieferung nicht geprüft |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

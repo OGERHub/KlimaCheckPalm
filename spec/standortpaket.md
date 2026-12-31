@@ -137,8 +137,12 @@ bei diesem Attribut und damit bei neuen Fällen nicht.
 
 ## Erfassungsregeln
 
-Seit 28.12.2026 (creu) prüft jeder Speicherweg dieselben Regeln (`standort.erfassungsbefunde`,
-`erfassung_pruefen`); abgelehnt wird nur ein Verstoß, der im gespeicherten Stand noch nicht bestand. Der Fallbau
+Die gemeinsamen Speicherwege für Pakete und Szenariozuweisungen prüfen
+seit 28.12.2026 (creu) dieselben Regeln (`standort.erfassungsbefunde`,
+`erfassung_pruefen`). Gegenüber einem lesbaren vorherigen Stand werden nur
+neue Verstöße abgelehnt. Ohne vorherigen Stand wird vollständig geprüft.
+Beim Baumvergleich zählt eine geänderte Baumangabe als neue Eingabe; eine
+geänderte Herkunftsbeschreibung allein nicht. Der Fallbau
 führt alte Erfassungsbefunde als Einschränkung weiter. Seine unabhängigen Struktur- und
 Parameterprüfungen, etwa auf ungültige Fensteroptik, gelten weiterhin.
 
@@ -149,7 +153,11 @@ Parameterprüfungen, etwa auf ungültige Fensteroptik, gelten weiterhin.
   29.12.2026) wird die Stammzelle auf dichtem Belag mit `herkunft` 3 (angenommen, basis_default) `boden_offen`
   (Katalog 12), nur diese Zelle, `herkunft` bleibt 3; `export_bericht.json` (`stammzellen_geoeffnet`: Baum, Ort,
   Zeile, Spalte, alter und neuer Belag) und `paket.json` (`quellen`) nennen sie, der Open-Data-Import gibt die Zahl
-  in `opendata_import.stammzellen_geoeffnet` an die Oberfläche. `herkunft` 1 und 2 und Stamm im Gebäude: abgelehnt.
+  in `opendata_import.stammzellen_geoeffnet` an die Oberfläche. Bei `herkunft`
+  1 und 2 und bei Stämmen im Gebäude erfolgt keine automatische Korrektur.
+  Der QGIS-Exporter schreibt die Befunde ins Paket und setzt im Exportbericht
+  `verwendbar` auf false. Die Webimport-Pipeline prüft vor der Projektanlage
+  und übernimmt einen Stand mit Erfassungsverstößen nicht.
 - **Dachbaum**: `auf_dach: true` (Spalte in `baeume.gpkg`, Feld in `pflanzen.json`, Maßnahmen `baum` und
   `palm_baum`). Nur auf Zellen mit `gruen_dach` > 0 und `gruen_dach_art` 1 (intensiv), Höhe höchstens 10 m. Höhe
   und Kronenansatz zählen ab der Dachoberkante der Stammzelle, gerundet auf die Gebäudeschichten von PALM.
@@ -163,11 +171,22 @@ Parameterprüfungen, etwa auf ungültige Fensteroptik, gelten weiterhin.
 ### Importe (creu 28.12.2026, nur neue Importe)
 
 - Hessen (INSPIRE-GML): Innenringe (`gml:interior`) sind Löcher ihres Polygons (B12).
-- Hessen und NRW: Jeder `BuildingPart` ist ein eigenes Objekt mit eigenem Grundriss, eigener Kennung und Höhe (Angabe
-  am Teil, sonst z-Spanne des Teils, sonst Meldung); eigene Flächen des Gebäudes ebenso, nichts doppelt (B13).
-- OSM: Geschlossene Wege mit `highway` sind nur mit `area=yes` eine Fläche, sonst nur Weg (B14).
+- Hessen und NRW: `BuildingPart` wird aus seinen eigenen Flächen und
+  Angaben übernommen; die Höhe des übergeordneten Gebäudes wird nicht
+  vererbt. In Hessen dient ersatzweise die z-Spanne der eigenen Flächen,
+  in NRW die Höhendifferenz aus eigenem Dach und Boden. Ohne Ableitung bleibt
+  die Höhe fehlend. Eigene Flächen des Gebäudes werden getrennt erfasst;
+  Teilflächen werden nicht zusätzlich dem Elternobjekt zugeschlagen (B13).
+- OSM: Geschlossene Wege mit `highway` sind nur mit `area=yes` eine Fläche,
+  sonst nur Weg. Auch mit `area=yes` bleiben sie zusätzlich als Weg erhalten;
+  ein offener Weg wird dadurch nicht zum Polygon (B14).
 - QGIS-Kartierung: `albedo`, `emissivitaet` (belag_edit, basis_default), `deckungsgrad` (gruen_edit) und `stamm_m`
   (baeume_edit) haben keine Wirkung; ausgefüllte Werte stehen in `qualitaetsbericht.json` unter `ohne_wirkung` (B15).
+
+Diese Regeln ändern keine bereits gespeicherten Pakete. Die Grundrisse sind
+zweidimensionale Projektionen; die getrennte Behandlung von Gebäudeteilen
+garantiert keine überschneidungsfreien Projektionen. Herkunft und Grenzen:
+[Importierte Gebäudegeometrie](../docs/opendata-abruf.md#gebäudegrundrisse-und-gebäudeteile).
 
 <a id="getrennte-zuständigkeiten"></a>
 

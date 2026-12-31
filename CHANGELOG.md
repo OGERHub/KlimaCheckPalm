@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der Standortvertrag präzisiert Höhen und Grundrisse aus Hessen und NRW,
+  OSM-Flächenregeln, wirkungslose QGIS-Kartierfelder und die getrennten
+  Prüfstellen von Export, Paket-/Szenariospeicherung und Projektübernahme.
+  Bedienhinweise sind in Deutsch und Englisch abgeglichen; Import- und
+  Rechenlogik bleiben unverändert.
 - „Material – Kontrast“ ergänzt die Basisfarben für Digitalisierung und
   Visualisierung. Farben bleiben je Materialcode stabil; Karte, Legende
   und Umgebungsübersicht verwenden dieselbe Zuordnung.

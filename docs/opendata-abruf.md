@@ -48,6 +48,37 @@ Eine übernommene OSM-/ALKIS-Geometrie behält ihre Quellenkennung. Ein Quellpol
 
 Flächen ohne konkrete Zuordnung erhalten das im Standortrezept geführte Standardpflaster. Unter befestigten Flächen verwendet der Katalog als Annahme PALMs mittleren Bodentyp. Ohne `gelaende_m.tif` ist das Modellgelände eben. LoD2 liefert Geometrie und Höhe. Das Standardgebäude verwendet den PALM-Typ des Katalogs, wenn kein Gebäudetyp festgelegt ist. Dach- und Wandsätze benötigen eigene gebäudebezogene Materialdefinitionen im Paket. [Katalog](../core/klimacheck_core/materialkatalog_v0_1.json) · [Vertrag für Materialien und Raster](../spec/standortpaket.md)
 
+## Gebäudegrundrisse und Gebäudeteile
+
+Die Landesadapter erfassen Gebäude und Gebäudeteile aus ihren jeweiligen
+eigenen Flächen. Untergeordnete `BuildingPart`-Flächen werden nicht noch
+einmal als Flächen des Elterngebäudes gelesen. Das bedeutet nicht, dass
+alle zweidimensionalen Projektionen untereinander überschneidungsfrei sind.
+
+| Import | Grundriss | Höhe über Grund |
+| --- | --- | --- |
+| Hessen, INSPIRE-GML | Projektion der eigenen Polygonflächen, Innenringe bleiben Löcher. Sind geeignete höher gelegene Flächen vorhanden, wird deren Projektion verwendet. Die geometrische Einordnung ist heuristisch und bleibt als prüfbedürftig gekennzeichnet. | Vorrangig eigene Angabe `heightAboveGround`, sonst z-Spanne der eigenen Flächen. |
+| NRW, CityGML | Eigene `GroundSurface`, ersatzweise projizierte `RoofSurface` mit entsprechendem Prüfhinweis. Innenringe bleiben Löcher. | Vorrangig eigene `measuredHeight`, sonst Differenz zwischen höchstem Dach- und tiefstem Bodenpunkt, sofern beides vorhanden ist. |
+
+Ein Gebäudeteil erbt keine Höhe seines Elterngebäudes. Ohne geeignete
+eigene Angabe oder Geometrie bleibt die Höhe fehlend. Der Paketexport
+führt solche Objekte in `export_bericht.json` unter `gebaeude_ohne_hoehe`;
+er ergänzt keine Ersatzhöhe. Quelle und abgeleiteter Höhenbezug bleiben
+in den Importdaten erkennbar. Grundrisse und Höhen vor der Modellierung
+an der Ortskenntnis beziehungsweise an geeigneten Referenzen prüfen.
+[Hessen-Leser](../site/gemeinsam/scripts/hessen_wfs.py)
+· [NRW-Leser](../site/gemeinsam/scripts/nrw_lod2/citygml_import.py)
+· [Paketexport](../site/gemeinsam/scripts/standortpaket_exportieren.py).
+
+Beim QGIS-Export bestimmen Materialzuordnung und Katalog die Parameter.
+Die Kartierfelder `albedo` und `emissivitaet` in `belag_edit` und
+`basis_default`, `deckungsgrad` in `gruen_edit` und `stamm_m` in
+`baeume_edit` verändern die Modellwerte nicht. Ausgefüllte Angaben,
+einschließlich des Zahlenwerts `0`, stehen in `qualitaetsbericht.json`
+unter `ohne_wirkung`. Dieser Zahlenwert ist von einem leeren Feld zu
+unterscheiden. Eigene Stoff- oder Vegetationsparameter werden über die
+dafür vorgesehenen Materialdefinitionen und Kartierwerkzeuge festgelegt.
+
 ## Geländehöhen in Hessen und Nordrhein-Westfalen
 
 Der Hessen-WCS-Probeabruf vom 13.11.2026 ist im Quellenrezept und in Commit `5e59869` dokumentiert. Die Geländeübernahme in den Static Driver wurde für die Steinmühle zuerst auf dem getrennten ENVI-met-Weg geprüft. Der Browser-Patch `693fc03` verwendete noch den OpenData-Standortexport ohne Gelände. [Quellenrezept Hessen](../site/gemeinsam/laender/he.json) · [OpenData-Standortexport](../site/gemeinsam/scripts/standortpaket_exportieren.py)

@@ -90,6 +90,30 @@ class TestStandortpaket(unittest.TestCase):
                 self.assertEqual(int(sel.sum()), 100)
                 self.assertTrue(np.all(f["pavement_type"][sel[::-1]] == typ))
 
+    def test_qgis_felder_ohne_wirkung_stehen_im_bericht_und_aendern_keine_treiberwerte(self):
+        schreibe(self.gpkg, 'gruen_edit', MultiPolygon([box(X + 70, Y + 10, X + 80, Y + 20)]),
+                 vegetation='rasen', quelle='Synthetische Prüfung')
+        self.assertTrue(self.export()['verwendbar'])
+        vorher = palm_treiber.pids_felder(lade_paket(self.root / 'paket'), lade_katalog())['felder']
+        aenderungen = {'belag_edit': {'albedo': .93, 'emissivitaet': .55},
+                      'basis_default': {'albedo': .42, 'emissivitaet': .61},
+                      'gruen_edit': {'deckungsgrad': 0.}, 'baeume_edit': {'stamm_m': .8}}
+        for ebene, felder in aenderungen.items():
+            with fiona.open(self.gpkg, layer=ebene) as db:
+                schema, crs = db.schema, db.crs
+                objekte = [{'geometry': f['geometry'], 'properties': dict(f['properties'], **felder)} for f in db]
+            with fiona.open(self.gpkg, 'w', driver='GPKG', layer=ebene, schema=schema, crs=crs) as db:
+                db.writerecords(objekte)
+        self.assertTrue(self.export()['verwendbar'])
+        nachher = palm_treiber.pids_felder(lade_paket(self.root / 'paket'), lade_katalog())['felder']
+        self.assertEqual(set(vorher), set(nachher))
+        for feld in vorher:
+            np.testing.assert_array_equal(nachher[feld], vorher[feld], err_msg=feld)
+        bericht = json.loads((self.gpkg.parent / 'qualitaetsbericht.json').read_text())['ohne_wirkung']
+        ist = {(e['ebene'], e['feld'], e['wert']) for e in bericht}
+        soll = {(ebene, feld, wert) for ebene, felder in aenderungen.items() for feld, wert in felder.items()}
+        self.assertEqual(ist, soll)
+
     def test_vollstaendig_verwendbar(self):
         b = self.export()
         self.assertEqual(b["befunde_pruefe"], [])

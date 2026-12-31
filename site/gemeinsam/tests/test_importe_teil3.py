@@ -79,6 +79,23 @@ class Hessen(unittest.TestCase):
         self.assertEqual([(f["id"], round(flaeche(f))) for f in fs], [("haus", 100), ("teil_hoch", 100), ("teil_flach", 300)])
         self.assertEqual(fs[0]["properties"]["measuredHeight"], 8.0)
 
+    def test_teilhoehe_aus_eigenen_flaechen_ohne_erben_der_elternhoehe(self):
+        teile = []
+        for nr, hoehe in enumerate((15, None, None)):
+            x = X0 + nr * 20
+            geomet = he_polygon(ring(x, Y0, 10, 10, 100))
+            if nr != 2:
+                geomet += he_polygon(ring(x, Y0, 10, 10, 108))
+            teile.append(f'<bu:parts><bu:BuildingPart gml:id="teil_{nr}">' + geomet
+                         + (he_hoehe(hoehe) if hoehe is not None else "")
+                         + '</bu:BuildingPart></bu:parts>')
+        fs = self.lesen(he_seite(['<bu:Building gml:id="eltern">' + he_hoehe(42)
+                                 + ''.join(teile) + '</bu:Building>']))
+        self.assertEqual([(f['id'], f['properties']['measuredHeight'], f['properties']['height_source']) for f in fs],
+                         [('teil_0', 15., 'INSPIRE_heightAboveGround'),
+                          ('teil_1', 8., 'source_xyz_range'), ('teil_2', None, 'missing')])
+        self.assertTrue(all(abs(flaeche(f) - 100) < .5 for f in fs))
+
 
 def nrw_flaeche(art, r):
     return (f"<bldg:boundedBy><bldg:{art}><bldg:lod2MultiSurface><gml:MultiSurface><gml:surfaceMember><gml:Polygon>"
@@ -94,6 +111,29 @@ def nrw_teil(kennung, x, b, h, hoehe):
 
 
 class Nrw(unittest.TestCase):
+    def test_teilhoehe_nur_aus_eigenem_boden_und_dach_ohne_elternwert(self):
+        teile = []
+        for nr, hoehe in enumerate((15, None, None)):
+            x = X0 + nr * 20
+            geomet = nrw_flaeche('GroundSurface', ring(x, Y0, 10, 10, 100))
+            if nr != 2:
+                geomet += nrw_flaeche('RoofSurface', ring(x, Y0, 10, 10, 108))
+            teile.append(f'<bldg:consistsOfBuildingPart><bldg:BuildingPart gml:id="teil_{nr}">'
+                         + (f'<bldg:measuredHeight uom="m">{hoehe}</bldg:measuredHeight>' if hoehe is not None else '')
+                         + geomet + '</bldg:BuildingPart></bldg:consistsOfBuildingPart>')
+        text = ('<core:CityModel xmlns:core="http://www.opengis.net/citygml/2.0" '
+                'xmlns:bldg="http://www.opengis.net/citygml/building/2.0" xmlns:gml="http://www.opengis.net/gml">'
+                '<core:cityObjectMember><bldg:Building gml:id="eltern">'
+                '<bldg:measuredHeight uom="m">42</bldg:measuredHeight>' + ''.join(teile)
+                + '</bldg:Building></core:cityObjectMember></core:CityModel>')
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / 'teile.gml';p.write_text(text)
+            fs = nrw.parse_file(p, aoi_bounds=GEBIET)[0]['features']
+        self.assertEqual([(f['id'], f['properties']['measuredHeight'], f['properties']['height_source_citygml']) for f in fs],
+                         [('teil_0', 15., 'CityGML measuredHeight'),
+                          ('teil_1', 8., 'geometric_z_extent_from_roof_and_ground'), ('teil_2', None, 'missing')])
+        self.assertTrue(all(abs(flaeche(f) - 100) < .5 for f in fs))
+
     def test_b13_teile_getrennt(self):
         text = ('<core:CityModel xmlns:core="http://www.opengis.net/citygml/2.0" '
                 'xmlns:bldg="http://www.opengis.net/citygml/building/2.0" xmlns:gml="http://www.opengis.net/gml">'
@@ -119,10 +159,12 @@ cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
 pts = [(cx - 50, cy - 50), (cx + 50, cy - 50), (cx + 50, cy + 50), (cx - 50, cy + 50), (cx - 50, cy - 50)]
 geo = [dict(zip(("lon", "lat"), r.LL.transform(x, y))) for x, y in pts]
 aus = []
-for tags in ({"highway": "residential", "surface": "asphalt"},
-             {"highway": "pedestrian", "surface": "asphalt", "area": "yes"},
-             {"landuse": "grass"}):
-    a, p, t = r.osm_records({"elements": [{"type": "way", "id": 1, "tags": tags, "geometry": geo}]})
+for tags, geschlossen in (({"highway": "residential", "surface": "asphalt"}, True),
+                         ({"highway": "pedestrian", "surface": "asphalt", "area": "yes"}, True),
+                         ({"landuse": "grass"}, True),
+                         ({"highway": "pedestrian", "area": "no"}, True),
+                         ({"highway": "pedestrian", "area": "yes"}, False)):
+    a, p, t = r.osm_records({"elements": [{"type": "way", "id": 1, "tags": tags, "geometry": geo if geschlossen else geo[:-1]}]})
     aus.append([len(a), len(p), round(a[0][0].area) if a else 0])
 print(json.dumps(aus))
 """
@@ -133,11 +175,13 @@ class Osm(unittest.TestCase):
         env = dict(os.environ, KC_SITE_ROOT=str(Path(__file__).resolve().parent / "standort_he"))
         aus = subprocess.run([sys.executable, "-c", OSM], cwd=SKRIPTE, env=env, capture_output=True, text=True)
         self.assertEqual(aus.returncode, 0, aus.stderr)
-        ring_, fussgaenger, wiese = json.loads(aus.stdout)
+        ring_, fussgaenger, wiese, keine_flaeche, offen = json.loads(aus.stdout)
         self.assertEqual(ring_, [0, 1, 0])                     # Ringstraße: nur Weg
         self.assertEqual(fussgaenger[:2], [1, 1])              # area=yes: Fläche und Weg
         self.assertAlmostEqual(fussgaenger[2], 10000, delta=5)
         self.assertEqual(wiese[:2], [1, 0])                    # ohne highway unverändert
+        self.assertEqual(keine_flaeche, [0, 1, 0])              # area=no bleibt Weg
+        self.assertEqual(offen, [0, 1, 0])                      # area=yes schließt den Weg nicht
 
 
 OHNE = r"""

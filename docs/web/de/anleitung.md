@@ -1,6 +1,8 @@
 # KlimaCheck Web – Anleitung
 
-Stand 24.12.2026, Version 0.2.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Grundfassung vom 24.12.2026 für Version 0.2.0, seither abschnittsweise für
+die Entwicklung von 0.3 ergänzt. Den Umfang der Einzelabgleiche führt
+[STATE](../../../STATE.md). Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../../palm/methode-les-tagesgang.md).
 
@@ -133,6 +135,12 @@ Nach dem Quellenabruf prüft KlimaCheck das Paket und öffnet die Importbasis de
 neuen Projekts. Prüfe danach Gebäude, Bodenbeläge und die Herkunft der Daten.
 Der Landesadapter übernimmt DGM1-Höhen für Kern und kartierten Rand. In der Kartenabfrage
 erscheinen sie als **Geländehöhe über NHN**.
+
+Gebäude und Gebäudeteile verwenden jeweils ihre eigenen Höhenangaben oder
+die aus ihren eigenen Flächen ableitbare Höhe. Fehlende Höhen werden nicht
+durch den Wert des übergeordneten Gebäudes ersetzt. Grundrisse sind
+zweidimensionale Projektionen und sollten zusammen mit den Höhen geprüft
+werden. [Gebäudegeometrie und Grenzen](../../opendata-abruf.md#gebäudegrundrisse-und-gebäudeteile)
 
 Unter **Modellbau → OpenData-Import** stehen die gerasterten Kernmaße, die Fläche mit
 Standardbelag in der Basis und der Abrufstatus je Ebene. Ein Abruf ohne Treffer,
