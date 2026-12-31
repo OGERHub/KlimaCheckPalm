@@ -113,6 +113,14 @@ Wasser, offener Boden und weitere Katalogmaterialien behalten ihre bisherigen
 Farben. Die Legende nennt weiterhin jedes Material einzeln.
 Die Farben betreffen die Darstellung, nicht die Materialeigenschaften.
 
+Für die Digitalisierung wähle **Material – Kontrast**. Kräftige Farbtöne
+und unterschiedliche Helligkeiten helfen, ähnlich benannte Beläge zu
+unterscheiden. Die Farbe eines Materialcodes bleibt innerhalb des Modells
+über die Szenarien gleich, auch wenn weitere Materialien hinzukommen.
+Karte, Legende und Umgebungsübersicht verwenden dieselben Farben. Die
+Kontrastfarben zeigen keine physikalische Ähnlichkeit an; maßgeblich
+bleibt der Materialname in der Legende und bei der Kartenabfrage.
+
 ### Standort aus offenen Daten anlegen
 
 Der Import steht der Administration und Zugängen mit Projektverwaltung und

@@ -1,5 +1,27 @@
 # STATE – Stand der Umsetzung
 
+## Materialkarte: zusätzliche Kontrastansicht (31.12.2026)
+
+Unter Ansicht steht „Material – Kontrast“ neben den bisherigen Basisfarben.
+Der Materialcode bestimmt Farbton und Helligkeit. Unterschiedliche
+Paketmaterialien sind damit nicht mehr auf sieben wiederkehrende
+Helligkeitsstufen beschränkt; weitere Materialien oder andere Szenarien
+ändern vorhandene Kontrastfarben nicht. Karte, Legende und Umgebungsübersicht
+verwenden denselben Ablauf. Das DOM-Kartierwerkzeug behält die gewählte
+Kontrastansicht. Die Zuordnung ist Darstellung, keine Stoffklassifikation.
+
+Acht JavaScript-Komponentenprüfungen bestehen, einschließlich tatsächlicher
+Zeichenfunktion, Ansichtswechsel, Legende und Anwendungscallbacks. Die
+gemeinsame Auswahl auf Basis von `6f35573` plus Arbeitsbaum bestand mit
+205 Tests. Für 23 vorhandene Liebig-Materialdefinitionen liegen 23
+unterschiedliche Kontrastfarben und ein lokaler Farbvergleich vor.
+Der vollständige Browserablauf ist nicht nachgewiesen: Chrome bricht in
+dieser Umgebung mit „setsockopt: Operation not permitted“ ab; Rechte oder
+Sandbox-Einstellungen wurden dafür nicht geändert. Die Funktion ist
+implementiert und komponentengeprüft, noch nicht committet. Die Auslieferung
+im laufenden Dienst ist nicht geprüft.
+Modellparameter und laufende Rechnungen bleiben unberührt.
+
 ## Historischer Teilbericht: Geltungsbereich klargestellt (31.12.2026)
 
 docs/homogenisierung.md kennzeichnet die datierten Befunde und damaligen

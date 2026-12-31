@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Materialflächen beim Digitalisieren unterscheiden (31.12.2026)
+
+Die Projektleitung bestätigt die Basisfarben, wünscht aber eine bessere
+Unterscheidung der Materialien für Digitalisierung und Visualisierung.
+Dafür ergänzt die Webkarte die Ansicht „Material – Kontrast“. Kräftige
+Farbtöne und wechselnde Helligkeiten werden deterministisch aus dem
+Materialcode gebildet; zusätzliche Materialien ändern vorhandene Farben
+nicht. Die Basisansicht bleibt erhalten. Die Kontrastfarben kennzeichnen
+Materialien innerhalb eines Modells, keine Stoffeigenschaften oder deren
+Ähnlichkeit. Ein Farbtabelleneditor ist weiterhin nicht Teil dieses Schritts.
+
 ## Materialfarben an die Liebig-Legende angleichen (31.12.2026)
 
 Die Projektleitung stellt die Liebig-Legende (Modelldaten 25.12., QGIS-Stand

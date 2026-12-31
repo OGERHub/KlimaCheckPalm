@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 40df05e519e6e18c1df4d628b05f1dde5495e589ef1d9b9950ad36e72160b0c6 -->
+<!-- source-sha256: 7f2f117aed82353e93b613218cb3bc4dfaaad2afaecc3402820d53e068c48795 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 24 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -113,6 +113,13 @@ with a slight variation in brightness. Water, bare soil and other catalogue
 materials retain their previous colours. The legend continues to list each
 material separately.
 Colours affect the display, not the physical material properties.
+
+For digitising, choose **Material – contrast**. Stronger hues and different
+lightness levels help distinguish surfaces with similar names. Within a
+model, a material code keeps its colour across scenarios, even when more
+materials are added. The map, legend and surroundings overview use the same
+colours. Contrast colours do not indicate physical similarity; use the
+material name in the legend and the map query to identify a surface.
 
 ### Create a site from open data
 

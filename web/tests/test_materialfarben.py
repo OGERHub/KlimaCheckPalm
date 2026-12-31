@@ -1,4 +1,4 @@
-"""Materialfarben gegen die Farbvorlage der Projektleitung vom 31.12.2026.
+"""Basisfarben und separate Kontrastansicht (Projektleitung 31.12.2026).
 
 Führt die tatsächlichen JavaScript-Funktionen der Materialkarte aus. Canvas
 und DOM werden aufgezeichnet; kein Nachweis des vollständigen Browserablaufs.
@@ -6,6 +6,7 @@ Es werden keine Standortdaten oder Dienste benötigt.
 """
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import unittest
@@ -25,7 +26,11 @@ class Materialfarben(unittest.TestCase):
         }) + ";\n"
         cls.js += html[html.index("const FARBE="):html.index("const HERK=")]
         cls.js += html[html.index("const mname="):html.index("// Gedrehtes Gitter")]
+        ansicht = re.search(r'<option value="([^"]+)" data-i18n="ui.map.material_contrast">', html)[1]
+        cls.js += "const KONTRASTANSICHT=" + json.dumps(ansicht) + ";\n"
         cls.zeichnen = html[html.index("function zeichnen(){"):html.index("$('ansicht').onchange=")]
+        cls.kontext = html[html.index("async function kontextZeigen(){"):html.index("$('zoomumgebung').onclick=")]
+        cls.dombaum = html[html.index("$('dombaumstart').onclick="):html.index("$('domkreisabbrechen').onclick=")]
 
     def node(self, pruefung, zusatz=""):
         r = subprocess.run([NODE], input=self.js + zusatz + pruefung,
@@ -66,15 +71,65 @@ class Materialfarben(unittest.TestCase):
           assert.equal(mfarbe(200),'rgb(180,195,156)','Neue grüne Basis');
         """)
 
+    def test_kontrast_trennt_gleiche_basisfarben_und_bleibt_beim_szenariowechsel_stabil(self):
+        self.node("""
+          Z={paket_materialien:{102:{name:'Prüfpflaster A',art:'pavement'},
+                               109:{name:'Prüfpflaster B',art:'pavement'}}};
+          assert.equal(mfarbe(102),mfarbe(109),'Reproduktion der bisherigen Farbkollision');
+          assert.notEqual(mfarbe(102,true),mfarbe(109,true),'Kontrast trennt die Codes');
+          const vorher=mfarbe(102,true);
+          Z={szenario:'andere-variante',paket_materialien:{102:{name:'Andere Bezeichnung',art:'pavement'},
+                                                       900:{name:'Zusätzliches Material',art:'pavement'}}};
+          assert.equal(mfarbe(102,true),vorher,'Neue Materialien und Namen färben nichts um');
+          const farben=Array.from({length:500},(_,i)=>mfarbe(i+1,true));
+          assert.equal(new Set(farben).size,500,'Keine Wiederholung nach sieben Materialcodes');
+          assert.equal(mfarbe(4),'#555653','Basisansicht bleibt erhalten');
+        """)
+
+    def test_umgebungsuebersicht_uebernimmt_die_gewaehlte_palette(self):
+        self.node("""
+          (async()=>{
+            Z={standort:'probe',kartenkontext:true,spalten:1};
+            $('ansicht').value=KONTRASTANSICHT;await kontextZeigen();
+            assert.deepEqual(farben,['hsl(190.031,70%,65%)','hsl(40.124,70%,65%)']);
+            assert.equal(kontextSichtbar,true);
+            kontextSichtbar=false;$('ansicht').value='material';await kontextZeigen();
+            assert.deepEqual(farben,['#555653','#CACAC8']);
+          })().catch(e=>{console.error(e);process.exitCode=1});
+        """, """
+          const elemente={},$=id=>elemente[id]??=( {style:{},scrollTo(){}} );
+          let farben,kontextAnfrage=null,kontextSichtbar=false,zug=null,poly=null;
+          const quelltext=(k,t)=>t,api=async()=>({spalten:2,zeilen:1,zelle_m:1});
+          const KCKartenwerte={ausblenden(){}},KCQuellkarte={uebersicht(c,d,f){farben=[f(4),f(16)]}};
+        """ + self.kontext)
+
+    def test_dom_kartierwerkzeug_behaelt_die_kontrastansicht(self):
+        self.node("""
+          Z={standort:'probe',szenario:'plan'};
+          $('ansicht').value=KONTRASTANSICHT;elemente.dombaumstart.onclick();
+          assert.equal(elemente.ansicht.value,KONTRASTANSICHT);
+          assert.equal(domModus.standort,'probe');
+        """, """
+          const elemente={},$=id=>elemente[id]??=( {value:'',onchange(){}} );
+          let domModus=null;
+          const domKreisErlaubt=()=>true,flaechenWerkzeugOeffnen=()=>{},werkzeugWahl=()=>{};
+          const domKreisFormular=()=>{},domKreisAnleitung=()=>{};
+        """ + self.dombaum)
+
     def test_materialkarte_und_legende_verwenden_dieselben_farben(self):
         self.node("""
           Z={zeilen:1,spalten:3,boden_code:[[4,16,900]],gebaeude_hoehe:[[0,0,0]],baeume:[],
             paket_materialien:{900:{name:'Gras auf Lehm',massnahmen_name:'rasen',art:'vegetation'}}};
-          const vorher=JSON.stringify(Z);zeichnen();
-          assert.deepEqual(gemalt,['#555653','#CACAC8','#C0CFA8']);
-          for(const farbe of gemalt)assert(elemente.legende.innerHTML.includes('background:'+farbe));
-          assert.equal(JSON.stringify(Z),vorher,'Darstellung verändert keine Eingaben');
-          gemalt.length=0;zeichnen();assert.deepEqual(gemalt,['#555653','#CACAC8','#C0CFA8']);
+          const vorher=JSON.stringify(Z);
+          for(const ansicht of ['material',KONTRASTANSICHT,'material']){
+            elemente.ansicht.value=ansicht;gemalt.length=0;zeichnen();
+            const soll=ansicht===KONTRASTANSICHT
+              ?['hsl(190.031,70%,65%)','hsl(40.124,70%,65%)','hsl(276.988,70%,45%)']
+              :['#555653','#CACAC8','#C0CFA8'];
+            assert.deepEqual(gemalt,soll);
+            for(const farbe of gemalt)assert(elemente.legende.innerHTML.includes('background:'+farbe));
+            assert.equal(JSON.stringify(Z),vorher,'Darstellung verändert keine Eingaben');
+          }
         """, """
           const gemalt=[],elemente={karte:{},ansicht:{value:'material'},legende:{}};
           const $=id=>elemente[id],ctx={fillRect(){gemalt.push(this.fillStyle)}};
