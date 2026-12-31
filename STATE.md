@@ -34,7 +34,7 @@ benannten Abschnitte zusätzlich geprüft; insbesondere historische Lauf-
 und Puffertabellen, weitere STG-/Werkzeugdetails sowie die übrigen Aussagen
 der Abschnitte 9–14 behalten ihren einzeln erfassten Rest. Die übrigen
 Fachseiten und Bedienhilfen für 0.3 folgen; OpenData ist zurückgestellt.
-Noch nicht committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+Mit `b0bf3af` committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
 
 ## Fachabgleich 0.3: Installation, Compiler, Datenumzug und Betrieb (31.12.2026)
 
@@ -60,7 +60,7 @@ bleiben die reale Neuinstallation auf den unterstützten Systemen, die
 Zwei-Rechner-Abnahme und die übrigen Betriebs-/Browsernachweise. Das
 Umzugsskript erhält dadurch keine zusätzliche Arbeitsprüfung oder neue
 Pfadbehandlung: Die vorhandenen Grenzen sind ausdrücklich beschrieben.
-Keine Dienste, produktiven Daten oder PALM-Läufe geändert. Noch nicht
+Keine Dienste, produktiven Daten oder PALM-Läufe geändert. Mit `d253f56`
 committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
 
 ## Fachabgleich 0.3: GeoPackage-Vorlagen und Modellpaket (31.12.2026)
@@ -496,7 +496,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `33ebfdd`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `b0bf3af`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -527,8 +527,8 @@ auf ihre jeweils genannten Quellstände.
 | Geführte Installationsparameter | Ergänzung in `0113495` enthalten | Vier neue Tests; gemeinsame Auswahl damals 169 Tests bestanden; Neuinstallations-Webnachweis siehe aktuellen Abschnitt, Auslieferung nicht geprüft |
 | Isolierter Neuinstallationsnachweis | Testhilfe und Textkorrektur in `0b9b4f9` enthalten | Alle fünf Tests bestanden, echte Threads und erhaltene Frist belegt; keine Systeminstallation oder Browserabnahme |
 | GeoPackage-Vorlagen und Modellpaket | Präzisierungen in `33ebfdd` enthalten | Drei neue Tests, alle 22 OpenData-Tests und gemeinsame Auswahl von 199 Tests bestanden; Auslieferung nicht geprüft |
-| Installationsleitfaden und Analyse | Dokumentationsabgleich und drei neue Tests im Arbeitsbaum | 177 ausgewählte Tests und Compilervergleich am PALM-Original bestanden; reale System-/Betriebsabnahme bleibt offen |
-| Grundlagen und weitere LES-Aussagen | SCIENCE DE/EN, Methodenabschnitte und Hilfetext im Arbeitsbaum | 234 Fachtests bestanden, drei übersprungen; 51 weitere Tests bestanden; übrige Methoden-/Bedienabschnitte offen |
+| Installationsleitfaden und Analyse | Abgleich und drei neue Tests in `d253f56` enthalten | 177 ausgewählte Tests und Compilervergleich am PALM-Original bestanden; reale System-/Betriebsabnahme bleibt offen |
+| Grundlagen und weitere LES-Aussagen | SCIENCE DE/EN, Methodenabschnitte und Hilfetext in `b0bf3af` enthalten | Abschlussauswahl mit 461 bestandenen und drei übersprungenen Tests; übrige Methoden-/Bedienabschnitte offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 
