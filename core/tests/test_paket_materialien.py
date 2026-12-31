@@ -224,5 +224,90 @@ class Bestand(unittest.TestCase):
         self.assertEqual(float(lad[:, 0, 2].sum()), 0.0)
 
 
+class Paketvertrag(unittest.TestCase):
+    """Aktueller Dateivertrag: optionale Geometrie, Basistypen und Gebietszuschnitt."""
+
+    def klein(self):
+        h = np.zeros((4, 5)); h[0, 0] = 6
+        b = np.full(h.shape, 3); b[h > 0] = 0
+        return Standort("Paketvertrag", 50, 8, 25832, 1000, 2000, 1, h, b, np.ones(h.shape, int))
+
+    def test_minimalpaket_ohne_geopackages_speichern_laden_und_treiber(self):
+        import tempfile
+        from klimacheck_core.standort import lade_paket, schreibe_paket
+        s = self.klein()
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "paket"
+            schreibe_paket(s, p)
+            self.assertEqual({f.name for f in p.iterdir()},
+                             {"paket.json", "gebaeude_hoehe_m.tif", "boden_code.tif", "herkunft.tif"})
+            neu = lade_paket(p)
+            self.assertEqual(neu.baeume, [])
+            np.testing.assert_array_equal(neu.gebaeude_hoehe, s.gebaeude_hoehe)
+            vorher, nachher = (pids_felder(ort, K)["felder"] for ort in (s, neu))
+            self.assertEqual(set(vorher), set(nachher))
+            for name, a in vorher.items():
+                np.testing.assert_array_equal(nachher[name], a, err_msg=name)
+
+    def test_bodensatz_ohne_eigene_schichten_verwendet_palm_vorgabe(self):
+        import tempfile
+        from klimacheck_core.standort import lade_paket, schreibe_paket
+        for schichtfeld in ({}, {"schichten": []}):
+            with self.subTest(schichten=schichtfeld):
+                s = self.klein()
+                s.boden_code[-1, :2] = [101, 102]
+                s.materialien = {"boden": {
+                    "101": {"art": "pavement", "name": "Pflaster", "pavement_type": 5,
+                            "soil_type": 2, **schichtfeld},
+                    "102": {"art": "vegetation", "name": "Offener Boden", "vegetation_type": 1,
+                            "soil_type": 2, **schichtfeld}}}
+                with tempfile.TemporaryDirectory() as tmp:
+                    p = Path(tmp) / "paket"
+                    schreibe_paket(s, p)
+                    neu = lade_paket(p)
+                    self.assertEqual(neu.materialien, s.materialien)
+                    f = pids_felder(neu, K)["felder"]
+                self.assertEqual(int(f["pavement_type"][0, 0]), 5)
+                self.assertEqual(int(f["vegetation_type"][0, 1]), 1)
+                np.testing.assert_array_equal(f["soil_type"][0, :2], [2, 2])
+                # Native Schichten des Typs 5 aus PALM 25.10.1, LSM-Zeilen 537/558.
+                np.testing.assert_allclose(f["pavement_subsurface_pars"][0, :7, 0, 0],
+                                           [2.19, 2.19, 2.19, 2.19, 2.10, 0.40, 0.40])
+                self.assertEqual(float(f["pavement_subsurface_pars"][0, 7, 0, 0]), FILL_F)
+                self.assertNotIn("soil_pars", f)
+
+    def test_angegebenes_bodenprofil_braucht_acht_schichten(self):
+        from klimacheck_core.meldungen import Meldung
+        s = self.klein()
+        s.boden_code[-1, 0] = 101
+        s.materialien = {"boden": {"101": {"art": "vegetation", "vegetation_type": 1,
+                            "schichten": [dict(art="soil", **BODEN)] * 7}}}
+        with self.assertRaises(Meldung) as fehler:
+            pids_felder(s, K)
+        self.assertEqual(fehler.exception.code, "msg.case_build.soil_set_layer_count")
+
+    def test_rechteckiger_kern_und_umgebungsring_werden_unterschiedlich_geladen(self):
+        import tempfile
+        from klimacheck_core.standort import schreibe_paket
+        repo = Path(__file__).resolve().parents[2]
+        sys.path[:0] = [str(repo / "web"), str(repo / "validation/palm/les_tag")]
+        from klimacheck_web.speicher import lade_standort_datei
+        from fall_bauen import paket_laden
+        s = self.klein()
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "paket"
+            schreibe_paket(s, p, kopf_extra={"dynamik_ausdehnung": [1, 3, 1, 4]})
+            karte, _ = lade_standort_datei(p)
+            self.assertEqual(karte.form, (2, 3))
+            self.assertEqual((karte.x0, karte.y0), (1001, 2001))
+            kontext, _, ring = paket_laden(str(p), kontext_m=1)
+            self.assertEqual(kontext.form, (4, 5))
+            np.testing.assert_array_equal(kontext.gebaeude_hoehe, s.gebaeude_hoehe)
+            self.assertEqual(ring, {"nord": 1, "sued": 1, "west": 1, "ost": 1})
+            schreibe_paket(s, p)
+            voll, _ = lade_standort_datei(p)
+            self.assertEqual(voll.form, s.form)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -26,7 +26,7 @@
     "hoehenbezug": {"type": "string", "description": "Bezug absoluter Hoehen, z. B. DHHN2016"},
     "katalog_version": {"type": "string"},
     "dynamik_ausdehnung": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4,
-                            "description": "Zeilen-/Spaltenbereich des dynamischen Gebiets [z0, z1, s0, s1]; sonst dynamik_maske.tif"},
+                            "description": "Rechteckiger Zeilen-/Spaltenbereich des Untersuchungsgebiets [z0, z1, s0, s1], halboffen, Zeile 0 = Norden; ohne Angabe das ganze Paketraster. dynamik_maske.tif wird vom aktuellen Leser nicht ausgewertet."},
     "kontext": {"type": "object", "description": "Kontextumfang und benoetigte Strahlungsreichweite getrennt",
                 "properties": {"umfang_m": {"type": "number"}, "strahlungsreichweite_m": {"type": "number"}}},
     "erstellt": {"type": "string", "format": "date-time"},

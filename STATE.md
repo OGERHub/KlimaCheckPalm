@@ -1,5 +1,31 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Paketvertrag und Bodenprofile (30.12.2026)
+
+Der Standortvertrag nennt jetzt die tatsächlich gelesenen Dateien:
+Gebäude kommen aus den Rastern, Parameterbäume optional aus ihrem
+GeoPackage. Eine nichtleere eigene Bodenschichtliste benötigt acht
+Schichten; ohne Liste gelten die Vorgaben des wirksamen PALM-Basistyps.
+Der verwendete Gebietsausschnitt ist rechteckig, ohne Angabe gilt das
+ganze Raster. Der Fallbau kann einen vorhandenen Umgebungsring übernehmen;
+dieser gehört zur berechneten Domain und wird aus der Kernauswertung
+ausgeschlossen. Die früher entworfene freie Dynamikmaske wird nicht gelesen.
+Die modellneutralen Zusatzrollen sind ausdrücklich als historischer
+Entwurf eingeordnet. Das Kopfdaten-Schema hat nur eine präzisierte
+Beschreibung erhalten; seine Validierungsregeln sind unverändert.
+
+Vier neue Tests prüfen Minimalpaket, vollständigen Treiber-Rundlauf,
+fehlende/leere und ungültige Schichtlisten sowie Karte und Fallgebiet
+mit Umgebungsring. Mit bestehenden Treiber- und PALM-Baumprüfungen bestanden
+auf Basis von `a2f9ac6` plus Arbeitsbaum 40 Tests. Schema und tatsächlich geschriebene
+Kopfdaten sind zusätzlich mit jsonschema im Systempython geprüft;
+dieses Prüfmodul fehlt in der Anwendungsvenv. Die Bodenklassenangaben
+sind gegen PALM gelesen und die Retentionswerte nachgerechnet. Die
+Beschreibung der Belagunterkante nennt jetzt die letzte vollständig
+angegebene Schicht. Produktionscode und Rechenparameter bleiben unverändert.
+Der Dateiabschluss umfasst die genannten Vertragsteile; übrige
+Import-, Vegetations- und historische Aussagen bleiben separat erfasst.
+
 ## Fachabgleich 0.3: Materialtabellen und Quellenstatus (30.12.2026)
 
 Das vollständige Definitionsverzeichnis der Materialdokumentation stimmt

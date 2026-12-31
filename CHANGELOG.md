@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Der Standortpaket-Vertrag beschreibt optionale GeoPackages, optionale
+  Bodenschichtlisten und den tatsächlich verwendeten rechteckigen
+  Gebietsausschnitt. Der mitgerechnete Umgebungsring und historische
+  Modellentwürfe sind genauer eingeordnet; das Schema erklärt denselben
+  bestehenden Ablauf.
 - Materialtabellen sind gegen alle gespeicherten Definitionen und die
   aktuellen Katalogwerte geprüft; die veraltete Bibliografie-Prüfsumme
   in der Dokumentation ist berichtigt. Historische Aufbereitungsvermerke

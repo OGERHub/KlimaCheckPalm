@@ -16,15 +16,14 @@ aus den Standortquellen. Ein Fall bindet den übernommenen Paketstand
 
 | Datei | Inhalt | Pflicht |
 | --- | --- | --- |
-| `paket.json` | Kopfdaten: Name, Breite, Länge, Zeitzone, CRS (EPSG-Code), Rasterursprung, Zellgröße in m, Spalten, Zeilen, Nordrichtung, dynamische Gebietsmaske, Kontextumfang, Erstellungsdatum, Quellen | ja |
-| `dynamik_maske.tif` | Aktive dynamische Flächen des Rasters; alternativ explizite vollständige Rasterausdehnung in paket.json | bedingt |
+| `paket.json` | Kopfdaten: Name, Breite, Länge, Zeitzone, CRS (EPSG-Code), Zellgröße in m, Spalten, Zeilen, Nordrichtung, optional rechteckiger Gebietsausschnitt und Kontextumfang, Erstellungsdatum, Quellen. Rasterursprung und Drehung stehen in der Georeferenz der Raster. | ja |
 | `gebaeude_hoehe_m.tif` | Gebäudehöhe über Grund, 0 = kein Gebäude | ja |
 | `boden_code.tif` | Bodenmaterial als Code des Materialkatalogs oder als Paket-Code aus `materialien.json` (ab 101; über 255 als uint16) | ja |
 | `boden_typ.tif` | Ausdrücklich zugewiesener PALM-Standardbodentyp 1–6. 0 folgt der wirksamen Bodenvorgabe. | nein |
 | `boden_profil_code.tif` | Material- oder Paketcode des weiterverwendeten Unterbodens nach einer reinen Belagszuweisung. 0 folgt dem aktuellen Material. | nein |
 | `herkunft.tif` | Je Zelle: 1 geprüft, 2 automatisch, 3 Fallback | ja |
-| `gebaeude.gpkg` | Grundrisse mit Dach- und Fassadenklasse (Ziegel, Beton, Lehm, Glas; gedämmt ja/nein) und Herkunft | ja |
-| `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
+| `gebaeude.gpkg` | Zusätzliche Grundrisse zur Kartierung. Der aktuelle Standortleser verwendet für Gebäude die Raster und liest diese Datei nicht ein. | nein |
+| `baeume.gpkg` | Parameterbäume: Punkte mit Höhe, Kronenansatz, Kronenradius in m, Dichteklasse und Herkunft | nur bei Parameterbäumen; ohne Datei keine Parameterbäume |
 | `gelaende_m.tif` | Geländehöhe. Bei DGM1 in Metern über dem Paketursprung `gelaende_ursprung_m_nhn` | nein |
 | `dom_objekthoehe_m.tif` | Objekthöhen in Metern über Gelände (DOM1 minus DGM1) für gezeichnete PALM-Baumkronen. LoD2-Gebäude sind maskiert. `paket.json` enthält unter `dom_baumhoehen` Verfahren und SHA‑256 des Rasters und der beiden Eingangsraster. | nein |
 | `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke, 3 Bestand (Gehölzfläche); Höhe in m | nein (nur gemeinsam) |
@@ -35,10 +34,6 @@ aus den Standortquellen. Ein Fall bindet den übernommenen Paketstand
 | `materialien.json` | Paket-eigene Materialsätze: `{"boden": {code: satz}, "gebaeude": {code: satz}}` (Aufbau unten) | nein |
 | `wand_code.tif`, `dach_code.tif` | Gebäudezellen: Code aus `materialien.json` „gebaeude“ für Wand bzw. Dach; 0 = Katalogvorgabe | nein |
 | `gruen_eg.tif`, `gruen_og.tif`, `gruen_dach.tif`, `gruen_dach_art.tif` | Gebäudebegrünung je Gebäudezelle: Anteil 0–1 der Wand (Erdgeschoss, Obergeschosse) bzw. des Dachs; Dachart 2 extensiv, 1 intensiv (PALM `green_type_roof`) | nein |
-| `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst vollständig deklariertes synthetisches Szenario) |
-| `initialisierung.json` | Anfangstemperaturen, Wasserzustände und Vorlaufregeln für die dynamische Simulation | nein (für dynamischen Lauf explizite Initialisierungsregel erforderlich) |
-| `auswertung.json` | Positionen, Auswertehöhen, Orientierung und Körperparameter | nein (Auswertekonfiguration im Lauf explizit führen) |
-| `windpaket.json` | Optionale diagnostische Windraster, etwa aus URock, mit Zeit-/Höhenbezug und Quellstand | nein |
 
 Alle Raster haben dasselbe georeferenzierte Kontextgitter. Das Gitter darf gedreht sein:
 `drehung_grad` in `paket.json` ist die Drehung von Modellnord gegen Gitternord des CRS im
@@ -69,17 +64,25 @@ fehlende Werte folgen gemäß dem Paketvertrag dem PALM-Basistyp.
 
 Bodensatz: `art` (`pavement`, `vegetation`, `water`), `herkunft`, optional `albedo` (fehlt oder
 null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps), Basistyp (`pavement_type`, `vegetation_type`,
-`water_type`, `soil_type`), bei Vegetation optional `lai`; außer bei Wasser `schichten` mit genau
-8 Einträgen in PALM-Bodenschichten (`dz_soil_default`), je Schicht `art` `pavement` mit
+`water_type`, `soil_type`), bei Vegetation optional `lai`. Eine eigene Schichtliste ist optional;
+ohne sie gelten die PALM-Vorgaben des wirksamen Basistyps. Eine angegebene nichtleere
+Liste `schichten` hat außer bei Wasser genau 8 Einträge in PALM-Bodenschichten (`dz_soil_default`), je Schicht `art` `pavement` mit
 `lambda_h` [W/(m·K)] und `rho_c` [J/(m³·K)] oder `soil` mit den van-Genuchten-Größen von PALM
 `soil_pars`. Gebäudesatz: `schichten` (4, außen → innen, je `dicke` [m], `lambda`, `rho_c`),
 `albedo`, `emissivity`, `z0`, `fenster` (Anteil 0–1), optional `fenster_palm_vorgabe` (true: Fensterflächen bekommen Schichten, Optik und Transmissivität des PALM-`building_type`; dann keine Fensterwerte im Satz), optional `transmissivitaet`, `herkunft`.
- Eine Maske bzw.
-explizite Ausdehnung kennzeichnet das dynamische Gebiet. Gebäude/Bäume im
-äußeren Kontext bleiben Strahlungsgeometrie, ohne zwingend dynamische
-Materialsäulen zu erhalten. Kontextumfang und benötigte Strahlungsreichweite
-werden getrennt geführt; eine Randzonenbreite allein beschreibt diese nicht.
-Eine spätere gröbere Kontextdarstellung benötigt einen eigenen Rastervertrag.
+
+Das aktuelle Untersuchungsgebiet ist der rechteckige Ausschnitt
+`dynamik_ausdehnung` in `paket.json`: `[z0, z1, s0, s1]`, halboffen,
+Zeile 0 = Norden. Ohne Angabe gilt das ganze Paketraster. Die früher
+vorgesehene Datei `dynamik_maske.tif` wird vom aktuellen Leser nicht
+ausgewertet. Die Webkarte zeigt den Ausschnitt. Der Fallbau kann ihn um
+einen gewählten Umgebungsring erweitern, soweit das Paket reicht.
+Der übernommene Ring gehört zur berechneten Domain; die Kernmaske nimmt ihn
+aus der Kernauswertung heraus. Er ist kein gesondertes, ausschließlich für
+Strahlung gerechnetes Modellgebiet. Eine spätere gröbere oder rein radiative
+Kontextdarstellung benötigt einen eigenen Raster- und Rechenvertrag.
+[Gebietszuschnitt](../validation/palm/les_tag/fall_bauen.py) ·
+[Webleser](../web/klimacheck_web/speicher.py).
 
 ## Vegetation in Bearbeitungsstufen
 
@@ -122,7 +125,10 @@ bei diesem Attribut und damit bei neuen Fällen nicht.
 ## Regeln
 
 - Keine erfundenen Werte: Was unbekannt ist, wird als Fallback markiert oder fehlt.
-- Bäume ohne Maße werden nicht mit Standardkronen aufgefüllt, sondern gemeldet.
+- Parameterbäume aus `baeume.gpkg` ohne erforderliche Maße werden gemeldet.
+  PALM-Bäume aus `pflanzen.json` lösen fehlende Parameter dagegen nach der
+  dokumentierten Rangfolge auf: Eintrag des Baums, belegte Baumbibliothek,
+  palm_csd-Vorgabe. Die Herkunft wird je Parameter mitgeführt.
 - Der Materialkatalog (Codes, Albedo, Emissionsgrad, Schichtaufbau, z0, z0h,
   Verdunstungsklasse) liegt in `core/` und ist versioniert; `paket.json` nennt die
   Katalogversion.
@@ -133,7 +139,8 @@ bei diesem Attribut und damit bei neuen Fällen nicht.
 
 Seit 28.12.2026 (creu) prüft jeder Speicherweg dieselben Regeln (`standort.erfassungsbefunde`,
 `erfassung_pruefen`); abgelehnt wird nur ein Verstoß, der im gespeicherten Stand noch nicht bestand. Der Fallbau
-nennt alte Verstöße als Einschränkung und bricht nicht ab.
+führt alte Erfassungsbefunde als Einschränkung weiter. Seine unabhängigen Struktur- und
+Parameterprüfungen, etwa auf ungültige Fensteroptik, gelten weiterhin.
 
 - **Stammzelle**: Ein Baum am Boden (`baeume.gpkg`, `pflanzen.json`) steht nicht in einem Gebäude und nicht auf
   dichtem Belag. Dicht sind `pavement_type` 1–8, 13, 14, offen 9, 10, 11, 12, 15; Vegetation und Wasser sind
@@ -162,7 +169,28 @@ nennt alte Verstöße als Einschränkung und bricht nicht ab.
 - QGIS-Kartierung: `albedo`, `emissivitaet` (belag_edit, basis_default), `deckungsgrad` (gruen_edit) und `stamm_m`
   (baeume_edit) haben keine Wirkung; ausgefüllte Werte stehen in `qualitaetsbericht.json` unter `ohne_wirkung` (B15).
 
-## Getrennte Zuständigkeiten
+<a id="getrennte-zuständigkeiten"></a>
+
+## Historischer Entwurf getrennter Zuständigkeiten
+
+Der folgende Teil hält den früheren modellneutralen Entwurf fest. Die
+genannten zusätzlichen Dateien und Modulrollen sind keine Aussage, dass
+alle diese Schnittstellen im heutigen PALM-Weg implementiert sind.
+Für den aktuellen Fallbau gelten [Fallrezept](fallrezept.md),
+[Wettervertrag](../docs/meteo-schnittstelle.md) und die oben genannten
+Standortdateien. Der verlinkte physikalische Zustandsvertrag ist ebenfalls
+als historischer Entwurf eingeordnet.
+
+Die dort vorgesehenen Beigaben `wetter.epw`, `wetter_try.dat`,
+`initialisierung.json`, `auswertung.json` und `windpaket.json` werden vom
+aktuellen Standortleser nicht eingelesen. Die ursprünglichen Rollen waren:
+
+| Vorgesehene Datei | Rolle im Entwurf |
+| --- | --- |
+| `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb |
+| `initialisierung.json` | Anfangstemperaturen, Wasserzustände und Vorlaufregeln |
+| `auswertung.json` | Positionen, Auswertehöhen, Orientierung und Körperparameter |
+| `windpaket.json` | Diagnostische Windraster mit Zeit-/Höhenbezug und Quellstand |
 
 Standortdaten, meteorologischer Antrieb, physikalische Initialisierung und
 Auswertegeometrie haben getrennte Verträge. Sie werden im Lauf zusammengeführt;

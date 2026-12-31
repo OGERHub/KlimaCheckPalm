@@ -181,9 +181,9 @@ Schichtdicken der Aufbauten sind Annahmen.
 
 **Bodenklassen.** Natürliche Bodenschichten erhalten die ganze Bodenklasse aus PALMs `soil_pars`
 (`palm:soil_pars:<n>`): van-Genuchten-Parameter, Feldkapazität und Welkepunkt (Entscheidung des Projektleiters,
-12.11.2026). PALMs Feldkapazität und Welkepunkt sind der Wassergehalt bei −10 kPa und −1500 kPa auf der eigenen
-Retentionskurve der Klasse (nachgerechnet: Klassen 1, 3–6 auf ±0,006; Klasse 2 „medium“ weicht ab, 0,347/0,151 in der
-Tabelle gegen 0,306/0,086 gerechnet). Feldkapazitäten aus anderen Retentionskurven passen nicht zu PALMs Kurven. Die
+12.11.2026). PALMs Feldkapazität und Welkepunkt lassen sich für die Klassen 1 und 3–6 näherungsweise als Wassergehalte bei
+−10 kPa und −1500 kPa auf ihrer Retentionskurve reproduzieren (größte Abweichung rund 0,0063 m³/m³).
+Klasse 2 „medium“ weicht deutlicher ab: 0,347/0,151 in der Tabelle gegen 0,306/0,086 gerechnet. Feldkapazitäten aus anderen Retentionskurven passen nicht zu PALMs Kurven. Die
 Zuordnung folgt den FAO-Texturklassen der [HWSD](literatur/literatur.md#hwsd2012) (coarse: unter 18 % Ton und über
 65 % Sand): Sand und lehmiger Sand → Klasse 1 coarse, sandiger Lehm und Lehm → Klasse 2 medium, Kies, Schotter und
 Tragschicht → Klasse 1 coarse (Ks 6,94 · 10⁻⁶ m/s, θs 0,403; PALM-Klasse, nicht gemessen). Sandiger Lehm ist ein
@@ -192,8 +192,9 @@ Grenzfall, weil die USDA-Klasse über die 65-%-Sandgrenze reicht.
 **Belag ohne eigene Schichten.** Mit Belagflächen aus dem Treiber nutzt PALM nur die Vorgabeschichtung
 `dz_soil_default` (1, 2, 4, 6, 14, 26, 54, 186 cm; eine andere `dz_soil` lehnt PALM dann ab, Meldung LSM0029).
 Katalogbeläge in einem Paket haben keine eigenen Schichten. Sobald der Treiber `pavement_subsurface_pars` enthält, setzt
-PALM für jede Belagfläche `nzt_pavement` auf die unterste Bodenschicht und übernimmt nur definierte Werte; eine Zelle
-ganz ohne Werte behält λ = 0, und der Lauf bricht im Vorlauf ab (SIGFPE in `lsm_timestep`;
+PALM für jede Belagfläche `nzt_pavement` zunächst auf die unterste Bodenschicht und übernimmt nur definierte Werte.
+Jede Schicht mit angegebener Wärmeleitung und Wärmekapazität setzt die Belagunterkante auf ihren Index;
+am Ende gilt die letzte solche Schicht. Eine Zelle ganz ohne Werte behält λ = 0, und der Lauf bricht im Vorlauf ab (SIGFPE in `lsm_timestep`;
 `land_surface_model_mod.f90`, Z. 3217–3263 und 5992, [PALM-Quellstand 25.10.1](literatur/literatur.md#palm_source25101)).
 Der Treiber füllt diese Zellen deshalb mit PALMs Vorgabeaufbau ihres `pavement_type` (`palm:belagaufbau:<typ>`,
 `palm_treiber.belag_unterbau` und `unterbau_ergaenzen`); der Bericht nennt die Anzahl (`belag_unterbau_ergaenzt`).
