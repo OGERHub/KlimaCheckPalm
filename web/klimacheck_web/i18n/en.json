@@ -1777,7 +1777,7 @@
  "ui.map.soil_tool": "Soil profile",
  "ui.map.soil_tool_choose": "Choose a soil profile",
  "ui.map.soil_view": "Soil profiles",
- "ui.map.soil_view_assigned": "Soil profile specified in the scenario",
+ "ui.map.soil_view_assigned": "Soil type explicitly assigned",
  "ui.map.soil_view_zoom": "Zoom in to see soil type numbers in the grid.",
  "ui.map.soil_profile_keep": "Keep the soil assignment",
  "ui.map.soil_profile_default": "Use the surface material’s default soil",

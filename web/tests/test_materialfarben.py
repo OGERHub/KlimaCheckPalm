@@ -71,6 +71,15 @@ class Materialfarben(unittest.TestCase):
           assert.equal(mfarbe(200),'rgb(180,195,156)','Neue grüne Basis');
         """)
 
+    def test_paketgrundfarben_fuer_wasser_und_offenen_boden(self):
+        self.node("""
+          const rgb=()=>mfarbe(200).match(/\\d+/g).map(Number);
+          Z={paket_materialien:{200:{name:'Prüfwasser',art:'water'}}};
+          let [r,g,b]=rgb();assert(b>g&&g>r,'Blau dominiert bei Wasser');
+          Z.paket_materialien[200]={name:'Prüfboden',art:'vegetation',vegetation_type:1};
+          [r,g,b]=rgb();assert(r>g&&g>b,'Braun für offenen Boden');
+        """)
+
     def test_kontrast_trennt_gleiche_basisfarben_und_bleibt_beim_szenariowechsel_stabil(self):
         self.node("""
           Z={paket_materialien:{102:{name:'Prüfpflaster A',art:'pavement'},

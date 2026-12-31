@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Allgemeine Standortdarstellung und Bodenprofile abgleichen (31.12.2026)
+
+Die Projektleitung setzt den Fachabgleich der vorhandenen Hilfe fort.
+In Anleitung 4 werden zunächst die allgemeinen Standortangaben,
+Materialdarstellung, Bodenprofile und die Umgebungsübersicht mit Code,
+Bedienung und Speicherung abgeglichen, einschließlich Englisch und
+zugehöriger Erklärtexte. Die OpenData-Unterabschnitte und externen
+Bezugsquellen bleiben zurückgestellt und zählen nicht als Dateiabschluss.
+Eine missverständliche Legendenbeschriftung wird an die bereits gezeichnete
+Kennzeichnung angeglichen; Werte, Zuordnungen und Rechenwege bleiben erhalten.
+
 ## Fachabgleich nach dem Materialabschluss fortsetzen (31.12.2026)
 
 Die Projektleitung beauftragt die Fortsetzung nach dem bereits committeten

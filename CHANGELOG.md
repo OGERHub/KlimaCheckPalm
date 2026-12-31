@@ -10,6 +10,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Die allgemeinen Standorthinweise erläutern Materialfarben, gespeicherte
+  Bodenklassen, Belagwechsel und die verfügbare Umgebungsübersicht genauer.
+  Die Bodenlegende nennt ausdrücklich gesetzte Bodentypen einschließlich
+  solcher aus dem Standortpaket. Deutsch und Englisch sind abgeglichen;
+  ein Paket-/Szenariorundlauf prüft die Speicherung bis zu den PALM-Feldern.
+  Zuordnungen, Rechenwerte und Darstellungsregeln bleiben unverändert.
 - Die Hilfe zu Kartierung, Luftbild, Planvorlagen und Schatten ist in Deutsch
   und Englisch gegen die vorhandenen Bedienwege abgeglichen. Gemeinsame
   Planablage, Rechte, Überdeckungsstichprobe sowie abgeleitete Sonnenwerte

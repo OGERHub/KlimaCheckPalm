@@ -1957,7 +1957,7 @@ function zeichnen(){
   ctx.fillStyle='#d00';poly.forEach(e=>{ctx.beginPath();ctx.arc(e.mx,e.my,3,0,7);ctx.fill()})}
  const symbol=(stil,text)=>`<span><i style="${stil}"></i>${besc(text)}</span>`;
  $('legende').innerHTML=a==='bodenprofile'?Object.entries(BODENFARBEN).map(([typ,farbe])=>symbol('background:'+farbe,bodenartName(typ))).join('')+
-  symbol('background:#19252c',seitentext('ui.map.soil_view_assigned','Bodenprofil im Szenario festgelegt'))+
+  symbol('background:#19252c',seitentext('ui.map.soil_view_assigned','Bodentyp ausdrücklich gesetzt'))+
   (bodenZahlen?'':`<span>${besc(seitentext('ui.map.soil_view_zoom','Heranzoomen für Typnummern im Raster.'))}</span>`):
   offeneBelaege?(offeneFlaeche?symbol('background:'+HERK[3][0],
   seitentext('ui.map.open_surfaces_area','{area} m² ohne Belagszuweisung im gewählten Szenario',

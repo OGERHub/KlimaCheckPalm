@@ -1777,7 +1777,7 @@
  "ui.map.soil_tool": "Bodenprofil",
  "ui.map.soil_tool_choose": "Bodenprofil wählen",
  "ui.map.soil_view": "Bodenprofile",
- "ui.map.soil_view_assigned": "Bodenprofil im Szenario festgelegt",
+ "ui.map.soil_view_assigned": "Bodentyp ausdrücklich gesetzt",
  "ui.map.soil_view_zoom": "Heranzoomen für Typnummern im Raster.",
  "ui.map.soil_profile_keep": "Bodenzuweisung beibehalten",
  "ui.map.soil_profile_default": "Bodenvorgabe des Belags",

@@ -1,5 +1,66 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: allgemeine Standortdarstellung und Bodenprofile (31.12.2026)
+
+Die allgemeinen Standortangaben sowie die Absätze zu Materialfarben,
+Bodenprofilen und Umgebungsübersicht in Anleitung 4 sind in Deutsch und
+Englisch gegen Darstellung, Szenariokern, Speicherung und PALM-Feldbau
+abgeglichen. Die Farbbeschreibung umfasst auch Wasserblau und Braun
+für offene Böden in eigenen Paketmaterialien. Die Bodenhilfe benennt
+den Erhalt gesetzter Standardtypen beim Belagwechsel, die Ablösung
+eigener Profile durch einen Standardtyp und die Rückkehr zur Belagsvorgabe.
+Die Umgebungsübersicht setzt gespeicherte Kontextdaten voraus und wird
+von der bearbeitbaren Kernkarte unterschieden.
+
+Die Legende für das dunkle Quadrat in der Bodenansicht lautet jetzt
+„Bodentyp ausdrücklich gesetzt“, einschließlich Englisch und deutschem
+Rückfalltext. Die Darstellung prüft den gespeicherten Standardbodentyp;
+sie unterscheidet dessen Herkunft aus Standortpaket und Szenario nicht.
+Die bisherige Beschriftung „im Szenario festgelegt“ war deshalb zu eng.
+Kennzeichnungen, Farben, Materialwerte, Speicher- und Rechenlogik sowie
+Rechte und Werkzeugfreigaben sind unverändert.
+
+Ein neuer Test schreibt ein synthetisches Standortpaket mit eigenem
+Bodenprofil. Er speichert einen Standardbodentyp im Szenario, liest mit
+neuen Speichern erneut und prüft dessen PALM-Feld, den Erhalt beim
+Belagwechsel und die Rückkehr zur Belagsvorgabe. Die Originaldateien des
+synthetischen Pakets werden byteweise verglichen. Ein weiterer Test
+prüft Wasserblau und Braun in der Materialdarstellung; die Kartenprüfung
+prüft die Bodentypmarkierung zusätzlich im Ist ohne Szenariomaßnahmen.
+
+Die Auswahl auf Basis von `01289de` plus diesen Änderungen bestand mit
+109 Python-Tests und drei JavaScript-Komponentenprogrammen. Der Aufruf
+mit temporären Daten-, Job-, Protokoll- und Cachepfaden steht im
+[Prüfrezept](docs/werkzeuge.md#12-standortdarstellung-und-bodenprofile-prüfen).
+Verwendet wurde die bestehende KlimaCheck-venv unter
+`~/dev/klimacheck/.venv`, mit Quellpfaden dieses öffentlichen Checkouts.
+Beim ersten Probelauf verwendete der neue Speichertest noch den
+voreingestellten Protokollpfad außerhalb seiner Testablage; die
+Schreibversuche wurden als nur lesbar verweigert. Der Test setzt seinen
+Protokollpfad inzwischen ausdrücklich in die temporäre Ablage, die
+gesamte Auswahl lief danach mit temporären Betriebspfaden.
+
+Nach dem Netzausfall am 31.12.2026 wurde dieselbe Auswahl auf `01289de`
+plus diesem Arbeitsstand erneut ausgeführt: Alle 109 Python-Tests und
+die drei JavaScript-Komponentenprogramme bestanden mit temporären
+Betriebspfaden erneut.
+
+Literaturabgleich, Dokumentationsprüfung einschließlich Aktualitätsprüfung
+und Hilfebau bestanden. Beide Nutzerhilfen sind neu gebaut; Adminhilfen
+und Datenschutzseiten sind unverändert. Ein direkter Vergleich mit
+`01289de` bestätigt, dass die Anwendungsänderung nur die Bodenlegende in
+beiden Sprachkatalogen und deren deutschen Rückfalltext betrifft. Die
+zurückgestellten Unterabschnitte von Anleitung 4 sind unverändert.
+
+Dies ist ein Teilabgleich von Anleitung 4. Die Unterabschnitte zum
+OpenData-Import, Modellbau, eigenen Geodaten und externen Bezugsquellen
+behalten ihre bisherigen Teilnachweise und offenen Rest; kein Abschluss
+des gesamten Kapitels. Abschnitt 7 sowie übrige Teile von 8–13 bleiben
+offen. OpenData-Gesamtabgleich und Handbuchbau bleiben zurückgestellt.
+Die Ergänzungen stehen im Arbeitsbaum; eine neue Browserprüfung oder
+Bereitstellung im laufenden Dienst ist nicht nachgewiesen. Dienste,
+Warteschlangen und PALM-Läufe wurden nicht gestartet.
+
 ## Fachabgleich 0.3: Kartierung, Planvorlagen und Schatten (31.12.2026)
 
 Die bisher als Rest von Anleitung 6 geführten Abschnitte zu Kartierung,
@@ -45,8 +106,8 @@ und Datenschutzseiten bleiben unverändert. Der direkte Vergleich des
 Größenkatalogs mit `612b343` bestätigt unveränderte numerische Einträge;
 in beiden Sprachkatalogen ist jeweils nur der Sonnenstunden-Erklärtext geändert.
 
-Die aktuelle Ergänzung ist noch nicht committet oder als im Dienst
-bereitgestellt nachgewiesen. Es gab keinen neuen Browserlauf, keine
+Der Block ist inzwischen mit `01289de` committet; seine Bereitstellung
+im laufenden Dienst ist nicht nachgewiesen. Es gab keinen neuen Browserlauf, keine
 QGIS-Bedienprüfung und keinen Liveabruf eines Luftbilddienstes. Die von
 der Projektleitung bestätigten bisherigen Browserprüfungen bleiben davon
 getrennt. Keine Dienste, Warteschlangen, PALM-Läufe oder produktiven
@@ -827,8 +888,8 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `612b343`; der anschließende
-Kartierungs-/Plan-/Schattenabgleich steht im Arbeitsbaum. Die Projektleitung bestätigt
+Abgeglichen mit dem Git-Verlauf bis `01289de`; der anschließende Teilabgleich
+der Standortdarstellung und Bodenprofile steht im Arbeitsbaum. Die Projektleitung bestätigt
 die bisherigen Browserprüfungen als positiv; ältere gegenteilige Statusangaben
 unten dokumentieren den damaligen Nachweisstand. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
@@ -870,7 +931,8 @@ auf ihre jeweils genannten Quellstände.
 | Vegetationsdarstellungen und Baumangaben | Tests/Kommentar in `683d303`, Teilabgleich der Anleitung 6 DE/EN und Feld-/Themenhilfe in `06a536a` | 122 ausgewählte Tests und Profil-Komponentenprogramm bestanden; übriger Abschnitt 6, übrige Anleitung und Browser-/Betriebsabnahme offen |
 | Kopfzeile, Bedienelemente und Gebäudehilfe | Gebäude-/Wassertests in `e2c876f`, Formular-Sprachwahl, Kopfzeile, Grundstile und Gebäudehilfe in `c2087f9` | 147 Tests und fünf JavaScript-Komponentenprogramme bestanden; Browser und zusätzliches Ergebnisprogramm mit EPERM blockiert; übriger Abschnitt 6 und Auslieferung offen |
 | Materialhinweise und kurze Pufferkarten | Text-/Pufferänderungen in `f29549b`; zusätzliche Tests, Anleitung und damalige Statusnachführung in `612b343` | Damals 55 Tests und drei JavaScript-Komponentenprogramme bestanden; auf `612b343` erneut 57 Tests und dieselben drei Programme bestanden; bisherige Browserbedienung von der Projektleitung positiv bestätigt |
-| Kartierung, Planvorlagen und Schatten | Beschreibender Abgleich DE/EN, Sonnenstunden-Erklärtext und zusätzliche Testzusicherungen auf Basis von `612b343` im Arbeitsbaum | 94 ausgewählte Python-Tests und drei JavaScript-Komponentenprogramme bestanden; gespeicherte Kartierung erneut geladen, Planumprojektion und Sonnenstundensumme geprüft; kein neuer Browser-/QGIS-/Live-Luftbildnachweis, übrige Anleitung und Bereitstellung offen |
+| Kartierung, Planvorlagen und Schatten | Beschreibender Abgleich DE/EN, Sonnenstunden-Erklärtext und zusätzliche Testzusicherungen in `01289de` | 94 ausgewählte Python-Tests und drei JavaScript-Komponentenprogramme bestanden; gespeicherte Kartierung erneut geladen, Planumprojektion und Sonnenstundensumme geprüft; kein neuer Browser-/QGIS-/Live-Luftbildnachweis, übrige Anleitung und Bereitstellung offen |
+| Allgemeine Standortdarstellung und Bodenprofile | Teilabgleich Anleitung 4 DE/EN, präzisierte Bodenlegende und zusätzliche Tests auf Basis von `01289de` im Arbeitsbaum | 109 Python-Tests und drei JavaScript-Komponentenprogramme bestanden; Paket-/Szenariorundlauf bis PALM-Felder und Bodentypmarkierung geprüft; übrige Unterabschnitte von 4, Wetterkapitel und spätere Anleitungsteile bleiben offen, Bereitstellung nicht nachgewiesen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

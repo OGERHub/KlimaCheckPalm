@@ -462,3 +462,33 @@ python3 scripts/pruefe_dokumentation.py
 Der Umfang umfasst keine Browser- oder QGIS-Bedienprüfung, keinen Liveabruf
 eines Luftbilddienstes und keinen PALM-Lauf. Den jeweiligen Quellstand und
 das Ergebnis hält [STATE](../STATE.md) fest.
+
+## 12. Standortdarstellung und Bodenprofile prüfen
+
+Die Auswahl prüft die allgemeinen Aussagen von Anleitung 4 zu Materialfarben,
+Bodenklassen, ihrer Speicherung und der Umgebungsübersicht. Ein gespeichertes
+synthetisches Standortpaket und dessen Szenario werden mit neuen Speichern
+erneut gelesen; Standardbodenwahl, Belagwechsel und Rückkehr zur Belagsvorgabe
+werden bis zu den PALM-Eingabefeldern geprüft. Die JavaScript-Programme führen
+die tatsächlichen Karten- und Editorfunktionen mit aufgezeichnetem DOM und
+Canvas aus. Das ist keine Browserabnahme oder Prüfung der OpenData-Quellen.
+
+Vom Repository-Stamm aus, mit `KC_PYTHON` wie im vorherigen Rezept:
+
+```bash
+standort_pruef_tmp=$(mktemp -d)
+KC_UMGEBUNG="$standort_pruef_tmp/keine-umgebung.sh" \
+KC_DATEN="$standort_pruef_tmp/daten" KC_JOBS="$standort_pruef_tmp/jobs" \
+KC_PALM_ARBEIT="$standort_pruef_tmp/palm" KC_PROTOKOLL="$standort_pruef_tmp/web.jsonl" \
+NUMBA_CACHE_DIR="$standort_pruef_tmp/numba" PYTHONDONTWRITEBYTECODE=1 \
+PYTHONPATH="$PWD/core:$PWD/web" \
+"${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
+  web.tests.test_sprachmodul web.tests.test_hilfebau \
+  web.tests.test_materialfarben web.tests.test_web.Ablage \
+  core.tests.test_palm_treiber core.tests.test_szenario core.tests.test_materialprofile
+node web/tests/test_kartenwerte_ui.js
+node web/tests/test_materialeditor_ui.js
+node web/tests/test_belag_eigene_ui.js
+```
+
+Literatur-, Hilfebau- und Dokumentationsprüfung folgen wie im vorherigen Rezept.

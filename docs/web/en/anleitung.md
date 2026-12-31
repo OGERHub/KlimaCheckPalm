@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: c2f0af52480cfefc19694de3b7a5e6b0281b634392d1abbe3e302dfc13205aab -->
+<!-- source-sha256: a9db6bd91efd2a722b86574c762bb1faa2d94353807016b2a111888351a54eda -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -132,8 +132,8 @@ area in both runs when comparing an intervention.
 
 Material colours for asphalt, granite, concrete, planting beds, grass and
 gravel follow the Liebig legend. Package surfaces without a catalogue
-assignment use grey or grass green as the base colour of their surface type,
-with a slight variation in brightness. Water, bare soil and other catalogue
+assignment use grey, grass green, water blue or brown for bare soil, depending on
+their surface type, with a slight variation in brightness by material code. Water, bare soil and other catalogue
 materials retain their previous colours. The legend continues to list each
 material separately.
 Colours affect the display, not the physical material properties.
@@ -306,19 +306,24 @@ If the provider offers a map or map service, ask for a GeoPackage export with a 
 coordinate reference system for your project area. For tree data, specify whether you
 need tree height, crown diameter and crown base height.
 
-Use the **Soil profile** tool to draw a soil assignment beneath the existing surface. When drawing a
-new surface, you can also select the **PALM soil profile beneath the surface**. PALM 25.10.1 provides
-six standard types: coarse, medium, medium fine, fine, very fine and organic. The selected type sets the
-hydraulic soil properties throughout the soil column. **Use the surface material’s default soil** clears
-a previous choice. Map values show the effective soil type. Initial temperature and moisture are set in
-the case configuration.
+Use the **Soil profile** tool to change the subsoil beneath an existing land surface. Building and
+water cells remain unchanged. When drawing a new surface, you can also select the **PALM soil profile
+beneath the surface**. **Keep the soil assignment** preserves an explicitly assigned standard soil type.
+PALM 25.10.1 provides six standard types: coarse, medium, medium fine, fine, very fine and organic.
+A selected standard type sets the hydraulic soil properties throughout the soil column and replaces
+a previous custom soil profile assignment. **Use the surface material’s default soil** returns the
+choice to the effective surface material's soil. Map values show the effective soil type. Initial
+temperature and moisture are set in the case configuration.
 
 The tool opens **View → Soil profiles**. Colours show the PALM classes over the surface map, and a
-dark square marks each explicit scenario assignment. Zoom in to see the type numbers in the cells.
-Pointer values show the type at any zoom level.
+dark square marks an explicitly assigned standard soil type, including one already stored in the site
+package. Buildings and water have no soil class in this view. The colours and numbers describe the
+PALM class; custom material profiles may contain additional layer values. Zoom in to see the type
+numbers in the cells. Pointer values show the type at any zoom level.
 
-Choose **Surroundings** or **−** at 100% to view the full available site package.
-The outline marks the editable study area. **Back to study area**, **+** and **Fit**
+Where a saved surroundings overview is available, choose **Surroundings** or **−** at 100% to open it.
+It shows the imported surroundings and the outlined study area. Editing is available on the study area map.
+**Back to study area**, **+** and **Fit**
 return to the editable map. Changing the map view, selecting a mapping tool or choosing
 a layer under **Imported features** also returns to that map.
 

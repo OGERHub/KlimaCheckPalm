@@ -68,6 +68,49 @@ class Ablage(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_bodentyp_speichern_belagwechsel_und_vorgabe_nach_neuladen(self):
+        """Gespeicherte Wahl wirkt im PALM-Feld; Rücksetzen stellt den Katalogboden wieder her."""
+        from klimacheck_core.palm_treiber import pids_felder
+        from klimacheck_core.standort import schreibe_paket
+
+        basis, _ = hof()
+        basis.materialien = {'boden': {'101': {
+            'art': 'vegetation', 'vegetation_type': 1, 'soil_type': 4}}}
+        basis.boden_profil_code = np.zeros(basis.form, dtype=np.int32)
+        basis.boden_profil_code[-1, 4] = 101
+        paket = self.sp.k.pakete / 'hof'
+        schreibe_paket(basis, paket)
+        original = {p.name: p.read_bytes() for p in paket.iterdir() if p.is_file()}
+        konfig = replace(self.sp.k, protokoll=self.sp.k.daten / 'web.jsonl',
+                         palm_arbeit=self.sp.k.daten / 'palm', batches=self.sp.k.daten / 'batches')
+        sp = Speicher(konfig)
+        sp.neues_szenario('hof', 'boden')
+        flaeche = {'typ': 'belag', 'rechteck': [1004, 2000, 1005, 2001]}
+        sp.massnahme('hof', 'boden', {**flaeche, 'boden_typ': 6})
+
+        def erneut():
+            neu = Speicher(sp.k)
+            ort = neu.angewendet('hof', 'boden')[0]
+            return neu, ort, pids_felder(ort, neu.katalog)['felder']
+
+        sp, ort, felder = erneut()
+        self.assertEqual((ort.boden_code[-1, 4], ort.boden_typ[-1, 4]), (4, 6))
+        self.assertEqual(felder['soil_type'][0, 4], 6)
+        self.assertEqual(ort.boden_profil_code[-1, 4], 0)
+        self.assertEqual(sp.standort('hof')[0].boden_profil_code[-1, 4], 101)
+
+        sp.massnahme('hof', 'boden', {**flaeche, 'material': 'kies'})
+        sp, ort, felder = erneut()
+        self.assertEqual((ort.boden_code[-1, 4], ort.boden_typ[-1, 4]), (8, 6))
+        self.assertEqual(felder['soil_type'][0, 4], 6)
+
+        sp.massnahme('hof', 'boden', {**flaeche, 'boden_typ': 0})
+        sp, ort, felder = erneut()
+        self.assertEqual((ort.boden_code[-1, 4], ort.boden_typ[-1, 4]), (8, 0))
+        self.assertEqual(felder['soil_type'][0, 4], 2)
+        self.assertEqual(len(sp.szenario('hof', 'boden')['massnahmen']), 3)
+        self.assertEqual({p.name: p.read_bytes() for p in paket.iterdir() if p.is_file()}, original)
+
     def test_ablauf(self):
         self.assertEqual(self.sp.szenarien("hof"), ["ist"])
         self.sp.neues_szenario("hof", "plan_a")

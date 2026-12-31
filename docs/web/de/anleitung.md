@@ -131,8 +131,9 @@ kartierte Umgebung und einen Rechenpuffer hinzufügen. Den Auswertekern wählst
 du passend zur Fragestellung und behältst ihn für den Vergleich bei.
 
 Die Materialfarben für Asphalt, Granit, Beton, Beete, Rasen und Kies folgen
-der Liebig-Legende. Paketoberflächen ohne Katalogzuordnung verwenden Grau
-oder Rasengrün als Grundfarbe ihrer Flächenart mit leichter Helligkeitsstreuung.
+der Liebig-Legende. Paketoberflächen ohne Katalogzuordnung verwenden je
+Flächenart Grau, Rasengrün, Wasserblau oder Braun für offenen Boden,
+mit leichter Helligkeitsstreuung nach dem Materialcode.
 Wasser, offener Boden und weitere Katalogmaterialien behalten ihre bisherigen
 Farben. Die Legende nennt weiterhin jedes Material einzeln.
 Die Farben betreffen die Darstellung, nicht die Materialeigenschaften.
@@ -315,19 +316,26 @@ um einen GeoPackage-Export mit Koordinatenbezugssystem für das Projektgebiet.
 Gib bei Baumdaten an, ob Baumhöhe, Kronendurchmesser und Kronenansatz im Export
 enthalten sein sollen.
 
-Mit dem Werkzeug **Bodenprofil** zeichnest du den Unterboden einer Fläche bei bestehendem
-Belag. Beim Zeichnen eines neuen Belags kannst du das **PALM-Bodenprofil darunter** im selben
-Schritt wählen. PALM 25.10.1 bietet die Standardtypen grob, mittel, mittelfein, fein, sehr fein
-und organisch. Der gewählte Typ gilt für die hydraulischen Bodeneigenschaften über die gesamte
-Bodentiefe. **Bodenvorgabe des Belags** nimmt eine frühere Typwahl zurück. Die Kartenabfrage zeigt
-den wirksamen Bodentyp. Die Anfangswerte für Temperatur und Feuchte gehören zu den Falleinstellungen.
+Mit dem Werkzeug **Bodenprofil** änderst du den Unterboden von Landflächen bei bestehendem
+Belag. Gebäude- und Wasserflächen bleiben dabei unverändert. Beim Zeichnen eines neuen Belags
+kannst du das **PALM-Bodenprofil darunter** im selben Schritt wählen. **Bodenzuweisung beibehalten**
+erhält dabei einen bereits gesetzten Standardbodentyp. PALM 25.10.1 bietet die Standardtypen
+grob, mittel, mittelfein, fein, sehr fein und organisch. Ein gewählter Standardtyp bestimmt
+die hydraulischen Bodeneigenschaften über die gesamte Bodentiefe und ersetzt eine vorherige
+eigene Bodenprofilzuweisung. **Bodenvorgabe des Belags** setzt die Auswahl auf den Boden des
+wirksamen Belags zurück. Die Kartenabfrage zeigt den wirksamen Bodentyp. Die Anfangswerte für
+Temperatur und Feuchte gehören zu den Falleinstellungen.
 
 Das Werkzeug öffnet **Ansicht → Bodenprofile**. Die Ansicht zeigt die PALM-Klassen farbig über der
-Oberfläche. Ein dunkles Quadrat kennzeichnet ausdrückliche Zuweisungen im Szenario. Beim Heranzoomen
-erscheint die Typnummer in der Rasterzelle. Die Kartenabfrage zeigt den Typ auch in der Übersicht.
+Oberfläche; Gebäude und Wasser haben hier keine Bodenklasse. Ein dunkles Quadrat kennzeichnet
+einen ausdrücklich gesetzten Standardbodentyp, auch wenn er bereits im Standortpaket steht.
+Die Farben und Typnummern beschreiben die PALM-Klasse; eigene Materialprofile können zusätzliche
+Schichtwerte enthalten. Beim Heranzoomen erscheint die Typnummer in der Rasterzelle. Die
+Kartenabfrage zeigt den Typ auch ohne Vergrößerung.
 
-Mit **Umgebung** oder **−** bei 100 % siehst du das gesamte vorhandene
-Standortpaket. Die Linie markiert den bearbeitbaren Auswertekern. **Zum Auswertekern**,
+Wenn eine gespeicherte Umgebungsübersicht vorhanden ist, öffnest du sie mit **Umgebung** oder
+**−** bei 100 %. Sie zeigt die importierte Umgebung mit dem umrandeten Auswertekern.
+Bearbeiten kannst du den Kern auf der Kernkarte. **Zum Auswertekern**,
 **+** und **Ganz** öffnen wieder die Kernkarte. Der Wechsel der Kartenansicht,
 die Wahl eines Kartierwerkzeugs oder einer Ebene unter **Importierte Objekte**
 führt ebenfalls zurück zur Kernkarte.

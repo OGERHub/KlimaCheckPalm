@@ -225,7 +225,14 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  pinsel.punkte=[];
  assert.equal(karte.bodenprofileMalen(pinsel,boden,20,20),true);
  assert.deepEqual(zahlen,['2','4'],'Gebäude und Wasser haben keine eingezeichnete Typnummer');
- assert.equal(pinsel.punkte.length,3,'Zwei Profilfarben und eine zusätzliche Szenariomarkierung');
+ assert.equal(pinsel.punkte.length,3,'Zwei Profilfarben und eine zusätzliche Bodentypmarkierung');
+ // Die Markierung gilt auch für einen bereits im Paket gespeicherten Typ im Ist ohne Maßnahmen.
+ pinsel.punkte=[];
+ const basisboden={...boden,szenario:'ist',massnahmen:[],boden_typ:[[4,0,0,0]]};
+ karte.bodenprofileMalen(pinsel,basisboden,20,20);
+ const markierungen=pinsel.punkte.filter(([_x,_y,breite,hoehe])=>breite<20&&hoehe<20);
+ assert.equal(markierungen.length,1);
+ assert(markierungen[0][0]>0&&markierungen[0][0]<20,'Markierung gehört zur ersten Zelle mit gespeichertem Typ');
  karte.zoomSetzen=z=>{assert.equal(z,1);karte.kontextSchliessen()};
  const umgebungOeffnen=()=>kartenelemente.zoomumgebung.onclick();
  const kernSichtbar=()=>{
