@@ -43,15 +43,23 @@ def reichweite(breite, laenge, tag: date, mindest=30.0, schritt_min=5):
     return r, (min(fenster), max(fenster)) if fenster else None
 
 
-if __name__ == "__main__":
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--breite", type=float, default=50.94)
     ap.add_argument("--laenge", type=float, default=6.96)
     ap.add_argument("--tag", default="2026-07-20")
     ap.add_argument("--mindest", type=float, default=30.0)
     ap.add_argument("--hoehe", type=float, default=20.0)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     r, f = reichweite(a.breite, a.laenge, date.fromisoformat(a.tag), a.mindest)
+    if f is None:
+        print(f"Kein Zeitfenster mit Sonnenhöhe mindestens {a.mindest:g}° am {a.tag}.")
+        return 0
     print(f"Fenster {f[0]:.2f}–{f[1]:.2f} h UTC")
     for k, v in r.items():
         print(f"{k:5s} {v:5.2f} H = {v * a.hoehe:5.1f} m bei H = {a.hoehe} m")
+    return 0
+
+
+if __name__ == "__main__":
+    main()

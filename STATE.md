@@ -1,6 +1,28 @@
 # STATE – Stand der Umsetzung
 
-## Fachabgleich 0.3: Paketvertrag und Bodenprofile (30.12.2026)
+## Fachabgleich 0.3: Schattenkontext und Planungswerkzeug (31.12.2026)
+
+Die Schattenkontextseite und die neue englische Fassung trennen die
+historische Planungstabelle vom aktuellen PALM-Fallbau. Das lesende
+Planungswerkzeug verwendet eine eigene Sonnenstandsnäherung mit
+Zeitgleichung; der PALM-kompatible Antrieb lässt sie weg. Der alte
+Gittervergleich ist als geometrisches Rechenbeispiel eingeordnet und
+belegt keine Laufzeitzunahme. Die Angabe zur SPA-Abweichung nennt jetzt
+den im ursprünglichen Prüfbericht belegten Tagesbezug.
+
+Ein tatsächlicher Werkzeugfehler ist korrigiert: Ohne Sonnenstand oberhalb
+der Mindesthöhe griff die Kommandozeile auf das fehlende Zeitfenster zu
+und brach mit TypeError ab. Sie meldet jetzt den gültigen Leerfall und
+beendet sich erfolgreich. Fünf neue Tests prüfen analytische Geometrie,
+Mindesthöhe, historische Tabelle und den echten Kommandozeilenaufruf.
+Die ausführbare Struktur der Funktionen sonne und reichweite stimmt mit
+`a2f9ac6` überein; für alle drei Tabellentage ist die Kommandozeilenausgabe
+vor und nach der Änderung exakt gleich. Es wurde kein PALM-Lauf gestartet.
+Die gemeinsame Auswahl bestand mit 147 Tests; zusätzlich bestanden drei
+Fensteroptikprüfungen. Die Material-, Paket- und Schattenblöcke sind getrennt
+zur Übernahme vorbereitet; der fachliche Gesamtabgleich für 0.3 ist weiterhin offen.
+
+## Fachabgleich 0.3: Paketvertrag und Bodenprofile (31.12.2026)
 
 Der Standortvertrag nennt jetzt die tatsächlich gelesenen Dateien:
 Gebäude kommen aus den Rastern, Parameterbäume optional aus ihrem
@@ -1924,9 +1946,14 @@ Für Web- und Rechenknoten prüft der Befehl die jeweilige Installation und die 
 
 | Programm | Version | Ort (Vorgabe) | Eingriffe |
 |---|---|---|---|
-| PALM | 25.10.1, Commit `d0c15822` | `~/dev/_palm_src`, Build `~/dev/_palm_build`, Läufe `KC_PALM_ARBEIT` (`~/dev/_palm_runs`) | installierte Quellen unverändert; je LES-Fall fünf Quelltextkorrekturen in `<job>/USER_CODE/` (v am Westrand, q_p am Südrand, Eckpunkte von u und v, a33 ohne Vektorisierung, getrennter Filter der Zufallsfelder; [PALM-Quelltextkorrekturen](docs/palm/palm-source-corrections.md)); Build mit `CMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4) |
+| PALM | 25.10.1, Commit `d0c15822` | `~/dev/_palm_src`, Build `~/dev/_palm_build`, Läufe `KC_PALM_ARBEIT` (`~/dev/_palm_runs`) | installierte Quellen unverändert; bei neuen LES-Fallbauten sechs Quelltextkorrekturen in `<job>/USER_CODE/` (v am Westrand, q_p am Südrand, Eckpunkte von u und v, a33 ohne Vektorisierung, getrennter Filter der Zufallsfelder, lineare 2-m-Feuchtdiagnose; [PALM-Quelltextkorrekturen](docs/palm/palm-source-corrections.md)); Build mit `CMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4) |
 | PALM-meteo | aus PALM 25.10.1 (`packages/dynamic_driver/palm_meteo`) | `~/dev/_palm_meteo` mit `.venv` | `install/patches/palm_meteo_25.10.1_klimacheck.patch` (Zeitreihen mit mehr als zwei Zeitpunkten, Streckung wie PALM) und `install/patches/palm_meteo_lad_modellgitter.patch` (Höhenbezug aufgelöster Kronen) |
 | palm_csd | aus PALM 25.10.1 | `KC_PALM_CSD` | keine; zur Laufzeit geladen |
+
+Bereits gebaute Fälle behalten ihren protokollierten Quellstand. Das am
+31.12.2026 auf Rückfrage gelesene Bauprotokoll des Liebig-2027-Planfalls
+weist fünf Korrekturen und die Konfiguration `gfortran_parallel` aus.
+Die Versionsprüfung änderte weder Fallquellen noch den laufenden Prozess.
 
 Die Einrichtung verwendet `install/02_palm.sh` und `install/03_palm_meteo.sh`. Auf dem Webknoten
 richtet der Installer nur `palm_csd` aus der PALM-Software ein. PALM und PALM-meteo (GPLv3) liegen

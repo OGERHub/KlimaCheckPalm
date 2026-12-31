@@ -1,5 +1,7 @@
 # Schattenkontext: wie weit muss die Umgebung ins Modell?
 
+[English](schattenkontext.en.md)
+
 Stand 11.11.2026, zur externen Prüfung E4. **Umgesetzt in vereinfachter Form (Entscheidung
 11.11.2026):** Die Umgebung wird nicht automatisch bestimmt. Beim Fallbau gibt man selbst einen
 Ring „Umgebung“ an (`fall_bauen.py --kontext`, ab Stufe Unterricht im Fallformular unter „Rechnung“). In diesem
@@ -29,11 +31,21 @@ in Richtung der Sonne beschattet den Hof nur, wenn d ≤ H / tan(Sonnenhöhe). Z
 Himmelsrichtungen, für Köln (50,94° N, 6,96° O), Sonnenstand in 5-min-Schritten
 (`validation/palm/schattenreichweite.py`):
 
-| Tag | Fenster (MESZ) | Ost | Süd | West | Nord | bei H = 20 m: Ost / Süd / West |
+
+| Tag | Fenster (UTC) | Ost | Süd | West | Nord | bei H = 20 m: Ost / Süd / West |
 | --- | --- | --- | --- | --- | --- | --- |
-| 21.6. | 8,9–18,3 h | 1,68 H | 0,52 H | 1,72 H | 0,02 H | 34 / 10 / 34 m |
-| 20.7. | 9,2–18,1 h | 1,70 H | 0,58 H | 1,69 H | 0 | 34 / 12 / 34 m |
-| 1.9. | 10,1–16,9 h | 1,55 H | 0,91 H | 1,50 H | 0 | 31 / 18 / 30 m |
+| 21.6. | 6,9–16,3 h | 1,68 H | 0,52 H | 1,72 H | 0,02 H | 34 / 10 / 34 m |
+| 20.7. | 7,2–16,1 h | 1,70 H | 0,58 H | 1,69 H | 0 | 34 / 12 / 34 m |
+| 1.9. | 8,1–14,9 h | 1,55 H | 0,91 H | 1,50 H | 0 | 31 / 18 / 30 m |
+
+Das Planungsskript verwendet eine Fourier-Näherung für Deklination und
+Zeitgleichung. Die PALM-kompatible Sonnenhöhe in `antrieb.py` lässt die
+Zeitgleichung dagegen weg. Die Tabelle ist daher eine eigenständige
+geometrische Planungshilfe, keine Wiedergabe der Sonnenposition einer
+konkreten PALM-Rechnung.
+
+Die Zeiten stehen in UTC wie in der Werkzeugausgabe. Die Sommer-Ortszeit
+der drei Tabellentage liegt jeweils zwei Stunden später.
 
 Für diese drei Tage und das damalige Zeitfenster erreicht die Nordkomponente am 21. Juni rund 0,02 H.
 An den anderen beiden Tagen bleibt sie null.
@@ -52,16 +64,37 @@ Bei tieferer Sonne können die erforderlichen Entfernungen deutlich größer sei
 
 ## Kosten
 
-Die Laufzeit wächst etwa mit der Grundfläche. Legacy-Hof 100 × 100 m mit 20-m-Nachbarn: Ost/West
-je +34 m, Süd +12 m, dazu der heutige Puffer. Statt 136 × 120 etwa 188 × 132 Zellen, also rund
-+50 % Laufzeit. Der Helios-Ausschnitt (Hof + 50 m) deckt im Osten und Westen Nachbarn bis etwa
-29 m Höhe ab, wenn ihre Gebäude im Paket bleiben statt beschnitten zu werden.
+Für einen Legacy-Hof von 100 × 100 m mit 20-m-Nachbarn ergeben sich aus
+der Julitabelle Ost/West je rund 34 m und Süd rund 12 m Schattenreichweite.
+Der Entwurf vom 11.11.2026 stellte beispielhaft 136 × 120 und 188 × 132 Zellen
+gegenüber. Diese Raster unterscheiden sich rechnerisch um rund 52 %
+Grundfläche. Sie sind kein Nachweis einer heutigen Gitterplanung oder einer
+gemessenen Laufzeitzunahme; vertikale
+Auflösung, Rechenart und weitere Einstellungen wirken ebenfalls auf die
+Kosten. Der damalige Helios-Ausschnitt (Hof + 50 m) deckt in diesem
+Zeitfenster im Osten und Westen Nachbarn bis etwa 29 m Höhe ab, soweit
+ihre Gebäude im übernommenen Paketausschnitt liegen.
 
 ## Grenzen
 
 - Morgens vor dem Fenster sind die Schatten lang. Die Oberflächen kommen deshalb mit einer
-  Wärmegeschichte ins Fenster, die den fernen Kontext nicht kennt. Im Vorlauf rechnet PALM die
+  Wärmegeschichte ins Fenster, die den fernen Kontext nicht kennt. Im Standardvorlauf rechnet PALM die
   Oberflächen über 24 h; diese Abweichung wird hier nicht quantifiziert.
 - Gelände (Höhenzüge) ist nicht berücksichtigt.
-- Die Sonnenformel ist eine Näherung; die externe Prüfung fand für `antrieb.sonnenhoehe` bis
-  1,1° Abweichung gegenüber NREL-SPA. Für die Reichweite ist das bei 30° unter 5 % (1,66 H bis 1,81 H statt 1,73 H).
+- Die Sonnenformeln sind Näherungen. Der [externe Prüfbericht vom 11.11.2026](../external-review.md)
+  nennt für `antrieb.sonnenhoehe` gegenüber NREL-SPA maximal 1,056° am
+  20. Juli und 1,806° am 20. März. Die frühere Angabe „bis 1,1°“ bezog sich
+  damit auf den Julitag, nicht auf den gesamten geprüften Jahreslauf.
+  Eine angenommene Abweichung von 1,1° ergibt bei 30° Sonnenhöhe
+  Reichweiten von 1,66 H bis 1,81 H statt 1,73 H, also unter 5 %.
+  Dieser Vergleich prüft nicht die separate Sonnenformel des Planungsskripts.
+
+## Werkzeugaufruf und Prüfgrenze
+
+`validation/palm/schattenreichweite.py` schreibt keine Standortdaten und
+startet keinen PALM-Lauf. Ohne Zeitfenster oberhalb der gewählten
+Mindesthöhe meldet die Kommandozeile dies ausdrücklich. Die Tests prüfen
+geometrische Identitäten, die historische Tabelle und diesen Leerfall;
+eine astronomische Validierung oder ein Konvergenznachweis des
+Umgebungsrings ist damit nicht verbunden.
+[Test](../../core/tests/test_schattenreichweite.py).

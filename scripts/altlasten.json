@@ -963,11 +963,6 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "docs/palm/schattenkontext.md: attenreichweite.py`): | Tag | Fenster (MESZ) | Ost | Süd | West | Nord | bei H = 20",
-   "text": "fest MESZ oder UTC+2"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "scripts/fall_ableiten.py: nten Werte (``--modus``, ``--puffer``). Pufferstufe und Wind-/Pufferregel bestimmt ``fallre",
    "text": "Pufferstufe"
   },

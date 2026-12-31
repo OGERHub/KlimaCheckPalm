@@ -8,6 +8,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.3 – in Entwicklung
 
+Änderungen vom 31.12.2026:
+
+- Das Schattenreichweiten-Werkzeug meldet Tage ohne Zeitfenster oberhalb
+  der Mindesthöhe ohne Absturz. Sonnenformel und Reichweitenrechnung
+  bleiben unverändert. Deutsche und englische Beschreibung trennen
+  historische Planungstabelle, Sonnenstandsnäherungen und Laufzeitbelege.
+
 Änderungen vom 30.12.2026:
 
 - Der Standortpaket-Vertrag beschreibt optionale GeoPackages, optionale

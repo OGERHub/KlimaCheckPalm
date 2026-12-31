@@ -108,7 +108,7 @@
   "purposes.web/klimacheck_web/laufnotiz.py": "Human-readable, editable case note in <fall>_notiz.md with purpose, tags and text, outside the checksums. Open it with Note in the run list.",
   "purposes.validation/palm/les_tag/vergleich_auswerten.py": "Compare two LES cases within the core area.",
   "purposes.validation/palm/les_tag/vergleich_oberflaeche.py": "Compare surface mode against LES within the core area.",
-  "purposes.validation/palm/schattenreichweite.py": "Calculate shadow reach by compass direction for the surrounding ring.",
+  "purposes.validation/palm/schattenreichweite.py": "Geometric shadow reach by compass direction to help select a surrounding ring. Uses a separate solar approximation with the equation of time and does not select the domain automatically. Reports an empty time window explicitly.",
   "purposes.validation/palm/karte_bodenschnitt.py": "Plot a run's soil section as maps.",
   "purposes.validation/palm/cdf_lesen.py": "Read NetCDF without netCDF4 (module).",
   "purposes.web/klimacheck_web/vorschau.py": "Assemble XY previews from PLOT2D_XY_* binary files in the temporary run directory. The interface uses this module until NetCDF output is available.",
