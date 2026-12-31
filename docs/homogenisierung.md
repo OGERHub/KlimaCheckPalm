@@ -1,5 +1,14 @@
 # KlimaCheck: Homogenisierung, Korrekturen und Arbeitsstand
 
+**Einordnung 31.12.2026:** Dieser Teilbericht überliefert datierte
+Entwicklungsschritte. Die damals behandelten Altmodellpakete sind Archiv;
+ihr Neuaufbau und ihre Neuberechnung sind keine aktuellen Aufgaben.
+Die Projektleitung hat die bereitgestellten Fachquellen als gelesen und
+geprüft bestätigt. Ein damaliger Vermerk über eine in einem einzelnen
+Aufbereitungsschritt nicht wiederholte Volltextprüfung ist deshalb kein
+heutiger Quellenmangel. Maßgeblich sind [STATE](../STATE.md) und die
+[Entscheidung zum Quellenstand](../DECISIONS.md#bereitgestellte-quellen-als-grundlage-des-abgleichs-30122026).
+
 Umbenannt am 22.11.2026: früher „V2-Bericht“ (`docs/v2-bericht.md`), Kennungen `V2-…` heißen jetzt `HG-…`. Der Name
 „V2“ war irreführend, seit 1.1 die neue Ausgabe mit Trennung von Codes und Sprache meint
 ([ADR 0005](adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
@@ -16,8 +25,9 @@ geprüfte Übereinstimmung und noch offene Nachweise. Die Kennungen bleiben bei 
 Jede dabei gelesene Stoffeigenschaft stammt aus PALM, aus Literatur in `literatur.bib` oder aus einer
 ausdrücklichen Festlegung des Projektleiters; ENVI-met-Werte wirken nur noch als Modellaufbau (Geometrie,
 Schichtfolgen, Zuordnungen) oder werden durch PALM ersetzt (Prüfung mit dem Werkzeug `paket_herkunft_pruefen.py`, ENVI-met-Weg, (29.12.2026 aus dem Repository entfernt, im git-Verlauf des privaten Repositorys),
-0 ungeklärte Werte). Offen sind die Neuberechnung der KAM-Läufe und das Committen des Datenordners; die Lage beider Modelle ist
-bestätigt. Der Referenzzustand (O02/O03/O08/O09) ist ein eigener Strang für einen späteren
+0 ungeklärte Werte). Die damals noch genannten Neuberechnungen und Arbeiten
+am Datenordner sind hier historische Angaben, keine heutigen Arbeitsaufträge.
+Die Lage beider Modelle war bestätigt. Der Referenzzustand (O02/O03/O08/O09) ist ein eigener Strang für einen späteren
 zweiten Rechenweg und keine Bedingung für die Rechenbasis.
 
 Fortsetzungsabgleich 19.11.2026 (historisch): Dies ist der HG-Teilbericht, kein vollständiger
@@ -144,7 +154,7 @@ Quellenangaben und offenen Normalisierungen stehen im
 | HG-K01 | erledigt | Zehn hydraulische Vorwerte von fälschlich unverändert als m/s geführten Angaben aus 10⁻⁶ m/s berichtigt. Originalzahlen bleiben erhalten. | Umrechnung, Vorwerthistorie und Wiederholbarkeit getestet; aktuelle Projektwerte werden dadurch nicht ersetzt. |
 | HG-K02 | erledigt | ENVI-met-Schichten erhalten getrennte Belege für Materialreferenz und Dicke; obere Tiefe wird als Summe vorheriger Dicken dokumentiert. | Unterschiedliche Quellenzeilen für Material und Dicke sowie die Summenbildung getestet. Keine neue bauliche Schichtung geschätzt. |
 | HG-K03 | erledigt mit ausgewiesenen Lücken | Zweite PLANT3D/0000PA-Variante mit sechs eindeutig übersetzbaren Eigenschaften normalisiert; keine automatische Variantenwahl. | Höhe, Albedo und Verzicht auf nicht eindeutig übersetzbare Profile getestet. LAD-, RAD- und Saisonprofil bleiben offen. |
-| HG-K04 | Register erledigt; Literaturprüfung offen | Prüfstatus je Eigenschaft/Rohparameter und vorhandene Quellenangaben erfasst. | Keine neue unabhängige Volltextprüfung; weder Verfügbarkeit noch fachliche Richtigkeit aller zitierten Originalbelege nachgewiesen. |
+| HG-K04 | Historischer Registerschritt erledigt | Prüfstatus je Eigenschaft/Rohparameter und vorhandene Quellenangaben erfasst. | In diesem einzelnen Aufbereitungsschritt keine erneute unabhängige Volltextprüfung. Zum bestätigten heutigen Quellenstand siehe die Einordnung oben. |
 | HG-K05 | Kennzeichnung erledigt; Datenlücken offen | Nullwerte und nicht normalisierte Originalfelder erhalten Gründe. Schicht-/Modellparameterdefinitionen ohne eigene Stoffeigenschaften bleiben erhalten. | Keine vollständig inhaltsleeren Definitionen im untersuchten Ausgangsbestand gefunden. Keine Ersatzwerte ergänzt; der fehlende Nachweis wird nicht zum positiven Befund. |
 | HG-K06 | erledigt im angegebenen Prüfumfang | Gezielte Regressionstests und Schema 0.2 ergänzt. | 20 Tests und vollständige Draft-2020-12-Schemaprüfung bestanden. Syntax, Einrückung und Whitespace geprüft; Ruff/Flake8/Pyflakes/Pylint nicht installiert. Keine empirische Modellvalidierung. |
 | HG-K07 | erledigt | Datenbank und Bericht aus gespeicherten Rohangaben gemeinsam neu erzeugt; Aufbereitung getrennt von ursprünglicher Extraktion belegt. | Eingangsbestand und Extraktor mit SHA-256 erfasst. In diesem Korrekturschritt keine erneuten externen Quellenzugriffe und keine Modellläufe. |
@@ -241,8 +251,11 @@ bleibt eine eigene offene Prüfung.
 
 ## Offene Schritte und Abnahmekriterien
 
-Stand 21.11.2026. O02, O03, O08 und O09 gehören zum Referenzzustand, einem eigenen Strang für einen späteren
-zweiten Rechenweg; sie sind keine Bedingung für die heutige Rechenbasis.
+Die folgende Tabelle hält den damaligen Stand vom 21.11.2026 fest; sie ist
+keine aktuelle Aufgabenliste. Die archivierten Altmodellpakete werden nicht
+neu aufgebaut oder berechnet. O02, O03, O08 und O09 gehörten zum Referenzzustand,
+einem eigenen Strang für einen späteren zweiten Rechenweg. Welche Entwicklung
+heute offen ist, steht in [STATE](../STATE.md).
 
 Prüfkorrektur HG-T01: Die ersten Referenztests importierten
 `test_paket_materialien.py`. Dessen `skipUnless(palm_baum.verfuegbar())`
@@ -266,7 +279,9 @@ sperrt externe palm_csd-Importe und Dateizugriffe ausdrücklich.
 | HG-O09 | später; nicht entschieden | Anschluss eines weiteren Modells bzw. ultraleichten Kerns auf Basis des Referenzzustands abgrenzen. | Benötigte Prozesse, zulässige Reduktionen und ein prüfbarer Laufzeit-/Gütevergleich festgelegt sind. |
 | HG-O10 | erledigt (21.11.) | Fehlende Verweisziele. | Die drei Ziele vom 18.11. werden nicht mehr gemeldet; die zuletzt fehlende `docs/palm/granit-fahrbahn.md` (Festlegung 17.11.) aus dem Arbeitsstand übernommen. `scripts/pruefe_dokumentation.py` meldet keine fehlenden Ziele. |
 
-Jeder Umsetzungsschritt erhält einen eigenen geprüften Commit mit Beschreibung,
-Prüfumfang und verbleibenden Grenzen. Die Freigabe für den späteren Laufvergleich
-umfasst ausschließlich lesend die benannten Liebig-Paketdaten und JOBS-Eingaben;
-keine Änderung, kein Neustart und kein Abbruch bestehender Simulationen.
+Die damalige Arbeitsweise sah einen eigenen geprüften Commit je
+Umsetzungsschritt mit Beschreibung, Prüfumfang und verbleibenden Grenzen vor.
+Die damalige Freigabe für den Laufvergleich umfasste ausschließlich lesend
+die benannten Liebig-Paketdaten und JOBS-Eingaben; keine Änderung, keinen
+Neustart und keinen Abbruch bestehender Simulationen. Daraus entsteht kein
+heutiger Auftrag zur Wiederaufnahme dieses historischen Vergleichs.

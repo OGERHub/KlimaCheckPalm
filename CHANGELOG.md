@@ -10,6 +10,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der historische Homogenisierungsbericht kennzeichnet damalige offene
+  Schritte als historischen Stand und berücksichtigt die bestätigte
+  Quellenprüfung. Er erzeugt keine neuen Aufträge für archivierte Pakete.
 - Der vollständige Materialbericht ist gegen Definitionen, Belegtexte und
   Lückentabelle abgeglichen. Quellenrangfolge als Pflegeregel und die Bindung
   gespeicherter Materialien sind präzisiert. Quell- und Paketcode der

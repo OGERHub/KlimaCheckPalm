@@ -1,5 +1,19 @@
 # STATE – Stand der Umsetzung
 
+## Historischer Teilbericht: Geltungsbereich klargestellt (31.12.2026)
+
+docs/homogenisierung.md kennzeichnet die datierten Befunde und damaligen
+offenen Schritte ausdrücklich als historischen Bericht. Alte Angaben zu
+Neuberechnungen begründen keine aktuellen Aufgaben für archivierte Pakete.
+Der frühere Registerstatus HG-K04 wird vom heute bestätigten Quellenstand
+unterschieden. Historische Mess-, Paket- und Laufzahlen wurden weder neu
+bestätigt noch geändert; alte Freigabeangaben gelten als damalige Angaben.
+Die aktuellen Aufgaben und Nachweise stehen in STATE und der Arbeitsliste.
+Der Abgleich dieses Teilberichts umfasst die Einordnung und die genannten
+Statusaussagen, keinen vollständigen Neuabgleich aller historischen Zahlen.
+Diese Textkorrektur ist noch nicht committet; ihre Auslieferung im laufenden
+Dienst ist nicht geprüft.
+
 ## Fachabgleich 0.3: Materialregister und übrige Regeln (31.12.2026)
 
 Die Datei docs/materialdatenbank.md ist in ihrem heutigen
