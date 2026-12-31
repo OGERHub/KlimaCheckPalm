@@ -483,6 +483,14 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   infoA.onclick();assert(hilfeA.hidden);assert.equal(infoA.attrs['aria-expanded'],'false');
   infoB.onclick();assert(!hilfeB.hidden);assert.equal(hilfeB.children[0].textContent,kataloge.en['ui.case_form.buffer_card.reduced.text']);
   infoB.onclick();assert(hilfeB.hidden);
+  for(sprache of ['de','en']){
+   for(const fn of seitenEvents.get('kc-sprache'))fn();
+   await new Promise(resolve=>setTimeout(resolve,0));
+   assert.equal(dialog.querySelector('#ff-kartentext-literatur').textContent,kataloge[sprache]['ui.case_form.buffer_card.literature.short']);
+   assert.equal(dialog.querySelector('#ff-kartentext-verkleinert').textContent,kataloge[sprache]['ui.case_form.buffer_card.reduced.short']);
+   assert(hilfeA.hidden&&hilfeB.hidden,'Sprachwechsel hält die Erklärungen eingeklappt');
+   infoB.onclick();assert.equal(hilfeB.children[0].textContent,kataloge[sprache]['ui.case_form.buffer_card.reduced.text']);infoB.onclick();
+  }
   kB.checked=true;kB.dispatchEvent({type:'change'});sB.value='0.5';sB.dispatchEvent({type:'change'});
   assert.equal(dialog.querySelector('#ff-kartenzusatz-verkleinert').textContent,kataloge.en['ui.case_form.buffer_card.reduced.test_0_5']);
   assert.equal(dialog.querySelector('#ff-kartenzusatz-verkleinert').parentElement,hilfeB);

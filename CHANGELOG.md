@@ -10,6 +10,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Die Pufferkarten zeigen je einen Erklärungssatz; vollständige Texte und
+  stufenabhängige Testhinweise öffnen sich über den vorhandenen i-Knopf.
+  Risiken, Maße, gewählte Faktoren und Rechenwerte bleiben erhalten.
+- Materialerklärungen unterscheiden Oberflächenwasserverdunstung, Feuchte-
+  vorbelegung und eigene Rezeptwerte sowie Kennwerte und tatsächliche
+  Temperaturwirkung. Deutsch, Englisch und Rückfalltexte sind abgeglichen;
+  numerische Materialwerte und Berechnung bleiben unverändert.
 - Der eingebettete Simulationsassistent verwendet die zentrale Sprachwahl im
   Seitenkopf. Reguläre Knöpfe, Auswahllisten und Sprachwahl teilen dieselben
   Grundstile. Die Kopfzeile ordnet Hilfe, Verwaltung und Zugang sowie

@@ -36,6 +36,33 @@ function umgebung(){
  return {kontext,felder,abrufe,posts,antworten,k};
 }
 
+// Die tatsächliche Materialerklärung mit beiden Katalogen: Werte bleiben sichtbar,
+// Wasserfilmverdunstung und variable Startwerte werden nicht durch alte Pauschalaussagen ersetzt.
+{
+ let sprache='de';
+ const c=vm.createContext({KCSprache:{sprache:()=>sprache},materialEintrag:code=>({name:code}),besc:String,
+  seitentext:(key,fallback,params={})=>(kataloge[sprache][key]??fallback).replace(/\{([a-z_]+)\}/g,(_,name)=>params[name]),
+  MWERTE:{materialien:{},boden_konstanten:{lambda_h_sm:2,lambda_h_water:.5,lambda_h_dry:.2,rho_c_soil:2e6,rho_c_water:4e6}}});
+ vm.runInContext(teil('const materialname=','function belagGrafik('),c);
+ for(sprache of ['de','en']){
+  const belag=c.belagText({art:'belag',palm_name:'Prüfbelag',albedo:.2,waermeleitung_w_mk:1.5,waermespeicher_mj_m3k:2});
+  assert(belag.includes('Prüfbelag'));assert(belag.includes(sprache==='de'?'1,5':'1.5'));
+  assert.match(belag,sprache==='de'?/Wasser auf der Oberfläche kann verdunsten/:/water on the surface can evaporate/);
+  assert.doesNotMatch(belag,/kein Wasser, keine Verdunstung|no water available/);
+  const boden={soil_type:2,porenraum:.5,feldkapazitaet:.3,welkepunkt:.1,restwasser:.05};
+  const text=c.bodenText({boden});
+  assert.match(text,/0[.,]25/);
+  assert.match(text,sprache==='de'?/eigene Rezeptwerte haben Vorrang/:/custom recipe values take precedence/);
+  assert.match(text,sprache==='de'?/auf die Sättigung begrenzt/:/capped at saturation/);
+  assert.doesNotMatch(text,/in beiden Modi fest|Both modes start from a fixed/);
+  assert.doesNotMatch(c.bodenGrafik({boden}),/NaN|undefined/);
+  const wasser=c.belagText({art:'wasser',palm_name:'Prüfwasser',albedo:.1});
+  assert.match(wasser,sprache==='de'?/Wassertemperatur des Falls vorgegeben/:/prescribed by the case water temperature/);
+  assert.doesNotMatch(belag+text+wasser,/\{[a-z_]+\}/);
+ }
+ console.log('Materialhilfe: echte Textfunktionen in Deutsch/Englisch, Werte, Wasserfilm und Startfeuchtevorgaben geprüft.');
+}
+
 (async()=>{
  const u=umgebung(),c=u.kontext;
  const eigen={id:'eigen:1',name:'Künstlicher Teich',revision:'entwurf:2',art:'water',zuweisbar:true,befunde:[],definition:{art:'water',albedo:.07}};

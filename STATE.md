@@ -1,5 +1,46 @@
 # STATE – Stand der Umsetzung
 
+## Abschluss Materialhinweise und kurze Pufferkarten (31.12.2026)
+
+Die Pufferkarten zeigen je einen Erklärungssatz. Vollständige Erläuterungen
+und stufenabhängige Testhinweise stehen im vorhandenen i-Feld der jeweiligen
+Kartenüberschrift. Die gewählte Stufe und die Sprache aktualisieren diese
+Texte weiter; Öffnen und Schließen ist geprüft. Risikowarnung und berechnete
+Maße bleiben sichtbar. Faktoren, Vorgaben und Rechenübergabe sind unverändert.
+
+Der Materialvorspann von Anleitung 6 und die zugehörigen Erklärtexte sind in
+Deutsch und Englisch abgeglichen. Beläge können Oberflächenwasser verdunsten;
+die Feuchtevorbelegung ist von eigenen Rezeptwerten und der Sättigungsgrenze
+getrennt. Bodentemperaturen folgen der Bodenquelle oder eigenen Vorgaben.
+Kennwerte werden nicht mehr pauschal als Temperatur- oder Verdunstungsvorhersage
+beschrieben. Katalogwerte und eigene Modellwerte sowie die tatsächliche
+Schichttiefe der Katalogdarstellung sind unterschieden. Kein Rechenweg oder
+Parameterwert wurde geändert.
+
+Die Projektleitung bestätigt am 31.12.2026, dass sie die vollständige
+Browserbedienung nach jedem gelieferten Schritt prüft und die Ergebnisse
+bislang positiv sind. Frühere pauschale Angaben zu einer offenen
+Browserabnahme sind damit für diese bereits gelieferten Stände nachgeführt.
+Die anschließenden Änderungen dieses laufenden Blocks sind davon zeitlich
+getrennt. Agentenseitige Sandboxgrenzen sind keine fehlende Browserabnahme
+durch die Projektleitung.
+
+Die Text-/Pufferänderungen wurden während der Arbeit von der Projektleitung
+mit `f29549b` committet. Danach sind die ergänzten Tests, Anleitung, gebaute
+Nutzerhilfen und Statusnachführung entstanden; diese Abschlussdateien sind
+noch nicht committet. Auf Basis von `f29549b` plus Abschlussänderungen bestanden
+55 gezielte Python-Tests und drei JavaScript-Komponentenprogramme. Die neuen
+Zusicherungen prüfen die tatsächlichen Materialerklärungen in beiden Sprachen,
+kurze Karten, erhaltene vollständige Hilfen und unveränderte Rechenwerte.
+Die Commitkennung des vorigen Oberflächenblocks lautet `c2087f9`; die zuvor
+irrtümlich vorangestellte Null ist in STATE berichtigt.
+
+Kartierung, Planvorlagen und Schatten werden hier nicht als abgeschlossen
+gezählt. Sie bleiben der nächste Teil von Abschnitt 6; außerdem bleiben
+Abschnitt 4 und 7 sowie übrige Teile von 8–13 neben ihren bisherigen Nachweisen
+offen. OpenData und Handbuchbau bleiben zurückgestellt. Keine Dienste,
+Warteschlangen, PALM-Läufe oder produktiven Datenordner wurden angefasst.
+
 ## Oberfläche und Fachabgleich 0.3: Kopfzeile und Gebäudehilfe (31.12.2026)
 
 Der zusätzliche Sprachwähler im eingebetteten Simulationsassistenten ist auf
@@ -41,13 +82,14 @@ Die Browser-Sichtprüfung scheiterte beim normalen Firefox-Start an
 Ergebnis-Komponentenprogramm ist beim Aufruf von Python durch Node mit
 `spawnSync python3 EPERM` blockiert und zählt nicht zu den fünf bestandenen
 Programmen. Beide Nutzerhilfen sind neu gebaut; Adminhilfen unverändert.
-Browserlayout und Auslieferung im laufenden Dienst bleiben ungeprüft.
+Die Projektleitung hat die bisherigen Browserprüfungen inzwischen positiv
+bestätigt; die genannte Sandboxgrenze betrifft die agentenseitige Automatisierung.
 
 Die Anleitung bleibt insgesamt offen: In Abschnitt 6 fehlen der einleitende
 Belags-/Materialteil, Kartieren, Planvorlage und Schatten neben den vorhandenen
 Teilnachweisen; außerdem Abschnitt 4 und 7 sowie übrige Teile von 8–13.
 OpenData bleibt zurückgestellt. Der Block ist mit `e2c876f` (Gebäude-/Wassertests)
-und `0c2087f9` (Oberfläche und Gebäudehilfe) committet.
+und `c2087f9` (Oberfläche und Gebäudehilfe) committet.
 
 ## Fachabgleich 0.3: Vegetationsdarstellungen und Baumangaben (31.12.2026)
 
@@ -720,7 +762,9 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `0c2087f9`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `f29549b`. Die Projektleitung bestätigt
+die bisherigen Browserprüfungen als positiv; ältere gegenteilige Statusangaben
+unten dokumentieren den damaligen Nachweisstand. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -758,7 +802,8 @@ auf ihre jeweils genannten Quellstände.
 | Einstieg, Hilfeknöpfe und Kartenbedienung | Baumnamentest in `16ca7bb`, beschreibender Abgleich der Anleitung 1–3 DE/EN und Stufentexte in `31b8c8f` | 126 Tests und drei JavaScript-Komponentenprogramme bestanden; Kartenzeiger separat geprüft; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
 | Szenarien, Kopien und höchste Stufe | Kopiernachweis in `6ac8c8f`, beschreibender Abgleich der Anleitung 5 DE/EN und Ist-Hinweis in `b07a11d` | 116 Tests sowie Profil-/Formular-Komponentenprüfung bestanden; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
 | Vegetationsdarstellungen und Baumangaben | Tests/Kommentar in `683d303`, Teilabgleich der Anleitung 6 DE/EN und Feld-/Themenhilfe in `06a536a` | 122 ausgewählte Tests und Profil-Komponentenprogramm bestanden; übriger Abschnitt 6, übrige Anleitung und Browser-/Betriebsabnahme offen |
-| Kopfzeile, Bedienelemente und Gebäudehilfe | Gebäude-/Wassertests in `e2c876f`, Formular-Sprachwahl, Kopfzeile, Grundstile und Gebäudehilfe in `0c2087f9` | 147 Tests und fünf JavaScript-Komponentenprogramme bestanden; Browser und zusätzliches Ergebnisprogramm mit EPERM blockiert; übriger Abschnitt 6 und Auslieferung offen |
+| Kopfzeile, Bedienelemente und Gebäudehilfe | Gebäude-/Wassertests in `e2c876f`, Formular-Sprachwahl, Kopfzeile, Grundstile und Gebäudehilfe in `c2087f9` | 147 Tests und fünf JavaScript-Komponentenprogramme bestanden; Browser und zusätzliches Ergebnisprogramm mit EPERM blockiert; übriger Abschnitt 6 und Auslieferung offen |
+| Materialhinweise und kurze Pufferkarten | Text-/Pufferänderungen in `f29549b`; zusätzliche Tests, Anleitung und Statusnachführung im Arbeitsbaum | 55 Tests und drei JavaScript-Komponentenprogramme bestanden; bisherige Browserbedienung von der Projektleitung positiv bestätigt; Kartierung, Planvorlagen und Schatten als nächster Rest |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

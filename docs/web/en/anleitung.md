@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 49a3668bf6c5f6adfe199e0c38dabed70c610f456d3d456b5ebc3d3dd05fe19a -->
+<!-- source-sha256: 98856b8a821bba4b131c50c4cf23ab154b2bee874f756e2c7a844ceafd61d32b -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -389,13 +389,19 @@ trees, including where their values came from. Each tool shows its own input fie
 The material catalogue includes paving, asphalt, concrete, grass, sand, gravel and water, as well as
 **Tartan**, **artificial turf** and **clay court surfacing**. These are PALM surface types 13, 14 and 15,
 “tartan (sports)”, “artifical turf (sports)” and “clay (sports)” in `land_surface_model_mod.f90`.
-They use PALM’s surface parameters. The **i** button beside **Material** explains the selected material
-with its PALM parameters (albedo, thermal conductivity, volumetric heat capacity and LAI). The bar
+They use PALM’s surface parameters. The **i** button beside **Material** explains catalogue materials
+with their PALM defaults and catalogue overrides (albedo, thermal conductivity, volumetric heat capacity and LAI). The bar
 charts compare albedo and thermal effusivity √(λ·ρc). For sealed surfaces, the diagram shows the layer
-structure down to 3 m. Sand uses the light PALM albedo type “desert, sandy” (0.43, catalogue field
+structure down to 2.93 m on an axis extending to 3 m. Custom material records show their stored model values.
+Sand uses the light PALM albedo type “desert, sandy” (0.43, catalogue field
 `palm_pars`, decision of 14 November 2026). See **Surface materials explained** in Help for the table.
 Changing the material affects non-building cells whose centres are within the selected area. The new cells
-are marked with provenance 1 (specified).
+are marked with provenance 1 (specified). Painting a sealed surface preserves the trunk cells of existing ground trees.
+
+These quantities explain material differences; surface temperature and evaporation also depend on weather,
+water availability, layer structure and simulation mode. Initial soil moisture defaults to 0.25 m³/m³ per
+layer; custom recipe values take precedence and effective values are capped at saturation. Soil temperatures
+follow the selected soil source or custom settings; effective initial values and provenance appear in the case report.
 
 **Limits for pavements.** On a pavement PALM allows only the evaporation of water lying on the surface, no
 evaporation from soil and plants (PALM `land_surface_model_mod.f90`, branch `pavement_surface`). PALM 25.10.1
@@ -1143,7 +1149,8 @@ needs the margin to settle.
 - **Surface run:** Instead of the cards it shows “Narrow edge, needed for the radiation”. The rule is behind the
   i button; there is nothing to set.
 - **Choose the margin (LES only):** In the **Computation** step two cards appear below the calculation mode. You
-  choose the level directly on the card.
+  choose the level directly on the card. Each card explains its choice in one sentence; the i button beside
+  its heading opens the full explanation and level-specific test notes. Risk warnings and computed dimensions remain visible.
   - **Following the literature** (default): buffer by wind, factor 1, 1.5, 2, 2.5, 3, 4, 5 or 6, default 2. Windward
     and leeward follow the LES guideline of Zheng et al. (2021), the lateral sides are our own assumption. Below factor 5 the
     margin is narrower to save time, at factor 2 about 40 % of that. At factor 5 windward and leeward have the full width of the

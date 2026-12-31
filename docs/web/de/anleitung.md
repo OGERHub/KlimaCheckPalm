@@ -404,13 +404,19 @@ Werkzeug erscheinen nur seine Eingabefelder.
 Beläge aus dem Materialkatalog, darunter neben Pflaster, Asphalt, Beton, Rasen, Sand, Kies, Wasser
 auch **Tartan**, **Kunstrasen** und **Tenne** (PALM-Belagstypen 13, 14, 15: „tartan (sports)“,
 „artifical turf (sports)“, „clay (sports)“ in `land_surface_model_mod.f90`; die zugehörigen
-Oberflächenparameter sind die von PALM). Der Knopf **i** neben „Material“ erklärt den gewählten Belag mit den Werten, die PALM für ihn nimmt
+Oberflächenparameter sind die von PALM). Der Knopf **i** neben „Material“ erklärt Katalogbeläge mit ihren PALM-Vorgaben und Katalogüberschreibungen
 (Albedo, Wärmeleitung, Wärmespeicher, LAI), vergleicht Albedo und Wärmeeindringzahl √(λ·ρc) als Balken mit den
-anderen und zeigt bei versiegelten Belägen den Schichtaufbau bis 3 m; Sand hat statt PALMs dunkler Vorgabe für
+anderen und zeigt bei Belägen den hinterlegten Schichtaufbau bis 2,93 m auf einer Achse bis 3 m. Für eigene Materialsätze zeigt das Fenster die hinterlegten Modellwerte. Sand hat statt PALMs dunkler Vorgabe für
 offenen Boden den PALM-Albedotyp „desert, sandy“ (0,43, Katalogfeld `palm_pars`, Festlegung 14.11.2026); die Tabelle steht in
 der Hilfe unter „Beläge erklärt“. Beläge ändern das Material der Zellen, deren Mittelpunkt in der
 Fläche liegt; Gebäude bleiben unverändert. Geänderte Zellen erhalten die Herkunft 1
-(festgelegt).
+(festgelegt). Beim Übermalen mit dichtem Belag bleiben die Stammzellen vorhandener Bäume am Boden erhalten.
+
+Die Kennwerte erklären Materialunterschiede; Oberflächentemperatur und Verdunstung hängen zusätzlich
+von Wetter, Wasserangebot, Schichtaufbau und Rechenart ab. Die Bodenfeuchte ist mit 0,25 m³/m³ je Schicht
+vorbelegt; eigene Rezeptwerte haben Vorrang, wirksame Werte werden auf die Sättigung begrenzt.
+Bodentemperaturen folgen der gewählten Bodenquelle oder eigenen Vorgaben; die wirksamen Startwerte
+und ihre Herkunft stehen im Fallbericht.
 
 **Grenzen bei Belägen.** Auf einem Belag lässt PALM nur die Verdunstung von Wasser auf der Fläche zu, keine
 Verdunstung aus Boden und Pflanzen (PALM `land_surface_model_mod.f90`, Zweig `pavement_surface`). PALM 25.10.1
@@ -1180,7 +1186,8 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
 - **Oberflächenrechnung:** Statt der Karten steht dort „Schmaler Rand, nötig für die Strahlung“. Die Regel steht
   hinter dem i-Knopf; einstellen lässt sich nichts.
 - **Rand wählen (nur LES):** Im Schritt **Rechnung** stehen unter der Rechenart zwei Karten. Die Stufe wählst du
-  direkt auf der Karte.
+  direkt auf der Karte. Jede Karte erklärt ihre Wahl mit einem Satz; der i-Knopf an der Kartenüberschrift
+  öffnet die vollständige Erklärung und stufenabhängige Testhinweise. Risikowarnung und berechnete Maße bleiben sichtbar.
   - **Nach Literatur** (Vorgabe): Puffer nach dem Wind, Faktor 1; 1,5; 2; 2,5; 3; 4; 5 oder 6, Vorgabe 2. Luv und
     Lee folgen der LES-Richtlinie von Zheng et al. (2021), die Seiten sind eine eigene Annahme. Unter Faktor 5 ist der Rand
     aus Zeitgründen schmaler, bei Faktor 2 etwa 40 % davon. Bei Faktor 5 haben Luv und Lee die volle Breite der Richtlinie,
