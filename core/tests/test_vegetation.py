@@ -64,6 +64,18 @@ class Stufen(unittest.TestCase):
 
 @unittest.skipUnless(PALM, "palm_csd nicht verfügbar")
 class PalmBaum(unittest.TestCase):
+    def test_bad_stammformel_gilt_nur_bis_zur_rasterweite(self):
+        # PALM 25.10.1 palm_csd/vegetation.py:1023–1030: zwei tatsächlich verschiedene Zweige.
+        import math
+        for zelle, durchmesser, soll in [(1.0, .6, math.pi*.3**2),
+                                         (1.0, 1.4, 1.0),
+                                         (2.0, 1.4, math.pi*.7**2)]:
+            with self.subTest(zelle=zelle, durchmesser=durchmesser):
+                baum = dict(gattung='Acer', x=5.5*zelle, y=5.5*zelle,
+                            hoehe=12., kronendurchmesser=6., stammdurchmesser=durchmesser, lai=3., form=1)
+                _, bad, _, _ = palm_baum.lad_bad([baum], 11, 11, 1., zelle, 0., 0.)
+                self.assertAlmostEqual(float(bad[1, 5, 5]), soll, places=6)
+
     def test_quellmasse_und_bibliothekswerte_bleiben_unterscheidbar(self):
         baum = {"gattung": "Gleditsia", "hoehe": 7.0, "kronendurchmesser": 5.0,
                 "quellobjekt": {"quelle": "Baumkataster Stadt Köln", "massfelder": ["hoehe"]}}

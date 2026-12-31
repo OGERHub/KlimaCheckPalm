@@ -175,8 +175,12 @@ values and continues across midnight.
   - The standard profile produces unrealistically high afternoon z_i
     values (around 4 km). For a roughly 130 m domain, z_i is already
     above the top boundary from around 06:00.
-- **Time.** Local time (CEST) is converted to UTC for PALM's
-  `origin_date_time`.
+- **Time.** Case local time is converted to UTC for PALM's
+  `origin_date_time`. For site packages, the stored time zone determines
+  the offset for the date in new recipes, such as CET or CEST. Existing
+  recipes retain their stored offset; the case record notes any difference
+  from the time zone. Imported hourly series
+  retain their separate fixed-CET time axis.
 
 ### 4.4 Tool
 
@@ -197,14 +201,17 @@ from `antrieb_bauen.py` (station measurements and DWD radiation and
 pressure, with model time fixed to CET, UTC+1).
 [Forcing, section 4.3 (German)](antrieb-wege.md#43-eigene-messung).
 
-- **Profiles.** As in 4.3, using hourly measured T, RH, pressure and wind,
-  with no daily repetition. Θ₀ comes from the minimum T in the preceding
-  24 h at each hour. Direction is fixed because the station does not
-  measure it. *Historical configuration before S0:* p_surf averaged
-  pressure in the window, and soil initialisation averaged T over the
-  preceding 24 h. The current case surface pressure uses spin-up and the
-  calculation window, and soil initialisation uses the case's soil source.
-  [Section 13 (German)](methode-les-tagesgang.md#13-vorgaben-nach-s0-und-ihre-grundlage).
+- **Profiles.** As in 4.3, using hourly measured T, RH and wind, with no
+  daily repetition. Θ₀ is the minimum T in the preceding 24 h converted
+  using case pressure; at the start of the series, only available hours
+  count. The current builder uses the same case pressure from spin-up and
+  the calculation window for both Θ and q. A fixed wind direction is
+  supplied for the school station, which does not record direction. LES
+  can use hourly directions when a complete direction series is available.
+  *Historical configuration before S0:* p_surf averaged pressure over the
+  calculation window alone, and soil initialisation averaged T over the
+  preceding 24 h. Soil initialisation now uses the case's soil source.
+  [Section 13](#13-defaults-after-s0-and-their-basis).
 - **Cross-check.** A series matching the linear diurnal cycle exactly
   produces the same profiles on its second day as the idealised profile
   (`core/tests/test_antrieb.py`, class `Messreihe`). The local-day
@@ -425,11 +432,11 @@ process count and rounding rule for that setup.
 | --- | --- | --- |
 | Turbulence model | `1.5-order` (LES). | |
 | Surface spin-up | `spinup_time` = 86400 s in all modes by default (S0-8). Θ mean and amplitude fit the spin-up hours (S0-4, before 21 December 2026 based on the simulation day's Tmin/Tmax). | Offline nesting supports spin-up (`nesting_offl_mod.f90`, lines 407 and 3016). |
-| Radiation | `clear-sky`, RTM with reflections. | |
+| Radiation | Ideal day: `clear-sky`. LES with an available radiation series: `external`. RTM with reflections. | Surface spin-up still uses clear sky with `external`; see 4.5. |
 | Plants | PCM via static driver, `canopy_drag_coeff` = 0.15 (PALM default, 0.3 without a source before 6 December 2026), `plant_canopy_transpiration = .T.` (since 11 November 2026, external review E7). PCM requires a canopy (PCM0013). | |
 | Comfort | BIO, `thermal_comfort = .T.`, outputs `bio_mrt*`, `bio_utci*`, `bio_perct*`. | |
 | Output | The case sets output interval and averaging. LES can output terrain-following masks and 2 m and 10 m diagnostics. The effective output height follows the corresponding level and vertical grid. | Fixed xy slices may be empty in higher terrain. Surface mode prescribes air and wind, so diagnostics above the first level retain the initial profile values. [Analysis and height reference](eigene-physik.en.md#6-analysis) · [Namelist resolution](../../core/klimacheck_core/palm_parameter.py). |
-| Georeferencing | `crs` variable with all attributes PALM reads (UTM 32N, EPSG:25832). `origin_x/y` from the scene's `origin_lat/lon`. `rotation_angle` modulo 360°. | PALM-meteo requires `crs`, and PALM reads the full set of attributes (`netcdf_data_input_mod.f90`, line 1004 onward). These are not real-world data. |
+| Georeferencing | `origin_x/y` is the lower-left raster corner after clipping and buffering; `origin_lat/lon` are derived from it. The `crs` variable contains the corresponding full UTM 32N attributes (EPSG:25832 or 32632). `rotation_angle` modulo 360°. | PALM-meteo requires `crs`, and PALM reads the full set of attributes (`netcdf_data_input_mod.f90`, line 1004 onward). Georeferencing and provenance follow the site package; the synthetic geometry of the early experiments is a separate case. |
 
 The experimental record describes the earlier output with 30-minute
 averages and slices in the 1 m configuration. For a particular run,
@@ -437,12 +444,23 @@ use its namelist, time axis and actual output source.
 
 ## 8. Tool changes
 
-The PALM code remains outside the repository (GPL). The repository
-contains the corrections as patches. The two PALM-meteo corrections
+The full PALM sources remain outside the repository (GPL). The repository
+contains patches and code that generates case-specific source copies. The two original PALM-meteo corrections
 are combined in `install/patches/palm_meteo_25.10.1_klimacheck.patch`
 (GPL-3.0-or-later). `install/03_palm_meteo.sh` applies the patch and
 keeps the originals as `.orig` files. The first individual patches are
 under `~/dev/_palm_runs/patches/` on hal2.
+
+The installer also applies
+`install/patches/palm_meteo_lad_modellgitter.patch`. It handles LAD explicitly
+marked as using model-grid heights in the surface-height check. The current
+KlimaCheck static driver does not set that optional attribute.
+[Canopy-volume contract (German)](../../spec/standortpaket.md#aufgeloeste-kronenvolumen)
+
+New LES cases also receive the later correction to the `qv_2m` interpolation
+branch. Together with the changes described below, this gives six PALM
+corrections in three files. Their scope and height restriction are described
+under [PALM source corrections](palm-source-corrections.en.md#4-humidity-at-2-m).
 
 1. **PALM-meteo `synthetic.py`, `interp_next_time`.**
    - Error: a list is indexed with a date. From the second time interval,
@@ -479,7 +497,7 @@ under `~/dev/_palm_runs/patches/` on hal2.
      13.3 and the options from `.palm.config.gfortran_parallel`, stopped
      without the line and returned `10E-8` with it.
      `core/tests/test_palm_quelltext.py` checks the correction.
-     PALM source revision is 25.10.1, commit `d0c15822).
+     PALM source revision is 25.10.1, commit `d0c15822`.
      [Run management](../laufverwaltung.en.md) · [DECISIONS (German)](../../DECISIONS.md) · [PALM source](../literatur/literatur.md#palm_src_docs_25_10).
 5. **PALM `nesting_offl_mod.f90`, `nesting_offl_bc`
    (creu, 25 December 2026).**

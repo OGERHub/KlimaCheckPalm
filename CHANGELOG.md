@@ -10,6 +10,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der Grundlagenabgleich trennt Schulstation und DWD-Quelle und präzisiert
+  beide Zweige der PALM-Stammabbildung. LES-Methode und Gegenfassung
+  unterscheiden Falldruck, Zeitbezug, Strahlungswahl, Rasterecke und die
+  aktuellen Patches. Der Hilfetext zur Fassadenbegrünung nennt die
+  tatsächlich wirksame Zuordnung mit Blattflächenindex 2 oder 4; der
+  Dokumentationstest ist daran angeglichen. Die Rechnung ist unverändert.
 - Installationsleitfaden und Analysebericht sind gegen die tatsächlichen
   Rollen-, Compiler-, Wiederholungs-, Umzugs- und Betriebsabläufe abgeglichen.
   Archivumfang und Grenzen des manuellen Datenumzugs sind präzisiert und

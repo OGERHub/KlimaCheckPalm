@@ -298,11 +298,24 @@ class B21PalmBio(unittest.TestCase):
 
 class B8B9Dokumentiert(unittest.TestCase):
     def test_texte(self):
-        science = (WURZEL.parents[1] / "SCIENCE.md").read_text(encoding="utf-8")
-        self.assertIn("Blattflächenindex 4 statt 1,5", science)
-        self.assertIn("0,28 statt 0,60 m²/m³", science)
-        self.assertIn("Blattflächenindex 4 statt 1,5", texte("de")["ui.topic.begruenung.text"])
-        self.assertIn("leaf area index of 4 instead of 1.5", texte("en")["ui.topic.begruenung.text"])
+        # PALM 25.10.1 urban_surface_mod.f90, extensive/intensive Vorgaben:
+        # LAI 2/4 und letzte Substratgrenze 0,20/0,80 m. Die intensive Vorgabe
+        # ist keine Aussage über jede Fassadenbegrünung (green_type_roof == 2).
+        for sprache, datei, tiefen, dick, duenner in (
+                ("de", "SCIENCE.md", ("LAI 4 und 0,80 m", "LAI 2 und 0,20 m"),
+                 "dickere Stämme", "höchstens der Rasterweite"),
+                ("en", "SCIENCE.en.md", ("LAI 4 and 0.80 m", "LAI 2 and 0.20 m"),
+                 "Thicker trunks", "no larger than the horizontal cell size")):
+            with self.subTest(sprache=sprache):
+                science = (WURZEL.parents[1] / datei).read_text(encoding="utf-8")
+                for wert in (*tiefen, dick, duenner):
+                    self.assertIn(wert, science)
+                hilfe = texte(sprache)["ui.topic.begruenung.text"]
+                for wert in (("Blattflächenindex 4", "Blattflächenindex 2") if sprache == "de"
+                             else ("leaf area index of 4", "leaf area index of 2")):
+                    self.assertIn(wert, hilfe)
+                self.assertNotIn("statt 1,5" if sprache == "de" else "instead of 1.5", hilfe)
+        self.assertIn("0,28 statt 0,60 m²/m³", (WURZEL.parents[1] / "SCIENCE.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -164,8 +164,12 @@ KlimaCheck berechnet den Verlauf mit `antrieb.linearer_tagesgang`. Die Interpola
   - Das Standardprofil ergibt am Nachmittag unrealistisch hohe z_i (rund 4 km).
     Für eine Domain von etwa 130 m spielt das keine Rolle, denn z_i liegt ab
     etwa 6 Uhr über dem Oberrand.
-- **Zeit:** Die Ortszeit (MESZ) wird in UTC umgerechnet, da PALMs
-  `origin_date_time` in UTC steht.
+- **Zeit:** Die Ortszeit des Falls wird in UTC umgerechnet, da PALMs
+  `origin_date_time` in UTC steht. Bei Standortpaketen bestimmt die
+  gespeicherte Zeitzone für neue Rezepte den zum Datum passenden Versatz,
+  etwa MEZ oder MESZ. Vorhandene Rezepte behalten ihren gespeicherten Versatz;
+  eine Abweichung zur Zeitzone wird in den Fallangaben vermerkt.
+  Die feste MEZ-Zeitachse importierter Stundenreihen bleibt davon getrennt.
 
 ### 4.4 Werkzeug
 
@@ -183,11 +187,16 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 `antrieb_bauen.py` (Stationsdaten und DWD-Strahlung und -Druck; Modellzeit fest MEZ, UTC+1,
 [Antriebswege 4.3](antrieb-wege.md#43-eigene-messung)).
 
-- **Profile:** wie in 4.3, aber mit gemessenem T, rH, Druck und Wind je Stunde und nicht
-  periodisch. Θ0 ist das Minimum von T über die 24 h bis zur jeweiligen Stunde. Die Richtung
-  bleibt fest, weil die Station keine misst. *Überholt (Stand vor S0):* p_surf als Druckmittel im
-  Fenster und Bodenstart als T-Mittel der 24 h vor dem Start; heute gelten der Bodendruck über Vorlauf
-  und Rechenfenster und der Bodenstart aus der Bodenquelle des Falls, siehe
+- **Profile:** wie in 4.3, aber mit gemessenem T, rH und Wind je Stunde und nicht
+  periodisch. Θ0 entsteht aus dem Temperaturminimum der letzten 24 Stunden
+  durch Umrechnung mit dem Falldruck; am Reihenanfang zählen die vorhandenen
+  Stunden. Für Θ und q verwendet der heutige Fallbau denselben Falldruck aus
+  Vorlauf und Rechenfenster. Für die Schulstation ohne Richtungsaufzeichnung
+  wird eine feste Windrichtung angegeben. Bei einer vollständigen
+  Richtungsreihe kann die LES stündliche Richtungen verwenden.
+  *Überholt (Stand vor S0):* p_surf als Druckmittel allein im Rechenfenster
+  und Bodenstart als T-Mittel der 24 h vor dem Start. Heute stammt der
+  Bodenstart aus der Bodenquelle des Falls, siehe
   [Abschnitt 13](#13-vorgaben-nach-s0-und-ihre-grundlage).
 - **Gegenprobe:** Enthält die Reihe genau den linearen Tagesgang, liefert sie am zweiten Tag
   dieselben Profile wie das einfache Profil (`core/tests/test_antrieb.py`, Klasse `Messreihe`).
@@ -390,11 +399,11 @@ Versuchen beziehen sich auf die damalige Konfiguration.
 |---|---|---|
 | Turbulenzmodell | `1.5-order` (LES) | |
 | Oberflächen-Vorlauf | `spinup_time` = 86400 s in allen Rechenarten (S0-8); Mittel und Amplitude in Θ an die Stunden des Vorlaufs angepasst (S0-4; vor dem 21.12.2026 aus Tmin/Tmax des Lauftags) | Der Vorlauf ist mit Offline-Nesting im Code vorgesehen (`nesting_offl_mod.f90`, Zeilen 407 und 3016) |
-| Strahlung | `clear-sky`, RTM mit Reflexionen | |
+| Strahlung | Idealtag `clear-sky`; LES mit vorhandener Strahlungsreihe `external`; RTM mit Reflexionen | Im Oberflächenvorlauf bleibt auch bei `external` Clear-Sky wirksam, siehe 4.5. |
 | Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,15 (PALM-Vorgabe; bis 06.12.2026 0,3 ohne Quelle), `plant_canopy_transpiration = .T.` (ab 11.11.2026, externe Prüfung E7); ohne Krone kein PCM (PCM0013) | |
 | Komfort | BIO, `thermal_comfort = .T.`; Ausgabe `bio_mrt*`, `bio_utci*`, `bio_perct*` | |
 | Ausgabe | Der Fall setzt Ausgabeintervall und Mittelung. Für die LES können geländefolgende Masken und 2-m-/10-m-Diagnosen ausgegeben werden. Die wirksame Ausgabehöhe ergibt sich aus der zugehörigen Ebene und dem vertikalen Gitter. | Feste xy-Schnitte können in höher gelegenem Gelände leer sein. Im Oberflächenmodus bleiben Luft und Wind vorgegeben, die Diagnosen oberhalb der ersten Ebene geben Werte des Anfangsprofils wieder. [Auswertung und Höhenbezug](eigene-physik.md#6-auswertung) · [Namelist-Auflösung](../../core/klimacheck_core/palm_parameter.py) |
-| Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832); `origin_x/y` aus `origin_lat/lon` der Szene; `rotation_angle` modulo 360° | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
+| Verortung | `origin_x/y` ist die untere linke Rasterecke nach Zuschnitt und Puffer; daraus entstehen `origin_lat/lon`. Die Variable `crs` trägt den zugehörigen vollständigen UTM-32N-Attributsatz (EPSG:25832 oder 32632); `rotation_angle` modulo 360°. | PALM-meteo verlangt `crs`; PALM liest den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Georeferenz und Herkunft folgen dem Standortpaket; die synthetische Geometrie der frühen Versuche ist davon zu unterscheiden. |
 
 Die frühere Ausgabe mit einem 30-Minuten-Mittel und den Schnitten der
 1-m-Konfiguration ist im Versuchsteil dokumentiert. Bei der Auswertung
@@ -402,10 +411,24 @@ eines konkreten Laufs gelten dessen Namelist, Zeitachse und Ausgabequelle.
 
 ## 8. Eingriffe in Werkzeuge
 
-Der PALM-Code bleibt außerhalb des Repos (GPL); im Repo stehen nur die Korrekturen als Patches. Beide Korrekturen an PALM-meteo stehen als ein Patch in
+Die vollständigen PALM-Quellen bleiben außerhalb des Repos (GPL); das Repo enthält
+die Patches und den Code zum Erzeugen der fallbezogenen Quellkopien. Die beiden
+ursprünglichen Korrekturen an PALM-meteo stehen als ein Patch in
 `install/patches/palm_meteo_25.10.1_klimacheck.patch` (GPL-3.0-or-later) und werden von
 `install/03_palm_meteo.sh` angewendet, die Originale als `.orig` neben den Dateien. Die ersten
 Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
+
+Zusätzlich wendet die Installation den Patch
+`install/patches/palm_meteo_lad_modellgitter.patch` an. Er berücksichtigt einen
+ausdrücklich als Modellgitter bezeichneten Höhenbezug der LAD bei der
+Oberflächenhöhenprüfung. Der heutige KlimaCheck-Static-Driver setzt dieses
+optionale Attribut nicht. [Kronenvolumenvertrag](../../spec/standortpaket.md#aufgeloeste-kronenvolumen)
+
+Neue LES-Fälle erhalten außerdem die später ergänzte Korrektur des
+Interpolationszweigs von `qv_2m`. Zusammen mit den unten erläuterten
+Änderungen sind es sechs PALM-Korrekturen in drei Dateien. Geltungsbereich
+und Höhenbeschränkung stehen bei den
+[PALM-Quelltextkorrekturen](palm-source-corrections.md#4-humidity-at-2-m).
 
 1. **PALM-meteo `synthetic.py`, `interp_next_time`:**
    - Fehler: Eine Liste wird mit einem Datum indiziert. Ab dem zweiten

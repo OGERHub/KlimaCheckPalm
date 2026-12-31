@@ -333,8 +333,12 @@ die Steinmühle-Messreihen, `liebig/try2015_hitze_still` und `mof_sapflow/mofwie
 
 **Futter:**
 - Stationsexport mit T, rH und Wind (Stundenmittel).
-- Metadaten: Betreiber, Koordinaten, **Messhöhe**, Zeitzone, Lizenz, Abrufdatum. Für die Steinmühle fehlen
-  Koordinaten, Messhöhe und Lizenz (`eingaben/station_2026-06/HERKUNFT.md`).
+- Metadaten: Betreiber, Koordinaten, **Messhöhe**, Zeitzone, Lizenz, Abrufdatum.
+  Der frühere Hinweis auf fehlende Steinmühle-Metadaten bezog sich auf den
+  damaligen Eingabestand `eingaben/station_2026-06/HERKUNFT.md`, nicht auf eine
+  aktuelle Prüfung dieses Bestands. Für den heutigen Fallbau gelten die
+  gespeicherte Stationslage und Messhöhe im Protokoll sowie die dokumentierte
+  Antriebszuordnung aus Abschnitt 2.4.
 - Strahlung und Druck vom DWD, weil die Schulstation sie nicht misst.
 - Optional die Wassertemperatur.
 

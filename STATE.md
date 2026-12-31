@@ -1,5 +1,41 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Grundlagen und weitere LES-Aussagen (31.12.2026)
+
+SCIENCE ist in Deutsch und Englisch vollständig im Umfang der Kurzfassung
+gegen Rechenwege, vorhandene Fachbelege und PALM-Original abgeglichen.
+Schulstation und DWD-Strahlungsquelle sind getrennt. Die Stammformel gilt
+nur bis zur horizontalen Rasterweite; dickere Stämme haben einen eigenen
+Verteilungszweig. Sechs PALM-Korrekturen sind auf neue LES-Fälle bezogen.
+Ein neuer Test prüft die tatsächlichen Stammwerte beider Zweige und zweier
+Rasterweiten mit palm_csd. Rechenroutinen und Materialparameter sind unverändert.
+
+Die LES-Methode unterscheidet in beiden Sprachen den gemeinsamen Falldruck,
+stündliche Messwerte und Windrichtungen, Ortszeit und feste MEZ-Reihenachse,
+Strahlung im Vorlauf und in der LES sowie Rasterecke und geografische Lage.
+Die beiden PALM-meteo-Patches und die spätere Feuchtekorrektur sind ergänzt.
+Die pauschale synthetische Verortung der frühen Versuche gilt nicht für
+heutige Standortpakete. Ein überholter Hilfetext zur Fassadenbegrünung ist
+DE/EN berichtigt: Der Blattflächenindex folgt der Zuordnung, intensiv 4,
+extensiv 2. Der Dokumentationstest prüft jetzt beide Zweige; die früher
+pauschale Wirkungseinstufung entfällt.
+
+Die gemeinsame Abschlussauswahl auf Basis von `33ebfdd` plus Arbeitsbaum
+umfasste 464 Tests: 461 bestanden, drei Fortranprüfungen sind ohne
+ausgewählte palmrun-Konfiguration übersprungen. Sie enthält die 177
+Installations-/Sprachprüfungen und 51 Komfort-, Zeit-, Höhen- und
+Ergebnistests einschließlich der berichtigten Dokumentationserwartung.
+Nicht ausgewählt sind Git-schreibende Betriebsstandtests und eine
+historische Gegenprobe mit festem produktivem Datenpfad. Das sind
+technische Nachweise, keine neue empirische Validierung oder PALM-Rechnung.
+
+Der Dateiabschluss betrifft SCIENCE DE/EN. Für die LES-Methode sind die
+benannten Abschnitte zusätzlich geprüft; insbesondere historische Lauf-
+und Puffertabellen, weitere STG-/Werkzeugdetails sowie die übrigen Aussagen
+der Abschnitte 9–14 behalten ihren einzeln erfassten Rest. Die übrigen
+Fachseiten und Bedienhilfen für 0.3 folgen; OpenData ist zurückgestellt.
+Noch nicht committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+
 ## Fachabgleich 0.3: Installation, Compiler, Datenumzug und Betrieb (31.12.2026)
 
 Installationsleitfaden und Analysebericht sind in ihrem heutigen
@@ -492,6 +528,7 @@ auf ihre jeweils genannten Quellstände.
 | Isolierter Neuinstallationsnachweis | Testhilfe und Textkorrektur in `0b9b4f9` enthalten | Alle fünf Tests bestanden, echte Threads und erhaltene Frist belegt; keine Systeminstallation oder Browserabnahme |
 | GeoPackage-Vorlagen und Modellpaket | Präzisierungen in `33ebfdd` enthalten | Drei neue Tests, alle 22 OpenData-Tests und gemeinsame Auswahl von 199 Tests bestanden; Auslieferung nicht geprüft |
 | Installationsleitfaden und Analyse | Dokumentationsabgleich und drei neue Tests im Arbeitsbaum | 177 ausgewählte Tests und Compilervergleich am PALM-Original bestanden; reale System-/Betriebsabnahme bleibt offen |
+| Grundlagen und weitere LES-Aussagen | SCIENCE DE/EN, Methodenabschnitte und Hilfetext im Arbeitsbaum | 234 Fachtests bestanden, drei übersprungen; 51 weitere Tests bestanden; übrige Methoden-/Bedienabschnitte offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 
