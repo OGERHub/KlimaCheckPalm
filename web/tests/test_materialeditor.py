@@ -41,6 +41,23 @@ class Editor(unittest.TestCase):
         r['eigenschaften']['albedo'] = mp.eigenschaft(0.13, '1', 'Künstlicher Prüfwert')
         return self.editor.speichern(r, None, 'Künstliche Änderung', self.sp)
 
+    def test_wasser_ohne_bodenprofil_speichern_zuweisen_und_neuladen(self):
+        r = dict(name='Prüfwasser', editor_typ='oberflaeche', kategorie='aufbau',
+                 eigenschaften={}, zuordnungen=dict(art='water', water_type=1))
+        d = self.editor.speichern(r, None, 'Künstliche Wasserfläche', self.sp)
+        self.assertTrue(self.editor.vorschau(d['stand'])['zuweisbar'])
+        self.sp.massnahme('hof', 'plan', dict(typ='belag', rechteck=[3, 3, 6, 6]),
+                          materialauswahl={'material': dict(id=d['id'], revision=d['revision'])})
+        neu = Speicher(self.sp.k, lader=self.sp.lader)
+        s, _ = neu.angewendet('hof', 'plan')
+        f = pids_felder(s, neu.katalog)['felder']
+        sel = (s.boden_code > 100)[::-1]
+        self.assertEqual(int(sel.sum()), 9)
+        np.testing.assert_array_equal(f['water_type'][sel], 1)
+        self.assertTrue(np.all(f['soil_type'][sel] < 0))
+        eintrag = Materialeditor(self.tmp.name).lesen(d['id'], sp=neu)
+        self.assertEqual(eintrag['stand']['eintraege'][d['id']]['zuordnungen'], dict(art='water', water_type=1))
+
     def test_system_und_basispaket_bleiben_unveraendert(self):
         from klimacheck_core import materialbestand as mb
         original=mb.OFFEN.read_bytes()

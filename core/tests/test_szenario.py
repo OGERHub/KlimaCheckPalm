@@ -63,6 +63,25 @@ class Massnahmen(unittest.TestCase):
 
 
 class Gebaeude(unittest.TestCase):
+    def test_aendern_verbindet_kanten_ueber_hoehen_aber_keine_diagonalen(self):
+        s = hof()
+        s.baeume = []
+        s.gebaeude_hoehe[:] = 0
+        s.gebaeude_hoehe[1, 1:3] = [4.0, 7.0]
+        s.gebaeude_hoehe[2, 2] = 7.0
+        s.gebaeude_hoehe[3, 3] = 11.0  # berührt die L-Gruppe nur an einer Ecke
+        s.boden_code[:] = np.where(s.gebaeude_hoehe > 0, 0, 4)
+        s.gebaeude_typ = np.where(s.gebaeude_hoehe > 0, 5, 0)
+        s.gebaeude_typ[1, 1] = 2
+        neu, bericht = anwenden(s, [dict(typ="gebaeude_aendern", x=1001.5, y=2018.5, hoehe=9.0)], KAT)
+        erwartet = s.gebaeude_hoehe.copy()
+        erwartet[1, 1:3] = 9.0
+        erwartet[2, 2] = 9.0
+        np.testing.assert_array_equal(neu.gebaeude_hoehe, erwartet)
+        np.testing.assert_array_equal(neu.gebaeude_typ, s.gebaeude_typ)
+        self.assertEqual(bericht["massnahmen"][0]["zellen"], 3)
+        self.assertEqual(float(s.gebaeude_hoehe[1, 1]), 4.0)
+
     def test_neubau_polygon(self):
         # L-Form: x 1010–1016 / y 2000–2004 (6 × 4) und x 1010–1013 / y 2004–2008 (3 × 4) = 36 Zellen
         L = [[1010, 2000], [1016, 2000], [1016, 2004], [1013, 2004], [1013, 2008], [1010, 2008]]

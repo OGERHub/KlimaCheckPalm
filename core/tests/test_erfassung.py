@@ -161,6 +161,10 @@ class SpaetereAenderungen(unittest.TestCase):
         aufstock = {"typ": "gebaeude", "hoehe": 9.0, "rechteck": [1000, 2006, 1005, 2010]}
         neu = anwenden(hof(), basis + [aufstock], K)[0]
         self.assertEqual(len(neu.baeume), 1)                             # Dachbaum folgt der Dachhöhe
+        self.assertTrue(np.all(neu.gruen_dach[:4, :5] == 0.6))
+        self.assertTrue(np.all(neu.gruen_dach_art[:4, :5] == 1))
+        self.assertTrue(neu.baeume[0].auf_dach)
+        self.assertEqual(neu.baeume[0].hoehe, 4.0)                        # weiterhin relativ zum neuen Dach
         boden = dachbaum(auf_dach=False, x=1007.5, y=2007.5)
         neu = anwenden(hof(), basis + [boden, {"typ": "gebaeude", "hoehe": 5.0, "rechteck": [1007, 2007, 1008, 2008]}], K)[0]
         self.assertEqual([b.auf_dach for b in neu.baeume], [True])       # Baum am Boden entfällt wie bisher
