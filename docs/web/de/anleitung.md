@@ -67,7 +67,7 @@ möglich sind. Auch in der Stufe Einfach können Werkzeuge wie Neubau oder Abris
 |---|---|---|
 | Einfach | Gebiet und Szenario wählen und mit Werkzeugen und Materialien gestalten; mit dem Ist-Lauf vergleichen. Tag, Wetter, Rand und Rechenwerte sind fest und stehen als kurzer Text im Formular | nur Oberflächenrechnung |
 | Unterricht | dazu Tag, Wetter (Idealtag oder Messreihe) und Umgebung wählen; eigene Messreihen, offene Daten, Materialien und Lernpfade, soweit deine Rechte es erlauben | nur Oberflächenrechnung |
-| Forschung | alle Einstellungen, dazu die LES (Large-Eddy-Simulation: sie berechnet die Luftströmung selbst) | Oberfläche und LES |
+| Forschung | alle Einstellungen, dazu die LES (Large-Eddy-Simulation: sie berechnet die Luftströmung selbst); bei gesondert freigegebenem PALM-Expertenmodus auch experimentelles RANS | Oberfläche und LES; RANS mit Expertenfreigabe |
 
 Die Oberflächenrechnung gibt Luft und Wind vor und berechnet Strahlung, Oberflächen und Boden.
 Die höchste Stufe legt die Administration an deinem Zugang fest. Darfst du wechseln, wählst du oben
@@ -75,6 +75,10 @@ eine niedrigere Stufe und wieder zurück. Der Browser merkt sich deine Wahl; ist
 gilt die höchste erlaubte. Die Wahl ändert nur die Ansicht: Was du speichern, bauen und starten darfst,
 prüft der Server nach deiner höchsten Stufe. Ergebnisse vorhandener LES-Läufe siehst du in jeder Stufe,
 soweit du den Lauf sehen darfst.
+
+RANS ist ein gesonderter experimenteller Rechenweg. Dafür brauchst du
+Forschung und die am Zugang erteilte PALM-Expertenfreigabe; Forschung allein
+erteilt diese Freigabe nicht. [RANS-Rechenweg](../../palm/experten-referenzfaelle.md#experimenteller-rans-rechenweg)
 
 In Einfach und Unterricht stehen Fachbegriffe kürzer da, Baumarten mit deutschem Namen. Lange Hilfetexte
 und die i-Knöpfe an Messgrößen erscheinen ab Unterricht. Nur in Forschung erscheinen die Expertengrößen der
@@ -731,7 +735,12 @@ LES sind auch bei Schwachwind die Antriebs- und Randbedingungen zu prüfen
 
 ## 8. Simulation vorbereiten
 
-Neue Fälle entstehen im **Fallformular** unter **Simulation planen**. **Fallrezept speichern** im Schritt
+Neue Fälle entstehen im **Fallformular** unter **Simulation planen**.
+In **Einfach** speichert **Ist berechnen** oder **Meine Idee berechnen** im
+Schritt **Prüfen** die Eingaben und übergibt die Rechnung direkt an die
+Warteschlange. Wetter und Rechenwerte bleiben dabei fest.
+
+Ab **Unterricht** prüfst du Wetter und Einstellungen getrennt vom Start. **Fallrezept speichern** im Schritt
 **Prüfen** reserviert einen neuen Jobordner `KC_JOBS/<fall>` und friert die Eingaben ein. Das vollständige Rezept
 lässt sich danach unter dem Formular aufklappen und als JSON herunterladen. **Nur Eingaben bauen** erzeugt daraus die Modelldateien;
 **Mit diesem Rezept starten** baut sie und reiht den Fall in die Warteschlange ein ([Laufverwaltung](../../laufverwaltung.md)).
@@ -756,9 +765,11 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
 ![Drei Rechenarten: LES, RANS und Oberfläche im Vergleich](../../../web/klimacheck_web/static/groessen/rechenarten.svg)
 
 - **Modus LES:** standardmäßig 24 h Vorlauf der Oberflächen (PALM-Spinup), danach Grobstruktursimulation
-  der Strömung im LES-Fenster. **Einschwingen:** Die ersten Stunden der LES sind noch nicht auswertbar, weil sich die
-  Strömung erst einstellen muss. Richtwert: 3 bis 6 Stunden. KlimaCheck bestimmt die Dauer noch nicht für den
-  einzelnen Lauf; werte Karten und Tagesgänge erst danach aus. Ränder über Offline-Nesting nach
+  der Strömung im LES-Fenster. **Einschwingen:** Die ersten Stunden können noch vom Start der Strömung
+  beeinflusst sein. Die bisher genannten 3 bis 6 Stunden sind ein Richtwert, keine für jeden Fall
+  nachgewiesene Grenze. KlimaCheck bestimmt diese Dauer nicht für den einzelnen Lauf. Wähle eine spätere
+  Ortszeit und berücksichtige die [Grenzen des Einschwingkriteriums](../../palm/methode-les-tagesgang.md#14-vorlauf-les-beginn-und-einschwingen-literaturstand-geprüft-22122026).
+  Ränder über Offline-Nesting nach
   [Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021) (dynamischer Treiber aus PALM-meteo), Turbulenz am
   Einströmrand aus dem synthetischen Turbulenzgenerator. Ergebnisse: Θ, Wind, Oberflächen und
   BIO (T_mrt, UTCI; [Fröhlich und Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).

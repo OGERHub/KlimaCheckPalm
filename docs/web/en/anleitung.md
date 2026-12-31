@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 5776e2cc6fd3cb8313c9e1e44af2be59e3e2c6f384ee0ec48e3239b59f884086 -->
+<!-- source-sha256: d5f0c6a823d86348f74d709ca074c34c3c34a667f371067a213fb126d79218c7 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -70,13 +70,17 @@ can make changes. Tools such as new buildings and demolition can also be availab
 |---|---|---|
 | Simple | Choose the area and scenario and design them with tools and materials; compare with the existing-state run. Day, weather, margin and computation values are fixed and shown as a short text in the form | surface run only |
 | Teaching | also choose day, weather (ideal day or measurement series) and surroundings; your own measurement series, open data, materials and learning paths as your rights allow | surface run only |
-| Research | all settings, plus LES (large-eddy simulation: it computes the air flow itself) | surface and LES |
+| Research | all settings, plus LES (large-eddy simulation: it computes the air flow itself); experimental RANS is also available with separately granted PALM expert access | surface and LES; RANS with expert access |
 
 The surface run prescribes air and wind and computes radiation, surfaces and soil.
 The administration sets the highest level on your account. If you may switch, choose a lower level at the top and
 switch back again. The browser remembers your choice; if it is no longer allowed, the highest allowed level applies.
 The choice only changes the view: the server checks what you may save, build and start against your highest level.
 Results of existing LES runs remain visible at every level, as far as you may see the run.
+
+RANS is a separate experimental workflow. It requires Research and PALM
+expert access granted to the account; Research alone does not grant that
+access. [RANS workflow](../../palm/experten-referenzfaelle.en.md#experimental-rans-workflow)
 
 At Simple and Teaching, technical terms are shorter and tree species have common names. Long help texts and the
 i buttons next to quantities appear from Teaching. Only Research shows the expert quantities in the results, the
@@ -716,7 +720,12 @@ See [Forcing, section 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windsti
 
 ## 8. Prepare a simulation
 
-New cases are created in the **case form** under **Plan simulation**. **Save case recipe** in the **Review** step
+New cases are created in the **case form** under **Plan simulation**.
+At **Simple**, **Compute baseline** or **Compute my idea** in **Review** saves
+the inputs and submits the simulation directly to the queue. Weather and
+computation settings stay fixed.
+
+From **Teaching**, review weather and settings separately from starting the run. **Save case recipe** in the **Review** step
 reserves a new job directory `KC_JOBS/<fall>` and freezes the input. Below the form you can then expand the full
 recipe to inspect it or download it as JSON. **Build inputs only**
 generates the model files. **Start with this recipe** builds them and adds the case to the queue
@@ -741,9 +750,11 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
 ![Three computation modes: LES, RANS and surface compared](../../../web/klimacheck_web/static/groessen/rechenarten.svg)
 
 - **LES mode.** By default, start with 24 h of surface spin-up, then run large-eddy simulation of the airflow
-  within the LES time window. **Settling:** the first hours of the LES cannot be evaluated yet, because the airflow
-  still has to develop. Guide value: 3 to 6 hours. KlimaCheck does not yet determine this duration for each run;
-  evaluate maps and daily cycles only after it. The boundaries use offline nesting after
+  within the LES time window. **Flow adjustment:** early hours may still be affected by the initial airflow.
+  The previously stated 3 to 6 hours are a guide, not a demonstrated limit for every case.
+  KlimaCheck does not determine this duration for individual runs. Choose a later local time and consider
+  the [limits of the adjustment criterion](../../palm/methode-les-tagesgang.en.md#14-spin-up-les-start-and-flow-adjustment-literature-status-checked-22-december-2026).
+  The boundaries use offline nesting after
   [Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021) (dynamic driver from PALM-meteo). A synthetic turbulence
   generator supplies the inflow boundary. Outputs include Θ, wind, surfaces and BIO (T_mrt, UTCI,
   [Fröhlich and Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).

@@ -351,7 +351,7 @@ default case-builder settings and flat terrain:
 
 ### 6.3 Buffer
 
-New LES recipes offer **Literature-based** and **Maximum reduction** buffer
+New LES recipes offer **Following the literature** and **Reduced to the minimum** buffer
 cards. The wind-based calculation uses hourly inflow, with a default factor
 of 2; the uniform buffer uses the same width on every side. FFT adjustment
 can change the requested widths. Use the actual widths recorded in the case.
@@ -425,8 +425,8 @@ forcing or buffer choices.
   diurnal cycle (adjustment takes 3 to 6 h, section 14). The table shows
   that a narrow buffer affects the core within the first seconds.
   The size of the wind distortion after adjustment has not been
-  studied. The **Maximum reduction** card in the case form therefore
-  carries a risk notice and **Literature-based** remains the default
+  studied. The **Reduced to the minimum** card in the case form therefore
+  carries a risk notice and **Following the literature** remains the default
   (DECISIONS 25 December).
 
 ### 6.4 Grid point counts

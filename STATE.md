@@ -1,5 +1,38 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Kurzanleitung, Stufen und Sichtbarkeit (31.12.2026)
+
+Die Kurzanleitung ist in Deutsch und Englisch im heutigen beschreibenden
+Umfang vollständig am Code und an den vorhandenen Belegen abgeglichen.
+Sie unterscheidet die Anlage einer Idee in Einfach von der Szenariokopie
+ab Unterricht und den direkten Rechenauftrag von Speichern und Starten.
+Sichtbarkeit, Rechenrechte, Vergleichsrichtung und profilabhängiger Export
+sind präzisiert. Anleitung und Kurzanleitung ordnen den bisherigen
+Einschwingrichtwert als nicht für jeden Fall nachgewiesene Grenze ein.
+
+Die ausführliche Anleitung nennt in beiden Sprachen den gesonderten
+experimentellen RANS-Zugang. Zwei Oberflächenhinweise zur Sichtbarkeit
+berücksichtigen Administration und ausdrücklich zugeordnete Mitglieder,
+auch nach Rücknahme einer Freigabe. Die englische LES-Methode verwendet
+für beide Pufferkarten die tatsächlichen Beschriftungen des Sprachkatalogs.
+Zugriffsregeln, Rechenwege, Fallvorgaben und Materialwerte sind unverändert.
+
+Auf Basis von `0121ee8` plus Arbeitsbaum bestanden 125 ausgewählte Tests und
+getrennt eine weitere Sprachprüfung der Nachrichtenfunktion. Drei
+JavaScript-Komponentenprüfungen bestanden ebenfalls. Ein neuer Test führt
+Anmeldung, gespeicherte Freigabe und Rücknahme mit künstlichen Zugängen,
+echten Endpunkten und Threads aus; die Test-Szenariodatei bleibt bytegleich.
+Die anfangs beobachteten ASGI-Zeitlimits sind durch Verwendung der bereits
+vorhandenen getakteten Testhilfe in den betroffenen Testaufrufen behoben.
+Die Fünf-Sekunden-Frist und sämtliche bisherigen Zusicherungen bleiben
+bestehen. Beide Nutzerhilfen sind neu gebaut.
+
+Der Dateiabschluss betrifft die Kurzanleitung DE/EN. Die ausführliche
+Anleitung ist in den benannten Abschnitten zusätzlich geprüft; ihr übriger
+Rest und der der LES-Methode bleiben je Datei erfasst. Eine vollständige
+Browser-, System- oder Betriebsabnahme ist das nicht. Änderungen dieses
+Blocks noch nicht committet; Auslieferung im laufenden Dienst nicht geprüft.
+
 ## Fachabgleich 0.3: Puffer, Startwind und historische Versuche (31.12.2026)
 
 Die LES-Methode und ihre englische Gegenfassung unterscheiden die heutigen
@@ -29,7 +62,7 @@ Browserabnahme oder PALM-Rechnung. Beide Nutzerhilfen sind neu gebaut.
 Der zusätzliche Abgleich betrifft die benannten Methoden- und Hilfeabschnitte.
 Weitere historische Laufzahlen, STG-/Werkzeugdetails und die übrigen
 Bedienabschnitte behalten ihren Rest je Datei; kein vollständiger Abschluss
-der LES-Methode oder der Bedienhilfen. Noch nicht committet; die Auslieferung
+der LES-Methode oder der Bedienhilfen. Mit `0121ee8` committet; die Auslieferung
 im laufenden Dienst ist nicht geprüft.
 
 ## Fachabgleich 0.3: Grundlagen und weitere LES-Aussagen (31.12.2026)
@@ -528,7 +561,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `b0bf3af`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `0121ee8`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -561,7 +594,8 @@ auf ihre jeweils genannten Quellstände.
 | GeoPackage-Vorlagen und Modellpaket | Präzisierungen in `33ebfdd` enthalten | Drei neue Tests, alle 22 OpenData-Tests und gemeinsame Auswahl von 199 Tests bestanden; Auslieferung nicht geprüft |
 | Installationsleitfaden und Analyse | Abgleich und drei neue Tests in `d253f56` enthalten | 177 ausgewählte Tests und Compilervergleich am PALM-Original bestanden; reale System-/Betriebsabnahme bleibt offen |
 | Grundlagen und weitere LES-Aussagen | SCIENCE DE/EN, Methodenabschnitte und Hilfetext in `b0bf3af` enthalten | Abschlussauswahl mit 461 bestandenen und drei übersprungenen Tests; übrige Methoden-/Bedienabschnitte offen |
-| Puffer, Startwind und historische Versuche | Weitere Methoden- und Hilfekorrekturen sowie Original-Plugintest im Arbeitsbaum | 268 Tests bestanden, drei übersprungen; Fallformular-Komponentenprüfung bestanden; übriger Dateiabschluss und Auslieferung offen |
+| Puffer, Startwind und historische Versuche | Methoden- und Hilfekorrekturen sowie Original-Plugintest in `0121ee8` enthalten | 268 Tests bestanden, drei übersprungen; Fallformular-Komponentenprüfung bestanden; übriger Dateiabschluss und Auslieferung offen |
+| Kurzanleitung, Stufen und Sichtbarkeit | Beschreibender Dateiabschluss der Kurzanleitung DE/EN, weitere Anleitungsteile und Oberflächenhinweise im Arbeitsbaum | 125 Tests und zusätzliche Sprachprüfung bestanden, drei JavaScript-Komponentenprüfungen bestanden; übrige Anleitungsteile, Browserabnahme und Auslieferung offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

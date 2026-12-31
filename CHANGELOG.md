@@ -10,6 +10,15 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Kurzanleitung und Anleitung unterscheiden in Deutsch und Englisch die
+  Ideenanlage und den Rechenstart je Stufe, benennen Sichtbarkeit und
+  RANS-Expertenfreigabe genauer und begrenzen den Einschwingrichtwert.
+  Zwei Oberflächenhinweise zur Sichtbarkeit sind berichtigt; die englische
+  LES-Methode nennt die tatsächlichen Pufferkarten. Ein neuer Test prüft
+  gespeicherte Freigabe und Rücknahme mit echten Endpunkten. Vorhandene
+  API-Prüfungen verwenden die bereits geprüfte getaktete Testhilfe bei
+  gleicher Frist und unveränderten Zusicherungen. Rechenwege und
+  Zugriffsregeln bleiben unverändert.
 - LES-Methode und Bedienhinweise trennen heutige Puffer- und Startwindvorgaben
   von historischen Versuchen. Alte Laufzeitprognose, RANS-Ausschluss und
   damalige Aufgaben sind eingeordnet; der Puffervergleich benennt seine
