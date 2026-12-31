@@ -21,7 +21,7 @@ Keine Standortdaten oder laufenden Rechnungen geändert.
 
 Der neue Nachweis betrifft die benannten Vertragsabschnitte; übrige Teile
 des Standortvertrags bleiben mit ihrem Rest in der Arbeitsliste erfasst.
-Noch nicht committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+Mit `7ae2db7` committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
 
 ## Fachabgleich 0.3: Import- und Erfassungsregeln (31.12.2026)
 
@@ -47,7 +47,7 @@ abgeglichen; beide Nutzerhilfen sind neu gebaut.
 Geändert sind Dokumentation und Tests, keine Import-, Erfassungs- oder
 Rechenlogik. Der neue Abgleich schließt die benannten Vertragsabschnitte
 ab, nicht den übrigen Standortvertrag oder den gesamten OpenData-Bericht.
-Noch nicht committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+Mit `552ee06` committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
 
 ## Materialkarte: zusätzliche Kontrastansicht (31.12.2026)
 
@@ -325,9 +325,9 @@ Datei-Prüfsummen sind unverändert. Der Quellstand ist im bestätigten
 Public-Neustart enthalten. Eine vollständige Browserprüfung der Herkunftsanzeige
 ist dadurch nicht belegt.
 
-## Aktuelle Einordnung für 0.3 (30.12.2026)
+## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `45e9fbc`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `7ae2db7`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -352,6 +352,8 @@ auf ihre jeweils genannten Quellstände.
 | Dateiabschluss Materialbericht | Abgleich in `de78d3f` enthalten | 202 Tests, Schema und Originaltabellenvergleich bestanden; Auslieferung nicht geprüft |
 | Historischer Homogenisierungsbericht | Einordnung in `49b5105` enthalten | Dokumentation formal geprüft; übrige historische Zahlen nicht neu abgeglichen |
 | Kontrastansicht Materialkarte | Ergänzung in `45e9fbc` enthalten | Acht JavaScript-Komponentenprüfungen, gemeinsame Auswahl damals 205 Tests; vollständiger Browsernachweis und Auslieferung nicht geprüft |
+| Import- und Erfassungsregeln | Abgleich in `552ee06` enthalten | Vier neue Tests; gemeinsam mit Kronenvolumen 167 Tests bestanden; benannte Vertragsabschnitte geprüft, übriger Dateiabschluss und Auslieferung offen |
+| Aufgelöste Kronenvolumen | Abgleich in `7ae2db7` enthalten | Vier neue Tests; alle zehn Kronenvolumentests und gemeinsame Auswahl von 167 Tests bestanden; bestehende Prüfregeln und Rechenwege unverändert, Auslieferung nicht geprüft |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 
