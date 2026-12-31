@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="KlimaCheck Redaktion">
+  <diagram id="m17-sicherungspunkte" name="Sicherungspunkte: LES in Teilen">
+    <mxGraphModel dx="1500" dy="700" page="1" pageWidth="1500" pageHeight="700" kc_source_path="docs/laufverwaltung.md" kc_source_block="4" kc_source_sha256="0df6ec5afbb61c8e333eccb0a777eb13ead17cc623a3a5764421e23d96c079f4" kc_source_en_sha256="f976f202a45709280f0ea29a12cfb5ba4a0a74bb91bff6e0f16424a8f18c503f">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e0" value="" kc_en="" edge="1" parent="1" source="T0" target="W" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1" value="DO_STOP_NOW im Arbeitsordner" kc_en="DO_STOP_NOW in the working folder" edge="1" parent="1" source="W" target="S" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="" kc_en="" edge="1" parent="1" source="S" target="T1" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="" kc_en="" edge="1" parent="1" source="T1" target="W" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=0.0;entryX=0.5;entryY=1.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1230" y="285" />
+              <mxPoint x="650" y="285" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="" kc_en="" edge="1" parent="1" source="T0" target="E" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="" kc_en="" edge="1" parent="1" source="T1" target="E" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.0;exitY=0.5;entryX=1.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="" kc_en="" edge="1" parent="1" source="E" target="D" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="T0" value="Teil 0&#10;palmrun -a 'd3# restart'" kc_en="Part 0&#10;palmrun -a 'd3# restart'" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="30" y="110" width="310" height="100" />
+        </mxCell>
+        <mxCell id="W" value="60 min Wandzeit&#10;oder sichern" kc_en="60 min wall time&#10;or save" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="500" y="110" width="300" height="100" />
+        </mxCell>
+        <mxCell id="S" value="RESTART/&lt;fall&gt;_d3d.NNN&#10;nur die jüngste bleibt" kc_en="RESTART/&lt;case&gt;_d3d.NNN&#10;only the latest is kept" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="110" width="440" height="100" />
+        </mxCell>
+        <mxCell id="T1" value="Teil n&#10;palmrun -a 'd3r restart'&#10;INPUT/&lt;fall&gt;_p3dr" kc_en="Part n&#10;palmrun -a 'd3r restart'&#10;INPUT/&lt;case&gt;_p3dr" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="340" width="440" height="115" />
+        </mxCell>
+        <mxCell id="E" value="end_time erreicht" kc_en="end_time reached" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="420" y="500" width="380" height="70" />
+        </mxCell>
+        <mxCell id="D" value="Restart-Daten und alte Sichtfaktordateien löschen&#10;FERTIG" kc_en="Delete restart data and old view factor files&#10;FERTIG" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="920" y="540" width="530" height="90" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

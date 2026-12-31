@@ -1,0 +1,142 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="KlimaCheck Redaktion">
+  <diagram id="m17-ablauf" name="Ablauf eines Laufs">
+    <mxGraphModel dx="1500" dy="1340" page="1" pageWidth="1500" pageHeight="1340" kc_source_path="docs/laufverwaltung.md" kc_source_block="2" kc_source_sha256="8756eab068da138248db3d80a968b7293eb3ad96b25b08fcebef2bfc5c54c540" kc_source_en_sha256="89a353275b8444014ef9272cb8042809879c8a0cc0d9c9b2360c4f7c1de79d86">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e0" value="" kc_en="" edge="1" parent="1" source="O" target="E" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1" value="" kc_en="" edge="1" parent="1" source="C" target="E" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.0;exitY=0.5;entryX=1.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="" kc_en="" edge="1" parent="1" source="E" target="Q" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="" kc_en="" edge="1" parent="1" source="Q" target="A" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="" kc_en="" edge="1" parent="1" source="A" target="Z" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="reicht nicht" kc_en="not sufficient" edge="1" parent="1" source="Z" target="H" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.0;exitY=0.5;entryX=1.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="" kc_en="" edge="1" parent="1" source="H" target="A" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="reicht" kc_en="sufficient" edge="1" parent="1" source="Z" target="L" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" value="" kc_en="" edge="1" parent="1" source="L" target="B" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="750" y="935" />
+              <mxPoint x="185" y="935" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" value="" kc_en="" edge="1" parent="1" source="B" target="P" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" value="" kc_en="" edge="1" parent="1" source="P" target="R" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" value="" kc_en="" edge="1" parent="1" source="R" target="ZS" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" value="" kc_en="" edge="1" parent="1" source="ZS" target="G" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" value="" kc_en="" edge="1" parent="1" source="L" target="ST" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" value="" kc_en="" edge="1" parent="1" source="L" target="PR" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e15" value="" kc_en="" edge="1" parent="1" source="G" target="F" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=0.0;exitY=0.5;entryX=1.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="O" value="Oberfläche: Starten; Kommandozeile: Batch anlegen" kc_en="Interface: start; command line: create batch" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="30" y="70" width="650" height="70" />
+        </mxCell>
+        <mxCell id="C" value="Kommandozeile: einreihen &lt;fall&gt;" kc_en="Command line: einreihen &lt;case&gt;" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="850" y="70" width="600" height="70" />
+        </mxCell>
+        <mxCell id="E" value="einreihen()" kc_en="einreihen()" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="550" y="210" width="400" height="65" />
+        </mxCell>
+        <mxCell id="Q" value="warteschlange neben KC_BATCHES&#10;&lt;nr&gt;_&lt;fall&gt;.json" kc_en="warteschlange next to KC_BATCHES&#10;&lt;no&gt;_&lt;case&gt;.json" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="500" y="340" width="500" height="80" />
+        </mxCell>
+        <mxCell id="A" value="Abarbeiter alle 5 s:&#10;erster Eintrag zuerst" kc_en="Worker every 5 s:&#10;first entry first" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="500" y="490" width="500" height="80" />
+        </mxCell>
+        <mxCell id="Z" value="Zulassung&#10;physische Kerne, real verfügbarer RAM" kc_en="Admission&#10;physical cores, actually available RAM" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="500" y="650" width="500" height="80" />
+        </mxCell>
+        <mxCell id="H" value="Hinweis in status.json&#10;spätere Einträge warten mit" kc_en="Reason in status.json&#10;later entries wait as well" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="30" y="650" width="350" height="80" />
+        </mxCell>
+        <mxCell id="L" value="Laufprozess (eigene Prozessgruppe)" kc_en="Run process (own process group)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="500" y="810" width="500" height="70" />
+        </mxCell>
+        <mxCell id="ST" value="&lt;job&gt;/status.json" kc_en="&lt;job&gt;/status.json" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1080" y="790" width="370" height="60" />
+        </mxCell>
+        <mxCell id="PR" value="warteschlange/protokoll.jsonl" kc_en="warteschlange/protokoll.jsonl" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1080" y="890" width="370" height="60" />
+        </mxCell>
+        <mxCell id="B" value="Fall bauen (falls nötig)" kc_en="Build case (if needed)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="30" y="1000" width="310" height="80" />
+        </mxCell>
+        <mxCell id="P" value="pmeteo (nur LES)" kc_en="pmeteo (LES only)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="410" y="1000" width="260" height="80" />
+        </mxCell>
+        <mxCell id="R" value="palmrun&#10;LES in Teilen mit Sicherungspunkten" kc_en="palmrun&#10;LES in parts with save points" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="740" y="1000" width="300" height="80" />
+        </mxCell>
+        <mxCell id="ZS" value="Zuschnitt und Komprimierung&#10;nur nach Erfolg (zuschnitt.py)" kc_en="Cropping and compression&#10;only after success (zuschnitt.py)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1110" y="1000" width="350" height="80" />
+        </mxCell>
+        <mxCell id="G" value="Ergebnisse ablegen" kc_en="Store results" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1110" y="1200" width="350" height="65" />
+        </mxCell>
+        <mxCell id="F" value="FERTIG, GESICHERT oder ABGEBROCHEN&#10;für Ergebnisleser" kc_en="FERTIG, GESICHERT or ABGEBROCHEN&#10;for result readers" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="480" y="1190" width="520" height="85" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

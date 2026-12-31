@@ -1,0 +1,13 @@
+<ns0:svg xmlns:ns0="http://www.w3.org/2000/svg" viewBox="0 0 400 220" font-family="system-ui,sans-serif" font-size="12" fill="#202d32">
+<ns0:title data-i18n="figure.begruenung.label_1">Green facades and roofs</ns0:title>
+<ns0:rect width="400" height="220" fill="#eaf3fb" />
+<ns0:rect x="0" y="186" width="400" height="34" fill="#bdb4a6" />
+<ns0:rect x="110" y="70" width="140" height="116" fill="#c98f6b" />
+<ns0:rect x="104" y="58" width="152" height="14" fill="#6b8e23" />
+<ns0:g fill="#cfe3f3" stroke="#6b4f3a"><ns0:rect x="130" y="90" width="24" height="22" /><ns0:rect x="200" y="90" width="24" height="22" /><ns0:rect x="130" y="138" width="24" height="22" /><ns0:rect x="200" y="138" width="24" height="22" /></ns0:g>
+<ns0:g fill="#2e8b3a" fill-opacity="0.85"><ns0:rect x="110" y="70" width="14" height="116" /><ns0:rect x="236" y="120" width="14" height="66" /></ns0:g>
+<ns0:text x="260" y="66" font-weight="600" data-i18n="figure.begruenung.label_2">Roof</ns0:text><ns0:text x="262" y="80" font-size="11" data-i18n="figure.begruenung.label_3">Extensive: LAI 2</ns0:text><ns0:text x="262" y="94" font-size="11" data-i18n="figure.begruenung.label_4">Intensive: LAI 4</ns0:text>
+<ns0:text x="10" y="110" font-weight="600" data-i18n="figure.begruenung.label_5">Facade</ns0:text><ns0:text x="10" y="124" font-size="11" data-i18n="figure.begruenung.label_6">Green fraction</ns0:text><ns0:text x="10" y="138" font-size="11" data-i18n="figure.begruenung.label_7">per storey</ns0:text>
+<ns0:text x="256" y="140" font-size="11" data-i18n="figure.begruenung.label_8">Wall+window+plants=1</ns0:text><ns0:text x="260" y="154" font-size="11" data-i18n="figure.begruenung.label_9">(Window fraction by</ns0:text><ns0:text x="260" y="168" font-size="11" data-i18n="figure.begruenung.label_10">building type 0–29 %)</ns0:text>
+<ns0:text x="10" y="208" fill="#50666b" font-size="11" data-i18n="figure.begruenung.label_11">PALM: applies to all walls of the building column.</ns0:text>
+</ns0:svg>

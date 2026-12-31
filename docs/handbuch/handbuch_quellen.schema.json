@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Handbuchquellen – Konzeptvertrag 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "umfang",
+    "quellen",
+    "ersatzverweise",
+    "abhaengigkeiten"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "umfang": {
+      "enum": [
+        "ausschnitt",
+        "vollstaendig"
+      ]
+    },
+    "quellen": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/quelle"
+      }
+    },
+    "ersatzverweise": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "von_pfad",
+          "von_fragment",
+          "nach",
+          "klasse"
+        ],
+        "properties": {
+          "von_pfad": {
+            "type": "string"
+          },
+          "von_fragment": {
+            "type": "string"
+          },
+          "nach": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "quelle",
+              "block"
+            ],
+            "properties": {
+              "quelle": {
+                "type": "string"
+              },
+              "block": {
+                "type": "string"
+              }
+            }
+          },
+          "klasse": {
+            "const": "L2"
+          }
+        }
+      }
+    },
+    "abhaengigkeiten": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pfad",
+          "rolle"
+        ],
+        "properties": {
+          "pfad": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+          },
+          "rolle": {
+            "enum": [
+              "daten",
+              "modul",
+              "grafikquelle",
+              "grafikausgabe",
+              "lizenz"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "quelle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pfad",
+        "datei_sha256",
+        "bloecke"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^M[0-9]{2}$"
+        },
+        "pfad": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+        },
+        "datei_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bloecke": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "gegenfassungen_sha256": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "adresse",
+        "sprache",
+        "gegenfassung",
+        "abgleich",
+        "zielbaende",
+        "zielabschnitt",
+        "auslassungsgrund",
+        "vorverarbeitung"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "adresse": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kontext_ueberschriften",
+            "von",
+            "bis_vor",
+            "sha256"
+          ],
+          "properties": {
+            "kontext_ueberschriften": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "von": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bis_vor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "sprache": {
+          "enum": [
+            "de",
+            "en",
+            "gemeinsam"
+          ]
+        },
+        "gegenfassung": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quelle",
+                "block"
+              ],
+              "properties": {
+                "quelle": {
+                  "type": "string"
+                },
+                "block": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "abgleich": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quelle_sha256",
+                "gegenfassung_sha256",
+                "vermerk"
+              ],
+              "properties": {
+                "quelle_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "gegenfassung_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "vermerk": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "zielbaende": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "band1",
+              "band2",
+              "bewusst_ausgelassen"
+            ]
+          }
+        },
+        "zielabschnitt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "auslassungsgrund": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vorverarbeitung": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "literatur_sammeln"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "pfad": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "zielbaende": {
+                "contains": {
+                  "const": "bewusst_ausgelassen"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "zielbaende": {
+                "maxItems": 1
+              },
+              "auslassungsgrund": {
+                "type": "string",
+                "minLength": 1
+              },
+              "zielabschnitt": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "zielabschnitt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "auslassungsgrund": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

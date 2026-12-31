@@ -1,0 +1,165 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="KlimaCheck Redaktion">
+  <diagram id="m17-zustaende" name="Zustände in status.json">
+    <mxGraphModel dx="1450" dy="1384" page="1" pageWidth="1450" pageHeight="1384" kc_source_path="docs/laufverwaltung.md" kc_source_block="3" kc_source_sha256="d09b3f00fba4136bc2694983e4b0642ad7c4d7db21908b16071664c4567a4695" kc_source_en_sha256="af270de2ae50bb84a55f774ff4e784d28c99893164ff6c08c6fce984b77777cb">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e0" value="einreihen" kc_en="queue" edge="1" parent="1" source="r0a" target="r0b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1" value="zugelassen" kc_en="admitted" edge="1" parent="1" source="r1a" target="r1b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="entfernen" kc_en="remove" edge="1" parent="1" source="r2a" target="r2b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="gebaut" kc_en="built" edge="1" parent="1" source="r3a" target="r3b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="Fallbau fehlgeschlagen" kc_en="case build failed" edge="1" parent="1" source="r4a" target="r4b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="palmrun finished" kc_en="palmrun finished" edge="1" parent="1" source="r5a" target="r5b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="PALM oder pmeteo abgebrochen" kc_en="PALM or pmeteo aborted" edge="1" parent="1" source="r6a" target="r6b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="abbrechen" kc_en="cancel" edge="1" parent="1" source="r7a" target="r7b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" value="abbrechen" kc_en="cancel" edge="1" parent="1" source="r8a" target="r8b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" value="anhalten / fortsetzen" kc_en="pause / resume" edge="1" parent="1" source="r9a" target="r9b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" value="sichern" kc_en="save" edge="1" parent="1" source="r10a" target="r10b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" value="weiterrechnen" kc_en="continue" edge="1" parent="1" source="r11a" target="r11b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" value="weiterrechnen (mit Sicherung)" kc_en="continue (with save point)" edge="1" parent="1" source="r12a" target="r12b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" value="weiterrechnen (mit Sicherung)" kc_en="continue (with save point)" edge="1" parent="1" source="r13a" target="r13b" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r0a" value="Start" kc_en="Start" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="75" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r0b" value="queued&#10;wartet" kc_en="queued&#10;queued" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="75" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r1a" value="queued&#10;wartet" kc_en="queued&#10;queued" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="166" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r1b" value="building&#10;wird vorbereitet" kc_en="building&#10;building" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="166" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r2a" value="queued&#10;wartet" kc_en="queued&#10;queued" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="257" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r2b" value="cancelled&#10;abgebrochen" kc_en="cancelled&#10;cancelled" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="257" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r3a" value="building&#10;wird vorbereitet" kc_en="building&#10;building" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="348" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r3b" value="running&#10;läuft (ggf. angehalten)" kc_en="running&#10;running (possibly paused)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="348" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r4a" value="building&#10;wird vorbereitet" kc_en="building&#10;building" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="439" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r4b" value="failed&#10;abgebrochen" kc_en="failed&#10;failed" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="439" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r5a" value="running&#10;läuft (ggf. angehalten)" kc_en="running&#10;running (possibly paused)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="530" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r5b" value="done&#10;fertig" kc_en="done&#10;done" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="530" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r6a" value="running&#10;läuft (ggf. angehalten)" kc_en="running&#10;running (possibly paused)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="621" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r6b" value="failed&#10;abgebrochen" kc_en="failed&#10;failed" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="621" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r7a" value="building&#10;wird vorbereitet" kc_en="building&#10;building" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="712" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r7b" value="cancelled&#10;abgebrochen" kc_en="cancelled&#10;cancelled" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="712" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r8a" value="running&#10;läuft (ggf. angehalten)" kc_en="running&#10;running (possibly paused)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="803" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r8b" value="cancelled&#10;abgebrochen" kc_en="cancelled&#10;cancelled" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="803" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r9a" value="running&#10;läuft (ggf. angehalten)" kc_en="running&#10;running (possibly paused)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="894" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r9b" value="running&#10;läuft (ggf. angehalten)" kc_en="running&#10;running (possibly paused)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="894" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r10a" value="running&#10;läuft (ggf. angehalten)" kc_en="running&#10;running (possibly paused)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="985" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r10b" value="saved&#10;gesichert" kc_en="saved&#10;saved" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="985" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r11a" value="saved&#10;gesichert" kc_en="saved&#10;saved" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="1076" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r11b" value="queued&#10;wartet" kc_en="queued&#10;queued" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="1076" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r12a" value="failed&#10;abgebrochen" kc_en="failed&#10;failed" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="1167" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r12b" value="queued&#10;wartet" kc_en="queued&#10;queued" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="1167" width="380" height="65" />
+        </mxCell>
+        <mxCell id="r13a" value="cancelled&#10;abgebrochen" kc_en="cancelled&#10;cancelled" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="35" y="1258" width="340" height="65" />
+        </mxCell>
+        <mxCell id="r13b" value="queued&#10;wartet" kc_en="queued&#10;queued" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="1010" y="1258" width="380" height="65" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

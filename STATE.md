@@ -1,5 +1,51 @@
 # STATE – Stand der Umsetzung
 
+## README-Handbuchlinks und Git-Übergabe vorbereitet (31.12.2026)
+
+Die README verlinkt beide Bände in beiden Sprachen als PDF und Markdown
+direkt auf die ausgegebene Generation sowie auf die Pflegeanleitung. Die
+zusätzlichen Prüfungen bleiben ausdrücklich offen. Das Quellenregister wird
+an die geänderte README angeglichen; die Bücher selbst werden dafür nicht
+neu gebaut und behalten ihren dokumentierten Quellsnapshot.
+Die zehn neuen lokalen Handbuchziele sind vorhanden; `git diff --check`
+bestand. Weitere Prüfungen wurden entsprechend der Vorgabe nicht wiederholt.
+
+Der lokale Zweig `main` steht bei `24b4aec`, der gespeicherte Vergleichsstand
+`origin/main` bei `baeb6ea`; dazwischen liegen die beiden Commits `9e45476`
+und `24b4aec`. Der Live-Abgleich mit `git ls-remote origin refs/heads/main`
+scheiterte an der Namensauflösung von `github.com`; GitHub-API und Webansicht
+waren über das Webwerkzeug ebenfalls nicht erreichbar. Ein aktueller
+Gleichstand mit GitHub ist daher nicht nachgewiesen. Git-Schreibbefehle,
+Push und eine Bereitstellung auf Ada wurden nicht ausgeführt.
+
+## Handbücher ausgegeben; ergänzende Prüfungen vertagt (31.12.2026)
+
+Beide Bände sind in Deutsch und Englisch als Markdown und PDF unter
+`docs/handbuch/aktuell/` ausgegeben. Generation:
+`20261231T193726Z-2-d48cb251-d95c8a01d3`, Basiscommit `24b4aec` plus
+Handbuch-Arbeitsstand. Der tatsächlich ausgeführte Bau mit
+`--streng-sprache --pruefung-spaeter` umfasst M01–M38 und meldet keine
+Sprachrückfälle. Die PDFs haben 89/85 Seiten für Band 1 (DE/EN) und
+377/357 Seiten für Band 2. Die Schriften sind eingebettet; die vier
+Druckprotokolle melden keine fehlenden Zeichen. Quell- und Ausgabehashes,
+Literatur, Belege und Satzwarnungen stehen im Generationsmanifest.
+
+Die Projektleitung hat die sofortige Ausgabe beauftragt und zusätzliche
+Prüfrunden ausdrücklich auf den nächsten Zyklus verschoben. Offen bleiben
+Komponenten-/Fehlerfalltests des neuen Bauwerkzeugs, vollständige PDF- und
+Layoutabnahme, Nachprüfung der fünf Reviewpunkte sowie der abschließende
+Literatur-/Dokumentations-/Hilfelauf und die Werkzeugregistrierung. Die
+technische PDF-Abnahme ist im Manifest ausdrücklich als ausstehend vermerkt.
+Die Bedienhinweise stehen unter `docs/handbuch/README.md` und `.en.md`.
+Diese Status- und Pflegehinweise wurden nach der Ausgabe ergänzt; die
+Generation dokumentiert ihren davor eingefrorenen Quellsnapshot.
+
+Ada verwendet laut Projektleitung dasselbe öffentliche Repository. Eine
+Bereitstellung auf Ada wurde hier nicht ausgeführt. Die Liebig-Rechnung
+`kc_palm_liebig_v2_liebig_2027_plan_try2015_sommer_20150710_v0_2_0_1`
+im Projekt `palm_liebig_v2` meldete bei der lesenden Bestandsaufnahme noch
+`running`; Daten, Dienste und Warteschlangen wurden nicht verändert.
+
 ## Schattendach implementiert; Eingabebau geprüft, Browsernachweis offen (31.12.2026)
 
 Die beauftragte und in DECISIONS festgelegte Schattendachmaßnahme ist im

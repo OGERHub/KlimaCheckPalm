@@ -1,5 +1,26 @@
 # DECISIONS – Entscheidungen
 
+## Handbücher in der README verlinken und Git-Übergabe vorbereiten (31.12.2026)
+
+Die Projektleitung beauftragt die Verlinkung beider Handbuchbände in Deutsch
+und Englisch in der README und den Abgleich mit GitHub. Die Links führen auf
+die tatsächlichen Dateien der ausgegebenen Generation unter
+`docs/handbuch/staende/`; der lokale Verzeichnis-Symlink `aktuell` dient
+weiterhin dem lokalen Zugriff. Die Git-Schreibbefehle führt gemäß AGENTS.md
+die Projektleitung aus. Ein erneuter Buchbau und die vertagten Restprüfungen
+sind für diese Verlinkung nicht beauftragt.
+
+## Handbücher sofort ausgeben; zusätzliche Prüfungen nächster Zyklus (31.12.2026)
+
+Die Projektleitung priorisiert die sofortige ressourcenschonende Ausgabe der
+beiden Bände in Deutsch und Englisch als Markdown und PDF. Zusätzliche
+Prüfrunden und Restprüfungen werden ausdrücklich auf den nächsten Zyklus
+verschoben. Der Bau mit `--pruefung-spaeter` vermerkt die ausstehende
+PDF-Abnahme im Manifest; die Ausgabe wird nicht als vollständig geprüft
+bezeichnet. Vorhandene Schriften werden eingebettet. Ada bezieht den
+Programmstand aus demselben öffentlichen Repository; die nach Abschluss
+zu übertragende Liebig-Simulation bleibt davon getrennt in der Datenablage.
+
 ## Schattendach als Maßnahme mit freiem Luftraum darunter (31.12.2026)
 
 Die Projektleitung beauftragt den einfachsten vorgeschlagenen Einstieg:
@@ -57,6 +78,17 @@ Alternative, die 18 Quellen im englischen Handbuch als deutsche
 Rückfallkapitel stehenzulassen, wird verworfen. Der technische
 Block-Rückfallmechanismus im Sammler bleibt als Absicherung bei künftigen
 Quelländerungen erhalten.
+
+Die technische Umsetzung führt die deutschen und englischen Dateiblöcke im
+Quellenregister gemeinsam unter M01–M38. Gegenblöcke dürfen einen eigenen
+kanonischen Dateipfad tragen; Grenzen und Inhaltsprüfsummen bleiben explizit.
+Die operative Werkzeugauswahl wird mit dem vorhandenen Schattendach-Prüfrezept
+16 nachgeführt. Die lokalen Konzeptdateien werden lesend verwendet und
+bleiben erhalten; veröffentlichte Generationen liegen unter `docs/handbuch/`.
+
+Die Projektleitung begrenzt den Auslieferungsumfang anschließend ausdrücklich
+auf Markdown und PDF in beiden Sprachen und Bänden. Standalone-HTML und DOCX
+einschließlich LibreOffice-Roundtrip entfallen aus diesem Auftrag.
 
 ## Festlegungen aus dem Handbuch-Review und README-Angleichung (31.12.2026)
 

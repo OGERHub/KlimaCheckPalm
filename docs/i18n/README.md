@@ -75,6 +75,24 @@ Bedientexte und Meldungscodes direkt an den aktuellen Quellen. Die Webhilfe
 wird mit `python3 web/hilfe_bauen.py` erzeugt. Die englischen Hilfequellen
 führen einen Quellhash der jeweils abgeglichenen deutschen Fassung.
 
+## Englische Handbuchquellen
+
+Die ergänzten Gegenfassungen liegen an ihren kanonischen Pfaden neben der
+deutschen Quelle als `*.en.md`, für Zugangshinweise unter
+`docs/web/en/zugaenge.md`. `install/README.en.md` ist die durchgehende
+englische Installationsfassung. Das vollständige Dateiinventar mit
+Blockzuordnungen und Inhaltsprüfsummen steht in
+`docs/handbuch/handbuch_quellen.json` unter M01–M38.
+
+Ein `source-sha256`-Kommentar bindet die englische Datei an die vollständige
+deutsche Quelldatei. Nach Änderungen erst den Inhalt abgleichen, dann den
+Quellhash erneuern und das Quellenregister nachführen. Bei fehlender oder
+veralteter Gegenfassung kann der Handbuchbau einen sichtbaren deutschen
+Blockrückfall ausgeben; `--streng-sprache` verlangt aktuelle Gegenfassungen.
+Die Materialreferenz wird mit `scripts/gui_materialliste.py --sprache en`
+aus denselben Daten erzeugt; ihre Ursprungsbelege behalten die Originalsprache.
+Die Pflegefolge steht in [Handbücher bauen](../handbuch/README.md).
+
 ## Historische Migrationsunterlagen im Entwicklungsrepository
 
 Der frühere [Sprachmodul-Plan](sprachmodul-plan.md), die Prüfbögen und CSV-Inventare

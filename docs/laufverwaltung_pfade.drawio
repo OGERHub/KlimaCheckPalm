@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="KlimaCheck Redaktion">
+  <diagram id="m17-pfade" name="Woher die Pfade kommen">
+    <mxGraphModel dx="1500" dy="440" page="1" pageWidth="1500" pageHeight="440" kc_source_path="docs/laufverwaltung.md" kc_source_block="1" kc_source_sha256="4661e6b9e5c26e9dff5ea346e81d0ae39af69949e5f3c6b8f04e07751dd05bea" kc_source_en_sha256="03a62c59cd083c8bc104440cf1c37a52a987f9e4cc3690181a591412c28a028f">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e0" value="source in web/starten.sh" kc_en="source in web/starten.sh" edge="1" parent="1" source="U" target="S" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1" value="umgebung_laden()" kc_en="umgebung_laden()" edge="1" parent="1" source="U" target="K" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="fehlt" kc_en="missing" edge="1" parent="1" source="U" target="V" style="edgeStyle=none;rounded=0;html=0;endArrow=block;fontSize=14;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="U" value="umgebung.sh&#10;KC_DATEN, KC_JOBS, KC_BATCHES …" kc_en="umgebung.sh&#10;KC_DATEN, KC_JOBS, KC_BATCHES …" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="30" y="170" width="420" height="100" />
+        </mxCell>
+        <mxCell id="S" value="Webserver :8008&#10;mit Abarbeiter (KC_ABARBEITER=1)" kc_en="Web server :8008&#10;with worker (KC_ABARBEITER=1)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="820" y="60" width="560" height="90" />
+        </mxCell>
+        <mxCell id="K" value="Kommandozeile&#10;klimacheck_web.warteschlange / .batch" kc_en="Command line&#10;klimacheck_web.warteschlange / .batch" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="820" y="190" width="560" height="90" />
+        </mxCell>
+        <mxCell id="V" value="Vorgaben ~/klimacheck_daten&#10;(anderer Datenordner!)" kc_en="Defaults ~/klimacheck_daten&#10;(different data folder!)" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#edf5f5;strokeColor=#477580;fontColor=#173b46;fontSize=16;">
+          <mxGeometry as="geometry" x="820" y="320" width="560" height="90" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
