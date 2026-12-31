@@ -32,7 +32,7 @@ globalThis.KCFallformular=(()=>{
   // FFT-Anpassung (creu 25.12.2026): nur LES; leer = null = Vorgabe „kleiner“ bei LES (fallrezept.vorbereiten)
   fft_anpassung:['FFT-Anpassung','select',{'':'Vorgabe (kleiner)',kleiner:'kleiner',groesser:'größer',keine:'keine'}],kontext:['Umgebung um das Untersuchungsgebiet (m)','number',0,300],
   transpiration:['Verdunstung der Bäume berücksichtigen','bool'],baeume_weglassen:['Bäume ohne vollständige Maße weglassen','bool'],
-  winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
+  winddamp:['Startwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   // utc_versatz: kein Eingabefeld (creu 24.12.2026); der Server bestimmt ihn aus der Zeitzone des Pakets, das Formular zeigt ihn
   hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
   minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind des Falls (m/s)','optional',0,10,'Vorgabe der Rechenart'],
@@ -858,9 +858,9 @@ globalThis.KCFallformular=(()=>{
    pwTitel.textContent=U('ui.case_form.buffer_card.heading','Rand um das Untersuchungsgebiet');
    pwText.textContent=U('ui.case_form.buffer_card.intro','Die Modelldomain ist das Untersuchungsgebiet plus ein Rand (Puffer) auf allen Seiten. Ausgewertet wird nur das Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen. Punkte und Zellen auf den Karten gelten für die ganze Modelldomain.');
    // aus: aus der Vorlage (Rezept bearbeiten) oder aus einem festen Profil (winddamp nicht veränderbar; Teil 4a A2)
-   pwWind.textContent=controls.winddamp.lesen()?U('ui.case_form.buffer_card.winddamp_on','Randwind dämpfen: ein.')
-    :wdFest&&!d?U('ui.case_form.buffer_card.winddamp_off_profile','Randwind dämpfen: aus (aus dem Profil).')
-    :U('ui.case_form.buffer_card.winddamp_off_template','Randwind dämpfen: aus (aus der Vorlage).');
+   pwWind.textContent=controls.winddamp.lesen()?U('ui.case_form.buffer_card.winddamp_on','Startwind dämpfen: ein.')
+    :wdFest&&!d?U('ui.case_form.buffer_card.winddamp_off_profile','Startwind dämpfen: aus (aus dem Profil).')
+    :U('ui.case_form.buffer_card.winddamp_off_template','Startwind dämpfen: aus (aus der Vorlage).');
    genauerKopf.textContent=U('ui.case_form.buffer_card.details','Genauer einstellen');
    for(const id of KARTEN){const c=kk[id],s=stufen[id];
     c.titelEl.textContent=id==='verkleinert'?U('ui.case_form.buffer_card.reduced.title','Maximal verkleinert'):U('ui.case_form.buffer_card.literature.title','Nach Literatur');

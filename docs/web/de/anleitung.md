@@ -843,7 +843,7 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
   Nach dem Lauf nennen Ergebnisse, Laufliste und Bericht den Puffer: Karte, Stufe und die schmalste Seite in m und
   Haushöhen, mit ⚠ bei Risiko (unter 1 Haushöhe). Haben zwei Läufe dieselbe Pufferart, aber eine andere Stufe oder
   eine andere schmalste Seite, warnt der Vergleich ebenfalls. Er warnt auch, wenn zwei LES mit verschiedenem winddamp
-  (Randwind dämpfen) gerechnet haben. Legt ein festes Profil winddamp fest, sagt die Karte „aus dem Profil“. Fälle von vor der Pufferwahl heißen „nach Wind (vor der
+  (Startwind dämpfen) gerechnet haben. Legt ein festes Profil winddamp fest, sagt die Karte „aus dem Profil“. Fälle von vor der Pufferwahl heißen „nach Wind (vor der
   Pufferwahl)“. Eine LES, die ohne die Korrektur des Turbulenzgenerators gerechnet hat, trägt dort einen Hinweis:
   Ihre Rechenzeit ist nicht mit neuen LES vergleichbar. Neue LES bekommen die Korrektur beim Anlegen und vor dem
   Start ([Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)). Ebenso trägt eine LES ohne die
@@ -876,10 +876,13 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
 
 - **winddamp:** PALM-meteo verkleinert damit nur den Startwind der LES
   (`init_atmosphere_u`, `_v`, `_w`), nicht den Wind am Rand während der Rechnung. Mit den Werten von
-  KlimaCheck ist der Startwind in der ersten Zelle neben einem Hindernis 0, in der zweiten die Hälfte,
-  weiter weg unverändert. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden
-  (`palmmeteo_stdplugins/winddamp.py`). Im Untersuchungsgebiet ohne nachweisbare Wirkung, daher sonst standardmäßig aus;
-  beim gleichmäßigen Puffer immer ein.
+  KlimaCheck ist der zellbezogene Faktor nach einem waagerechten Gitterschritt neben einem Hindernis 0,
+  nach zwei Schritten die Hälfte, weiter weg unverändert. Auf den versetzten Windflächen gilt der kleinere
+  Faktor der Nachbarzellen. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden
+  (`palmmeteo_stdplugins/winddamp.py`). Neue LES im Fallformular haben die Dämpfung bei beiden
+  Pufferkarten ein. Vorlagen und feste Profile behalten ihren Wert, soweit die Pufferart ihn zulässt;
+  beim gleichmäßigen Puffer ist die Dämpfung immer ein. Der frühere Vergleich ohne nachweisbare
+  Wirkung im Kern betraf eine einzelne Szene und ist keine allgemeine Wirkungsaussage.
 - **Umgebung m:** Ring echter Umgebung um das Untersuchungsgebiet (Nachbargebäude, Flächen), den PALM mitrechnet,
   damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur das Untersuchungsgebiet. Nur so weit, wie das
   Standortpaket reicht. Das Feld gibt es ab der Stufe Unterricht (Oberfläche und LES), Vorgabe 0. Daneben

@@ -1,4 +1,4 @@
-"""Tests für den Simple-Forcing-Antrieb (nur numpy)."""
+"""Tests für Antriebsprofile und optional die Winddämpfung aus dem PALM-meteo-Original."""
 import math
 import sys
 import unittest
@@ -451,3 +451,54 @@ class VorlaufLuft(unittest.TestCase):
         self.assertAlmostEqual(v["formel_t_min_c"], min(t), delta=0.01)
         # eingefroren gebaut: 299,27 / 7,42 aus dem Lauftag (Befund A); neu deutlich anders
         self.assertGreater(abs(v["spinup_pt_amplitude_k"] - 7.42), 2.0)
+
+
+class WinddaempfungOriginal(unittest.TestCase):
+    def test_horizontale_abstaende_und_versetzte_windflaechen(self):
+        """PALM-meteo aus PALM 25.10.1 (GPL-3.0-or-later): unveränderter Klassenkörper,
+        nur Konfiguration, Laufzeitraster und Protokollierung isoliert bereitgestellt.
+        Die Sollfaktoren stammen aus den Abständen des künstlichen Einzelhindernisses.
+        """
+        import ast
+        import os
+        from types import SimpleNamespace
+
+        commit = "d0c15822d0c60a665445286b3036ac04eef7a3d6"
+        wurzel = Path(os.environ.get("KC_PALM_SRC", Path.home() / "dev/_palm_src" / f"palm_model_system-{commit}"))
+        quelle = wurzel / "packages/dynamic_driver/palm_meteo/palmmeteo_stdplugins/winddamp.py"
+        if not quelle.is_file():
+            self.skipTest("PALM-meteo-Original fehlt (KC_PALM_SRC)")
+        baum = ast.parse(quelle.read_text(encoding="utf-8"))
+        klasse = next(k for k in baum.body if isinstance(k, ast.ClassDef) and k.name == "WindDampPlugin")
+        hindernis = np.zeros((3, 7, 9), dtype=bool)
+        hindernis[1, 3, 4] = True
+
+        def meldung(*args, **kwargs):
+            self.fail(str(args))
+
+        raum = dict(np=np, WritePluginMixin=object,
+                    cfg=SimpleNamespace(winddamp=SimpleNamespace(stagger_method="minimum", damping_dist=2,
+                                                               num_zeroed=1),
+                                        output=SimpleNamespace(default_precision="f8")),
+                    rt=SimpleNamespace(nz=3, ny=7, nx=9, obstacle_mask=hindernis),
+                    log=lambda *a, **k: None, verbose=lambda *a, **k: None, die=meldung)
+        exec(compile(ast.Module(body=[klasse], type_ignores=[]), str(quelle), "exec"), raum)
+        plugin = raum["WindDampPlugin"]()
+        plugin.check_config()
+        felder = {"init_atmosphere_u": np.full((3, 7, 8), 3.),
+                  "init_atmosphere_v": np.full((3, 6, 9), 4.),
+                  "init_atmosphere_w": np.full((2, 7, 9), 5.),
+                  "ls_forcing_left_u": np.full((2, 3, 7), 7.)}
+        plugin.write_data(SimpleNamespace(variables=felder))
+        faktor = np.ones_like(hindernis, dtype=float)
+        for j in range(7):
+            for i in range(9):
+                abstand = abs(j - 3) + abs(i - 4)
+                faktor[1, j, i] = 0. if abstand <= 1 else .5 if abstand == 2 else 1.
+        np.testing.assert_array_equal(felder["init_atmosphere_u"],
+                                      3. * np.minimum(faktor[:, :, :-1], faktor[:, :, 1:]))
+        np.testing.assert_array_equal(felder["init_atmosphere_v"],
+                                      4. * np.minimum(faktor[:, :-1, :], faktor[:, 1:, :]))
+        np.testing.assert_array_equal(felder["init_atmosphere_w"],
+                                      5. * np.minimum(faktor[:-1, :, :], faktor[1:, :, :]))
+        np.testing.assert_array_equal(felder["ls_forcing_left_u"], 7.)

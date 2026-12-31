@@ -10,6 +10,6 @@ Die Läufe `kc_tag_v1` (Puffer 15/21/10 m, Gitter 136 × 120 × 56) und `kc_tag_
 | UTCI (°C) | 39,78 | 39,85 | 0,78 | 2,06 | 1,0 | eingehalten |
 
 **Bewertung:**
-- Alle Kernmittel liegen unter den vorab festgelegten Schwellen. Stufe 1 reicht damit für diese Szene und diesen Antrieb (Projektentscheidung 8.6 bestätigt).
+- Alle mittleren absoluten Zellabweichungen liegen unter den vorab festgelegten Schwellen. Stufe 1 reicht damit in diesem einstündigen Vergleich für diese Szene und diesen Antrieb (Projektentscheidung 8.6 bestätigt).
 - Bei UTCI liegt die mittlere Abweichung nahe an der Schwelle, das 95-%-Perzentil bei 2 K. UTCI wurde als Momentanwert verglichen und enthält damit die Turbulenzschwankung des Windes. Ein Teil der lokalen Abweichung ist deshalb nicht auf den Puffer zurückzuführen.
 - Für belastbare Aussagen zu lokalen Unterschieden sollten UTCI und T_mrt zeitlich gemittelt ausgegeben werden. Möglich ist das über eine Mittelwertausgabe der BIO-Größen, sofern PALM sie anbietet; das ist zu prüfen.

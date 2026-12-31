@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: aa331d9eb4693a4d362a7151bbfb013a400daf2dfa93b201a5684aefdcbcd8f0 -->
+<!-- source-sha256: 5776e2cc6fd3cb8313c9e1e44af2be59e3e2c6f384ee0ec48e3239b59f884086 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -827,7 +827,7 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
   After the run, results, run list and report name the buffer: card, level and the narrowest side in m and
   building heights, with ⚠ for a risk (below 1 building height). If two runs have the same buffer type but a
   different level or a different narrowest side, the comparison warns as well. It also warns when two LES runs used
-  different winddamp (boundary wind damping). If a fixed profile sets winddamp, the card says “from the profile”. Cases from before the buffer choice
+  different winddamp (initial wind damping). If a fixed profile sets winddamp, the card says “from the profile”. Cases from before the buffer choice
   are called “by wind (before the buffer choice)”. An LES that ran without the turbulence generator correction
   carries a note there: its run time is not comparable with new LES runs. New LES runs get the correction when they
   are prepared and before the start ([run management](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)).
@@ -859,10 +859,13 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
 
 - **winddamp.** PALM-meteo uses it to reduce only the initial wind of the LES
   (`init_atmosphere_u`, `_v`, `_w`), not the wind at the boundary during the run. With KlimaCheck's
-  values the initial wind is 0 in the first cell next to an obstacle and half in the second, and
-  unchanged further away. This is meant to avoid instabilities of the pressure solver in the first time
-  step (`palmmeteo_stdplugins/winddamp.py`). No effect was detected in the study area, so it is otherwise
-  off by default; with the uniform buffer it is always on.
+  values the cell factor is 0 one horizontal grid step from an obstacle, half at two steps and
+  unchanged further away. Staggered wind faces use the smaller factor of the neighbouring cells.
+  This is meant to avoid instabilities of the pressure solver in the first time step
+  (`palmmeteo_stdplugins/winddamp.py`). New LES cases in the form enable damping with both
+  buffer cards. Templates and fixed profiles retain their value where the buffer type permits it;
+  the uniform buffer always requires damping. The earlier comparison with no detectable core
+  effect concerned one scene and is not a general statement about its effect.
 - **Surroundings m.** PALM includes a ring of the actual surroundings (neighbouring buildings and
   surfaces) to account for shade and redirected wind. Results cover the study area only. The ring
   extends at most as far as the site package. The field is available from the Teaching level (surface and LES), default

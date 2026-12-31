@@ -10,6 +10,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- LES-Methode und Bedienhinweise trennen heutige Puffer- und Startwindvorgaben
+  von historischen Versuchen. Alte Laufzeitprognose, RANS-Ausschluss und
+  damalige Aufgaben sind eingeordnet; der Puffervergleich benennt seine
+  unveränderten Zahlen als mittlere absolute Zellabweichungen. Deutsch,
+  Englisch und Parameterhilfe sind abgeglichen. Die Beschriftung nennt
+  Startwind statt Randwind; Rechnung und Fallvorgaben bleiben unverändert.
 - Der Grundlagenabgleich trennt Schulstation und DWD-Quelle und präzisiert
   beide Zweige der PALM-Stammabbildung. LES-Methode und Gegenfassung
   unterscheiden Falldruck, Zeitbezug, Strahlungswahl, Rasterecke und die

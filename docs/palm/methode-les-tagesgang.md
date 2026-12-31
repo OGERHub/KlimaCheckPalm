@@ -52,7 +52,7 @@ solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle be
 | Domainhöhe | In der Vorgabe mindestens 7,5 · h_max zuzüglich Relief, Mindesthöhe und Streckungsbeginn werden ebenfalls berücksichtigt | LES-Richtlinie für gebäudeauflösende Strömung | 6.1 |
 | Vertikales Gitter | Vorgabe: 1 m Grundschichtdicke, Streckungsbeginn bei mindestens 20 m oder h_max + Relief + 5 m, auf ein Vielfaches der Grundschichtdicke aufgerundet. Darüber Streckung um 8 % bis 4 m. | fein in der Rauigkeitsunterschicht, sparsam darüber | 6.2 |
 | Höhenanker | Ein gemeinsamer Projektanker kann die Mindesthöhe der Fälle vereinheitlichen. Der Fallbau berücksichtigt auch die höchste Oberkante der gewählten Szene. | Die Auswertung prüft die tatsächlichen Gitter vor einem Vergleich. | 6.2 |
-| Puffer | homogene Oberfläche (kurzer Rasen) luv, lee und seitlich, schrittweise erweitert und auf Stabilität getestet, in der GUI ausgeblendet | Gebäude nicht am Rand; Vorlauf für die Turbulenz | 6.3 |
+| Puffer | Rasenrand nach dem Wind oder gleichmäßig; Breiten und FFT-Anpassung stehen im Fall. Die frühen Stufenversuche sind unten datiert. | Abstand zum Rand und Entwicklung der Einströmturbulenz; Sensitivität abhängig vom Fall | 6.3 |
 | Punktzahlen | Fallabhängige Zerlegung und FFT-Anpassung | Prozesszahl nach Fall, FFT-Wahl bei LES | 6.4 |
 
 ## 3. Seitenränder: warum Offline-Nesting
@@ -85,7 +85,8 @@ Im Code von PALM 25.10.1 nachgeprüft:
   gilt für diesen Code nicht.
 - Pflichten (`src/nesting_offl_mod.f90`, Zeile 2592 ff.):
   - nur in der Root-Domain;
-  - `initializing_actions = 'read_from_file'`;
+  - beim Kaltstart `initializing_actions = 'read_from_file'`; beim Restart
+    ist stattdessen `read_restart_data` zulässig;
   - Turbulenzgenerator.
 - Die Höhenstufen des Treibers müssen auf 0,1 · min(dz) genau mit `zu`/`zw`
   übereinstimmen, sonst bricht PALM mit DRV0005 ab
@@ -332,13 +333,27 @@ den Standardparametern des Fallbaus und flachem Gelände.
 
 ### 6.3 Puffer
 
+Für neue LES-Rezepte stehen die Pufferkarten „Nach Literatur“ und „Maximal
+verkleinert“ bereit. Nach Wind verwendet der Fallbau die stündliche
+Anströmung, mit Vorgabefaktor 2; der gleichmäßige Puffer hat dieselbe
+Breite auf allen Seiten. Die FFT-Wahl kann die gewünschten Breiten ändern.
+Maßgeblich sind die im Fall gespeicherten gerechneten Breiten.
+Luv und Lee orientieren sich am Verhältnis der zitierten LES-Richtlinie;
+der Seitenabstand ist eine gesonderte Projektannahme, nicht deren Vorgabe.
+[Bedienung und Grenzen](../web/de/anleitung.md#rand-ausgaben-und-modellzeit-im-fallformular)
+
+Die folgenden Stufen und Laufbefunde beschreiben den historischen
+Versuchsplan. Die damalige Stabilität eines Laufs belegt nicht automatisch
+die Stabilität anderer Standorte, Antriebe oder Pufferwahlen.
+
 - **Homogene Oberfläche:** kurzer Rasen (vegetation_type 3, soil_type 2). Das
   entspricht der Legacy-Zuordnung. Die Werte sind einstellbar.
 - **Lage:** Luv und Lee ergeben sich aus der Windrichtung. Ab ±67,5° zur
   Seitennormalen gilt eine Seite als Seitenpuffer.
 - **Kernmaske:** Mit ihr blendet die GUI die Puffer aus (Projektentscheidung).
 - **Stufen** in Vielfachen von h_max (luv/lee/seitlich): 1/1/0,5, dann 2/3/1,
-  dann 5/10/2,5. Die letzte Stufe entspricht der LES-Richtlinie. Die Stufen
+  dann 5/10/2,5. In der letzten Stufe folgen Luv und Lee der LES-Richtlinie;
+  der seitliche Wert ist die damalige Projektwahl. Die Stufen
   werden nacheinander auf Stabilität über den Tag getestet (Projektentscheidung).
 - **Stabil** heißt:
   - Der Lauf endet ohne Abbruch.
@@ -346,7 +361,7 @@ den Standardparametern des Fallbaus und flachem Gelände.
   - Die Massenkorrektur am Oberrand bleibt klein.
   - Θ driftet im Kern nicht.
 - **Festlegung 11.11.2026 (Projektentscheidung):** Stufe 1 bleibt, wenn sie über den Tag stabil ist. Zwingend ist aber ein Vergleichslauf mit Stufe 2. Er zeigt, wie empfindlich die Kernwerte auf den Puffer reagieren. Stufe 1 hat 136 × 120 m (nach der FFT-Rundung 136 × 136 m), die LES-Richtlinie ergäbe für h_max = 14,8 m etwa 322 × 174 m.
-- **Ergebnis des Vergleichs (11.11.2026):** Stufe 1 reicht. Alle Kernmittel liegen unter den Schwellen: Θ 0,08 K, Wind 0,07 m/s, T_mrt 0,26 K, UTCI 0,78 K. Bei UTCI liegt das 95-%-Perzentil bei 2,1 K, unter anderem weil Momentanwerte verglichen wurden. Bericht: [Puffervergleich](../../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
+- **Ergebnis des Vergleichs (11.11.2026):** Stufe 1 reicht in diesem einstündigen Vergleich. Die mittleren absoluten Zellabweichungen liegen unter den damaligen Schwellen: Θ 0,08 K, Wind 0,07 m/s, T_mrt 0,26 K, UTCI 0,78 K. Bei UTCI liegt das 95-%-Perzentil bei 2,1 K, unter anderem weil Momentanwerte verglichen wurden. Bericht: [Puffervergleich](../../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
 - **Nachtrag (11.11.2026, abends): Stufe 1 ist für die Stabilität zu klein.** Mit dem Standortpaket
   des Legacy-Hofs brachen alle LES mit Stufe 1 (136 × 120 Zellen) im ersten LES-Schritt ab
   (SIGFPE in `calc_ol`, `surface_layer_fluxes_mod.f90` Zeile 817), unabhängig von Startzeit
@@ -441,9 +456,11 @@ und Höhenbeschränkung stehen bei den
      vorherigen Ebene.
    - Korrektur: wie in PALM. Gegenprobe für dz = 0,5, 1 und 2 m und
      Streckhöhen 2–60 m in Schritten von 0,1 m: keine Abweichung.
-3. **Beide Fehler** stehen unverändert auch in PALM-meteo 2.8.2 (PyPI). Ein
-   Entwurf für die Meldung an die Entwickler liegt unter
-   `~/dev/_palm_runs/patches/ISSUE_palmmeteo_entwurf.md` und ist noch nicht eingereicht.
+3. **Historischer Gegencheck:** Beide Fehler wurden damals auch in
+   PALM-meteo 2.8.2 (PyPI) festgestellt. Als damaliger Stand ist ein noch
+   nicht eingereichter Entwurf unter
+   `~/dev/_palm_runs/patches/ISSUE_palmmeteo_entwurf.md` vermerkt. Das ist
+   keine erneute Prüfung heutiger Paketfassungen oder des Meldestatus.
 4. **PALM `synthetic_turbulence_generator_mod.f90`, `calc_coeff_matrix` (creu 24.12.2026):**
    - Fehler: Die LES `kc_palm_liebig_ist_ist_v0_2_0_1` brach beim Start von Teil 7 (Modellzeit 3:00) mit
      SIGFPE in Zeile 2383 ab, dritte Schleife von `calc_coeff_matrix` (Zeilen 2380–2387). Die Wurzel
@@ -492,7 +509,7 @@ und Höhenbeschränkung stehen bei den
      höchstens 1E-12 relative Abweichung (Vorlage des Projektleiters `stg_vergleich.f90`).
    - Die drei PALM-Korrekturen der Punkte 4 bis 6 und die beiden Randfehler (v am Westrand in `stg_main`,
      Feuchte `q_p` am Südrand in `nesting_offl_bc`, [DECISIONS](../../DECISIONS.md) 25.12.2026), stehen mit Datei,
-     Routine, Zeile, Folge und Beleg auf einer englischen Seite:
+     Routine, Zeile, Folge und Beleg auf der deutschen Seite mit englischer Gegenfassung:
      [PALM source corrections](palm-source-corrections.md). Dort liegt auch der Patch
      `install/patches/palm_25.10.1_klimacheck.patch` gegen das unveränderte PALM 25.10.1.
 7. **`winddamp` (PALM-meteo, berichtigt 25.12.2026):**
@@ -501,13 +518,24 @@ und Höhenbeschränkung stehen bei den
      der Rechnung. Es soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden (Docstring der
      Klasse `WindDampPlugin`).
    - Mit den Werten von KlimaCheck (`damping_dist: 2`, `num_zeroed: 1`, `stagger_method: minimum`;
-     `core/klimacheck_core/antrieb.py`, `_synthetic_text`) ist der Faktor in Hindernissen und in der ersten
-     Zelle daneben 0, in der zweiten 0,5, weiter weg 1; auf den Zellflächen gilt das Minimum der beiden
-     Nachbarzellen.
-   - Vorgabe aus (Lauf mit und ohne, Abschnitt 11); bei der Pufferart „gleichmäßig“ immer ein
+     `core/klimacheck_core/antrieb.py`, `_synthetic_text`) ist der zellbezogene Faktor in Hindernissen
+     und bei einem waagerechten Gitterschritt Abstand 0, bei zwei Schritten 0,5, weiter weg 1.
+     Gezählt werden Schritte entlang der x- und y-Achse; auf den versetzten Windflächen gilt das
+     Minimum der beiden Nachbarzellen.
+   - Neue LES im Fallformular haben `winddamp` bei beiden Pufferkarten ein.
+     Vorlagen und feste Profile behalten ihren gespeicherten Wert, soweit die
+     gewählte Pufferart ihn zulässt. „Gleichmäßig“ verlangt immer ein.
+     Der direkte Fallbau hat die Dämpfung ebenfalls an, sofern nicht
+     `--ohne-winddamp` angegeben ist. Die frühere Vorgabe aus stammt aus dem
+     historischen Versuch in Abschnitt 11 und gilt nicht allgemein für heutige Fälle
      ([DECISIONS](../../DECISIONS.md), creu 25.12.2026).
 
 ## 9. Warnungen im ersten Lauf und ihr Umgang
+
+Die datierten Laufzeiten und Fehlermeldungen sind historische Befunde.
+Für heutige Fälle gelten die gespeicherte FFT-Wahl, die Installationsprüfung
+des parallelen NetCDF und die dokumentierten Modellanpassungen. Offene
+Ursachenfragen alter Ausgabedateien sind damit nicht nachträglich geklärt.
 
 | Meldung | Bedeutung | Umgang |
 |---|---|---|
@@ -519,12 +547,22 @@ und Höhenbeschränkung stehen bei den
 
 ## 10. Laufzeit (gemessen, `kc_tag_p1`)
 
+Historischer Versuch vom 11.11.2026. Die Tagesdauer unten ist die damalige
+Hochrechnung aus 30 Minuten LES, keine aktuelle Laufzeitmessung eines Tages.
+
 - 136 × 120 × 56 Punkte, 8 Prozesse (2 × 4); 24 h Vorlauf und 30 min LES in 1144 s.
 - Davon entfallen 111 s auf den Vorlauf. Die LES braucht etwa 0,5 min Rechenzeit pro simulierter Minute, ein Tag von 08–18 Uhr also rund 5 h.
 - Anteile: prognostische Gleichungen 41 %, Drucklöser 16 % (FFT x und y zusammen 7 %), Turbulenzgenerator 14 %, Vorlauf 10 %, LSM 4 %.
 - Der Turbulenzgenerator lässt sich über `dt_stg_call` billiger machen (Doku `stg_par.yml`). Das ist noch nicht getestet.
 
-## 11. Offen
+<a id="11-offen"></a>
+
+## 11. Historische Versuche und damalige offene Punkte
+
+Dieser Abschnitt bewahrt die datierten Untersuchungen und damaligen
+Arbeitsaufträge. Heutige Rechenarten, Ausgaben und Vorgaben stehen oben,
+in Abschnitt 13 und im [Arbeitsstand](../../STATE.md). Die damaligen offenen
+Punkte sind nach diesem heutigen Stand einzuordnen.
 
 - **Vergleich mit dem reinen Oberflächenmodus (beschlossen 11.11.2026, nächste Sitzung):** Fall `kc_ofl_v1`.
   - Derselbe statische Treiber wie `kc_tag_v1`, derselbe Tag (20. Juli) und Ort, Clear-Sky mit RTM.
@@ -675,11 +713,15 @@ und Höhenbeschränkung stehen bei den
   von `winddamp` auf den Hof ist nicht nachweisbar. Die Laufzeit (3858 s gegen 2113 s bei gleicher
   Zeitschrittzahl) ist wegen gleichzeitiger Last auf hal2 nicht aussagekräftig.
 - Erledigt: Vergleichslauf Stufe 1 gegen Stufe 2 (6.3). Offen: Laufzeit des vollen Tages, zeitlich gemittelte Ausgabe von T_mrt und UTCI. BIO bietet sie an: `bio_mrt*_xy_av` und `bio_utci*_xy_av` (`biometeorology_mod.f90`, Zeile 655 ff.). UTCI wird dabei aus gemittelten Eingangsgrößen berechnet, nicht als Mittel der Momentanwerte. Ab sofort schreibt `fall_bauen.py` beide aus.
-- RANS bleibt ausgeschlossen. PALM rechnet RANS mit expliziter Diffusion, der Zeitschritt ist begrenzt durch 0,125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, Zeile 279 ff.). Gemessen bei 1 m: 0,034 s (RANS `tke-l`) gegen 0,24–0,29 s (LES).
+- RANS war in der damaligen Methodenwahl ausgeschlossen. PALM rechnet RANS mit expliziter Diffusion, der Zeitschritt ist begrenzt durch 0,125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, Zeile 279 ff.). Damals gemessen bei 1 m: 0,034 s (RANS `tke-l`) gegen 0,24–0,29 s (LES). Heute ist RANS ein gesonderter experimenteller [Rechenweg](experten-referenzfaelle.md#experimenteller-rans-rechenweg).
 - Schwelle für die Konvergenz der Puffer.
-- Sonnensegel als Maßnahme im statischen Treiber.
-- Import der Helios-Standortdaten über `core/klimacheck_core/palm_treiber.py`
-  und `domain.mit_puffer`.
+- Sonnensegel waren als Maßnahme vorgesehen; seit der Entscheidung vom
+  15.11.2026 werden sie nicht als eigene Maßnahme angeboten
+  ([DECISIONS](../../DECISIONS.md), [Studien](../studien.md)).
+- Der Import der Helios-Standortdaten über `core/klimacheck_core/palm_treiber.py`
+  und `domain.mit_puffer` war hier als damaliger Arbeitsauftrag vermerkt.
+  Der heutige Paket-/Fallbau ist oben beschrieben; der alte Eintrag ist kein
+  neuer Importauftrag oder Nachweis eines bestimmten heutigen Datenbestands.
 
 ## 12. Stand der Quellenprüfung
 
@@ -707,7 +749,7 @@ Vollständig geprüft sind unter anderem [Hellsten et al. 2021](../literatur/lit
 | Bodenfeuchte | 0,25 m³/m³, Experteneinstellung `soil_moisture`; geht auch in κ ein | DECISIONS 15.11., S0-5 | Festlegung Projektleiter |
 | Wind im Oberflächenmodus und RANS | logarithmisches Profil wie im LES-Treiber (0 unter z0, log bis 200 m, darüber konstant) über `u_profile`, `v_profile`, `uv_heights`; PALM-Warnung PAC0060 | PALM `check_parameters.f90:654–703`; DECISIONS S0-6 | PALM-Quelltext / Festlegung Projektleiter |
 | Einschwingzeit | zwei Wirbelumläufe τ (S0-10) | [kadasch2021](../literatur/literatur.md#kadasch2021), [woo2026james](../literatur/literatur.md#woo2026james), [nazarian2025urbantales](../literatur/literatur.md#nazarian2025urbantales), [nelson2017pof](../literatur/literatur.md#nelson2017pof), [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere) (Abschnitt 14) | Literatur / Festlegung Projektleiter |
-| Rauschen | Ensemble-Rezeptserie | DECISIONS 22.12.; Ensemblegröße [keskinen2025](../literatur/literatur.md#keskinen2025) (STATE.md:23) | Festlegung Projektleiter / Literatur |
+| Rauschen | Ensemble-Rezeptserie | DECISIONS 22.12.; Ensemblegröße [keskinen2025](../literatur/literatur.md#keskinen2025); Umsetzung im [Arbeitsstand](../../STATE.md) | Festlegung Projektleiter / Literatur |
 
 Weitere Quellen zu Vorlauf und Startzeit aus der Recherche vom 21.12.2026 werden nach ihrer Prüfung am
 Original ergänzt.

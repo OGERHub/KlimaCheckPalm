@@ -178,8 +178,8 @@
   },
   "winddamp": {
    "text_key": "field.simulation.winddamp",
-   "kurz": "Dämpft nur den Startwind der LES neben Hindernissen (PALM-meteo); Vorgabe aus, beim gleichmäßigen Puffer immer ein.",
-   "text": "PALM-meteo verkleinert damit nur den Anfangswind der LES (init_atmosphere_u, _v, _w), nicht den Randwind während der Rechnung. Mit den Werten von KlimaCheck ist der Startwind in der ersten Zelle neben einem Hindernis 0, in der zweiten die Hälfte. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden. Im Untersuchungsgebiet ohne nachweisbare Wirkung, daher sonst standardmäßig aus.",
+   "kurz": "Dämpft nur den Startwind der LES neben Hindernissen (PALM-meteo). Neue LES im Fallformular: ein; beim gleichmäßigen Puffer immer ein.",
+   "text": "PALM-meteo verkleinert nur den Anfangswind der LES (init_atmosphere_u, _v, _w), nicht den Randwind während der Rechnung. Der zellbezogene Faktor ist nach einem waagerechten Gitterschritt neben einem Hindernis 0, nach zwei Schritten die Hälfte. Auf versetzten Windflächen gilt der kleinere Faktor der Nachbarzellen. Das soll Instabilitäten des Drucklösers im ersten Zeitschritt vermeiden. Neue LES im Fallformular haben die Dämpfung bei beiden Pufferkarten ein. Vorlagen und feste Profile behalten ihren Wert, soweit die Pufferart ihn zulässt; beim gleichmäßigen Puffer ist die Dämpfung immer ein.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "winddamp"
   },

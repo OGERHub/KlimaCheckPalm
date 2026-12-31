@@ -1,5 +1,37 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Puffer, Startwind und historische Versuche (31.12.2026)
+
+Die LES-Methode und ihre englische Gegenfassung unterscheiden die heutigen
+Pufferkarten von den alten Stufenversuchen. Der Seitenabstand ist als
+Projektwahl von den Literaturangaben für Luv und Lee getrennt. Kaltstart
+und zulässiger Restart sind präzisiert. RANS, Sonnensegel, alte Importpläne,
+Paketfassungen und damalige offene Punkte sind mit ihrem historischen Stand
+eingeordnet. Die alte Tageslaufzeit ist ausdrücklich eine Hochrechnung.
+Im Puffervergleich sind die vorhandenen Zahlen als mittlere absolute
+Zellabweichungen bezeichnet; die Zahlen und die Ergebnis-JSON bleiben gleich.
+
+Bedienhinweise, Parameterhilfe, Sprachkataloge und Formularbeschriftungen
+nennen die Dämpfung des Startwinds statt eine Dämpfung des Randwinds.
+Neue LES im Formular haben sie bei beiden Pufferkarten ein; gespeicherte
+Vorlagen und feste Profile behalten ihren Wert, soweit die Pufferart ihn
+zulässt. Ein neuer Test führt den unveränderten Klassenkörper des gebundenen
+PALM-meteo-Plugins mit künstlichen Feldern aus. Er prüft horizontale Abstände,
+alle drei versetzten Windkomponenten und unveränderte Randwertfelder.
+Die Dämpfungsrechnung und die Fallvorgaben sind unverändert.
+
+Auf Basis von `b0bf3af` plus Arbeitsbaum bestanden 268 Tests; drei Fortran-
+prüfungen sind ohne gewählte palmrun-Konfiguration übersprungen. Die
+JavaScript-Komponentenprüfung des Fallformulars bestand ebenfalls,
+einschließlich neuer Fälle, Vorlagen und fester Profile. Das ist keine
+Browserabnahme oder PALM-Rechnung. Beide Nutzerhilfen sind neu gebaut.
+
+Der zusätzliche Abgleich betrifft die benannten Methoden- und Hilfeabschnitte.
+Weitere historische Laufzahlen, STG-/Werkzeugdetails und die übrigen
+Bedienabschnitte behalten ihren Rest je Datei; kein vollständiger Abschluss
+der LES-Methode oder der Bedienhilfen. Noch nicht committet; die Auslieferung
+im laufenden Dienst ist nicht geprüft.
+
 ## Fachabgleich 0.3: Grundlagen und weitere LES-Aussagen (31.12.2026)
 
 SCIENCE ist in Deutsch und Englisch vollständig im Umfang der Kurzfassung
@@ -529,6 +561,7 @@ auf ihre jeweils genannten Quellstände.
 | GeoPackage-Vorlagen und Modellpaket | Präzisierungen in `33ebfdd` enthalten | Drei neue Tests, alle 22 OpenData-Tests und gemeinsame Auswahl von 199 Tests bestanden; Auslieferung nicht geprüft |
 | Installationsleitfaden und Analyse | Abgleich und drei neue Tests in `d253f56` enthalten | 177 ausgewählte Tests und Compilervergleich am PALM-Original bestanden; reale System-/Betriebsabnahme bleibt offen |
 | Grundlagen und weitere LES-Aussagen | SCIENCE DE/EN, Methodenabschnitte und Hilfetext in `b0bf3af` enthalten | Abschlussauswahl mit 461 bestandenen und drei übersprungenen Tests; übrige Methoden-/Bedienabschnitte offen |
+| Puffer, Startwind und historische Versuche | Weitere Methoden- und Hilfekorrekturen sowie Original-Plugintest im Arbeitsbaum | 268 Tests bestanden, drei übersprungen; Fallformular-Komponentenprüfung bestanden; übriger Dateiabschluss und Auslieferung offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

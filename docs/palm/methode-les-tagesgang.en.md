@@ -52,7 +52,7 @@ or code locations accompany the other statements.
 | Domain height | Default at least 7.5 · h_max plus relief, also taking account of minimum height and stretching start. | LES guidance for building-resolving flow. | 6.1 |
 | Vertical grid | Default base spacing 1 m. Stretching starts at the greater of 20 m and h_max + relief + 5 m, rounded up to a multiple of the base spacing. Stretch by 8% above this, up to 4 m. | Fine in the roughness sublayer, economical above. | 6.2 |
 | Height anchor | A common project anchor can align the minimum heights of cases. The builder also considers the highest top edge of the selected scene. | The analysis checks the actual grids before comparing. | 6.2 |
-| Buffer | Uniform short grass upwind, downwind and laterally, enlarged in steps and checked for stability, hidden in the interface. | Keeps buildings away from the boundary and allows turbulence to develop. | 6.3 |
+| Buffer | Grass buffer based on the wind or equal-width; the case records widths and FFT adjustment. The early staged experiments are dated below. | Distance from the boundary and development of inflow turbulence; sensitivity depends on the case. | 6.3 |
 | Grid point counts | Case-specific decomposition and FFT adjustment. | Process count by case, choice of FFT adjustment for LES. | 6.4 |
 
 ## 3. Lateral boundaries and the rationale for offline nesting
@@ -84,7 +84,8 @@ Checked against the PALM 25.10.1 source:
   apply to this source revision.
 - Requirements (`src/nesting_offl_mod.f90`, line 2592 onward):
   - root domain only
-  - `initializing_actions = 'read_from_file'`
+  - `initializing_actions = 'read_from_file'` for a cold start;
+    `read_restart_data` is allowed for a restart
   - turbulence generator.
 - The driver's level heights must match `zu`/`zw` to within 0.1 · min(dz).
   PALM otherwise stops with DRV0005 (`src/netcdf_data_input_mod.f90`,
@@ -350,13 +351,26 @@ default case-builder settings and flat terrain:
 
 ### 6.3 Buffer
 
+New LES recipes offer **Literature-based** and **Maximum reduction** buffer
+cards. The wind-based calculation uses hourly inflow, with a default factor
+of 2; the uniform buffer uses the same width on every side. FFT adjustment
+can change the requested widths. Use the actual widths recorded in the case.
+The upwind/downwind ratio follows the cited LES guidance; the lateral
+margin is a separate project assumption, not a recommendation from that
+source. [Operation and limitations](../web/en/anleitung.md)
+
+The stages and run findings below describe the historical experimental
+plan. Stability in one run does not establish stability for other sites,
+forcing or buffer choices.
+
 - **Uniform surface.** Short grass (`vegetation_type` 3, `soil_type` 2),
   matching the legacy mapping. The values are configurable.
 - **Position.** Wind direction determines upwind and downwind. From ±67.5°
   to a side's normal, it is treated as lateral buffer.
 - **Core mask.** The interface uses the mask to hide buffers (project decision).
 - **Stages** in multiples of h_max (upwind/downwind/lateral): 1/1/0.5,
-  then 2/3/1, then 5/10/2.5. The last stage matches the LES guidance.
+  then 2/3/1, then 5/10/2.5. In the last stage, the upwind and downwind
+  distances follow the LES guidance; the lateral distance was the project choice.
   The project decision is to check the stages in order for stability
   over the day.
 - **Stability criteria:**
@@ -370,7 +384,7 @@ default case-builder settings and flat terrain:
   (136 × 136 m after FFT rounding). For h_max = 14.8 m the LES guidance
   would give about 322 × 174 m.
 - **Comparison result (11 November 2026).** Stage 1 is sufficient in
-  this comparison. All core mean differences are below thresholds:
+  this one-hour comparison. The mean absolute cell differences are below the historical thresholds:
   Θ 0.08 K, wind 0.07 m/s, T_mrt 0.26 K and UTCI 0.78 K. UTCI's
   95th percentile is 2.1 K, partly because instantaneous values were
   compared. [Buffer comparison (German)](../../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
@@ -472,9 +486,10 @@ under [PALM source corrections](palm-source-corrections.en.md#4-humidity-at-2-m)
      at the previous level.
    - Correction: follow PALM. Cross-check at dz = 0.5, 1 and 2 m, with
      stretching heights 2–60 m in 0.1 m steps, gave no differences.
-3. **Both errors** are also present in PALM-meteo 2.8.2 (PyPI).
-   The draft report to the developers is at
-   `~/dev/_palm_runs/patches/ISSUE_palmmeteo_entwurf.md` and has not been filed.
+3. **Historical cross-check.** Both errors were also found in PALM-meteo
+   2.8.2 (PyPI) at the time. The historical record lists an unsubmitted
+   draft at `~/dev/_palm_runs/patches/ISSUE_palmmeteo_entwurf.md`.
+   This is not a new check of current package versions or reporting status.
 4. **PALM `synthetic_turbulence_generator_mod.f90`, `calc_coeff_matrix`
    (creu, 24 December 2026).**
    - Error: LES `kc_palm_liebig_ist_ist_v0_2_0_1` stopped with SIGFPE at
@@ -553,14 +568,24 @@ under [PALM source corrections](palm-source-corrections.en.md#4-humidity-at-2-m)
      are unaffected.
    - With KlimaCheck settings (`damping_dist: 2`, `num_zeroed: 1`,
      `stagger_method: minimum`, `core/klimacheck_core/antrieb.py`,
-     `_synthetic_text`), the factor is 0 in obstacles and in the first
-     adjacent cell, 0.5 in the second and 1 further away. At cell faces,
-     take the minimum of the two neighbouring cells.
-   - Off by default (runs with and without, section 11) and always on
-     with an equal-width buffer. [DECISIONS (German)](../../DECISIONS.md),
-     creu, 25 December 2026.
+     `_synthetic_text`), the cell factor is 0 in obstacles and one horizontal
+     grid step away, 0.5 at two steps and 1 further away. Steps are counted
+     along the x and y axes. At staggered wind faces, use the minimum of
+     the two neighbouring cells.
+   - New LES cases in the form enable `winddamp` with both buffer cards.
+     Templates and fixed profiles retain their stored value where the
+     selected buffer type permits it. The uniform buffer always requires
+     it. Direct case building also enables damping unless
+     `--ohne-winddamp` is given. The earlier off default belongs to the
+     historical experiment in section 11 and does not apply generally to
+     current cases. [DECISIONS (German)](../../DECISIONS.md), creu, 25 December 2026.
 
 ## 9. Warnings in the first run and their treatment
+
+The dated runtimes and error messages are historical findings. Current
+cases use their recorded FFT choice, installation checks of parallel
+NetCDF and documented model adjustments. These do not retrospectively
+resolve open questions about old output files.
 
 | Message | Meaning | Treatment |
 | --- | --- | --- |
@@ -572,6 +597,9 @@ under [PALM source corrections](palm-source-corrections.en.md#4-humidity-at-2-m)
 
 ## 10. Measured runtime (`kc_tag_p1`)
 
+Historical experiment of 11 November 2026. The daily duration below was
+extrapolated from 30 minutes of LES; it is not a current full-day runtime measurement.
+
 - 136 × 120 × 56 points, 8 processes (2 × 4). 24 h spin-up and 30 min
   LES took 1144 s.
 - Spin-up took 111 s. LES uses about 0.5 min runtime per model minute,
@@ -581,7 +609,14 @@ under [PALM source corrections](palm-source-corrections.en.md#4-humidity-at-2-m)
 - `dt_stg_call` can reduce turbulence generator cost (`stg_par.yml`).
   This was not yet tested.
 
-## 11. Open points
+<a id="11-open-points"></a>
+
+## 11. Historical experiments and open points at the time
+
+This section preserves dated investigations and the work planned at the
+time. Current modes, outputs and defaults are described above, in section
+13 and in the [project status (German)](../../STATE.md). Read the old open
+points in that current context.
 
 - **Comparison with the surface-only mode (decided 11 November 2026, next session):** Case `kc_ofl_v1`.
   - The same static driver as `kc_tag_v1`, the same day (20 July) and location, clear sky with RTM.
@@ -761,13 +796,18 @@ under [PALM source corrections](palm-source-corrections.en.md#4-humidity-at-2-m)
   `bio_utci*_xy_av` (`biometeorology_mod.f90`, line 655 onwards). UTCI is computed from
   averaged inputs rather than as the mean of instantaneous UTCI values.
   `fall_bauen.py` now writes both.
-- RANS remains excluded. PALM computes RANS with explicit diffusion. The time step is
+- RANS was excluded in the original method selection. PALM computes RANS with explicit diffusion. The time step is
   limited by 0.125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, line 279 onwards).
-  Measured at 1 m: 0.034 s (RANS `tke-l`) versus 0.24–0.29 s (LES).
+  Measured at the time at 1 m: 0.034 s (RANS `tke-l`) versus 0.24–0.29 s (LES).
+  RANS is now a separate experimental [workflow](experten-referenzfaelle.en.md#experimental-rans-workflow).
 - Threshold for buffer convergence.
-- Shade sails as an intervention in the static driver.
+- Shade sails were planned as an intervention. Since the decision of
+  15 November 2026, they have not been offered as a separate intervention
+  ([DECISIONS (German)](../../DECISIONS.md), [studies (German)](../studien.md)).
 - Import of the Helios site data through `core/klimacheck_core/palm_treiber.py`
-  and `domain.mit_puffer`.
+  and `domain.mit_puffer` was recorded here as planned work at the time.
+  The current package/case workflow is described above. The old entry is
+  neither a new import task nor evidence about a particular current dataset.
 
 ## 12. Status of source review
 
@@ -801,7 +841,7 @@ The sources fully reviewed include [Hellsten et al. 2021](../literatur/literatur
 | Soil moisture | 0.25 m³/m³, expert setting `soil_moisture`; also enters κ | DECISIONS 15 November, S0-5 | Project lead decision |
 | Wind in surface mode and RANS | Logarithmic profile as in the LES driver (0 below z0, logarithmic up to 200 m, constant above), through `u_profile`, `v_profile`, `uv_heights`; PALM warning PAC0060 | PALM `check_parameters.f90:654–703`; DECISIONS S0-6 | PALM source / project lead decision |
 | Flow adjustment time | Two eddy turnover times τ (S0-10) | [kadasch2021](../literatur/literatur.md#kadasch2021), [woo2026james](../literatur/literatur.md#woo2026james), [nazarian2025urbantales](../literatur/literatur.md#nazarian2025urbantales), [nelson2017pof](../literatur/literatur.md#nelson2017pof), [woo2025atmosphere](../literatur/literatur.md#woo2025atmosphere) (section 14) | Literature / project lead decision |
-| Noise | Ensemble recipe series | DECISIONS 22 December; ensemble size: [keskinen2025](../literatur/literatur.md#keskinen2025) (STATE.md:23) | Project lead decision / literature |
+| Noise | Ensemble recipe series | DECISIONS 22 December; ensemble size: [keskinen2025](../literatur/literatur.md#keskinen2025); implementation in the [project status (German)](../../STATE.md) | Project lead decision / literature |
 
 Further sources on spin-up and start time from the search of 21 December 2026 will be added
 after checking the originals.
