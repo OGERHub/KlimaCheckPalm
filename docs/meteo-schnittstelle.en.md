@@ -30,6 +30,14 @@ local mirror. Both use the grid cell of the case. A separate station
 series retains its recorded station location.
 [Forcing options (German)](palm/antrieb-wege.md) · [Packages and provenance](ablage.en.md).
 
+An own measured series from another 1 km cell remains usable as forcing
+and is labelled “standortfremd” in the case. The same cell does not establish
+that measurements were taken directly at the study site. Suitability as
+weather forcing is assessed separately from suitability as comparison
+measurements for validation of local model results. The stored station
+coordinates and measurement heights remain relevant; the cell comparison
+does not grant validation suitability.
+
 ## Time and measurement height
 
 | Time reference | Value used at hour h |

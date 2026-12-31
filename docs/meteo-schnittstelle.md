@@ -23,6 +23,14 @@ gebaut. Beide Rasterwege nutzen die Zelle des Falls. Messreihen mit einer
 räumlich getrennten Station führen deren Lage als Herkunft mit.
 [Antriebswege](palm/antrieb-wege.md) · [Datenablage](ablage.md).
 
+Eine eigene Messreihe aus einer anderen 1-km-Zelle bleibt als Antrieb
+verwendbar und wird im Fall als „standortfremd“ gekennzeichnet. Die gleiche
+Zelle belegt keine Messung direkt am Untersuchungsort. Ob eine Station
+als Wetterantrieb geeignet ist, ist von ihrer Eignung als Vergleichsmessung
+zur Validierung örtlicher Modellergebnisse zu unterscheiden. Die
+gespeicherten Stationskoordinaten und Messhöhen bleiben dafür maßgeblich;
+der Zellvergleich erteilt keine Validierungsfreigabe.
+
 Der Server führt CSV-Vorlage und Upload über die Wetter-API. Der Parser
 prüft Kopfzeile, Einheit, Zeitfenster und Metadaten. Der Speicher schreibt
 Rohdatei und verarbeitete Reihe in das Projekt. Die Fallplanung arbeitet mit

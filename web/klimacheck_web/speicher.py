@@ -1401,9 +1401,10 @@ class Speicher:
                         # Zuordnung (Projektleiter 22.12.2026, Festlegung 6): eigene Messreihen brauchen Standort und
                         # Stationslage, bevor ein Fall sie verwendet; TRY und HOSTRADA tragen ihre Zelle selbst
                         "standort": p.get("standort"), "zelle_3034": p.get("zelle_3034"),
+                        "station_lage": p.get("station_lage"),
                         "messhoehen_m": p.get("messhoehen_m") or {},
                         "zuordnung_fehlt": (p.get("quelle") or {}).get("art") not in ("TRY", "HOSTRADA")
-                        and not (p.get("standort") and p.get("zelle_3034")),
+                        and not (p.get("standort") and p.get("zelle_3034") and isinstance(p.get("station_lage"), dict)),
                         # Tags der Reihe (reihe_tags.py, Teil 3 A): sehen alle, die die Reihe sehen
                         **self._reihe_tags_lesen(d)})
         return aus

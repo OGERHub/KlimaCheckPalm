@@ -492,3 +492,51 @@ node web/tests/test_belag_eigene_ui.js
 ```
 
 Literatur-, Hilfebau- und Dokumentationsprüfung folgen wie im vorherigen Rezept.
+
+## 13. Wetterhilfe und Zeitreihenvorschau prüfen
+
+Die Auswahl prüft Anleitung 7 mit künstlichen Stundenreihen und TRY-Dateien:
+Upload, Herkunft, Kalender, Tags, eingefrorene Fallkopie, Strahlungsübergabe
+und Windbehandlung. Eine neue Speicherprüfung baut einen Oberflächenfall
+mit angehobenem Wind und liest danach Reihe, Tagesvorschau und Kalender
+mit einem neuen Speicher. Sie vergleicht auch die Originaldateien byteweise.
+Die JavaScript-Programme prüfen tatsächliche Oberflächenfunktionen mit
+aufgezeichnetem DOM und Canvas, einschließlich beider Vorschauübersetzungen.
+
+Die binären Uploadanfragen verwenden wie die übrigen API-Prüfungen einen
+kurzen Takt für die Testschleife. Threads, Endpunkte, Binärkörper und das
+bisherige Zeitlimit von 120 Sekunden bleiben erhalten. Ein erster Aufruf
+ohne Takt wurde nach 45 Sekunden ohne Ergebnis beendet; mit Takt wird
+derselbe Uploadweg geprüft. Der zusätzliche Zuordnungstest ergänzt Angaben
+über die API, lädt mit einem neuen Speicher, speichert das Fallrezept und
+baut PALM-Eingaben. Auch eine eigene Station aus einer anderen Zelle bleibt
+als Antrieb verwendbar. Die Programme ersetzen keine Browserabnahme.
+Umfang und Ergebnisse führt [STATE](../STATE.md).
+
+Vom Repository-Stamm aus, mit `KC_PYTHON` wie in Rezept 11:
+
+```bash
+(
+  wetter_pruef_tmp=$(mktemp -d)
+  export KC_UMGEBUNG="$wetter_pruef_tmp/keine-umgebung.sh"
+  export KC_DATEN="$wetter_pruef_tmp/daten" KC_JOBS="$wetter_pruef_tmp/jobs"
+  export KC_PALM_ARBEIT="$wetter_pruef_tmp/palm" KC_PROTOKOLL="$wetter_pruef_tmp/web.jsonl"
+  export NUMBA_CACHE_DIR="$wetter_pruef_tmp/numba" PYTHONDONTWRITEBYTECODE=1
+  export PYTHONPATH="$PWD/core:$PWD/web:$PWD/validation/palm/les_tag"
+  "${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
+    web.tests.test_sprachmodul web.tests.test_hilfebau web.tests.test_reihen_import \
+    core.tests.test_antrieb core.tests.test_strahlung_begrenzung core.tests.test_reihe_tags \
+    core.tests.test_lage web.tests.test_web.Projektablage.test_messreihen \
+    web.tests.test_profile.ProfilAPI.test_messreihe_zuordnen_mit_recht_wetter_bearbeiten \
+    test_fall_bauen.GemessenerAntrieb.test_zuordnung_pflicht_und_standortfremd \
+    test_fall_bauen.GemessenerAntrieb.test_standortfremd_nur_eigene_messreihen
+  "${KC_PYTHON:-.venv/bin/python}" -B -m unittest discover \
+    -s site/gemeinsam/tests -p test_reihe_bauen.py
+  node web/tests/test_reihe_hochladen_ui.js
+  node web/tests/test_reihezuordnung_ui.js
+  node web/tests/test_fallrezept_ui.js
+)
+```
+
+Danach Literaturabgleich, Dokumentationsprüfung und Hilfebau wie in AGENTS.md.
+Es werden weder Dienste noch PALM gestartet; die Datenpfade sind temporär.

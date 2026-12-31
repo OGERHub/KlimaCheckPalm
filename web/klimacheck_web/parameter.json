@@ -349,7 +349,7 @@
    "text_key": "field.forcing.case_direction_deg",
    "titel": "Feste Windrichtung des Falls",
    "kurz": "Nur gefragt, wenn die Messreihe keine Windrichtung hat und der Rechenwind über 0 liegt (etwa durch den Mindestwind).",
-   "text": "Wind über 0 ohne Richtung kommt in keiner Rechnung vor. Hat die Reihe keine Richtung, aber der Fall Rechenwind über 0, braucht er eine ausdrücklich vorgegebene Richtung (Grad, Herkunft, 180 = Süd); ohne sie wird kein Fall angelegt. Sie steht in der Reihenkopie des Falls mit der Herkunft „im Fall vorgegeben“. Hat die Reihe eine Richtung, wird eine solche Angabe abgelehnt.",
+   "text": "Hat die Reihe keine Richtung, aber der Fall Rechenwind über 0, braucht er eine ausdrücklich vorgegebene Richtung (Grad, Herkunft, 180 = Süd); ohne sie wird kein Fall angelegt. Sie steht in der Reihenkopie des Falls mit der Herkunft „im Fall vorgegeben“. Hat die Reihe eine Richtung, wird eine solche Angabe abgelehnt. Heben sich vorhandene Windrichtungen im Mittel auf, ist das keine Windstille; im Oberflächenmodus wirkt dann nur die Windstärke ohne geografische Richtung.",
    "quelle": "anleitung.md#7-wetter-meteo-profil"
   },
   "bodenquelle": {

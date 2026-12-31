@@ -1,5 +1,126 @@
 # STATE – Stand der Umsetzung
 
+## Messreihen: Zuordnungsweg und Stationsbezug (31.12.2026)
+
+Nach Freigabe durch die Projektleitung ist eine eigene Reihe mit fehlender
+Zuordnung im Fallformular zur Bearbeitung auswählbar. Der Zuordnungsknopf
+ist damit erreichbar. Ein Speicherversuch führt bis zur erfolgten
+Zuordnung mit Erklärung zum Wetterschritt zurück. Nach dem Neuladen
+bleiben die Reihe und die übrigen Falleingaben erhalten, der Hinweis
+verschwindet und das Formular lässt sich speichern. Die vorhandene
+Prüfung im Fallbau bleibt erhalten. Die Reihenliste erkennt jetzt auch
+den Fall fehlender Stationskoordinaten bei bereits vorhandener
+Standortkennung und Zelle entsprechend der Pflichtangabe im Fallbau.
+
+Die Herkunftsangaben zeigen gespeicherte Stationskoordinaten in der
+vorliegenden Koordinatenform. Oberfläche, Anleitung DE/EN,
+Meteodatenschnittstelle DE/EN und Antriebswege unterscheiden die Eignung
+als Wetterantrieb von der Eignung als örtliche Vergleichsmessung zur
+Validierung. Die vorhandene Kennzeichnung „standortfremd“ vergleicht
+weiterhin 1-km-Zellen. Gleiche Zelle bedeutet keine bestätigte Messung
+direkt am Untersuchungsort; eine andere Zelle sperrt eigene Reihen als
+Antrieb nicht. Es gibt keine neue Entfernungsgrenze und keine automatisch
+vergebene Validierungseignung.
+
+Der neue API-Test ergänzt eine künstliche Alt-Reihe über den tatsächlichen
+Zuordnungsendpunkt, liest die Metadaten mit einem neuen Speicher, speichert
+ein Fallrezept über die Formular-API und baut dessen PALM-Eingaben über
+die Ausführungs-API ohne Start. Die Stationslage liegt in einer anderen
+Zelle: Der Bau gelingt mit Kennzeichnung „standortfremd“. Erneutes Laden
+liest das gespeicherte Rezept; Stundenwerte bleiben erhalten und die
+hochgeladene Roh-CSV wird byteweise verglichen. Die Komponentenprüfung
+verbindet die tatsächliche Wetterauswahl mit der tatsächlichen Anzeige
+des Zuordnungsknopfs und prüft das Speichern vor und nach dem
+Zuordnungsereignis, einschließlich erhaltener Falleingaben.
+
+Auf `04c553b` plus diesem Arbeitsstand bestanden 132 ausgewählte
+Python-Tests und die neun CLI-Prüfungen von `reihe_bauen.py`, zusammen
+141. Die Auswahl enthält bestehende Rechteprüfungen, die Erkennung
+fehlender Stationsangaben und den Fallbau mit gleicher beziehungsweise
+anderer Zelle. Die drei JavaScript-Komponentenprogramme für Fallformular,
+Zuordnungsdialog und Upload/Vorschau bestanden ebenfalls. Der wiederholbare
+Aufruf mit temporären Betriebspfaden steht im erweiterten
+[Prüfrezept](docs/werkzeuge.md#13-wetterhilfe-und-zeitreihenvorschau-prüfen).
+Die neuen Tests wurden gegen die tatsächlichen Rückgabeformen und
+Statusknoten berichtigt, ohne bestehende Zusicherungen zu entfernen.
+
+Eine Browserprobe mit Playwright und eingeschalteter Chromium-Sandbox
+brach in der installierten Playwright-Umgebung mit
+`AssertionError: rimraf: callback function required` ab. Deshalb gibt es
+keinen neuen Browsernachweis und keine Aussage zur Bereitstellung im
+laufenden Dienst. Die Installation wurde nicht verändert. Dienste,
+Warteschlangen und PALM wurden nicht gestartet; alle Testdaten sind
+künstlich und liegen in temporären Ordnern. Der gesamte Wetterblock steht
+weiter im Arbeitsbaum auf Basis von `04c553b`.
+
+## Fachabgleich 0.3: Wetterhilfe und Zeitreihenvorschau (31.12.2026, Teilstand)
+
+Dieser Abschnitt dokumentiert den geprüften Teilstand vor der anschließend
+freigegebenen Funktionskorrektur; deren Stand und Nachweise stehen oben.
+
+Anleitung 7 ist in Deutsch und Englisch weiter gegen Wetterauswahl,
+Reihen-Import, Kalender, Speicherung und Fallübergabe abgeglichen.
+Präzisiert sind gemeinsame Wetterauswahl, Modellzeit MEZ gegenüber der
+Ortszeit des Falls, fehlende Druckwerte, notwendige CSV-Werte und
+Strahlungsspalten, Tagesausschnitt und Windrichtungen. Die Feldhilfe nennt
+auch den vorhandenen Sonderfall sich aufhebender Windrichtungen im
+Oberflächenmodus. Rechenwege, Werte und Rechte wurden nicht geändert.
+
+Die Tagesvorschau bezeichnet ihren Wind jetzt als Reihenwind und nennt
+MEZ (UTC+1). Sie zeigt weiterhin die gespeicherten Werte, ohne den
+Mindestwind eines späteren Falls einzurechnen. Deutsch, Englisch und
+deutscher Rückfalltext sind angeglichen. Der neue Speichertest lädt eine
+künstliche CSV hoch, baut einen Oberflächenfall mit höherem Mindestwind
+und liest die Tagesvorschau und den Kalender mit einem neuen Speicher.
+Die Vorschau behält den Ausgangswind und die Modellzeit; die Fallkopie
+trägt den angehobenen Wind und die Sommerortszeit. Hochgeladene CSV und
+Reihenprotokoll werden byteweise verglichen.
+
+Auf Basis von `04c553b` plus diesem Arbeitsstand bestanden 120 ausgewählte
+Python-Tests und neun weitere Prüfungen von `reihe_bauen.py`, insgesamt
+129. Die Auswahl prüft auch den Upload über echte Serverendpunkte,
+Projekt- und Profilrechte, Herkunft, Periodenmerker und Tags. Das
+[Prüfrezept](docs/werkzeuge.md#13-wetterhilfe-und-zeitreihenvorschau-prüfen)
+verwendet temporäre Betriebs- und Cachepfade sowie die vorhandene venv
+unter `~/dev/klimacheck/.venv`, mit Quellpfaden dieses öffentlichen Checkouts.
+
+Die drei JavaScript-Komponentenprogramme für Upload/Vorschau,
+Zuordnungsdialog und Fallformular bestanden. Literaturabgleich,
+Dokumentationsprüfung einschließlich Aktualitätsprüfung und Hilfebau
+bestanden ebenfalls. Beide Nutzerhilfen sind neu gebaut; Adminhilfen
+und Datenschutzseiten sind unverändert. Ein direkter JSON-Vergleich
+mit `04c553b` bestätigt ausschließlich drei Erklärtextänderungen je
+Sprachkatalog und den zugehörigen Text im Parameterkatalog.
+
+Die zusätzliche Uploadprobe ohne Testschleifentakt wurde nach 45 Sekunden
+ohne Ergebnis beendet. Mit demselben kurzen Takt wie in der vorhandenen
+ASGI-Testhilfe bestand derselbe Aufruf; alle 22 Reihen-Importtests sind in
+der Abschlussauswahl enthalten. Endpunkte, Threads, Binärkörper und das
+bisherige innere Zeitlimit bleiben erhalten. Die erste neue Speicherprobe
+fragte den Ortszeitversatz am falschen Metadatenpfad ab; die Zusicherung
+liest jetzt `ortszeit.utc_versatz`. Eine Sprachprüfung fand zudem die noch
+abweichende Feldhilfe; Parameterkatalog und beide Sprachfassungen wurden
+angeglichen, die Prüfung besteht ohne geänderte Zusicherungen.
+
+**Damals offener Bedienbefund:** `fallformular.js:607` deaktivierte Reihen ohne
+Zuordnung in der Wetterauswahl und wechselte von einer solchen Auswahl
+wieder zu einer freigegebenen Option. `index.html:2228–2230` zeigte den
+Zuordnungsknopf dagegen nur für die gewählte Reihe ohne Zuordnung.
+Damit widerspricht der beschriebene Einstieg in den Zuordnungsdialog
+der Auswahlsteuerung. Die bisherigen getrennten Komponentenprüfungen
+belegen diesen zusammenhängenden Bedienweg nicht. Der Befund wurde mit
+dem Vorschlag vorgelegt, die Auswahl zur Zuordnung zu ermöglichen und
+die vorhandene Prüfung beim Anlegen eines Falls beizubehalten.
+Die Projektleitung hat die Funktionskorrektur inzwischen freigegeben;
+sie und der betroffene Hilfeabsatz sind im Abschnitt darüber nachgeführt.
+Dieser frühere Teilstand war kein Abschluss des Wetterkapitels.
+
+Der Arbeitsstand ist nicht committet oder im laufenden Dienst geprüft.
+Es gab keinen neuen Browserlauf; Dienste, Warteschlangen, PALM und
+produktive Datenordner wurden nicht gestartet oder verändert.
+OpenData-Gesamtabgleich, Handbuchbau und übrige Teile von Anleitung 8–13
+bleiben zurückgestellt beziehungsweise offen.
+
 ## Fachabgleich 0.3: allgemeine Standortdarstellung und Bodenprofile (31.12.2026)
 
 Die allgemeinen Standortangaben sowie die Absätze zu Materialfarben,
@@ -57,7 +178,7 @@ OpenData-Import, Modellbau, eigenen Geodaten und externen Bezugsquellen
 behalten ihre bisherigen Teilnachweise und offenen Rest; kein Abschluss
 des gesamten Kapitels. Abschnitt 7 sowie übrige Teile von 8–13 bleiben
 offen. OpenData-Gesamtabgleich und Handbuchbau bleiben zurückgestellt.
-Die Ergänzungen stehen im Arbeitsbaum; eine neue Browserprüfung oder
+Der Block ist inzwischen mit `04c553b` committet; eine neue Browserprüfung oder
 Bereitstellung im laufenden Dienst ist nicht nachgewiesen. Dienste,
 Warteschlangen und PALM-Läufe wurden nicht gestartet.
 
@@ -888,8 +1009,8 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `01289de`; der anschließende Teilabgleich
-der Standortdarstellung und Bodenprofile steht im Arbeitsbaum. Die Projektleitung bestätigt
+Abgeglichen mit dem Git-Verlauf bis `04c553b`; der anschließende Teilabgleich
+der Wetterhilfe und Zeitreihenvorschau steht im Arbeitsbaum. Die Projektleitung bestätigt
 die bisherigen Browserprüfungen als positiv; ältere gegenteilige Statusangaben
 unten dokumentieren den damaligen Nachweisstand. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
@@ -932,7 +1053,8 @@ auf ihre jeweils genannten Quellstände.
 | Kopfzeile, Bedienelemente und Gebäudehilfe | Gebäude-/Wassertests in `e2c876f`, Formular-Sprachwahl, Kopfzeile, Grundstile und Gebäudehilfe in `c2087f9` | 147 Tests und fünf JavaScript-Komponentenprogramme bestanden; Browser und zusätzliches Ergebnisprogramm mit EPERM blockiert; übriger Abschnitt 6 und Auslieferung offen |
 | Materialhinweise und kurze Pufferkarten | Text-/Pufferänderungen in `f29549b`; zusätzliche Tests, Anleitung und damalige Statusnachführung in `612b343` | Damals 55 Tests und drei JavaScript-Komponentenprogramme bestanden; auf `612b343` erneut 57 Tests und dieselben drei Programme bestanden; bisherige Browserbedienung von der Projektleitung positiv bestätigt |
 | Kartierung, Planvorlagen und Schatten | Beschreibender Abgleich DE/EN, Sonnenstunden-Erklärtext und zusätzliche Testzusicherungen in `01289de` | 94 ausgewählte Python-Tests und drei JavaScript-Komponentenprogramme bestanden; gespeicherte Kartierung erneut geladen, Planumprojektion und Sonnenstundensumme geprüft; kein neuer Browser-/QGIS-/Live-Luftbildnachweis, übrige Anleitung und Bereitstellung offen |
-| Allgemeine Standortdarstellung und Bodenprofile | Teilabgleich Anleitung 4 DE/EN, präzisierte Bodenlegende und zusätzliche Tests auf Basis von `01289de` im Arbeitsbaum | 109 Python-Tests und drei JavaScript-Komponentenprogramme bestanden; Paket-/Szenariorundlauf bis PALM-Felder und Bodentypmarkierung geprüft; übrige Unterabschnitte von 4, Wetterkapitel und spätere Anleitungsteile bleiben offen, Bereitstellung nicht nachgewiesen |
+| Allgemeine Standortdarstellung und Bodenprofile | Teilabgleich Anleitung 4 DE/EN, präzisierte Bodenlegende und zusätzliche Tests in `04c553b` | 109 Python-Tests und drei JavaScript-Komponentenprogramme bestanden; Paket-/Szenariorundlauf bis PALM-Felder und Bodentypmarkierung geprüft; übrige Unterabschnitte von 4, Wetterkapitel und spätere Anleitungsteile bleiben offen, Bereitstellung nicht nachgewiesen |
+| Wetterhilfe, Zeitreihenvorschau und Zuordnungsweg | Anleitung 7 DE/EN, Vorschau-/Feldtexte, Stationslage und freigegebene Funktionskorrektur auf Basis von `04c553b` im Arbeitsbaum | 141 Python-Tests und drei JavaScript-Komponentenprogramme bestanden; Zuordnung über API, Neuladen, Rezept und Fallbau einer standortfremden eigenen Reihe geprüft; Browserprobe an Playwright-Fehler gescheitert, Bereitstellung im Dienst nicht nachgewiesen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

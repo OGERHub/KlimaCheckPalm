@@ -1,5 +1,41 @@
 # DECISIONS – Entscheidungen
 
+## Messreihen zuordnen und Stationsbezug erklären (31.12.2026)
+
+Die Projektleitung gibt die Reparatur des vorgelegten Zuordnungswegs frei:
+Eine Reihe ohne Standortangaben bleibt zur Ergänzung dieser Angaben
+auswählbar. Im Fallformular kann sie erst nach der Zuordnung als Fall
+gespeichert werden; die vorhandene Prüfung im Fallbau bleibt erhalten.
+Der Ablauf wird einschließlich Speichern, Neuladen und Fallbau geprüft.
+
+Die Projektleitung unterscheidet Messungen am Untersuchungsort von
+standortfremden Messungen, die als Wetterantrieb verwendbar sein können.
+Eine Station in der Umgebung ist damit nicht automatisch eine geeignete
+Vergleichsmessung zur Validierung der Ergebnisse am Modellstandort.
+Der vorhandene Vergleich der 1-km-Zellen bleibt als solcher erklärt:
+Gleiche Zelle belegt keine Messung direkt am Standort, eine andere Zelle
+sperrt eigene Messreihen als Antrieb nicht. Aus dem beispielhaft genannten
+Abstand wird keine neue Entfernungsgrenze oder automatische Eignungsklasse
+abgeleitet. Stationslage und Herkunft bleiben die gespeicherten Angaben.
+
+## Wetterhilfe und Zeitreihenvorschau abgleichen (31.12.2026)
+
+Die Projektleitung setzt nach dem Standort-/Bodenblock den Fachabgleich
+der bestehenden Hilfe fort. Anleitung 7 wird in Deutsch und Englisch
+gegen Wetterauswahl, CSV-Upload, Kalender, Speicherung und Fallübergabe
+geprüft. Die Tagesgangvorschau wird als Darstellung der gespeicherten
+Reihe bezeichnet; ihr Wind ist nicht bereits der mit einem Mindestwind
+veränderte Wind eines Falls. Zugehörige Erklärtexte werden angeglichen.
+Rechenregeln, Vorgaben und Rechte bleiben die vorhandenen. Ein beim
+Abgleich gefundener Funktionsbefund zur nachträglichen Standortzuordnung
+wird der Projektleitung gesondert zur Entscheidung vorgelegt.
+
+Die binäre Uploadprüfung verwendet denselben kurzen Testschleifentakt
+wie die bereits eingeführte `asgi_getaktet`-Hilfe. Der vorherige Probeaufruf
+ohne Takt lieferte innerhalb der äußeren 45-Sekunden-Grenze kein Ergebnis.
+Das vorhandene innere Zeitlimit von 120 Sekunden, die Binäranfrage,
+Endpunkte, echte Threads und sämtliche Zusicherungen bleiben erhalten.
+
 ## Allgemeine Standortdarstellung und Bodenprofile abgleichen (31.12.2026)
 
 Die Projektleitung setzt den Fachabgleich der vorhandenen Hilfe fort.

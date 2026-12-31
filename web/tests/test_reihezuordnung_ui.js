@@ -84,3 +84,21 @@ test('Serverfehler bleibt im Dialog sichtbar',async()=>{
  assert.equal(u.el.reihezuordnungfehler.textContent,'Messhöhe wind: Zahl über 0 bis 200 m');
  assert.equal(u.el.reihezuordnung.offen,true);
 });
+
+test('Stationslage bleibt Herkunftsangabe; Eignung als Antrieb und zur Validierung ist getrennt',()=>{
+ const a=html.indexOf('function reiheStationslage('),b=html.indexOf('function antriebFelder()',a);
+ assert(a>=0&&b>a);
+ for(const sprache of ['de','en',null]){
+  const katalog=sprache?JSON.parse(fs.readFileSync(path.join(__dirname,`../klimacheck_web/i18n/${sprache}.json`),'utf8')):{};
+  const ctx=vm.createContext({seitentext:(k,r,p={})=>(katalog[k]||r).replace(/\{(\w+)\}/g,(_,n)=>p[n])});
+  vm.runInContext(html.slice(a,b),ctx);
+  const wgs=ctx.reiheStationslage({station_lage:{breite:50.8,laenge:8.7}});
+  assert(wgs.includes('50.8°')&&wgs.includes('8.7°')&&wgs.includes('WGS84'));
+  assert(wgs.includes(sprache==='en'?'weather forcing':'Wetterantrieb'));
+  assert(wgs.includes(sprache==='en'?'validation':'Validierung'));
+  const proj=ctx.reiheStationslage({station_lage:{rechtswert:482950.78,hochwert:5624263.05,epsg:25832}});
+  assert(proj.includes('482950.78 m')&&proj.includes('5624263.05 m')&&proj.includes('EPSG:25832'));
+  assert.equal(ctx.reiheStationslage({}),'');
+  assert.equal(ctx.reiheStationslage({station_lage:{}}),'');
+ }
+});

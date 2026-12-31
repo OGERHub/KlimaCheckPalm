@@ -881,7 +881,13 @@ darf, Reihen unter `gemeinsam/` bleiben der Verwaltung). Die Messhöhen je Grö�
 und sind optional; fehlt die Windhöhe, gilt 10 m als Annahme, vermerkt in `fall.json` und in der `HERKUNFT.md` der
 Reihe (Projektleiter 22.12.2026). Eine eigene Messreihe heißt
 „standortfremd“, wenn ihre Zelle nicht die des Falls ist; `fall.json` kennzeichnet sie (`antrieb_zuordnung`,
-`antrieb_reihe.standortfremd`). TRY- und HOSTRADA-Reihen gelten nur aus der eigenen Zelle des Falls: weicht ihre
+`antrieb_reihe.standortfremd`). Diese eigene Reihe bleibt als Wetterantrieb verwendbar,
+wenn sie zur Fragestellung passt. Der Zellvergleich bestätigt keine Messung direkt am
+Untersuchungsort: Auch innerhalb derselben Zelle kann die Station außerhalb des
+Modellstandorts liegen. Eignung als Antrieb und Eignung als örtliche Vergleichsmessung
+zur Validierung sind getrennt zu beurteilen (Projektleitung 31.12.2026,
+[DECISIONS](../../DECISIONS.md#messreihen-zuordnen-und-stationsbezug-erklären-31122026)).
+TRY- und HOSTRADA-Reihen gelten nur aus der eigenen Zelle des Falls: weicht ihre
 Zelle ab, bricht der Fallbau mit `msg.forcing.series_cell_mismatch` ab; aus der eigenen Zelle werden sie nicht
 gekennzeichnet (Projektleiter 22.12.2026).
 

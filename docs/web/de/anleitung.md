@@ -693,7 +693,7 @@ Plan erzeugt keine Strahlungs- oder Schattendaten.
 ## 7. Wetter (Meteo-Profil)
 
 Für den Idealtag werden Lufttemperatur und relative Feuchte zwischen Minimum und Maximum
-zu festen Uhrzeiten linear interpoliert. Der Wind ist fest
+zu den eingestellten Uhrzeiten linear interpoliert, über Mitternacht fortlaufend. Der Wind ist fest
 (Umsetzung und Profilaufbau: [Methode, Abschnitt 4](../../palm/methode-les-tagesgang.md#4-antrieb)).
 Über einem Standardmorgenprofil wächst eine Mischungsschicht, deren Höhe nach der
 Paketmethode bestimmt wird ([Holzworth 1964](../../literatur/literatur.md#holzworth1964)); der
@@ -718,20 +718,30 @@ Gemeinsame Wetterprofile verwaltet die Administration.
 aufbereitete Testreferenzjahre stehen separat unter **Wetter**. Ihre Verfügbarkeit
 hängt von den für das Projekt hinterlegten Reihen ab.
 
-**Zeitreihen.** Unter **Wetter → Zeitreihen** stehen die aufbereiteten Reihen
-des Datenbestands. Dazu gehören Messreihen, importierte CSV-Dateien und
+**Zeitreihen.** Unter **Simulation planen → Wetter** stehen Idealtage und
+aufbereitete Zeitreihen gemeinsam in der Liste **Wetter auswählen**.
+Zu den Reihen gehören Messreihen, importierte CSV-Dateien und
 Testreferenzjahre. Die Herkunftsangaben unter der Auswahl zeigen verfügbare
 Stationen, Zeitraum und Strahlungsquelle. Prüfe, ob die Reihe zur Fragestellung
 und zum Standort passt. Eine eigene Messreihe braucht einen Standort und die Lage der
-Station, bevor ein Fall sie verwendet; ohne diese Angaben ist sie in der Auswahl
-gesperrt („Standort und Stationslage fehlen“). Wählst du eine solche Reihe unter
+Station, bevor ein Fall sie verwendet. Ohne diese Angaben trägt sie den Hinweis
+„Standort und Stationslage fehlen“. Wählst du eine solche Reihe unter
 **Wetter**, erscheint **Standort und Stationslage zuordnen**. Der Knopf erscheint nur mit dem Recht
 „Wetterparameter bearbeiten und Profile speichern“, etwa in den Profilen Wissenschaft und Forschung. Im Dialog trägst du den Standort
 (Projektname), die Lage der Station als Breite/Länge (WGS84) oder als Rechts-/Hochwert mit EPSG-Code, die
 Messhöhen je Größe in Metern über Grund und die Herkunft dieser Angaben ein. Der Server prüft die Angaben und
-schreibt sie in das Protokoll und die `HERKUNFT.md` der Reihe; danach ist die Reihe im Fall wählbar. Liegt die
+schreibt sie in das Protokoll und die `HERKUNFT.md` der Reihe; danach kannst du den Fall
+mit dieser Reihe speichern. Vorher führt der Speicherversuch zurück zum Schritt Wetter.
+Die Herkunftsangaben zeigen anschließend auch die gespeicherten Stationskoordinaten. Liegt die
 Station in einer anderen 1-km-Zelle als das Modellgebiet, kennzeichnet der Fall die eigene Messreihe als
-„standortfremd“. Reihen aus TRY und HOSTRADA gelten nur für die 1-km-Zelle des Standorts: Aus der eigenen Zelle
+„standortfremd“. Eine solche eigene Messreihe bleibt als Wetterantrieb verwendbar,
+wenn sie für die Fragestellung geeignet ist. Die Kennzeichnung beschreibt den Vergleich
+der Rasterzellen; dieselbe 1-km-Zelle belegt keine Messung direkt am Untersuchungsort.
+Zur Validierung örtlicher Modellergebnisse brauchst du räumlich, zeitlich und hinsichtlich
+Messgröße und Messhöhe passende Vergleichsmessungen am Untersuchungsort. Die Eignung einer
+Station in der Umgebung als Antrieb ist davon getrennt zu beurteilen; ihre Entfernung
+allein ist kein Nachweis für eine Validierung am Modellstandort.
+Reihen aus TRY und HOSTRADA gelten nur für die 1-km-Zelle des Standorts: Aus der eigenen Zelle
 werden sie nicht gekennzeichnet, eine Reihe aus einer anderen Zelle lehnt der Fallbau mit einer Meldung ab. Ebenso
 bricht der Fallbau ab, wenn eine TRY- oder HOSTRADA-Reihe keine 1-km-Zelle nennt oder die Zelle des Modellgebiets
 aus dem Standortpaket nicht bestimmbar ist, und wenn die gespeicherte Stationslage einer eigenen Messreihe nicht in
@@ -741,8 +751,12 @@ Messhöhe des Winds, rechnet der Fall mit 10 m und vermerkt diese Annahme. Bei H
 Strahlung abgeleitet ([Antriebswege, 8](../../palm/antrieb-wege.md#8-hostrada-aus-dem-lokalen-spiegel)).
 
 Bei einer Zeitreihe entfallen die Min-/Max-Felder des Idealtags. Das Datum
-muss als nutzbarer Tag in der Reihe vorliegen. **Tagesgang** zeigt die
-bereitgestellten Werte. Der Fall friert die verwendete Reihe ein. Die
+muss als nutzbarer Tag in der Reihe vorliegen. **Tagesgang** zeigt Temperatur,
+relative Feuchte und vorhandene Globalstrahlung der gespeicherten Reihe.
+Die Tagesvorschau und der Kalender verwenden deren Modellzeit, MEZ (UTC+1),
+auch im Sommer. Die Ortszeit des Falls wird davon getrennt bestimmt.
+Der Windhinweis der Vorschau beschreibt die Reihe; ein Mindestwind des Falls
+ist darin nicht eingerechnet. Der Fall friert die verwendete Reihe ein. Die
 Rechenart entscheidet mit darüber, wie ihre Strahlung verwendet wird.
 Insbesondere verwendet PALM im Oberflächenvorlauf die wolkenlose
 Strahlungsrechnung, auch wenn die Reihe Strahlungsmessungen enthält.
@@ -764,17 +778,21 @@ Die CSV darf aus deutschem Excel kommen: Semikolon als Trennzeichen mit Dezimalk
 `TT.MM.JJJJ HH:MM` (in UTC), Kodierung Windows-1252; Tausendertrennzeichen nicht. Groß- und Kleinschreibung der
 Spaltennamen ist egal, doppelte Spalten werden abgelehnt. Spalten, die KlimaCheck nicht kennt, nennt der Dialog
 schon vor dem Hochladen; die Reihe entsteht erst, wenn du „Diese Spalten nicht verwenden“ bestätigst, und die
-Herkunft nennt sie. Fehlt `p_hpa`, nimmt KlimaCheck 1000 hPa an; einzelne Lücken im Druck werden zwischen den
-Messwerten linear gefüllt, am Rand mit dem nächsten Messwert. Der Dialog sagt das vor und nach dem Hochladen, die
-Herkunft nennt Anzahl und längste Lücke, die Fallangaben und der Einzelbericht die betroffenen Stunden.
+Herkunft nennt sie. Fehlt `p_hpa` oder enthält die Spalte keinen einzigen Druckwert,
+nimmt KlimaCheck 1000 hPa an; Lücken im Druck werden zwischen den
+Messwerten linear gefüllt, am Rand mit dem nächsten Messwert. Eine fehlende Druckspalte
+nennt der Dialog schon vor dem Hochladen. Danach nennt er angenommene oder ergänzte
+Werte; die Herkunft nennt Anzahl und längste Lücke, die Fallangaben und der Einzelbericht
+die betroffenen Stunden.
 
-**Windrichtung.** Wind über 0 ohne Richtung kommt in keiner Rechnung vor, KlimaCheck setzt nie stillschweigend eine
-Richtung ein. Hat die CSV Stunden mit Wind und Richtung, trägst du keine feste Richtung ein. Hat sie Wind, aber in
+**Windrichtung beim Upload.** KlimaCheck ergänzt keine frei gewählte Richtung.
+Hat die CSV Stunden mit Wind und Richtung, trägst du keine feste Richtung ein. Hat sie Wind, aber in
 keiner dieser Stunden eine Richtung, ist die feste Richtung Pflicht. Ist es durchgehend windstill, brauchst du keine
 Richtung. Richtungswerte bei Wind 0 zählen nicht.
 
-Der Server prüft jede Zeile (volle Stunden ohne Lücke, keine doppelte Stunde, keine leeren Werte, Strahlung ganz
-oder gar nicht, Wertebereiche: Wind 0 bis 75 m/s, Wassertemperatur −2 bis 40 °C, langwellige Strahlung 40 bis
+Der Server prüft jede Zeile (volle Stunden aufsteigend ohne Lücke, keine doppelte Stunde,
+Temperatur, Feuchte und Wind ausgefüllt; Strahlung mit `sw_global`, `sw_dif` und `lw`
+in jeder Stunde oder in keiner; Wertebereiche: Wind 0 bis 75 m/s, Wassertemperatur −2 bis 40 °C, langwellige Strahlung 40 bis
 700 W/m², Global- und Diffusstrahlung höchstens so viel, wie bei diesem Sonnenstand physikalisch möglich ist) und
 nennt bei einem Fehler die Zeile; dann wird nichts gespeichert. Global- und Diffusstrahlung dürfen bis −4 W/m² betragen, wie es
 Messgeräte nachts liefern; gerechnet wird dann mit 0. Liegt die diffuse Strahlung über der globalen, nimmt der Server
@@ -785,18 +803,30 @@ schließt; kleine Abweichungen nennt eine kurze Zeile. Höchstens 10 MB. Die Rei
 und ist danach gewählt; den Tag wählst du im Kalender. Gibt es den Namen im Projekt schon, wird nichts
 überschrieben. Testreferenzjahre lädt die Verwaltung hoch.
 
-**Kalender.** Bei einer Gesamtreihe (ein ganzes Testreferenzjahr, `reihe_bauen.py … --ganz`) zeigt „Kalender“ die
-Monate: Farbe nach Herkunft (TRY olivgelb, Messung grün), grau = für einen Fall nicht nutzbar, fett rot = Tmax ab
-30 °C. Ein Klick wählt den Tag. Der Fall kopiert nur die Stunden, die er braucht: den Vorlauf vor dem Tag, den Tag
-selbst und den Folgetag bis 1 Uhr ([Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+**Kalender.** „Kalender“ zeigt die vorhandenen Tage der Reihe nach
+Monaten, auch bei kürzeren Reihen. Eine Gesamtreihe kann etwa ein ganzes
+Testreferenzjahr sein (`reihe_bauen.py … --ganz`). Farbe nach Herkunft:
+TRY olivgelb, Messung grün; grau = für einen Fall nicht nutzbar, fett rot = Tmax ab
+30 °C. Ein Klick wählt den Tag. Aus einer Gesamtreihe kopiert der Fall nur die benötigten
+Stunden: den Vorlauf vor dem Tag, den Tag selbst und den Folgetag bis 1 Uhr Modellzeit (MEZ).
+Ein längerer eingestellter Vorlauf braucht entsprechend mehr Daten vor dem Tag;
+eine bereits vorbereitete Tagesreihe wird als Ganzes übernommen.
+[Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)
 
 ![Vom Wetterjahr zum Falltag: Gesamtreihe, Kalender mit Merker, Fall](../../../web/klimacheck_web/static/groessen/reihe.svg)
 
 Die Windrichtung hängt von der Rechenart ab. Die **LES** rechnet mit der Richtung jeder Stunde aus der Reihe. Fehlt
-sie in einer Stunde mit Wind, nimmt der Fall die Richtung zeitlich zwischen den Nachbarstunden und vermerkt das.
+sie in einer Stunde mit Wind, interpoliert der Fall zeitlich zwischen den nächsten
+vorhandenen Richtungen über den kürzeren Kreisbogen; am Rand gilt die nächste vorhandene
+Richtung. Der Fall vermerkt die ergänzten Stunden.
 **Oberfläche** und **RANS** rechnen mit einer Richtung für den ganzen Lauf: dem Mittel über 6 bis 20 Uhr Ortszeit des
-Tags, gewichtet mit der Windgeschwindigkeit. Hat der Tag keine Richtung, nimmt der Fall die zeitlich interpolierte
-Richtung der Nachbarstunden und vermerkt das. Gibt die Reihe eine feste Richtung vor, gilt sie in allen Rechenarten.
+Tags, gewichtet mit der gemessenen Windgeschwindigkeit. Fehlt ein bestimmbares Tagesmittel,
+versucht der Fall das Mittel der zeitlich ergänzten Richtungen im Tagesfenster,
+danach in der gesamten Reihenkopie, jeweils mit Vermerk. Heben sich die Windvektoren
+auch dort auf, heißt das „Winde heben sich auf“, nicht „Windstille“. Im Oberflächenmodus
+wirkt dann nur die Windstärke ohne geografische Richtung; LES verwendet die
+Stundenrichtungen, RANS braucht eine bestimmbare feste Richtung.
+Gibt die Reihe eine feste Richtung vor, gilt sie in allen Rechenarten.
 Hat die ganze Reihe keine Richtung und weht nach dem Mindestwind Wind, fragt die Oberfläche nach einer **festen
 Richtung für diesen Fall**; ohne sie wird kein Fall angelegt. Ist es durchgehend windstill, rechnet der Fall ohne
 Richtung.

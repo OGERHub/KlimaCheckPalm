@@ -481,7 +481,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="tagesgangbox" style="display:none">
    <canvas id="tagesgang" width="520" height="160" aria-label="Tagesgang" data-i18n-aria-label="ui.runs.canvas_weather"></canvas><div id="tagesganginfo" class="hint"></div></div>
   <div id="reiheinfo" class="hint" style="display:none;margin:2px 0 6px"></div>
-  <div class="row" id="reihezuordnenzeile" style="display:none"><span class="warn" data-i18n="ui.series_assignment.missing_note">Standort und Stationslage fehlen. Erst danach ist die Reihe im Fall wählbar.</span>
+  <div class="row" id="reihezuordnenzeile" style="display:none"><span class="warn" data-i18n="ui.series_assignment.missing_note">Standort und Stationslage fehlen. Ergänze die Angaben, bevor du den Fall speicherst.</span>
    <button id="reihezuordnen" type="button" data-i18n="ui.series_assignment.open">Standort und Stationslage zuordnen</button></div>
   <div class="ab-unterricht">
    <div class="row nurideal" id="antriebfelder"></div>
@@ -2202,6 +2202,11 @@ async function antriebeLaden(wahl){
  $('fallformular')?.dispatchEvent(new CustomEvent('kc-wetterliste',{detail:{antriebe:ANTRIEBE,messreihen:REIHEN,wahl}}));
  wetterZuletzt=null;wetterGeaendert();reiheHochladenZeigen();
 }
+function reiheStationslage(r){const l=r.station_lage;
+ if(!l)return '';
+ const ort=l.breite!=null&&l.laenge!=null?seitentext('ui.weather.station_wgs84','Breite {lat}°, Länge {lon}° (WGS84)',{lat:l.breite,lon:l.laenge})
+  :l.rechtswert!=null&&l.hochwert!=null&&l.epsg!=null?seitentext('ui.weather.station_projected','Rechtswert {x} m, Hochwert {y} m (EPSG:{epsg})',{x:l.rechtswert,y:l.hochwert,epsg:l.epsg}):'';
+ return ort?seitentext('ui.weather.station_location','Stationslage: {location}. Eignung als Wetterantrieb und als Vergleichsmessung zur Validierung am Untersuchungsort getrennt prüfen.',{location:ort}):''}
 function antriebFelder(){
  const r=reiheWahl();reiheZuordnenZeigen();
  document.querySelectorAll('.nurideal').forEach(e=>e.style.display=r?'none':'');
@@ -2209,6 +2214,7 @@ function antriebFelder(){
  if(r){$('reiheinfo').textContent=[
    seitentext("ui.display.measurement_series","Messreihe {name}: {count} Stunden, {start} bis {end} (Modellzeit). Station {station}, Strahlung {radiation}.",{name:r.name,count:r.stunden,start:r.von.replace('T',' ').slice(0,16),end:r.bis.replace('T',' ').slice(0,16),station:r.station||'?',radiation:r.strahlung}),
    r.dwd_station?seitentext("ui.display.dwd_station","DWD-Station {station}.",{station:r.dwd_station}):'',
+   reiheStationslage(r),
    r.gesamt?seitentext("ui.display.calendar_day","Tag im Kalender wählen. Der Fall bestimmt Ausschnitt, Mindestwind und Windrichtung für PALM."):'',
    r.wind_angehoben>0?(seitentext("ui.display.wind_raised","Mindestwind {speed} m/s. Angepasst in {count} von {total} Stunden.",{speed:r.wind_min,count:r.wind_angehoben||0,total:r.stunden})):'',
    !r.gesamt&&r.richtung!=null?seitentext("ui.display.palm_direction","Mittlere Windrichtung der Reihe: {angle}° (Übersicht). Die Richtung im Fall bestimmt der Fallbau: bei LES je Stunde, bei Oberfläche und RANS als Mittel des Falltags, außer die Reihe gibt eine feste Richtung vor.",{angle:r.richtung}):'',
@@ -2385,7 +2391,7 @@ async function tagesgangReihe(r){
  g.fillStyle='#50666b';g.font='10px system-ui';[0,6,12,18,23].forEach(h=>g.fillText(h+' h',x(h)-8,H-6));
  g.fillStyle='#c0392b';g.fillText(tmax+' °C',2,O+8);g.fillText(tmin+' °C',2,H-U);g.fillStyle='#2e6fb5';g.fillText('100 %',W-R+3,O+8);g.fillText('0 %',W-R+3,H-U);
  const w=ok(d.wind);
- $('tagesganginfo').textContent=seitentext("ui.weather.measured_series_summary","Gemessen am {date}: rot T {t_min}–{t_max} °C · blau rH {rh_min}–{rh_max} % · gelb Globalstrahlung bis {radiation} W/m² · Wind für PALM {wind_min}–{wind_max} m/s",{date:tagWert(),t_min:Math.min(...ok(d.t_c)),t_max:Math.max(...ok(d.t_c)),rh_min:Math.min(...ok(d.rh)),rh_max:Math.max(...ok(d.rh)),radiation:Math.round(Math.max(...ok(d.sw_global))),wind_min:Math.min(...w),wind_max:Math.max(...w)});
+ $('tagesganginfo').textContent=seitentext("ui.weather.measured_series_summary","Reihe am {date} (MEZ, UTC+1): rot T {t_min}–{t_max} °C · blau rH {rh_min}–{rh_max} % · gelb Globalstrahlung bis {radiation} W/m² · Wind der Reihe {wind_min}–{wind_max} m/s; ein Mindestwind des Falls ist hier nicht eingerechnet.",{date:tagWert(),t_min:Math.min(...ok(d.t_c)),t_max:Math.max(...ok(d.t_c)),rh_min:Math.min(...ok(d.rh)),rh_max:Math.max(...ok(d.rh)),radiation:Math.round(Math.max(...ok(d.sw_global))),wind_min:Math.min(...w),wind_max:Math.max(...w)});
 }
 $('antriebspeichern').onclick=async()=>{const werte=antriebWerte();
  try{const a=await post('/api/antrieb',{name:$('antriebname').value.trim(),werte});await antriebeLaden(a.name);meldung(seitentext("ui.weather.profile_saved","Wetterprofil {name} gespeichert.",{name:a.name}))}catch(e){meldung(e.message,1)}};

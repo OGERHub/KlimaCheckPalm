@@ -111,7 +111,20 @@ async def asgi_roh(app, methode, url, body: bytes, cookie=None):
         aus.append(m)
         if m["type"] == "http.response.body" and not m.get("more_body", False):
             fertig.set()
-    await asyncio.wait_for(app(scope, receive, send), 120)
+    # Derselbe Takt wie hilfe.asgi_getaktet: echte Uploadthreads behalten;
+    # das vorhandene Zeitlimit umfasst weiterhin den gesamten Aufruf.
+    aufgabe = asyncio.create_task(asyncio.wait_for(app(scope, receive, send), 120))
+    try:
+        while not aufgabe.done():
+            await asyncio.sleep(0.02)
+        await aufgabe
+    finally:
+        if not aufgabe.done():
+            aufgabe.cancel()
+            try:
+                await aufgabe
+            except asyncio.CancelledError:
+                pass
     start = next(m for m in aus if m["type"] == "http.response.start")
     text = b"".join(m.get("body", b"") for m in aus if m["type"] == "http.response.body")
     try:
@@ -192,6 +205,7 @@ class UploadAPI(unittest.TestCase):
         self.assertEqual((m["gesamt"], m["zuordnung_fehlt"], m["projekt"], m["standort"], m["quelle_art"]),
                          (True, False, "hof", "hof", "CSV"))
         self.assertEqual(m["zelle_3034"], {"rechtswert": 3915500, "hochwert": 2668500})
+        self.assertEqual(m["station_lage"], LAGE)
         # erster nutzbarer Tag: Daten ab 26.06. 0 Uhr MEZ; der 27.06. bräuchte den 25.06. 23 Uhr MEZ (Lauf ab 0 Uhr MESZ)
         self.assertEqual(m["tage"][0], "2026-06-28")
         roh = (self.r / "projekte/hof/eingaben/schule_2026-06/HERKUNFT.md").read_text()
@@ -215,6 +229,59 @@ class UploadAPI(unittest.TestCase):
         status, _, k = self.api("GET", "/api/messreihe/kalender?id=" + kennung)
         self.assertEqual((status, k["perioden"], k["perioden_fehler"]), (200, [], None))
         self.assertEqual([d["tag"] for d in k["tage"] if d["nutzbar"]][0], "2026-06-28")
+
+    def test_zuordnung_api_neuladen_fallbau_mit_umgebungsstation(self):
+        """Nachträglich zugeordnete eigene Reihe aus anderer Zelle bleibt als Antrieb verwendbar."""
+        from klimacheck_core.standort import schreibe_paket
+        schreibe_paket(hof_marburg()[0], self.sp.paket_ordner("hof"))
+        self.sp.lader = hof_marburg
+        status, hoch = self.hochladen()
+        self.assertEqual(status, 200, hoch)
+        kennung = hoch["id"]
+        pfad = self.sp.messreihe_pfad(kennung)
+        original_reihe = json.loads(pfad.read_text())
+        # Künstlicher Altbestand: Stunden vorhanden, Ortsangaben noch nicht nachgetragen.
+        for fehlen in (("standort", "station_lage", "zelle_3034", "messhoehen_m"), ("station_lage",)):
+            p = {k: v for k, v in original_reihe.items() if k not in fehlen}
+            pfad.write_text(json.dumps(p))
+            status, _, reihen = self.api("GET", "/api/messreihen")
+            self.assertEqual(status, 200)
+            self.assertTrue(next(r for r in reihen if r["id"] == kennung)["zuordnung_fehlt"], fehlen)
+        roh = self.r / "projekte/hof/eingaben/schule_2026-06/reihe.csv"
+        original = roh.read_bytes()
+
+        lage = {**LAGE, "rechtswert": LAGE["rechtswert"] + 1000.0}
+        status, _, zu = self.api("POST", "/api/messreihe/zuordnen", {
+            "id": kennung, "standort": "hof", "lage": lage,
+            "messhoehen_m": {"wind": 8}, "angaben": "Lage der künstlichen Umgebungsstation"})
+        self.assertEqual(status, 200, zu)
+        self.assertNotEqual(zu["zelle_3034"], {"rechtswert": 3915500, "hochwert": 2668500})
+        self.sp = self.server.sp = Speicher(self.sp.k, lader=hof_marburg)
+        status, _, reihen = self.api("GET", "/api/messreihen")
+        zugeordnet = next(r for r in reihen if r["id"] == kennung)
+        self.assertFalse(zugeordnet["zuordnung_fehlt"])
+        self.assertEqual(zugeordnet["station_lage"], lage)
+        self.assertEqual(json.loads(pfad.read_text())["stunden"], p["stunden"])
+        self.assertIn("Lage der künstlichen Umgebungsstation", (pfad.parent / "HERKUNFT.md").read_text())
+
+        status, _, plan = self.api("POST", "/api/fall/formular", {
+            "standort": "hof", "szenario": "ist", "antrieb_reihe": kennung, "ablauf": "wissenschaft",
+            "rechnung": {"tag": "2026-06-28", "modus": "oberflaeche", "von": 10, "bis": 11,
+                         "sonne_ab": None, "boden_quelle": "handwert", "boden_tief_c": 12.0,
+                         "boden_begruendung": "Künstlicher Test"}})
+        self.assertEqual(status, 200, plan)
+        fall = plan["fall"]
+        status, _, gebaut = self.api("POST", "/api/fall/ausfuehren", {
+            "fall": fall, "sha256": plan["sha256"], "starten": False})
+        self.assertEqual(status, 200, gebaut)
+        self.assertTrue(gebaut["antrieb_zuordnung"]["standortfremd"])
+        self.assertEqual(gebaut["antrieb_zuordnung"]["station_lage"], lage)
+        self.assertTrue(any(self.sp.k.jobs.rglob(f"{fall}_static")))
+        self.assertEqual(roh.read_bytes(), original)
+        self.sp = self.server.sp = Speicher(self.sp.k, lader=hof_marburg)
+        gespeichert = self.sp.fall_rezept(fall)
+        self.assertEqual(gespeichert["rezept"]["eingaben"]["antrieb_reihe"], str(self.sp.k.jobs / fall / f"{fall}_antrieb_reihe.json"))
+        self.assertEqual(self.sp.messreihe_tag(kennung, "2026-06-28")["wind"], [1.5] * 24)
 
     # ------------------------------------------------------------ Zeile 2
     def test_zeile2_feste_richtung_nur_ohne_richtung_in_der_csv(self):
@@ -698,6 +765,35 @@ class FallAusUpload(unittest.TestCase):
             self.sp.fall_vorbereiten("hof", "ist", tag="2026-06-27", modus="les", antrieb_reihe=str(self.sp.messreihe_pfad(r["id"])),
                                      boden_quelle="handwert", boden_tief_c=12.0, boden_begruendung="Test")
         self.assertEqual(e.exception.code, "msg.forcing.series_day_not_covered")
+
+    def test_tagesvorschau_bleibt_reihe_nach_fallbau_und_neuladen(self):
+        """Die Tagesvorschau bleibt in MEZ und ohne den Mindestwind des gebauten Falls."""
+        hoch = self.sp.messreihe_hochladen("hof", angaben(), csv_text().encode(), "export.csv")
+        kennung, tag = hoch["id"], "2026-06-28"
+        quelle = self.sp.messreihe_pfad(kennung)
+        roh = self.r / "projekte/hof/eingaben/schule_2026-06/reihe.csv"
+        original = (quelle.read_bytes(), roh.read_bytes())
+        vorher = self.sp.messreihe_tag(kennung, tag)
+        self.assertEqual(vorher["stunde"], list(range(24)))
+        # 0 Uhr MEZ ist 23 Uhr UTC des Vortags: diese Temperatur steht ausdrücklich in der Test-CSV.
+        self.assertEqual(vorher["t_c"][0], 29.5)
+        self.assertEqual(vorher["wind"], [1.5] * 24)
+        kalender = self.sp.messreihe_kalender(kennung)
+
+        v, _, fj = self.bauen(kennung, tag, modus="oberflaeche", wind_min=3.0,
+                             boden_quelle="handwert", boden_tief_c=12.0, boden_begruendung="Test")
+        kopie_datei = v["job"] / f"{v['fall']}_antrieb_reihe.json"
+        kopie = json.loads(kopie_datei.read_text())
+        self.assertEqual({h["wind"] for h in kopie["stunden"]}, {3.0})
+        self.assertEqual({h["wind_gemessen"] for h in kopie["stunden"]}, {1.5})
+        self.assertEqual(fj["antrieb_reihe"]["wind_min"], 3.0)
+        self.assertEqual(fj["ortszeit"]["utc_versatz"], 2)
+
+        neu = Speicher(self.sp.k, lader=self.sp.lader)
+        self.assertEqual(neu.messreihe_tag(kennung, tag), vorher)
+        self.assertEqual(neu.messreihe_kalender(kennung), kalender)
+        self.assertEqual((quelle.read_bytes(), roh.read_bytes()), original)
+        self.assertEqual(json.loads(kopie_datei.read_text()), kopie)
 
     def test_fallbau_nur_an_palm_uebergebene_stunden(self):
         """Nachtrag Block C (creu 24.12.2026): Im Fall zählen nur die Stunden, die antrieb.strahlung_reihe an PALM

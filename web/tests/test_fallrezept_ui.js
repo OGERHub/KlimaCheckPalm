@@ -763,6 +763,35 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
      assert.equal(w.options.find(o=>o.value==='reihe:r1').textContent,'hitze, dach · dach');
      assert.equal(input.value,'hitze, dach')}
     f.remove()}
+   // Zuordnungsweg: echte Wetterauswahl und tatsächliche Sichtbarkeitsfunktion hängen zusammen.
+   {let f=null,reihen=[{id:'alt',name:'Alt-Reihe',tage:['2026-07-20'],station:'Umgebung',zuordnung_fehlt:true}];
+    const zeile={style:{}},knopf={},zuordnung=vm.createContext({$:id=>id==='reihezuordnenzeile'?zeile:knopf,
+     KCProfil:{recht:()=>true},reiheWahl:()=>reihen.find(r=>'reihe:'+r.id===f?.querySelector('#ff-wetter')?.value)});
+    const a=html.indexOf('function reiheZuordnenZeigen()'),b=html.indexOf('function reiheLageart()',a);
+    vm.runInContext(html.slice(a,b),zuordnung);
+    f=await formular.oeffnen({...optionen,messreihen:reihen,wetterGeaendert:()=>zuordnung.reiheZuordnenZeigen()});
+    const w=f.querySelector('#ff-wetter');
+    assert(!w.options.find(o=>o.value==='reihe:alt').disabled,'Auswahl zur Zuordnung bleibt erreichbar');
+    w.value='reihe:alt';w.onchange();
+    assert.equal(zeile.style.display,'flex');assert.equal(knopf.hidden,false);
+    const zweck=f.querySelector('#ff-zweck');zweck.value='Antrieb aus der Umgebung';
+    const n=requests.length;
+    await f.querySelector('form').onsubmit({preventDefault(){}});
+    assert.equal(requests.length,n,'Vor der Zuordnung wird kein Fallrezept gesendet');
+    assert.equal(f.querySelectorAll('p').find(p=>p.className==='ff-status').textContent,kataloge[sprache]['ui.case_form.series_assignment_required']);
+    // Nach erfolgreichem Zuordnen lädt die Hauptseite die Liste und sendet dieses tatsächliche Ereignis.
+    reihen=[{...reihen[0],zuordnung_fehlt:false,standort:'hof'}];
+    f.dispatchEvent({type:'kc-wetterliste',detail:{messreihen:reihen,wahl:'reihe:alt'}});
+    assert.equal(w.value,'reihe:alt');assert.equal(zeile.style.display,'none');
+    assert.equal(f.querySelectorAll('p').find(p=>p.className==='ff-status').textContent,'','Zuordnungshinweis nach erfolgreichem Neuladen entfernt');
+    assert.equal(zweck.value,'Antrieb aus der Umgebung','Wetterliste erhält sonstige Falleingaben');
+    f.querySelector('#ff-tab-pruefen').click();await new Promise(r=>setImmediate(r));
+    await f.querySelector('form').onsubmit({preventDefault(){}});
+    assert.equal(requests.length,n+1);
+    assert.equal(requests.at(-1).daten.antrieb_reihe,'alt');
+    assert.equal(requests.at(-1).daten.zweck,'Antrieb aus der Umgebung');
+    f.remove();}
+   console.log('Fallformular: Zuordnungsreihe auswählbar, Dialog erreichbar, Speichern erst nach Neuladen der Zuordnung');
    // Prüfbericht C6 (creu 25.12.2026): ändert die Wetterwahl das Datum, wird die Ortszeit zum neuen Tag neu bestimmt,
    // auch über kc-wetterliste
    {const tage=[];

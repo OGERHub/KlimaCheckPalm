@@ -15,6 +15,7 @@ function ausschnitt(anfangMarke,endeMarke){const a=html.indexOf(anfangMarke),e=h
 const uploadCode=ausschnitt('// Reihe hochladen (DECISIONS W5',"$('reihehochladungabbrechen').onclick=()=>$('reihehochladung').close();");
 const periodenCode=ausschnitt('// Periodenmerker (DECISIONS W4',"$('periodenabbrechen').onclick=");
 const zeichnenCode=ausschnitt('function kalenderZeichnen(){',"kalenderZeichnen();rechenHinweis()})}");
+const tagesgangCode=ausschnitt('async function tagesgangReihe(r){',"wind_max:Math.max(...w)});\n}");
 // Tag des fest eingehängten Fallformulars (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): Lesen und Setzen wie im Code
 const tagCode=ausschnitt("const wetterWert=()=>","bubbles:true}))}");
 
@@ -217,4 +218,26 @@ test('Druck nach dem Upload: angenommen oder gefüllt als Hinweis, gemessen ohne
  assert.ok(u.el.druckhinweistext.textContent.startsWith('Druck: 60 Stunden ohne Messwert gefüllt'));
  u.el.druckhinweiszu.onclick();assert.equal(u.el.druckhinweis.hidden,true);
  u=await hochladen({spalte:true,interpoliert:0,randwert:0,angenommen:0,laengste_luecke_h:0});assert.equal(u.el.druckhinweis.hidden,true);
+});
+
+test('Tagesgang nennt Reihenwind und MEZ in beiden Sprachen und im Rückfalltext',async()=>{
+ const daten={stunde:[0,1,2],t_c:[29.5,18,18.5],rh:[60,65,70],sw_global:[0,0,0],wind:[0,0.5,1.5]};
+ const original=JSON.stringify(daten);
+ for(const [sprache,anfang,windtext] of [
+  ['de','Reihe am 2026-06-28 (MEZ, UTC+1)','Wind der Reihe 0–1.5 m/s; ein Mindestwind des Falls ist hier nicht eingerechnet.'],
+  ['en','Series on 2026-06-28 (CET, UTC+1)',"series wind: 0–1.5 m/s; a case's minimum wind setting is not included here."],
+  [null,'Reihe am 2026-06-28 (MEZ, UTC+1)','Wind der Reihe 0–1.5 m/s; ein Mindestwind des Falls ist hier nicht eingerechnet.']]){
+  const katalog=sprache?JSON.parse(fs.readFileSync(path.join(__dirname,`../klimacheck_web/i18n/${sprache}.json`),'utf8')):{};
+  const info={textContent:''},anfragen=[];
+  const g=Object.fromEntries(['clearRect','fillRect','beginPath','moveTo','lineTo','stroke','fillText'].map(k=>[k,()=>{}]));
+  const ctx={$:id=>id==='tagesganginfo'?info:{width:600,height:200,getContext:()=>g},tagWert:()=> '2026-06-28',
+   api:async url=>{anfragen.push(url);return daten},seitentext:(k,r,p)=>seitentext(k,katalog[k]||r,p)};
+  vm.createContext(ctx);vm.runInContext(tagesgangCode+';this.vorschau=tagesgangReihe;',ctx);
+  await ctx.vorschau({id:'projekte/hof/klima/test/test_protokoll.json'});
+  assert.deepEqual(anfragen,['/api/messreihe/tag?id=projekte%2Fhof%2Fklima%2Ftest%2Ftest_protokoll.json&tag=2026-06-28']);
+  assert(info.textContent.startsWith(anfang),info.textContent);
+  assert(info.textContent.endsWith(windtext),info.textContent);
+  assert(!info.textContent.includes('undefined'),info.textContent);
+  assert.equal(JSON.stringify(daten),original,'Die Vorschau verändert die Reihenwerte nicht');
+ }
 });

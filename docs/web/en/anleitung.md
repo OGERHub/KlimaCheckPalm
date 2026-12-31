@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: a9db6bd91efd2a722b86574c762bb1faa2d94353807016b2a111888351a54eda -->
+<!-- source-sha256: 8b0bfe5e2f2438a58aca02b3df87411b98ea766f5695a5e962628b64aca80339 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -665,7 +665,7 @@ plan overlay does not generate radiation or shade data.
 ## 7. Weather profiles
 
 For the idealised day, air temperature and relative humidity are interpolated linearly
-between minima and maxima at fixed times. Wind is prescribed.
+between minima and maxima at the configured times, continuing across midnight. Wind is prescribed.
 See the [method, section 4](../../palm/methode-les-tagesgang.md#4-antrieb) for implementation and profile
 construction. A mixed layer grows above a standard morning profile. Its height is set by the parcel method
 ([Holzworth 1964](../../literatur/literatur.md#holzworth1964)). Wind follows a logarithmic profile anchored at
@@ -690,20 +690,28 @@ Administrators manage shared weather profiles.
 test reference years are separate choices under **Weather**, where available
 for the project.
 
-**Weather series.** **Weather → Weather series** lists prepared series in
-the data store. These can contain measurements, imported CSV values or
+**Weather series.** Under **Plan simulation → Weather**, idealised days and
+prepared series share the **Select weather** list. Series can contain measurements, imported CSV values or
 test reference years. The provenance below the selection shows available
 stations, dates and radiation sources. Check suitability for your study
 question and site. An own measured series needs a site and the station location
-before a case can use it; without them it is locked in the selection (“site and
-station location missing”). When you select such a series under **Weather**,
+before a case can use it. Without them it carries the note “site and
+station location missing”. When you select such a series under **Weather**,
 **Assign site and station location** appears. The button only appears with the permission
 “Edit weather parameters and save profiles”, for example in the science and research profiles. In the dialog you enter the
 site (project name), the station location as latitude/longitude (WGS84) or as easting/northing with an
 EPSG code, the measurement heights per quantity in metres above ground and where these details come from.
 The server checks the entries and writes them to the protocol and the series’ `HERKUNFT.md`; the case can
-then use the series. If the station lies in a different 1 km cell than the model area, the case marks the
-own measured series as “standortfremd” (from another site). TRY and HOSTRADA series only apply to the 1 km
+then be saved using the series. A save attempt before assignment returns to the Weather step.
+The provenance information also shows the stored station coordinates. If the station lies in a different
+1 km cell than the model area, the case marks the own measured series as “standortfremd”
+(from another site). Such an own measured series remains usable as weather forcing if suitable
+for the study question. The label describes a grid-cell comparison; the same 1 km cell does not
+establish that a measurement was taken directly at the study site. Validation of local model
+results needs comparison measurements at the study site with matching locations, times,
+quantities and measurement heights. A nearby station's suitability as forcing is assessed
+separately; its distance alone does not establish validation at the model site.
+TRY and HOSTRADA series only apply to the 1 km
 cell of the site: from the site’s own cell they are not marked, and the case build rejects a series from another
 cell with a message. The case build also stops when a TRY or HOSTRADA series names no 1 km cell or the cell of
 the model area cannot be determined from the site package, and when the stored station location of an own
@@ -714,8 +722,12 @@ HOSTRADA the radiation is
 derived ([forcing paths, 8](../../palm/antrieb-wege.md#8-hostrada-aus-dem-lokalen-spiegel)).
 
 Selecting a series replaces the ideal day’s minimum/maximum fields.
-The selected date must be available as a usable day. **Daily cycle**
-shows the supplied values. The case freezes the series it uses.
+The selected date must be available as a usable day. **Daily cycle** shows
+temperature, relative humidity and any global radiation in the stored series.
+The daily preview and calendar use the series' model time, CET (UTC+1),
+including in summer. The case's local time is determined separately.
+The preview's wind summary describes the series; it does not include a
+case's minimum wind setting. The case freezes the series it uses.
 The simulation mode also affects how its radiation is used. In particular,
 PALM uses clear-sky radiation during surface spin-up even if the series
 contains measured radiation. Prepare new series with provenance and
@@ -736,18 +748,20 @@ a vector mean); the edge hour without a partner is dropped, and the uploaded fil
 The CSV may come from German Excel: semicolon as separator with decimal comma or point, the time also as
 `DD.MM.YYYY HH:MM` (in UTC), encoding Windows-1252; no thousands separators. Column names ignore case, duplicate
 columns are rejected. The dialog lists columns that KlimaCheck does not know before the upload; the series is only
-built after you confirm “Do not use these columns”, and the provenance names them. Without `p_hpa`, KlimaCheck
-assumes 1000 hPa; single gaps in the pressure are filled linearly between measured values, at the edge with the
-nearest measured value. The dialog says so before and after the upload, the provenance gives the count and the
+built after you confirm “Do not use these columns”, and the provenance names them. Without `p_hpa`, or if the column
+contains no pressure values at all, KlimaCheck assumes 1000 hPa; pressure gaps are filled linearly between measured values, at the edge with the
+nearest measured value. The dialog reports a missing pressure column before upload.
+Afterwards it reports assumed or filled values; the provenance gives the count and the
 longest gap, and the case details and the single run report give the affected hours.
 
-**Wind direction.** No computation uses wind above 0 without a direction; KlimaCheck never inserts a direction
-silently. If the CSV has hours with wind and direction, do not enter a fixed direction. If it has wind but no
+**Wind direction during upload.** KlimaCheck does not invent a direction.
+If the CSV has hours with wind and direction, do not enter a fixed direction. If it has wind but no
 direction in any of these hours, a fixed direction is required. If it is calm throughout, no direction is needed.
 Direction values at wind 0 do not count.
 
-The server checks every line (full hours without gaps, no duplicate hour, no empty values, radiation all or
-nothing, value ranges: wind 0 to 75 m/s, water temperature −2 to 40 °C, longwave radiation 40 to 700 W/m², global
+The server checks every line (full hours in ascending order without gaps, no duplicate hour,
+temperature, humidity and wind filled in; radiation with `sw_global`, `sw_dif` and `lw`
+in every hour or none; value ranges: wind 0 to 75 m/s, water temperature −2 to 40 °C, longwave radiation 40 to 700 W/m², global
 and diffuse radiation at most what is physically possible at this sun position) and names the line of an error;
 nothing is stored then. Global and diffuse radiation may go down to −4 W/m², as instruments deliver at night; the computation
 then uses 0. If diffuse radiation exceeds global radiation, the server still accepts the series and computes with
@@ -758,20 +772,30 @@ most 10 MB. The series is built as a full series in the project and is selected 
 choose the day in the calendar. If the name already exists in the project, nothing is overwritten. Test reference
 years are uploaded by the administration.
 
-**Calendar.** A complete series, such as a full test reference year built with `reihe_bauen.py … --ganz`,
-can be browsed by month in **Calendar**. Olive yellow indicates TRY data and green indicates measurements.
+**Calendar.** **Calendar** shows the available days by month, including for
+shorter series. A full series may be a whole test reference year built with
+`reihe_bauen.py … --ganz`. Olive yellow indicates TRY data and green indicates measurements.
 Grey days are unavailable for case building. Bold red marks Tmax of at least 30 °C. Click a day to select it.
-The case copies only the hours it needs: the spinup before the day, the day itself and the next day until
-1:00. See
+For a full series, the case copies only the hours it needs: the spinup before the day,
+the day itself and the next day until 01:00 model time (CET). A longer configured spinup
+needs correspondingly more data before the day. An already prepared daily series is
+copied as a whole. See
 [Forcing, section 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender).
 
 ![From the weather year to the case day: full series, calendar with marker, case](../../../web/klimacheck_web/static/groessen/reihe.svg)
 
 The wind direction depends on the computation mode. **LES** uses the direction of every hour from the series. If an
-hour with wind has no direction, the case takes the direction interpolated in time between the neighbouring hours
-and notes this. **Surface** and **RANS** use one direction for the whole run: the mean over 6:00 to 20:00 local time
-of the day, weighted with the wind speed. If the day has no direction, the case uses the direction interpolated in
-time from neighbouring hours and notes this. If the series prescribes a fixed direction, it applies in all modes. If the whole series has no direction and there is wind after the minimum wind, the interface asks for a
+hour with wind has no direction, the case interpolates in time between the nearest
+available directions along the shorter arc of the circle; at an edge it uses the
+nearest available direction. It records the hours filled in. **Surface** and **RANS**
+use one direction for the whole run: the mean over 6:00 to 20:00 local time
+of the day, weighted with the measured wind speed. If no daily mean can be determined,
+the case tries the mean of the interpolated directions in the daytime window,
+then in the whole series copy, recording the fallback. If the wind vectors still
+cancel, this means “winds cancel”, not “calm”. In surface mode only wind speed acts,
+without a geographic direction; LES uses hourly directions, while RANS needs a
+determinable fixed direction. If the series prescribes a fixed direction, it applies in all modes.
+If the whole series has no direction and there is wind after the minimum wind, the interface asks for a
 **fixed direction for this case**; without it no case is prepared. If it is calm throughout, the case runs without
 a direction.
 The period markers of the series, such as “Hitze”, appear above the months: clicking one highlights its days and

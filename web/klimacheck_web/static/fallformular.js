@@ -594,6 +594,10 @@ globalThis.KCFallformular=(()=>{
   modellstandZeigen();
   panels.modell.append(d?F('p','frozen_geometry',"Die eingefrorene Geometrie dieser Vorlage bleibt erhalten. Für ein anderes Modell einen neuen Fall einstellen."):F('p','map_interventions',"Maßnahmen wie Bäume und Beläge bearbeitest du auf der Karte. Wähle oben zuerst das gewünschte Projekt."));
   const weather=el('select');weather.id='ff-wetter';
+  let zuordnungFehler=false;
+  const zuordnungFehlt=()=>ctx.messreihen.some(a=>'reihe:'+a.id===weather.value&&a.zuordnung_fehlt);
+  function zuordnungAktualisiert(){if(zuordnungFehler&&!zuordnungFehlt()){
+   status.textContent='';status.classList.remove('fehler');zuordnungFehler=false}}
   if(d)weather.append(lokalisieren(new Option('','eingefroren'),...(d.rezept.eingaben.antrieb_reihe
    ?['ui.case_form.frozen_series','Eingefrorene Messreihe']:['ui.case_form.frozen_weather','Eingefrorenes Fallwetter'])));
   // Nur die vom Profil freigegebene Art ist wählbar: Idealtage über antrieb, Messreihen über antrieb_reihe
@@ -603,8 +607,8 @@ globalThis.KCFallformular=(()=>{
    if(kb){const o=new Option(kb.wetter_name||U(kb.reihe?'ui.case_form.frozen_series':'ui.case_form.frozen_weather',kb.reihe?'Eingefrorene Messreihe':'Eingefrorenes Fallwetter'),
     !kb.reihe&&ctx.antriebe.some(a=>a.name===kb.wetter_name)?kb.wetter_name:'');weather.append(o);weather.value=o.value;return}
    for(const a of ctx.antriebe){const o=new Option(a.name,a.name);o.disabled=!idealFrei&&reiheFrei;weather.append(o)}for(const a of ctx.messreihen){const o=new Option(reiheName(a),'reihe:'+a.id);o.disabled=!reiheFrei&&idealFrei;
-   // eigene Messreihe ohne Standort und Stationslage: im Fall nicht verwendbar (Festlegung 6, 22.12.2026)
-   if(a.zuordnung_fehlt){o.disabled=true;o.textContent=reiheName(a)+' – '+U('ui.case_form.series_assignment_missing','Standort und Stationslage fehlen')}weather.append(o)}
+   // Fehlende Zuordnung darf ausgewählt werden, damit der Zuordnungsdialog erreichbar ist (creu 31.12.2026).
+   if(a.zuordnung_fehlt)o.textContent=reiheName(a)+' – '+U('ui.case_form.series_assignment_missing','Standort und Stationslage fehlen');weather.append(o)}
    weather.value=wahl??'';if(!weather.value||weather.selectedOptions?.[0]?.disabled)weather.value=[...weather.options].find(o=>!o.disabled)?.value??''}
   // Neuer Fall: Wetter wie vom Server vorgegeben (meta.wetter_vorgabe, Entscheidung (9)); Werte des Aufrufers nur,
   // wenn er sie ausdrücklich mitgibt
@@ -641,10 +645,10 @@ globalThis.KCFallformular=(()=>{
    if(controls.tag){controls.tag.input.removeAttribute('min');controls.tag.input.removeAttribute('max')}
    for(const [key,schema] of Object.entries(WETTER))weatherControls[key]=feld(wg,key,feldschema(key,schema,cfg),vals[key]??null,!meta.wetter_bearbeiten);
    beschriften(weatherControls,cfg);wg.oninput=()=>{wetterDirty=true};wg.onchange=()=>{wetterDirty=true};
-  }weather.onchange=()=>{wetterDirty=false;wetterZeigen();reiheTagsZeigen();ctx.wetterGeaendert?.()};wetterZeigen();reiheTagsZeigen();
+  }weather.onchange=()=>{wetterDirty=false;wetterZeigen();reiheTagsZeigen();zuordnungAktualisiert();ctx.wetterGeaendert?.()};wetterZeigen();reiheTagsZeigen();
   // Neue Wetterliste der Hauptseite (Wetterprofil gespeichert, Reihe hochgeladen oder zugeordnet): Auswahl setzen
   dialog.addEventListener('kc-wetterliste',e=>{if(d)return;const x=e.detail||{};if(x.antriebe)ctx.antriebe=x.antriebe;if(x.messreihen)ctx.messreihen=x.messreihen;
-   const alt=weather.value;wetterListe(x.wahl??alt);if(weather.value!==alt){wetterDirty=false;geaendert()}wetterZeigen();reiheTagsZeigen();ctx.wetterGeaendert?.()});
+   const alt=weather.value;wetterListe(x.wahl??alt);if(weather.value!==alt){wetterDirty=false;geaendert()}wetterZeigen();reiheTagsZeigen();zuordnungAktualisiert();ctx.wetterGeaendert?.()});
   // Werkzeuge der Hauptseite zum gewählten Wetter (Tagesgang, Kalender mit Merkern, Reihe hochladen, Zuordnung,
   // Reiheninfo, Strahlungs- und Druckhinweis, Wetterprofile): nur beim neuen Fall, im Schritt Wetter
   if(!d&&ctx.wetterAnhang)panels.wetter.append(ctx.wetterAnhang);
@@ -1066,6 +1070,8 @@ globalThis.KCFallformular=(()=>{
    if(expertenrezept&&!expertenansicht()){
     status.textContent=U('ui.palm.enable_advanced','Wähle oben die Stufe Forschung, um dieses Rezept mit PALM-Parametern zu bearbeiten.');return;
    }
+   if(!d&&zuordnungFehlt()){
+    tab('wetter');zuordnungFehler=true;status.textContent=U('ui.case_form.series_assignment_required','Ordne der Messreihe zuerst Standort und Stationslage zu. Danach kannst du den Fall speichern.');status.classList.add('fehler');return}
    if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=[...(form.elements??[])].find(x=>x.willValidate&&!x.checkValidity())??null;if(invalid){feldZeigen(invalid);invalid.reportValidity();status.textContent=invalid.validationMessage;status.classList.add('fehler');return}
    // poisfft_sm unter 4 Kernen bricht PALM ab (PAC0231): Eingabe verweigert (creu 29.12.2026; der Bau prüft ebenso)
    if(palm.druckloeser?.()==='poisfft_sm'){const n=kk[karte]?.vorschau?.varianten?.[fftArt()]?.kerne?.n;

@@ -10,6 +10,17 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Eigene Wetterreihen mit fehlender Zuordnung lassen sich auswählen, um
+  Standort und Stationslage zu ergänzen. Das Fallformular speichert sie
+  nach erfolgter Zuordnung; übrige Eingaben bleiben beim Neuladen erhalten.
+  Gespeicherte Stationskoordinaten sind sichtbar. Die Hilfe unterscheidet
+  den Einsatz einer Umgebungsstation als Antrieb von einer örtlichen
+  Vergleichsmessung zur Validierung; der bestehende Zellvergleich bleibt.
+- Wetterhilfe und Vorschau unterscheiden gespeicherte Reihenwerte in MEZ
+  von Ortszeit und Mindestwind des Falls. CSV-Pflichtwerte, Drucklücken,
+  Kalender und Windrichtungen sind in Deutsch und Englisch präzisiert.
+  Ein Speichertest prüft Vorschau und Originaldateien nach einem Fallbau
+  mit angehobenem Wind und erneutem Laden; Rechenregeln bleiben erhalten.
 - Die allgemeinen Standorthinweise erläutern Materialfarben, gespeicherte
   Bodenklassen, Belagwechsel und die verfügbare Umgebungsübersicht genauer.
   Die Bodenlegende nennt ausdrücklich gesetzte Bodentypen einschließlich
