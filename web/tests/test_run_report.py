@@ -459,7 +459,8 @@ class SingleRunReport(unittest.TestCase):
 
     def test_teil4a_winddamp_verschieden_bei_zwei_les(self):
         """Teil 4a A2 (creu 25.12.2026): Vergleich zweier LES warnt bei verschiedenem winddamp; ohne Angabe, bei
-        Oberfläche oder RANS kein Hinweis; Text in de und en, auch für den Vergleichsbericht."""
+        Oberfläche oder RANS kein Hinweis; Startwind-Text in de und en, auch für den Vergleichsbericht.
+        Die Dämpfung betrifft die Initialisierung, besonders beim verkleinerten Puffer (creu 31.12.2026)."""
         from klimacheck_web import ergebnisse
         self.prepare()
         fall = json.loads(self.build_record.read_text())
@@ -474,9 +475,13 @@ class SingleRunReport(unittest.TestCase):
         h = ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=ein, regel_b=aus)
         self.assertEqual(h, [{"code": "winddamp_differs", "a": True, "b": False}])
         self.assertEqual(ergebnisse.hinweistext(h[0], "de"),
-                         "Randwind dämpfen (winddamp) ist bei den Läufen verschieden: ein gegenüber aus. Der Unterschied kann auch daher kommen.")
-        self.assertIn("on versus off", ergebnisse.hinweistext(h[0], "en"))
-        self.assertIn("Basis ein; Szenario aus", ergebnisse.hinweistext(h[0], "de", "comparison_report"))
+                         "Die Dämpfung des Startwinds (winddamp) ist bei den Läufen verschieden: ein gegenüber aus. Der Unterschied kann auch daher kommen.")
+        self.assertEqual(ergebnisse.hinweistext(h[0], "en"),
+                         "Initial wind damping (winddamp) differs between the runs: on versus off. The difference can also come from this.")
+        self.assertEqual(ergebnisse.hinweistext(h[0], "de", "comparison_report"),
+                         "Dämpfung des Startwinds (winddamp) verschieden: Basis ein; Szenario aus. Der Unterschied kann auch daher kommen.")
+        self.assertEqual(ergebnisse.hinweistext(h[0], "en", "comparison_report"),
+                         "Initial wind damping (winddamp) differs: baseline on; scenario off. The difference can also come from this.")
         self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a=ein, regel_b=ohne), [])
         for modus in ("oberflaeche", "rans"):
             self.assertEqual(ergebnisse.pruefe_vergleichsgitter(raum, None, raum, None, regel_a={**ein, "modus": modus},

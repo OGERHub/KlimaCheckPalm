@@ -435,6 +435,28 @@ class SchmalerRandRezept(unittest.TestCase):
 class Pufferkarten(unittest.TestCase):
     """Pufferkarten des Fallformulars (Auftrag „Ein Formular“, creu 25.12.2026): Stufen, nächste Stufe, Rechenfenster."""
 
+    def test_verkleinert_eins_entspricht_gleichmaessig_eins_in_kennung_und_ergebnis(self):
+        """Nachfrage creu 31.12.2026: Kartenname ist keine zusätzliche Rechenwahl; FFT-Breite bleibt sichtbar."""
+        from klimacheck_core import laufkennung, pufferangabe
+        karte = fr.PUFFERKARTEN["verkleinert"]
+        aus_karte = fr.rechnung({"modus": "les", "pufferart": karte["pufferart"], "puffer": karte["vorgabe"]})
+        direkt = fr.rechnung({"modus": "les", "pufferart": "gleichmaessig", "puffer": 1.0, "winddamp": True})
+        self.assertEqual(aus_karte, direkt)
+        self.assertTrue(aus_karte["winddamp"])
+        # Synthetischer Rezeptinhalt: gleiche Eingaben, gleicher Softwarestand, keine Rechnung.
+        basis = {"version": 1, "projekt": {}, "eingaben": {}, "notizen": {"code_stand": "synthetischer-test"}}
+        a, b = ({**basis, "rechnung": r} for r in (aus_karte, direkt))
+        self.assertEqual(laufkennung.kennung(a), laufkennung.kennung(b))
+        self.assertEqual(dict(laufkennung.anzeige(laufkennung.inhalt(a)))["buffer"], "1 (gleichmaessig)")
+        nach_wind = {**basis, "rechnung": fr.rechnung({"modus": "les", "pufferart": "wind", "puffer": 1.0})}
+        self.assertNotEqual(laufkennung.kennung(a), laufkennung.kennung(nach_wind))
+        # Beispiel eines gespeicherten Gitters: Wunsch 1 Haushöhe, nach FFT an einer Seite 0,9.
+        angabe = pufferangabe.angabe({"modus": "les", "pufferart": aus_karte["pufferart"],
+            "puffer_faktor": aus_karte["puffer"], "dx_m": 1.0, "h_max_m": 10.0,
+            "puffer": {"zellen": {"nord": 10, "ost": 10, "sued": 10, "west": 9}}})
+        self.assertEqual((angabe["karte"], angabe["stufe"]), ("verkleinert", 1.0))
+        self.assertEqual(angabe["schmalste_seite"], {"seite": "west", "m": 9.0, "haushoehen": 0.9})
+
     def test_naechste_stufe(self):
         n = fr.naechste_pufferstufe
         self.assertEqual([n("wind", 2.0), n(None, 2.25), n("wind", 6.0), n("wind", 8.0)], [2.5, 2.5, None, None])

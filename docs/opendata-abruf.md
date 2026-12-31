@@ -2,8 +2,8 @@
 
 Grundfassung vom 05.12.2026 auf Ausgangscode `fa12c05` mit OpenData-Import aus
 `693fc03`; danach abschnittsweise für die Entwicklung von 0.3 ergänzt.
-Die Abschlusskriterien und Gelände-/Oberflächenhöhen sind am
-31.12.2026 erneut am aktuellen Code abgeglichen. Der Browser legt einen
+Die Beschreibungen sind am 31.12.2026 gegen den Code auf Basis `b5f4d0e`
+plus Arbeitsstand abgeglichen; Prüfumfang und Grenzen stehen am Ende. Der Browser legt einen
 gerasterten Auswertekern und einen kartierten Rand an. Der Standortpaketbauer
 prüft das Raster nach dem Abruf. Der kartierte Rand und der später im Fallbau
 gewählte homogene PALM-Rechenpuffer haben unterschiedliche Funktionen.
@@ -28,7 +28,7 @@ gewählte homogene PALM-Rechenpuffer haben unterschiedliche Funktionen.
 
 Anbieter, Dienstkennungen, räumliche Abdeckung und Lizenzbelege für die Landesquellen stehen in den [Hessen-](../site/gemeinsam/laender/he.json) und [NRW-Rezepten](../site/gemeinsam/laender/nrw.json). OSM wird als Open Database License 1.0 im Importprotokoll ausgewiesen. Für einen separat bereitgestellten kommunalen Baumdatensatz sind Datumsstand, Abdeckung und Lizenz vor Verwendung festzuhalten.
 
-Der Kölner WFS wird abgefragt, wenn das Abruffenster den Suchraum schneidet. Der Suchraum ist ein großzügiges Rechteck um den Kölner Dom und kann angrenzende Gemeinden umfassen. Abgefragt wird das tatsächliche Geodatenfenster. Rohantworten, Quelle, Lizenz, Abrufzeit und Prüfsummen bleiben im Projekt dokumentiert. Die ausgewählte Baumposition und Quellenkennung gehen bei der Zuweisung ins Szenario ein. Höhe, Kronenansatz, Radius und Dichte werden beim Kartieren festgelegt. [Amtliches Kataster](literatur/literatur.md#koeln_baumkataster_wfs) · [Kölner Statistisches Jahrbuch](literatur/literatur.md#koeln_statjahrbuch2024_stadtgebiet)
+Der Kölner WFS wird abgefragt, wenn das Abruffenster den Suchraum schneidet. Der Suchraum ist ein großzügiges Rechteck um den Kölner Dom und kann angrenzende Gemeinden umfassen. Abgefragt wird das tatsächliche Geodatenfenster. Rohantworten, Quelle, Lizenz, Abrufzeit und Prüfsummen bleiben im Projekt dokumentiert. Die ausgewählte Baumposition und Quellenkennung gehen bei der Zuweisung ins Szenario ein. Vorhandene Kölner Höhen und Kronenmaße werden als Vorauswahl angeboten; fehlende Maße und Kronenparameter werden beim Kartieren ergänzt. [Amtliches Kataster](literatur/literatur.md#koeln_baumkataster_wfs) · [Kölner Statistisches Jahrbuch](literatur/literatur.md#koeln_statjahrbuch2024_stadtgebiet)
 
 Ein WFS-Trefferzähler wird aus der FeatureCollection oder einer `hits`-Abfrage entnommen. Der Code prüft Mitglieder und Wiederholungen anhand der Antwort und übernimmt die Anfrage-URLs und Dateiprüfsummen in die Herkunft. Dienste ohne Trefferzähler können Daten liefern, deren Vollständigkeit mit der Antwort nicht belegt werden kann. Das gilt auch bei einem technisch erfolgreichen Abruf. [Abrufprüfung](../site/gemeinsam/scripts/wfs_abruf.py) · [Gemeinsame Quellen](../site/gemeinsam/scripts/quellen.py)
 
@@ -65,7 +65,7 @@ Der Importbeleg zeigt pro Ebene Quelle und Abrufgebiet in der Datenablage, ihren
 
 Eine übernommene OSM-/ALKIS-Geometrie behält ihre Quellenkennung. Ein Quellpolygon kann eine Nutzung darstellen und innerhalb dieser Nutzung mehrere tatsächliche Beläge enthalten. Der gewählte Belag oder die Kronenparameter stammen aus der Szenariozuweisung. Bei frei gezeichneten Flächen ist die Geometrie die gespeicherte Digitalisierung. Quelle und Stand der verwendeten Zeichenvorlage können in der Szenariobeschreibung festgehalten werden. Luftbild, Plan oder Quellengeometrie stehen für die Lage. Eine Schichtfolge, Hydraulik, Dachkonstruktion oder Dämmung erfordert eine eigene fachliche Grundlage.
 
-Flächen ohne konkrete Zuordnung erhalten das im Standortrezept geführte Standardpflaster. Unter befestigten Flächen verwendet der Katalog als Annahme PALMs mittleren Bodentyp. Ohne `gelaende_m.tif` ist das Modellgelände eben. LoD2 liefert Geometrie und Höhe. Das Standardgebäude verwendet den PALM-Typ des Katalogs, wenn kein Gebäudetyp festgelegt ist. Dach- und Wandsätze benötigen eigene gebäudebezogene Materialdefinitionen im Paket. [Katalog](../core/klimacheck_core/materialkatalog_v0_1.json) · [Vertrag für Materialien und Raster](../spec/standortpaket.md)
+Flächen ohne konkrete Zuordnung erhalten das im Standortrezept geführte Standardpflaster. Unter befestigten Flächen verwendet der Katalog als Annahme PALMs mittleren Bodentyp. Bei älteren Paketen und CLI-Exporten ohne `gelaende_m.tif` ist das Modellgelände eben. Neue Browserimporte benötigen DGM1. LoD2 liefert Geometrie und Höhe. Das Standardgebäude verwendet den PALM-Typ des Katalogs, wenn kein Gebäudetyp festgelegt ist. Dach- und Wandsätze benötigen eigene gebäudebezogene Materialdefinitionen im Paket. [Katalog](../core/klimacheck_core/materialkatalog_v0_1.json) · [Vertrag für Materialien und Raster](../spec/standortpaket.md)
 
 ## Gebäudegrundrisse und Gebäudeteile
 
@@ -121,11 +121,11 @@ Bestehende Pakete ohne DGM1 bleiben lesbar. Für bestehende Kommandozeilenrezept
 
 ## Amtliche Bodendaten
 
-Hessen bietet die landesweiten BFD50 des HLNUG als WMS, WFS und Dateidownload an. Die Bodeneinheiten und Bodenhauptgruppen sind regionale Grundlagen. Für Siedlung, Industrie und Verkehr wird eine eigene Darstellung geführt. Die detailliertere BFD5L erfasst landwirtschaftliche Nutzflächen. Eine fehlende Überdeckung durch die BFD5L am Schulhof ist deshalb möglich.
+Hessen bietet die landesweiten BFD50 des HLNUG als WMS, WFS und Dateidownload an. Die Bodeneinheiten und Bodenhauptgruppen sind regionale Grundlagen. Für Siedlung, Industrie und Verkehr wird eine eigene Darstellung geführt. Die BFD5L-Bodenartendarstellung beruht auf Acker- und Grünlandschätzung. Sie belegt kein gemessenes Profil für einen Schulhof. [HLNUG-Geodienste](literatur/literatur.md#hlnug_geodienste_boden) · [BFD5L, Methode 46](literatur/literatur.md#hlnug_bfd5l_m46). Die BFD50-Dokumentation bezeichnet Profile als idealisiert und die Aussagekraft in Siedlung, Industrie und Verkehr als eingeschränkt; dort geht es um die potenzielle natürliche Bodenausprägung ([BFD50, S. 6](literatur/literatur.md#hlnug_bfd50_bodenkarte)).
 
-Für NRW bietet der Geologische Dienst die landesweite BK50 als WMS und GeoPackage an. Bodenartengruppe des Oberbodens, Bodentyp und hydraulische Kennwerte sind unterschiedliche Attribute. Eine reproduzierbare Übernahme braucht den Datensatzstand, die Originalattribute und ein Protokoll des Zuschnitts auf das Projektgebiet. Der Atom-Feed verweist auf Downloads.
+Für NRW bietet der Geologische Dienst die landesweite BK50 als WMS und GeoPackage an. Bodenartengruppe des Oberbodens, Bodentyp und hydraulische Kennwerte dürfen nicht gleichgesetzt werden. Eine reproduzierbare Übernahme braucht den Datensatzstand, die Originalattribute und ein Protokoll des Zuschnitts auf das Projektgebiet. Die Produktseite verweist auf den Atom-Feed und das Downloadverzeichnis; dort ist das GeoPackage in EPSG:25832 aufgeführt. Geprüft wurden Produktseite und Verzeichnis, nicht die Attribute der ZIP-Datei. [GD NRW, BK50](literatur/literatur.md#gd_nrw_bk50) · [Downloadverzeichnis](literatur/literatur.md#nrw_isbk50_download).
 
-Für die Übernahme als Zeichenvorlage genügt eine georeferenzierte Ansicht mit Quellenkennzeichnung. Für eine automatische PALM-Vorbelegung müssen die genutzten Attribute, ihre Tiefenbezüge und die Übersetzung auf PALM-Bodentypen für beide Datenmodelle geprüft und dokumentiert werden. Die Bodenpolygone haben eine andere Aussageebene als das 1-m-Modellgitter. Fehlende Angaben sowie künstlich überprägte Flächen brauchen einen sichtbaren Status. Der aktuelle Materialkatalog und manuelle Szenariozuweisungen liefern weiterhin die Modellwerte.
+Für die Übernahme als Zeichenvorlage genügt eine georeferenzierte Ansicht mit Quellenkennzeichnung. Für eine automatische PALM-Vorbelegung müssen die genutzten Attribute, ihre Tiefenbezüge und die Übersetzung auf PALM-Bodentypen für beide Datenmodelle geprüft und dokumentiert werden. Die Bodenpolygone haben eine andere Aussageebene als das 1-m-Modellgitter. Ein Rasterbild ist über die GeoTIFF-Vorlage darstellbar. Ein heruntergeladenes Boden-GeoPackage kann als Vektorreferenz dienen; seine amtlichen Bodenartencodes werden dabei nicht automatisch in PALM-Klassen übersetzt. Fehlende Angaben sowie künstlich überprägte Flächen brauchen einen sichtbaren Status. Der aktuelle Materialkatalog und manuelle Szenariozuweisungen liefern weiterhin die Modellwerte.
 
 ## Zeichenvorlagen und Profilkartierung
 
@@ -189,7 +189,7 @@ Kölner Baumpunkte liefern Position, Gattung sowie je nach Objekt Höhe, Kronen-
 
 Bei einem neuen OpenData-Projekt lädt KlimaCheck das Oberflächenmodell DOM1 zusätzlich zum Geländemodell DGM1. Beide amtlichen Raster liegen in Metern über NHN (DHHN2016). Der Standortbau richtet sie auf dasselbe 1-m-Raster aus und speichert DOM1 minus DGM1 in `dom_objekthoehe_m.tif`. LoD2-Gebäudegrundrisse werden beim Paketbau einschließlich eines als Annahme gewählten 1-m-Saums ausgeblendet. Der Saum reduziert den Einfluss leicht versetzter Dachkanten. Die Herkunft enthält Abrufbelege, Kacheljahre soweit im Dateinamen verfügbar und Prüfsummen. [Hessische DOM1-Produktinformation](literatur/literatur.md#hvbg_oberflaechenmodelle) · [Hessischer WCS](literatur/literatur.md#hvbg_wcs_qgis) · [NRW-Kacheln](literatur/literatur.md#nrw_dom1)
 
-Wähle im bearbeitbaren Szenario **Modellbau → PALM-Baum aus DOM kartieren**. Ziehe vom Stamm zum Kronenrand, bei Bedarf mit Luftbild. Die eingezeichnete Lage ordnet die Rasterhöhen dem Baum zu. Der Kronendurchmesser folgt dem gezogenen Kreis. Als Höhe dient das 95. Perzentil der auswertbaren Pixelzentren im Kreis auf Freiflächen. Die angenommenen Schwellen von 2 m Objekthöhe und 3 m² beitragender Pixeloberfläche begrenzen den Einfluss des Bodens und einzelner Ausreißer. Gebäude aus dem aktuellen Szenario werden bei der Vorschau ebenfalls ausgeschlossen. Benachbarte Kronen, andere hohe Objekte und unterschiedliche Aufnahmezeitpunkte können die Schätzung beeinflussen. Gattung und bei Bedarf LAI wählt die kartierende Person.
+Wähle im bearbeitbaren Szenario **Modellbau → PALM-Baum aus DOM kartieren**. Ziehe vom Stamm zum Kronenrand, bei Bedarf mit Luftbild. Der Kreis muss vollständig im Auswertekern liegen; die Stammposition darf nicht auf einem Gebäude liegen. Die Vorschau prüft die Rasterdatei gegen ihre gespeicherte Prüfsumme. Die eingezeichnete Lage ordnet die Rasterhöhen dem Baum zu. Der Kronendurchmesser folgt dem gezogenen Kreis. Als Höhe dient das 95. Perzentil der auswertbaren Pixelzentren im Kreis auf Freiflächen. Die angenommenen Schwellen von 2 m Objekthöhe und 3 m² beitragender Pixeloberfläche begrenzen den Einfluss des Bodens und einzelner Ausreißer. Gebäude aus dem aktuellen Szenario werden bei der Vorschau ebenfalls ausgeschlossen. Benachbarte Kronen, andere hohe Objekte und unterschiedliche Aufnahmezeitpunkte können die Schätzung beeinflussen. Gattung und bei Bedarf LAI wählt die kartierende Person.
 
 Erst **PALM-Baum übernehmen** speichert den Baum als Szenariomaßnahme. Kreisradius, geschätzte Höhe, beitragende Fläche, Verfahren und Rasterprüfsumme werden mitgespeichert. Fehlt DOM1 oder konnte der Abruf nicht vollständig abgeschlossen werden, bleibt das Projekt mit DGM1 verwendbar. Für bestehende Pakete ohne DOM1 ist der Kronenkreis nach einem neuen OpenData-Import verfügbar. Die Pipeline wurde mit synthetischen Raster- und Abrufantworten geprüft. Die Live-Abnahme der DOM1-Dienste steht aus.
 
@@ -210,7 +210,7 @@ Beide Abrufversuche wurden am 05.12.2026 mit der Arbeitsfassung auf Basis von `f
 | Steinmühle, Hessen, 100 × 80 m | 50,770526° N, 8,757669° E | DNS, `FAILED` | DNS, `FAILED` | DNS, `FAILED` | Kein Dienst im Adapter |
 | Heliosschule, NRW, 100 × 80 m | 50,948961° N, 6,912488° E | DNS, `FAILED` | DNS, `FAILED` | DNS, `FAILED` | `NOT_CONFIGURED` im Standard-Webimport |
 
-Der Projektleiter prüfte am 05.12.2026 den Hessen-Import im Browser der isolierten Testinstanz auf `hal2` mit derselben Arbeitsfassung. Der Abrufbeleg des Projekts `od_steinmuehle` (04.12.2026, 23:18 UTC) dokumentiert das Fenster `482762, 5624185, 483062, 5624485` in EPSG:25832. LoD2 (`OK`, 65 Gebäude), OSM (`OK`, 66 Objekte) und ALKIS (`OK`, 40 Flächen) wurden übernommen. Der Browser zeigte den Kern von 100 × 80 m und 5.813 m² Standardbelag. Der Projektleiter bestätigte danach die Rückkehr zur Kernkarte und die neue Ansicht für offene Belagszuweisungen. Der vollständige Zuweisungstest im Browser und der NRW-Live-Import stehen aus.
+Der Projektleiter prüfte am 05.12.2026 den Hessen-Import im Browser der isolierten Testinstanz auf `hal2` mit derselben Arbeitsfassung. Der Abrufbeleg des Projekts `od_steinmuehle` (04.12.2026, 23:18 UTC) dokumentiert das Fenster `482762, 5624185, 483062, 5624485` in EPSG:25832. LoD2 (`OK`, 65 Gebäude), OSM (`OK`, 66 Objekte) und ALKIS (`OK`, 40 Flächen) wurden übernommen. Der Browser zeigte den Kern von 100 × 80 m und 5.813 m² Standardbelag. Der Projektleiter bestätigte danach die Rückkehr zur Kernkarte und die neue Ansicht für offene Belagszuweisungen. Zum damaligen Prüfstand standen der vollständige Zuweisungstest im Browser und der NRW-Live-Import aus. Spätere NRW- und Zuordnungsnachweise folgen unten; eine neue gemeinsame Browserabnahme ist damit nicht belegt.
 
 Der anschließende Browserimport `helios` auf `hal2` brach am 05.12.2026 beim NRW-LoD2-Schritt nach 600 s ab. Der Kern von 100 × 100 m am eingegebenen Mittelpunkt 50,934207° N, 6,920303° E benötigt mit kartiertem Rand die Kacheln `LoD2_32_353_5644_1_NW.gml` und `LoD2_32_354_5644_1_NW.gml`. Dem alten Protokoll lässt sich entnehmen, dass der LoD2-Schritt noch nicht abgeschlossen war. Die konkret betroffene Kachel und der Unterschied zwischen Übertragung und Verarbeitung bleiben aus diesem Versuch offen.
 
@@ -227,3 +227,27 @@ Nach erfolgreichem Import unter **OpenData-Import** die gerasterten Kernmaße un
 Am 05.12.2026 baute die Arbeitsfassung auf Basis von `fa12c05` in einer temporären Ablage das Standortpaket und die Static Driver für Basis und Szenario aus dem archivierten Steinmühle-GeoPackage. Der angeforderte Kern von 101 × 81 m rasterte zu 102 × 82 m ein. Die Basis hatte 6.490 m² mit Standardbelag. Die Probeänderung belegte genau eine dieser Zellen. Beide Static Driver ließen sich als NetCDF lesen. Der Test prüft Paketbau und Nachkartierung mit vorhandenen Quelldaten.
 
 In einer separaten Kopie des live importierten Steinmühle-Pakets schrieb dieselbe Arbeitsfassung am 05.12.2026 den PALM-Bodentyp 6 für eine Standardbelagzelle als `soil_type` mit `lod = 1` in den NetCDF-Static-Driver. Oberflächenmaterial und Herkunft blieben gleich. Rückgängig entfernte die Szenariozuweisung.
+
+
+## Gesamtabgleich und verbleibende Nachweise (31.12.2026)
+
+Der beschreibende Abgleich dieses Berichts ist für den vorhandenen Funktionsumfang
+auf Basis `b5f4d0e` plus Arbeitsstand abgeschlossen. Geprüft wurden Web-Importer,
+Landesadapter, Gebäude- und Rasterleser, Paketexport, GeoPackage-Vorlagen,
+Szenariozuweisung, DOM-Vorschau und Modellpaket. Die zugehörigen Bedienhinweise
+stehen in Anleitung 4; der lokale Handbuchentwurf übernimmt die Trennung von
+Quellenumfang, Modellzuweisung und Nachweis. Wiederholbare Prüfaufrufe und ihre
+Grenzen stehen in [Werkzeuge, Abschnitt 15](werkzeuge.md#15-hilfeabschnitte-8-bis-13-und-opendata-prüfen).
+
+Die amtlichen Bodendaten wurden anhand der oben verlinkten Originalseiten
+und der BFD50-/BFD5L-Methodenbeschreibung eingeordnet. Ein automatischer Import
+von Bodenprofilen oder eine Übersetzung amtlicher Klassen auf PALM ist weiterhin
+nicht implementiert. Die Prüfung der Informationsseiten ist kein Datenabruf
+für ein Projekt und kein Nachweis passender Bodenwerte am Standort.
+
+Die Live-Befunde im vorigen Abschnitt bleiben historische Berichte mit Datum
+und damaligem Quellstand. Ihre Zahlen wurden in diesem Abgleich nicht aus
+produktiven Daten neu berechnet. Offen bleiben die dort bezeichneten gemeinsamen
+Browserprüfungen, die Live-Abnahme von DOM1 und des hessischen DGM1-Wegs sowie
+eine aktuelle Ende-zu-Ende-Abnahme beider Länder. Komponentenprüfungen mit
+synthetischen Antworten ersetzen diese Nachweise nicht.

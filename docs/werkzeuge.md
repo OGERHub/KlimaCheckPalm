@@ -579,3 +579,71 @@ Vom Repository-Stamm aus, mit `KC_PYTHON` wie in Rezept 11:
 
 Literaturabgleich, Dokumentationsprüfung und Hilfebau folgen wie in AGENTS.md.
 Der Umfang umfasst keine PALM-Rechnung oder neue Browserabnahme.
+
+## 15. Hilfeabschnitte 8 bis 13 und OpenData prüfen
+
+Diese Auswahl gehört zum beschreibenden Abgleich vom 31.12.2026 auf Basis
+`b5f4d0e` plus Arbeitsstand. Sie prüft Rechenvorgaben, Initialisierung,
+Puffer und Gitter, Warteschlange und Fortsetzung, Ergebnisleser,
+Schnitte, Modell-/Ergebnisexport, Berichte, Protokollmeldungen sowie
+OpenData-Import und Kartierung. Es werden temporäre Daten verwendet.
+Warteschlangen- und Restarttests ersetzen PALM und seine Werkzeuge durch
+Testprogramme. Das ist kein Nachweis einer PALM-Rechnung oder einer
+Live-Abnahme von Geodiensten.
+
+Vom Repository-Stamm aus, mit `KC_PYTHON` wie in Rezept 11:
+
+```bash
+(
+  set -e
+  resthilfe_pruef_tmp=$(mktemp -d)
+  export KC_UMGEBUNG="$resthilfe_pruef_tmp/keine-umgebung.sh"
+  export KC_DATEN="$resthilfe_pruef_tmp/daten" KC_JOBS="$resthilfe_pruef_tmp/jobs"
+  export KC_PALM_ARBEIT="$resthilfe_pruef_tmp/palm" KC_PROTOKOLL="$resthilfe_pruef_tmp/web.jsonl"
+  export NUMBA_CACHE_DIR="$resthilfe_pruef_tmp/numba" PYTHONDONTWRITEBYTECODE=1
+  export PYTHONPATH="$PWD/core:$PWD/web:$PWD/validation/palm/les_tag"
+  "${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
+    core.tests.test_domain core.tests.test_boden core.tests.test_antrieb \
+    core.tests.test_fallrezept core.tests.test_ressourcen \
+    web.tests.test_windregel.Pufferart test_fall_bauen.WindregelB1 \
+    core.tests.test_modellexport core.tests.test_zuschnitt \
+    web.tests.test_pipeline web.tests.test_batch web.tests.test_palmteile \
+    web.tests.test_schnitte web.tests.test_ergebnisse_zuschnitt \
+    web.tests.test_web.Ergebnis web.tests.test_web.Export \
+    web.tests.test_web.ExportFlaecheAusserhalb web.tests.test_web.ExportGespeicherterRaumbezug \
+    web.tests.test_run_report web.tests.test_bericht web.tests.test_laufmappe \
+    web.tests.test_laufnotiz web.tests.test_opendata web.tests.test_opendata_stammzelle \
+    web.tests.test_profile.ProfilAPI.test_dom_kronenkreis_vorschau_und_uebernahme \
+    web.tests.test_profile.ProfilAPI.test_laufzeitmeldungen_aus_start_log_und_lieferung \
+    web.tests.test_profile.ProfilAPI.test_modellexport_aus_snapshot_ohne_aktuelles_projekt \
+    web.tests.test_profile.ProfilAPI.test_wartegruende_und_startfehler_ueber_api \
+    web.tests.test_profile.ProfilAPI.test_rans_nur_aus_forschungsformular_und_bau_desselben_rezepts \
+    web.tests.test_profile.ProfilAPI.test_rezept_vor_bau_anzeigen_download_und_projektgrenze \
+    web.tests.test_sprachmodul web.tests.test_hilfebau
+  for resthilfe_modul in test_land_he.py test_land_nrw.py test_standortpaket.py test_importe_teil3.py; do
+    "${KC_PYTHON:-.venv/bin/python}" -B -m unittest discover \
+      -s site/gemeinsam/tests -p "$resthilfe_modul"
+  done
+  node web/tests/test_laufknoepfe_ui.js
+  node web/tests/test_schnitte_ui.js
+  node web/tests/test_kartenwerte_ui.js
+  node web/tests/test_fallrezept_ui.js
+)
+```
+
+Literaturabgleich, Dokumentationsprüfung und Hilfebau folgen wie in AGENTS.md.
+Der Hilfebau muss für Tests des gebauten Sprachstands aktuell sein.
+
+Beim ersten Ergebnisprüflauf war die Erwartung von
+`SingleRunReport.test_teil4a_winddamp_verschieden_bei_zwei_les` noch auf
+„Randwind dämpfen“ statt des vorhandenen Startwind-Texts gestellt. Nach
+ausdrücklicher Freigabe ist die Erwartung korrigiert und prüft jetzt die
+Startwind-Bezeichnung in beiden Sprachen und im Vergleichsbericht. Die
+Pufferprüfungen kontrollieren auch das erzwungene winddamp beim gleichmäßigen
+Puffer und dessen Übergabe an den Fallbau. Die zusätzliche Kennungsprüfung
+setzt „Maximal verkleinert · 1“ mit „gleichmäßig, Faktor 1“ gleich und liest
+die Parameter- und Ergebnisangabe aus. Der abschließende Prüfstand steht
+in STATE.md. Die separate
+Browserauswahl `web.tests.test_ergebnis_ui` konnte hier Sockets und benötigte
+Unterprozesse nicht anlegen; sie ist kein Bestandteil des obigen
+Komponentenrezepts und hat in dieser Umgebung keinen erfolgreichen Nachweis.

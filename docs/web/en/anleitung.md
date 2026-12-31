@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 3d95c6ffe706855802e598526a19e134337a88c9481145ae8cd7c9a55aaae42d -->
+<!-- source-sha256: 69fe75da32981f7d9a89caa2f4fc0acfcc6d8f65a0c77e170cf2fd6fdb42e13c -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -198,7 +198,8 @@ Assigning the same source point again updates the model tree in the scenario.
 For a tree without an inventory point, choose **Model building → Map PALM tree
 from surface model** in an editable scenario. Drag from the trunk to the crown
 edge. The preview shows the estimated height from surface elevation minus
-terrain elevation and the diameter of the circle. Choose the genus and select
+terrain elevation and the diameter of the circle. The circle must lie entirely within the study area,
+with the trunk position outside buildings. Choose the genus and select
 **Add PALM tree**. You can turn on the aerial image as a drawing guide. The tool
 is available when the open data import included a complete DOM1 raster.
 
@@ -850,8 +851,9 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
 
 - **LES** (large-eddy simulation) computes the airflow as it evolves in time. It resolves large eddies directly and
   represents small ones with a model. The wind comes from the weather every hour.
-- **RANS** (Reynolds-averaged Navier–Stokes) computes only the mean airflow. All eddies are represented by the model.
-  The wind is one fixed value at the boundary.
+- **RANS** (Reynolds-averaged Navier–Stokes) computes mean airflow with modelled turbulence.
+  The experimental route uses constant initial profiles and periodic lateral boundaries;
+  it does not follow hourly weather forcing as LES does.
 - **Surface computation** does not compute the airflow. A fixed wind, the same everywhere, drives the heat exchange
   at ground, walls and roofs (PALM `time_integration_spinup.f90`) and later the felt heat (UTCI). Nothing flows
   around buildings.
@@ -872,17 +874,19 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
   pmeteo. Air is prescribed in cells above surfaces using mean + amplitude · cos(zenith angle), with a
   1 h delay (PALM `time_integration_spinup.f90`). The wind is uniform. PALM skips BIO during spin-up.
   T_mrt comes from the radiation model running during spin-up (`radiation_interaction` in
-  `time_integration_spinup.f90`). Its 3D output `rtm_mrt` uses one MRT plane at the height of the BIO cell
-  (1.1 m above ground, as in `bio_init`). KlimaCheck computes UTCI afterwards using the polynomial of
+  `time_integration_spinup.f90`). Its 3D output `rtm_mrt` uses the MRT plane of the radiation model.
+  KlimaCheck computes UTCI afterwards using the polynomial of
   [Bröde et al. 2012](../../literatur/literatur.md#broede2012) through pythermalcomfort
   ([Tartarini and Schiavon 2020](../../literatur/literatur.md#tartarini2020)). The inputs are prescribed
   air at the lowest level, mixing ratio, T_mrt and the fixed **10 m wind of the weather profile**.
   Air and wind are practically uniform across the study area, so most spatial differences come from
   T_mrt. The values describe modelled heat stress under these prescribed conditions. Agreement with
   a real measurement situation requires separate evidence, including for differences between scenarios.
-  PALM-BIO in LES extrapolates local wind to 10 m, which limits direct comparisons of UTCI across
-  the modes. Its computational cost depends on the domain and settings.
-  It represents exchange differently from LES. See the [method](../../palm/methode-les-tagesgang.md),
+  KlimaCheck uses the same UTCI method in both modes. In LES it uses the available local air and
+  wind fields or diagnostics (section 10). Comparisons need to account for these different inputs
+  and model assumptions. PALM-BIO UTCI is available separately as a comparison quantity.
+  Computational cost depends on the domain and settings.
+  Surface mode represents exchange differently from LES. See the [method](../../palm/methode-les-tagesgang.md),
   comparison of surface mode and LES.
 - **Spin-up air.** Mean and amplitude of the prescribed air come from the hours before the start of the
   computation. The default depends on the forcing: a measured series uses “wettergang” (hourly values
@@ -890,9 +894,11 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
   per case in the case form.
 - **Soil at the start.** Soil temperature follows the annual wave of air temperature over the twelve months
   up to the month of the spin-up start. Choose the source of the annual series under **Initial soil from**:
-  HOSTRADA (hourly 1 km grids of the DWD for the cell of the site, preselected in the form), test reference year (for a
+  HOSTRADA (hourly 1 km grids of the DWD for the cell of the site), test reference year (for a
   TRY run its whole year, otherwise the TRY 2015 of the cell) or the measured series (missing months from
-  HOSTRADA, marked in the case details). If a source or a month is missing, the case build stops with a
+  HOSTRADA, marked in the case details). The initial selection follows the weather source: TRY selects TRY,
+  HOSTRADA selects HOSTRADA, and own series use their saved soil preference. Your own selection is retained.
+  If a source or a month is missing, the case build stops with a
   message. Without an annual series you enter the deepest temperature by hand and give a reason; the form
   shows reference values from Potsdam and from glocke2025. For an idealised day, all layers take the monthly
   mean at 2 m depth in Potsdam; the case marks this as a substitute parameterisation from another site. Soil
@@ -907,9 +913,11 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
   height of 10 m. A measured series uses the measurement height recorded in the forcing. The case details
   give the resulting 10 m wind.
 - **Window by sun elevation** (default 1.5°). The PALM solar formula gives the window. LES and RANS run
-  from midnight local time until sunset, with the end rounded up to the full hour. Surface mode is a
-  24 h spin-up until sunset. For Cologne on 20 July, this is 00:00–22:00 (sunset at 1.5° at 21:10 local time).
-  Otherwise the **from** and **to** fields apply.
+  with a planned window from midnight local time until the sun drops below the selected elevation,
+  rounded up to the full hour. Without a custom duration, LES uses this window; RANS defaults to only
+  15 minutes of flow after spin-up. Surface computation ends at the window end, with 24 h of spin-up
+  by default. Without a solar window, **from** and **to** apply. Custom duration and spin-up duration
+  can be set in PALM expert mode.
 - **Local time.** KlimaCheck determines it from the time zone of the site and the selected day; there is no
   input field. The case form shows the value at the Day field, for example “CET, UTC+1” in winter and “CEST, UTC+2”
   in summer. On the days of the clock change the offset at 12:00 applies; the case details note
@@ -918,13 +926,13 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
 
 ![Which hours are computed: spinup, settling and evaluable hours per mode](../../../web/klimacheck_web/static/groessen/ablauf.svg)
 
-- **Buffer.** The factor of the surrounding grass buffer runs in steps of 0.5 from 1 to 6, default 2; for LES you
-  choose it on the card “Following the literature”, for RANS in the Buffer field. In LES the width of each side follows from the wind of the computed hours; it is
+- **Buffer.** For LES, choose the surrounding grass buffer factor from the offered levels on the
+  “Following the literature” card (section 9), default 2. RANS has a factor field from 0.25 to 10. In LES the width of each side follows from the wind of the computed hours; it is
   shown in the case details after the build. In RANS the inflow side receives factor · h_max,
   the outflow side twice that distance, and the lateral sides half.
   Wind direction determines the sides. The builder can enlarge the grid
   for domain decomposition and the FFT solver, and in LES also reduce it (FFT adjustment). Use the same factor and
-  wind direction for both runs in a comparison.
+  weather forcing including its wind evolution for both runs in a comparison.
 - **Narrow edge (surface run).** The surface run computes no flow and therefore has no buffer and no buffer field.
   PALM, however, continues the area at its sides like a tile (cyclic boundary): a house directly at the edge would get
   its wall on the opposite side, and the radiation sees sky instead of ground at the edge. Therefore at least 10 m lie
@@ -940,7 +948,10 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
   factor are our own assumption: in Zheng, 2.5 H is the total width of the cross-periodic street canyon, not a
   lateral distance. **uniform** is a project choice: all four sides get the same width N × h_max,
   independent of wind direction and wind speed. The recipe allows N from 0.25 to 6 in steps of 0.25; the case
-  form offers 0.25 to 2 on the card “Reduced to the minimum”, default 1. Below 1 the builder warns. **winddamp** is then always on. The builder splits the extra
+  form offers 0.25 to 2 on the card “Reduced to the minimum”, default 1. Below 1 the builder warns. **winddamp** is then always on.
+  The form calls **uniform, factor 1** **Reduced to the minimum · 1**. The parameter display
+  shows `1 (gleichmaessig)`. With otherwise identical saved inputs and the same software version,
+  this is the same case with the same run identifier. The builder splits the extra
   points for the FFT solver equally between both sides. A narrow buffer can disturb the edge of
   the evaluated area or make the LES abort. Compare only runs with the same buffer type; otherwise
   the comparison shows a note.
@@ -977,7 +988,8 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
   can change the grid in new cases. Check both cases’ grids and spatial
   reference, including the **≠h_max** marker in the run list.
 
-- **winddamp.** PALM-meteo uses it to reduce only the initial wind of the LES
+- **Initial wind damping (winddamp).** On **Reduced to the minimum**, this damping is always enabled.
+  It is intended to stabilise the LES start next to obstacles. PALM-meteo uses it to reduce only the initial wind of the LES
   (`init_atmosphere_u`, `_v`, `_w`), not the wind at the boundary during the run. With KlimaCheck's
   values the cell factor is 0 one horizontal grid step from an obstacle, half at two steps and
   unchanged further away. Staggered wind faces use the smaller factor of the neighbouring cells.
@@ -998,8 +1010,8 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
   (as of 11 Nov). You still choose the ring yourself (decision of 11 Nov); shade and sunshine hours
   come from the PALM output (decision of 5 Dec). At low sun, shade from buildings outside the ring is missing.
 - **Transpiration.** PALM’s evaporative cooling from tree crowns (`plant_canopy_transpiration`),
-  on by default (external check E7). Turn it off only for diagnostics. In that case the crowns
-  release absorbed energy as sensible heat only.
+  on by default (external check E7). Turning it off serves diagnostic experiments. PALM computes
+  transpiration with fixed soil moisture; see [Own physics](../../palm/eigene-physik.en.md#7-palm-limitations-retained-by-klimacheck).
 
 The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.yaml` (LES only),
 `<fall>_kern.npy`, `<fall>_fall.json` (summary with weather profile, mode, grid, buffers and vegetation report),
@@ -1102,7 +1114,7 @@ column. Their order is fixed: continue or start, stop or cancel, **Report**,
   When PALM reports model time and progress, the table shows those values
   and can later estimate the remaining time.
 - **Cancel or pause.** **Cancel** removes a queued request or stops the
-  simulation. **Pause** suspends a run while keeping its memory allocated.
+  simulation. **Pause** suspends a run while keeping its memory and reserved cores allocated.
   **Resume** continues the run.
 - **Save points.** A save point is a stored intermediate state from which
   PALM can continue (restart data). In an LES run set up for save points,
@@ -1118,14 +1130,17 @@ column. Their order is fixed: continue or start, stop or cancel, **Report**,
   therefore asks first and names what is lost, for example “3:00 of 22:00
   model hours”. Without this confirmation the server refuses a start from
   the beginning.
-- **Model adjustment for LES.** Every LES gets corrected copies of two PALM
+- **Model adjustment for LES.** Every LES gets corrected copies of three PALM
   files. The first has one extra line. It prevents an abort that the compiler
   triggers for certain wind directions; the formulas stay the same. In the same
   file the turbulence generator at the inflow boundary computes its random
   eddies in a different order, with the same result except for rounding. This
   saves much run time during the day. The second file also sets the boundary
   wind at the corners of the domain. Otherwise the initial wind stays there and
-  the LES computes with smaller time steps. The report lists all of them under
+  the LES computes with smaller time steps. Further corrections address west-boundary
+  wind and south-boundary humidity. The third file corrects linear interpolation of
+  2 m humidity for layer spacings other than 1 m. Continuing a run does not change
+  previously saved output. The report lists the corrections under
   **Model adjustments**.
   [Run management](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)
 - **Output.** Partial output may become available under **Results** during
@@ -1182,7 +1197,7 @@ day, weather and the narrow margin. You can still choose the scenario there. **N
 
 A saved recipe has two buttons:
 
-- **Edit as a copy** opens a new case with the values of the recipe; all values can be changed. A note names the
+- **Edit as a copy** opens a new case with the values of the recipe; values can be changed within your permissions and profile settings. A note names the
   template: the current state of the variant, materials and measurement series applies, not the state when the
   recipe was created. If the recipe's scenario or weather no longer exists, a note says so and the choice is free.
 - **Repeat unchanged** opens the recipe as a template; use **Save as a new recipe** to create a copy.
@@ -1202,8 +1217,8 @@ different averaging window does.
 
 #### Margin, outputs and model time in the case form
 
-The **model domain** is the study area plus a margin (buffer) on all sides. Only the study area is evaluated; the flow
-needs the margin to settle.
+The **model domain** is the study area plus a margin (buffer) on all sides. Only the study area is evaluated. The margin separates evaluation from model boundaries:
+for flow in LES and RANS, and for radiation in surface computation.
 
 - **Surface run:** Instead of the cards it shows “Narrow edge, needed for the radiation”. The rule is behind the
   i button; there is nothing to set.
@@ -1230,8 +1245,7 @@ needs the margin to settle.
     points, … cores” shows how many PALM processes the case gets for this domain, at most the configured number
     ([Run management](../../laufverwaltung.en.md)).
   - A recipe with values outside the levels (for example uniform 3 building heights or winddamp off) shows these values
-    with the note “from the template” when you edit it and saves them unchanged. Surface run and RANS keep the factor
-    field.
+    with the note “from the template” when you edit it and saves them unchanged. RANS keeps the factor field; surface computation shows the fixed narrow edge.
 - **Output interval (LES only):** in the basic settings. Default 60 minutes; 30 minutes is also available and gives
   twice as many outputs (free choice at the Research level). Each output is averaged over the interval. With PALM
   expert mode enabled any interval from 0.5
@@ -1506,8 +1520,8 @@ h_max. Soil and canopy axes serve different purposes and are exempt from
 this height crop.
 
 The **Expert** standard case retains the full stored height.
-The research setting **Keep full computational domain** also retains
-the horizontal domain. Choose this in the recipe before running.
+The research setting **Keep full computational domain** retains
+the entire computational domain including its full height. Choose this in the recipe before running.
 The output manifest records the subsets. Uncropped files can remain if
 post-processing fails. The sections panel offers the coordinates
 actually present in the files.
@@ -1555,7 +1569,10 @@ Band names give the local time with the run's fixed offset to UTC and, for poten
 The comparison is the baseline in **Compare interventions** or B in
 **Compare simulations**. Measurement points and areas are in
 `messpunkte.gpkg`, their daily cycles in `tagesgang.csv`, and the contents are listed in
-`LIESMICH.txt`. The export is stored under `KC_DATEN/exporte/` and downloads as a ZIP.
+`README.txt`. The web export includes all available catalogue quantities and output times;
+the time slider and group selection do not restrict it. PALM original fields and spatial volume
+sections are outside this raster export. Use the raw archive under **Download** for the existing
+NetCDF files. The export is stored under `KC_DATEN/exporte/` and downloads as a ZIP.
 On the command line use `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]`.
 For a whole project, use `site/projekt.sh <projekt> export`. Cases go to
 `<projekt>/export/<fall>/` and variants compared with the baseline go to
@@ -1617,7 +1634,7 @@ belong to the extended output. The **Soil temperature by depth** chart
 continues to show the soil layers from `t_soil`.
 
 - **Perceived heat (UTCI)** uses the colours of the UTCI heat stress classes, with the share of
-  the area in each class. The thresholds are none below 26 °C, moderate from 26 °C, strong from
+  the area in each class. The thresholds are no heat stress below 26 °C, moderate from 26 °C, strong from
   32 °C, very strong from 38 °C and extreme from 46 °C.
   See [Bröde et al. 2012](../../literatur/literatur.md#broede2012). PALM's perceived temperature PT is
   an alternative in LES. PET is not calculated.
@@ -1734,8 +1751,12 @@ For an aborted case, **Why?** shows the available error message or the
 relevant excerpt from the log. When your profile allows diagnostics, **Log**
 opens the excerpt under **Plan simulation → Logs**. You can reload the view
 and download an existing log file. Opening an editor on the server is available
-to eligible local sessions. KlimaCheck writes its own messages in the language
+to eligible local sessions without a signed-in access account. With an access account,
+the file is downloaded even on the server. KlimaCheck writes its own messages in the language
 chosen when the operation began. PALM and PALM-meteo write their own logs.
+
+The activity history lists site actions with UTC timestamps and their recorded details.
+It does not replace detailed build and PALM logs.
 
 See [Admin help](adminhilfe.md#simulation-pipeline-in-the-admin-area) for
 cross-project logs and queue management.
@@ -1760,7 +1781,7 @@ cross-project logs and queue management.
 | Scenario | Load own versions | Load saved states of the variant for selection, to copy one of them |
 | Simulation | Plan, Logs | Tabs for simulation planning and for logs |
 | Weather | Save as profile | Save the weather fields as an own profile (`heisser_tag` stays fixed) |
-| Logs | Open in editor | Open the log in the default editor when the browser runs on the server computer; otherwise the button reads Download |
+| Logs | Open in editor | Open the log in an eligible local session without an access account; otherwise Download |
 | Learning path | View the place on the map, Place a tree as an intervention, Unseal an area, Compare existing results, Plan a case, Open observations and model results | Map actions of a learning path step (section 9) |
 | Study area | View | Material, soil profiles, provenance, unassigned surfaces or building height (inputs only) |
 | Study area | +, −, Fit entire area (Ctrl + mouse wheel) | Zoom in, zoom out, show full area |
@@ -1774,12 +1795,12 @@ cross-project logs and queue management.
 | Interventions | Undo last intervention | Undo (formerly in the Scenario tab) |
 | Interventions | Surface material / Soil profile | Choose a rectangle, polygon or circle under **Shape** and map the area |
 | Interventions | New building, Demolition, Change building | Draw a building with height, type and material, demolish it, or change the entire building |
-| Interventions | Paint vegetation | Apply tree cells or hedges, or remove vegetation, in a circle (level 1) |
-| Interventions | Tree / Remove tree | Place an ellipsoid tree or remove the nearest one (level 2) |
-| Interventions | PALM tree / Remove PALM tree | Use palm_csd for a tree of a given genus (level 3) |
+| Interventions | Paint vegetation | Apply tree cells or hedges, or remove vegetation, in a circle (vegetation level 1) |
+| Interventions | Tree / Remove tree | Place an ellipsoid tree or remove the nearest one (vegetation level 2) |
+| Interventions | PALM tree / Remove PALM tree | Use palm_csd for a tree of a given genus (vegetation level 3) |
 | Case form, Weather step | Weather, Daily cycle | Choose a weather profile and plot its daily cycle |
 | Case form | New case | Leave the template and start a new case with the defaults |
-| Simulation | Edit as a copy | Open a saved recipe as a new case that can be changed freely (current state) |
+| Simulation | Edit as a copy | Open a saved recipe as a new case (current state, editable within your permissions) |
 | Simulation | Repeat unchanged | Open a saved recipe as a template and save it as a new recipe |
 | Simulation | Build inputs only / Start with this recipe | Build the displayed recipe and optionally add it to the queue |
 | Table | Continue from save point | Queue a saved or aborted LES again from the last save point |
@@ -1801,7 +1822,7 @@ cross-project logs and queue management.
 | Results | Scale, Copy link | Choose a fixed or data-driven colour scale and copy a link to the current view |
 | Interventions | Green the facade, Green the roof | Drag over buildings to assign a share of green wall or roof cover |
 | Results | Direct solar radiation, Direct sun, Sunshine duration | Display available PALM radiation and shade output |
-| Case form, Computation step | Buffer, Surroundings m, Transpiration | Set the buffer as factor · h_max (RANS; surface: narrow edge, not settable) and enable or disable crown transpiration |
+| Case form, Computation step | Buffer, Surroundings m, Transpiration | LES: buffer cards; RANS: factor · h_max; surface: fixed narrow edge. Set surroundings and crown transpiration where permitted |
 | Columns | Drag divider, double-click | Adjust or reset column widths |
 | Results maps | Selector above first map | Display UTCI (KlimaCheck) or PT (PALM, LES only) |
 | Results maps | Click / drag on a map | Add a measurement point or area |
@@ -1817,10 +1838,20 @@ cross-project logs and queue management.
   own variants; copy someone else's variant first ([Variants](#varianten)).
 - **A run is waiting or shows no progress.** Check its status in the site's
   simulation list. It shows the reason for waiting or the current computation
-  phase as soon as a progress value is available.
+  phase as soon as a progress value is available. If “Waiting for resource check” persists,
+  the administration checks whether the worker is running. Closing the browser does not stop the job.
 - **A result quantity or output time is missing.** Check the selected run, time
   and simulation mode. For active runs, select **Reload** to show the outputs
   available so far.
+
+- **Continue after an interruption.** If an LES offers **Continue from save point**, this uses
+  its latest usable save point. **Restart** begins from scratch and discards previous output and
+  save points after confirmation. A larger buffer needs a new case; the old save point does not fit
+  the new grid.
+- **A spatial section is missing.** Check mode, completion status and saved output level. The panel
+  reads finished LES volume fields. A map from XY output cannot replace those fields.
+- **The export contains more times than the map.** The QGIS button exports all available
+  catalogue quantities and times. Use the NetCDF files in the raw archive for volume fields.
 
 ## 13. Known limitations
 
@@ -1834,6 +1865,10 @@ cross-project logs and queue management.
 - Assess agreement with measurements for the specific model and study question.
   An idealised day, measured series or prepared test reference year as forcing
   alone does not establish agreement between results and measurements.
+- Surface computation prescribes air and wind. LES needs a flow adjustment period whose end
+  is not determined per case. RANS remains an experimental short flow test (section 8).
+- Extending the output selector exposes existing fields but does not add outputs missing from
+  earlier runs. Subsetting and output level limit later sections (section 10).
 - The map follows the model grid. On a rotated grid, model axes differ from
   geographic east and north. The coordinate readout identifies the stored
   spatial reference.

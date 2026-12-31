@@ -199,6 +199,7 @@ Quellpunkts aktualisiert den Baum im Szenario.
 
 Für einen Baum ohne Katasterpunkt wähle im bearbeitbaren Szenario **Modellbau →
 PALM-Baum aus DOM kartieren**. Ziehe auf der Karte vom Stamm bis zum Kronenrand.
+Der Kreis muss vollständig im Auswertekern liegen, die Stammposition außerhalb von Gebäuden.
 Die Vorschau zeigt die geschätzte Höhe aus Oberflächenhöhe minus Geländehöhe
 und den gezeichneten Kronendurchmesser. Wähle die Gattung und speichere mit
 **PALM-Baum übernehmen**. Bei Bedarf schalte das Luftbild als Zeichenvorlage ein.
@@ -881,8 +882,9 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
 
 - **LES** (Grobstruktursimulation, englisch large-eddy simulation) berechnet die Strömung als zeitlichen Verlauf.
   Große Wirbel rechnet sie direkt, kleine über ein Modell. Der Wind kommt stündlich aus dem Wetter.
-- **RANS** (gemittelte Strömungsgleichungen, englisch Reynolds-averaged Navier–Stokes) berechnet nur den
-  Mittelwert der Strömung. Alle Wirbel stecken im Modell. Der Wind ist ein fester Wert am Rand.
+- **RANS** (gemittelte Strömungsgleichungen, englisch Reynolds-averaged Navier–Stokes) berechnet eine gemittelte
+  Strömung mit modellierter Turbulenz. Der experimentelle Rechenweg verwendet konstante Anfangsprofile
+  und periodische Seitenränder; er ist kein zeitlich aufgelöster Wetterantrieb wie in der LES.
 - Die **Oberflächenrechnung** berechnet keine Strömung. Ein fester, überall gleicher Wind dient dem Wärmeaustausch
   an Boden, Wänden und Dächern (PALM `time_integration_spinup.f90`) und später der gefühlten Hitze (UTCI). Um Häuser
   herum strömt nichts.
@@ -904,8 +906,7 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
   cos(Zenitwinkel), um 1 h verzögert (PALM `time_integration_spinup.f90`); der Wind ist überall
   gleich. BIO rechnet PALM im Vorlauf nicht. T_mrt
   kommt aus dem Strahlungsmodell, das im Vorlauf läuft (`radiation_interaction` in
-  `time_integration_spinup.f90`): 3D-Ausgabe `rtm_mrt` auf einer MRT-Ebene in Höhe der BIO-Zelle
-  (1,1 m über Grund, wie `bio_init`). UTCI wird nachträglich berechnet: Polynom nach
+  `time_integration_spinup.f90`): 3D-Ausgabe `rtm_mrt` auf der MRT-Ebene des Strahlungsmodells. UTCI wird nachträglich berechnet: Polynom nach
   [Bröde et al. 2012](../../literatur/literatur.md#broede2012) über pythermalcomfort
   ([Tartarini und Schiavon 2020](../../literatur/literatur.md#tartarini2020)), mit der vorgegebenen
   Luft (unterste Höhe), dem Mischungsverhältnis, T_mrt und dem **10-m-Wind des Meteo-Profils**
@@ -913,18 +914,21 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
   nur aus T_mrt. Die Werte beschreiben die Modellbelastung unter der vorgegebenen
   Luft und dem vorgegebenen Wind; ihre Übereinstimmung mit einer realen Messsituation
   ist gesondert nachzuweisen. Auch Szenariodifferenzen sind nicht automatisch empirisch
-  abgesichert. PALM-BIO in der LES rechnet den Wind dagegen aus dem lokalen Wind auf 10 m hoch;
-  UTCI aus beiden Modi ist deshalb nicht direkt vergleichbar. Sein Rechenaufwand hängt von Domain und Einstellungen ab.
-  Er stellt den Austausch anders dar als die LES (siehe [Methode](../../palm/methode-les-tagesgang.md),
+  abgesichert. KlimaCheck berechnet UTCI in beiden Modi mit demselben Verfahren. In der LES
+  verwendet es jedoch die verfügbaren lokalen Luft- und Windfelder beziehungsweise Diagnosen
+  (Abschnitt 10). Diese unterschiedlichen Eingangsfelder und Modellannahmen sind beim Vergleich zu beachten.
+  PALM-BIO-UTCI steht getrennt als Vergleichsgröße bereit. Der Rechenaufwand hängt von Domain und Einstellungen ab.
+  Der Oberflächenmodus stellt den Austausch anders dar als die LES (siehe [Methode](../../palm/methode-les-tagesgang.md),
   Vergleich Oberflächenmodus gegen LES).
 - **Vorlauf-Luft:** Mittel und Amplitude der vorgegebenen Luft kommen aus den Stunden vor
   Rechenbeginn. Vorgabe nach Antriebsart: Messreihe „wettergang“ (Stundenwerte nach kleinsten
   Quadraten angeglichen), Idealtag „extreme“ (trifft Tmin und Tmax); je Fall im Fallformular wählbar.
 - **Boden zu Beginn:** Die Bodentemperatur folgt der Jahreswelle der Lufttemperatur aus zwölf Monaten bis
   zum Monat des Vorlaufbeginns. Woher die Jahresreihe kommt, wählst du unter **Bodenstart aus**: HOSTRADA
-  (stündliche 1-km-Raster des DWD für die Zelle des Standorts, im Formular vorausgewählt), Testreferenzjahr (beim TRY-Lauf
+  (stündliche 1-km-Raster des DWD für die Zelle des Standorts), Testreferenzjahr (beim TRY-Lauf
   dessen ganzes Jahr, sonst das TRY 2015 der Zelle) oder die Messreihe (fehlende Monate aus HOSTRADA, in den
-  Fallangaben gekennzeichnet). Fehlt eine Quelle oder ein Monat, bricht der Fallbau mit einer Meldung ab.
+  Fallangaben gekennzeichnet). Die Vorauswahl folgt der Wetterquelle: TRY zu TRY, HOSTRADA zu HOSTRADA,
+  bei eigenen Reihen der gespeicherten Bodenpräferenz. Eine eigene Auswahl bleibt erhalten. Fehlt eine Quelle oder ein Monat, bricht der Fallbau mit einer Meldung ab.
   Ohne Jahresreihe trägst du die tiefste Temperatur von Hand ein und begründest sie; das Formular zeigt dazu
   Vergleichswerte aus Potsdam und aus glocke2025. Beim Idealtag gilt in allen Schichten das Monatsmittel in
   2 m Tiefe in Potsdam; der Fall kennzeichnet das als standortfremde Ersatzparametrisierung. Die Bodenfeuchte
@@ -938,9 +942,11 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
   liegt die Bezugshöhe bei 10 m. Für eine Messreihe gilt die im Antrieb dokumentierte Messhöhe. Die Fallangaben
   nennen den daraus berechneten 10-m-Wind.
 - **Fenster nach Sonnenhöhe** (Vorgabe 1,5°): mit der Sonnenformel von PALM berechnet. LES und RANS
-  rechnen von 0 Uhr Ortszeit bis Sonnenuntergang, Ende auf die volle Stunde aufgerundet; der
-  Oberflächenmodus ist ein Vorlauf von 24 h bis Sonnenuntergang. Köln, 20. Juli: 0–22 Uhr
-  (Sonnenuntergang bei 1,5° um 21:10 Uhr Ortszeit). Sonst gelten „von–bis“.
+  erhalten ein geplantes Fenster ab 0 Uhr Ortszeit bis zum Unterschreiten der gewählten Sonnenhöhe,
+  Ende auf die volle Stunde aufgerundet. Ohne eigene Dauer nutzt LES dieses Fenster; RANS rechnet
+  standardmäßig nur 15 Minuten Strömung nach dem Vorlauf. Die Oberflächenrechnung endet am
+  Fensterende; ihr Vorlauf beträgt standardmäßig 24 h. Ohne Sonnenfenster gelten „von–bis“. Eine
+  eigene Dauer und Vorlaufdauer lassen sich im PALM-Expertenmodus festlegen.
 - **Ortszeit:** KlimaCheck bestimmt sie aus der Zeitzone des Standorts und dem gewählten Tag; es gibt kein
   Eingabefeld. Das Fallformular zeigt den Wert am Feld Tag, etwa „MEZ, UTC+1“ im Winter und „MESZ, UTC+2“ im Sommer. An
   den Tagen der Zeitumstellung gilt der Versatz um 12 Uhr; die Fallangaben vermerken das. Für das
@@ -948,14 +954,14 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
 
 ![Welche Stunden gerechnet werden: Vorlauf, Einschwingen und auswertbare Stunden je Rechenart](../../../web/klimacheck_web/static/groessen/ablauf.svg)
 
-- **Puffer:** homogener Rasen um das Modellgebiet. Der Faktor liegt in Schritten von 0,5 zwischen 1 und 6,
-  Vorgabe 2; bei LES wählst du ihn auf der Karte „Nach Literatur“, bei RANS im Feld Puffer. In der LES ergibt sich die Breite je Seite aus dem Wind
+- **Puffer:** homogener Rasen um das Modellgebiet. Bei LES wählst du den Faktor auf der Karte „Nach Literatur“
+  aus den angebotenen Stufen (Abschnitt 9), Vorgabe 2. RANS hat ein Faktorfeld von 0,25 bis 10. In der LES ergibt sich die Breite je Seite aus dem Wind
   der Rechenstunden; sie steht nach dem Bau in den Fallangaben. In RANS erhält die
   Anströmseite Faktor · h_max, die Abströmseite das Doppelte und die
   Seiten die Hälfte. Die Windrichtung bestimmt die Zuordnung. Der Fallbau
   kann die Domain für die Gitterzerlegung und den FFT-Löser vergrößern, in der LES auch verkleinern
   (FFT-Anpassung).
-  Wähle für den Vergleich denselben Faktor und dieselbe Windrichtung.
+  Wähle für den Vergleich denselben Faktor und denselben Wetterantrieb einschließlich Windverlauf.
 - **Schmaler Rand (Oberflächenrechnung):** Die Oberflächenrechnung berechnet keine Strömung und hat darum keinen
   Puffer und kein Pufferfeld. PALM setzt das Gebiet aber an den Seiten fort wie eine Kachel (zyklischer Rand): Ein Haus
   direkt am Rand bekäme seine Wand auf der Gegenseite, und die Strahlung sieht am Rand Himmel statt Boden. Darum liegt
@@ -973,7 +979,10 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
   unabhängig von Windrichtung und Windgeschwindigkeit. Das Rezept erlaubt N von 0,25 bis 6 in Schritten von
   0,25; das Fallformular bietet auf der Karte „Maximal verkleinert“ 0,25 bis 2 an, Vorgabe 1. Unter 1 warnt der
   Fallbau. Dabei ist **winddamp** immer eingeschaltet. Den
-  Zuschlag für den FFT-Löser verteilt der Fallbau je zur Hälfte auf beide Seiten. Ein schmaler Puffer kann den Rand der
+  Namen **Maximal verkleinert · 1** verwendet das Formular für **gleichmäßig, Faktor 1**.
+  In der Parameteranzeige steht dafür `1 (gleichmaessig)`. Bei sonst identischen gespeicherten
+  Eingaben und gleichem Softwarestand ist es derselbe Fall mit derselben Laufkennung.
+  Den Zuschlag für den FFT-Löser verteilt der Fallbau je zur Hälfte auf beide Seiten. Ein schmaler Puffer kann den Rand der
   Auswertung stören oder die LES abbrechen lassen. Vergleiche nur Läufe mit derselben Pufferart; sonst
   zeigt der Vergleich einen Hinweis.
   Nach dem Lauf nennen Ergebnisse, Laufliste und Bericht den Puffer: Karte, Stufe und die schmalste Seite in m und
@@ -1010,7 +1019,8 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
   ein anderes Gitter bekommen. Prüfe deshalb Gitter und Raumbezug beider
   Fälle und die Markierung **≠h_max** in der Laufliste.
 
-- **winddamp:** PALM-meteo verkleinert damit nur den Startwind der LES
+- **Startwind dämpfen (winddamp):** Bei **Maximal verkleinert** ist diese Dämpfung immer eingeschaltet.
+  Sie soll den Start der LES neben Hindernissen stabilisieren. PALM-meteo verkleinert damit nur den Startwind der LES
   (`init_atmosphere_u`, `_v`, `_w`), nicht den Wind am Rand während der Rechnung. Mit den Werten von
   KlimaCheck ist der zellbezogene Faktor nach einem waagerechten Gitterschritt neben einem Hindernis 0,
   nach zwei Schritten die Hälfte, weiter weg unverändert. Auf den versetzten Windflächen gilt der kleinere
@@ -1030,8 +1040,8 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
   Den Ring wählst du weiter selbst (Entscheidung 11.11.); Schatten und Sonnenstunden kommen aus der
   PALM-Ausgabe (Entscheidung 05.12.). Bei tiefer Sonne fehlen Schatten von Gebäuden außerhalb des Rings.
 - **Transpiration:** Verdunstungskühlung der Baumkronen in PALM (`plant_canopy_transpiration`),
-  standardmäßig an (externe Prüfung E7). Ausschalten nur zur Diagnose; die Kronen geben dann
-  ihre aufgenommene Energie nur als fühlbare Wärme ab.
+  standardmäßig an (externe Prüfung E7). Ausschalten dient Diagnoseversuchen. PALM rechnet
+  die Transpiration mit fester Bodenfeuchte; siehe [Eigene Physik](../../palm/eigene-physik.md#7-palm-grenzen-die-klimacheck-übernimmt).
 
 Nach dem Fallbau liegen im Jobordner unter anderem `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.yaml`
 (nur LES), `<fall>_kern.npy`, `<fall>_fall.json` (Zusammenfassung mit Meteo-Profil, Modus,
@@ -1140,8 +1150,8 @@ Anhalten oder Abbrechen, **Bericht**, **Notiz**, **Rezept**, **Profile**, Log,
   angezeigte Phase. Wenn PALM Modellzeit und Fortschritt liefert, erscheinen
   diese Werte und später gegebenenfalls eine Restzeitschätzung.
 - **Abbrechen oder pausieren:** **Abbrechen** entfernt einen wartenden Auftrag
-  oder beendet die Rechnung. **Pausieren** unterbricht einen laufenden Fall
-  bei belegtem Arbeitsspeicher. **Fortsetzen** lässt ihn weiterrechnen.
+  oder beendet die Rechnung. **Pausieren** unterbricht einen laufenden Fall.
+  Arbeitsspeicher und reservierte Kerne bleiben belegt. **Fortsetzen** lässt ihn weiterrechnen.
 - **Sicherungspunkte:** Eine Sicherung ist ein gespeicherter Zwischenstand,
   ab dem PALM weiterrechnen kann (Restart-Daten). Bei dafür eingerichteten
   LES-Läufen beendet **Anhalten und sichern** die Rechnung an einem
@@ -1156,14 +1166,18 @@ Anhalten oder Abbrechen, **Bericht**, **Notiz**, **Rezept**, **Profile**, Log,
   PALM-Protokolle des Laufs. Deshalb fragt die Oberfläche vorher nach und
   nennt, was verloren geht, etwa „3:00 von 22:00 Modellstunden“. Ohne diese
   Bestätigung lehnt der Server einen Start von vorn ab.
-- **Modellanpassung bei LES:** Jede LES bekommt korrigierte Kopien zweier
+- **Modellanpassung bei LES:** Jede LES bekommt korrigierte Kopien dreier
   PALM-Dateien. Die erste hat eine zusätzliche Zeile. Sie verhindert einen
   Abbruch, den der Übersetzer bei bestimmten Windrichtungen auslöst; die Formeln
   bleiben gleich. In derselben Datei rechnet der Turbulenzgenerator am
   Einströmrand seine Zufallswirbel in anderer Reihenfolge, mit demselben Ergebnis
   bis auf Rundung. Das spart tagsüber viel Rechenzeit. Die zweite Datei setzt den
   Randwind auch an den Ecken des Gebiets. Sonst bleibt dort der Startwind stehen,
-  und die LES rechnet mit kleineren Zeitschritten. Der Bericht nennt alle unter
+  und die LES rechnet mit kleineren Zeitschritten. Weitere Korrekturen betreffen den
+  Wind am Westrand und die Feuchte am Südrand. Die dritte Datei korrigiert die lineare
+  Interpolation der 2-m-Feuchte bei anderen Schichtabständen als 1 m. Bereits
+  gespeicherte Ausgaben werden beim Weiterrechnen nicht nachträglich geändert.
+  Der Bericht nennt die Korrekturen unter
   **Modellanpassungen**.
   [Laufverwaltung](../../laufverwaltung.md#palm-quelltextkorrektur-je-les)
 - **Ausgaben:** Vorhandene Teilausgaben können schon während des Laufs in
@@ -1226,7 +1240,7 @@ Tabs behalten Eingaben. Vor dem Speichern erscheint eine verständliche Zusammen
 
 Ein gespeichertes Rezept hat zwei Knöpfe:
 
-- **Als Kopie bearbeiten** öffnet einen neuen Fall mit den Werten des Rezepts; alle Werte sind frei änderbar. Ein
+- **Als Kopie bearbeiten** öffnet einen neuen Fall mit den Werten des Rezepts; Werte sind im Rahmen deiner Freigaben und Profilvorgaben änderbar. Ein
   Hinweis nennt die Vorlage: Es gilt der heutige Stand von Variante, Materialien und Messreihen, nicht der Stand beim
   Anlegen des Rezepts. Gibt es Szenario oder Wetter des Rezepts nicht mehr, steht ein Hinweis da und die Auswahl ist
   frei.
@@ -1249,7 +1263,8 @@ keinen Expertenmodus; ein anderes Mittelungsfenster schon.
 #### Rand, Ausgaben und Modellzeit im Fallformular
 
 Die **Modelldomain** ist das Untersuchungsgebiet plus ein Rand (Puffer) auf allen Seiten. Ausgewertet wird nur das
-Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
+Untersuchungsgebiet. Der Rand hält die Auswertung von den Modellgrenzen fern: bei LES und RANS
+für die Strömung, bei der Oberflächenrechnung für die Strahlung.
 
 - **Oberflächenrechnung:** Statt der Karten steht dort „Schmaler Rand, nötig für die Strahlung“. Die Regel steht
   hinter dem i-Knopf; einstellen lässt sich nichts.
@@ -1277,8 +1292,7 @@ Untersuchungsgebiet; den Rand braucht die Strömung, um sich einzustellen.
     Darunter steht „Gebiet … x … Punkte, … Kerne“: so viele PALM-Prozesse bekommt der Fall bei diesem Gebiet,
     höchstens die eingestellte Zahl ([Laufverwaltung](../../laufverwaltung.md)).
   - Ein Rezept mit Werten außerhalb der Stufen (etwa gleichmäßig 3 Haushöhen oder winddamp aus) zeigt diese Werte
-    beim Bearbeiten mit dem Zusatz „aus der Vorlage“ und speichert sie unverändert. Oberflächenrechnung und RANS
-    behalten das Faktorfeld.
+    beim Bearbeiten mit dem Zusatz „aus der Vorlage“ und speichert sie unverändert. RANS behält das Faktorfeld; die Oberflächenrechnung zeigt den festen schmalen Rand.
 - **Abstand der Ausgaben (nur LES):** in den Grundeinstellungen. Vorgabe 60 Minuten, wählbar sind auch 30 Minuten;
   das ergibt doppelt so viele Ausgaben (frei wählbar in der Stufe Forschung). Gemittelt wird jeweils über den
   Abstand. Mit freigegebenem PALM-Expertenmodus ist jeder Abstand von 0,5 bis 120 Minuten möglich; ein eigenes
@@ -1576,8 +1590,8 @@ Geländehöhendifferenz plus dem Dreifachen von h_max aufbewahrt.
 Boden- und Kronenachsen haben andere Aufgaben und bleiben davon ausgenommen.
 
 Beim Standardfall **Experte** bleibt die volle gespeicherte Höhe erhalten.
-Die Forschungseinstellung **Volle Rechendomain behalten** erhält zusätzlich
-die horizontale Domain. Diese Entscheidung muss im Rezept vor dem Lauf
+Die Forschungseinstellung **Volle Rechendomain behalten** erhält
+die gesamte Rechendomain einschließlich voller Höhe. Diese Entscheidung muss im Rezept vor dem Lauf
 feststehen. Das Ausgabemanifest verzeichnet die Ausschnitte. Wenn die
 Nachbearbeitung fehlschlägt, können ungeschnittene Dateien zurückbleiben.
 Die Schnittanzeige bietet die tatsächlich vorhandenen Koordinaten an.
@@ -1625,8 +1639,11 @@ als GeoTIFF im gespeicherten Koordinatensystem des Falls,
 ein Band je Ausgabezeit (Bandname = Ortszeit), dazu je Raster eine QML-Datei mit der festen Farbskala (QGIS lädt
 sie beim Hinzufügen der Ebene). Mit Vergleich des aktuellen Reiters (Basis bei „Maßnahmen vergleichen“, B bei
 „Simulationen vergleichen“) zusätzlich `<größe>_minus_vergleich.tif`.
-Messpunkte und Flächen kommen als `messpunkte.gpkg`, ihre Tagesgänge als `tagesgang.csv`; `LIESMICH.txt`
-beschreibt den Inhalt. Die Lage kommt aus dem gespeicherten Fall, auch bei verfeinertem Gitter; fehlt sie, meldet
+Messpunkte und Flächen kommen als `messpunkte.gpkg`, ihre Tagesgänge als `tagesgang.csv`; `README.txt`
+beschreibt den Inhalt. Der Webexport enthält alle verfügbaren Kataloggrößen und Ausgabezeiten;
+Zeitregler und Gruppenwahl begrenzen ihn nicht. PALM-Originalfelder und räumliche Volumenschnitte
+gehören nicht zu diesem Rasterexport. Für die vorhandenen NetCDF-Dateien dient das Rohpaket unter
+**Herunterladen**. Die Lage kommt aus dem gespeicherten Fall, auch bei verfeinertem Gitter; fehlt sie, meldet
 der Export den Grund. Die Bandnamen nennen die Ortszeit mit dem festen Versatz des Laufs zu UTC, bei Θ und Wind auch die Höhe wie in der Karte (Differenzraster: beide Höhen, wenn sie verschieden sind). Der Export liegt unter `KC_DATEN/exporte/` und wird als ZIP heruntergeladen. Ohne
 Oberfläche: `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]` oder für ein ganzes Projekt
 `site/projekt.sh <projekt> export` (Fälle nach `<projekt>/export/<fall>/`, Varianten gegen Basis nach
@@ -1688,7 +1705,7 @@ Die LES-Ausgabestufe **all** fordert zusätzlich die Wandtemperatur für jede
 Wandschicht und Richtung an, beispielsweise `usm_t_wall_2_south`. Diese
 Gebäudefelder gehören zur erweiterten Ausgabe. Das Diagramm **Bodentemperatur
 nach Tiefe** zeigt weiterhin die Bodenschichten aus `t_soil`.
-- **Gefühlte Hitze (UTCI)** in den Farben der UTCI-Wärmebelastungsklassen (keine unter 26 °C,
+- **Gefühlte Hitze (UTCI)** in den Farben der UTCI-Wärmebelastungsklassen (keine Wärmebelastung unter 26 °C,
   mäßig ab 26 °C, stark ab 32 °C, sehr stark ab 38 °C, extrem ab 46 °C; Klassen nach
   [Bröde et al. 2012](../../literatur/literatur.md#broede2012)) mit dem Flächenanteil jeder Klasse.
   Wahlweise die gefühlte Temperatur PT aus PALM (nur LES). PET wird nicht berechnet.
@@ -1805,9 +1822,13 @@ Bei einem abgebrochenen Fall zeigt **Warum?** die verfügbare Fehlermeldung
 oder den relevanten Ausschnitt aus dem Log. Wenn dein Profil die Diagnose
 erlaubt, öffnet **Log** den Ausschnitt in **Simulation planen → Logs**.
 Dort kannst du die Anzeige aktualisieren und die vorhandene Datei herunterladen.
-Das direkte Öffnen im Editor ist für zugelassene lokale Sitzungen am Server
-vorgesehen. KlimaCheck speichert seine eigenen Meldungen in der Sprache, in
+Das direkte Öffnen im Editor ist nur in zugelassenen lokalen Sitzungen ohne
+angemeldetes Zugangskonto vorgesehen. Mit Zugangskonto wird die Datei auch am Server heruntergeladen.
+KlimaCheck speichert seine eigenen Meldungen in der Sprache, in
 der der Vorgang begonnen hat. PALM und PALM-meteo schreiben ihre Logs selbst.
+
+Das Aktionsprotokoll nennt Vorgänge am Standort mit UTC-Zeit und den gespeicherten Angaben.
+Es ersetzt die ausführlichen Bau- und PALM-Logs nicht.
 
 Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 [Admin-Hilfe](adminhilfe.md#pipelineübersicht-im-adminbereich).
@@ -1832,7 +1853,7 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Szenario | Eigene Versionen laden | gespeicherte Stände der Variante zur Auswahl laden, um einen davon zu kopieren |
 | Simulation | Planen, Logs | Reiter der Simulationsplanung bzw. der Logs |
 | Wetter | Als Profil speichern | Wetterfelder als eigenes Profil speichern (`heisser_tag` bleibt fest) |
-| Logs | Im Editor öffnen | Log im Standardeditor öffnen, wenn der Browser auf dem Serverrechner läuft; sonst heißt der Knopf Herunterladen |
+| Logs | Im Editor öffnen | Log in einer zugelassenen lokalen Sitzung ohne Zugangskonto im Standardeditor öffnen; sonst Herunterladen |
 | Lernpfad | Ort auf der Karte ansehen, Baum als Maßnahme setzen, Fläche entsiegeln, Vorhandene Ergebnisse vergleichen, Fall planen, Messung und Modell öffnen | Kartenaktionen eines Lernpfadschritts (Abschnitt 9) |
 | Untersuchungsgebiet | Ansicht | Material, Bodenprofile, Herkunft, offene Belagszuweisungen oder Gebäudehöhe (nur Eingaben) |
 | Untersuchungsgebiet | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
@@ -1846,12 +1867,12 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Maßnahmen | Letzte Maßnahme zurücknehmen | Rückgängig (vorher im Reiter Szenario) |
 | Maßnahmen | Belag / Bodenprofil | Unter **Form** Rechteck, Polygon oder Kreis wählen und die Fläche kartieren |
 | Maßnahmen | Neubau, Abriss, Gebäude ändern | Gebäude zeichnen (Höhe, Typ, Material), abreißen, ganzes Gebäude ändern |
-| Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |
-| Maßnahmen | Baum / Baum entfernen | Ellipsoidbaum setzen bzw. nächsten entfernen (Stufe 2) |
-| Maßnahmen | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Stufe 3) |
+| Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Vegetationsstufe 1) |
+| Maßnahmen | Baum / Baum entfernen | Ellipsoidbaum setzen bzw. nächsten entfernen (Vegetationsstufe 2) |
+| Maßnahmen | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Vegetationsstufe 3) |
 | Fallformular, Schritt Wetter | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
 | Fallformular | Neuer Fall | Vorlage verlassen und einen neuen Fall mit den Vorgaben beginnen |
-| Simulation | Als Kopie bearbeiten | gespeichertes Rezept als neuen, frei änderbaren Fall öffnen (heutiger Stand) |
+| Simulation | Als Kopie bearbeiten | gespeichertes Rezept als neuen Fall öffnen (heutiger Stand, im Rahmen der Freigaben änderbar) |
 | Simulation | Unverändert wiederholen | gespeichertes Rezept als Vorlage öffnen und als neues Rezept speichern |
 | Simulation | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional in die Warteschlange einreihen |
 | Tabelle | Ab Sicherung weiterrechnen | gesicherte oder abgebrochene LES ab der letzten Sicherung wieder einreihen |
@@ -1873,7 +1894,7 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 | Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Ergebnis | Direkte Sonnenstrahlung, Direkte Sonne, Sonnenstunden | Verfügbare PALM-Ausgaben für Strahlung und Schatten anzeigen |
-| Fallformular, Schritt Rechnung | Puffer, Umgebung m, Transpiration | Puffer als Faktor · h_max (RANS; Oberfläche: schmaler Rand, nicht einstellbar); Verdunstung der Kronen an/aus |
+| Fallformular, Schritt Rechnung | Puffer, Umgebung m, Transpiration | LES: Pufferkarten; RANS: Faktor · h_max; Oberfläche: fester schmaler Rand. Umgebung und Kronentranspiration nach Freigabe einstellen |
 | Spalten | Trennlinie ziehen, Doppelklick | Spaltenbreite ändern bzw. zurücksetzen |
 | Ergebniskarten | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
 | Ergebniskarten | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |
@@ -1889,10 +1910,19 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
   nur eigene Varianten; eine fremde kopierst du zuerst ([Varianten](#varianten)).
 - **Der Lauf wartet oder zeigt keinen Fortschritt.** Prüfe die Statusspalte
   unter **Simulationen dieses Standorts**. Dort stehen der Wartegrund, soweit vorhanden, oder die aktuelle Rechenphase.
-  Bei fehlender PALM-Meldung kann die Fortschrittsanzeige leer bleiben.
+  Bei fehlender PALM-Meldung kann die Fortschrittsanzeige leer bleiben. Bleibt „Warte auf Ressourcenprüfung“
+  stehen, prüft die Administration, ob der Abarbeiter läuft. Ein geschlossener Browser stoppt den Auftrag nicht.
 - **Eine Ergebnisgröße oder Ausgabezeit fehlt.** Prüfe die gewählte Simulation,
   Uhrzeit und Rechenart. Bei laufenden Fällen aktualisiert **Neu laden** die
   Ansicht auf den inzwischen verfügbaren Ausgabestand.
+- **Nach einer Unterbrechung weiterrechnen.** Bietet eine LES **Ab Sicherung weiterrechnen**,
+  verwendet dies die letzte brauchbare Sicherung. **Neu starten** beginnt von vorn und verwirft nach
+  Bestätigung die bisherigen Ausgaben und Sicherungen. Ein größerer Puffer braucht einen neuen Fall;
+  die alte Sicherung passt nicht zum neuen Gitter.
+- **Ein räumlicher Schnitt fehlt.** Prüfe Rechenart, Abschlussstatus und gespeicherten Ausgabeumfang.
+  Das Panel liest fertige LES-Volumenfelder. Eine Karte aus einer XY-Ausgabe ersetzt diese nicht.
+- **Der Export enthält mehr Zeiten als die Karte.** Der QGIS-Knopf exportiert alle verfügbaren
+  Kataloggrößen und Zeiten. Für Volumenfelder verwende die NetCDF-Dateien im Rohpaket.
 
 ## 13. Bekannte Grenzen
 
@@ -1903,6 +1933,12 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 - Die Messgüte ist für den konkreten Modellaufbau und die Fragestellung nachzuweisen.
   Ein Idealtag, eine Messreihe oder eine aufbereitete TRY-Reihe als Antrieb allein
   belegt noch keine Übereinstimmung der Ergebnisse mit Messungen.
+- Die Oberflächenrechnung gibt Luft und Wind vor. LES braucht eine Einlaufphase; deren Ende
+  wird nicht je Fall bestimmt. RANS bleibt ein experimenteller kurzer Strömungsversuch
+  (Abschnitt 8).
+- Eine neue Ausgabeauswahl erschließt vorhandene Felder, ergänzt aber keine fehlenden
+  Ausgaben eines früheren Laufs. Zuschnitt und Ausgabestufe begrenzen spätere Schnitte
+  (Abschnitt 10).
 - Die Karte folgt dem Modellgitter. Bei einem gedrehten Gitter unterscheiden sich
   Modellachsen und geografische Ost-/Nordrichtungen. Die Koordinatenabfrage nennt
   den gespeicherten Raumbezug.

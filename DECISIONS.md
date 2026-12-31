@@ -1,5 +1,60 @@
 # DECISIONS – Entscheidungen
 
+## Startwind-Dämpfung im Vergleichstest festhalten (31.12.2026)
+
+Die Projektleitung gibt die Korrektur der veralteten Texterwartung in
+`SingleRunReport.test_teil4a_winddamp_verschieden_bei_zwei_les` ausdrücklich frei
+und hebt die Startwind-Dämpfung als besonders wichtig für die verringerte
+Pufferzone hervor. Der Test prüft die vorhandene Bezeichnung in Deutsch und
+Englisch auch im Vergleichsbericht. Beim gleichmäßigen verkleinerten Puffer
+bleibt winddamp wie bisher immer eingeschaltet. Die Hilfe und das begleitende
+Handbuchkonzept machen diesen Zusammenhang deutlich.
+
+Die Dämpfung betrifft die Initialisierung der LES. Eine Dämpfung des laufenden
+Randwinds oder eine allgemein nachgewiesene Unabhängigkeit vom Puffer wird daraus
+nicht abgeleitet. Rechenregel, Vorgaben und bestehende Risikohinweise bleiben
+erhalten.
+
+Die Nachfrage zur Kennung wird am bestehenden Weg geprüft: Die Karte
+„Maximal verkleinert · 1“ speichert `pufferart=gleichmaessig`, `puffer=1.0`
+und `winddamp=true`. Der Kartenname ist kein zusätzlicher Rezeptparameter.
+Bei sonst identischen gespeicherten Eingaben und gleichem Softwarestand ist
+dies derselbe Fall wie „gleichmäßig, Faktor 1“. Die Parameteranzeige und die
+Ergebnisangabe werden dagegen geprüft; das Kennungsverfahren wird nicht geändert.
+
+## Verbindliche Fortsetzungsfolge und begleitende Konzeptpflege (31.12.2026)
+
+Die Projektleitung legt die Reihenfolge fest: zuerst den verbleibenden
+Fachabgleich von Anleitung 8 (Rechenarten, Antrieb, Initialisierung, Puffer
+und Gitter) abschließen, danach Anleitung 9, 10 und 11–13, anschließend
+den verbleibenden OpenData-Gesamtabgleich. Vorhandene Teilnachweise werden
+jeweils weiterverwendet und gegenüber dem aktuellen Code geprüft.
+
+Das bereits konzipierte Handbuch wird während dieser Korrekturen im
+vorhandenen lokalen Konzept fortgeschrieben. Der Auftrag umfasst dessen
+Bearbeitung, einschließlich der Zuordnung korrigierter Aussagen und
+Nachweise zu den geplanten Buchteilen. Das ist eine Ergänzung der früheren
+Festlegung, das Konzept im Hilfeblock unverändert zu lassen. Ein Sammler,
+neue Ausgabeformate und ein Handbuchbau werden dadurch nicht eingeführt.
+Lokale Konzeptdateien werden nicht in Git aufgenommen.
+
+## Bestehende Rechen- und Bedienwege in der Abschlusshilfe beschreiben (31.12.2026)
+
+Im beauftragten Abgleich werden unzutreffende Beschreibungen an den vorhandenen
+Code angepasst: RANS mit periodischen Rändern und kurzer Vorgabedauer, KlimaCheck-
+UTCI gegenüber PALM-BIO, Bodenquellenwahl, Pufferstufen, drei PALM-Quellkopien,
+Exportumfang und Log-Download. Daraus entstehen keine neuen Rechenregeln,
+Zugriffsstufen oder Parameter. Historische Live-Berichte bleiben als solche
+kenntlich; eine Dokumentationsprüfung wird nicht zum neuen Live-Nachweis erklärt.
+
+Die verbleibende Einordnung amtlicher Bodendaten stützt sich auf die am
+31.12.2026 gelesenen Originalseiten von HLNUG und GD NRW sowie die in der
+Literatur bezeichneten Methodenbeschreibungen. Es wird keine neue Quelle für
+Modellwerte festgelegt und keine automatische Bodenklassenzuordnung eingeführt.
+Die Informationsseiten belegen den beschriebenen Datenzugang und dessen Grenzen;
+ein automatischer Bodenprofilimport bleibt eine eigene, noch nicht implementierte
+Erweiterung.
+
 ## Fallvorbereitung, Standardfälle und erzeugte Eingaben abgleichen (31.12.2026)
 
 Die Projektleitung setzt den Fachabgleich nach dem Wetterblock fort.

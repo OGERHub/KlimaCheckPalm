@@ -1051,7 +1051,7 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
         pa, pb = regel_a.get("puffer_angabe"), regel_b.get("puffer_angabe")
         if verschieden(pa, pb):
             hinweise.append({"code": "buffer_differs", "a": dict(pa), "b": dict(pb)})
-    # zwei LES mit verschiedenem winddamp (Randwind dämpfen; Teil 4a A2, creu 25.12.2026); ohne Angabe kein Hinweis
+    # zwei LES mit verschiedenem winddamp (Startwind dämpfen; Teil 4a A2, creu 25.12.2026); ohne Angabe kein Hinweis
     if (regel_a is not None and regel_b is not None and regel_a.get("modus") == regel_b.get("modus") == "les"
             and isinstance(regel_a.get("winddamp"), bool) and isinstance(regel_b.get("winddamp"), bool)
             and regel_a["winddamp"] != regel_b["winddamp"]):

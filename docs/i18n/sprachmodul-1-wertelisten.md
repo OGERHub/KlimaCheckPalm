@@ -3,6 +3,14 @@
 Stand 22.11.2026. Erzeugt aus den Quelldateien (Texte wörtlich). Spalte „bleibt in der Fachdatei“ nennt, was nicht ins
 Sprachmodul wandert. Schlüssel nach [Sprachmodul-Plan](sprachmodul-plan.md); Codes aus den Runden 1–11. Spalte „OK?“ wie gehabt.
 
+**Einordnung 31.12.2026:** Diese Tabellen bewahren den damaligen Wortlaut.
+Insbesondere die winddamp-Zeile mit „Randwind“ und „Vorgabe aus“ beschreibt
+keinen heutigen Stand. winddamp dämpft den Startwind der LES. Neue Webfälle
+haben es bei beiden Pufferkarten eingeschaltet, beim gleichmäßigen Puffer
+ist es immer ein. Maßgeblich sind die [aktuelle Anleitung, Abschnitt 8](../web/de/anleitung.md#8-simulation-vorbereiten)
+und `fallrezept.PUFFERKARTEN`; der historische Einzelvergleich belegt keine
+allgemeine Wirkungslosigkeit.
+
 **Grundsatz Einheiten:** Die Titel enthalten heute die Einheit („Lufttemperatur 2 m (°C)“). In 1.1 steht der Titel ohne
 Einheit im Sprachmodul; die Einheit kommt aus dem Feld `unit` der Größe und wird bei der Ausgabe angehängt.
 

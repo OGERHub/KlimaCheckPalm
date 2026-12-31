@@ -1,5 +1,83 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Rest Anleitung 8–13, OpenData und Startwind (31.12.2026)
+
+Der beauftragte beschreibende Abgleich ist in der festgelegten Reihenfolge
+nachgeführt: restliche Rechenarten, Antrieb, Initialisierung, Puffer und Gitter
+in Anleitung 8; Laufstart, Warteschlange, Fortsetzung, Ressourcen und Batch in
+9; Ergebnisse, Vergleiche, Schnitte und Exporte in 10; Protokolle,
+Schaltflächen, Problemlösung und Grenzen in 11–13. Deutsch und Englisch sind
+abgeglichen. Frühere Teilnachweise bleiben ihrem damaligen Stand zugeordnet.
+
+Die Texte unterscheiden RANS-Anfangsprofile und periodische Ränder vom LES-
+Antrieb, das geplante Sonnenfenster von der tatsächlichen RANS-Dauer und die
+Bodenquellenwahl von einer pauschalen HOSTRADA-Vorauswahl. KlimaCheck-UTCI
+verwendet dasselbe Verfahren mit unterschiedlichen Eingangsfeldern;
+PALM-BIO bleibt eine eigene Vergleichsgröße. Die drei PALM-Quellkopien,
+Pause gegenüber Sichern, voller QGIS-Exportumfang, volle gespeicherte
+Rechendomain und Log-Download sind präzisiert. Fehlende frühere Ausgaben
+werden durch eine neue Auswahl nicht ergänzt.
+
+Nach ausdrücklicher Freigabe prüft der zuvor fehlgeschlagene Berichtstest
+jetzt die vorhandene **Startwind-Dämpfung** in beiden Sprachen und im
+Vergleichsbericht vollständig. Der zugehörige Codekommentar ist berichtigt;
+Rechenregeln und Parameter sind unverändert. Die Hilfe hebt die Kopplung
+von „Maximal verkleinert“ an eingeschaltetes winddamp hervor. Die historische
+Sprach-Werteliste vom 22.11.2026 hat eine entsprechende Einordnung erhalten.
+
+Die zusätzliche Nachfrage ist gegen Kartenabbildung, Rezept, Kennung und
+Ergebnisaufbereitung geprüft: „Maximal verkleinert · 1“ entspricht
+„gleichmäßig, Faktor 1“ mit winddamp. Bei sonst gleichen gespeicherten
+Eingaben und gleichem Softwarestand ist die Laufkennung gleich. Ein neuer
+Komponententest prüft diese Gleichheit, die Parameteranzeige sowie Karte,
+Stufe und tatsächliche Seitenbreite im Ergebnis. Die mögliche FFT-Anpassung
+bleibt von der gewünschten Breite unterschieden; „nach Wind, Faktor 1“ ist
+eine andere Rechenwahl. Das Kennungsverfahren ist unverändert.
+
+Der OpenData-Bericht ist für den vorhandenen Funktionsumfang beschreibend
+abgeglichen. Webimport, Raster-/Gebäudeleser, Vorlagen, DOM und Bodenprofile
+sind mit den jüngeren Teilnachweisen zusammengeführt. Fünf am Original
+gelesene Quellen zu amtlichen Bodendaten stehen mit Prüfvermerk in der
+Literatur. Eine automatische Übernahme amtlicher Bodenprofile oder deren
+Übersetzung auf PALM ist weiterhin nicht implementiert. Die historischen
+Live-Zahlen wurden nicht aus produktiven Daten neu berechnet. Der Bericht
+benennt ihre Zeitbezüge und die weiterhin offenen Live-/Browsernachweise.
+
+Auf Basis von `b5f4d0e` plus diesem Arbeitsstand bestanden im abschließenden
+[Prüfrezept 15](docs/werkzeuge.md#15-hilfeabschnitte-8-bis-13-und-opendata-prüfen)
+419 ausgewählte Python-Tests (370 gemeinsam, danach 14, 14, 14 und 7
+Landes-/Paketprüfungen) sowie die vier JavaScript-Komponentenprogramme für
+Laufknöpfe, Schnitte, Kartenwerte und Fallformular. Verwendet wurden die
+bestehende venv unter `~/dev/klimacheck/.venv`, Quellpfade dieses Checkouts
+und temporäre Daten-, Job-, Protokoll- und Cachepfade. Warteschlangen- und
+Restarttests verwenden Ersatzprogramme für PALM und seine Werkzeuge.
+Diese Nachweise sind keine wissenschaftliche Validierung.
+
+Die separate frühere Browserauswahl `web.tests.test_ergebnis_ui` scheiterte
+hier an nicht erlaubten Sockets, Chrome-Start beziehungsweise benötigten
+Unterprozessen. Sie hat keinen erfolgreichen Browsernachweis geliefert.
+Der im selben ersten Prüflauf gefundene veraltete Startwind-Test ist nach
+Freigabe korrigiert und im obigen Abschlusslauf bestanden; die
+Browsergrenze wurde nicht umgangen.
+
+Literaturabgleich, Dokumentationsprüfung einschließlich Aktualitätsprüfung
+und Hilfebau bestanden. Die Dokumentationsprüfung meldet weiterhin, dass
+der Einzelkennungsabgleich einer fehlenden historischen Legacy-Ausbauliste
+übersprungen wird; daraus folgt kein Nachweis dieser Liste. Beide Nutzerhilfen sind
+neu gebaut; Adminhilfen und Datenschutzseiten sind unverändert. Die
+Fortschreibung des Handbuchkonzepts liegt lokal unter
+`out/handbuch-analyse-2026-12-31/analyse_handbuchbau.md`; sie ordnet die
+korrigierten Quellen den Bänden zu und bewahrt die alten Registerzahlen als
+datierte Bestandsaufnahme. Ein Handbuchsammler oder Buchbau ist damit
+nicht implementiert.
+
+Änderungen liegen im Arbeitsbaum und sind nicht im laufenden Dienst
+bereitgestellt. Neue PALM-Läufe, produktive Warteschlangen- oder Datenaktionen
+wurden nicht ausgeführt. Offen bleiben die bezeichneten Browser-/Live-
+Abnahmen, die wissenschaftlichen Nachweise und die Umsetzung des
+konzipierten Handbuchbaus; ältere offene Restpunkte anderer Fachdateien
+werden durch diesen Umfang nicht pauschal geschlossen.
+
 ## Fachabgleich 0.3: Fallvorbereitung, Standardfälle und Eingabewerte (31.12.2026)
 
 Der Einstieg von Anleitung 8 sowie die Abschnitte zu Standardfällen,

@@ -658,6 +658,18 @@ Geobasis NRW (o. J.). *Digitales Oberflächenmodell, Rasterweite 1 m, Einzelkach
 
 Geobasis NRW (o. J.). *Normalisiertes Digitales Oberflächenmodell 50*. https://www.opengeodata.nrw.de/produkte/geobasis/hm/ndom50_tiff/ndom50_tiff/ — Download der GeoTIFF-Einzelkacheln.
 
+<a id="gd_nrw_bk50"></a>
+
+**`gd_nrw_bk50`**
+
+Geologischer Dienst Nordrhein-Westfalen (o. J.). *Bodenkarte von Nordrhein-Westfalen 1 : 50 000 – digital und analog*. https://www.gd.nrw.de/pr_kd_bodenkarte-50000.php — Am Original gelesen: landesweite Abdeckung, Informationssystem, WMS-, Datensatz- und ATOM-Verweise sowie Nutzungsbedingungen. Kein Datensatzimport oder PALM-Parameterabgleich.
+
+<a id="nrw_isbk50_download"></a>
+
+**`nrw_isbk50_download`**
+
+Geologischer Dienst Nordrhein-Westfalen (o. J.). *Informationssystem Bodenkarte von Nordrhein-Westfalen 1:50.000*. https://www.opengeodata.nrw.de/produkte/geologie/boden/BK/ISBK50/ — Am Original gelesen: Downloadverzeichnis mit ISBK50_EPSG25832_GeoPackage.zip und Lizenzinformation Datenlizenz Deutschland Namensnennung 2.0. Nur Verzeichnis geprüft; ZIP, Originalattribute und Tiefenbezüge nicht untersucht.
+
 <a id="gmd_artikeltypen"></a>
 
 **`gmd_artikeltypen`**
@@ -748,11 +760,29 @@ Hessische Verwaltung für Bodenmanagement und Geoinformation (o. J.). *Dreidimen
 
 Hessische Verwaltung für Bodenmanagement und Geoinformation (o. J.). *Kurzanleitung zum Einbinden eines Web Coverage Service (WCS) Version 2.xx in QGIS*. https://hvbg.hessen.de/sites/hvbg.hessen.de/files/2025-04/anleitung_wcs2.0_qgis_v1-bf.pdf — Hessische WCS-Dienste, Beispiel DOM1 sowie DGM1-Direktabruf.
 
+<a id="hlnug_geodienste_boden"></a>
+
+**`hlnug_geodienste_boden`**
+
+Hessisches Landesamt für Naturschutz, Umwelt und Geologie (o. J.). *Geodienste Boden*. https://www.hlnug.de/themen/geografische-informationssysteme/geodienste/boden — Am Original gelesen: Verzeichnisse WMS, WFS und Datei-Download für BFD50 und BFD5L; gesonderte Siedlungsdarstellung; Hinweis auf WFS-Featurelimits. Keine Datendatei abgerufen.
+
 <a id="hlnug_hlbk"></a>
 
 **`hlnug_hlbk`**
 
 Hessisches Landesamt für Naturschutz, Umwelt und Geologie (o. J.). *Hessische Lebensraum- und Biotopkartierung (HLBK) ab 2014*. https://www.hlnug.de/themen/naturschutz/lebensraeume-und-biotopkartierungen/biotopkartierungen/hessische-lebensraum-und-biotopkartierung-hlbk-ab-2014 — Kartiermethodik und Verweise auf Natureg sowie Shapefile-Downloads.
+
+<a id="hlnug_bfd50_bodenkarte"></a>
+
+**`hlnug_bfd50_bodenkarte`**
+
+Hessisches Landesamt für Naturschutz, Umwelt und Geologie (2018). *BFD50: Bodenkarte von Hessen*. https://www.hlnug.de/fileadmin/dokumente/boden/BFD50/methoden/bfd50_bk.pdf — Methodendokumentation, Bearbeitungsstand 01.03.2018. Am Original gelesen: S. 2–4 zur Aggregierung und Bedeckung, S. 6 zu idealisierten Profilen und eingeschränkter Aussagekraft in Siedlung, Industrie und Verkehr. Keine Messprofile für einen Projektstandort.
+
+<a id="hlnug_bfd5l_m46"></a>
+
+**`hlnug_bfd5l_m46`**
+
+Hessisches Landesamt für Umwelt und Geologie (o. J.). *Klassifikation der Bodenschätzung, Bodenart (Acker- und Grünlandschätzung)*. https://www.hlnug.de/fileadmin/dokumente/boden/BFD5L/methoden/m46.html — Am Original gelesen: Methoden-ID 46, Erläuterung, Eingangsdaten und Beschreibung der aggregierten Bodenarten aus Acker- und Grünlandschätzung. Keine Übersetzung auf PALM-Klassen abgeleitet.
 
 <a id="hmkb_einwilligung"></a>
 

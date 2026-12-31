@@ -10,6 +10,22 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der Vergleichstest prüft nach Freigabe die Dämpfung des **Startwinds**
+  in Deutsch und Englisch einschließlich Vergleichsbericht. Die Hilfe
+  hebt die bestehende Kopplung an den maximal verkleinerten Puffer hervor;
+  laufender Randantrieb und Rechenregeln bleiben unverändert. Ein weiterer
+  Test prüft die Gleichheit von „Maximal verkleinert · 1“ und „gleichmäßig,
+  Faktor 1“ in Kennung, Parameteranzeige und Ergebnisangabe.
+
+- Die verbleibende Hilfe zu Rechenarten, Antrieb, Initialisierung, Gitter,
+  Laufsteuerung, Ergebnissen, Schnitten, Export und Problemlösung ist in
+  Deutsch und Englisch gegen die vorhandenen Wege abgeglichen. RANS-Dauer,
+  Bodenquellenwahl, drei PALM-Quellkopien, voller Exportumfang und Log-Download
+  sind präzisiert. Der OpenData-Bericht trennt amtliche Bodenkarten von
+  PALM-Zuordnungen und historische Live-Berichte von aktuellen Nachweisen.
+  Das lokale Handbuchkonzept wird parallel fortgeschrieben; ein Handbuchbau
+  ist damit nicht eingeführt.
+
 - Die Hilfe zur Fallvorbereitung trennt gespeicherte Rezeptvorgaben von
   erst beim Bau erzeugten PALM-Eingabewerten. Standardfallwahl,
   Ausgabeabstände und Expertenfreigabe sind in Deutsch und Englisch
