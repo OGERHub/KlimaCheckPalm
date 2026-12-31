@@ -3641,28 +3641,28 @@ const materialname=code=>{const m=materialEintrag(code);return m?.bezeichnung??m
 const belagSprache=(key,deutsch,params)=>seitentext('ui.material.'+key,deutsch,params);
 const materialZahl=x=>new Intl.NumberFormat(globalThis.KCSprache?.sprache()||'de',{maximumFractionDigits:12,useGrouping:false}).format(x);
 function belagText(w){const z=materialZahl,a=w.albedo;
- const hell=a<0.15?belagSprache('dark',"dunkel: schluckt fast alles Sonnenlicht und wird in der Sonne heiß"):
+ const hell=a<0.15?belagSprache('dark',"dunkel: wirft wenig Sonnenlicht zurück"):
   a<0.28?belagSprache('medium',"mittelhell"):belagSprache('light',"hell: wirft viel Sonnenlicht zurück");
  const abschnitte=[belagSprache('albedo_explanation',`In PALM: ${w.palm_name}. Albedo ${z(a)} – die Fläche wirft ${Math.round(a*100)} % des Sonnenlichts zurück, ${hell}.`,{palm_name:w.palm_name,albedo:z(a),percent:Math.round(a*100),brightness:hell})];
  if(w.art==='belag'){const l=w.waermeleitung_w_mk;
-  const leitung=l<0.5?belagSprache('low_conductivity',"schlecht – die Wärme bleibt oben, die Oberfläche wird sehr heiß und kühlt abends schnell ab."):
-   l>1.5?belagSprache('high_conductivity',"gut – die Wärme verteilt sich in die Tiefe, die Oberfläche wird weniger heiß, gibt die Wärme aber bis in die Nacht ab."):
+  const leitung=l<0.5?belagSprache('low_conductivity',"gering – Wärme wird langsamer in tiefere Schichten weitergeleitet."):
+   l>1.5?belagSprache('high_conductivity',"hoch – Wärme wird leichter in tiefere Schichten weitergeleitet; die Wärmeabgabe hängt auch vom Schichtaufbau und Wetter ab."):
    belagSprache('medium_conductivity',"mittel.");
-  abschnitte.push(belagSprache('sealed_explanation',`Versiegelt: kein Wasser, keine Verdunstung; die aufgenommene Energie wärmt Luft und Untergrund oder wird als Wärme abgestrahlt. Wärmeleitung der obersten Schicht ${z(l)} W/(m·K): ${leitung} Wärmespeicher ${z(w.waermespeicher_mj_m3k)} MJ/(m³·K). Zusammen ergeben beide die Wärmeeindringzahl ${eindring(w)}: je kleiner, desto weniger Wärme nimmt der Belag in die Tiefe auf und desto heißer wird seine Oberfläche in der Sonne.`,{conductivity:z(l),conductivity_effect:leitung,capacity:z(w.waermespeicher_mj_m3k),effusivity:eindring(w)}));
+  abschnitte.push(belagSprache('sealed_explanation',"PALM-Belag: Wasser auf der Oberfläche kann verdunsten, Boden- und Pflanzenverdunstung sind hier ausgeschlossen. Die aufgenommene Energie verteilt sich auf Wärmeabgabe, Speicherung und Wärmeleitung. Wärmeleitung der obersten Schicht {conductivity} W/(m·K): {conductivity_effect} Wärmespeicher {capacity} MJ/(m³·K), Wärmeeindringzahl {effusivity}. Die Oberflächentemperatur hängt zusätzlich von Wetter, Strahlung und Schichtaufbau ab.",{conductivity:z(l),conductivity_effect:leitung,capacity:z(w.waermespeicher_mj_m3k),effusivity:eindring(w)}));
  }
  else if(w.art==='vegetation'){
   const bedeckung=w.bedeckung<1?belagSprache('cover',`, ${Math.round(w.bedeckung*100)} % bedeckt`,{percent:Math.round(w.bedeckung*100)}):'';
-  abschnitte.push(belagSprache('vegetation_explanation',`Pflanzen verdunsten Wasser und kühlen dadurch die Fläche (Blattfläche je Bodenfläche LAI ${z(w.lai)}${bedeckung}). Wie leicht sie verdunsten, begrenzt der kleinste Bestandeswiderstand ${z(w.r_c_min_s_m)} s/m (klein = verdunstet leichter); bei Trockenheit schließen die Pflanzen ihre Spaltöffnungen, der Widerstand steigt, die Kühlung lässt nach. Solange der Boden feucht ist, bleibt die Fläche deutlich kühler als ein Belag. Zwischen Pflanzendecke und Boden rechnet PALM mit einer Wärmeleitung von ${z(w.waermeleitung_decke_w_m2k)} W/(m²·K).`,{lai:z(w.lai),cover:bedeckung,resistance:z(w.r_c_min_s_m),conductance:z(w.waermeleitung_decke_w_m2k)}),bodenText(w));
+  abschnitte.push(belagSprache('vegetation_explanation',"Pflanzen können über Verdunstung Wärme abgeben (Blattfläche je Bodenfläche LAI {lai}{cover}). Der kleinste Bestandeswiderstand {resistance} s/m beschreibt die leichteste Wasserabgabe; bei Trockenheit kann der Widerstand steigen. Die tatsächliche Verdunstung und Kühlung hängen unter anderem von Wasserangebot, Wetter und Rechenart ab. Zwischen Pflanzendecke und Boden verwendet PALM einen Wärmeleitwert von {conductance} W/(m²·K).",{lai:z(w.lai),cover:bedeckung,resistance:z(w.r_c_min_s_m),conductance:z(w.waermeleitung_decke_w_m2k)}),bodenText(w));
  }
  else if(w.art==='boden'){
-  abschnitte.push(belagSprache('bare_soil',"Offener Boden ohne Pflanzen: Er verdunstet nur, solange er oben feucht ist, und trocknet in der Sonne aus. Ohne Pflanzendecke ist die Oberfläche direkt die oberste Bodenschicht."));
+  abschnitte.push(belagSprache('bare_soil',"Offener Boden ohne Pflanzen kann Bodenwasser verdunsten; die Verdunstung hängt von Bodenfeuchte und Rechenbedingungen ab. Ohne Pflanzendecke ist die Oberfläche die oberste Bodenschicht."));
   if(w.albedo_eigen)abschnitte.push(belagSprache('sand_albedo',"Für Sand nimmt KlimaCheck statt der dunklen Vorgabe für offenen Boden (Albedo 0,08) den PALM-Albedotyp „desert, sandy“ (0,43), weil heller Sand viel Licht zurückwirft (Festlegung 14.11.2026)."));
   abschnitte.push(bodenText(w));
  }
- else abschnitte.push(belagSprache('water',"Wasser schluckt viel Sonnenlicht, erwärmt sich aber kaum, weil es die Wärme verteilt und speichert; seine Temperatur kommt aus der Wassertemperatur des Falls."));
+ else abschnitte.push(belagSprache('water',"Die Oberflächentemperatur des Wassers wird durch die Wassertemperatur des Falls vorgegeben; ihre Herkunft steht im Fallbericht."));
  abschnitte.push(belagSprache('source',"Standardwerte aus den PALM-Tabellen, katalogeigene Überschreibungen wie oben angegeben; keine eigene Messung. Die Zuordnung Belag → PALM-Typ ist eine Annahme des Katalogs."));
  return abschnitte.filter(Boolean).join(' ')}
-// Wärmeeindringzahl der obersten Schicht √(λ·ρc): klein = Wärme bleibt oben, Oberfläche wird in der Sonne heißer
+// Wärmeeindringzahl der obersten Schicht √(λ·ρc); Kenngröße der Wärmeaufnahme, keine Temperaturberechnung
 const eindring=w=>w.waermeleitung_w_mk!=null?Math.round(Math.sqrt(w.waermeleitung_w_mk*w.waermespeicher_mj_m3k*1e6)):null;
 // Boden nach PALM (land_surface_model_mod.f90, Bodenschichten): Wärmespeicher und -leitung hängen von der Feuchte m ab
 const BODENART={1:'grob (sandig)',2:'mittel (lehmig)',3:'mittelfein',4:'fein (tonig)',5:'sehr fein',6:'organisch'};
@@ -3675,7 +3675,7 @@ function bodenText(w){const b=w.boden;if(!b||!MWERTE.boden_konstanten)return'';c
  const art=belagSprache('soil_type.'+b.soil_type,BODENART[b.soil_type]||'');
  const params={type:b.soil_type,type_label:art,porosity:z(b.porenraum),field_capacity:z(b.feldkapazitaet),wilting_point:z(b.welkepunkt),
   dry_conductivity:r(t.l),dry_capacity:r(t.rc),dry_effusivity:Math.round(t.e),wet_conductivity:r(f.l),wet_capacity:r(f.rc),wet_effusivity:Math.round(f.e)};
- return belagSprache('soil_explanation',"Boden darunter: PALM-Bodenart {type}, {type_label}; Porenraum {porosity}, Feldkapazität {field_capacity}, Welkepunkt {wilting_point} m³/m³. Wärmeleitung und Wärmespeicher hängen am Wassergehalt: trocken (Welkepunkt) {dry_conductivity} W/(m·K) und {dry_capacity} MJ/(m³·K), Wärmeeindringzahl {dry_effusivity}; feucht (Feldkapazität) {wet_conductivity} W/(m·K) und {wet_capacity} MJ/(m³·K), Wärmeeindringzahl {wet_effusivity}. Trockener Boden nimmt die Wärme also schlechter auf und wird oben heißer. Startwert der Bodenfeuchte: in beiden Modi fest 0,25 m³/m³ in allen Bodenschichten (LES: über PALM-meteo in den dynamischen Treiber, Oberflächenmodus: Namelist); gemessene Bodenwerte gehen noch nicht ein. PALM rechnet die Feuchte dann fort.".replace(/\{([a-z_]+)\}/g,(_,key)=>params[key]),params)}
+ return belagSprache('soil_explanation',"Boden darunter: PALM-Bodenart {type}, {type_label}; Porenraum {porosity}, Feldkapazität {field_capacity}, Welkepunkt {wilting_point} m³/m³. Wärmeleitung und Wärmespeicher hängen am Wassergehalt: am Welkepunkt {dry_conductivity} W/(m·K) und {dry_capacity} MJ/(m³·K), Wärmeeindringzahl {dry_effusivity}; bei Feldkapazität {wet_conductivity} W/(m·K) und {wet_capacity} MJ/(m³·K), Wärmeeindringzahl {wet_effusivity}. Der Bodenfeuchtestart ist mit 0,25 m³/m³ je Schicht vorbelegt; eigene Rezeptwerte haben Vorrang, wirksame Werte werden auf die Sättigung begrenzt. Bodentemperaturen folgen der gewählten Bodenquelle oder eigenen Vorgaben. Die Startwerte und ihre Herkunft stehen im Fallbericht.".replace(/\{([a-z_]+)\}/g,(_,key)=>params[key]),params)}
 // Kurve Wärmeeindringzahl über der Bodenfeuchte, mit Welkepunkt, Feldkapazität und Asphalt/Pflaster zum Vergleich
 function bodenGrafik(w){const b=w.boden;if(!b||!MWERTE.boden_konstanten)return'';const W=520,H=210,L=56,R=20,O=36,U=34,EM=2400;
  const X=m=>L+(W-L-R)*m/b.porenraum,Y=e=>H-U-(H-U-O)*e/EM,z=materialZahl;let pfad='';
@@ -3688,7 +3688,7 @@ function bodenGrafik(w){const b=w.boden;if(!b||!MWERTE.boden_konstanten)return''
  [0,0.1,0.2,0.3,0.4,0.5,0.6,0.7].filter(m=>m<=b.porenraum+1e-9).forEach(m=>{h+=`<text x="${X(m)}" y="${H-U+14}" text-anchor="middle" fill="#50666b">${z(m)}</text>`});
  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:520px;display:block;margin:6px auto" font-family="system-ui" font-size="11">`+
   `<text x="0" y="13" font-weight="600" fill="#173b46">${besc(belagSprache('soil_graph_title',"Boden: Wärmeeindringzahl √(λ·ρc) nach Bodenfeuchte, J/(m²·K·s½)"))}</text>`+
-  `<text x="0" y="27" fill="#50666b">${besc(belagSprache('soil_graph_hint',"klein = Oberfläche wird heißer; gestrichelt: versiegelte Beläge (oberste Schicht)"))}</text>`+
+  `<text x="0" y="27" fill="#50666b">${besc(belagSprache('soil_graph_hint',"Feuchteeinfluss auf die Wärmeaufnahme; gestrichelt: Beläge (oberste Schicht)"))}</text>`+
   `<line x1="${L}" x2="${L}" y1="${O}" y2="${H-U}" stroke="#50666b"/><line x1="${L}" x2="${W-R}" y1="${H-U}" y2="${H-U}" stroke="#50666b"/>`+h+
   `<path d="${pfad}" fill="none" stroke="#c0392b" stroke-width="2"/><text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" fill="#50666b">${besc(belagSprache('soil_moisture_axis',`Bodenfeuchte m³/m³ (bis Porenraum ${z(b.porenraum)})`,{porosity:z(b.porenraum)}))}</text></svg>`}
 function belagGrafik(n){const M=MWERTE.materialien,ks=Object.keys(M).filter(k=>k!=='pflaster_standard'&&k!=='kultisol_offen'),W=520,zeile=17,L=120;
@@ -3699,10 +3699,10 @@ function belagGrafik(n){const M=MWERTE.materialien,ks=Object.keys(M).filter(k=>k
    return `<text x="${L-4}" y="${y+11}" text-anchor="end" fill="${an?'#c0392b':'#50666b'}" font-weight="${an?700:400}">${besc(materialname(k))}</text><rect x="${L}" y="${y+2}" width="${b}" height="${zeile-5}" fill="${an?'#c0392b':'#9fb3b6'}"/>`+
     `<text x="${L+4+b}" y="${y+11}" fill="#50666b">${materialZahl(v)}</text>`}).join('')+'</svg>'};
  const w=M[n]||M[{pflaster_standard:'pflaster',kultisol_offen:'boden_offen'}[n]];
- return balken(belagSprache('albedo_graph',"Albedo: Anteil zurückgeworfenes Sonnenlicht (dunkel = klein = heißer)"),x=>x.albedo,0.5)+
-  (w&&w.art==='belag'?balken(belagSprache('effusivity_graph',"Wärmeeindringzahl √(λ·ρc) der obersten Schicht, J/(m²·K·s½): klein = Oberfläche wird heißer"),eindring,2400,'belag')+schichtGrafik(w):'')+
+ return balken(belagSprache('albedo_graph',"Albedo: Anteil des zurückgeworfenen Sonnenlichts"),x=>x.albedo,0.5)+
+  (w&&w.art==='belag'?balken(belagSprache('effusivity_graph',"Wärmeeindringzahl √(λ·ρc) der obersten Schicht, J/(m²·K·s½)"),eindring,2400,'belag')+schichtGrafik(w):'')+
   (w&&w.art==='vegetation'?balken(belagSprache('resistance_graph',"Kleinster Bestandeswiderstand r_c,min, s/m: klein = verdunstet leichter"),x=>x.art==='vegetation'?x.r_c_min_s_m:null,260,'vegetation')+
-   balken(belagSprache('leaf_area_graph',"Wirksame Blattfläche LAI × Bedeckung, m²/m²: groß = mehr Verdunstung"),x=>x.art==='vegetation'?Math.round(x.lai*x.bedeckung*100)/100:null,4,'vegetation'):'')+
+   balken(belagSprache('leaf_area_graph',"Wirksame Blattfläche LAI × Bedeckung, m²/m²"),x=>x.art==='vegetation'?Math.round(x.lai*x.bedeckung*100)/100:null,4,'vegetation'):'')+
   (w&&(w.art==='vegetation'||w.art==='boden')?bodenGrafik(w):'')}
 // Schichtaufbau eines Belags bis 3 m (Tiefe im Wurzelmaßstab), Farbe nach Wärmeleitung
 function schichtGrafik(w){const S=w.schichten||[];if(!S.length)return'';const W=520,O=34,H=250,Y=t=>O+(H-O-10)*Math.sqrt(t/3),X0=150,BR=120;

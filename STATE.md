@@ -46,7 +46,8 @@ Browserlayout und Auslieferung im laufenden Dienst bleiben ungeprüft.
 Die Anleitung bleibt insgesamt offen: In Abschnitt 6 fehlen der einleitende
 Belags-/Materialteil, Kartieren, Planvorlage und Schatten neben den vorhandenen
 Teilnachweisen; außerdem Abschnitt 4 und 7 sowie übrige Teile von 8–13.
-OpenData bleibt zurückgestellt. Der aktuelle Block ist noch nicht committet.
+OpenData bleibt zurückgestellt. Der Block ist mit `e2c876f` (Gebäude-/Wassertests)
+und `0c2087f9` (Oberfläche und Gebäudehilfe) committet.
 
 ## Fachabgleich 0.3: Vegetationsdarstellungen und Baumangaben (31.12.2026)
 
@@ -719,7 +720,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `06a536a`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `0c2087f9`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -757,7 +758,7 @@ auf ihre jeweils genannten Quellstände.
 | Einstieg, Hilfeknöpfe und Kartenbedienung | Baumnamentest in `16ca7bb`, beschreibender Abgleich der Anleitung 1–3 DE/EN und Stufentexte in `31b8c8f` | 126 Tests und drei JavaScript-Komponentenprogramme bestanden; Kartenzeiger separat geprüft; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
 | Szenarien, Kopien und höchste Stufe | Kopiernachweis in `6ac8c8f`, beschreibender Abgleich der Anleitung 5 DE/EN und Ist-Hinweis in `b07a11d` | 116 Tests sowie Profil-/Formular-Komponentenprüfung bestanden; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
 | Vegetationsdarstellungen und Baumangaben | Tests/Kommentar in `683d303`, Teilabgleich der Anleitung 6 DE/EN und Feld-/Themenhilfe in `06a536a` | 122 ausgewählte Tests und Profil-Komponentenprogramm bestanden; übriger Abschnitt 6, übrige Anleitung und Browser-/Betriebsabnahme offen |
-| Kopfzeile, Bedienelemente und Gebäudehilfe | Zusätzlichen Formular-Sprachwähler entfernt; Kopfzeile, gemeinsame Grundstile und Gebäudehinweise im Arbeitsbaum | 147 Tests und fünf JavaScript-Komponentenprogramme bestanden; Browser und zusätzliches Ergebnisprogramm mit EPERM blockiert; übriger Abschnitt 6 und Auslieferung offen |
+| Kopfzeile, Bedienelemente und Gebäudehilfe | Gebäude-/Wassertests in `e2c876f`, Formular-Sprachwahl, Kopfzeile, Grundstile und Gebäudehilfe in `0c2087f9` | 147 Tests und fünf JavaScript-Komponentenprogramme bestanden; Browser und zusätzliches Ergebnisprogramm mit EPERM blockiert; übriger Abschnitt 6 und Auslieferung offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

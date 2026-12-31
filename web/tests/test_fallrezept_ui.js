@@ -471,15 +471,28 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.match(sA.options[5].textContent,/own value/);
   assert.deepEqual(Array.from(sB.options,o=>+o.value),[.25,.5,.75,1,1.25,1.5,1.75,2]);
   assert.deepEqual([kA.checked,sA.value,sB.value],[true,'3.5','1']);
+  const hilfeA=dialog.querySelector('#ff-karte-literatur-hilfe'),hilfeB=dialog.querySelector('#ff-karte-verkleinert-hilfe');
+  const infoA=kA.parentElement.querySelector('button'),infoB=kB.parentElement.querySelector('button');
+  assert(hilfeA.hidden&&hilfeB.hidden,'Ausführliche Kartenerklärungen sind zunächst eingeklappt');
+  for(const [id,key] of [['literatur','literature'],['verkleinert','reduced']]){
+   const kurz=dialog.querySelector('#ff-kartentext-'+id).textContent;
+   assert.equal(kurz,kataloge.en['ui.case_form.buffer_card.'+key+'.short']);
+   assert.equal(kurz.split(/[.!?](?:\s|$)/).filter(s=>s.trim()).length,1,'Je Karte genau ein Erklärungssatz');
+  }
+  infoA.onclick();assert(!hilfeA.hidden);assert.equal(infoA.attrs['aria-expanded'],'true');
+  infoA.onclick();assert(hilfeA.hidden);assert.equal(infoA.attrs['aria-expanded'],'false');
+  infoB.onclick();assert(!hilfeB.hidden);assert.equal(hilfeB.children[0].textContent,kataloge.en['ui.case_form.buffer_card.reduced.text']);
+  infoB.onclick();assert(hilfeB.hidden);
   kB.checked=true;kB.dispatchEvent({type:'change'});sB.value='0.5';sB.dispatchEvent({type:'change'});
   assert.equal(dialog.querySelector('#ff-kartenzusatz-verkleinert').textContent,kataloge.en['ui.case_form.buffer_card.reduced.test_0_5']);
+  assert.equal(dialog.querySelector('#ff-kartenzusatz-verkleinert').parentElement,hilfeB);
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   let gesendet=requests.pop().daten.rechnung;
   assert.deepEqual([gesendet.pufferart,gesendet.winddamp,gesendet.puffer,gesendet.fft_unten],['gleichmaessig',true,0.5,null]);
   kA.checked=true;kA.dispatchEvent({type:'change'});
-  assert.match(dialog.querySelector('#ff-kartentext-literatur').textContent,/factor 3\.5 is 70 %/);
+  assert.match(hilfeA.children[0].textContent,/factor 3\.5 is 70 %/);
   // Korrektur creu 25.12.2026: „aus Zeitgründen … % davon“ nur unter Faktor 5; 5 = volle Breite, 6 = breiter (eigene Texte)
-  const kartentextA=w=>{sA.value=w;sA.dispatchEvent({type:'change'});return dialog.querySelector('#ff-kartentext-literatur').textContent};
+  const kartentextA=w=>{sA.value=w;sA.dispatchEvent({type:'change'});assert.equal(dialog.querySelector('#ff-kartentext-literatur').textContent,kataloge.en['ui.case_form.buffer_card.literature.short']);return hilfeA.children[0].textContent};
   assert.equal(kartentextA('2'),kataloge.en['ui.case_form.buffer_card.literature.text'].replace('{factor}','2').replace('{percent}','40'));
   assert.match(kartentextA('2'),/To save time/);
   assert.equal(kartentextA('5'),kataloge.en['ui.case_form.buffer_card.literature.text_full']);

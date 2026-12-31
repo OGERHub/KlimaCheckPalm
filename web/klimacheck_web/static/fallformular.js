@@ -799,7 +799,7 @@ globalThis.KCFallformular=(()=>{
    const marke=el('span',undefined,'ff-risiko-marke');marke.hidden=true;marke.setAttribute('role','status');
    const stufe=el('select');const sh=feldRahmen(stufe,'ff-stufe-'+id);sh.rahmen.classList.add('ff-stufe');sh.rahmen.append(stufe,sh.inhalt);
    const text=el('p'),zusatz=el('p',undefined,'hint'),werte=el('div',undefined,'ff-kartenwerte');text.id='ff-kartentext-'+id;zusatz.id='ff-kartenzusatz-'+id;werte.setAttribute('aria-live','polite');
-   box.append(kh.rahmen,kh.inhalt,marke,sh.rahmen,text,zusatz,werte);pwKarten.append(box);
+   box.append(kh.rahmen,kh.inhalt,marke,sh.rahmen,text,werte);pwKarten.append(box);
    radio.addEventListener('change',()=>{if(radio.checked){karte=id;pufferZeigen();pufferVorschauSpaeter()}});
    stufe.addEventListener('change',()=>{stufen[id]=Number(stufe.value);if(karte!==id){karte=id}pufferZeigen();pufferVorschauSpaeter()});
    kk[id]={box,radio,titelEl,kh,sh,marke,stufe,text,zusatz,werte,vorschau:null};
@@ -864,10 +864,9 @@ globalThis.KCFallformular=(()=>{
    genauerKopf.textContent=U('ui.case_form.buffer_card.details','Genauer einstellen');
    for(const id of KARTEN){const c=kk[id],s=stufen[id];
     c.titelEl.textContent=id==='verkleinert'?U('ui.case_form.buffer_card.reduced.title','Maximal verkleinert'):U('ui.case_form.buffer_card.literature.title','Nach Literatur');
-    c.kh.beschriften(c.titelEl.textContent,[U('ui.case_form.buffer_card.choice_help','Die Karte legt fest, wie breit der Rand um das Untersuchungsgebiet ist: nach dem Wind (Nach Literatur) oder auf allen Seiten gleich (Maximal verkleinert). Eine Karte ist immer gewählt.')]);
     c.sh.beschriften(U('ui.case_form.buffer_card.stage','Stufe'),[id==='verkleinert'?U('ui.case_form.buffer_card.stage_help_uniform','Breite des Randes auf jeder Seite in Haushöhen; die Haushöhe ist die höchste Oberkante von Gebäuden und Bäumen (h_max).')
      :U('ui.case_form.buffer_card.stage_help_factor','Faktor für den Rand nach dem Wind: vorn Faktor × h_max, hinten das Doppelte, an den Seiten die Hälfte; h_max ist die höchste Oberkante von Gebäuden und Bäumen.')],id==='verkleinert'?null:'puffer');
-    c.text.textContent=id==='verkleinert'?U('ui.case_form.buffer_card.reduced.text','Schnell, aber mit Risiko. Um das Untersuchungsgebiet liegt nur ein schmaler Streifen. Die Rechnung ist dadurch viel kürzer. Was das bedeutet: Am äußeren Rand der Modelldomain ist der Wind fest vorgegeben. Liegt dieser Rand nah an den Häusern, kann er den Wind im Untersuchungsgebiet verfälschen, vor allem an den äußeren Gebäuden. Wie stark, ist noch nicht untersucht. Gut für: Ausprobieren und schnelle Vergleiche mit derselben Einstellung. Nicht für: Ergebnisse, die du als belastbar weitergibst. Stürzt die Rechnung ab, wähle die nächstgrößere Stufe.')
+    const erklaerung=id==='verkleinert'?U('ui.case_form.buffer_card.reduced.text','Schnell, aber mit Risiko. Um das Untersuchungsgebiet liegt nur ein schmaler Streifen. Die Rechnung ist dadurch viel kürzer. Was das bedeutet: Am äußeren Rand der Modelldomain ist der Wind fest vorgegeben. Liegt dieser Rand nah an den Häusern, kann er den Wind im Untersuchungsgebiet verfälschen, vor allem an den äußeren Gebäuden. Wie stark, ist noch nicht untersucht. Gut für: Ausprobieren und schnelle Vergleiche mit derselben Einstellung. Nicht für: Ergebnisse, die du als belastbar weitergibst. Stürzt die Rechnung ab, wähle die nächstgrößere Stufe.')
      // Faktor 5 = Luv und Lee in voller Breite der Richtlinie (Zheng et al. 2021); Seiten eigene Annahme (C5)
      :Math.abs(s-5)<1e-9?U('ui.case_form.buffer_card.literature.text_full','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Luv und Lee folgen der LES-Richtlinie von Zheng et al. 2021; die Seiten sind eine eigene Annahme. Bei Faktor 5 haben Luv und Lee die volle Breite dieser Richtlinie.')
      :s>5?U('ui.case_form.buffer_card.literature.text_wider','Hinter Gebäuden braucht der Wind am meisten Platz, bis er wieder gleichmäßig strömt. Luv und Lee folgen der LES-Richtlinie von Zheng et al. 2021; die Seiten sind eine eigene Annahme. Bei Faktor {factor} sind Luv und Lee {percent} % so breit wie in dieser Richtlinie, also breiter.',{factor:zahlFormat(s),percent:zahlFormat(s/5*100,0)})
@@ -875,6 +874,10 @@ globalThis.KCFallformular=(()=>{
     c.zusatz.textContent=id!=='verkleinert'?'':Math.abs(s-.5)<1e-9?U('ui.case_form.buffer_card.reduced.test_0_5','Im Kurztest war der stärkste Aufwind 7 % höher als mit 2 Haushöhen.')
      :Math.abs(s-.25)<1e-9?U('ui.case_form.buffer_card.reduced.test_0_25','Bringt gegenüber 0,5 kaum Zeit. Im Kurztest war der stärkste Aufwind rund ein Drittel zu hoch.'):'';
     c.zusatz.hidden=!c.zusatz.textContent;
+    c.kh.beschriften(c.titelEl.textContent,[erklaerung,U('ui.case_form.buffer_card.choice_help','Die Karte legt fest, wie breit der Rand um das Untersuchungsgebiet ist: nach dem Wind (Nach Literatur) oder auf allen Seiten gleich (Maximal verkleinert). Eine Karte ist immer gewählt.')]);
+    c.kh.inhalt.append(c.zusatz);
+    c.text.textContent=id==='verkleinert'?U('ui.case_form.buffer_card.reduced.short','Ein schmaler Rand spart Rechenaufwand, kann aber die Strömung im Untersuchungsgebiet verfälschen.')
+     :U('ui.case_form.buffer_card.literature.short','Der Rand folgt der Windrichtung und wird über den gewählten Faktor bemessen.');
     kartenwerte(id);
    }
   }

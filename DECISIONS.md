@@ -1,5 +1,14 @@
 # DECISIONS – Entscheidungen
 
+## Pufferkarten kurz erklären, Einzelheiten hinter i (31.12.2026)
+
+Die Projektleitung beauftragt je Pufferkarte einen sichtbaren Erklärungssatz.
+Die vollständigen bisherigen Erläuterungen und stufenabhängigen Testhinweise
+stehen im vorhandenen i-Feld der jeweiligen Kartenüberschrift. Die gewählte
+Stufe aktualisiert diese Erläuterung weiterhin. Risikowarnung und berechnete
+Puffermaße bleiben sichtbar. Faktoren, Vorgaben, Rechenwege und Risikoauswertung
+werden dadurch nicht geändert.
+
 ## Bedienelemente und Kopfzeile vereinheitlichen (31.12.2026)
 
 Die Projektleitung beauftragt ein einheitliches Erscheinungsbild für Knöpfe
