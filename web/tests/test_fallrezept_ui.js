@@ -139,14 +139,18 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  };
  const knoten=()=>{const a=new Map();return {textContent:'',value:'Entwurf',
   setAttribute:(name,wert)=>a.set(name,wert),hasAttribute:name=>a.has(name),getAttribute:name=>a.get(name)}};
+ const kopfwahl=html.match(/<span id="sprachwahl"[^>]*>/)[0];let neuladungen=0;
+ const ort={firstChild:null,append(wahl){this.firstChild=wahl},hasAttribute:name=>kopfwahl.includes(name)};
  const e=knoten(),events=new Map(),document={
-  documentElement:{},readyState:'loading',getElementById:()=>null,
-  addEventListener(name,fn){events.set(name,fn)},
-  dispatchEvent(event){events.get(event.type)?.(event)},
+  documentElement:{},readyState:'loading',getElementById:id=>id==='sprachwahl'?ort:null,
+  createElement:()=>({...knoten(),options:[],append(option){this.options.push(option)}}),
+  addEventListener(name,fn){if(!events.has(name))events.set(name,new Set());events.get(name).add(fn)},
+  dispatchEvent(event){for(const fn of events.get(event.type)||[])fn(event)},
   querySelectorAll:selector=>e.hasAttribute(selector.slice(1,-1))?[e]:[],
  };
- const ctx={document,CustomEvent:function(type){this.type=type},fetch:async(url)=>({
-  ok:true,json:async()=>{const sprache=url.split('/').at(-1);return {sprache,texte:labels[sprache]}}
+ const ctx={document,CustomEvent:function(type){this.type=type},Option:function(text,value){this.textContent=text;this.value=value},
+  location:{reload(){neuladungen++}},fetch:async(url)=>({
+  ok:true,json:async()=>{const sprache=url.split('/').at(-1);return {sprache,sprachen:{de:'Deutsch',en:'English'},texte:labels[sprache]}}
  })};
  vm.createContext(ctx);
  vm.runInContext(fs.readFileSync(__dirname+'/../klimacheck_web/static/sprache.js','utf8'),ctx);
@@ -154,7 +158,11 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  ctx.KCSprache.binden(e,'ui.probe.title','Fall {case}',{case:'A'});
  ctx.KCSprache.binden(e,'ui.probe.help','Erklärung zu {field}',{field:'LES'},'title');
  assert.equal(e.textContent,'Fall A');
- await ctx.KCSprache.setzen('en');
+ document.dispatchEvent(new ctx.CustomEvent('DOMContentLoaded'));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert(ort.firstChild,'Zentrale Sprachwahl wird vom tatsächlichen Sprachmodul erzeugt');
+ ort.firstChild.value='en';await ort.firstChild.onchange();
+ assert.equal(neuladungen,0,'Sprachwahl der Hauptseite verwirft offene Eingaben nicht durch Seitenneuladen');
  assert.equal(e.textContent,'Case A');
  assert.equal(e.getAttribute('title'),'Help for LES');
  assert.equal(e.value,'Entwurf');
@@ -205,9 +213,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   removeEventListener(key,fn){seitenEvents.get(key)?.delete(fn)},
   getElementById:id=>body.querySelector('#'+id)};
  // Vorschau der Pufferkarten verzögert: Zeitgeber hier gesammelt und im Test von Hand ausgelöst
- const zeitgeber=[];
+ const zeitgeber=[];let sprachwaehler=0;
  const ctx=vm.createContext({document,setTimeout:fn=>zeitgeber.push(fn),clearTimeout:()=>{},Event:function(type){this.type=type},Option:function(text,value){this.textContent=text;this.value=value},
-  KCSprache:{sprache:()=>sprache,auswahl:()=>el('select'),bereitstellen:async()=>{},t:(key,args={})=>
+  KCSprache:{sprache:()=>sprache,auswahl:()=>{sprachwaehler++;return el('select')},bereitstellen:async()=>{},t:(key,args={})=>
    (kataloge[sprache][key]??key).replace(/\{(\w+)\}/g,(_,name)=>args[name])}});
  vm.runInContext(code.replace('return {oeffnen,entfernen,lernpfadOeffnen,editor,',
   'return {feld,beschriften,palmFelder,rechenarten,oeffnen,entfernen,lernpfadOeffnen,editor,'),ctx);
@@ -337,6 +345,10 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    assert.equal(n,3)}
   assert(!kopfwerkzeuge.includes('palmexperte'));
   const einfach=await formular.oeffnen(optionen);
+  assert.equal(einfach.querySelector('#ff-sprache'),null,'Die Sprachwahl gehört in den Seitenkopf');
+  assert.equal(sprachwaehler,0,'Das eingebettete Formular erzeugt keinen weiteren Sprachwähler');
+  assert.match(html.slice(html.indexOf('<header'),html.indexOf('</header>')),/<span id="sprachwahl" data-sprachwahl-ohne-neuladen><\/span>/,
+   'Zentrale Sprachwahl bleibt vorhanden');
   assert(einfach.querySelector('#ff-palm-expertenmodus').hidden);
   assert.deepEqual(Array.from(einfach.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche']);
   assert.deepEqual(Array.from(einfach.querySelector('#ff-standardfall').options,o=>o.value),['','school_lab']);
@@ -402,6 +414,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   sprache='en';
   for(const fn of seitenEvents.get('kc-sprache'))fn();
   await new Promise(r=>setTimeout(r,0));
+  assert.equal(dialog.querySelector('#ff-sprache'),null,'Sprachwechsel legt keinen zweiten Sprachwähler an');
   // Ortszeit wechselt mit der Sprache ohne neuen Seitenaufruf (creu 24.12.2026)
   assert.match(dialog.querySelector('#ff-ortszeit').textContent,/CEST, UTC\+2/);
   assert.equal(dialog.querySelector('#ff-zweck').value,'Eigener Entwurf');

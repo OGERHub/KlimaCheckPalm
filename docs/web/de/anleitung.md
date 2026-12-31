@@ -31,13 +31,19 @@ erklärt, was du in der Projektauswahl siehst.
 
 ## 3. Aufbau der Oberfläche
 
-- Die Kopfzeile zeigt Zugang und Profil und öffnet **Meine Arbeit**, wenn
-  eine persönliche Arbeitsübersicht verfügbar ist. In der Werkzeugzeile springt
+- Die Kopfzeile zeigt Zugang und Profil. Rechts stehen **Hilfe**, **Werkzeuge**
+  und **Neuigkeiten** zusammen, daneben die Verwaltung sowie Sprache und Zugang.
+  Die Sprachwahl gilt für die gesamte Oberfläche einschließlich des Simulationsassistenten;
+  auf der Hauptseite wechselt sie die Sprache ohne Seitenneuladen. Im eingebetteten
+  Assistenten gibt es keinen zusätzlichen Sprachwähler.
+  Darunter stehen die Arbeitsaktionen: **Meine Arbeit** öffnet die persönliche
+  Arbeitsübersicht, wenn sie verfügbar ist. In derselben Gruppe springt
   **Idee berechnen** (Einfach) beziehungsweise **Fall planen** (ab Unterricht)
   zum Fallformular in **Simulation planen**, sofern du dort rechnen darfst.
   **Lernpfad öffnen** führt zu deiner Aufgabe, wenn ein zugewiesener Lernpfad
-  verfügbar ist. **Stufe** wählt Einfach, Unterricht oder Forschung; die Wahl erscheint nur,
-  wenn dein Zugang mehr als eine Stufe hat.
+  verfügbar ist. Welche Aktionen erscheinen, richtet sich nach deinem Zugang.
+  Die Anzeigegruppe enthält **Stufe** und **Hilfeknöpfe**. **Stufe** wählt Einfach,
+  Unterricht oder Forschung; die Wahl erscheint nur, wenn dein Zugang mehr als eine Stufe hat.
 - Links in **Untersuchungsgebiet** oder **Schulhof** wählst du Projekt und
   Szenario. Klappe **Szenario** oder **Maßnahmen** auf. **Ansicht** wählt, welche
   Eingabe die Karte zeigt: Material, Bodenprofile, Herkunft, offene Belagszuweisungen
@@ -498,7 +504,12 @@ Die originale Datenbank bleibt auch für Admins im Editor schreibgeschützt. Fac
 Korrekturen der Systemvorlagen erfolgen gesondert durch die Adminpflege mit Begründung
 und Quellenbeleg; eine Nutzermeldung verändert die Vorlage nicht automatisch.
 
-Für eine Änderung zuerst ein bearbeitbares Szenario öffnen. Im Editor den
+Für eigene Änderungen gelten das Materialrecht und die Projektfreigaben. Die
+Administration und eine entsprechend berechtigte Projektleitung dürfen die Bibliothek
+auch im Ist bearbeiten; für die Projektleitung gilt diese Ausnahme nicht bei höchster
+Stufe Einfach. Eine Modellzuweisung braucht weiterhin ein bearbeitbares Szenario.
+Die Nutzerfassungen liegen in der gemeinsamen Materialbibliothek der Installation.
+Im Editor den
 Eintrag wählen, Eigenschaften und Schichten bearbeiten, jede eigene Angabe
 mit ihrer Grundlage versehen und **Änderungen und PALM-Werte prüfen** wählen.
 Die Vorschau zeigt die Änderungen und die PALM-Übergabe; bei Gebäudealbedos
@@ -524,10 +535,12 @@ Material einmal mit dem zuletzt gespeicherten Stand; dafür braucht der Zugang d
 bearbeiten, oder eine uneingeschränkte Materialauswahl. Noch nicht verwendbare eigene Materialien erscheinen dort
 ausgegraut mit Grund; fehlt dem Zugang eine Voraussetzung, steht sie unter der Auswahl.
 
-Ein neuer Belag braucht: Name, Bereich **Oberfläche**, Oberflächenart, den passenden PALM-Typ (bei Pflaster den
-PALM-Belagtyp) und den PALM-Bodentyp. Der Bodentyp ist bei Pflaster und Vegetation mit 2 vorbelegt (Annahme des
-Katalogs für den Boden unter Belägen) und lässt sich ändern. Dazu kommt ein zugeordnetes Bodenprofil oder ein
-eigener Schichtaufbau; Bodenprofile, die sich nicht eignen, sind in der Auswahl ausgegraut und nennen den Grund.
+Ein neuer Belag braucht: Name, Bereich **Oberfläche**, Oberflächenart und den passenden PALM-Typ
+(bei Pflaster den PALM-Belagtyp). Pflaster und Vegetation benötigen außerdem den PALM-Bodentyp
+sowie ein zugeordnetes Bodenprofil oder einen eigenen Schichtaufbau. Der Bodentyp ist mit 2 vorbelegt
+(Annahme des Katalogs für den Boden unter Belägen) und lässt sich ändern.
+Für Wasser sind Bodentyp und Bodenaufbau nicht erforderlich. Bodenprofile, die sich nicht eignen,
+sind in der Auswahl ausgegraut und nennen den Grund.
 Nach dem Speichern meldet der Editor „Im Modell verwendbar: ja“ oder „nein, es fehlt: …“; davor steht, ob sich das
 auf den gespeicherten Stand oder auf die aktuellen Eingaben bezieht. Über dem Formular steht „Gespeichert“ oder
 „Nicht gespeichert“. Fehlende Angaben sind rot am Feld markiert, mit der Meldung darunter. Ist ein Knopf gesperrt,
@@ -536,16 +549,23 @@ steht der Grund daneben, etwa wenn dem Zugang das Recht für eigene Materialien 
 - **Neubau:** Form wählen, dann ein Rechteck ziehen oder den Grundriss als **Polygon** klicken
   (Ecken nacheinander, Doppelklick schließt, Esc verwirft). Dazu Höhe in m, Gebäudetyp und, wenn das
   Standortpaket eigene Materialsätze hat (z. B. Steinmühle, Liebig), Wand- und
-  Dachmaterial. Alle Zellen, deren Mittelpunkt in der Fläche liegt, werden Gebäude; Zellvegetation,
-  Begrünung und Bäume mit Stamm in der Fläche entfallen (die Liste der Maßnahmen nennt sie).
+  Dachmaterial. Alle Zellen, deren Mittelpunkt in der Fläche liegt, werden Gebäude; Zellvegetation
+  und Bäume am Boden mit Stammzelle in der Fläche entfallen. Auf schon bebauten Zellen bleiben
+  Begrünung und vorhandene Dachbäume erhalten; Dachbäume folgen der neuen Dachhöhe.
+  Die Maßnahmenliste nennt die Zahl entfernter Bäume.
 - **Abriss:** Fläche ziehen oder klicken; Gebäudezellen darin werden Boden mit dem gewählten Belag.
 - **Gebäude ändern:** Höhe, Gebäudetyp oder Material eintragen und auf ein Gebäude klicken; geändert
-  wird das ganze zusammenhängende Gebäude (wie PALM es nummeriert). Leere Felder bleiben.
+  wird die ganze Gebäudegruppe mit gemeinsamen Zellkanten, auch bei unterschiedlichen Höhen
+  oder Materialien. Eine Berührung nur an einer Zellecke verbindet zwei Gruppen nicht.
+  KlimaCheck verwendet diese Gruppen auch für die Gebäude-IDs im PALM-Treiber. Leere Felder bleiben.
 - **Gebäudetyp** ist der Gebäudetyp von PALM, `building_type` 1–6 (Wohn- oder Bürogebäude nach
   Baujahr, `urban_surface_mod.f90`); er legt Wandaufbau, Fensteranteil, Albedo und Innenraumwerte
-  fest. Vorgabe des Katalogs ist 5 (Büro 1951–2000), Schulen passen am ehesten zu Büro.
-- Ein Neubau oder Aufstocken über die bisherige höchste Oberkante erhöht h_max und damit das Gitter
-  neuer Simulationen des Projekts; ältere Fälle markiert die Tabelle dann mit „≠h_max“.
+  fest, soweit eigene Materialsätze diese Eigenschaften nicht ersetzen. Vorgabe des Katalogs ist
+  5 (Büro 1951–2000). Prüfe Typ und Aufbau für das konkrete Gebäude.
+- Ein Neubau oder Aufstocken kann die höchste Oberkante und damit das Gitter neuer Fälle erhöhen.
+  Ob sich das Gitter ändert, hängt auch vom Gitteranker und festen Rechenvorgaben ab
+  (siehe [Höchstwerte und Gitteranker](#5-szenarien)). Gebaute Fälle behalten ihr Gitter.
+  Die Laufliste markiert ein abweichendes h_max mit „≠h_max“.
 - **Belag** und **Bodenprofil** bieten unter **Form** Rechteck, Polygon und Kreis. Info zeigt bei Gebäuden Höhe,
   Typ und Material. Der Knopf **i** neben dem Gebäudetyp erklärt, was Höhe, Typ und Material bewirken.
 

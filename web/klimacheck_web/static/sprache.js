@@ -54,10 +54,10 @@ globalThis.KCSprache=(()=>{
  function d(text){const k=quelle[text];return k&&texte[k]!==undefined?texte[k]:text}
  globalThis.kcD=d;
  if(document.head){const stil=document.createElement('style');stil.textContent=`
-  select.kc-sprache{font:inherit;font-size:.85rem;font-weight:600;color:#20434e;background:#f4fafb;
-   min-height:32px;max-inline-size:12rem;border:1px solid #aec8ce;border-radius:999px;padding:3px 10px;cursor:pointer}
-  select.kc-sprache:hover{background:#e6f2f4;border-color:#82a8b1}
-  select.kc-sprache:focus-visible{outline:2px solid #3b91a5;outline-offset:3px}
+  select.kc-sprache{font:inherit;font-size:var(--kc-control-font,.86rem);font-weight:500;line-height:1.35;color:#20434e;background:var(--kc-control-background,#f1f6f6);
+   min-height:var(--kc-control-height,34px);max-inline-size:12rem;border:1px solid var(--kc-control-border,#bdcfd1);border-radius:var(--kc-control-radius,6px);padding:5px 9px;cursor:pointer}
+  select.kc-sprache:hover{background:#e0ebec}
+  select.kc-sprache:focus-visible{outline:2px solid #2a6f80;outline-offset:2px}
  `;document.head.append(stil)}
  function auswahl(neuLaden=false){const s=document.createElement('select');s.className='kc-sprache';
   function aktualisieren(){s.value=aktiv;s.setAttribute('aria-label',texte['ui.common.language']||'Sprache / Language')}

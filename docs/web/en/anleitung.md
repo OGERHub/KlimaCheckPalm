@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: a5747996845ea204fde72b99eaa42c01b9969046a7e6745997f4dff8626960a2 -->
+<!-- source-sha256: 49a3668bf6c5f6adfe199e0c38dabed70c610f456d3d456b5ebc3d3dd05fe19a -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -34,11 +34,17 @@ what appears in the project menu.
 
 ## 3. Interface layout
 
-- The header shows your account and profile. **My work** opens your work
-  overview when available. The toolbar’s **Compute idea** (Simple) or **Plan a case** (from Teaching)
+- The header shows your account and profile. **Help**, **Tools** and **News**
+  are grouped together, followed by administration and language and account controls.
+  The language selection applies to the whole interface, including the simulation assistant;
+  on the main page it switches language without reloading. The embedded assistant
+  has no additional language selector.
+  The work actions sit below: **My work** opens your personal overview when available.
+  In the same group, **Compute idea** (Simple) or **Plan a case** (from Teaching)
   opens the case form in **Plan simulation** when you can start simulations in the project. **Open learning path** opens
-  your assignment when a path is available. **Level** selects Simple, Teaching or Research; it appears only
-  when your account has more than one level.
+  your assignment when a path is available. Your account determines which actions appear.
+  The display group contains **Level** and **Help buttons**. **Level** selects Simple,
+  Teaching or Research; it appears only when your account has more than one level.
 - In **Study area** or **Schoolyard** on the left, choose a project and
   scenario. Expand **Scenario** or **Interventions**. **View** chooses which input
   the map shows: material, soil profiles, provenance, unassigned surfaces or
@@ -480,7 +486,11 @@ The original database remains read-only in the editor, including for admins. Cor
 to system templates require separate administrator maintenance with a reason and source
 evidence; a user report does not automatically change the template.
 
-Open an editable scenario first. Select an entry, edit its properties and
+Custom edits require the material permission and the relevant project access.
+Admins and appropriately authorised project leaders may edit the library while the baseline
+is selected; this exception does not apply to a project leader whose highest level is Simple.
+Model assignments still require an editable scenario. Custom definitions belong to the
+installation's shared material library. Select an entry, edit its properties and
 layers, provide a source for custom values and choose **Review changes and
 PALM values**. The preview shows the changes and the PALM input; building
 albedos also show the actual albedo type used. Missing values remain visible.
@@ -503,11 +513,12 @@ once per material with its latest saved state; this requires the right to edit c
 unrestricted material selection. Custom materials that cannot be used yet appear there greyed out with the
 reason; if the account lacks a prerequisite, it is stated below the selection.
 
-A new surface needs: name, area **Surface**, surface kind, the matching PALM type (for pavement the PALM
-pavement type) and the PALM soil type. For pavement and vegetation the soil type is prefilled with 2 (catalogue
-assumption for the soil below pavements) and can be changed. In addition, an assigned soil profile or an own
-layer structure is required; soil profiles that are not suitable are greyed out in the selection and state the
-reason. After saving, the editor reports “Usable in the model: yes” or “no, missing: …”, preceded by whether this refers to
+A new surface needs: name, area **Surface**, surface kind and the matching PALM type
+(the PALM pavement type for pavement). Pavement and vegetation additionally require a PALM soil
+type and either an assigned soil profile or a custom layer structure. The soil type is prefilled
+with 2 (catalogue assumption for soil below pavements) and can be changed. Water does not require
+a soil type or soil layers. Unsuitable soil profiles are greyed out and state the reason.
+After saving, the editor reports “Usable in the model: yes” or “no, missing: …”, preceded by whether this refers to
 the saved state or to the current inputs. Above the form it shows “Saved” or “Not saved”. Missing entries are
 marked red at the field, with the message below it. If a button is locked, the reason is shown next to it, for
 example when the account lacks the right to edit custom materials.
@@ -516,16 +527,22 @@ example when the account lacks the right to edit custom materials.
   Double-click to close the polygon or press Esc to discard it. Set the height in metres and select
   the building type. You can also select wall and roof materials where the site package has its
   own material records, for example Steinmühle or Liebig. Cells whose centres lie
-  inside the shape become building cells. The intervention removes cell vegetation and greenery
-  there, and trees whose trunks are within the shape. The intervention list identifies the removals.
+  inside the shape become building cells. Cell vegetation and ground trees whose trunk cells lie
+  in the shape are removed. Existing building cells retain their greenery and roof trees;
+  roof trees follow the new roof height. The intervention list gives the number of removed trees.
 - **Demolish.** Draw an area. Building cells inside it are replaced with ground of the selected material.
 - **Change building.** Specify height, type or material, then click a building. This edits the entire
-  connected building as numbered by PALM. A blank field keeps its existing value.
+  building group connected along cell edges, including parts with different heights or materials.
+  A shared cell corner alone does not connect two groups. KlimaCheck also uses these groups for
+  the building IDs in the PALM driver. A blank field keeps its existing value.
 - **Building type** is PALM’s `building_type` 1–6 for residential or office buildings by construction
   period, defined in `urban_surface_mod.f90`. It determines wall construction, window fraction, albedo
-  and indoor conditions. The catalogue default is 5 (office, 1951–2000). Offices are the closest match for schools.
-- A new building or extension above the highest existing elevation increases h_max and thus changes
-  the grid for new simulations of the project. The table marks older cases with “≠h_max”.
+  and indoor conditions where custom material records do not override these properties. The
+  catalogue default is 5 (office, 1951–2000). Check the type and construction for the specific building.
+- A new building or extension can raise the highest elevation and change the grid for new cases.
+  The grid also depends on its height anchor and fixed computation settings
+  (see [Height limits and grid anchor](#5-scenarios)). Built cases keep their grid.
+  The run list marks a different h_max with “≠h_max”.
 - The surface area tool also accepts rectangles and polygons. **Info** shows building height, type
   and material. The **i** button beside building type explains the effect of these properties.
 

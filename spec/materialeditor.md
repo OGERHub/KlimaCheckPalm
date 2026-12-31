@@ -34,7 +34,7 @@ Adapter gelten acht Bodenschichten und vier Wand-/Dachschichten; andere
 Schichtzahlen oder abweichende Bodentiefen werden nicht still reduziert.
 
 Gebäude werden über die bestehenden Szenariomaßnahmen bearbeitet. Die
-Auswahl benennt die zusammenhängende Gebäudegruppe und deren Umfang.
+Auswahl benennt die über Zellkanten zusammenhängende Gebäudegruppe und deren Umfang.
 Grundflächen werden mit den vorhandenen Neubau- und Abrisswerkzeugen
 gezeichnet. Die Importbasis und bereits gebaute Fälle bleiben unverändert.
 
@@ -49,7 +49,11 @@ Szenariofreigaben; Beobachter und reine Lesezugänge schreiben nicht.
 Das neue Recht erlaubt auch die Zuweisung eigener Bibliotheksprofile. Ohne dieses Recht
 bleibt die eingeschränkte Materialauswahl verbindlich. Die Zuweisung benötigt weiterhin
 ein bearbeitbares Szenario und das
-jeweilige Werkzeugrecht. `ist` bleibt geschützt.
+jeweilige Werkzeugrecht. Modellzuweisungen im `ist` sind nicht möglich.
+Bibliotheksänderungen sind für Admins auch bei ausgewähltem Ist erlaubt;
+für eine entsprechend berechtigte Projektleitung ebenso, wenn ihre höchste
+Stufe nicht Einfach ist (Nachtrag creu 26.12.2026). Die Nutzerbibliothek ist
+gemeinsam für die Installation, vorhandene Modellzuweisungen bleiben eingefroren.
 
 Links stehen Suche, Bereiche und die Ansichten **Aktuelle Materialien**, **Systemvorlagen**
 und **Eigene Materialien und Anpassungen**. Systemvorlagen sind schreibgeschützt.

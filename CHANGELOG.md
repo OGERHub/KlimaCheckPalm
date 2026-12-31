@@ -10,6 +10,18 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der eingebettete Simulationsassistent verwendet die zentrale Sprachwahl im
+  Seitenkopf. Reguläre Knöpfe, Auswahllisten und Sprachwahl teilen dieselben
+  Grundstile. Die Kopfzeile ordnet Hilfe, Verwaltung und Zugang sowie
+  Arbeitsaktionen und Anzeigeeinstellungen in beschriftete Gruppen.
+  Struktur- und Komponentenprüfungen sichern vorhandene Aktionen und den
+  Sprachwechsel mit erhaltenen Eingaben; die Browser-Sichtprüfung bleibt offen.
+- Die Gebäudehilfe unterscheidet Bibliothek und Modellzuweisung, Wasser und
+  Bodenaufbauten, über Kanten verbundene Gruppen sowie erhaltene Dachbegrünung
+  und Dachbäume beim Aufstocken. Gitteranker und Gebäudetypen sind präzisiert,
+  Deutsch, Englisch und Themen-/Werkzeughinweise abgeglichen. Zusätzliche Tests
+  prüfen gespeicherte Wasserzuweisung, Zellnachbarschaft und erhaltenes Dachgrün.
+  Rechenlogik, Werte und Zugriffsregeln bleiben unverändert.
 - Die Vegetationshilfe trennt Baumdarstellungen von Bedienungsstufen und
   benennt die tatsächlich erzeugten Blatt- und Astflächen. Heckenänderungen,
   unvollständige Parameterbäume und ergänzte PALM-Baumwerte sind präzisiert.

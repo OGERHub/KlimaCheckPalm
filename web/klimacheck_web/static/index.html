@@ -8,7 +8,8 @@
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
 .schwebkopf{display:flex;align-items:center;gap:8px;cursor:move;user-select:none;margin:-4px 0 8px}
 .schwebkopf button{border:0;background:none;font-size:16px;cursor:pointer}
-:root{color-scheme:light;font-family:system-ui,-apple-system,sans-serif;color:#202d32;background:#eef2f2}
+:root{color-scheme:light;font-family:system-ui,-apple-system,sans-serif;color:#202d32;background:#eef2f2;
+ --kc-control-height:34px;--kc-control-radius:6px;--kc-control-font:.86rem;--kc-control-border:#bdcfd1;--kc-control-background:#f1f6f6}
 *{box-sizing:border-box}body{margin:0}
 [hidden]{display:none!important}
 .ff-dialog{width:min(850px,96vw);max-height:92vh;overflow:auto;border:1px solid #9fb3b6;border-radius:10px;color:#202d32}.ff-dialog::backdrop{background:#173b4670}
@@ -47,17 +48,21 @@
 .kopfmarke{display:flex;align-items:center;gap:8px;flex-shrink:0}.kopfmarke img{width:28px;height:28px;object-fit:contain}
 .top h1{font-size:1.1rem;margin:0;letter-spacing:.01em}
 #profilname{font-size:.85rem;line-height:1.3;color:#dfeef0;max-width:52ch;overflow-wrap:anywhere}#profilname:empty{display:none}
-.kopfnavigation{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-inline-start:auto}
-.kopfnavigation a{color:#fff;text-decoration:none;padding:6px 4px;border-radius:4px}.kopfnavigation a:hover{text-decoration:underline}
+.kopfnavigation{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-inline-start:auto;min-width:0}
+.kopfgruppe{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%}
+.kopfgruppe:not(:has(> :not([hidden]):not(.profil-weg))){display:none}
+.kopfnavigation .kopfgruppe+.kopfgruppe{border-inline-start:1px solid #ffffff40;padding-inline-start:12px}
+.top a.knopf{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:500;color:#20434e}
 .kopfwerkzeuge{background:#214955;border-top:1px solid #ffffff29}
 .kopfwerkzeuge label,.kopfwerkzeuge .hint{color:#e9f2f4}
-.kopfwerkzeuge:not(:has(> :not([hidden]):not(.profil-weg))){display:none}
-.kopfwerkzeuge .kopf-erweitert{margin-inline-start:auto}.kopfwerkzeuge .kopf-hilfe{display:flex;align-items:center;gap:4px}
+.kopfwerkzeuge:not(:has(.kopfgruppe> :not([hidden]):not(.profil-weg))){display:none}
+.kopf-anzeige{margin-inline-start:auto;gap:14px}.kopfwerkzeuge .kopf-erweitert,.kopfwerkzeuge .kopf-hilfe{display:flex;align-items:center;gap:5px}
 .top label,.top button,.top select,.top input,.top a{font-size:.86rem}
+.top :is(button,select,a.knopf):focus-visible{outline-color:#a6e2ed}
 .seitenfuss{display:flex;align-items:center;justify-content:center;gap:6px 14px;flex-wrap:wrap;padding:12px 16px;background:#f7f9f9;border-top:1px solid #d9e4e6;color:#53666b;font-size:.8rem}
 .seitenfuss a{color:#25505b;text-underline-offset:.18em}.seitenfuss>a{font-weight:650}.seitenfuss #impressum:empty{display:none}
-@media(max-width:900px){.kopfnavigation{margin-inline-start:0}}
-@media(max-width:560px){.kopfzeile,.kopfwerkzeuge{gap:6px 10px;padding:6px 10px}.kopfnavigation{width:100%}}
+@media(max-width:900px){.kopfnavigation{margin-inline-start:0;width:100%}}
+@media(max-width:560px){.kopfzeile,.kopfwerkzeuge{gap:8px;padding:8px 10px}.kopf-anzeige{margin-inline-start:0}.kopfnavigation .kopfgruppe+.kopfgruppe{border:0;padding-inline-start:0}}
 main{display:grid;grid-template-columns:minmax(200px,.85fr) 12px minmax(240px,370px) 12px minmax(240px,1.15fr);gap:4px;padding:12px;align-items:start}
 
 .weg{display:none!important}
@@ -123,7 +128,10 @@ main{padding-top:22px}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #bdcbd0;background:#f2f6f3}
 #karte{cursor:crosshair;touch-action:none}#karte[hidden],#kartenumgebung[hidden]{display:none}#kartebox{overflow:auto;max-height:78vh;position:relative}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}.row>label{min-width:0;max-width:100%}
-button,select,input{font:inherit;font-size:.86rem}button,.knopf{border-radius:7px;border:1px solid #bdcfd1;background:#f1f6f6;padding:5px 9px;cursor:pointer;min-height:30px}
+button,select,input{font:inherit;font-size:var(--kc-control-font)}
+button,select,.knopf{border-radius:var(--kc-control-radius);border:1px solid var(--kc-control-border);background:var(--kc-control-background);padding:5px 9px;min-height:var(--kc-control-height);line-height:1.35;font-size:var(--kc-control-font);font-weight:500;color:#20434e}
+button,select,.knopf{cursor:pointer}.knopf{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,select:focus-visible,.knopf:focus-visible{outline:2px solid #2a6f80;outline-offset:2px}
 button:hover,.knopf:hover{background:#e0ebec}button.an{background:#173b46;color:#fff}button:disabled{opacity:.5;cursor:default}
 button.haupt{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600;width:100%;min-height:40px}
 #luftbild{font-weight:650;border-color:#83a6ab}
@@ -131,7 +139,7 @@ button.haupt{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600;
 #overlaywahl[open]{flex-basis:100%;border:1px solid #dce4e5;border-radius:6px}
 #overlaywahl[open]>.row{margin:0 6px 6px}
 .ff-schritttext img,.ff-dialog section>img{max-width:100%;height:150px;object-fit:contain}
-select,input[type=text],input[type=number],input[type=date]{padding:4px 6px;border:1px solid #c4d3d6;border-radius:6px;background:#fff}
+input[type=text],input[type=number],input[type=date]{padding:4px 6px;border:1px solid #c4d3d6;border-radius:6px;background:#fff}
 select{min-width:0;max-width:100%;text-overflow:ellipsis}.row>label>select{max-width:100%}
 input[type=number]{width:4.8em}label{font-size:.78rem;font-weight:550}
 .kennungknopf{margin-left:.3em}.kennungtabelle{border-collapse:collapse;font-size:.85rem}.kennungtabelle th{text-align:left;font-weight:600;padding:.1em .8em .1em 0;vertical-align:top}.kennungtabelle td{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
@@ -206,21 +214,31 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="kopfmarke"><img src="/kc_logo.png" alt=""><h1 data-i18n="ui.page.t_klimacheck">KlimaCheck</h1></div>
   <span id="profilname"></span>
   <nav class="kopfnavigation" aria-label="Hauptnavigation" data-i18n-aria-label="ui.header.navigation">
- <button id="meinearbeit" type="button" hidden data-i18n="ui.header.my_work">Meine Arbeit</button>
- <a href="/werkzeuge" target="_blank" class="nur-forschung" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)" data-i18n="ui.header.tools" data-i18n-title="ui.header.tools_title">Werkzeuge</a>
- <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur" data-i18n="ui.header.help" data-i18n-title="ui.header.help_title">Hilfe</a>
- <button id="neuigkeiten_oeffnen" data-i18n="ui.display.news" type="button" hidden>Neuigkeiten</button>
- <a href="/admin" id="adminlink" data-i18n="ui.header.admin">Admin</a>
- <span id="sprachwahl"></span>
- <button id="abmelden" type="button" title="Zugang dieses Browsers beenden; Projekte und Simulationen bleiben erhalten" data-i18n="ui.header.logout" data-i18n-title="ui.header.logout_title">Abmelden / Zugang wechseln</button>
+   <div class="kopfgruppe" role="group" aria-label="Hilfe und Werkzeuge" data-i18n-aria-label="ui.header.resources">
+    <a href="/hilfe" class="knopf" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur" data-i18n="ui.header.help" data-i18n-title="ui.header.help_title">Hilfe</a>
+    <a href="/werkzeuge" target="_blank" class="knopf nur-forschung" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)" data-i18n="ui.header.tools" data-i18n-title="ui.header.tools_title">Werkzeuge</a>
+    <button id="neuigkeiten_oeffnen" data-i18n="ui.display.news" type="button" hidden>Neuigkeiten</button>
+   </div>
+   <div class="kopfgruppe" role="group" aria-label="Verwaltung" data-i18n-aria-label="ui.header.management">
+    <a href="/admin" class="knopf" id="adminlink" data-i18n="ui.header.admin">Admin</a>
+   </div>
+   <div class="kopfgruppe" role="group" aria-label="Sprache und Zugang" data-i18n-aria-label="ui.header.account">
+    <span id="sprachwahl" data-sprachwahl-ohne-neuladen></span>
+    <button id="abmelden" type="button" title="Zugang dieses Browsers beenden; Projekte und Simulationen bleiben erhalten" data-i18n="ui.header.logout" data-i18n-title="ui.header.logout_title">Abmelden / Zugang wechseln</button>
+   </div>
   </nav>
  </div>
  <div class="kopfwerkzeuge">
+  <div class="kopfgruppe kopf-aufgaben" role="group" aria-label="Arbeit am Modell" data-i18n-aria-label="ui.header.work">
+  <button id="meinearbeit" type="button" hidden data-i18n="ui.header.my_work">Meine Arbeit</button>
   <button id="falleinstellen" type="button" hidden><span class="nicht-einfach" data-i18n="ui.case_form.open">Fall planen</span><span class="nur-einfach" data-i18n="ui.case_form.open_simple">Idee berechnen</span></button>
-  <a id="kursleitunglink" href="/unterricht" hidden data-i18n="ui.course.title">Unterricht vorbereiten</a>
+  <a id="kursleitunglink" class="knopf" href="/unterricht" hidden data-i18n="ui.course.title">Unterricht vorbereiten</a>
   <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad öffnen</button>
+  </div>
+  <div class="kopfgruppe kopf-anzeige" role="group" aria-label="Anzeige" data-i18n-aria-label="ui.header.display">
  <label class="kopf-erweitert" id="stufebox" title="Einfach: mit festen Vorgaben gestalten, rechnen und vergleichen. Unterricht: Tag, Wetter und Umgebung wählen. Forschung: zusätzliche Einstellungen und LES; PALM-Parameter und RANS nur mit Expertenfreigabe. Profil- und Projektrechte gelten zusätzlich." data-i18n-title="ui.level.title"><span data-i18n="ui.level.label">Stufe</span> <select id="stufe" data-ihilfe="1"><option value="einfach" data-i18n="ui.level.simple">Einfach</option><option value="unterricht" data-i18n="ui.level.teaching">Unterricht</option><option value="forschung" data-i18n="ui.level.research">Forschung</option></select> <button class="ibtn" type="button" data-erkl="?stufe" title="Was bedeuten die Stufen?" data-i18n-title="ui.level.help_title">i</button></label>
  <label class="kopf-hilfe" title="Blendet die Erklärknöpfe (i) überall ein oder aus" data-i18n-title="ui.page.help_buttons_title"><input id="hilfeknoepfe" type="checkbox" checked> <span data-i18n="ui.page.help_buttons">Hilfeknöpfe</span> </label>
+  </div>
  </div>
 </header>
 <main>
@@ -374,11 +392,11 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <label id="radiusfeld" hidden><span data-i18n="ui.map.radius_m">Radius m</span> <input id="radius" type="number" value="3" min="0.5" step="0.5"></label></div></div>
   <div class="werkzeugfeld" data-fuer="neubau gaendern"><div class="row">
    <label><span data-i18n="ui.map.height_m">Höhe m</span> <input id="gh" type="number" value="10" min="1" max="300" step="0.5" title="Höhe der Oberkante über Grund; beim Ändern leer = unverändert" data-i18n-title="ui.page.gh_title"></label>
-   <label><span data-i18n="ui.map.building_type">Gebäudetyp</span> <select id="gtyp" title="PALM-Gebäudetyp: bestimmt Wandaufbau, Fensteranteil, Albedo und Innenraumwerte (urban_surface_mod.f90). Schulen passen am ehesten zu Büro." data-i18n-title="ui.page.gtyp_title"></select></label><button class="ibtn" data-erkl="@gebaeude" title="Erklärung" data-i18n-title="ui.page.t_erklarung">i</button></div>
+   <label><span data-i18n="ui.map.building_type">Gebäudetyp</span> <select id="gtyp" title="PALM-Gebäudetyp: liefert Vorgaben für Wandaufbau, Fensteranteil, Albedo und Innenraumwerte (urban_surface_mod.f90). Prüfe Typ und Aufbau für das konkrete Gebäude." data-i18n-title="ui.page.gtyp_title"></select></label><button class="ibtn" data-erkl="@gebaeude" title="Erklärung" data-i18n-title="ui.page.t_erklarung">i</button></div>
    <div class="row" id="gmatzeile"><label><span data-i18n="ui.map.wall">Wand</span> <select id="gwand" title="Materialsatz der Wand aus dem Standortpaket; Vorgabe = Aufbau des Gebäudetyps" data-i18n-title="ui.page.gwand_title"></select></label>
    <label><span data-i18n="ui.map.roof">Dach</span> <select id="gdach" title="Materialsatz des Dachs aus dem Standortpaket; Vorgabe = Aufbau des Gebäudetyps" data-i18n-title="ui.page.gdach_title"></select></label></div>
-   <div class="hint" data-fuer="gaendern" data-i18n="ui.page.t_klick_auf_ein_gebaude_andert">Klick auf ein Gebäude ändert das ganze zusammenhängende Gebäude. Leere oder „unverändert“ gelassene Felder bleiben, wie sie sind.</div>
-   <div class="hint" data-fuer="neubau" data-i18n="ui.page.t_ein_hoheres_gebaude_erhoht_h">Ein höheres Gebäude erhöht h_max und damit das Gitter aller Simulationen dieses Standorts.</div></div>
+   <div class="hint" data-fuer="gaendern" data-i18n="ui.page.t_klick_auf_ein_gebaude_andert">Klick auf ein Gebäude ändert die über Zellkanten verbundene Gebäudegruppe, auch bei verschiedenen Höhen. Eckberührungen verbinden keine Gruppen. Leere oder „unverändert“ gelassene Felder bleiben, wie sie sind.</div>
+   <div class="hint" data-fuer="neubau" data-i18n="ui.page.t_ein_hoheres_gebaude_erhoht_h">Eine höhere Bebauung kann das Gitter neuer Fälle ändern. Gitteranker und feste Rechenvorgaben zählen mit; gebaute Fälle behalten ihr Gitter.</div></div>
   <div class="werkzeugfeld" data-fuer="vzelle"><div class="row"><label><span data-i18n="ui.map.type">Art</span> <select id="vart"><option value="baum" data-i18n="ui.page.t_baumzellen">Baumzellen</option><option value="hecke" data-i18n="ui.page.t_hecke">Hecke</option><option value="keine" data-i18n="ui.page.t_entfernen">entfernen</option></select></label>
    <label><span data-i18n="ui.map.height_m">Höhe m</span> <input id="vh" type="number" value="12" min="0.5" step="0.5"></label><label><span data-i18n="ui.map.radius_m">Radius m</span> <input id="vradius" type="number" value="2" min="0.5" step="0.5"></label><button class="ibtn" data-erkl="@vegetation" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div></div>
   <div id="baumkartefelder" class="werkzeugfeld" data-fuer="baum"><div class="row"><label><span data-i18n="ui.map.height">Höhe</span> <input id="bh" type="number" value="12" min="1" step="0.5"></label>

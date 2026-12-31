@@ -1,5 +1,27 @@
 # DECISIONS – Entscheidungen
 
+## Bedienelemente und Kopfzeile vereinheitlichen (31.12.2026)
+
+Die Projektleitung beauftragt ein einheitliches Erscheinungsbild für Knöpfe
+und Auswahllisten sowie eine inhaltliche Anordnung. In der Hauptoberfläche
+teilen reguläre Bedienelemente Höhe, Rundung, Schrift und Fokusdarstellung.
+Die Sprachwahl verwendet dieselben Vorgaben. Kompakte Karten-/Tabellenknöpfe,
+i-Knöpfe und hervorgehobene Rechenaktionen behalten ihre jeweilige Funktion.
+Die Kopfzeile gruppiert Hilfe und Werkzeuge, Verwaltung sowie Sprache und
+Zugang. Darunter stehen Arbeitsaktionen und Anzeigeeinstellungen jeweils
+zusammen. Bestehende Kennungen, Ziele, Rechte und Rechenabläufe bleiben erhalten.
+
+## Zusätzliche Sprachwahl im Simulationsassistenten entfernen (31.12.2026)
+
+Die Projektleitung beauftragt anhand der gezeigten Oberfläche, den zusätzlichen
+Sprachwähler im eingebetteten Simulationsassistenten zu entfernen. Die zentrale
+Sprachwahl im Seitenkopf bleibt der Einstieg. Der Assistent übernimmt ihre
+Sprachwechsel weiterhin über das bestehende Ereignis und erhält dabei Eingaben
+und Bearbeitungszustand. Dafür verwendet die Hauptseite die bereits vorhandene
+Sprachwechseloption ohne Seitenneuladen. Andere Seiten behalten ihren bisherigen
+Ablauf. Die gesonderte Sprachwahl im Lernpfaddialog gehört
+nicht zu dieser Änderung. Rechenwege und laufende Fälle sind davon unabhängig.
+
 ## Bestehende Hilfe vor dem Handbuchbau fachlich bereinigen (31.12.2026)
 
 Die Projektleitung beauftragt zuerst einen kritischen Review des lokalen

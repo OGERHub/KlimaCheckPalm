@@ -984,7 +984,8 @@ globalThis.KCFallformular=(()=>{
   controls.modus.input.addEventListener('change',rechenartZeigen);
   controls.pufferart?.input.addEventListener('change',pufferartZeigen);
   beschriften(controls,cfg);beschriften({richtung_fest:richtungFest},cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
-  if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
+  // Die Sprache wird im Seitenkopf gewählt; das eingebettete Formular übernimmt den Wechsel.
+  if(globalThis.KCSprache){
    sprachwechsel(dialog,()=>{
     beschriften(controls,cfg);beschriften({richtung_fest:richtungFest},cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);
     wegBeschriften(modus);rechenartZeigen();pufferTexte();fftTabelle();modellstandZeigen();vorlaufVorgabeZeigen();windminZeigen();bodenZeigen();

@@ -1,5 +1,53 @@
 # STATE – Stand der Umsetzung
 
+## Oberfläche und Fachabgleich 0.3: Kopfzeile und Gebäudehilfe (31.12.2026)
+
+Der zusätzliche Sprachwähler im eingebetteten Simulationsassistenten ist auf
+Auftrag der Projektleitung entfernt. Die zentrale Wahl im Seitenkopf bleibt;
+auf der Hauptseite nutzt sie die bestehende Option ohne Seitenneuladen.
+Das bestehende Sprachwechselereignis aktualisiert den Assistenten weiter.
+Der Komponententest prüft die fehlende zweite Auswahl und erhält dabei eigene
+Eingaben, Rechenart und den geöffneten Zustand der geprüften Bereiche.
+Der tatsächliche zentrale Auswahlhandler ist im Sprachmodultest mitgeprüft.
+
+Reguläre Knöpfe und Auswahllisten der Hauptseite verwenden gemeinsame
+Grundstile; die Sprachwahl nutzt dieselben Vorgaben mit Rückfallwerten auf
+anderen Seiten. Die Kopfzeile gruppiert Hilfe/Werkzeuge/Neuigkeiten,
+Verwaltung und Sprache/Zugang. Die zweite Zeile enthält Arbeitsaktionen
+mit Meine Arbeit, Fallplanung, Unterricht und Lernpfad sowie die Anzeigegruppe
+mit Stufe und Hilfeknöpfen. Bestehende Ziele, Kennungen und Freigabemerkmale
+sind erhalten; die Gruppen sind auf Deutsch und Englisch beschriftet.
+
+Der Gebäudeabschnitt der Anleitung 6 ist beschreibend gegen Materialeditor,
+Szenariospeicher und PALM-Treiber abgeglichen, einschließlich Deutsch/Englisch.
+Er unterscheidet Bibliotheksänderungen im Ist von Modellzuweisungen im Szenario,
+Wasseroberflächen von Bodenaufbauten, kantenzusammenhängende Gebäudegruppen von
+Eckberührungen sowie Aufstocken von Neubau auf freiem Boden. Dachgrün und
+Dachbäume bleiben auf bereits bebauten Zellen erhalten. Gitteränderungen hängen
+auch vom Anker und festen Vorgaben ab; gebaute Fälle behalten ihr Gitter.
+Werkzeughinweise, Themenhilfe und der entsprechende Editorvertrag sind nachgeführt.
+Rechenlogik, Parameterwerte, Speicherung und Zugriffsprüfungen sind unverändert.
+
+Auf Basis von `06a536a` plus Arbeitsbaum bestanden 147 ausgewählte Python-Tests
+und fünf JavaScript-Komponentenprogramme. Drei neue Strukturtests prüfen die
+Kopfgruppen und erhaltene Aktionen. Zwei weitere neue Tests prüfen eine
+Wasserzuweisung ohne Bodenprofil mit erneutem Laden und PALM-Feldbau sowie
+die Änderung einer Gebäudegruppe über Höhenwechsel, aber ohne Diagonalverbindung.
+Vier zusätzliche Zusicherungen prüfen erhaltenes Dachgrün und relative Baumhöhe.
+Die API-Prüfungen liefen mit echten Threads und künstlichen Daten; kein PALM-Lauf.
+
+Die Browser-Sichtprüfung scheiterte beim normalen Firefox-Start an
+`unshare(CLONE_NEWPID): EPERM`; keine Abschaltung der Sandbox. Das zusätzliche
+Ergebnis-Komponentenprogramm ist beim Aufruf von Python durch Node mit
+`spawnSync python3 EPERM` blockiert und zählt nicht zu den fünf bestandenen
+Programmen. Beide Nutzerhilfen sind neu gebaut; Adminhilfen unverändert.
+Browserlayout und Auslieferung im laufenden Dienst bleiben ungeprüft.
+
+Die Anleitung bleibt insgesamt offen: In Abschnitt 6 fehlen der einleitende
+Belags-/Materialteil, Kartieren, Planvorlage und Schatten neben den vorhandenen
+Teilnachweisen; außerdem Abschnitt 4 und 7 sowie übrige Teile von 8–13.
+OpenData bleibt zurückgestellt. Der aktuelle Block ist noch nicht committet.
+
 ## Fachabgleich 0.3: Vegetationsdarstellungen und Baumangaben (31.12.2026)
 
 Der Vegetationsteil von Abschnitt 6 der Anleitung ist in Deutsch und Englisch
@@ -28,8 +76,8 @@ Kein vollständiger Abschluss der Anleitung oder von Abschnitt 6: Dort bleiben
 der einleitende Belags-/Materialteil, Gebäude, Kartieren, Planvorlage und
 Schatten neben den bisherigen Teilnachweisen zu prüfen. Außerdem bleiben
 Abschnitt 4 und 7 sowie die übrigen Teile von 8–13 offen; OpenData ist
-zurückgestellt. Der aktuelle Block ist noch nicht committet. Auslieferung
-im laufenden Dienst nicht geprüft.
+zurückgestellt. Der Block ist mit `683d303` (Tests/Kommentar) und `06a536a`
+(Hilfe) committet. Auslieferung im laufenden Dienst nicht geprüft.
 
 ## Fachabgleich 0.3: Szenarien, Kopien und höchste Stufe (31.12.2026)
 
@@ -60,7 +108,8 @@ sind neu gebaut; keine PALM-Rechnung oder Browserabnahme.
 Die zusätzliche globale Sprachwahl im Fallformular besteht seit `93846dd`
 vom 22.11.2026, die Kopfwahl seit `a68ffb0` vom 23.11.; die Frage dazu ist
 am Code und Verlauf beantwortet. Beide schalten dieselbe Oberflächensprache.
-Eine Entfernung ist nicht beauftragt und wurde nicht vorgenommen. Der
+Eine Entfernung war in diesem damaligen Block nicht beauftragt und wurde dort
+nicht vorgenommen; der spätere Auftrag und seine Umsetzung stehen oben. Der
 überarbeitete Handbuchentwurf ist separat mit gerenderten SVGs nachgeprüft;
 sechs konkrete Restpunkte sind im lokalen Review festgehalten. Konzept und
 Diagramme wurden nicht geändert, ein Sammler wurde nicht gebaut.
@@ -670,7 +719,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `b07a11d`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `06a536a`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -707,7 +756,8 @@ auf ihre jeweils genannten Quellstände.
 | Kurzanleitung, Stufen und Sichtbarkeit | Tests in `7fb2b58`, beschreibender Dateiabschluss der Kurzanleitung DE/EN und weitere Bedienkorrekturen in `955044c` | 125 Tests und zusätzliche Sprachprüfung bestanden, drei JavaScript-Komponentenprüfungen bestanden; übrige Anleitungsteile, Browserabnahme und Auslieferung offen |
 | Einstieg, Hilfeknöpfe und Kartenbedienung | Baumnamentest in `16ca7bb`, beschreibender Abgleich der Anleitung 1–3 DE/EN und Stufentexte in `31b8c8f` | 126 Tests und drei JavaScript-Komponentenprogramme bestanden; Kartenzeiger separat geprüft; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
 | Szenarien, Kopien und höchste Stufe | Kopiernachweis in `6ac8c8f`, beschreibender Abgleich der Anleitung 5 DE/EN und Ist-Hinweis in `b07a11d` | 116 Tests sowie Profil-/Formular-Komponentenprüfung bestanden; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
-| Vegetationsdarstellungen und Baumangaben | Teilabgleich der Anleitung 6 DE/EN, Feld-/Themenhilfe und zwei neue Tests im Arbeitsbaum | 122 ausgewählte Tests und Profil-Komponentenprogramm bestanden; übriger Abschnitt 6, übrige Anleitung und Browser-/Betriebsabnahme offen |
+| Vegetationsdarstellungen und Baumangaben | Tests/Kommentar in `683d303`, Teilabgleich der Anleitung 6 DE/EN und Feld-/Themenhilfe in `06a536a` | 122 ausgewählte Tests und Profil-Komponentenprogramm bestanden; übriger Abschnitt 6, übrige Anleitung und Browser-/Betriebsabnahme offen |
+| Kopfzeile, Bedienelemente und Gebäudehilfe | Zusätzlichen Formular-Sprachwähler entfernt; Kopfzeile, gemeinsame Grundstile und Gebäudehinweise im Arbeitsbaum | 147 Tests und fünf JavaScript-Komponentenprogramme bestanden; Browser und zusätzliches Ergebnisprogramm mit EPERM blockiert; übriger Abschnitt 6 und Auslieferung offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 
