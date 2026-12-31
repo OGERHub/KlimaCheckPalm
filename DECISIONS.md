@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Installationsleitfaden und übrige Fachdokumentation vorziehen (31.12.2026)
+
+Die Projektleitung priorisiert den übrigen Aussagenabgleich zu Installation,
+Compiler, Datenumzug und Betrieb in Leitfaden und Analysebericht. Danach
+folgt der weitere Abgleich der Fachdokumentation für 0.3. Der verbleibende
+OpenData-Abgleich wird dafür zurückgestellt. Vorhandene Teilnachweise und
+bestätigte Quellen bleiben die Grundlage; geprüft werden die noch offenen
+Aussagen gegen aktuelle Implementierung und vorhandene Belege. Ein
+Dokumentationsabschluss ersetzt weder Systeminstallation noch Lauf- oder
+Browserabnahme.
+
 ## Neuinstallationsnachweis mit tatsächlichen Threadaufrufen (31.12.2026)
 
 Die Eingrenzung des schon dokumentierten ASGI-Zeitlimits zeigt: Die

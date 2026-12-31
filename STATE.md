@@ -23,7 +23,7 @@ Der neue Abgleich betrifft die bezeichneten Vorlagen-/Exportabschnitte.
 Amtliche Bodendaten, übrige Bodenprofil-/DOM-Kartierungsdetails und die
 historischen Live-Befunde bleiben gesondert offen. Kein vollständiger
 Dateiabschluss, keine neue Live-Dienstprüfung und keine Browserabnahme.
-Noch nicht committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
+Mit `33ebfdd` committet; die Auslieferung im laufenden Dienst ist nicht geprüft.
 
 ## Installation: isolierte Nutzerkette und Testzeitlimit (31.12.2026)
 
@@ -49,7 +49,7 @@ Hilfe, Sprache und Werkzeugliste bestand mit 199 Tests.
 Servercode, Zugangsprüfung und Rechenwege sind unverändert.
 Keine reale Betriebssysteminstallation, Browserabnahme oder PALM-Rechnung
 behauptet. Diese umfassenderen Nachweise und die Auslieferung im laufenden
-Dienst bleiben offen. Der neue Testnachweis ist noch nicht committet.
+Dienst bleiben offen. Der neue Testnachweis ist mit `0b9b4f9` committet.
 
 ## Installation: wichtige Einstellungen geführt abfragen (31.12.2026)
 
@@ -433,7 +433,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `0113495`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `33ebfdd`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -462,6 +462,8 @@ auf ihre jeweils genannten Quellstände.
 | Aufgelöste Kronenvolumen | Abgleich in `7ae2db7` enthalten | Vier neue Tests; alle zehn Kronenvolumentests und gemeinsame Auswahl von 167 Tests bestanden; bestehende Prüfregeln und Rechenwege unverändert, Auslieferung nicht geprüft |
 | Kopfdaten, Kartenraster und OpenData-Abschluss | Abgleich in `7a115b8` enthalten | Vier neue Tests; 26 gezielte, 14 Export- und 28 Landesadaptertests bestanden; benannter Teilumfang geprüft, Gesamtabgleich offen |
 | Geführte Installationsparameter | Ergänzung in `0113495` enthalten | Vier neue Tests; gemeinsame Auswahl damals 169 Tests bestanden; Neuinstallations-Webnachweis siehe aktuellen Abschnitt, Auslieferung nicht geprüft |
+| Isolierter Neuinstallationsnachweis | Testhilfe und Textkorrektur in `0b9b4f9` enthalten | Alle fünf Tests bestanden, echte Threads und erhaltene Frist belegt; keine Systeminstallation oder Browserabnahme |
+| GeoPackage-Vorlagen und Modellpaket | Präzisierungen in `33ebfdd` enthalten | Drei neue Tests, alle 22 OpenData-Tests und gemeinsame Auswahl von 199 Tests bestanden; Auslieferung nicht geprüft |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 
