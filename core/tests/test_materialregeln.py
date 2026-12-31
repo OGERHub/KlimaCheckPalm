@@ -12,11 +12,44 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from klimacheck_core import hecken, materialbestand as mb, palm_baum  # noqa: E402
-from klimacheck_core.palm_treiber import FILL_F, pids_felder  # noqa: E402
+from klimacheck_core.palm_treiber import FILL_F, belag_unterbau, pids_felder  # noqa: E402
+from klimacheck_core.standort import Standort  # noqa: E402
 from core.tests.test_paket_materialien import K, paket  # noqa: E402
 
 
 class Materialregeln(unittest.TestCase):
+    def test_sportbelaege_gegen_palm_25101_und_tatsaechliche_treiberfelder(self):
+        # LSM-Original: pavement_type 13/14; oberste vier Schichten aus Z. 544/545 und 565/566.
+        s = Standort("Sportbeläge", 50, 8, 25832, 1000, 2000, 1,
+                     np.zeros((1, 2)), np.array([[101, 102]]), np.ones((1, 2), int),
+                     materialien={"boden": {"101": {"art": "pavement", "pavement_type": 13, "soil_type": 2},
+                                            "102": {"art": "pavement", "pavement_type": 14, "soil_type": 2}}})
+        f = pids_felder(s, K)["felder"]
+        np.testing.assert_array_equal(f["pavement_type"], [[13, 14]])
+        hilfe = mb.oberflaechen(K)["materialien"]
+        for j, (typ, name, lam, kapazitaet, albedo, emis) in enumerate((
+            (13, "tartan", .12, 2.12e6, .31, .91),
+            (14, "kunstrasen", .42, .63e6, .08, .95),
+        )):
+            self.assertEqual(belag_unterbau(typ), ((lam, kapazitaet),) * 4)
+            self.assertEqual((hilfe[name]["albedo"], hilfe[name]["emissivitaet"]), (albedo, emis))
+            np.testing.assert_allclose(f["pavement_subsurface_pars"][0, :4, 0, j], lam)
+            np.testing.assert_allclose(f["pavement_subsurface_pars"][1, :4, 0, j], kapazitaet)
+            self.assertTrue(np.all(f["pavement_subsurface_pars"][:, 4:, 0, j] == FILL_F))
+
+    def test_laubstreu_proxy_ist_bare_soil_mit_eigenen_optischen_angaben(self):
+        # Quellcode 12 der Bodenkarte ist kein globaler Materialcode: Paketdefinition explizit binden.
+        s = Standort("Streuprobe", 50, 8, 25832, 1000, 2000, 1,
+                     np.zeros((1, 1)), np.array([[102]]), np.ones((1, 1), int), materialien={"boden": {
+                         "102": {"name": "Laubstreu auf Lehm", "art": "vegetation", "vegetation_type": 1,
+                                 "soil_type": 2, "albedo": .08, "emissivity": .94, "z0": .005}}})
+        f = pids_felder(s, K)["felder"]
+        self.assertEqual((int(f["vegetation_type"][0, 0]), int(f["soil_type"][0, 0])), (1, 2))
+        from klimacheck_core.palm_treiber import V_EMIS, V_Z0
+        self.assertAlmostEqual(float(f["albedo_pars"][0, 0, 0]), .08)
+        self.assertAlmostEqual(float(f["vegetation_pars"][V_EMIS, 0, 0]), .94)
+        self.assertAlmostEqual(float(f["vegetation_pars"][V_Z0, 0, 0]), .005)
+
     def test_bitumen_thermische_identitaet_bei_getrennten_optischen_belegen(self):
         for name in ("asphalt_bitumen_dark", "naeherung_graue_flachdachbahn", "naeherung_helle_flachdachbahn"):
             with self.subTest(material=name):

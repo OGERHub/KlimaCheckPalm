@@ -6,7 +6,8 @@ mit Zeilenangabe), die belegten Projektmaterialien als flache Einträge (``mater
 von hier (``wert``, ``palm_tabelle``) und verdrahtet keine. Die JSON-Datei ist die gepflegte Quelle (Entscheidungen
 07.12. und 11.12.2026); das frühere Extraktionswerkzeug ist seit 29.12.2026 entfernt.
 
-Vorrang bei der Parametrisierung: PALM vor Literatur-Projektwerten vor anderen Modellfamilien (``VORRANG``).
+``VORRANG`` ordnet Kennungsfamilien in der Hilfsfunktion ``vorrang``. Der Fallbau löst ausdrücklich gewählte
+Definitionen und Referenzen auf; diese Liste führt keine automatische Quellenwahl aus.
 """
 from __future__ import annotations
 

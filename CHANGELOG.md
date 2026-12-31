@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der vollständige Materialbericht ist gegen Definitionen, Belegtexte und
+  Lückentabelle abgeglichen. Quellenrangfolge als Pflegeregel und die Bindung
+  gespeicherter Materialien sind präzisiert. Quell- und Paketcode der
+  Laubstreu-Näherung werden unterschieden; Rechenwerte bleiben unverändert.
 - Der Materialabgleich präzisiert die tatsächliche Anwendung der
   Heckenbeziehungen und den festen Gattungs-LAI der PALM-Baumbibliothek.
   Das unbegrenzte Vorzeichenbeispiel wird vom begrenzten Heckenwert

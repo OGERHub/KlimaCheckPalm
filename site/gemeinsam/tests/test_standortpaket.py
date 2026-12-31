@@ -74,6 +74,22 @@ class TestStandortpaket(unittest.TestCase):
         return ex.exportieren(self.gpkg, self.root / "paket", ausschnitt=(X + 0.3, Y + 0.3, X + 100, Y + 100),
                               kern=(X + 20, Y + 20, X + 80, Y + 80), **kw)
 
+    def test_frueher_fehlende_katalogbelaege_von_kartierung_bis_treiber(self):
+        # Historischer Befund N02: diese fünf Namen fehlten in einer getrennten Rasterizer-Tabelle.
+        namen = [("tartan", 13, 13), ("kunstrasen", 14, 14), ("tennenbelag", 15, 15),
+                 ("granit_fahrbahn", 16, 5), ("granit_parktasche", 17, 5)]
+        for n, (name, _, _) in enumerate(namen):
+            schreibe(self.gpkg, "belag_edit", MultiPolygon([box(X + 1 + 12*n, Y + 2, X + 11 + 12*n, Y + 12)]),
+                     klasse="boden", material=name, quelle="Synthetische Katalogprobe", pruefstatus="geprüft")
+        self.assertTrue(self.export()["verwendbar"])
+        s = lade_paket(self.root / "paket")
+        f = palm_treiber.pids_felder(s, lade_katalog())["felder"]
+        for name, code, typ in namen:
+            with self.subTest(material=name):
+                sel = s.boden_code == code
+                self.assertEqual(int(sel.sum()), 100)
+                self.assertTrue(np.all(f["pavement_type"][sel[::-1]] == typ))
+
     def test_vollstaendig_verwendbar(self):
         b = self.export()
         self.assertEqual(b["befunde_pruefe"], [])

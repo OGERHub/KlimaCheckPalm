@@ -93,6 +93,13 @@ mit Belegen. Der historische Präfix „annahme:“ gehört zur Kennung. Maßgeb
 sind der Datensatz, sein Beleg und der beim Fallbau gebundene Stand.
 [Materialdatenbank](../materialdatenbank.md) · [Granitbeläge](granit-fahrbahn.md).
 
+Die dokumentierte Quellenrangfolge ist eine Pflegeregel. Der Fallbau
+verwendet die gewählten und gebundenen Materialdefinitionen; er sucht
+nicht während der Rechnung eine andere Literaturquelle. Nutzerfassungen
+ersetzen im Editor die Systemdefinition derselben Kennung vollständig,
+bereits gespeicherte Zuweisungen behalten ihren Definitionsstand.
+[Materialeditor](../../spec/materialeditor.md).
+
 | Was | Fundstelle | Verfahren oder Wert | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | Albedo von Gebäuden | palm_treiber.albedo_typ und parameterfelder | nächstliegender PALM-Albedotyp statt freiem Wert | Abbildung; Abweichung im Bericht | Rundung auf 42 Typen |

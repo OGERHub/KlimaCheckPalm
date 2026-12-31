@@ -94,6 +94,13 @@ historical prefix `annahme:` is part of the ID. The record, its source and
 the revision selected by the case builder determine the values used.
 [Material database (German)](../materialdatenbank.md) · [Granite paving](granit-fahrbahn.en.md).
 
+The documented source priority is a rule for maintaining definitions.
+The case builder uses the selected, bound material definitions; it does
+not search for a different literature source during a simulation. In the
+editor, a user definition fully replaces the system definition with the
+same identifier. Previously saved assignments retain their bound definition.
+[Material editor (German)](../../spec/materialeditor.md).
+
 | Item | Source location | Method or value | Provenance | Limitation |
 | --- | --- | --- | --- | --- |
 | Building albedo | `palm_treiber.albedo_typ`, `parameterfelder` | Closest PALM albedo type. | Mapping, deviations in report. | Rounding to 42 types. |

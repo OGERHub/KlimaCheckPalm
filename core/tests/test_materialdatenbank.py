@@ -199,6 +199,68 @@ class Materialdokumentation(unittest.TestCase):
         return [[v.strip().replace(r"\|", "|") for v in re.split(r"(?<!\\)\|", z)[1:-1]]
                 for z in abschnitt.splitlines() if z.startswith("| ") and not z.startswith("| ---")][1:]
 
+    def untertabelle(self, titel):
+        text = (REPO / "docs/materialdatenbank.md").read_text(encoding="utf-8")
+        abschnitt = text.split(f"### {titel}\n", 1)[1].split("\n### ", 1)[0]
+        return [[v.strip().replace(r"\|", "|") for v in re.split(r"(?<!\\)\|", z)[1:-1]]
+                for z in abschnitt.splitlines() if z.startswith("| ") and not z.startswith("| ---")][1:]
+
+    def test_literaturregister_nennt_jede_eigenschaft_genau_einmal_mit_ihren_belegen(self):
+        def literatur(obj):
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    if k in ("literatur", "originalquelle", "literaturlink_ungeprueft") and isinstance(v, str):
+                        yield v
+                    elif isinstance(v, (dict, list)):
+                        yield from literatur(v)
+            elif isinstance(obj, list):
+                for v in obj:
+                    yield from literatur(v)
+
+        ist = {}
+        for ident, namen, belege in self.untertabelle("Literaturstatus bei der Bestandsaufbereitung"):
+            for name in namen.split(", "):
+                key = (ident.strip("`"), name)
+                self.assertNotIn(key, ist, f"doppelte Eigenschaft: {key}")
+                ist[key] = belege
+        soll = {}
+        for ident, r in OFFEN["eintraege"].items():
+            for name, e in r["eigenschaften"].items():
+                quellen = list(dict.fromkeys(literatur(e.get("belege", []))))
+                soll[ident, name] = "; ".join(quellen) if quellen else (
+                    "Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; "
+                    "Dateiherkunft vorhanden.")
+        self.assertEqual(ist, soll)
+
+    def test_lueckentabelle_trennt_nullwerte_von_definitionen_ohne_stoffeigenschaften(self):
+        zeilen = self.untertabelle("Fehlende Werte und Normalisierungslücken")
+        ist = {(ident.strip("`"), feld, grund) for ident, feld, grund in zeilen}
+        self.assertEqual(len(ist), len(zeilen), "doppelter Lückeneintrag")
+        nullwerte = {(ident, name, e["fehlgrund"])
+                     for ident, r in OFFEN["eintraege"].items() for name, e in r["eigenschaften"].items()
+                     if e["wert"] is None}
+        definitionen = {(ident, "eigenschaften", r["umfang_hinweis"])
+                        for ident, r in OFFEN["eintraege"].items()
+                        if not r["eigenschaften"] and r.get("umfang_hinweis")}
+        self.assertEqual(ist, nullwerte | definitionen)
+        self.assertTrue(all(ident.startswith("solweig:") for ident, _, _ in nullwerte))
+        text = (REPO / "docs/materialdatenbank.md").read_text(encoding="utf-8")
+        self.assertIn(f"Die {len(nullwerte)} Eigenschaften mit JSON-null", text)
+        self.assertIn(f"Weitere {len(definitionen)} Einträge", text)
+
+    def test_abdeckung_uebernimmt_die_gespeicherten_historischen_angaben(self):
+        ist = self.zeilen("Umfang", "Gemeinsame Eintraege")
+        soll = [[r["komponente"], str(r["eintraege"]), r["umfang"]] for r in OFFEN["abdeckung"]]
+        self.assertEqual(ist, soll)
+
+    def test_aufbereitungsdaten_und_leere_umrechnungsliste(self):
+        text = (REPO / "docs/materialdatenbank.md").read_text(encoding="utf-8")
+        for wert in (OFFEN["erstellt_utc"], OFFEN["repo_commit"],
+                     OFFEN["aufbereitung"]["zeitpunkt_utc"], OFFEN["aufbereitung"]["extraktor_sha256"]):
+            self.assertIn(wert, text)
+        self.assertEqual(OFFEN["aufbereitung"]["einheitenkorrekturen"], [])
+        self.assertIn("Liste `aufbereitung.einheitenkorrekturen`\nleer.", text)
+
     def test_definitionsverzeichnis_vollstaendig_mit_namen_und_schichten(self):
         soll = {k: [r["kategorie"], r["name"].replace("\n", " "),
                     str(len(r.get("eigenschaften", {}))), str(len(r.get("schichten", [])))]

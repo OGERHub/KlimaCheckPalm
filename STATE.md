@@ -1,5 +1,39 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Materialregister und übrige Regeln (31.12.2026)
+
+Die Datei docs/materialdatenbank.md ist in ihrem heutigen
+Dokumentationsumfang gegen Daten, Code und die bestätigten Quellen
+abgeglichen. Alle 644 Definitionen, 2.988 Eigenschaften mit ihren
+Belegtexten, 21 Quellenstände und die vollständige Lückentabelle stimmen
+mit dem gespeicherten Bestand überein. Die Lückentabelle unterscheidet
+41 fehlende Zahlen aus SOLWEIG-Referenzständen von 38 Definitionen ohne
+eigene Stoffeigenschaften. Eine leere historische Umrechnungsliste und
+das nicht mehr vorhandene Adapterfeld werden ausdrücklich eingeordnet.
+
+Quellenrangfolge und Kennungsfamilien sind keine automatische Quellenwahl
+im Fallbau. Die tatsächliche Nutzerpriorität und die Bindung gespeicherter
+Zuweisungen sind geprüft und in Deutsch und Englisch präzisiert. Tartan,
+Kunstrasen und die Laubstreu-Näherung sind bis zu den PALM-Feldern verfolgt.
+Der MOF-Quellcode 12 ist vom gespeicherten Materialcode 102 unterschieden.
+42 Albedotypen und 18 Rauigkeitspaare stimmen mit den Originaltabellen
+von PALM 25.10.1 überein; die Originalhashes entsprechen den Quellenbelegen.
+
+Auf Basis von `6f35573` plus Arbeitsbaum bestanden 202 Tests, darunter
+sieben neue Prüfungen. Die fünf früher im Rasterizer fehlenden Materialien
+sind zusätzlich an einem künstlichen Standort von der Kartierung über
+Export und erneutes Laden bis zum PALM-Treiber geprüft. Die vollständige
+Materialdatenbank besteht das unveränderte Schema 0.2 mit Draft 2020-12.
+Die Datenbank, der Katalog, der Editor, der Resolver und der PALM-Treiber
+sind unverändert; materialbestand.py hat allein einen präzisierten
+Modulkommentar. Keine Standortdaten oder laufenden Rechnungen geändert.
+
+Der Dateiabschluss betrifft den Dokumentationsabgleich, keine neue
+empirische Modellvalidierung. Der Gesamtabgleich für 0.3 bleibt offen;
+die übrigen Dateien behalten ihren einzeln erfassten Rest. Dieser neue
+Block ist noch nicht committet; seine Auslieferung im laufenden Dienst ist
+nicht geprüft.
+
 ## Fachabgleich 0.3: weitere Materialregeln (31.12.2026)
 
 Außenwand-WDVS, Bitumenbahnen, Gebäude-Rauigkeit, Pocock-Beziehungen und
@@ -25,8 +59,9 @@ Modulkommentar nennt das entfernte Extraktionswerkzeug nicht mehr als
 verfügbar. Zwei dadurch erledigte historische Kommentar-Fundstellen sind
 aus der Altlastenliste entfernt, keine neuen eingetragen. Datenbank,
 Rechenparameter, Formeln und PALM-Läufe wurden nicht geändert. Dieser
-Teilstand ist noch nicht committet oder bereitgestellt. Der übrige
-Dateiinhalt bleibt mit seinem offenen Rest in der Arbeitsliste erfasst.
+Teilstand ist mit `6f35573` committet; eine Bereitstellung ist noch nicht
+belegt. Den damaligen Rest der Materialdokumentation ordnet der neuere
+Dateiabschluss oben ein.
 
 ## Materialkarte: Basisfarben aus der Liebig-Legende (31.12.2026)
 
@@ -43,7 +78,8 @@ tatsächliche Zeichenfunktion und ihre Legende mit aufgezeichnetem Canvas/DOM.
 Ein vollständiger Browserablauf ist damit nicht belegt; ein zusätzlicher
 Playwright-Versuch scheiterte am lokalen Werkzeug mit „rimraf: callback
 function required“. Keine Änderung von Modellparametern oder Standortdaten,
-kein Dienstneustart; noch nicht committet oder im Betrieb bereitgestellt.
+kein Dienstneustart. Mit `c03640a` committet; eine Bereitstellung ist noch
+nicht belegt.
 
 ## Fachabgleich 0.3: Schattenkontext und Planungswerkzeug (31.12.2026)
 
@@ -206,7 +242,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `65479cf`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `6f35573`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -226,6 +262,8 @@ auf ihre jeweils genannten Quellstände.
 | Fachabgleich Materialtabellen | Korrekturen und Quellenklärung in `b65dd07` enthalten | 39 Materialprüfungen bestanden; Bereitstellung noch nicht belegt |
 | Fachabgleich Standortvertrag | Präzisierungen in `2b9d003` enthalten | 40 Paket-/Treiber-/Baumprüfungen und separate Schema-Prüfung bestanden; Bereitstellung noch nicht belegt |
 | Fachabgleich Schattenkontext | Dokumentation und Werkzeugkorrektur in `65479cf` enthalten | Fünf neue Schattenprüfungen bestanden; gemeinsame Auswahl damals 147 Tests; Bereitstellung noch nicht belegt |
+| Basisfarben Materialkarte | Änderung in `c03640a` enthalten | Fünf JavaScript-Prüfungen mit aufgezeichnetem Canvas/DOM bestanden; vollständiger Browserablauf und Bereitstellung noch nicht belegt |
+| Weitere Materialregeln | Abgleich und sieben neue Tests in `6f35573` enthalten | Gemeinsame Auswahl damals 171 Tests bestanden; Bereitstellung noch nicht belegt |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

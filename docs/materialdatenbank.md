@@ -35,11 +35,18 @@ vollständigen Definitionsverzeichnis darunter ausgewiesen.
 | KlimaCheck-Katalog und Vegetationsregeln | 18 | Alle Katalogoberflaechen mit vollstaendiger PALM-Aufloesung und ausdruecklichen Projektueberschreibungen; vorhandene Reduktionsregeln |
 | Eingefrorene Legacy-Verwendung | 23 | Urspruengliche MATERIAL/SPECIAL-Tupel und reduzierte Stoffparameter; kein Eingriff in Legacy |
 | SOLWEIG | 35 | UMEP- und UMEP-processing-Referenzparameter sowie experimenteller Port; Materialwerte, homogene Waende, empirische Temperaturkoeffizienten und Baumvorgaben; keine lokale Installation an den geprueften Standardpfaden, feste GitHub-Commits gelesen |
-| Belegte Projektmaterialien | 68 | Flache Einträge aus den Projektmodellen, nur Eigenschaften mit Literatur- oder PALM-Beleg; die Belege stehen in den Einträgen selbst (Originalquelle mit Literaturschlüssel) |
+| Belegte Projektmaterialien | 68 | Flache Einträge aus den Projektmodellen, nur Eigenschaften mit Literatur- oder PALM-Beleg; die Belege stehen in den Einträgen selbst |
 
 ## Gemeinsame Eintraege
 
-Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist. Quellparameter bleiben daneben mit Originaleinheit erhalten. `vorherige_angaben` dokumentiert abweichende Ausgangswerte; `schichten` beschreibt den Ausgangsaufbau; `adapter_aufgeloest` dessen vorhandene PALM-Reduktion. JSON-null bedeutet fehlend/unaufgeloest, nicht den Zahlenwert 0. Nicht positive thermische Platzhalter bleiben im Originalparameter erhalten, werden aber nicht als verwendbarer Stoffwert ausgegeben.
+Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist.
+Quellparameter bleiben daneben mit Originaleinheit erhalten.
+`vorherige_angaben` dokumentiert abweichende Ausgangswerte; `schichten`
+und `referenzen` beschreiben Aufbauten und ihre Materialbezüge. Das frühere
+Feld `adapter_aufgeloest` ist im heutigen Bestand nicht mehr enthalten.
+JSON-null bedeutet fehlend/unaufgeloest, nicht den Zahlenwert 0. Nicht
+positive thermische Platzhalter bleiben im Originalparameter erhalten,
+werden aber nicht als verwendbarer Stoffwert ausgegeben.
 
 | Kategorie | Zahl |
 | --- | ---: |
@@ -81,13 +88,18 @@ Dies sind aufgeloeste Katalogvorgaben, keine Werte einer bereits gebauten realen
 
 ## Historische Befunde zur Nutzung
 
-Die folgenden Befunde beschreiben den historischen Quellen-/Nutzungsstand der ursprünglichen Extraktion. Spätere Korrekturen und ihr aktueller Prüfstatus stehen im [Homogenisierungsbericht](homogenisierung.md#offene-schritte-und-abnahmekriterien); alte Befunde werden hier nicht als neue Prüfung ausgegeben.
+Die folgenden Befunde beschreiben den historischen Quellen-/Nutzungsstand
+der ursprünglichen Extraktion. Die damalige Entwicklung dokumentiert der
+[Homogenisierungsbericht](homogenisierung.md#offene-schritte-und-abnahmekriterien).
+Den aktuellen Prüf- und Arbeitsstand führt [STATE](../STATE.md);
+historische Befunde sind keine neue Prüfung oder aktuelle Aufgabenliste.
 
 ### N02: frühere getrennte Materialcode-Tabelle
 
 Aktuell liest modellkarte_aktualisieren die Materialcodes und Namen über
 standort.lade_katalog. Der Paketexport verwendet dieselbe Zuordnung. Der
-folgende Befund beschreibt die frühere getrennte Tabelle.
+folgende Befund beschreibt die frühere getrennte Tabelle. Die fünf damals
+fehlenden Namen sind heute wie alle übrigen Katalogbeläge enthalten.
 [Rasterizer](../site/gemeinsam/scripts/modellkarte_aktualisieren.py)
 · [Paketexport](../site/gemeinsam/scripts/standortpaket_exportieren.py).
 
@@ -155,7 +167,16 @@ Diese Regeln gelten für Pakete, Maßnahmen und den Fallbau; die Zahlen stehen i
 28.12.2026 aus der früheren Beschreibung des Modellimports (Entscheidungen des Projektleiters vom 12.11. und
 21.11.2026). Die Datenbank ist die einzige Belegstelle.
 
-**Rangfolge der Quellen.** Albedo und Emissivität: zuerst die passende PALM-Klasse
+**Rangfolge der Quellen.** Die folgende Rangfolge beschreibt die Auswahl
+bei der Pflege einer Materialdefinition, keine Quellensuche während der
+Rechnung. Zur Laufzeit werden die ausdrücklich gewählten Definitionen,
+Referenzen und Paketstände aufgelöst. Eine Nutzerfassung derselben Kennung
+ersetzt im Materialeditor die Systemdefinition vollständig; eine bereits
+gespeicherte Szenariozuweisung behält ihren gebundenen Definitionsstand.
+[Materialeditor](../spec/materialeditor.md)
+· [Auflösung](../core/klimacheck_core/materialprofile.py).
+
+Albedo und Emissivität: zuerst die passende PALM-Klasse
 ([PALM-Quellstand 25.10.1](literatur/literatur.md#palm_source25101), `pavement_pars`, `albedo_pars`,
 `vegetation_pars`, `building_pars`, mit den dort im Code genannten Quellen), sonst Messwerte nach Material und Farbe
 aus [Kotthaus et al. 2014](literatur/literatur.md#kotthaus2014), Tab. C.1 (Breitband-Albedo 300–2500 nm, Emissivität
@@ -266,7 +287,8 @@ berechnet den LAI nicht automatisch neu; ein ausdrücklich gesetzter LAI hat
 Vorrang. Parameterbäume der mittleren Bearbeitungsstufe verwenden dagegen
 ihre Kronengeometrie und Dichteklasse, nicht diese Gattungs-LAI-Regel.
 
-**Laubstreu als PALM-Näherung.** Laubstreu auf Lehm (MOF-Bodenkarte, Code 12) rechnet als `vegetation_type` 1 mit
+**Laubstreu als PALM-Näherung.** Laubstreu auf Lehm (MOF-Bodenkarte,
+Quellcode 12, im vorhandenen Standortpaket Materialcode 102) rechnet als `vegetation_type` 1 mit
 `soil_type` 2. Albedo 0,08, Emissivität 0,94 und z0 0,005 m sind PALMs Werte für unbewachsenen Boden
 (`palm:vegetation_pars:1`, bare soil, wie die Katalogoberfläche `kultisol_offen`). Das ist eine Näherung für die
 Oberflächenwerte, keine Messung der Streu; ihre Dämmwirkung und Wasserspeicherung sind nicht abgebildet. Das Paket führt
@@ -951,6 +973,11 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 
 Wissenschaftliche und Software-Referenzen: [PALM-Quellstand](literatur/literatur.md#palm_source25101), [UMEP-processing](literatur/literatur.md#umep_processing_source), [UMEP-Referenzklassen](literatur/literatur.md#umep_materialquelle2026), [experimenteller SOLWEIG-Port](literatur/literatur.md#solweig_port_materialquelle2026). Die Dateiquellen und Uebertragungen stehen eigenschaftsbezogen in der JSON-Datei.
 
+Diese Prüfsummen bezeichnen die gespeicherten Quellstände der Extraktion
+und ihrer Pflege. Bei Repository-Dateien sind sie keine Behauptung, dass
+deren heutiger Arbeitsstand noch bytegleich ist. Die PALM-Tabellen beziehen
+sich auf den genannten Originalstand, nicht auf fallbezogene USER_CODE-Kopien.
+
 ## Aufbereitung und freigegebene Fixliste
 
 Aufbereitung: 2026-12-15T01:08:48.366809+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `f8acaf94a8d0dc98784cad8c18d2c614aec41a7fd8243ed9dd0a5f05d917a727`.
@@ -958,6 +985,10 @@ Aufbereitung: 2026-12-15T01:08:48.366809+00:00; Modus `gespeicherter_Bestand`; E
 Bei einer Bestandsaufbereitung bleiben Datum, Commit und Quellenhashes der ursprünglichen Extraktion erhalten. Keine erneute Sichtung externer Quellen, keine neue Literaturrecherche, keine Modellvalidierung. Der Eingangsbestand ist über seine SHA-256 in `aufbereitung` belegt.
 
 Wiederholen ging mit dem Archivwerkzeug `materialdatenbank_extrahieren.py` (`--bestand core/klimacheck_core/materialdatenbank.json`), das am 29.12.2026 aus dem Repository entfernt ist.
+
+Die folgende Liste hält den damaligen Aufbereitungsauftrag fest. Sie
+bedeutet nicht, dass alle damals erfassten Datentypen heute noch zum
+offenen Bestand gehören.
 
 - [x] Skalierung von hydro_lf aus der angegebenen Einheit, einschließlich gespeicherter Vorwerte; Rohwerte unverändert.
 - [x] Materialreferenz und Schichtdicke getrennt belegt; Tiefenlage als Summe der vorherigen Dicken erklärt.
@@ -971,8 +1002,9 @@ Prüfaufruf: `.venv/bin/python -B -m unittest discover -s core/tests -p test_mat
 
 ### Tatsächlich korrigierte Einheitenwerte
 
-| Eintrag | Vorher [falsch als m/s geführt] | Nachher [m/s] |
-| --- | ---: | ---: |
+Im aktuellen Bestand ist die Liste `aufbereitung.einheitenkorrekturen`
+leer. Hier sind deshalb keine Einzelumrechnungen aufgeführt. Die historische
+Freigabeliste oben bleibt ein Nachweis ihres damaligen Auftrags.
 
 <a id="offene-literaturprüfung-je-eigenschaft"></a>
 
@@ -1663,6 +1695,14 @@ Für Rohparameter gilt dieselbe gespeicherte Kennzeichnung unmittelbar in der JS
 | `solweig:umep:99` | albedo, emissivitaet, Ts_deg, Tstart, TmaxLST | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 
 ### Fehlende Werte und Normalisierungslücken
+
+Die Tabelle übernimmt die gespeicherten Gründe, ohne sie zu neuen
+Arbeitsaufträgen umzudeuten. Die 41 Eigenschaften mit JSON-null gehören
+zu den SOLWEIG-Referenzständen; sie sind keine fehlenden Zahlen des
+PALM-Katalogs. Weitere 38 Einträge erläutern Definitionen ohne eigene
+normalisierte Stoffeigenschaften, etwa Schichtaufbauten oder Originalparameter.
+Das bedeutet nicht, dass deren referenzierte Materialien oder Modellparameter
+fehlen. Ein echter fehlender Zahlenwert bleibt von der Zahl null unterschieden.
 
 | Eintrag | Feld | Konkreter Grund |
 | --- | --- | --- |
