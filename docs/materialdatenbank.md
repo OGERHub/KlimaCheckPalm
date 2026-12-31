@@ -24,6 +24,11 @@ Die vollstaendige maschinenlesbare Fassung steht in [materialdatenbank.json](../
 
 ## Umfang
 
+Die folgende Tabelle übernimmt die gespeicherten Abdeckungsangaben der
+Extraktion und ihrer Aufbereitung. Die Zahlen sind keine aktuelle Summe
+aller Definitionen. Der aktuelle Bestand ist nach Kategorien und im
+vollständigen Definitionsverzeichnis darunter ausgewiesen.
+
 | Komponente | Zusaetzliche Eintraege | Tatsaechlicher Umfang |
 | --- | ---: | --- |
 | PALM/palm_csd | 503 | Alle LSM-/RTM-Typentabellen, Belag- und Gebaeudeschichten, Dachsubstrate, Bodenhydraulik, Wurzeln, Baum- und Profilvorgaben; keine Modellrechnung |
@@ -912,7 +917,7 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `solweig_UMEP:SOLWEIG/landcoverclasses_2016a.txt` | 0a4b7f97391ac1b9188ee49aa76f078bb3d389de | `98ca44fe1f4dc9bea17898a880db496ddbc62ed340f5ea9b83768f0ed6187117` |
 | `solweig_UMEP-processing:processor/parametersforsolweig.json` | a7798db1698c29fa5ba667e082e7ad564c20e8e8 | `d6c623b56d19b5f83b051c7c70a4a0dc7fd826f8bd806b0553e1536e8618cb98` |
 | `solweig_solweig:pysrc/solweig/data/default_materials.json` | c76dacf48dcdac9decda1353348a68df4789482b | `d6b8ecf2ac576b10acac79f4070e2c55a5726655e65268039973cf903e02b23e` |
-| `repository:docs/literatur/literatur.bib` | Repository-/Dateistand | `906dacc42608f03da3e451abd56c4dca082dc0ede62b3375e95561e89ad8de41` |
+| `repository:docs/literatur/literatur.bib` | Repository-/Dateistand | `f8537698b134f12f4b8f7c67a3135df0eb334c6f16e35ddaf06716c3195686a3` |
 | `repository:core/klimacheck_core/hecken.py` | Repository-/Dateistand | `56db53cc2fbd5877b4c21033ba511a8591a978656839047aa8f70f8f6838d280` |
 | `repository:validation/palm/schulhof_synthetisch.py` | Repository-/Dateistand | `4321c51fbf343bef9a30529d8d9b31ac98e8905158129e00d275c6afb143dc4f` |
 
@@ -941,11 +946,22 @@ Prüfaufruf: `.venv/bin/python -B -m unittest discover -s core/tests -p test_mat
 | Eintrag | Vorher [falsch als m/s geführt] | Nachher [m/s] |
 | --- | ---: | ---: |
 
-### Offene Literaturprüfung je Eigenschaft
+<a id="offene-literaturprüfung-je-eigenschaft"></a>
 
-Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literatur überhaupt. Die Originalbelege wurden hier nicht unabhängig geprüft; ihre Zugänglichkeit wurde nicht erneut untersucht. Frühere Literaturstatus bleiben erhalten und werden damit weder bestätigt noch verworfen. Namen, Links und Fundstellen stehen je Eigenschaft unter `belege` (auch `originalquelle`, `literatur`, `literaturlink_ungeprueft`, `weitere_belege`). Für Rohparameter gilt dieselbe Kennzeichnung unmittelbar in der JSON-Datei.
+### Literaturstatus bei der Bestandsaufbereitung
 
-| Eintrag | Betroffene normalisierte Eigenschaften | Angegebene Literaturstellen; ungeprüft |
+Das folgende Register gibt den gespeicherten Literaturstatus des damaligen
+Aufbereitungsschritts wieder. „Nicht unabhängig geprüft“ beschreibt diesen
+Schritt und ist kein heutiger Befund fehlender oder ungeprüfter Quellen.
+Die Projektleitung hat die bereitgestellten Fachquellen gelesen und geprüft
+und dies am 30.12.2026 für den laufenden Abgleich bestätigt
+([Entscheidung](../DECISIONS.md#bereitgestellte-quellen-als-grundlage-des-abgleichs-30122026)).
+Ihr Fehlen im öffentlichen Arbeitsbereich entwertet die Quellenprüfung nicht.
+Namen, Links und Fundstellen stehen je Eigenschaft unter `belege` (auch
+`originalquelle`, `literatur`, `literaturlink_ungeprueft`, `weitere_belege`).
+Für Rohparameter gilt dieselbe gespeicherte Kennzeichnung unmittelbar in der JSON-Datei.
+
+| Eintrag | Betroffene normalisierte Eigenschaften | Gespeicherte Literaturangaben des Aufbereitungsschritts |
 | --- | --- | --- |
 | `annahme:granitpflaster_albedo` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Probe G005 (Granite, smooth, red/black), Breitband-Albedo 0,22, Emissivitaet 0,89 |
 | `annahme:granitpflaster_fahrbahn_albedo` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Mittel 0,28 aus Probe G002 (0,34, Granite with cement, weathered, white/red) und Probe G005 (0,22, Granite, smooth, red/black) |

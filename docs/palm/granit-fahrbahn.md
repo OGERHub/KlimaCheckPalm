@@ -19,6 +19,11 @@ aus Probe G005.
 
 Die Albedo ist im Katalog je Klasse über die Materialdatenbank gebunden. Die
 übrige Belagparametrisierung folgt dem PALM-Pflastertyp 5.
+
+Diese Zuordnung beschreibt die Katalogvorgaben. Paket-eigene Materialien
+und der gespeicherte Materialstand eines gebauten Falls sind gesonderte
+Stände; eine Dokumentationskorrektur ändert deren Zahlen nicht.
+
 [Kotthaus et al. (2014)](../literatur/literatur.md#kotthaus2014) ·
 [Materialdatenbank](../../core/klimacheck_core/materialdatenbank.json) ·
 [Materialkatalog](../../core/klimacheck_core/materialkatalog_v0_1.json).

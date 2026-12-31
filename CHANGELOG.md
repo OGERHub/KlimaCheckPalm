@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 30.12.2026:
 
+- Materialtabellen sind gegen alle gespeicherten Definitionen und die
+  aktuellen Katalogwerte geprüft; die veraltete Bibliografie-Prüfsumme
+  in der Dokumentation ist berichtigt. Historische Aufbereitungsvermerke
+  werden vom bestätigten Quellenstand der Projektleitung unterschieden.
 - Die Begrünungsdokumentation unterscheidet den regulären Fehler bei zu
   großen Grünanteilen von der internen Begrenzung für Diagnoseaufrufe.
   Fassadengrün verwendet den Begrünungstyp der Gebäudesäule; die intensive

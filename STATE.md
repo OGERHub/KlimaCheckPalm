@@ -1,5 +1,27 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Materialtabellen und Quellenstatus (30.12.2026)
+
+Das vollständige Definitionsverzeichnis der Materialdokumentation stimmt
+mit allen 644 Datensätzen überein; Namen, Kategorien sowie Eigenschafts-
+und Schichtzahlen sind abgeglichen. Die Kategorietabelle und die optischen
+Werte aller 17 Katalogoberflächen stimmen ebenfalls. Die Quellentabelle
+hatte allein für die Bibliografie eine veraltete Prüfsumme; diese ist aus
+dem unverändert passenden Quellenbeleg der Datenbank berichtigt.
+Vier neue Tests sichern diese Tabellen gegen die gespeicherte Datenbank ab.
+Ein weiterer Test verfolgt beide Granitalbedos bis in die PALM-Eingabefelder
+bei unverändertem Pflaster- und Unterbodentyp. Insgesamt bestanden auf Basis
+von `a2f9ac6` plus diesen Änderungen 39 Materialprüfungen.
+
+Die Projektleitung bestätigt die bereitgestellten und geprüften Fachquellen
+als Grundlage des Abgleichs. Die Dokumentation trennt diesen Quellenstand
+vom historischen Vermerk über die damalige Bestandsaufbereitung.
+Ein fehlender Volltext im öffentlichen Arbeitsbereich ist kein neuer
+Quellenmangel. Datenbankwerte, Quellenzuordnungen und Rechenparameter sind
+unverändert. Die übrigen Methodenabschnitte der Materialdokumentation
+werden gesondert abgeglichen; Tabellenkonsistenz ist keine Modellvalidierung.
+Die aktuellen Korrekturen sind noch nicht committet oder bereitgestellt.
+
 ## Fachabgleich 0.3: Fassaden- und Dachbegrünung (30.12.2026)
 
 Die vollständige Begrünungsbeschreibung ist gegen die Maßnahmen, den
@@ -23,8 +45,9 @@ Die Arbeitsliste unter `out/dokumentationsaudit-2026-12-30/` hält den Umfang
 und Rest je Datei fest. Die Detailseiten sind in voller Länge abgeglichen;
 bei Anleitung, Wissenschaftseinstieg, Fallbau und Treiber umfasst der neue
 Nachweis nur den beschriebenen Begrünungsweg. Der übrige fachliche
-Gesamtabgleich für 0.3 läuft weiter. Die aktuellen Textkorrekturen sind
-noch nicht committet oder bereitgestellt.
+Gesamtabgleich für 0.3 läuft weiter. Die Textkorrekturen sind mit
+`a2f9ac6` committet; eine Bereitstellung dieses späteren Stands ist noch nicht
+dokumentiert.
 
 ## Ist-Flächen der PALM-Steinmühle: eingespielt und sichtgeprüft (30.12.2026)
 
@@ -88,7 +111,7 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (30.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `04441ee`. Die Projektleitung hat den
+Abgeglichen mit dem Git-Verlauf bis `a2f9ac6`. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
 Die Ist-Karte der Steinmühle wurde anschließend bestätigt. Das belegt die
 Bereitstellung des Quellstands und diese Sichtprüfung; weitere Browserabläufe
@@ -104,6 +127,7 @@ auf ihre jeweils genannten Quellstände.
 | Rechenwirkung und PALM-Dokumentation | Abgleich und DE/EN-Korrekturen in `6f6dc1b` enthalten | Gezielt 64 Tests bestanden, drei übersprungen; kein fachlicher Gesamtabschluss |
 | Materialherkunft | Bereinigung in `2f843a2` enthalten | 67 Herkunfts-/Material-/Berichts-/Speichertests und 25 Materialeditor-Tests bestanden; Quellstand bereitgestellt |
 | Ist-Flächen PALM-Steinmühle | Werkzeug in `04441ee` enthalten; durch Projektleitung eingespielt | 15 gezielte Tests, Paketkopie und PALM-Feldbau geprüft; Ist-Karte im Betrieb bestätigt |
+| Fachabgleich Begrünung | Korrekturen und englische Detailseite in `a2f9ac6` enthalten | 14 Begrünungs- und 51 Hilfe-/Sprachtests bestanden; spätere Bereitstellung noch nicht dokumentiert |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

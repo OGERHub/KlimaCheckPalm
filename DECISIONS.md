@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Bereitgestellte Quellen als Grundlage des Abgleichs (30.12.2026)
+
+Die Projektleitung bestätigt, die bereitgestellten Fachquellen gelesen und
+geprüft zu haben. Diese Quellen und die dokumentierten Zuordnungen bilden
+die Grundlage des Dokumentationsabgleichs. Ein hier im öffentlichen
+Arbeitsbereich nicht zugänglicher Volltext ist kein fehlender Beleg und
+entwertet die vorhandene Quellenprüfung nicht. Frühere Vermerke über einen
+einzelnen Aufbereitungsschritt werden mit ihrem damaligen Umfang gelesen.
+Der laufende Abgleich prüft Aussagen, Daten und Code auf Übereinstimmung;
+konkrete Widersprüche werden mit Fundstelle berichtet und bearbeitet.
+
 ## Ist-Flächen der PALM-Steinmühle berichtigen (30.12.2026)
 
 Die Projektleitung beauftragt anhand der markierten Ist-Karte die Korrektur

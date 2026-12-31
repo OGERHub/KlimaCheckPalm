@@ -190,4 +190,43 @@ class Materialdatenbank(unittest.TestCase):
         self.assertFalse([d for d in dateien if d.endswith(".edb") and not d.startswith(erlaubt)])
         self.assertFalse([d for d in dateien if "/belege/envimet_" in d])
 
+class Materialdokumentation(unittest.TestCase):
+    """Datenbank und ihre gespeicherte Übersicht müssen dieselben Inhalte ausweisen."""
+
+    def zeilen(self, titel, ende):
+        text = (REPO / "docs/materialdatenbank.md").read_text(encoding="utf-8")
+        abschnitt = text.split(f"## {titel}\n", 1)[1].split(f"## {ende}\n", 1)[0]
+        return [[v.strip().replace(r"\|", "|") for v in re.split(r"(?<!\\)\|", z)[1:-1]]
+                for z in abschnitt.splitlines() if z.startswith("| ") and not z.startswith("| ---")][1:]
+
+    def test_definitionsverzeichnis_vollstaendig_mit_namen_und_schichten(self):
+        soll = {k: [r["kategorie"], r["name"].replace("\n", " "),
+                    str(len(r.get("eigenschaften", {}))), str(len(r.get("schichten", [])))]
+                for k, r in OFFEN["eintraege"].items()}
+        zeilen = self.zeilen("Verzeichnis aller Definitionen", "Quellen")
+        ist = {z[0].strip("`"): z[1:] for z in zeilen}
+        self.assertEqual(len(ist), len(zeilen), "doppelte Definition")
+        self.assertEqual(ist, soll)
+
+    def test_quellentabelle_zeigt_die_gespeicherten_quellenhashes(self):
+        zeilen = self.zeilen("Quellen", "Aufbereitung und freigegebene Fixliste")
+        ist = {z[0].strip("`"): z[2].strip("`") for z in zeilen}
+        self.assertEqual(len(ist), len(zeilen), "doppelte Quelle")
+        self.assertEqual(ist, {k: q["sha256"] for k, q in OFFEN["quellen"].items()})
+
+    def test_kategorien_zaehlen_den_aktuellen_bestand(self):
+        from collections import Counter
+        zeilen = self.zeilen("Gemeinsame Eintraege", "Aktuelle Katalogoberflaechen")
+        self.assertEqual({z[0]: int(z[1]) for z in zeilen},
+                         Counter(r["kategorie"] for r in OFFEN["eintraege"].values()))
+
+    def test_katalogtabelle_entspricht_den_wirksamen_oberflaechenwerten(self):
+        from klimacheck_core.standort import lade_katalog
+        zeilen = self.zeilen("Aktuelle Katalogoberflaechen", "Historische Befunde zur Nutzung")
+        ist = {z[0]: [float(v) for v in z[1:4]] for z in zeilen}
+        soll = {k: [m["albedo"], m["emissivitaet"], m["z0_m"]]
+                for k, m in mb.oberflaechen(lade_katalog())["materialien"].items()}
+        self.assertEqual(ist, soll)
+
+
 if __name__=="__main__":unittest.main()
