@@ -898,16 +898,6 @@
   },
   {
    "pruefung": "A6",
-   "fundstelle": "core/klimacheck_core/materialbestand.py: trahieren.py`` ist ein Archivwerkzeug. ENVI-met-Datenbankwerte und ENVI-met-Kennungen g",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
-   "fundstelle": "core/klimacheck_core/materialbestand.py: vwerkzeug. ENVI-met-Datenbankwerte und ENVI-met-Kennungen gehören nicht dazu (Entscheid",
-   "text": "ENVI-met außerhalb der vorgesehenen Dokumente"
-  },
-  {
-   "pruefung": "A6",
    "fundstelle": "core/klimacheck_core/reihen_import.py: # MESZ 6–20",
    "text": "fest MESZ oder UTC+2"
   },

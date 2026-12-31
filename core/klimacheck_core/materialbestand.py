@@ -4,10 +4,7 @@
 mit Zeilenangabe), die belegten Projektmaterialien als flache Einträge (``material:``, ``aufbau:``, ``boden:``,
 ``pflanze_1d:``), Baumwerte (``pflanze:*``), SOLWEIG-, Katalog- und Legacy-Einträge. Der Code liest Materialwerte
 von hier (``wert``, ``palm_tabelle``) und verdrahtet keine. Die JSON-Datei ist die gepflegte Quelle (Entscheidungen
-07.12. und 11.12.2026); ``scripts/materialdatenbank_extrahieren.py`` ist ein Archivwerkzeug.
-
-ENVI-met-Datenbankwerte und ENVI-met-Kennungen gehören nicht dazu (Entscheidungen 07.12.2026 und 23.12.2026; der
-Stand vor der Bereinigung liegt als Archivkopie unter ``<KC_DATEN>/archiv/envimet/``).
+07.12. und 11.12.2026); das frühere Extraktionswerkzeug ist seit 29.12.2026 entfernt.
 
 Vorrang bei der Parametrisierung: PALM vor Literatur-Projektwerten vor anderen Modellfamilien (``VORRANG``).
 """

@@ -105,6 +105,21 @@ sind der Datensatz, sein Beleg und der beim Fallbau gebundene Stand.
 | Hecken (Liebig-Neuaufbau) | hecken.pocock_lai, heckenbreite und hecken_lad; palm_liebig_neuaufbau.hecken | Maske und Höhe aus dem Paket (`veg_typ == 2`, `veg_hoehe_m.tif`); LAI nach [Pocock et al. 2010](../literatur/literatur.md#pocock2010) Tab. 3, Klasse `hecke_neu`, Koeffizienten aus `materialdatenbank.json` (`regeln/pocock_lai`), am Bereichsrand geklemmt; LAD = max(LAI, 0)/h; Breite = kürzerer zusammenhängender Lauf gleich hoher Heckenzellen (Zeile/Spalte) · Zellgröße | Verfahren (DECISIONS 22.12.) | Breite aus dem Raster, nicht gemessen |
 | MOF-Laubstreu | Werkzeug `mof_laubstreu.py` (am 29.12.2026 entfernt) | PALM-Vorgabe „bare soil, medium“ | Abbildung | Streu nicht eigens modelliert |
 
+Die Pocock-Beziehungen der Materialdatenbank werden nicht bei jeder
+Vegetationsfläche automatisch angewandt. Neue und in der Höhe geänderte
+Hecken verwenden `hecke_neu`, wenn das Eingangspaket eigene `veg_lad` hat;
+unveränderte Hecken behalten ihren Wert. Ohne eigenes Feld bleibt die
+Hecken-LAD von 2,0 m²/m³ eine Annahme. Der Treiber erhält bei der Verteilung
+eigener Hecken-LAD auf ganze Höhenschichten den Blattflächenindex.
+Der Liebig-Neuaufbau ruft die Heckenregel ausdrücklich auf.
+
+PALM-Einzelbäume verwenden je Parameter Maßnahme, belegten Bibliothekswert
+oder palm_csd-Vorgabe. Die aus Literatur abgeleiteten Bibliotheks-LAI sind
+je Gattung fest gespeichert; ein anderer Stammdurchmesser berechnet sie
+nicht neu. Ein ausdrücklich gesetzter LAI hat Vorrang. Parameterbäume
+verwenden dagegen ihre Dichteklasse und Kronengeometrie.
+[Materialregeln und Grenzen](../materialdatenbank.md#regeln-für-materialwerte).
+
 Für Dach- und Fassadenflächen übernimmt PALM die Begrünungsart aus der
 jeweiligen Gebäudesäule. Beim Initialisieren überschreibt es den
 Blattflächenindex 1,5 aus der Gebäudetabelle. Der extensive Zweig setzt ihn

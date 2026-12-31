@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der Materialabgleich präzisiert die tatsächliche Anwendung der
+  Heckenbeziehungen und den festen Gattungs-LAI der PALM-Baumbibliothek.
+  Das unbegrenzte Vorzeichenbeispiel wird vom begrenzten Heckenwert
+  unterschieden; Rechenwege und Parameter sind unverändert.
 - Die Materialkarte verwendet für Asphalt, Beton, Granit, Beete, Rasen und
   Kies die Basisfarben der bereitgestellten Liebig-Legende. Auch die graue
   und grüne Grundfarbe paket-eigener Oberflächen folgt dieser Vorlage.

@@ -106,6 +106,21 @@ the revision selected by the case builder determine the values used.
 | Hedges (Liebig rebuild) | `hecken.pocock_lai`, `heckenbreite`, `hecken_lad`, `palm_liebig_neuaufbau.hecken`. | Mask and height from the package (`veg_typ == 2`, `veg_hoehe_m.tif`). LAI from [Pocock et al. 2010](../literatur/literatur.md#pocock2010), Table 3, class `hecke_neu`, coefficients from `materialdatenbank.json` (`regeln/pocock_lai`), clamped to domain of the relation. LAD = max(LAI, 0)/h. Width = shorter contiguous run of equal-height hedge cells along row or column × cell size. | Method (DECISIONS 22 December). | Width estimated from the raster. |
 | MOF leaf litter | `mof_laubstreu.py` (removed 29 December 2026). | PALM default “bare soil, medium”. | Mapping. | Litter has no separate model. |
 
+The Pocock relations in the material database are not automatically applied
+to every vegetation surface. New hedges and hedges with a changed height
+use `hecke_neu` when the input package has its own `veg_lad`; unchanged hedges
+retain their value. Without that field, the hedge LAD of 2.0 m²/m³ remains
+an assumption. When distributing custom hedge LAD across whole vertical
+layers, the driver preserves the leaf area index. The Liebig rebuild calls
+the hedge relation explicitly.
+
+For each PALM tree parameter, the intervention takes precedence over a cited
+library value and then the palm_csd default. Literature-derived library LAI
+values are stored per genus; a different stem diameter does not recalculate
+them. An explicitly specified LAI takes precedence. Parameter trees instead
+use their density class and crown geometry.
+[Material rules and limits (German)](../materialdatenbank.md#regeln-für-materialwerte).
+
 For roof and façade surfaces PALM uses the greening type of the corresponding
 building column. During initialisation it overrides the LAI of 1.5 from the
 building table. The extensive branch uses 2 at 0.20 m of substrate, and the

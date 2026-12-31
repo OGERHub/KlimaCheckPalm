@@ -173,6 +173,11 @@ sie ihre Werte intern anpassen, ist ohne Quellcode nicht prüfbar.
 bitumengetränkter Dachpappe sind es 1496 J/(kg·K) trocken bei 20 °C
 ([FSRI](literatur/literatur.md#fsri_dachpappe)), ein anderes Produkt (699 kg/m³).
 
+Die drei Definitionen verwenden thermisch 0,23 W/(m·K), 1100 kg/m³ und
+1000 J/(kg·K), entsprechend 1,10 MJ/(m³·K). Ihre optischen Belege sind
+gesondert gespeichert: die dunkle Bahn nach Kotthaus, die graue und helle
+Näherung nach PALM. Der thermische Datensatz allein legt keine Albedo fest.
+
 **Tartan und Kunstrasen.** Die Deckschichten tragen PALMs Werte der `pavement_type` 13 und 14 mit den dort genannten
 Quellen: Tartan λ 0,12 W/(m·K), ρc 2,12 MJ/(m³·K) (`boden:tartan_pu_epdm`, dort Heldens 2010), Albedo 0,31,
 Emissivität 0,91; Kunstrasen λ 0,42 W/(m·K), ρc 0,63 MJ/(m³·K) (`boden:kunstrasen_fasern_verfuellung`, dort Yaghoobian
@@ -212,7 +217,7 @@ des Widerstands ab. Für nach oben gerichtete Flächen übernimmt das Stadtoberf
 Widerstandsformulierung des Landoberflächenmodells (`usm_surface_energy_balance`, Zeilen 4755–4816,
 [PALM-Quellstand 25.10.1](literatur/literatur.md#palm_source25101)).
 
-**LAI und Hecken.** Der LAI flächiger Vegetation und der Hecken folgt
+**LAI und Hecken.** Die Materialdatenbank enthält Beziehungen für flächige Vegetation und Hecken nach
 [Pocock et al. 2010](literatur/literatur.md#pocock2010), Tab. 3 (Sommermonate); Koeffizienten und Messbereich stehen in
 der Regel `pocock_lai`, gerechnet in `core/klimacheck_core/hecken.py`:
 
@@ -225,11 +230,27 @@ der Regel `pocock_lai`, gerechnet in `core/klimacheck_core/hecken.py`:
 
 s = Höhe + halbe Breite. Der Hecken-LAI bezieht sich auf die senkrechte Projektion der Hecke (dort um 10 % Holzanteil
 reduziert). Die Vorzeichen der Steigungen fehlen im Textauszug des Artikels; sie sind an Tab. 1 geprüft (mittlere alte
-Hecke 4,1 m hoch, 3,6 m breit → 6,85, Tab. 1: 6,8; neue Hecke 1,9 m, 1,3 m → 5,96, Tab. 1: 5,9). Annahmen: konstante
-LAD über die Höhe (Pocock gibt kein Profil); die Heckenbreite ist der kürzere zusammenhängende Lauf gleich hoher
-Heckenzellen in Zeile bzw. Spalte; außerhalb des Messbereichs gilt der LAI am Bereichsrand (keine Extrapolation).
+Hecke 4,1 m hoch, 3,6 m breit → 6,85, Tab. 1: 6,8; neue Hecke 1,9 m, 1,3 m → 5,96, Tab. 1: 5,9).
+Das erste Beispiel setzt die Regression nur zur Vorzeichenprüfung ungekappt
+fort: s = 5,9 m liegt außerhalb des Messbereichs. Die implementierte
+Bereichsregel liefert dafür 7,08 bei s = 5,5 m. Annahmen: konstante
+LAD über die Höhe (Pocock gibt kein Profil); die Heckenbreite ist der kürzere
+zusammenhängende Lauf gleich hoher Heckenzellen in Zeile bzw. Spalte;
+außerhalb des Messbereichs gilt der LAI am Bereichsrand (keine Extrapolation).
 
-**Baum-LAI.** Einzelbäume erhalten je Parameter den Wert der Maßnahme, sonst den Literaturwert der Gattung
+Die gespeicherten Beziehungen bedeuten keine automatische Neuberechnung
+jeder Vegetationsfläche. Der Szenarioeditor verwendet `hecke_neu` nur für
+neue oder in der Höhe geänderte Heckenzellen, wenn das Eingangspaket ein
+eigenes `veg_lad` hat. Unveränderte Hecken behalten ihre gespeicherte LAD;
+ohne eigenes Feld gilt die bisherige Hecken-LAD von 2,0 m²/m³ als Annahme.
+Der Treiber verteilt eine eigene Hecken-LAD auf ganze Höhenschichten und
+erhält dabei den eingegebenen Blattflächenindex. Die beiden Grasbeziehungen
+sind abrufbar, werden im regulären Fallbau jedoch nicht automatisch aus
+einer Wuchshöhe berechnet. Der Liebig-Neuaufbau hat einen ausdrücklichen
+Aufruf der Heckenregel; bereits gespeicherte Pakete werden nicht beim Lesen
+erneut parametrisiert.
+
+**Baum-LAI.** PALM-Einzelbäume erhalten je Parameter den Wert der Maßnahme, sonst den Literaturwert der Gattung
 (`pflanze:palm:<Gattung>`, nur Eigenschaften mit Literaturbeleg), sonst die palm_csd-Vorgabe
 (`palm_baum.bibliothek`). Sommer-LAI nach [Moser-Reischl et al. 2025](literatur/literatur.md#mosereischl2025)
 (Tab. 3, LAI = b · BHD^a beim mittleren BHD der Stichprobe aus Tab. 1) für *Tilia cordata* (3,64),
@@ -238,6 +259,12 @@ Heckenzellen in Zeile bzw. Spalte; außerhalb des Messbereichs gilt der LAI am B
 Kronenform Kugel bzw. Ellipsoid für Linde, Robinie und Spitzahorn nach
 [Franceschi et al. 2022](literatur/literatur.md#franceschi2022) (Tab. 5). Ohne Literaturwert bisher unter anderem
 *Picea*, *Juglans*, *Salix*, *Malus* und *Populus*.
+
+Die aus dem mittleren Stichproben-BHD abgeleiteten Bibliothekswerte sind je
+Gattung fest gespeichert. Ein anderer Stammdurchmesser der Maßnahme
+berechnet den LAI nicht automatisch neu; ein ausdrücklich gesetzter LAI hat
+Vorrang. Parameterbäume der mittleren Bearbeitungsstufe verwenden dagegen
+ihre Kronengeometrie und Dichteklasse, nicht diese Gattungs-LAI-Regel.
 
 **Laubstreu als PALM-Näherung.** Laubstreu auf Lehm (MOF-Bodenkarte, Code 12) rechnet als `vegetation_type` 1 mit
 `soil_type` 2. Albedo 0,08, Emissivität 0,94 und z0 0,005 m sind PALMs Werte für unbewachsenen Boden

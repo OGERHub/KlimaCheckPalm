@@ -1,5 +1,33 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: weitere Materialregeln (31.12.2026)
+
+Außenwand-WDVS, Bitumenbahnen, Gebäude-Rauigkeit, Pocock-Beziehungen und
+Baum-LAI sind gegen Materialbelege und die tatsächlichen Leser und Treiber
+verfolgt. Der stationäre Wandwiderstand und die Wärmekapazitätsidentität
+der drei Bitumendefinitionen sind nachgerechnet. Die Rauigkeitsvorgaben
+aller sieben Gebäudetypen und die Wärmeübergangsformulierung sind am
+PALM-Original gelesen; dessen Prüfsumme stimmt mit dem gespeicherten Beleg.
+
+Die Beschreibung präzisiert drei Grenzen: Die hinterlegten Grasbeziehungen
+werden nicht bei jeder Fläche automatisch angewandt; der Szenarioeditor
+berechnet neue oder in der Höhe geänderte Hecken nur bei vorhandenem
+eigenem LAD-Feld neu; der Gattungs-LAI von PALM-Bäumen wird nicht aus einem
+geänderten Stammdurchmesser erneut abgeleitet. Das alte Heckenbeispiel zur
+Vorzeichenprüfung wird vom tatsächlich begrenzten Wert unterschieden.
+Deutsch und Englisch in der Verfahrensübersicht sind abgeglichen.
+
+Sieben neue Tests sichern die Regeln und die tatsächliche Treiberübergabe.
+Auf Basis von `65479cf` plus Arbeitsbaum bestanden gemeinsam mit den
+Material-, Vegetations-, Karten-, Hilfe- und Sprachprüfungen 171 Tests.
+Der ausführbare Inhalt von materialbestand.py ist unverändert; sein
+Modulkommentar nennt das entfernte Extraktionswerkzeug nicht mehr als
+verfügbar. Zwei dadurch erledigte historische Kommentar-Fundstellen sind
+aus der Altlastenliste entfernt, keine neuen eingetragen. Datenbank,
+Rechenparameter, Formeln und PALM-Läufe wurden nicht geändert. Dieser
+Teilstand ist noch nicht committet oder bereitgestellt. Der übrige
+Dateiinhalt bleibt mit seinem offenen Rest in der Arbeitsliste erfasst.
+
 ## Materialkarte: Basisfarben aus der Liebig-Legende (31.12.2026)
 
 Sieben Katalogoberflächen und die graue bzw. grüne Basisfarbe für
