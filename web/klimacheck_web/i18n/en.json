@@ -4827,7 +4827,7 @@
  "cli.access_file.modell1": "Start aborted: the account file {datei} uses the old model 1. Model 1 was removed on 13 December 2026; convert the file to model 2 first (scripts/zugaenge_migrieren.py as of fb9106e: git show fb9106e:scripts/zugaenge_migrieren.py).",
  "cli.access_file.modell2": "Start aborted: the account file {datei} uses access model 2 (areas, owners, sharing levels). This version only reads model 3 (project lead and members). First create and check the change list: .venv/bin/python scripts/mitgliedschaft_umstellen.py --zugaenge {datei} --daten DATA_ROOT --plan NEW_FOLDER; then convert with --anwenden --freigabe SHA256 (backup in sicherungen/).",
  "cli.access_file.ungueltig": "Start aborted: the account file {datei} is invalid: its structure does not match access model 3. Restore the file from the backup; this message gives no details because they may contain usernames.",
- "cli.config.access_file_created": "Account file created (empty, access model 2): {path}. The admin creates accounts under Admin → Accounts.",
+ "cli.config.access_file_created": "Account file created (empty, access model 3): {path}. The admin creates accounts under Admin → Accounts.",
  "cli.config.profile_file_created": "Teaching profile file created from the template: {path}. The admin edits roles under Admin → Roles.",
  "cli.access_file.ungueltig_json": "Start aborted: the account file {datei} is invalid: it is not readable JSON. Restore the file from the backup.",
  "cli.profile_file.fehlt": "Start aborted: The teaching profile file {datei} is missing. Check the path (KC_PROFILE, otherwise KC_DATEN/gemeinsam/unterrichtsprofile.json) or create it from the template: python3 scripts/profildatei_umstellen.py --anwenden",

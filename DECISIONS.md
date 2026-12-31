@@ -1,5 +1,19 @@
 # DECISIONS – Entscheidungen
 
+## Neuinstallationsnachweis mit tatsächlichen Threadaufrufen (31.12.2026)
+
+Die Eingrenzung des schon dokumentierten ASGI-Zeitlimits zeigt: Die
+Threadfunktion wird ausgeführt, ihre Rückgabe erreicht die Testschleife
+ohne weitere Ereignisse hier nicht rechtzeitig. Die asynchrone Gegenprobe
+antwortet. Regelmäßige Schleifendurchläufe ermöglichen den ursprünglichen
+Neuinstallationsablauf mit echten Endpunkten und Threads. Dafür erhält nur
+die Testhilfe eine getaktete Variante. Das vorhandene Fünf-Sekunden-Zeitlimit,
+die Middleware, Zugangsprüfung und sämtliche bisherigen Zusicherungen bleiben
+erhalten. Eine Gegenprobe muss weiterhin einen hängenden Endpunkt abbrechen.
+Dies ist ein Nachweis des isolierten Nutzerablaufs, keine ausgeführte
+Systeminstallation oder Browserabnahme. Die Installationsmeldung wird an
+die tatsächlich geschriebene Dateiversion 3 angeglichen.
+
 ## Installationsparameter mit Vorgaben abfragen (31.12.2026)
 
 Die Projektleitung verlangt eine frei wählbare Datenablage und eine Abfrage

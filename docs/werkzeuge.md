@@ -404,3 +404,25 @@ verwendet diese ausdrücklich gekennzeichnete Testbedingung. Es verändert
 keinen Anwendungs- oder Servercode und ersetzt keine Browserabnahme.
 Der tatsächliche Prüfstand steht in
 [STATE](../STATE.md#korrektur-t-fort-01-ausgabezyklen-30122026).
+
+## 10. Neuinstallation bis zum ersten Projekt prüfen
+
+Der isolierte Ablauf legt leere Zugangs- und Profildateien an, startet die
+Anwendung im Testprozess und prüft Projektanlage, Projektleitung,
+Mitgliedschaft, Anmeldung, Ist-Zustand und eigene Szenarien. HOME, Daten,
+Jobs und Zugänge sind künstlich. Es werden weder PALM noch Dienste gestartet.
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=core:web:web/tests \
+"${KC_PYTHON:-.venv/bin/python}" -B -m unittest install.tests.test_neuinstallation
+```
+
+Die Neuinstallationsanfragen verwenden die getaktete Variante der vorhandenen
+ASGI-Testhilfe. Hier konnte eine bereits ausgeführte Threadfunktion ihre
+Rückgabe ohne weitere Ereignisse nicht rechtzeitig an die Testschleife liefern.
+Der Takt hält nur diese Schleife aktiv. Endpunkte, tatsächliche Workerthreads,
+Middleware und Zugangsprüfung bleiben erhalten; die bestehende Frist von
+fünf Sekunden wird nicht verlängert. Zwei Gegenproben belegen den echten
+Threadwechsel und den weiterhin wirksamen Abbruch eines hängenden Endpunkts.
+Das ersetzt keine Betriebssysteminstallation, reale PALM-Rechnung oder
+vollständige Browserabnahme.

@@ -1,5 +1,31 @@
 # STATE – Stand der Umsetzung
 
+## Installation: isolierte Nutzerkette und Testzeitlimit (31.12.2026)
+
+Das dokumentierte Zeitlimit ist für die Neuinstallationsprüfung eingegrenzt:
+Schon eine ausgeführte leere AnyIO-Threadfunktion liefert hier ohne weitere
+Ereignisse ihr Ergebnis nicht rechtzeitig an die Testschleife. Die neue
+getaktete Variante der vorhandenen ASGI-Testhilfe ermöglicht den bisherigen
+Nutzerablauf mit echten Endpunkten, Threads, Middleware und Zugangsprüfung.
+Die ursprünglichen Zusicherungen und das Fünf-Sekunden-Zeitlimit bleiben
+erhalten. Der synchrone Endpunkt ist mit tatsächlichem Threadwechsel geprüft;
+ein hängender Endpunkt wird weiterhin abgebrochen.
+
+Alle fünf Neuinstallations-/Testhilfeprüfungen bestanden auf Basis von
+`0113495` plus Arbeitsbaum, einschließlich der zuvor gescheiterten Kette:
+leere Zugangs-/Profildateien, Projektanlage, Leitung, Mitgliedschaft,
+Anmeldung, Ist-Zustand und eigene Szenarien. Die zusätzliche Prüfung des
+Startskripts verwendet weiterhin einen Ersatzserver. Ein neu angelegtes
+Zugangsdokument hat unverändert Version 3; allein die veraltete Meldung
+Modell 2 ist in Deutsch und Englisch berichtigt und mit echten Dateien geprüft.
+Die gemeinsame Auswahl mit OpenData, Installation, Paket, Rasterdarstellung,
+Hilfe, Sprache und Werkzeugliste bestand mit 199 Tests.
+
+Servercode, Zugangsprüfung und Rechenwege sind unverändert.
+Keine reale Betriebssysteminstallation, Browserabnahme oder PALM-Rechnung
+behauptet. Diese umfassenderen Nachweise und die Auslieferung im laufenden
+Dienst bleiben offen. Der neue Testnachweis ist noch nicht committet.
+
 ## Installation: wichtige Einstellungen geführt abfragen (31.12.2026)
 
 Vor dem Plan einer vollständigen Installation fragt der Assistent die
@@ -19,12 +45,12 @@ OpenData, Hilfe und Sprache bestand auf Basis von `7ae2db7` plus Arbeitsbaum
 mit 169 Tests. Downloads, PALM-Bau und Dienste sind in den Dialogtests durch
 isolierte Ersatzprogramme abgegrenzt; keine reale Neuinstallation behauptet.
 
-Die getrennte bestehende Neuinstallationsprüfung bestand mit einem von zwei
-Tests: Die Server-Startprüfung bestand; die Nutzerkette bis zum ersten
-Projekt endet weiterhin bei der ersten Anfrage an /api/standorte im
-5-s-ASGI-Zeitlimit. Dieser bereits dokumentierte fehlende Nachweis bleibt
-offen. Der Test entfernt geerbte KC-Variablen vor seinem Kindprozess;
-die außen gesetzte Testoption für Threads ändert diesen Ablauf nicht.
+Die damalige getrennte Neuinstallationsprüfung bestand mit einem von zwei
+Tests: Der Startskript-Aufruf mit Ersatzserver bestand; die Nutzerkette
+endete bei der ersten Anfrage an /api/standorte im 5-s-ASGI-Zeitlimit.
+Den inzwischen bestandenen Nutzerablauf und seine Grenzen beschreibt der
+neuere Testnachweis oben. Der Test entfernt geerbte KC-Variablen vor seinem
+Kindprozess; die außen gesetzte Thread-Testoption allein wirkte dort nicht.
 Keine Anmeldung, Middleware, Dienste oder laufenden Rechnungen geändert.
 Mit `0113495` committet; keine Auslieferung im laufenden Dienst geprüft.
 
@@ -562,8 +588,9 @@ Eine vollständige grüne Web-Gesamtprüfung liegt deshalb nicht vor.
 Bei der getrennten Installationsprüfung trat außerdem im
 Neuinstallationsablauf ein ASGI-Zeitlimit auf (`test_neuinstallation.py`,
 `test_neuinstallation_startet_und_erstes_projekt_mit_mitglied`).
-Die Ursache dieses neuen Befunds ist offen; Anmeldung und Middleware
-wurden dafür nicht geändert. Die abweichende README-Systemtabelle ist
+Der damalige Neuinstallationsbefund ist im aktuellen Testnachweis oben
+eingegrenzt und der isolierte Nutzerablauf inzwischen bestanden; Anmeldung
+und Middleware wurden dafür nicht geändert. Die abweichende README-Systemtabelle ist
 angeglichen, ihr eigener Testblock besteht.
 Die Änderungen sind mit `6acb4ff` committet und im bestätigten Public-Neustart enthalten.
 Die oben genannte vollständige Installations- und Webprüfung bleibt offen.

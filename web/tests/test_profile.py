@@ -96,6 +96,28 @@ async def asgi(app, methode, url, daten=None, cookie=None, headers=None, content
     return start["status"], dict(start["headers"]), antwort
 
 
+async def asgi_getaktet(app, methode, url, daten=None, cookie=None, headers=None,
+                      content_type="application/json"):
+    """ASGI-Test mit echten Threads und unverändertem Zeitlimit aus asgi().
+
+    In der eingeschränkten Testumgebung wird die Rückgabe eines Threads ohne weitere
+    Ereignisse nicht rechtzeitig zugestellt. Der kurze Takt hält nur die Testschleife
+    aktiv; kein Endpunkt, Threadaufruf oder Middleware-Schritt wird ersetzt.
+    """
+    aufgabe = asyncio.create_task(asgi(app, methode, url, daten, cookie, headers, content_type))
+    try:
+        while not aufgabe.done():
+            await asyncio.sleep(0.02)
+        return await aufgabe
+    finally:
+        if not aufgabe.done():
+            aufgabe.cancel()
+            try:
+                await aufgabe
+            except asyncio.CancelledError:
+                pass
+
+
 
 # POST /api/fall/vorbereiten entfällt (Auftrag „Ein Formular“ Teil 2, creu 25.12.2026): dieselben Werte gehen als
 # Rechnung an POST /api/fall/formular; Projekt, Wetter und Kennzeichnung stehen dort oben

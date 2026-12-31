@@ -29,7 +29,7 @@ ABLAUF = textwrap.dedent('''
     from klimacheck_web import server
     from klimacheck_web.speicher import lade_standort_datei
     server.sp.lader = lade_standort_datei
-    from web.tests.test_profile import asgi
+    from web.tests.test_profile import asgi_getaktet as asgi
     admin = profile.COOKIE + "=" + profile.admin_cookie()
     def req(methode, pfad, daten=None, cookie=None):
         return asyncio.run(asgi(server.app, methode, pfad, daten, cookie))
@@ -78,6 +78,7 @@ class Neuinstallation(unittest.TestCase):
         p = subprocess.run([sys.executable, "-c", ABLAUF], env=self.env, cwd=self.r, capture_output=True, text=True,
                            timeout=300)
         self.assertEqual(p.returncode, 0, p.stderr[-3000:])
+        self.assertIn('Zugangsmodell 3', p.stdout)
         aus = json.loads(p.stdout.rsplit("ERGEBNIS ", 1)[1])
         self.assertEqual(aus["zugangsdatei"], self.env["KC_BENUTZER"])            # vom Installer angelegt
         self.assertEqual(aus["datei"], {"version": 3, "zugaenge": {}, "projekte": {}, "szenarioeigentum": {},
@@ -109,6 +110,58 @@ class Neuinstallation(unittest.TestCase):
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertIn("SERVERSTART", p.stdout)
+
+    def test_erstmeldung_nennt_tatsaechliche_dateiversion_in_deutsch_und_englisch(self):
+        for sprache, modelltext in [('de', 'Zugangsmodell 3'), ('en', 'access model 3')]:
+            with self.subTest(sprache=sprache):
+                ziel = self.r / sprache / 'zugaenge.json'
+                env = self.env | {'KC_BENUTZER': str(ziel), 'KC_SPRACHE': sprache}
+                p = subprocess.run([sys.executable, '-c',
+                    'import sys; sys.path[:0]=[sys.argv[1]]; import konfiguration; konfiguration.zugangsdatei_anlegen()',
+                    str(REPO / 'install')], env=env, cwd=self.r, capture_output=True, text=True, timeout=20)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertEqual(json.loads(ziel.read_text())['version'], 3)
+                self.assertIn(modelltext, p.stdout)
+
+
+class ASGITesthilfe(unittest.IsolatedAsyncioTestCase):
+    async def test_synchrone_route_verwendet_echten_thread_und_middleware(self):
+        import threading
+        from fastapi import FastAPI
+        app = FastAPI()
+        hauptthread = threading.get_ident()
+        @app.get('/probe')
+        def route():
+            return {'thread': threading.get_ident(), 'wert': 7}
+        @app.middleware('http')
+        async def middleware(request, call_next):
+            antwort = await call_next(request)
+            antwort.headers['X-Testmiddleware'] = 'durchlaufen'
+            return antwort
+        status, kopf, daten = await hilfe.asgi_getaktet(app, 'GET', '/probe')
+        self.assertEqual(status, 200)
+        self.assertEqual(daten['wert'], 7)
+        self.assertNotEqual(daten['thread'], hauptthread)
+        self.assertEqual(kopf[b'x-testmiddleware'], b'durchlaufen')
+
+    async def test_haengender_endpunkt_behaelt_das_fuenf_sekunden_zeitlimit(self):
+        import asyncio
+        from unittest.mock import patch
+        from fastapi import FastAPI
+        app = FastAPI()
+        abgebrochen = asyncio.Event()
+        @app.get('/haengt')
+        async def route():
+            try:
+                await asyncio.Event().wait()
+            finally:
+                abgebrochen.set()
+        # Der echte Abbruch läuft ab; der Beobachter ändert weder Frist noch Implementierung.
+        with patch.object(asyncio, 'wait_for', wraps=asyncio.wait_for) as warten:
+            with self.assertRaises(TimeoutError):
+                await hilfe.asgi_getaktet(app, 'GET', '/haengt')
+        self.assertTrue(abgebrochen.is_set())
+        self.assertEqual(warten.call_args.args[1], 5)
 
 
 if __name__ == "__main__":

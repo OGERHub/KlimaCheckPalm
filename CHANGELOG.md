@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Der isolierte Neuinstallationsablauf bis zu Projekt, Leitung, Mitglied und
+  eigenen Szenarien ist mit echten Endpunkten und Threads nachgewiesen.
+  Eine getaktete Testhilfe behält die bisherige Fünf-Sekunden-Frist bei;
+  Gegenproben prüfen Threadwechsel und tatsächlichen Abbruch. Die veraltete
+  Meldung zum Zugangsmodell nennt nun die unverändert geschriebene Version 3.
 - Die Installation fragt wichtige Parameter mit geladenen Vorgaben ab,
   im Assistenten vor dem Plan und im klassischen Dialog nun auch für
   Einzelrechner. Der Datenordner bleibt frei wählbar; die bisherige Vorgabe
