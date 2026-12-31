@@ -10,6 +10,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Die Hilfe zur Fallvorbereitung trennt gespeicherte Rezeptvorgaben von
+  erst beim Bau erzeugten PALM-Eingabewerten. Standardfallwahl,
+  Ausgabeabstände und Expertenfreigabe sind in Deutsch und Englisch
+  präzisiert. Die automatische Löserwahl heißt „nach Prozesszahl“;
+  Rechenregel und Grenzwerte bleiben erhalten. Ein API-Test prüft
+  Speichern, Eingabebau und Neuladen bei unveränderter Rezeptdatei.
 - Eigene Wetterreihen mit fehlender Zuordnung lassen sich auswählen, um
   Standort und Stationslage zu ergänzen. Das Fallformular speichert sie
   nach erfolgter Zuordnung; übrige Eingaben bleiben beim Neuladen erhalten.

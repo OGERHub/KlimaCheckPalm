@@ -540,3 +540,42 @@ Vom Repository-Stamm aus, mit `KC_PYTHON` wie in Rezept 11:
 
 Danach Literaturabgleich, Dokumentationsprüfung und Hilfebau wie in AGENTS.md.
 Es werden weder Dienste noch PALM gestartet; die Datenpfade sind temporär.
+
+## 14. Fallvorbereitung, Standardfälle und erzeugte Eingaben prüfen
+
+Die Auswahl prüft den Teilabgleich von Anleitung 8: Standardfälle und
+Ausgabeumfang, Rezeptvertrag, Laufkennung und Löserwahl sowie die
+zugehörigen Sprach- und Hilfetexte. Der zusätzliche API-Test speichert
+einen Standardfall, baut dessen Eingaben ohne Start und lädt das Rezept
+mit einem neuen Speicher. Rezeptdatei und Prüfsumme bleiben erhalten;
+die erzeugte PALM-Eingabeübersicht kommt getrennt hinzu und wird gegen
+die geschriebene Namelist geprüft. Das Komponentenprogramm prüft auch
+die beiden Löserbeschriftungen und Standardfallhilfen beim Sprachwechsel.
+
+Vom Repository-Stamm aus, mit `KC_PYTHON` wie in Rezept 11:
+
+```bash
+(
+  vorbereitung_pruef_tmp=$(mktemp -d)
+  export KC_UMGEBUNG="$vorbereitung_pruef_tmp/keine-umgebung.sh"
+  export KC_DATEN="$vorbereitung_pruef_tmp/daten" KC_JOBS="$vorbereitung_pruef_tmp/jobs"
+  export KC_PALM_ARBEIT="$vorbereitung_pruef_tmp/palm" KC_PROTOKOLL="$vorbereitung_pruef_tmp/web.jsonl"
+  export NUMBA_CACHE_DIR="$vorbereitung_pruef_tmp/numba" PYTHONDONTWRITEBYTECODE=1
+  export PYTHONPATH="$PWD/core:$PWD/web"
+  "${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
+    web.tests.test_sprachmodul web.tests.test_hilfebau \
+    core.tests.test_standardfaelle core.tests.test_palm_ausgabe core.tests.test_fallrezept.Fallrezept \
+    web.tests.test_web.Laufnamen web.tests.test_web.Druckloeser \
+    web.tests.test_profile.ProfilAPI.test_palm_forschungsparameter_aus_webformular \
+    web.tests.test_profile.ProfilAPI.test_ausgabeabstand_ohne_expertenfreigabe \
+    web.tests.test_profile.ProfilAPI.test_rezept_mit_mittelung_gleich_abstand_ohne_expertenmodus \
+    web.tests.test_profile.ProfilAPI.test_standardfall_im_unterricht \
+    web.tests.test_profile.ProfilAPI.test_standardfall_rezept_und_erzeugte_eingaben_nach_neuladen \
+    web.tests.test_profile.ProfilAPI.test_rans_nur_aus_forschungsformular_und_bau_desselben_rezepts \
+    web.tests.test_profile.ProfilAPI.test_rezept_vor_bau_anzeigen_download_und_projektgrenze
+  node web/tests/test_fallrezept_ui.js
+)
+```
+
+Literaturabgleich, Dokumentationsprüfung und Hilfebau folgen wie in AGENTS.md.
+Der Umfang umfasst keine PALM-Rechnung oder neue Browserabnahme.

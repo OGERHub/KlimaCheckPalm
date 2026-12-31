@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 8b0bfe5e2f2438a58aca02b3df87411b98ea766f5695a5e962628b64aca80339 -->
+<!-- source-sha256: 3d95c6ffe706855802e598526a19e134337a88c9481145ae8cd7c9a55aaae42d -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -832,13 +832,16 @@ the inputs and submits the simulation directly to the queue. Weather and
 computation settings stay fixed.
 
 From **Teaching**, review weather and settings separately from starting the run. **Save case recipe** in the **Review** step
-reserves a new job directory `KC_JOBS/<fall>` and freezes the input. Below the form you can then expand the full
+creates the job directory `KC_JOBS/<fall>` and binds the input state by checksums.
+Case weather or a series extract and any scenario measures are stored with the case.
+Below the form you can then expand the full
 recipe to inspect it or download it as JSON. **Build inputs only**
 generates the model files. **Start with this recipe** builds them and adds the case to the queue
 ([run management](../../laufverwaltung.md), German). The scheduler waits for free cores and memory when the host is busy. Case names follow
 `<kürzel>_<szenario>_<kennung>`, e.g. `liebi_1_liebig_2027_plan_8e15ec3e`. `<kürzel>` is the project short name (given
 when the project is created or suggested from its title, shown in brackets after the project name), `<kennung>` a
-checksum of the run parameters. Equal parameters give the same name; if the run already exists, a message appears instead
+checksum of inputs, computation settings and software state. With the same input and software state,
+equal computation settings give the same name; if the run already exists, a message appears instead
 of a second run. Process count and pressure solver do not count. The **Parameters** button after the run selection shows the run's
 parameters, for comparisons and for B also the differences. Older runs keep their names, e.g.
 `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
@@ -1000,24 +1003,30 @@ parameters, for comparisons and for B also the differences. Older runs keep thei
 
 The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.yaml` (LES only),
 `<fall>_kern.npy`, `<fall>_fall.json` (summary with weather profile, mode, grid, buffers and vegetation report),
-`<fall>_antrieb.json`, `<fall>_szenario.json` for scenarios, and `fall_bauen.log`.
+`<fall>_antrieb.json` for an idealised day or `<fall>_antrieb_reihe.json` for a time series,
+`<fall>_szenario.json` for scenarios, and `fall_bauen.log`.
 
 ### Standard case and output scope
 
-Under **Calculation mode**, choose a **standard case**. It sets the calculation mode, output scope
+In the **Computation** step, choose a **standard case** if your account can change
+the computation mode. **No standard case** uses your other settings and their defaults.
+A standard case sets the calculation mode, output scope
 and output interval to suit the question ([ADR 0006](../../adr/0006-palm-konfiguration-und-ausgabekatalog.md)):
 
 | Standard case | Mode | Output | Available in | Notes |
 | --- | --- | --- | --- | --- |
 | School lab | Surface | minimal, hourly | Teaching, Research | none |
 | Urban climate adaptation | LES, full physics | standard, hourly | Research (LES is only available there) | Plant canopy model only if the site has crowns |
-| Forest stand climate | LES, full physics | standard, hourly | Research | Soil moisture as eight layer values in PALM expert mode (required); the case build stops without crowns |
-| Expert | free | free | Research | All settings in PALM expert mode |
+| Forest stand climate | LES, full physics | standard, hourly | Research with PALM expert permission | Soil moisture as eight layer values in PALM expert mode (required); the case build stops without crowns |
+| Expert | free | free | Research with PALM expert permission | Your own settings in PALM expert mode; no standard-case defaults |
 
 “Full physics” means offline nesting with the turbulence generator, radiation with reflections,
 land and urban surfaces, the plant canopy model with transpiration, and biometeorology, without
-cloud physics or rain. Your own values in PALM expert mode take precedence over the defaults. After
-the build, all values are recorded in the case recipe. A soil moisture above the saturation of the soil type is
+cloud physics or rain. Your own values in PALM expert mode take precedence over the defaults.
+The chosen standard case's defaults are already explicit in the recipe when it is saved.
+Further values derived during the build appear afterwards in **Generated PALM inputs**.
+The build adds the case summary without rewriting the saved recipe.
+A soil moisture above the saturation of the soil type is
 allowed; as in PALM, the saturation is used and the interface points this out.
 
 The **output scope** (`output_level`) sets what PALM stores. **minimal** (surface mode and RANS)
@@ -1028,6 +1037,11 @@ diagnostics, directional radiation and building fields, and wall, window and
 greening temperatures by layer. This increases storage requirements. Without crowns, the plant canopy
 outputs are omitted; the build record and the run report say so. The run report also states that
 PALM computes crown transpiration with a fixed soil moisture ([Own physics](../../palm/eigene-physik.md), section 7).
+The build record lists the resolved outputs and omissions due to inactive models.
+In Research, LES output intervals of 60 or 30 minutes are available without expert permission
+where the profile allows this. Other intervals, a custom averaging window and a different
+output scope need PALM expert permission. Standard-case selections and custom values
+are checked together.
 
 ### PALM parameters for research runs
 
@@ -1037,8 +1051,9 @@ detail**. The first time you open it in a session, a warning asks you to confirm
 can make runs longer or make them fail. Without confirmation the section stays closed. Administrators have the
 section in their own account. Each parameter group in it is a collapsed section of its own. For LES it also has the
 **pressure solver**: automatic (default, `poisfft_sm` from 8 processes, otherwise `poisfft`), `poisfft` or
-`poisfft_sm`. `poisfft_sm` needs at least 4 cores; if the domain runs with fewer, the choice is refused. The pressure
-solver does not change the result and is not part of the run ID.
+`poisfft_sm`. `poisfft_sm` needs at least 4 computation processes; if the domain runs with fewer,
+the choice is refused. “Automatic” selects by process count, rather than a timing measurement
+of this case. The build records the solver and process count. The pressure solver is not part of the run ID.
 
 Long settings are collapsed at every level: **View / edit weather values**, **More computation settings** (with
 many fields split by topic into groups that open separately), **Fine-tune** and **PALM parameters in
@@ -1057,10 +1072,11 @@ surface spin-up. The input summary lists the values used.
 
 You can set grid parameters, LES numerics, spin-up, output
 intervals and selected soil, radiation and vegetation parameters. Blank fields
-use the case builder's defaults. Saving records your settings in the case
+follow their documented defaults. Saving records your settings in the case
 recipe. Surface spin-up adjusts soil and surfaces. Atmospheric spin-up delays
 the LES output. **Build inputs only** adds the **Generated PALM inputs** table
-to the recipe.
+alongside the recipe. It also names each entry's source, such as the namelist,
+case build or PALM default. This overview of built inputs stays separate from the saved recipe.
 
 ## 9. Start and monitor a simulation
 

@@ -356,7 +356,7 @@ globalThis.KCFallformular=(()=>{
    for(const [id,g] of Object.entries(gruppen))g.gruppe.hidden=!sichtbareGruppen.has(id);
    dlHilfe.rahmen.hidden=modell!=='les';dlInput.disabled=box.hidden||modell!=='les'||!meta.palm_bearbeiten;
    dlHilfe.beschriften(U('ui.palm.pressure_solver','Drucklöser (psolver)'),[T('ui.palm.pressure_solver_help')]);
-   dlInput.options[0].textContent=U('ui.palm.pressure_solver_auto','automatisch (schnellster)');
+   dlInput.options[0].textContent=U('ui.palm.pressure_solver_auto','automatisch (nach Prozesszahl)');
   }
   function lesen(){
    const werte={};

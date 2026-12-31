@@ -247,6 +247,13 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  info.onclick();assert(hilfe.hidden);assert.equal(info.attrs['aria-expanded'],'false');
  felder.aktualisieren('wissenschaft','les');
  assert.equal(felder.druckloeser(),'nach_prozessen','Drucklöser: Vorgabe automatisch');
+ for(sprache of ['de','en']){
+  felder.aktualisieren('wissenschaft','les');
+  const dl=panel.querySelector('#ff-palm-druckloeser');
+  assert.equal(dl.options[0].textContent,sprache==='de'?'automatisch (nach Prozesszahl)':'automatic (by process count)');
+  assert.equal(felder.druckloeser(),'nach_prozessen','Sprachwechsel erhält die automatische Auswahlregel');
+ }
+ sprache='en';felder.aktualisieren('wissenschaft','les');
  assert(!atmos.hidden);
  assert.equal(atmos.children[1].children[0].children.at(-1).children[0].textContent,
   texte['ui.palm.parameter_help.max_timestep_s']);
@@ -632,6 +639,14 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(schule.querySelector('#ff-aktion-ansehen').textContent,'View study area');
   const wahl=schule.querySelector('#ff-standardfall');
   assert.deepEqual(Array.from(wahl.options,o=>o.value),['','school_lab']);
+  for(sprache of ['de','en']){
+   for(const fn of seitenEvents.get('kc-sprache'))fn();
+   await new Promise(resolve=>setImmediate(resolve));
+   const text=wahl.parentElement.children.at(-1).children[0].textContent;
+   assert(text.includes(sprache==='de'?'beim Speichern':'when it is saved'),text);
+   assert(text.includes(sprache==='de'?'Erzeugte PALM-Eingabewerte':'Generated PALM inputs'),text);
+   assert.deepEqual(Array.from(wahl.options,o=>o.value),['','school_lab'],'Sprachwechsel erhält die Standardfallauswahl');
+  }
   wahl.value='school_lab';wahl.dispatchEvent({type:'change'});
   assert.equal(schule.querySelector('#ff-feld-modus').value,'oberflaeche');
   schule.querySelector('#ff-tab-pruefen').click();

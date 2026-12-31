@@ -1,5 +1,17 @@
 # DECISIONS – Entscheidungen
 
+## Fallvorbereitung, Standardfälle und erzeugte Eingaben abgleichen (31.12.2026)
+
+Die Projektleitung setzt den Fachabgleich nach dem Wetterblock fort.
+Der nächste Teil von Anleitung 8 betrifft das Speichern von Fallrezepten,
+Standardfälle, Ausgabeumfang und PALM-Expertenparameter. Deutsch,
+Englisch und zugehörige Erklärtexte werden gegen Formular, Rezeptvertrag
+und Fallbau abgeglichen. Gespeicherte Rezeptwerte und die nach dem Bau
+zusätzlich angezeigten PALM-Eingabewerte werden unterschieden. Die
+Löserwahl wird mit ihrer vorhandenen Auswahlregel und Dokumentation
+beschrieben, ohne pauschale Zusage identischer numerischer Ergebnisse.
+Rechenregeln, Vorgaben, Parameterkatalog und Zugriffsrechte bleiben erhalten.
+
 ## Messreihen zuordnen und Stationsbezug erklären (31.12.2026)
 
 Die Projektleitung gibt die Reparatur des vorgelegten Zuordnungswegs frei:

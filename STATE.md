@@ -1,5 +1,55 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Fallvorbereitung, Standardfälle und Eingabewerte (31.12.2026)
+
+Der Einstieg von Anleitung 8 sowie die Abschnitte zu Standardfällen,
+Ausgabeumfang und PALM-Expertenparametern sind in Deutsch und Englisch
+gegen Formular, Rezeptvertrag und Fallbau abgeglichen. Die Hilfe benennt
+den mit Prüfsummen gebundenen Eingabestand, Wetterprofil beziehungsweise
+Reihenausschnitt und den Eingabe-/Softwarebezug der Laufkennung.
+Standardfälle mit zusätzlichen Pflichtangaben sind mit ihrer vorhandenen
+Expertenfreigabe beschrieben; die freien LES-Ausgabeabstände bleiben von
+eigenem Ausgabeumfang und Mittelungsfenster unterschieden.
+
+Die Texte trennen die beim Speichern aufgelösten Standardfallvorgaben vom
+zusätzlichen Ergebnis des Eingabebaus. Der neue Test speichert über die
+Formular-API das Schülerlabor, baut dessen Eingaben ohne Start und lädt
+den Fall über die Rezept-API mit einem neuen Speicher. Das Rezept enthält
+vor dem Bau bereits die Standardfallvorgaben; der Bau ergänzt getrennt
+die Eingabeübersicht. Rezeptdatei und Prüfsumme bleiben erhalten. Die
+ausgelesene Vorlaufdauer wird gegen die tatsächlich geschriebene Namelist
+geprüft, nicht gegen einen zweiten Aufruf derselben Ableitungsfunktion.
+
+Die automatische Löserwahl heißt in beiden Sprachen und im deutschen
+Rückfalltext „nach Prozesszahl“. Die Hilfe nennt die bestehende Auswahlregel
+und die dokumentierte Löser-/Prozessangabe, ohne einen gemessenen schnellsten
+Löser oder gleiche numerische Ergebnisse zu versprechen. Rechenregel,
+Schwellen, Parameterkatalog, Laufkennung und Rechte wurden nicht geändert.
+
+Auf Basis von `a707a19` plus diesem Arbeitsstand bestanden 92 ausgewählte
+Python-Tests und das JavaScript-Komponentenprogramm des Fallformulars.
+Geprüft sind auch bestehende Rechte für Standardfälle und Expertenparameter,
+freie Ausgabeabstände, RANS sowie Laufkennung und Löserwahl. Die neuen
+Oberflächenzusicherungen prüfen tatsächliche Beschriftungen und Hilfetexte
+in Deutsch und Englisch mit erhaltener Auswahl beim Sprachwechsel.
+Der Aufruf mit temporären Daten-, Job-, Protokoll- und Cachepfaden steht im
+[Prüfrezept](docs/werkzeuge.md#14-fallvorbereitung-standardfälle-und-erzeugte-eingaben-prüfen).
+Verwendet wurde die bestehende venv unter `~/dev/klimacheck/.venv`, mit
+Quellpfaden dieses öffentlichen Checkouts.
+
+Literaturabgleich, Dokumentationsprüfung einschließlich Aktualitätsprüfung
+und Hilfebau bestanden. Beide Nutzerhilfen sind neu gebaut; Adminhilfen
+und Datenschutzseiten sind unverändert.
+
+Dies ist ein Teilabgleich von Anleitung 8. Die übrigen Aussagen zu
+Rechenarten, Antrieb, Initialisierung, Puffer und Gitter behalten ihre
+jeweiligen bisherigen Nachweise und offenen Rest; der gesamte Abschnitt
+ist damit nicht als abgeschlossen bezeichnet. Anleitung 9–13,
+OpenData-Gesamtabgleich und Handbuchbau bleiben offen beziehungsweise
+zurückgestellt. Änderungen stehen im Arbeitsbaum; eine neue Browserprüfung
+oder Bereitstellung im laufenden Dienst ist nicht nachgewiesen. Dienste,
+Warteschlangen und PALM wurden nicht gestartet.
+
 ## Messreihen: Zuordnungsweg und Stationsbezug (31.12.2026)
 
 Nach Freigabe durch die Projektleitung ist eine eigene Reihe mit fehlender
@@ -50,8 +100,8 @@ brach in der installierten Playwright-Umgebung mit
 keinen neuen Browsernachweis und keine Aussage zur Bereitstellung im
 laufenden Dienst. Die Installation wurde nicht verändert. Dienste,
 Warteschlangen und PALM wurden nicht gestartet; alle Testdaten sind
-künstlich und liegen in temporären Ordnern. Der gesamte Wetterblock steht
-weiter im Arbeitsbaum auf Basis von `04c553b`.
+künstlich und liegen in temporären Ordnern. Der gesamte Wetterblock ist
+inzwischen mit `a707a19` committet; eine Bereitstellung ist nicht nachgewiesen.
 
 ## Fachabgleich 0.3: Wetterhilfe und Zeitreihenvorschau (31.12.2026, Teilstand)
 
@@ -1009,8 +1059,8 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `04c553b`; der anschließende Teilabgleich
-der Wetterhilfe und Zeitreihenvorschau steht im Arbeitsbaum. Die Projektleitung bestätigt
+Abgeglichen mit dem Git-Verlauf bis `a707a19`; der anschließende Teilabgleich
+der Fallvorbereitung und Eingabewerte steht im Arbeitsbaum. Die Projektleitung bestätigt
 die bisherigen Browserprüfungen als positiv; ältere gegenteilige Statusangaben
 unten dokumentieren den damaligen Nachweisstand. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
@@ -1054,7 +1104,8 @@ auf ihre jeweils genannten Quellstände.
 | Materialhinweise und kurze Pufferkarten | Text-/Pufferänderungen in `f29549b`; zusätzliche Tests, Anleitung und damalige Statusnachführung in `612b343` | Damals 55 Tests und drei JavaScript-Komponentenprogramme bestanden; auf `612b343` erneut 57 Tests und dieselben drei Programme bestanden; bisherige Browserbedienung von der Projektleitung positiv bestätigt |
 | Kartierung, Planvorlagen und Schatten | Beschreibender Abgleich DE/EN, Sonnenstunden-Erklärtext und zusätzliche Testzusicherungen in `01289de` | 94 ausgewählte Python-Tests und drei JavaScript-Komponentenprogramme bestanden; gespeicherte Kartierung erneut geladen, Planumprojektion und Sonnenstundensumme geprüft; kein neuer Browser-/QGIS-/Live-Luftbildnachweis, übrige Anleitung und Bereitstellung offen |
 | Allgemeine Standortdarstellung und Bodenprofile | Teilabgleich Anleitung 4 DE/EN, präzisierte Bodenlegende und zusätzliche Tests in `04c553b` | 109 Python-Tests und drei JavaScript-Komponentenprogramme bestanden; Paket-/Szenariorundlauf bis PALM-Felder und Bodentypmarkierung geprüft; übrige Unterabschnitte von 4, Wetterkapitel und spätere Anleitungsteile bleiben offen, Bereitstellung nicht nachgewiesen |
-| Wetterhilfe, Zeitreihenvorschau und Zuordnungsweg | Anleitung 7 DE/EN, Vorschau-/Feldtexte, Stationslage und freigegebene Funktionskorrektur auf Basis von `04c553b` im Arbeitsbaum | 141 Python-Tests und drei JavaScript-Komponentenprogramme bestanden; Zuordnung über API, Neuladen, Rezept und Fallbau einer standortfremden eigenen Reihe geprüft; Browserprobe an Playwright-Fehler gescheitert, Bereitstellung im Dienst nicht nachgewiesen |
+| Wetterhilfe, Zeitreihenvorschau und Zuordnungsweg | Anleitung 7 DE/EN, Vorschau-/Feldtexte, Stationslage und freigegebene Funktionskorrektur in `a707a19` | 141 Python-Tests und drei JavaScript-Komponentenprogramme bestanden; Zuordnung über API, Neuladen, Rezept und Fallbau einer standortfremden eigenen Reihe geprüft; Browserprobe an Playwright-Fehler gescheitert, Bereitstellung im Dienst nicht nachgewiesen |
+| Fallvorbereitung, Standardfälle und Eingabewerte | Teilabgleich Anleitung 8 DE/EN, präzisierte Standardfall-/Lösertexte und zusätzlicher API-Rundlauf auf Basis von `a707a19` im Arbeitsbaum | 92 Python-Tests und Fallformular-Komponentenprogramm bestanden; unveränderte Rezeptdatei und getrennte PALM-Eingabeübersicht nach Bau und Neuladen geprüft; übriger Abschnitt 8, spätere Kapitel und Bereitstellung offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

@@ -1004,6 +1004,45 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("POST", "/api/fall/formular", {**wald, "ablauf": "wissenschaft",
                                   "rechnung": {**wald["rechnung"], "ensemble": 1}}, admin=True)[0], 200)
 
+    def test_standardfall_rezept_und_erzeugte_eingaben_nach_neuladen(self):
+        """Gespeichertes Rezept bleibt beim Bau erhalten; erzeugte PALM-Werte kommen getrennt hinzu."""
+        from klimacheck_core.standort import schreibe_paket
+
+        self.schule()
+        standort, _ = self.sp.standort("hof")
+        schreibe_paket(standort, self.sp.paket_ordner("hof"))
+        q = {"standort": "hof", "szenario": "ist", "ablauf": "unterricht",
+             "rechnung": {"modus": "oberflaeche", "palm": {"standard_case": "school_lab"}}}
+        code, _, plan = self.api("POST", "/api/fall/formular", q, admin=True)
+        self.assertEqual(code, 200, plan)
+        fall = plan["fall"]
+        rezeptdatei = self.sp.k.jobs / fall / f"{fall}_rezept.json"
+        original = rezeptdatei.read_bytes()
+        self.assertFalse(plan["gebaut"])
+        self.assertIsNone(plan["palm_eingaben"])
+        self.assertEqual(plan["rezept"]["rechnung"]["palm"], {
+            "standard_case": "school_lab", "output_level": "minimal", "output_interval_s": 3600})
+        self.assertNotIn("surface_spinup_h", plan["rezept"]["rechnung"]["palm"])
+
+        code, _, bau = self.api("POST", "/api/fall/ausfuehren", {
+            "fall": fall, "sha256": plan["sha256"], "starten": False}, admin=True)
+        self.assertEqual(code, 200, bau)
+        self.assertEqual(bau["ausgabe"]["stufe"], "minimal")
+        self.assertEqual(rezeptdatei.read_bytes(), original)
+        self.server.sp = Speicher(self.sp.k, lader=self.sp.lader)
+        code, _, neu = self.api("GET", "/api/fall/rezept?fall=" + fall, admin=True)
+        self.assertEqual(code, 200, neu)
+        self.assertTrue(neu["gebaut"])
+        self.assertEqual(neu["rezept"], plan["rezept"])
+        self.assertEqual(neu["sha256"], plan["sha256"])
+        zeit = neu["palm_eingaben"]["time"]
+        self.assertEqual((zeit["surface_spinup_h"]["wert"], zeit["surface_spinup_h"]["quelle"]), (24, "namelist"))
+        self.assertEqual(zeit["output_interval_s"]["wert"], 3600)
+        self.assertEqual(zeit["output_level"]["wert"], "minimal")
+        namelist = (self.sp.k.jobs / fall / "INPUT" / f"{fall}_p3d").read_text()
+        self.assertRegex(namelist, r"spinup_time\s*=\s*86400(?:\.0)?[,\s]")
+        self.assertEqual(rezeptdatei.read_bytes(), original)
+
     def test_rans_nur_aus_forschungsformular_und_bau_desselben_rezepts(self):
         from klimacheck_core.standort import schreibe_paket
 

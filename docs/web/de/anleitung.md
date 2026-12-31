@@ -863,13 +863,16 @@ Schritt **Prüfen** die Eingaben und übergibt die Rechnung direkt an die
 Warteschlange. Wetter und Rechenwerte bleiben dabei fest.
 
 Ab **Unterricht** prüfst du Wetter und Einstellungen getrennt vom Start. **Fallrezept speichern** im Schritt
-**Prüfen** reserviert einen neuen Jobordner `KC_JOBS/<fall>` und friert die Eingaben ein. Das vollständige Rezept
+**Prüfen** legt den Jobordner `KC_JOBS/<fall>` an und bindet den Eingabestand mit Prüfsummen.
+Fallwetter beziehungsweise Reihenausschnitt und gegebenenfalls Szenariomaßnahmen werden im Fall abgelegt.
+Das vollständige Rezept
 lässt sich danach unter dem Formular aufklappen und als JSON herunterladen. **Nur Eingaben bauen** erzeugt daraus die Modelldateien;
 **Mit diesem Rezept starten** baut sie und reiht den Fall in die Warteschlange ein ([Laufverwaltung](../../laufverwaltung.md)).
 Bei belegtem Rechner wartet der Start auf freie Kerne und Arbeitsspeicher.
 Fallnamen: `<kürzel>_<szenario>_<kennung>`, z. B. `liebi_1_liebig_2027_plan_8e15ec3e`. `<kürzel>` ist das Projektkürzel
 (beim Anlegen des Projekts angegeben oder aus dem Titel vorgeschlagen, in Klammern hinter dem Projektnamen), `<kennung>`
-eine Prüfsumme der Rechenparameter. Gleiche Parameter ergeben denselben Namen; gibt es den Lauf schon, kommt eine Meldung
+eine Prüfsumme aus Eingaben, Recheneinstellungen und Softwarestand. Bei gleichem Eingabe- und Softwarestand
+ergeben gleiche Recheneinstellungen denselben Namen; gibt es den Lauf schon, kommt eine Meldung
 statt eines zweiten Laufs. Prozesszahl und Drucklöser zählen nicht mit. Der Knopf **Parameter** hinter der Laufauswahl zeigt die
 Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Läufe behalten ihre Namen, etwa
 `kc_liebig_ist_ofl_v0_2_0_1`. Ein bestehender Ordner wird nie überschrieben.
@@ -1032,25 +1035,31 @@ Parameter des Laufs, beim Vergleich und bei B dazu die Unterschiede. Ältere Lä
 
 Nach dem Fallbau liegen im Jobordner unter anderem `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.yaml`
 (nur LES), `<fall>_kern.npy`, `<fall>_fall.json` (Zusammenfassung mit Meteo-Profil, Modus,
-Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
+Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json` beim Idealtag oder
+`<fall>_antrieb_reihe.json` bei einer Zeitreihe, bei Szenarien
 `<fall>_szenario.json` und `fall_bauen.log`.
 
 ### Standardfall und Ausgabeumfang
 
-Unter **Rechenart** wählst du einen **Standardfall**. Er stellt Rechenart, Ausgabeumfang und
+Im Schritt **Rechnung** wählst du einen **Standardfall**, soweit die Rechenart für deinen Zugang
+änderbar ist. Mit **Kein Standardfall** verwendest du die sonstigen Einstellungen und Vorgaben.
+Ein Standardfall stellt Rechenart, Ausgabeumfang und
 Ausgabeintervall passend zur Fragestellung ein ([ADR 0006](../../adr/0006-palm-konfiguration-und-ausgabekatalog.md)):
 
 | Standardfall | Rechenart | Ausgabe | Wählbar | Besonderheit |
 | --- | --- | --- | --- | --- |
 | Schülerlabor | Oberfläche | minimal, stündlich | Unterricht, Forschung | keine |
 | Klimaanpassung Stadt | LES, volle Physik | standard, stündlich | Forschung (LES gibt es nur dort) | Pflanzenmodell nur, wenn der Standort Kronen hat |
-| Bestandsklima Wald | LES, volle Physik | standard, stündlich | Forschung | Bodenfeuchte als acht Schichtwerte im PALM-Expertenmodus (Pflicht); ohne Kronen bricht der Fallbau ab |
-| Experte | frei | frei | Forschung | alle Einstellungen im PALM-Expertenmodus |
+| Bestandsklima Wald | LES, volle Physik | standard, stündlich | Forschung mit PALM-Expertenfreigabe | Bodenfeuchte als acht Schichtwerte im PALM-Expertenmodus (Pflicht); ohne Kronen bricht der Fallbau ab |
+| Experte | frei | frei | Forschung mit PALM-Expertenfreigabe | eigene Einstellungen im PALM-Expertenmodus, keine Standardfallvorgaben |
 
 „Volle Physik“ heißt: Offline-Nesting mit Turbulenzgenerator, Strahlung mit Reflexionen,
 Land- und Stadtoberfläche, Pflanzenmodell mit Transpiration und Biometeorologie; ohne
-Wolkenphysik und Regen. Eigene Werte im PALM-Expertenmodus gehen den Vorgaben vor; nach dem Bau
-stehen alle Werte im Fallrezept. Eine Bodenfeuchte über der Sättigung des Bodentyps ist erlaubt; gerechnet wird
+Wolkenphysik und Regen. Eigene Werte im PALM-Expertenmodus gehen den Vorgaben vor.
+Die Vorgaben des gewählten Standardfalls stehen bereits beim Speichern ausdrücklich im Fallrezept.
+Weitere, erst beim Bau abgeleitete Werte zeigt danach die Tabelle **Erzeugte PALM-Eingabewerte**;
+der Bau ergänzt die Fallzusammenfassung, ohne das gespeicherte Rezept umzuschreiben.
+Eine Bodenfeuchte über der Sättigung des Bodentyps ist erlaubt; gerechnet wird
 wie in PALM mit der Sättigung, die Oberfläche weist darauf hin.
 
 Der **Ausgabeumfang** (`output_level`) legt fest, was PALM speichert:
@@ -1062,6 +1071,11 @@ Flüsse, Diagnosen, richtungsabhängige Strahlungs- und Gebäudefelder sowie
 Wand-, Fenster- und Begrünungstemperaturen nach Schicht. Der Speicherbedarf steigt. Ohne Kronen entfallen die Größen des Pflanzenmodells; das
 steht im Bauprotokoll und im Einzelbericht. Der Einzelbericht nennt außerdem, dass PALM die
 Transpiration der Kronen mit fester Bodenfeuchte rechnet ([Eigene Physik](../../palm/eigene-physik.md), Abschnitt 7).
+Die aufgelöste Ausgabeliste und Auslassungen wegen nicht aktiver Modelle stehen im Bauprotokoll.
+Bei LES lässt sich der Ausgabeabstand in Forschung ohne Expertenfreigabe auf 60 oder 30 Minuten
+setzen, soweit das Profil ihn freigibt. Ein anderer Abstand, ein eigenes Mittelungsfenster
+und ein anderer Ausgabeumfang brauchen die PALM-Expertenfreigabe. Die Wahl des Standardfalls
+und eigene Werte werden zusammen geprüft.
 
 ### PALM-Parameter für Forschungsläufe
 
@@ -1071,8 +1085,9 @@ zusätzlich den **PALM-Expertenmodus** freigegeben hat. Dann steht im Schritt Re
 experimentell und können Läufe verlängern oder abbrechen lassen. Ohne Zustimmung bleibt der Abschnitt zu. Admins haben
 den Abschnitt im eigenen Zugang. Jede Parametergruppe darin ist ein eigener zugeklappter Abschnitt. Bei LES steht dort
 auch der **Drucklöser**: automatisch (Vorgabe, `poisfft_sm` ab 8 Prozessen, sonst `poisfft`), `poisfft` oder
-`poisfft_sm`. `poisfft_sm` braucht mindestens 4 Kerne; rechnet das Gebiet mit weniger, wird die Wahl verweigert. Der
-Drucklöser ändert das Ergebnis nicht und gehört nicht zur Laufkennung.
+`poisfft_sm`. `poisfft_sm` braucht mindestens 4 Rechenprozesse; rechnet das Gebiet mit weniger,
+wird die Wahl verweigert. „Automatisch“ wählt nach der Prozesszahl, nicht nach einer Zeitmessung
+dieses Falls. Der Bau dokumentiert Löser und Prozesszahl. Der Drucklöser gehört nicht zur Laufkennung.
 
 Lange Einstellungen sind in jeder Stufe zugeklappt: **Wetterwerte ansehen / bearbeiten**, **Weitere
 Recheneinstellungen** (bei vielen Feldern nach Thema in einzeln aufklappbare Gruppen geteilt), **Genauer einstellen**
@@ -1090,11 +1105,13 @@ Wenn du die Dauer offenlässt, berechnet PALM 15 Minuten Strömung nach dem
 Oberflächenvorlauf. Die Eingabeübersicht zeigt die verwendeten Werte.
 
 Hier lassen sich Gitter, LES-Numerik, Vorlauf, Ausgabeabstände und ausgewählte
-Parameter für Boden, Strahlung und Vegetation festlegen. Leere Felder verwenden
-die Vorgabe des Fallbauers. Beim Speichern entsteht ein Fallrezept mit den
+Parameter für Boden, Strahlung und Vegetation festlegen. Leere Felder folgen den
+jeweils dokumentierten Vorgaben. Beim Speichern entsteht ein Fallrezept mit den
 gewählten Werten. Der Oberflächenvorlauf wirkt auf Boden und Oberflächen.
 Die atmosphärische Einlaufphase verschiebt die Ausgabe der LES. Mit **Nur Eingaben
-bauen** erscheint am Rezept die Tabelle **Erzeugte PALM-Eingabewerte**.
+bauen** erscheint am Rezept die Tabelle **Erzeugte PALM-Eingabewerte**. Sie nennt auch
+die Herkunft der Einträge, etwa Namelist, Fallbau oder PALM-Vorgabe. Diese Übersicht
+der gebauten Eingaben bleibt vom gespeicherten Rezept getrennt.
 
 ## 9. Simulation starten und verfolgen
 
