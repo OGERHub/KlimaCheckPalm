@@ -1170,6 +1170,10 @@ class Ergebnis(unittest.TestCase):
             self.assertTrue(np.allclose(p0, 0.0))          # 0 W/m² überall -> 0 %, keine Division durch 0
             sh, _ = ergebnisse.feld(job, "f", "sun_hours", 1)
             self.assertEqual([float(sh[0, j]) for j in range(4)], [0.0, 0.5, 0.0, 0.5])
+            # Die Sonnenstundenkarte zeigt die Fenstersumme, auch bei Auswahl der ersten Ausgabe.
+            sh_frueh, t_frueh = ergebnisse.feld(job, "f", "sun_hours", 0)
+            np.testing.assert_array_equal(sh_frueh, sh)
+            self.assertEqual(t_frueh, -1800.0)
             kurve = ergebnisse.sonnenstunden_daten(job, "f")["kurve"]
             self.assertEqual([float(kurve[0, 0, 1]), float(kurve[1, 0, 1])], [0.0, 0.5])
 

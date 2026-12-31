@@ -3795,7 +3795,7 @@
  "quantity.direct_sun.title": "Direct sun",
  "quantity.direct_sun.explanation": "Share of direct sun reaching the ground and roofs relative to an unshaded horizontal surface at the same time: 0% in full shade, 100% in full sun, with partial shade beneath tree crowns in between.",
  "quantity.sun_hours.title": "Sunshine duration",
- "quantity.sun_hours.explanation": "Sunshine duration over at most the last 24 hours of stored output. Each output interval counts when solar elevation is at least 3° and direct normal radiation exceeds 120 W/m². The 3° limit is an assumption. Coarse intervals resolve short changes in shade only approximately.",
+ "quantity.sun_hours.explanation": "Sunshine duration over at most the last 24 hours of stored output. Each output interval counts when solar elevation is at least 3° and direct normal radiation exceeds 120 W/m². Coarse intervals resolve short changes in shade only approximately.",
  "quantity.variant.run_sum_wmo": "sum over the run, WMO > 120 W/m² from 3°",
  "ui.results.old_palm_shade": "Direct sun and sunshine duration (PALM): not in output; a new run is required.",
  "ui.results.weather_kind.ideal": "Ideal day: synthetic weather, no measurement",

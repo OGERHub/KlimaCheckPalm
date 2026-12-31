@@ -1,5 +1,63 @@
 # STATE – Stand der Umsetzung
 
+## Fachabgleich 0.3: Kartierung, Planvorlagen und Schatten (31.12.2026)
+
+Die bisher als Rest von Anleitung 6 geführten Abschnitte zu Kartierung,
+Planvorlagen und Schatten sind in Deutsch und Englisch beschreibend gegen
+Oberfläche, Speicherung, Rechteprüfung und Ergebnisleser abgeglichen.
+Der englische Lernpfadeinstieg nennt jetzt Modellbau. Der Luftbildtext
+unterscheidet das automatische Einschalten beim Leerprojekt vom späteren
+Umschalten und beschreibt den flüchtigen Bildcache. Planrechte,
+gemeinsame Ablage am Basisstandort, synthetische Modellstandorte,
+Überdeckungsstichprobe und Rasterablage außerhalb von Git sind präzisiert.
+Die veraltete Schattenansicht entfällt aus der Beschreibung.
+
+Der Schattenabschnitt trennt PALM-Strahlung und die daraus abgeleiteten
+Prozentwerte und Sonnenstunden. Kartensumme und fortlaufender Tagesgang
+sind unterschieden. Größenbeschreibung und Sprachkataloge bezeichnen die
+bereits dokumentierte WMO-Rechengrenze nicht länger als eigene Annahme.
+Rechenwege, Schwellen, Parameterwerte, Speicherung und Zugriffsregeln
+wurden nicht geändert.
+
+Ein neuer Test prüft einen gespeicherten WGS84-Plan auf einem gedrehten
+UTM-Modellgitter gegen eine räumlich konstante Farbfläche, einschließlich
+unveränderter Originaldatei. Der bestehende Leerprojekt-API-Test lädt die
+gespeicherte Kartierung mit einem neuen Speicher erneut und prüft wirksame
+Raster, Maßnahmen und weiterhin private Sichtbarkeit. Der Sonnenstundentest
+prüft zusätzlich die Kartensumme bei Auswahl der ersten Ausgabe.
+
+Auf Basis von `612b343` plus diesen Änderungen bestanden 94 ausgewählte
+Python-Tests und die drei JavaScript-Komponentenprogramme für eigene
+Beläge, Fallformular und Hilfeknopf. Die Auswahl steht als
+[Prüfrezept](docs/werkzeuge.md#11-materialabschluss-und-anleitung-6-prüfen)
+in der Werkzeugübersicht. Verwendet wurde die bestehende KlimaCheck-venv unter
+`~/dev/klimacheck/.venv`, mit Quellpfaden dieses öffentlichen Checkouts
+und einem beschreibbaren Numba-Cache unter `/tmp`, wie im vorhandenen
+[Prüfrezept](docs/werkzeuge.md#8-gezielte-prüfung-der-befundbereinigung).
+Der erste Aufruf mit Systempython scheiterte an dessen älterem Pydantic;
+der anschließende erweiterte Lauf ohne eigenen Numba-Cache an der nur
+lesbaren externen Python-Umgebung. Die Testbedingungen wurden berichtigt,
+Tests und Zusicherungen blieben erhalten.
+
+Literaturabgleich, Dokumentationsprüfung einschließlich Aktualitätsprüfung
+und Hilfebau bestanden. Beide Nutzerhilfen sind neu gebaut; Adminhilfen
+und Datenschutzseiten bleiben unverändert. Der direkte Vergleich des
+Größenkatalogs mit `612b343` bestätigt unveränderte numerische Einträge;
+in beiden Sprachkatalogen ist jeweils nur der Sonnenstunden-Erklärtext geändert.
+
+Die aktuelle Ergänzung ist noch nicht committet oder als im Dienst
+bereitgestellt nachgewiesen. Es gab keinen neuen Browserlauf, keine
+QGIS-Bedienprüfung und keinen Liveabruf eines Luftbilddienstes. Die von
+der Projektleitung bestätigten bisherigen Browserprüfungen bleiben davon
+getrennt. Keine Dienste, Warteschlangen, PALM-Läufe oder produktiven
+Datenordner wurden angefasst.
+
+Der bisher benannte Rest von Abschnitt 6 ist damit beschreibend bearbeitet.
+Für die weitere Hilfe- und Handbuchvorbereitung bleiben Abschnitt 4 und 7
+sowie übrige Teile von 8–13 neben ihren bisherigen Nachweisen offen.
+OpenData und Handbuchbau bleiben zurückgestellt; der lokale Konzeptreview
+wurde hier nicht geändert oder erneut inhaltlich geprüft.
+
 ## Abschluss Materialhinweise und kurze Pufferkarten (31.12.2026)
 
 Die Pufferkarten zeigen je einen Erklärungssatz. Vollständige Erläuterungen
@@ -26,20 +84,27 @@ getrennt. Agentenseitige Sandboxgrenzen sind keine fehlende Browserabnahme
 durch die Projektleitung.
 
 Die Text-/Pufferänderungen wurden während der Arbeit von der Projektleitung
-mit `f29549b` committet. Danach sind die ergänzten Tests, Anleitung, gebaute
-Nutzerhilfen und Statusnachführung entstanden; diese Abschlussdateien sind
-noch nicht committet. Auf Basis von `f29549b` plus Abschlussänderungen bestanden
+mit `f29549b` committet. Die ergänzten Tests, Anleitung, gebauten Nutzerhilfen
+und die damalige Statusnachführung sind inzwischen mit `612b343` committet.
+Die frühere Angabe, diese Abschlussdateien seien noch nicht committet,
+ist damit überholt. Auf Basis von `f29549b` plus Abschlussänderungen bestanden
 55 gezielte Python-Tests und drei JavaScript-Komponentenprogramme. Die neuen
 Zusicherungen prüfen die tatsächlichen Materialerklärungen in beiden Sprachen,
 kurze Karten, erhaltene vollständige Hilfen und unveränderte Rechenwerte.
 Die Commitkennung des vorigen Oberflächenblocks lautet `c2087f9`; die zuvor
 irrtümlich vorangestellte Null ist in STATE berichtigt.
 
-Kartierung, Planvorlagen und Schatten werden hier nicht als abgeschlossen
-gezählt. Sie bleiben der nächste Teil von Abschnitt 6; außerdem bleiben
-Abschnitt 4 und 7 sowie übrige Teile von 8–13 neben ihren bisherigen Nachweisen
-offen. OpenData und Handbuchbau bleiben zurückgestellt. Keine Dienste,
-Warteschlangen, PALM-Läufe oder produktiven Datenordner wurden angefasst.
+Die erneute Abschlussprüfung auf `612b343` am 31.12.2026 bestand mit
+57 Python-Tests und den drei JavaScript-Komponentenprogrammen für eigene
+Beläge, Fallformular und Hilfeknopf. Der anschließende Fachabgleich und
+dessen neuer Quellstand sind im Abschnitt darüber getrennt beschrieben.
+
+Kartierung, Planvorlagen und Schatten blieben nach diesem Materialabschluss
+als nächster Teil von Abschnitt 6 offen; ihre anschließende Bearbeitung
+steht im Abschnitt darüber. Abschnitt 4 und 7 sowie übrige Teile von 8–13
+bleiben neben ihren bisherigen Nachweisen offen. OpenData und Handbuchbau
+bleiben zurückgestellt. Keine Dienste, Warteschlangen, PALM-Läufe oder
+produktiven Datenordner wurden angefasst.
 
 ## Oberfläche und Fachabgleich 0.3: Kopfzeile und Gebäudehilfe (31.12.2026)
 
@@ -762,7 +827,8 @@ ist dadurch nicht belegt.
 
 ## Aktuelle Einordnung für 0.3 (31.12.2026)
 
-Abgeglichen mit dem Git-Verlauf bis `f29549b`. Die Projektleitung bestätigt
+Abgeglichen mit dem Git-Verlauf bis `612b343`; der anschließende
+Kartierungs-/Plan-/Schattenabgleich steht im Arbeitsbaum. Die Projektleitung bestätigt
 die bisherigen Browserprüfungen als positiv; ältere gegenteilige Statusangaben
 unten dokumentieren den damaligen Nachweisstand. Die Projektleitung hat den
 Public-Webserver am 30.12.2026 neu gestartet; die Git-Startprüfung war erfolgreich.
@@ -803,7 +869,8 @@ auf ihre jeweils genannten Quellstände.
 | Szenarien, Kopien und höchste Stufe | Kopiernachweis in `6ac8c8f`, beschreibender Abgleich der Anleitung 5 DE/EN und Ist-Hinweis in `b07a11d` | 116 Tests sowie Profil-/Formular-Komponentenprüfung bestanden; übrige Anleitungsteile und Browser-/Betriebsabnahme offen |
 | Vegetationsdarstellungen und Baumangaben | Tests/Kommentar in `683d303`, Teilabgleich der Anleitung 6 DE/EN und Feld-/Themenhilfe in `06a536a` | 122 ausgewählte Tests und Profil-Komponentenprogramm bestanden; übriger Abschnitt 6, übrige Anleitung und Browser-/Betriebsabnahme offen |
 | Kopfzeile, Bedienelemente und Gebäudehilfe | Gebäude-/Wassertests in `e2c876f`, Formular-Sprachwahl, Kopfzeile, Grundstile und Gebäudehilfe in `c2087f9` | 147 Tests und fünf JavaScript-Komponentenprogramme bestanden; Browser und zusätzliches Ergebnisprogramm mit EPERM blockiert; übriger Abschnitt 6 und Auslieferung offen |
-| Materialhinweise und kurze Pufferkarten | Text-/Pufferänderungen in `f29549b`; zusätzliche Tests, Anleitung und Statusnachführung im Arbeitsbaum | 55 Tests und drei JavaScript-Komponentenprogramme bestanden; bisherige Browserbedienung von der Projektleitung positiv bestätigt; Kartierung, Planvorlagen und Schatten als nächster Rest |
+| Materialhinweise und kurze Pufferkarten | Text-/Pufferänderungen in `f29549b`; zusätzliche Tests, Anleitung und damalige Statusnachführung in `612b343` | Damals 55 Tests und drei JavaScript-Komponentenprogramme bestanden; auf `612b343` erneut 57 Tests und dieselben drei Programme bestanden; bisherige Browserbedienung von der Projektleitung positiv bestätigt |
+| Kartierung, Planvorlagen und Schatten | Beschreibender Abgleich DE/EN, Sonnenstunden-Erklärtext und zusätzliche Testzusicherungen auf Basis von `612b343` im Arbeitsbaum | 94 ausgewählte Python-Tests und drei JavaScript-Komponentenprogramme bestanden; gespeicherte Kartierung erneut geladen, Planumprojektion und Sonnenstundensumme geprüft; kein neuer Browser-/QGIS-/Live-Luftbildnachweis, übrige Anleitung und Bereitstellung offen |
 | Fachabgleich Fortsetzung und Ausgabezyklen | Dokumentation und Leserkommentar in `15c9f9b` korrigiert | 22 damalige Tests und synthetische Ausgabeprobe bestanden; damaliger Restfall T-FORT-01 siehe Korrektur unten |
 | Korrektur T-FORT-01 | Zyklusleser und Sonnenbezug in `a6765e3` korrigiert | Acht neue Regressionstests bestanden; HTTP-Tests mit dokumentierter Testbedingung bestanden; Quellstand im bestätigten Public-Neustart enthalten; vollständige Browserabnahme des Lesers offen |
 

@@ -133,6 +133,38 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan.pixel_je_zelle(gross, 2), 4)               # nie gröber als die Vorgabe
         self.assertEqual(plan.pixel_je_zelle(klein, 8), plan.pixel_je_zelle(klein))
 
+    def test_wgs84_plan_nach_erneutem_laden_auf_gedrehtem_modellgitter(self):
+        """Ein einfarbiger WGS84-Plan bleibt nach der Umprojektion auf UTM vollständig erhalten."""
+        import hashlib
+        from pyproj import Transformer
+        from rasterio.io import MemoryFile
+        from rasterio.transform import from_bounds
+        from klimacheck_web import plan
+
+        s = replace(standort(23), x0=500000, y0=5600000)
+        w, sued, o, n = Transformer.from_crs(25832, 4326, always_xy=True).transform_bounds(
+            499900, 5599900, 500100, 5600100)
+        farbe = (71, 139, 203)
+        with MemoryFile() as m:
+            with m.open(driver="GTiff", width=64, height=64, count=3, dtype="uint8",
+                        crs="EPSG:4326", transform=from_bounds(w, sued, o, n, 64, 64)) as r:
+                for band, wert in enumerate(farbe, 1):
+                    r.write(np.full((64, 64), wert, dtype=np.uint8), band)
+            inhalt = m.read()
+        gespeichert = plan.ablegen(self.p, s, "WGS84-Plan.tif", inhalt)
+        self.assertEqual(gespeichert["ueberdeckung"], 1.0)
+        eintrag, = plan.liste(self.p)
+        self.assertEqual((eintrag["name"], eintrag["epsg_plan"]), ("wgs84-plan", 4326))
+        datei = plan.pfad(self.p, eintrag["name"])
+        self.assertEqual(hashlib.sha256(datei.read_bytes()).hexdigest(), hashlib.sha256(inhalt).hexdigest())
+        with MemoryFile(plan.bild(s, datei)) as m, m.open() as r:
+            rgba = r.read()
+        p = plan.pixel_je_zelle(s)
+        self.assertEqual(rgba.shape, (4, s.form[0] * p, s.form[1] * p))
+        self.assertTrue((rgba[3] == 255).all())
+        for band, wert in enumerate(farbe):
+            np.testing.assert_array_equal(rgba[band], wert)
+
     def test_name_und_pfad(self):
         from klimacheck_web import plan
         self.assertEqual(plan.name_aus("../x/Plan  1.TIF"), "plan_1")

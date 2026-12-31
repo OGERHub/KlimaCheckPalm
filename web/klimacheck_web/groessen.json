@@ -108,7 +108,7 @@
     15
    ],
    "differenz": 5,
-   "erklaerung": "Sonnenstunden über höchstens die letzten 24 Stunden der gespeicherten Ausgabe. Gezählt wird je Ausgabeintervall bei mindestens 3° Sonnenhöhe und über 120 W/m² direkter Normalstrahlung. Die 3°-Grenze ist eine Annahme. Kurze Schattenwechsel sind bei groben Intervallen nur näherungsweise erfasst.",
+   "erklaerung": "Sonnenstunden über höchstens die letzten 24 Stunden der gespeicherten Ausgabe. Gezählt wird je Ausgabeintervall bei mindestens 3° Sonnenhöhe und über 120 W/m² direkter Normalstrahlung. Kurze Schattenwechsel sind bei groben Intervallen nur näherungsweise erfasst.",
    "thema": "sonne"
   },
   "tsurf": {

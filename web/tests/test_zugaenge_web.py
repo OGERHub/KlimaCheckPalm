@@ -467,6 +467,15 @@ class Zugangsmodell(unittest.TestCase):
         self.assertEqual(code, 200, z)
         self.assertEqual(len(z['massnahmen']), 1)
         self.assertEqual(self.req('GET', '/api/zustand?standort=schule&szenario=ist', cookie=g)[2]['massnahmen'], [])
+        # Neuer Speicher liest Paket und Kartierung erneut von Platte; die API verwendet danach diesen Stand.
+        neu = type(self.h.sp)(self.h.sp.k)
+        with patch.object(self.h.server, 'sp', neu):
+            code, _, wieder = self.req('GET', '/api/zustand?standort=schule&szenario=kartierung', cookie=g)
+            self.assertEqual(code, 200, wieder)
+            self.assertEqual(wieder['massnahmen'], z['massnahmen'])
+            for feld in ('boden_code', 'herkunft', 'gebaeude_hoehe', 'x0', 'y0', 'epsg'):
+                self.assertEqual(wieder[feld], z[feld], feld)
+            self.assertEqual(self.req('GET', '/api/zustand?standort=schule', cookie=e)[0], 403)
 
     def test_mitglied_entfernen_weist_die_naechste_anfrage_ab(self):
         self.h.sp.neues_szenario('fremd', 'west')

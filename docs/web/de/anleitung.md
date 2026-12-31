@@ -601,13 +601,15 @@ PALM-Fenster wählen.
 ### Schulhof am Luftbild kartieren
 
 1. Klicke unter **Untersuchungsgebiet** auf **Leeres Projekt**. Gib eine Projektkennung, einen
-   Titel und den Schulhofmittelpunkt in WGS84-Dezimalgrad ein. Der Breitengrad steht im ersten
+   Titel, bei Bedarf ein Kürzel und den Schulhofmittelpunkt in WGS84-Dezimalgrad ein. Der Knopf
+   erscheint für entsprechend berechtigte Zugänge. Der Breitengrad steht im ersten
    Koordinatenfeld, der Längengrad im zweiten. Komma und Punkt sind als Dezimalzeichen möglich.
 2. Gib die volle Breite von West nach Ost und die volle Länge von Süd nach Nord in Metern ein.
-   Die Standardausdehnung ist 100 × 100 m. Jede Seite kann 10 bis 500 m lang sein. KlimaCheck
+   Die Standardausdehnung ist 100 × 100 m. Jede Seite kann in ganzen Metern 10 bis 500 m lang sein. KlimaCheck
    legt das 1-m-Raster symmetrisch um den Mittelpunkt.
-3. Klicke auf **Projekt anlegen**. KlimaCheck öffnet das Szenario **kartierung** und lädt das
-   amtliche Luftbild im Hintergrund. Die vorhandenen Dienste decken Hessen und NRW ab.
+3. Klicke auf **Projekt anlegen**. KlimaCheck öffnet das Szenario **kartierung** und fordert das
+   amtliche Luftbild im Hintergrund an. Die vorhandenen Dienste sind für Hessen und NRW eingerichtet;
+   fehlt die Abdeckung oder ist ein Dienst nicht erreichbar, steht ein Hinweis an der Karte.
    **Luftbild** schaltet die Vorlage um. Mit **Deckkraft** siehst du Raster und Bild gleichzeitig.
 4. Öffne **Maßnahmen**. Zeichne einen Gebäudegrundriss mit **Neubau**, befestigte Flächen mit
    **Belag** und erkennbare Bäume mit **Baum** oder **PALM-Baum**. Die Werkzeuge richten
@@ -628,13 +630,15 @@ Ein georeferenzierter Plan (Pflanz-, Pflaster- oder Bebauungsplan) lässt sich u
 legen und abzeichnen. Er ist **nur Zeichenvorlage**: In die Simulation gehen allein die Maßnahmen ein, die man
 mit den Werkzeugen setzt und die in der Szenario-JSON stehen.
 
-Für eine schnelle Kontrolle oder zum Nachdigitalisieren klicke oberhalb der Karte auf **Luftbild**
-und stelle die **Deckkraft** ein. KlimaCheck lädt erst beim Klick im Hintergrund den aktuellen Ausschnitt über
+Für eine schnelle Kontrolle oder zum Nachdigitalisieren schalte oberhalb der Karte **Luftbild** ein
+und stelle die **Deckkraft** ein. Beim Anlegen eines leeren Projekts wird es automatisch eingeschaltet.
+KlimaCheck fordert den Ausschnitt des Modellgitters im Hintergrund über
 die amtlichen Farbluftbilddienste für [Hessen](../../../site/gemeinsam/laender/he.json) und
 [Nordrhein-Westfalen](../../../site/gemeinsam/laender/nrw.json) ab. Der Bildstand hängt vom Dienst
 und vom Ort ab. Die Quelle steht unter der Karte. Ein weiterer Klick blendet das Bild aus.
-Beim Abruf erhält der jeweilige Dienst die Koordinaten des Ausschnitts. KlimaCheck hält den Ausschnitt
-bis zu einem Tag im Arbeitsspeicher und verwendet ihn beim erneuten Einblenden wieder.
+Beim Abruf erhält der jeweilige Dienst die Koordinaten des Ausschnitts. Browser und Server halten
+erfolgreich geladene Ausschnitte bis zu einem Tag im Arbeitsspeicher und können sie wiederverwenden.
+Damit wird kein Luftbild mit Herkunft im Projekt archiviert.
 
 Beim synthetischen Legacy-Hof und beim fiktiven Beispielschulhof zeigt die Karte den Hinweis
 **Fiktiver Kartenbezug** und deaktiviert **Luftbild**. Die Lage dient als Bezug für das Modell.
@@ -645,29 +649,38 @@ Ein passender Modelllageplan lässt sich über **Overlay wählen** als GeoTIFF h
    (meist EPSG:25832), bei schräg fotografierten oder gefalteten Plänen Thin Plate Spline, Ausgabe GeoTIFF.
    Ein georeferenziertes PDF (GeoPDF) öffnet QGIS ohne Passpunkte; Exportieren › Speichern unter › GeoTIFF.
 2. **Hochladen:** in „Untersuchungsgebiet“ **Overlay wählen** öffnen, **Plan hochladen** anklicken und das GeoTIFF wählen. Der Server prüft
-   Koordinatensystem und Lage (der Plan muss das Gebiet wenigstens teilweise überdecken) und legt es mit
+   Koordinatensystem und Lage anhand einer Stichprobe von Modellzellmittelpunkten: Mindestens einer muss
+   im Rechteck des Plans liegen. Die Überdeckungsangabe beschreibt diese Stichprobe. Er legt den Plan mit
    Herkunft ab: `projekte/<p>/eingaben/planung/<name>.tif`, dazu `<name>.herkunft.json` (Originalname, Zeit,
    Prüfsumme, KBS, Überdeckung) und eine Zeile in `PRUEFSUMMEN.sha256`. Planverfasser und Planstand bitte in
-   `HERKUNFT.md` desselben Ordners nachtragen; ins Daten-git trägt man den Plan selbst ein. Abgelegte Pläne
+   `HERKUNFT.md` desselben Ordners nachtragen. Herkunft und Prüfsummen gehören ins Daten-git;
+   das GeoTIFF bleibt als Rasterdatei außerhalb von Git im Datenordner. Abgelegte Pläne
    werden nie überschrieben: Eine geänderte Datei unter belegtem Namen wird `<name>_2`, `_3` …, eine schon
    vorhandene (gleiche Prüfsumme) wird nicht noch einmal abgelegt.
 3. **Anzeigen:** unter **Overlay wählen** einen **Gespeicherten Plan** auswählen und die **Deckkraft** einstellen. Mit **Keiner** blendest du den Plan aus. Der Server rechnet den Plan auf das (gedrehte)
    Modellgitter um, andere KBS werden umprojiziert. Bäume, PALM-Bäume und das gerade gezeichnete Polygon
-   liegen darüber; in den Ergebnisansichten und bei Schatten wird der Plan nicht gezeigt.
+   liegen darüber. Die Vorlage erscheint auf der Bearbeitungskarte; die Ergebniskarten zeigen die Laufdaten.
 4. **Abzeichnen** mit den vorhandenen Werkzeugen: PALM-Baum je Gattung per Klick, Belag als Polygon,
-   Vegetation malen. Die Prüfung der Maßnahmen meldet wie immer, wenn ein Baum auf einem Gebäude landet.
+   Vegetation malen. Die Prüfung der Maßnahmen unterscheidet Bäume am Boden und Dachbäume auf intensivem Gründach.
 
 Die Standortpläne hängen am Basismodell und sind in Projektkopien sichtbar. Für
-den Upload brauchst du Planrechte im eigenen Projekt oder einen Adminzugang.
-Passpunkte setzt du in QGIS.
+den Upload brauchst du die Projektleitung im gewählten Projekt und Planrechte oder einen Adminzugang.
+Auch ein Upload aus einer Projektkopie ergänzt die gemeinsame Planablage des Basisstandorts.
+Synthetische Modellstandorte ohne eigenen Standortordner nutzen eine gemeinsame Ablage unter
+`KC_DATEN/gemeinsam/standortplaene/`. Passpunkte setzt du in QGIS.
 
 ### Schatten und Sonnenstunden
 
-Schatten und Sonnenstunden kommen aus dem PALM-Lauf, nicht aus einer eigenen Rechnung der Oberfläche
-(Festlegung 05.12.2026, [DECISIONS](../../../DECISIONS.md)). Sie stehen nach dem Lauf unter **Ergebnisse** als
-**Direkte Sonnenstrahlung (W/m²)**, **Direkte Sonne (%)** und **Sonnenstunden (h)**; Herkunft und Grenzen in
-der [Tabelle der Ergebnisgrößen](#laden-und-vergleichen). Dafür braucht der Fall die Ausgabe
-`rtm_rad_inswdir_up`. Wähle einen Lauf, der diese Ausgabe enthält.
+Die Grundlage für Schatten und Sonnenstunden ist die direkte Strahlung aus dem PALM-Lauf
+(Festlegung 05.12.2026, [DECISIONS](../../../DECISIONS.md)). Die Ergebnisse stehen nach dem Lauf unter **Ergebnisse** als
+**Direkte Sonnenstrahlung (W/m²)**, **Direkte Sonne (%)** und **Sonnenstunden (h)**, soweit das Profil sie freigibt.
+KlimaCheck leitet den Sonnenanteil und die Sonnenstunden aus den PALM-Werten ab. Der Prozentwert bezieht
+sich auf das Strahlungsmaximum des Modellgebiets zur jeweiligen Ausgabezeit; die Sonnenstunden zählen
+die Zeitintervalle nach dem dokumentierten Strahlungskriterium. Ihre Karte zeigt die Summe über das letzte
+verfügbare Zeitfenster von höchstens 24 Stunden, der Tagesgang die fortlaufende Summe. Herkunft und Grenzen stehen in der
+[Tabelle der Ergebnisgrößen](#laden-und-vergleichen). Dafür braucht der Fall die Ausgabe
+`rtm_rad_inswdir_up`. Wähle einen Lauf, der diese Ausgabe enthält; das eingeblendete Luftbild oder ein
+Plan erzeugt keine Strahlungs- oder Schattendaten.
 
 ## 7. Wetter (Meteo-Profil)
 

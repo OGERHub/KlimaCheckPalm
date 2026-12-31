@@ -10,6 +10,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 31.12.2026:
 
+- Die Hilfe zu Kartierung, Luftbild, Planvorlagen und Schatten ist in Deutsch
+  und Englisch gegen die vorhandenen Bedienwege abgeglichen. Gemeinsame
+  Planablage, Rechte, Überdeckungsstichprobe sowie abgeleitete Sonnenwerte
+  sind präzisiert. Tests ergänzen das erneute Laden einer Kartierung,
+  Planumprojektion und die Sonnenstundensumme. Rechenwege und Werte bleiben
+  unverändert; der Material-/Pufferabschluss ist dem vorhandenen Commit zugeordnet.
 - Die Pufferkarten zeigen je einen Erklärungssatz; vollständige Texte und
   stufenabhängige Testhinweise öffnen sich über den vorhandenen i-Knopf.
   Risiken, Maße, gewählte Faktoren und Rechenwerte bleiben erhalten.

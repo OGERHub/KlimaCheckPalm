@@ -1,5 +1,15 @@
 # DECISIONS – Entscheidungen
 
+## Fachabgleich nach dem Materialabschluss fortsetzen (31.12.2026)
+
+Die Projektleitung beauftragt die Fortsetzung nach dem bereits committeten
+Material-/Pufferblock. Dessen Abschlussstatus wird gegen Commit und erneute
+Prüfungen nachgeführt. Anschließend werden Kartierung, Planvorlagen und
+Schatten im verbleibenden Teil von Anleitung 6 gegen die vorhandenen
+Bedienwege, Speicherung und Auswertung abgeglichen, einschließlich Englisch.
+Der Vorrang der bestehenden Hilfebereinigung vor dem Handbuchbau bleibt
+erhalten. Rechenwege, Werte und Zugriffsregeln werden dabei nicht geändert.
+
 ## Pufferkarten kurz erklären, Einzelheiten hinter i (31.12.2026)
 
 Die Projektleitung beauftragt je Pufferkarte einen sichtbaren Erklärungssatz.

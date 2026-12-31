@@ -426,3 +426,39 @@ fünf Sekunden wird nicht verlängert. Zwei Gegenproben belegen den echten
 Threadwechsel und den weiterhin wirksamen Abbruch eines hängenden Endpunkts.
 Das ersetzt keine Betriebssysteminstallation, reale PALM-Rechnung oder
 vollständige Browserabnahme.
+
+## 11. Materialabschluss und Anleitung 6 prüfen
+
+Vom Repository-Stamm aus: Sprachkataloge, Hilfebau, Materialerklärungen,
+Planablage und Umprojektion, gespeicherte Kartierung sowie abgeleitete
+Sonnenwerte mit künstlichen Daten prüfen. Die API-Prüfung verwendet echte
+Endpunkte und Threads. `KC_PYTHON` kann auf eine bereits eingerichtete
+KlimaCheck-venv zeigen; ohne Angabe gilt `.venv/bin/python`. Der eigene
+Numba-Cache erlaubt die Prüfung auch mit einer nur lesbaren Python-Umgebung.
+
+```bash
+hilfe_pruef_tmp=$(mktemp -d)
+NUMBA_CACHE_DIR="$hilfe_pruef_tmp/numba" PYTHONDONTWRITEBYTECODE=1 \
+PYTHONPATH="$PWD/core:$PWD/web" \
+"${KC_PYTHON:-.venv/bin/python}" -B -m unittest \
+  web.tests.test_sprachmodul web.tests.test_hilfebau web.tests.test_kopfzeile \
+  core.tests.test_materialhilfe web.tests.test_plan \
+  web.tests.test_zugaenge_web.Zugangsmodell.test_leerprojekt_ist_privat_und_kann_kartiert_werden \
+  web.tests.test_web.Ergebnis web.tests.test_web.Groessenkatalog \
+  web.tests.test_ergebnisse_zuschnitt
+node web/tests/test_belag_eigene_ui.js
+node web/tests/test_fallrezept_ui.js
+node web/tests/test_hilfeknopf_ui.js
+```
+
+Danach die Literaturansicht und Hilfeseiten bauen und deren Stand prüfen:
+
+```bash
+python3 scripts/literatur.py --write
+python3 web/hilfe_bauen.py
+python3 scripts/pruefe_dokumentation.py
+```
+
+Der Umfang umfasst keine Browser- oder QGIS-Bedienprüfung, keinen Liveabruf
+eines Luftbilddienstes und keinen PALM-Lauf. Den jeweiligen Quellstand und
+das Ergebnis hält [STATE](../STATE.md) fest.

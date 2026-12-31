@@ -3795,7 +3795,7 @@
  "quantity.direct_sun.title": "Direkte Sonne",
  "quantity.direct_sun.explanation": "Anteil der direkten Sonne auf Boden und Dächer im Vergleich zu einer unverschatteten waagerechten Fläche zur selben Uhrzeit: 0 % im vollen Schatten, 100 % in voller Sonne, dazwischen Teilschatten durch Baumkronen.",
  "quantity.sun_hours.title": "Sonnenstunden",
- "quantity.sun_hours.explanation": "Sonnenstunden über höchstens die letzten 24 Stunden der gespeicherten Ausgabe. Gezählt wird je Ausgabeintervall bei mindestens 3° Sonnenhöhe und über 120 W/m² direkter Normalstrahlung. Die 3°-Grenze ist eine Annahme. Kurze Schattenwechsel sind bei groben Intervallen nur näherungsweise erfasst.",
+ "quantity.sun_hours.explanation": "Sonnenstunden über höchstens die letzten 24 Stunden der gespeicherten Ausgabe. Gezählt wird je Ausgabeintervall bei mindestens 3° Sonnenhöhe und über 120 W/m² direkter Normalstrahlung. Kurze Schattenwechsel sind bei groben Intervallen nur näherungsweise erfasst.",
  "quantity.variant.run_sum_wmo": "Summe über den Lauf, WMO > 120 W/m² ab 3°",
  "ui.results.old_palm_shade": "Direkte Sonne und Sonnenstunden (PALM): nicht ausgegeben, neuer Lauf nötig.",
  "ui.results.weather_kind.ideal": "Idealtag: Wetter synthetisch, keine Messung",

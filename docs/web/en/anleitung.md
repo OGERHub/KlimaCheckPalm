@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 98856b8a821bba4b131c50c4cf23ab154b2bee874f756e2c7a844ceafd61d32b -->
+<!-- source-sha256: c2f0af52480cfefc19694de3b7a5e6b0281b634392d1abbe3e302dfc13205aab -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -578,19 +578,21 @@ profile or choose PALM windows.
 
 ### Map a schoolyard from aerial imagery
 
-1. Under **Study area**, click **Blank project**. Enter a project ID, a title and the centre
-   of the schoolyard in WGS84 decimal degrees. Enter latitude first and longitude second.
+1. Under **Study area**, click **Blank project**. Enter a project ID, a title, an optional short name
+   and the centre of the schoolyard in WGS84 decimal degrees. The button appears for accounts
+   with the required permissions. Enter latitude first and longitude second.
    You can use either a decimal point or a comma.
 2. Enter the full west–east width and south–north length in metres. The default is
-   100 × 100 m. Each side can range from 10 to 500 m. KlimaCheck centres a 1 m grid on the point.
-3. Click **Create project**. KlimaCheck opens the **kartierung** mapping scenario and loads
-   the official aerial image in the background. The available services cover Hesse and
-   North Rhine-Westphalia. Toggle **Aerial image** and use **Opacity** to view the image
+   100 × 100 m. Each side can range from 10 to 500 m in whole metres. KlimaCheck centres a 1 m grid on the point.
+3. Click **Create project**. KlimaCheck opens the **kartierung** mapping scenario and requests
+   the official aerial image in the background. Services are configured for Hesse and
+   North Rhine-Westphalia. A message beside the map reports missing coverage or an unavailable service.
+   Toggle **Aerial image** and use **Opacity** to view the image
    and the grid together.
 4. Open **Interventions**. Use the available building, surface and tree tools to trace
    the schoolyard. The teaching profile determines which tools are available. Record the
    source or estimate for building heights and tree dimensions.
-5. Open the **Schoolyard mapping guide** beside the overlay controls. Check the area,
+5. Under **Model building**, open the **Schoolyard mapping guide**. Check the area,
    imagery source and mapped objects. Use **Download learning note** to save your
    observations and **Scenario → Export** to save the mapping variant as JSON.
 
@@ -604,12 +606,14 @@ to those logins and start with sharing set to **None**.
 Place a georeferenced design, such as a planting, paving or construction plan, beneath the editing map
 and trace it. The plan is a **drawing guide**. The simulation uses the interventions saved in the scenario JSON.
 
-To check the map or trace features, click **Aerial image** above the map and set the **Opacity**.
-KlimaCheck fetches the current study area in the background after you click, using the official imagery services for
+To check the map or trace features, enable **Aerial image** above the map and set the **Opacity**.
+Creating a blank project enables it automatically. KlimaCheck requests the model grid area in the background,
+using the official imagery services for
 [Hesse](../../../site/gemeinsam/laender/he.json) and [North Rhine-Westphalia](../../../site/gemeinsam/laender/nrw.json).
 Imagery dates vary by service and location. The source appears below the map. Click the button again
-to hide the image. The service receives the coordinates of the requested area. KlimaCheck keeps the image
-in memory for up to a day and reuses it when you show it again.
+to hide the image. The service receives the coordinates of the requested area. The browser and server keep
+successfully loaded images in memory for up to a day and can reuse them. This does not archive imagery
+and provenance in the project.
 
 The synthetic legacy courtyard and the fictional example schoolyard show a **Fictional map location**
 notice, and **Aerial image** is disabled. The coordinates serve as a reference for the model.
@@ -621,27 +625,37 @@ Use **Choose overlay** to upload and display a GeoTIFF plan aligned with the mod
    Export a GeoTIFF. QGIS opens a georeferenced PDF (GeoPDF) without control points.
    Use Export › Save As › GeoTIFF to convert it.
 2. **Upload.** Open **Choose overlay** in **Study area**, click **Upload plan**, and choose the GeoTIFF. The server
-   checks the CRS and requires at least partial overlap with the area. It stores the file as
+   checks the CRS and location using a sample of model cell centres: at least one must fall within
+   the plan's rectangle. The coverage value describes this sample. It stores the file as
    `projekte/<p>/eingaben/planung/<name>.tif`, with `<name>.herkunft.json` (original name, time,
    checksum, CRS and overlap) and a line in `PRUEFSUMMEN.sha256`. Record the plan author and revision in
-   `HERKUNFT.md` in the same directory and add the plan to the data repository. A changed file with an
+   `HERKUNFT.md` in the same directory. Provenance and checksums belong in the data Git repository;
+   the GeoTIFF remains outside Git as a raster file in the data directory. A changed file with an
    existing name gets the suffix `<name>_2`, `_3` and so on. A file with the same checksum is stored once.
 3. **Display.** Open **Choose overlay**, select a **Saved plan**, and set **Opacity**. Choose **None** to hide the plan.
    The server resamples the plan onto the rotated model grid and reprojects plans in other CRSs. The
-   trees, PALM trees and current polygon draw above it. The overlay is available in the editing map
-   outside the results and shadow views.
+   trees, PALM trees and current polygon draw above it. The drawing guide appears on the editing map;
+   the result maps show run data.
 4. **Trace.** Use the existing tools: click to place a PALM tree of the chosen genus, draw a polygon
-   to set a surface material, or paint vegetation. Intervention checks still report a tree placed on a building.
+   to set a surface material, or paint vegetation. Intervention checks distinguish ground trees from
+   roof trees on intensive green roofs.
 
-Plan overlays are available for sites in the data directory (`projekte/<p>/`). Place control points in QGIS.
+Plans belong to the base site and are visible in project copies. Uploading requires project leadership
+in the selected project and plan upload permission, or an admin account. Uploading from a project copy
+also adds the plan to the base site's shared plan storage. Synthetic model sites without their own site
+folder use shared storage under `KC_DATEN/gemeinsam/standortplaene/`. Place control points in QGIS.
 
 ### Shade and sun hours
 
-Shade and sun hours come from the PALM run, not from a separate calculation in the interface
+The basis for shade and sun hours is direct radiation from the PALM run
 (decision of 5 December 2026, [DECISIONS](../../../DECISIONS.md)). After the run they appear under **Results** as
-**Direct solar radiation (W/m²)**, **Direct sun (%)** and **Sunshine duration (h)**. Origin and limits are listed in the
-[table of result quantities](#loading-and-comparing). The case needs the output
-`rtm_rad_inswdir_up`. Select a run that contains this output.
+**Direct solar radiation (W/m²)**, **Direct sun (%)** and **Sunshine duration (h)** where the profile permits them.
+KlimaCheck derives the percentage and sun hours from the PALM values. The percentage uses the model domain's
+radiation maximum at the selected output time; sun hours count time intervals according to the documented
+radiation criterion. The sun hours map shows the total over the last available window of up to 24 hours;
+the daily curve shows the running total. Origin and limits are listed in the [table of result quantities](#loading-and-comparing).
+The case needs the output `rtm_rad_inswdir_up`. Select a run that contains this output; an aerial image or
+plan overlay does not generate radiation or shade data.
 
 ## 7. Weather profiles
 
