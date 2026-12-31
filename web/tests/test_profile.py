@@ -812,7 +812,7 @@ class ProfilAPI(unittest.TestCase):
                 del d["projekte"][sid]
         datei.write_text(json.dumps(za.pruefe(d)))
         self.server._anmeldeversuche.clear()
-        code, kopf, antwort = asyncio.run(asgi(self.server.app, "POST", "/api/anmelden", {
+        code, kopf, antwort = asyncio.run(asgi_getaktet(self.server.app, "POST", "/api/anmelden", {
             "login": self.TESTZUGANG, "schluessel": "testzugang_passwort", "hinweise_gelesen": True}))
         if code != 200:
             raise AssertionError(f"Testzugang nicht anmeldbar: {code} {antwort}")
@@ -852,7 +852,7 @@ class ProfilAPI(unittest.TestCase):
             cookie = None                                   # Adminpfade ohne Anmeldung prüfen, wie bisher
         else:
             cookie = self.zugang_cookie()
-        return asyncio.run(asgi(self.server.app, method, url, d, cookie, headers, content_type))
+        return asyncio.run(asgi_getaktet(self.server.app, method, url, d, cookie, headers, content_type))
 
     def schule(self):
         self.testvorlage = "unterricht"
@@ -1579,7 +1579,7 @@ class ProfilAPI(unittest.TestCase):
         admin_cookie = f"{profile.COOKIE}={profile.admin_cookie()}"
 
         def aufruf(methode, sprache, daten=None):
-            return asyncio.run(asgi(self.server.app, methode, pfad, daten,
+            return asyncio.run(asgi_getaktet(self.server.app, methode, pfad, daten,
                                     f"{admin_cookie}; kc_sprache2={sprache}"))
 
         de, en = (aufruf("GET", sprache)[2] for sprache in ("de", "en"))

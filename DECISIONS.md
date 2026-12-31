@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Getaktete Testhilfe auch für bestehende API-Prüfungen verwenden (31.12.2026)
+
+Beim Bedienabgleich erreichen weitere vorhandene ASGI-Tests das bereits
+dokumentierte Zeitlimit der Testschleife. Die betroffenen Aufrufer im
+Profil- und Zugangsfixture sowie direkte Regelprüfungen verwenden die vorhandene getaktete
+Testhilfe. Der ursprüngliche ASGI-Helfer, sein Fünf-Sekunden-Zeitlimit,
+Endpunkte, Threads, Middleware und bisherige Zusicherungen bleiben erhalten.
+Der neue Sichtbarkeitstest prüft Anmeldung, Speicherung, Freigabe und
+Rücknahme mit künstlichen Zugängen und echten Endpunkten in einer leeren
+Testumgebung. Dienste und Betriebskonfiguration werden dafür nicht geändert.
+
 ## Installationsleitfaden und übrige Fachdokumentation vorziehen (31.12.2026)
 
 Die Projektleitung priorisiert den übrigen Aussagenabgleich zu Installation,

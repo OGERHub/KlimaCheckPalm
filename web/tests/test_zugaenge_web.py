@@ -44,7 +44,7 @@ class Zugangsmodell(unittest.TestCase):
             data = {'typ': 'test', 'tags': ['synthetisch'], **data}
         if admin:
             cookie = profile.COOKIE + '=' + profile.admin_cookie() + ('; ' + cookie if cookie else '')
-        return asyncio.run(hilfe.asgi(self.h.server.app, method, path, data, cookie))
+        return asyncio.run(hilfe.asgi_getaktet(self.h.server.app, method, path, data, cookie))
 
     def anmelden(self, login, passwort=None):
         schluessel = login + '_passwort' if passwort is None else passwort

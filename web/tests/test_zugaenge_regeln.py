@@ -238,7 +238,7 @@ class Zugangsregeln(unittest.TestCase):
         self.assertEqual(pfad.read_bytes(), original)
         for daten in ({'standort': 'hof', 'name': 'ohne_metadaten'},
                       {'standort': 'hof', 'name': 'ohne_tags', 'typ': 'test', 'tags': []}):
-            code, _, _ = asyncio.run(hilfe.asgi(self.h.server.app, 'POST', '/api/szenario', daten, g))
+            code, _, _ = asyncio.run(hilfe.asgi_getaktet(self.h.server.app, 'POST', '/api/szenario', daten, g))
             self.assertIn(code, (400, 422))
             self.assertFalse(self.h.sp._sz_datei('hof', daten['name']).exists())
         self.assertEqual(self.req('GET', '/api/szenario/versionen?standort=hof&szenario=arbeit', cookie=e)[0], 403)
@@ -272,7 +272,7 @@ class Zugangsregeln(unittest.TestCase):
             self.assertIn(merkmal, cookie)
         self.assertIn('samesite=lax', cookie.lower())
         vorher = self.path.read_bytes()
-        code, _, _ = asyncio.run(hilfe.asgi(self.h.server.app, 'POST', '/api/abmelden', None,
+        code, _, _ = asyncio.run(hilfe.asgi_getaktet(self.h.server.app, 'POST', '/api/abmelden', None,
                                             cookie.split(';')[0], {'Origin': 'https://fremd.example'}))
         self.assertEqual(code, 403)
         self.assertEqual(self.req('POST', '/api/abmelden')[0], 200)
@@ -295,7 +295,7 @@ class Zugangsregeln(unittest.TestCase):
         kontakte = lambda: {k['kennung']: k for k in self.req('GET', '/api/admin/praesenz', admin=True)[2]['kontakte']}
         self.assertIsNone(kontakte()['gruppe']['zuletzt_gesehen'])
         self.assertEqual(self.req('GET', '/api/admin/praesenz', cookie=g)[0], 401)
-        besuch = lambda wert: asyncio.run(hilfe.asgi(self.h.server.app, 'GET', '/api/profil', None, g,
+        besuch = lambda wert: asyncio.run(hilfe.asgi_getaktet(self.h.server.app, 'GET', '/api/profil', None, g,
                                                      {'X-KC-Besuch': wert}))[2]
         a = besuch('neu')
         b = besuch(a['besuch'])                                                     # Heartbeat

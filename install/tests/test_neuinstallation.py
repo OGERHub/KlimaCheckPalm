@@ -111,6 +111,58 @@ class Neuinstallation(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertIn("SERVERSTART", p.stdout)
 
+    def test_mitgliedsvariante_sichtbarkeit_freigabe_und_ruecknahme(self):
+        """Die Kurzanleitung unterscheidet Projektleitung, Ersteller und andere Mitglieder.
+        Tatsächliche Anmeldung, Speicherung, Freigabe und Rücknahme mit denselben Sitzungen.
+        """
+        ablauf = ABLAUF + textwrap.dedent('''
+            aktion("zugang_anlegen", login="mitglied2", nutzervorlage="unterricht", passwort="Mitglied2_Passwort7!")
+            aktion("mitglied_hinzufuegen", projekt="erstes", login="mitglied2")
+            def anmelden(login, passwort):
+                code, kopf, antwort = req("POST", "/api/anmelden", {
+                    "login": login, "schluessel": passwort, "hinweise_gelesen": True})
+                assert code == 200, antwort
+                return kopf[b"set-cookie"].decode().split(";")[0]
+            cookies = {login: anmelden(login, passwort) for login, passwort in (
+                ("leitung1", "leitung1_Passwort7!"), ("mitglied1", "mitglied1_Passwort7!"),
+                ("mitglied2", "Mitglied2_Passwort7!"))}
+            cookies["admin"] = admin
+            pfad = server.sp._sz_datei("erstes", "v_mitglied1")
+            vorher = pfad.read_bytes()
+            def sicht():
+                aus = {}
+                for login, cookie in cookies.items():
+                    code, _, antwort = req("GET", "/api/zustand?standort=erstes&szenario=v_mitglied1", cookie=cookie)
+                    aus[login] = {"status": code}
+                    if code == 200:
+                        aus[login]["bearbeitbar"] = antwort["szenario_bearbeitbar"]
+                return aus
+            ergebnis = {"vorher": sicht(), "gespeicherte_freigaben": [], "aenderungen": []}
+            for freigabe, name in ((True, "geteilt"), (False, "zurueckgenommen")):
+                code, _, antwort = req("POST", "/api/szenario/freigabe", {
+                    "standort": "erstes", "szenario": "v_mitglied1", "freigegeben": freigabe},
+                    cookie=cookies["mitglied1"])
+                ergebnis["aenderungen"].append(code)
+                gespeichert = json.loads(open(os.environ["KC_BENUTZER"]).read())
+                eintrag = gespeichert["szenarioeigentum"]["erstes/v_mitglied1"]
+                ergebnis["gespeicherte_freigaben"].append(eintrag["freigegeben"])
+                ergebnis[name] = sicht()
+            ergebnis["szenariodatei_unveraendert"] = pfad.read_bytes() == vorher
+            print("SICHTBARKEIT " + json.dumps(ergebnis))
+        ''')
+        p = subprocess.run([sys.executable, "-c", ablauf], env=self.env, cwd=self.r,
+                           capture_output=True, text=True, timeout=300)
+        self.assertEqual(p.returncode, 0, p.stderr[-3000:])
+        aus = json.loads(p.stdout.rsplit("SICHTBARKEIT ", 1)[1])
+        vorher = {login: {"status": 200, "bearbeitbar": True} for login in ("leitung1", "mitglied1", "admin")}
+        vorher["mitglied2"] = {"status": 403}
+        self.assertEqual(aus["vorher"], vorher)
+        self.assertEqual(aus["geteilt"], {**vorher, "mitglied2": {"status": 200, "bearbeitbar": False}})
+        self.assertEqual(aus["zurueckgenommen"], vorher)
+        self.assertEqual(aus["aenderungen"], [200, 200])
+        self.assertEqual(aus["gespeicherte_freigaben"], [True, False])
+        self.assertTrue(aus["szenariodatei_unveraendert"])
+
     def test_erstmeldung_nennt_tatsaechliche_dateiversion_in_deutsch_und_englisch(self):
         for sprache, modelltext in [('de', 'Zugangsmodell 3'), ('en', 'access model 3')]:
             with self.subTest(sprache=sprache):
