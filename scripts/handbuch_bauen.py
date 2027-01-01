@@ -355,6 +355,13 @@ def verweise(root,generation,config,books,manifest,repo_url,tracked):
                     c[-1][0]='#'+fragment;continue
                 p=source
             else:p=normalpfad(source,url)
+            # Veröffentlichte Buchgenerationen sind bewusst kein Teil des Quellsnapshots.
+            # Ihre versionierten Downloads bleiben mit dem tatsächlichen Quellcommit verknüpft.
+            if p.startswith('docs/handbuch/staende/') and p in tracked:
+                c[-1][0]=repo_url+p+('#'+parsed.fragment if parsed.fragment else '')
+                links.append({'klasse':'L7','quelle':source,'ziel':url,
+                              'grund':'Versionierte Handbuchausgabe außerhalb des Quellsnapshots'})
+                continue
             if p.startswith('../') or not (root/p).exists():raise ValueError(f'Lokaler Verweis fehlt: {source}: {url} -> {p}')
             if Path(p).name in ('literatur.md','literatur.en.md') and fragment:
                 if fragment not in item['bibkeys']:raise ValueError(f'Zitat nicht im Band: {fragment}')

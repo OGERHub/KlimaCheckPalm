@@ -1,10 +1,65 @@
 # STATE – Stand der Umsetzung
 
+## Handbücher nachgeführt (01.01.2027)
+
+Beide Bände sind in Deutsch und Englisch als Markdown und PDF neu ausgegeben:
+Generation `20270101T135131Z-3-3eb99d11-093fe1f64d`, Basiscommit `41b39f3` plus
+Arbeitsstand der kompakten Projektaktionen und Dokumentationsnachführung.
+Band 1 enthält die Projektkopie und ihre Feldhilfen; Band 2 zusätzlich den
+vollständigen Falltransfer per `scp`, Sicherungsbelege und den Wiederanlauf.
+Die README verlinkt auf die tatsächlichen acht Buchdateien dieser Generation;
+`docs/handbuch/aktuell` verweist auf sie. Die vorherige Generation bleibt erhalten.
+
+Der Bau mit `--streng-sprache --pruefung-spaeter` meldet keine Sprachrückfälle.
+Die PDFs haben 91/85 Seiten in Band 1 (DE/EN) und 380/361 Seiten in Band 2.
+Alle mit `pdffonts` ermittelten Schriften sind eingebettet; die vier
+Druckprotokolle melden keine fehlenden Zeichen. Die Manifestprüfung bestand
+unmittelbar nach dem Bau für alle 224 prüfsummengebundenen Ausgabedateien.
+Quell- und Ausgabehashes, Zitate, Grafiken, Schriftdateien und Satzwarnungen
+stehen im Generationsmanifest. Die vollständige PDF-/Layoutabnahme bleibt
+entsprechend dem Auftrag zurückgestellt.
+
+Der erneute Bau berücksichtigte die versionierten Links auf frühere Buchausgaben
+als commitgebundene GitHub-Belege außerhalb des Quellsnapshots. Drei Regressionstests
+prüfen diesen Weg sowie die unveränderte Ablehnung sonstiger fehlender Verweise.
+Zusammen mit den Sprachprüfungen bestanden 44 Tests. Die drei Klick-/Uploadtests
+und die bestehende Profil-UI-Prüfung bestanden ebenfalls. Protokolle:
+`/tmp/klimacheck-handbuch-nachfuehrung-20270101.log` und
+`/tmp/klimacheck-kompakte-projektaktionen-tests.log`.
+
+Nach der Ausgabe wurden README-Ausgabelinks, dieser Status und das Quellenregister
+für die weitere Pflege nachgeführt. Die Generation dokumentiert den davor
+konsistent eingefrorenen Quellsnapshot; diese nachträgliche Publikationsmetadatenpflege
+ist keine erneute Inhaltsänderung der ausgegebenen Bücher. Der Commit der
+Projektkopie ist inzwischen lokal als `41b39f3` vorhanden. Die hier nachgeführten
+Kopfzeilen-, Dokumentations- und Buchänderungen sind noch nicht committet oder
+auf Ada bereitgestellt. Eine interaktive Browserabnahme des schmalen Layouts
+wurde nicht durchgeführt.
+
+Die abschließende Dokumentationsprüfung meldet 3.406 Verweisbefunde innerhalb
+der beiden Handbuchgenerationen und acht A5-Meldungen zu den neuen, noch nicht
+in Git aufgenommenen README-Buchzielen. Der folgende Commit muss die neue
+Generation vollständig aufnehmen. Die Verweisbefunde der Buchsnapshots und die
+vollständige PDF-Abnahme bleiben offen. Prüfprotokoll:
+`/tmp/klimacheck-dokumentation-handbuch-20270101.log`.
+
+## Kompakte Projektaktionen und Dokumentationsnachführung (01.01.2027)
+
+Standort und Szenario stehen in der Auswahl gemeinsam; die Projektaktionen
+folgen als eigene kompakte Reihe mit „+ Projekt“, „Leer“ und „Import“ (EN:
+„+ Project“, „Blank“, „Import“). Die Reihe und die Auswahlfelder können getrennt
+umbrechen. Die Feldhilfen stehen neben den Auswahllisten. Vollständige Namen
+bleiben als Tooltip und zugängliche Beschriftung sowie in den Dialogen erhalten.
+Anleitung, Adminhilfe und README sind zweisprachig nachgeführt. Der oben
+dokumentierte Handbuchbau enthält diese Quellen. Die kompakten Projektaktionen
+sind noch Arbeitsstand; die Projektkopie selbst ist in `41b39f3` committet.
+
 ## Projektkopie mit Basismodell und allen Szenarien (01.01.2027)
 
 Im Arbeitsstand auf Basis von `4c49c5d` sind ZIP-Download und Binär-Upload einer
 Projektkopie ergänzt. Die Oberfläche bietet **Projektkopie herunterladen** unter
-Szenario und **Projektkopie einladen** neben der Standortauswahl. Der Import legt
+Szenario und **Import** in der Projektreihe unter der Standort-/Szenarioauswahl.
+Der Dialog heißt weiterhin **Projektkopie einladen**. Der Import legt
 ein neues privates Projekt mit eigenem Basispaket und allen aktuellen Varianten
 an. Vorhandene Modelldomains werden nicht verglichen oder wiederverwendet.
 Ein lokales `ist.json` erhält auch einen bisher über eine Kartierungsvariante
@@ -31,7 +86,8 @@ Alle 100 Tests der abschließenden Auswahl aus `test_projektkopie`, der Klasse
 und `test_opendata` bestanden. Protokoll:
 `/tmp/klimacheck-projektkopie-abschluss-tests.log`. Die drei JavaScript-Tests der
 Klick-/Uploadhandler mit DOM-Attrappen, die bestehende Profil-UI-Prüfung und die
-Syntaxprüfung des Inline-JavaScripts bestanden ebenfalls. Nach Ergänzung der beiden Feldhilfen im Importdialog wurden die Projektkopie-,
+Syntaxprüfung des Inline-JavaScripts bestanden ebenfalls. Nach Ergänzung der
+beiden Feldhilfen im Importdialog wurden die Projektkopie-,
 Sprach- und Werkzeugtests erneut ausgeführt; das Protokoll liegt unter
 `/tmp/klimacheck-projektkopie-feldhilfe-tests.log`. Eine echte interaktive
 Browsersitzung wurde nicht durchgeführt. Beide Sprachfassungen der Nutzer- und
@@ -46,6 +102,17 @@ nicht als vollständig bestanden belegt. Protokoll des Zwischenstands:
 `/tmp/klimacheck-projektkopie-tests.log`. Es wurden keine PALM-Läufe, produktiven
 Projekte oder Dienste gestartet, verändert oder übertragen. Noch kein Commit
 und keine Bereitstellung auf Ada durch den Agenten.
+
+## Ada: Dienste eingerichtet; Bootnachweis offen (01.01.2027)
+
+Die von der Projektleitung übermittelte Statusausgabe auf Ada vom 01.01.2027,
+13:21 CET, zeigt auf `main` / `4c49c5d` den aktivierten und gestarteten
+`klimacheck-web.service` mit `/home/creu/dev/klimacheck/.venv`, den aktivierten
+Cloudflare-Dienst und beide aktivierten Watchdogtimer. Das ist der Nachweis der
+Diensteinrichtung und ihres Starts laut Terminalausgabe der Projektleitung.
+Ein tatsächlicher Rechnerneustart oder Stromausfall mit selbsttätigem Hochfahren
+und Wiederaufnahme produktiver Läufe ist damit nicht nachgewiesen. Die Projektkopie ist hier inzwischen als `41b39f3` committet; eine
+Bereitstellung dieses Funktionsstands auf Ada ist nicht belegt.
 
 ## PALM-Wiederanlauf im getrennten Kurztest bestanden (01.01.2027)
 

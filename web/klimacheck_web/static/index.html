@@ -95,9 +95,14 @@ main{padding-top:22px}
 .panel h2{font-size:.95rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .rechts>section:first-of-type h2{margin-bottom:6px}
 .panel h3{font-size:.85rem;margin:12px 0 6px}
-.flaechenauswahl{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.flaechenauswahl label{display:grid;gap:3px;flex:1 1 9rem;min-width:0}
-.flaechenauswahl select{width:100%}
+.flaechenauswahl{display:flex;align-items:start;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.flaechenauswahl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 4px;flex:1 1 12rem;min-width:0}
+.flaechenauswahl label>span{grid-column:1/-1}
+.flaechenauswahl .kc-ibtn{grid-column:2;align-self:center}
+.flaechenauswahl select{grid-column:1;width:100%}
+.projektaktionen{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.projektaktionen button{min-height:26px;padding:3px 7px;font-size:.76rem;line-height:1.2}
+.projektaktionen:not(:has(>button:not([hidden]):not(.profil-weg))){display:none}
 .flaechenreiter{display:grid;gap:4px;margin-bottom:10px}
 .flaechenreiter details,#ezkarten details,#rohfelder{border:1px solid #dce4e5;border-radius:6px;background:#f5f8f8}
 #ezkarten details,#rohfelder{margin-top:5px}
@@ -247,11 +252,13 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <h2><span id="kartentitel" data-i18n="ui.map.study_area">Untersuchungsgebiet</span> <span id="ortinfo" class="hint"></span></h2>
   <div class="flaechenauswahl">
  <label><span data-i18n="ui.results.control_site">Standort</span> <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)." data-i18n-title="ui.page.standort_title"></select></label>
- <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" data-i18n-title="ui.page.projektneu_title" data-i18n="ui.page.projektneu">+ Projekt</button>
- <button id="leerprojektneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.blank.open">Leeres Projekt</button>
- <button id="projektkopieimport" type="button" hidden data-i18n="ui.project.copy.import">Projektkopie einladen</button>
  <label><span data-i18n="ui.results.control_scenario">Szenario</span> <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten." data-i18n-title="ui.page.szenario_title"></select></label>
   </div>
+ <div class="projektaktionen" role="group" aria-label="Projekt anlegen" data-i18n-aria-label="ui.project.actions">
+ <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" data-i18n-title="ui.page.projektneu_title" data-i18n="ui.page.projektneu">+ Projekt</button>
+ <button id="leerprojektneu" type="button" aria-haspopup="dialog" hidden title="Leeres Projekt" aria-label="Leeres Projekt" data-i18n-title="ui.project.blank.open" data-i18n-aria-label="ui.project.blank.open" data-i18n="ui.project.blank.short">Leer</button>
+ <button id="projektkopieimport" type="button" hidden title="Projektkopie einladen" aria-label="Projektkopie einladen" data-i18n-title="ui.project.copy.import" data-i18n-aria-label="ui.project.copy.import" data-i18n="ui.project.copy.short">Import</button>
+ </div>
  <p id="schutzversion" class="warn" hidden data-i18n="ui.page.schutzversion">Die neuen Schutzfunktionen benötigen einen aktualisierten Webserver. Bis dahin bleibt diese Ansicht lesend; nach dem Serverneustart bitte die Seite neu laden.</p>
   <div class="flaechenreiter">
    <details id="modellbaureiter" name="flaechenwerkzeuge">

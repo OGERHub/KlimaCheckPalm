@@ -440,7 +440,7 @@ und in der [Laufverwaltung](../../laufverwaltung.md#nachsehen-und-eingreifen).
 ### Projektkopie ohne Simulationen einladen
 
 Für Ist-Zustand und alle Szenarien dient in der Oberfläche **Projektkopie
-herunterladen** beziehungsweise **Projektkopie einladen**. Das erzeugt ein eigenes
+herunterladen** beziehungsweise **Import** unter der Standort- und Szenarioauswahl. Das erzeugt ein eigenes
 Projekt mit eigenem Basismodell auf dem Zielserver. Der folgende Falltransfer per
 `scp` betrifft dagegen vollständige gerechnete Fälle. Anleitung und Rechte:
 [Projektkopie](anleitung.md#projektkopie-mit-basismodell-und-allen-szenarien).

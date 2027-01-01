@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 803d1d2541621e5fe49d4e117cfcc38eb3a7e7bfb7ebdc25ab839110183b12f9 -->
+<!-- source-sha256: faee72aed0fe2f5bf2a6553130d6c2486e415c4708efa41ed280a75480fce1a8 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -395,7 +395,8 @@ or calculation results.
 1. On the source server, select the project and click **Download project copy**
    under **Scenario**. As with the existing model package, this requires export
    permission and the project lead role or admin sign-in.
-2. On the destination server, open **Import project copy** beside the site selector.
+2. On the destination server, click **Import** in the compact project action row
+   below the site and scenario selectors.
    Select the ZIP and enter a new, available project identifier. Keep or change
    the title. Importing requires import and modelling permissions; admins may
    also import.
@@ -630,7 +631,7 @@ profile or choose PALM windows.
 
 ### Map a schoolyard from aerial imagery
 
-1. Under **Study area**, click **Blank project**. Enter a project ID, a title, an optional short name
+1. Under **Study area**, click **Blank** (blank project). Enter a project ID, a title, an optional short name
    and the centre of the schoolyard in WGS84 decimal degrees. The button appears for accounts
    with the required permissions. Enter latitude first and longitude second.
    You can use either a decimal point or a comma.

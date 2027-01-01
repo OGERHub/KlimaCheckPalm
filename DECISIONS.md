@@ -1,5 +1,32 @@
 # DECISIONS – Entscheidungen
 
+## Kompakte Projektaktionen unter der Auswahl (01.01.2027)
+
+Die Projektleitung beanstandet die langen Schaltflächen und den Umbruch auf
+kleinen Monitoren. Standort- und Szenarioauswahl stehen deshalb zusammen;
+Projektaktionen folgen als eigene kompakte, umbrechende Reihe darunter.
+Die sichtbaren Beschriftungen lauten „+ Projekt“, „Leer“ und „Import“ sowie
+„+ Project“, „Blank“ und „Import“. Vollständige Bezeichnungen bleiben in
+Tooltips, zugänglichen Namen und Dialogen erhalten. Die Aktionen und Rechte
+ändern sich dadurch nicht. Anleitung und Handbücher werden mit nachgeführt.
+
+## Dokumentation und Handbücher zum aktuellen Arbeitsstand nachführen (01.01.2027)
+
+Die Projektleitung beauftragt die Nachführung von Dokumentation, STATE und
+Handbüchern nach Ergänzung der Projektkopie. Beide Bände werden in Deutsch und
+Englisch als Markdown und PDF neu ausgegeben, einschließlich Wiederanlauf,
+Falltransfer und Feldhilfen. Der bestehende Bau mit eingebetteten DejaVu-Schriften
+wird verwendet. Die zuvor ausdrücklich vertagte vollständige PDF-Abnahme bleibt
+als offen ausgewiesen; Quellenbindung, Ausgabeintegrität und neue Inhalte werden
+geprüft. Ein noch uncommitteter Arbeitsstand wird nicht als veröffentlichter
+Quellcommit bezeichnet.
+
+Der erneute Bau muss auch mit den README-Links auf bereits veröffentlichte
+Handbuchausgaben funktionieren. Versionierte Dateien unter
+`docs/handbuch/staende/` werden deshalb als commitgebundene Repository-Belege
+verlinkt. Frühere Generationen bleiben außerhalb des Quellsnapshots und werden
+nicht in neue Generationen eingebettet; fehlende sonstige Verweise bleiben Fehler.
+
 ## Projektkopie mit Basismodell und allen Szenarien (01.01.2027)
 
 Die Projektleitung bestätigt den Austausch einer eigenständigen Projektkopie:

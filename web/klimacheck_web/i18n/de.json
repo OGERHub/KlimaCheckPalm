@@ -5346,5 +5346,8 @@
  "field.ui.project_copy_file.text": "Auf dem Quellserver mit „Projektkopie herunterladen“ erzeugte ZIP-Datei. Sie wird hier als eigenes Projekt mit eigenem Basismodell eingeladen. Vorhandene Modelldomains werden nicht verglichen; Simulationen und Ergebnisse sind nicht enthalten.",
  "field.ui.project_copy_title.title": "Titel der Projektkopie",
  "field.ui.project_copy_title.short": "Anzeigename des neuen Projekts; leer übernimmt den Titel aus der Kopie.",
- "field.ui.project_copy_title.text": "Du kannst der Kopie einen eigenen Anzeigenamen geben. Wenn das Feld leer bleibt, wird der Titel des Quellprojekts übernommen. Der neue Projektordner wird durch die Projektkennung bestimmt."
+ "field.ui.project_copy_title.text": "Du kannst der Kopie einen eigenen Anzeigenamen geben. Wenn das Feld leer bleibt, wird der Titel des Quellprojekts übernommen. Der neue Projektordner wird durch die Projektkennung bestimmt.",
+ "ui.project.blank.short": "Leer",
+ "ui.project.copy.short": "Import",
+ "ui.project.actions": "Projekt anlegen"
 }

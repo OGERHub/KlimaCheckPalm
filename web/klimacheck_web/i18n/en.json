@@ -5346,5 +5346,8 @@
  "field.ui.project_copy_file.text": "ZIP file created with “Download project copy” on the source server. It is imported here as a separate project with its own base model. Existing domains are not compared; simulations and results are excluded.",
  "field.ui.project_copy_title.title": "Project copy title",
  "field.ui.project_copy_title.short": "Display name of the new project; leave empty to keep the copied title.",
- "field.ui.project_copy_title.text": "You can give the copy a new display name. If left empty, the source project title is retained. The project identifier determines the new project directory."
+ "field.ui.project_copy_title.text": "You can give the copy a new display name. If left empty, the source project title is retained. The project identifier determines the new project directory.",
+ "ui.project.blank.short": "Blank",
+ "ui.project.copy.short": "Import",
+ "ui.project.actions": "Create project"
 }

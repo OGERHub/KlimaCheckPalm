@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 5f72037a49d0f4e245a89b9dea86deb16f196f60d98acf78e71c51b215873d5c -->
+<!-- source-sha256: 80912031cfcd0adda4bb3122ef445726a9ff8aa894409fcffa48246c5be84b46 -->
 
 ## Everyday admin recipes
 
@@ -432,7 +432,7 @@ Further commands are listed in the web tool directory at `/werkzeuge` and in
 
 ### Import a project copy without simulations
 
-Use **Download project copy** and **Import project copy** in the interface to
+Use **Download project copy** and **Import** below the site/scenario selectors to
 transfer the baseline and all scenarios. This creates a separate project with its
 own base model on the destination server. The case transfer with `scp` below
 covers complete calculated cases. Steps and permissions:

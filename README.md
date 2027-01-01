@@ -30,6 +30,11 @@ Analysepakete und für ausgewählte Unterrichtsschritte ein vorbereitetes
 Lernpaar. Zum Nachrechnen gehören die vollständigen Falleingaben, passende
 Softwarestände und die dokumentierte Rechenumgebung.
 
+Projekte lassen sich mit Ist-Basismodell und allen Szenarien als eigenständige
+Projektkopie zwischen KlimaCheck-Servern übertragen. Die Kopie enthält keine
+Simulationsergebnisse und wird nicht mit vorhandenen Modelldomains abgeglichen.
+[Projektkopie herunterladen und einladen](docs/web/de/anleitung.md#projektkopie-mit-basismodell-und-allen-szenarien).
+
 Für die bereitgestellte Anwendung genügt ein Browser. Für eigene Läufe reicht
 ein einzelner x86-64-Linux-Rechner mit mehreren physischen CPU-Kernen. PALM nutzt
 MPI auf diesem Rechner. Die nötige Rechenzeit, der Arbeitsspeicher und der
@@ -62,6 +67,11 @@ provenance and revisions. Analysis packages support work in QGIS, and prepared
 run pairs support selected teaching steps. Rerunning a case requires complete
 inputs, matching software versions and the documented computing environment.
 
+Transfer a project between KlimaCheck servers as an independent copy with its
+baseline model and all scenarios. The copy excludes simulation results and is not
+matched against existing model domains.
+[Download and import a project copy](docs/web/en/anleitung.md#project-copy-with-base-model-and-all-scenarios).
+
 The hosted application needs a web browser. For local simulations, a single
 x86-64 Linux workstation with multiple physical CPU cores is sufficient. PALM
 uses MPI on that machine. Runtime, memory and disk usage depend on domain,
@@ -77,9 +87,9 @@ grid, simulation mode and output.
 
 | Deutsch | English |
 | --- | --- |
-| **Nutzerhandbuch, Band 1:** [PDF](docs/handbuch/staende/20261231T193726Z-2-d48cb251-d95c8a01d3/band1.de.pdf) · [Markdown](docs/handbuch/staende/20261231T193726Z-2-d48cb251-d95c8a01d3/band1.de.md) | **User manual, volume 1:** [PDF](docs/handbuch/staende/20261231T193726Z-2-d48cb251-d95c8a01d3/band1.en.pdf) · [Markdown](docs/handbuch/staende/20261231T193726Z-2-d48cb251-d95c8a01d3/band1.en.md) |
-| **Administrations- und Methodenhandbuch, Band 2:** [PDF](docs/handbuch/staende/20261231T193726Z-2-d48cb251-d95c8a01d3/band2.de.pdf) · [Markdown](docs/handbuch/staende/20261231T193726Z-2-d48cb251-d95c8a01d3/band2.de.md) | **Administration and methods manual, volume 2:** [PDF](docs/handbuch/staende/20261231T193726Z-2-d48cb251-d95c8a01d3/band2.en.pdf) · [Markdown](docs/handbuch/staende/20261231T193726Z-2-d48cb251-d95c8a01d3/band2.en.md) |
-| [Handbücher bauen und nachführen](docs/handbuch/README.md); zusätzliche Prüfungen und vollständige PDF-Abnahme noch offen ([Stand](STATE.md#handbücher-ausgegeben-ergänzende-prüfungen-vertagt-31122026)) | [Building and maintaining the manuals](docs/handbuch/README.en.md); additional checks and full PDF acceptance remain pending ([status, German](STATE.md#handbücher-ausgegeben-ergänzende-prüfungen-vertagt-31122026)) |
+| **Nutzerhandbuch, Band 1:** [PDF](docs/handbuch/staende/20270101T135131Z-3-3eb99d11-093fe1f64d/band1.de.pdf) · [Markdown](docs/handbuch/staende/20270101T135131Z-3-3eb99d11-093fe1f64d/band1.de.md) | **User manual, volume 1:** [PDF](docs/handbuch/staende/20270101T135131Z-3-3eb99d11-093fe1f64d/band1.en.pdf) · [Markdown](docs/handbuch/staende/20270101T135131Z-3-3eb99d11-093fe1f64d/band1.en.md) |
+| **Administrations- und Methodenhandbuch, Band 2:** [PDF](docs/handbuch/staende/20270101T135131Z-3-3eb99d11-093fe1f64d/band2.de.pdf) · [Markdown](docs/handbuch/staende/20270101T135131Z-3-3eb99d11-093fe1f64d/band2.de.md) | **Administration and methods manual, volume 2:** [PDF](docs/handbuch/staende/20270101T135131Z-3-3eb99d11-093fe1f64d/band2.en.pdf) · [Markdown](docs/handbuch/staende/20270101T135131Z-3-3eb99d11-093fe1f64d/band2.en.md) |
+| [Handbücher bauen und nachführen](docs/handbuch/README.md); zusätzliche Prüfungen und vollständige PDF-Abnahme noch offen ([Stand](STATE.md#handbücher-nachgeführt-01012027)) | [Building and maintaining the manuals](docs/handbuch/README.en.md); additional checks and full PDF acceptance remain pending ([status, German](STATE.md#handbücher-nachgeführt-01012027)) |
 | [Kurzanleitung](docs/web/de/kurzanleitung.md) · [Webanleitung](docs/web/de/anleitung.md) · [Adminhilfe](docs/web/de/adminhilfe.md) | [Quick guide](docs/web/en/kurzanleitung.md) · [User guide](docs/web/en/anleitung.md) · [Admin help](docs/web/en/adminhilfe.md) |
 | [Lernpfad Schulhof planen](docs/web/de/handreichung-schulhof.md) · [Unterrichtsprofile, Rollen und Rechte](docs/web/de/unterrichtsprofile.md) | [Planning the schoolyard](docs/web/en/handreichung-schulhof.md) · [Teaching profiles, roles and permissions](docs/web/en/unterrichtsprofile.md) |
 | [Physikalische Grundlagen](SCIENCE.md) · [Eigene KlimaCheck-Physik und Belege](docs/palm/eigene-physik.md) | [Physical basis](SCIENCE.en.md) · [KlimaCheck calculations and evidence](docs/palm/eigene-physik.en.md) |

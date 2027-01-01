@@ -40,6 +40,19 @@ pointing to the previous generation. Other builds' work directories are
 preserved. A hard interruption may leave `.gen-*` directories for inspection.
 The persistent `.handbuch.lock` file does not itself indicate an active lock.
 
+## Contents of this update
+
+The source texts cover project copies with their own baseline model and all
+scenarios, without domain matching or simulation results; complete case transfer
+with `scp`; and restart recovery with checkpoint records. The new input fields
+have help texts in both languages. Each generation's manifest records its actual
+build and checks; STATE distinguishes implementation, tests and deployment.
+Full PDF acceptance remains deferred at the project lead's request.
+
+Links to earlier versioned manual generations become commit-bound GitHub
+references in the books. Old PDF and Markdown outputs are not copied into new
+generations.
+
 ## Maintaining sources and translations
 
 `handbuch_quellen.json` binds files and blocks by SHA-256 and exact text

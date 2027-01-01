@@ -5,7 +5,7 @@
     {
       "id": "M01",
       "pfad": "README.md",
-      "datei_sha256": "4d6c5c54ea669157a99b8a36bd790aa6bcf598c619bdd8e6879e3bf557dd3367",
+      "datei_sha256": "587f2295c802c3a5524fdf1d63a82ae80f4b6f0251b1ef027dd3f794d8fd40c3",
       "bloecke": [
         {
           "id": "readme-0",
@@ -33,7 +33,7 @@
             "kontext_ueberschriften": [],
             "von": "## Deutsch\n\nKlimaCheck ist eine Browseranwendung für Mikroklima in Schule, Lehre und\nPlanu",
             "bis_vor": "## English\n\nKlimaCheck is a browser application for studying microclimates in schools,\nhig",
-            "sha256": "c7ba04cc4c989a0eba3efda84a688fd5f2ef81afcd92de6fbaf51c4822382896"
+            "sha256": "51c525bd76c08d5151218dea783814a7ff41f5127246b7afe35b52c5404ab099"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -41,8 +41,8 @@
             "block": "readme-2"
           },
           "abgleich": {
-            "quelle_sha256": "c7ba04cc4c989a0eba3efda84a688fd5f2ef81afcd92de6fbaf51c4822382896",
-            "gegenfassung_sha256": "1463eaea1bc3da51c8aec1698ad25bd8c11b9be7ce6cb2633142ce039d9c1111",
+            "quelle_sha256": "51c525bd76c08d5151218dea783814a7ff41f5127246b7afe35b52c5404ab099",
+            "gegenfassung_sha256": "1479132b032fa5e44b800062af7c5fdef9d673f37104be6ee33af87558c8ca0e",
             "vermerk": "Explizite Inline-Gegenblöcke"
           },
           "zielbaende": [
@@ -60,7 +60,7 @@
             "kontext_ueberschriften": [],
             "von": "## English\n\nKlimaCheck is a browser application for studying microclimates in schools,\nhig",
             "bis_vor": "## Dokumentation / Documentation\n\n| Deutsch | English |\n| --- | --- |\n| **Nutzerhandbuch, ",
-            "sha256": "1463eaea1bc3da51c8aec1698ad25bd8c11b9be7ce6cb2633142ce039d9c1111"
+            "sha256": "1479132b032fa5e44b800062af7c5fdef9d673f37104be6ee33af87558c8ca0e"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -68,8 +68,8 @@
             "block": "readme-1"
           },
           "abgleich": {
-            "quelle_sha256": "1463eaea1bc3da51c8aec1698ad25bd8c11b9be7ce6cb2633142ce039d9c1111",
-            "gegenfassung_sha256": "c7ba04cc4c989a0eba3efda84a688fd5f2ef81afcd92de6fbaf51c4822382896",
+            "quelle_sha256": "1479132b032fa5e44b800062af7c5fdef9d673f37104be6ee33af87558c8ca0e",
+            "gegenfassung_sha256": "51c525bd76c08d5151218dea783814a7ff41f5127246b7afe35b52c5404ab099",
             "vermerk": "Explizite Inline-Gegenblöcke"
           },
           "zielbaende": [
@@ -87,7 +87,7 @@
             "kontext_ueberschriften": [],
             "von": "## Dokumentation / Documentation\n\n| Deutsch | English |\n| --- | --- |\n| **Nutzerhandbuch, ",
             "bis_vor": "## Versionen und Lizenz / Releases and licence\n\n0.2.0 erschien am 14.12.2026. Die weitere ",
-            "sha256": "dda9b521f0026f6e19da3a3c3ecd83a6b6b283a1316aafb261db5cf3c3f192f2"
+            "sha256": "c0d0bc5aa86bade8de0247b8a35354f1413d8e8be350be99a2a09916475a75cd"
           },
           "sprache": "gemeinsam",
           "gegenfassung": null,
@@ -235,7 +235,7 @@
     {
       "id": "M02",
       "pfad": "ARCHITECTURE.md",
-      "datei_sha256": "156323d3ba20cc61fc63346b6a574a6ae3aa6d40d446b907e95e8ebf57d0bbdb",
+      "datei_sha256": "c0b82fe8b4332a90556d2d2ea9f89b3330d62cf8499a60e7470138395bd477d1",
       "bloecke": [
         {
           "id": "abschnitt-001",
@@ -252,7 +252,7 @@
           },
           "abgleich": {
             "quelle_sha256": "d1b874eeeaecafb82147dc93e1d6ede3c3ce9b2fc699b133eaa2ec1bc90df291",
-            "gegenfassung_sha256": "33b64c41a2d2993b796428871ff245db2ff3c155ad6e40c7cfa3f2ed358c1322",
+            "gegenfassung_sha256": "6f08dcbc1d29dde5b5e4f7a18ef32fdbc550ea72aca6d842da4602c035a73382",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -378,7 +378,7 @@
             "kontext_ueberschriften": [],
             "von": "## Daten\n\n- **Datenordner** `KC_DATEN` außerhalb des Code-Repositorys, mit eigenem git.\n  ",
             "bis_vor": "## Betrieb\n\n- Nur Linux (Debian/Ubuntu); Einrichtung mit `install/` ([install/README.md](i",
-            "sha256": "f3906e5325a98585bd48a9495060f2f57cfeeb894b46628326ac375f70d5bb7b"
+            "sha256": "29ae02f47eff87a3b1fb0ea653a8f5b6eaa631b51976a6261909babf28d9dd66"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -386,8 +386,8 @@
             "block": "en-006"
           },
           "abgleich": {
-            "quelle_sha256": "f3906e5325a98585bd48a9495060f2f57cfeeb894b46628326ac375f70d5bb7b",
-            "gegenfassung_sha256": "0829d4b3ba3c50a62d7df01eb965940e1352bfe4c3915746d727df04bfb57882",
+            "quelle_sha256": "29ae02f47eff87a3b1fb0ea653a8f5b6eaa631b51976a6261909babf28d9dd66",
+            "gegenfassung_sha256": "180d531c1b1f385e806b56363f171fbfa8c56ff61c864dccededf6e416112298",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -512,9 +512,9 @@
           "pfad": "ARCHITECTURE.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "<!-- source-sha256: 156323d3ba20cc61fc63346b6a574a6ae3aa6d40d446b907e95e8ebf57d0bbdb -->\n#",
+            "von": "<!-- source-sha256: c0b82fe8b4332a90556d2d2ea9f89b3330d62cf8499a60e7470138395bd477d1 -->\n#",
             "bis_vor": "## Principle\n\nKlimaCheck is an educational and planning tool built around **PALM** as its\n",
-            "sha256": "33b64c41a2d2993b796428871ff245db2ff3c155ad6e40c7cfa3f2ed358c1322"
+            "sha256": "6f08dcbc1d29dde5b5e4f7a18ef32fdbc550ea72aca6d842da4602c035a73382"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -522,7 +522,7 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "33b64c41a2d2993b796428871ff245db2ff3c155ad6e40c7cfa3f2ed358c1322",
+            "quelle_sha256": "6f08dcbc1d29dde5b5e4f7a18ef32fdbc550ea72aca6d842da4602c035a73382",
             "gegenfassung_sha256": "d1b874eeeaecafb82147dc93e1d6ede3c3ce9b2fc699b133eaa2ec1bc90df291",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
@@ -654,7 +654,7 @@
             "kontext_ueberschriften": [],
             "von": "## Data\n\n- **Data directory** `KC_DATEN` outside the code repository, with its own git.\n  ",
             "bis_vor": "## Operation\n\n- Linux only (Debian/Ubuntu); setup with `install/` ([install/README.en.md](",
-            "sha256": "0829d4b3ba3c50a62d7df01eb965940e1352bfe4c3915746d727df04bfb57882"
+            "sha256": "180d531c1b1f385e806b56363f171fbfa8c56ff61c864dccededf6e416112298"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -662,8 +662,8 @@
             "block": "abschnitt-006"
           },
           "abgleich": {
-            "quelle_sha256": "0829d4b3ba3c50a62d7df01eb965940e1352bfe4c3915746d727df04bfb57882",
-            "gegenfassung_sha256": "f3906e5325a98585bd48a9495060f2f57cfeeb894b46628326ac375f70d5bb7b",
+            "quelle_sha256": "180d531c1b1f385e806b56363f171fbfa8c56ff61c864dccededf6e416112298",
+            "gegenfassung_sha256": "29ae02f47eff87a3b1fb0ea653a8f5b6eaa631b51976a6261909babf28d9dd66",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -789,7 +789,7 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "ARCHITECTURE.en.md": "17c348538a258321dd8087a0c14f71bf06ed7bd3facc84531478482743219c11"
+        "ARCHITECTURE.en.md": "5de0d0a4eb26665189f1bb9a867f48f6076562db5eabfecdfb3a0a205b5a9c26"
       }
     },
     {
@@ -1212,7 +1212,7 @@
     {
       "id": "M05",
       "pfad": "docs/web/de/anleitung.md",
-      "datei_sha256": "a89a08e3474c9d1697e8a49e9923a52995b9c9e6e3b6795384f74af500328233",
+      "datei_sha256": "faee72aed0fe2f5bf2a6553130d6c2486e415c4708efa41ed280a75480fce1a8",
       "bloecke": [
         {
           "id": "abschnitt-001",
@@ -1229,7 +1229,7 @@
           },
           "abgleich": {
             "quelle_sha256": "d9843a801fe6df17cc0908a5d049d312d75ba3f360207329f9fba2b68cd37b3c",
-            "gegenfassung_sha256": "315c18e9fe00ed65e788d6c4bcc804aec05638818c8b1170df8db48ccb5ce407",
+            "gegenfassung_sha256": "6239273d27a47783c1703e2faec700a99bdd80bdc9b212b2b4beaf5a0727fb89",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -1471,7 +1471,7 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 5. Szenarien\n\n- **Anlegen ab Unterricht:** Wähle **Kopie von**, eine eindeutige Kennung",
-            "bis_vor": "## 6. Maßnahmen und Vegetation\n\nLagen und Maße in Metern. Das Werkzeug **Info** zeigt per ",
+            "bis_vor": "### Projektkopie mit Basismodell und allen Szenarien\n\nEine **Projektkopie** enthält den Is",
             "sha256": "3e5be88242aa8be591f2014bef4b8e9ea2beb27520b6842db63be2d8561f27d7"
           },
           "sprache": "de",
@@ -1498,6 +1498,34 @@
           "id": "abschnitt-011",
           "adresse": {
             "kontext_ueberschriften": [],
+            "von": "### Projektkopie mit Basismodell und allen Szenarien\n\nEine **Projektkopie** enthält den Is",
+            "bis_vor": "## 6. Maßnahmen und Vegetation\n\nLagen und Maße in Metern. Das Werkzeug **Info** zeigt per ",
+            "sha256": "a8d814a3594225003d3b82012eb73273a7aa89db620645a1160338c08cae6828"
+          },
+          "sprache": "de",
+          "gegenfassung": {
+            "quelle": "M05",
+            "block": "en-011"
+          },
+          "abgleich": {
+            "quelle_sha256": "a8d814a3594225003d3b82012eb73273a7aa89db620645a1160338c08cae6828",
+            "gegenfassung_sha256": "970ea66acd3e4a4adeb03681d70f8fdb56395b8139c9cb28dbc8176797a561c5",
+            "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
+          },
+          "zielbaende": [
+            "band1",
+            "band2"
+          ],
+          "zielabschnitt": "IV.1",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "abschnitt-012",
+          "adresse": {
+            "kontext_ueberschriften": [],
             "von": "## 6. Maßnahmen und Vegetation\n\nLagen und Maße in Metern. Das Werkzeug **Info** zeigt per ",
             "bis_vor": "### Schattendach\n\nIn einem bearbeitbaren Szenario **Schattendach** wählen, die Dachunterka",
             "sha256": "27950792ad6ad622b672e18638120e9032d9b1cd3912fe819af760d8cc7d7e53"
@@ -1505,7 +1533,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-011"
+            "block": "en-012"
           },
           "abgleich": {
             "quelle_sha256": "27950792ad6ad622b672e18638120e9032d9b1cd3912fe819af760d8cc7d7e53",
@@ -1523,7 +1551,7 @@
           ]
         },
         {
-          "id": "abschnitt-012",
+          "id": "abschnitt-013",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Schattendach\n\nIn einem bearbeitbaren Szenario **Schattendach** wählen, die Dachunterka",
@@ -1533,7 +1561,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-012"
+            "block": "en-013"
           },
           "abgleich": {
             "quelle_sha256": "b90153ff4da05bfdb38d0f460b3d734cf4f1d730e05f694155c35760007bb097",
@@ -1551,7 +1579,7 @@
           ]
         },
         {
-          "id": "abschnitt-013",
+          "id": "abschnitt-014",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Gebäude: Neubau, Abriss, Gebäude ändern\n\nUnter **Modellbau → Materialien, Profile und ",
@@ -1561,7 +1589,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-013"
+            "block": "en-014"
           },
           "abgleich": {
             "quelle_sha256": "9c03f883e056b7e647ba7f7e3fe76414a3a6229c31e3024d067edbc4125d7d52",
@@ -1579,17 +1607,17 @@
           ]
         },
         {
-          "id": "abschnitt-014",
+          "id": "abschnitt-015",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Fassaden- und Dachbegrünung\n\n**Fassade begrünen** und **Dach begrünen**: über Gebäude ",
-            "bis_vor": "### Schulhof am Luftbild kartieren\n\n1. Klicke unter **Untersuchungsgebiet** auf **Leeres P",
+            "bis_vor": "### Schulhof am Luftbild kartieren\n\n1. Klicke unter **Untersuchungsgebiet** auf **Leer** (",
             "sha256": "2a7a811e5878eeed2074c4aa6a67dd36032c8ca4e5beaa47e593a9c75e44cdc5"
           },
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-014"
+            "block": "en-015"
           },
           "abgleich": {
             "quelle_sha256": "2a7a811e5878eeed2074c4aa6a67dd36032c8ca4e5beaa47e593a9c75e44cdc5",
@@ -1607,21 +1635,21 @@
           ]
         },
         {
-          "id": "abschnitt-015",
+          "id": "abschnitt-016",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Schulhof am Luftbild kartieren\n\n1. Klicke unter **Untersuchungsgebiet** auf **Leeres P",
+            "von": "### Schulhof am Luftbild kartieren\n\n1. Klicke unter **Untersuchungsgebiet** auf **Leer** (",
             "bis_vor": "### Plan als Vorlage\n\nEin georeferenzierter Plan (Pflanz-, Pflaster- oder Bebauungsplan) l",
-            "sha256": "d937378863df414d47c140c2b34785c8b02bc12832bf76892facb440c8964842"
+            "sha256": "397c4c3206e72bd6e5b011e9a5a9a4fe80ff705ccb01ae69c6195d6f30f6b494"
           },
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-015"
+            "block": "en-016"
           },
           "abgleich": {
-            "quelle_sha256": "d937378863df414d47c140c2b34785c8b02bc12832bf76892facb440c8964842",
-            "gegenfassung_sha256": "678cdd5fb1368eb39a4b0dba658b531d87eac7756ad83ae72952b9b7c0ce7aaa",
+            "quelle_sha256": "397c4c3206e72bd6e5b011e9a5a9a4fe80ff705ccb01ae69c6195d6f30f6b494",
+            "gegenfassung_sha256": "48f1d395842154982f8d046b2cdf3dd1a3666a6a578afa0409ddc7e5a702bc75",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -1635,7 +1663,7 @@
           ]
         },
         {
-          "id": "abschnitt-016",
+          "id": "abschnitt-017",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Plan als Vorlage\n\nEin georeferenzierter Plan (Pflanz-, Pflaster- oder Bebauungsplan) l",
@@ -1645,7 +1673,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-016"
+            "block": "en-017"
           },
           "abgleich": {
             "quelle_sha256": "91798e243beaa1d22ee1cb505b61b95498f26f4e9ec4152d053a78c01ef3934f",
@@ -1663,7 +1691,7 @@
           ]
         },
         {
-          "id": "abschnitt-017",
+          "id": "abschnitt-018",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Schatten und Sonnenstunden\n\nDie Grundlage für Schatten und Sonnenstunden ist die direk",
@@ -1673,7 +1701,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-017"
+            "block": "en-018"
           },
           "abgleich": {
             "quelle_sha256": "5d0603445af8b1473a35ff83bb63005fdd5db2a45d90f44d1d79e7792c0a5d76",
@@ -1691,7 +1719,7 @@
           ]
         },
         {
-          "id": "abschnitt-018",
+          "id": "abschnitt-019",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 7. Wetter (Meteo-Profil)\n\nFür den Idealtag werden Lufttemperatur und relative Feuchte z",
@@ -1701,7 +1729,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-018"
+            "block": "en-019"
           },
           "abgleich": {
             "quelle_sha256": "97a8bbf4ba86f6dac2cbb382d1e6b36ac53dc2d7ff9b274088929c7c4687d2ad",
@@ -1719,7 +1747,7 @@
           ]
         },
         {
-          "id": "abschnitt-019",
+          "id": "abschnitt-020",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 8. Simulation vorbereiten\n\nNeue Fälle entstehen im **Fallformular** unter **Simulation ",
@@ -1729,7 +1757,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-019"
+            "block": "en-020"
           },
           "abgleich": {
             "quelle_sha256": "4306d869431375b7d15053dbeb70d0ef4e43deb8049de1e577fb8c0954b5c431",
@@ -1747,7 +1775,7 @@
           ]
         },
         {
-          "id": "abschnitt-020",
+          "id": "abschnitt-021",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Standardfall und Ausgabeumfang\n\nIm Schritt **Rechnung** wählst du einen **Standardfall",
@@ -1757,7 +1785,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-020"
+            "block": "en-021"
           },
           "abgleich": {
             "quelle_sha256": "ee1de7912685c0261f6ade832d7ce8803e3294e2fdfeaeddeb01dfa63b571dde",
@@ -1775,7 +1803,7 @@
           ]
         },
         {
-          "id": "abschnitt-021",
+          "id": "abschnitt-022",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### PALM-Parameter für Forschungsläufe\n\nDie PALM-Parameter gibt es nur in der Stufe **Fors",
@@ -1785,7 +1813,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-021"
+            "block": "en-022"
           },
           "abgleich": {
             "quelle_sha256": "4cd149f29d87842fb0880315bac66c6ea6403c19b41f7076ffceadbd15268228",
@@ -1803,7 +1831,7 @@
           ]
         },
         {
-          "id": "abschnitt-022",
+          "id": "abschnitt-023",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 9. Simulation starten und verfolgen\n\nUnter **Simulation planen → Simulationen dieses St",
@@ -1813,7 +1841,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-022"
+            "block": "en-023"
           },
           "abgleich": {
             "quelle_sha256": "d22098409063f1758d62c1d1496a1d746e29cde01960770fbe2e427c5f27506c",
@@ -1831,7 +1859,7 @@
           ]
         },
         {
-          "id": "abschnitt-023",
+          "id": "abschnitt-024",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Ressourcenscheduler\n\nAlle neuen Einzelstarts und Batchfälle der Instanz verwenden dies",
@@ -1841,7 +1869,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-023"
+            "block": "en-024"
           },
           "abgleich": {
             "quelle_sha256": "4a64b2436d0b625ecb0097f994a3bb132b594377993ea351809b288a207a9cc9",
@@ -1859,7 +1887,7 @@
           ]
         },
         {
-          "id": "abschnitt-024",
+          "id": "abschnitt-025",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Fallrezept: Modellgestaltung und Rechnung verbinden\n\nDas Fallformular folgt der oben g",
@@ -1869,7 +1897,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-024"
+            "block": "en-025"
           },
           "abgleich": {
             "quelle_sha256": "d4fe0b920d27e46151b2ebc27919e187b4a6663e902d45fc8f5a16e1f42bd2b3",
@@ -1887,7 +1915,7 @@
           ]
         },
         {
-          "id": "abschnitt-025",
+          "id": "abschnitt-026",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "#### Ein Formular für alle Fälle\n\nDas **Fallformular** steht fest unter **Simulation plane",
@@ -1897,7 +1925,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-025"
+            "block": "en-026"
           },
           "abgleich": {
             "quelle_sha256": "f4ad90d6caee03c6c87cd0068da0577387c386d98cb3da8f68f8ad471f166621",
@@ -1915,7 +1943,7 @@
           ]
         },
         {
-          "id": "abschnitt-026",
+          "id": "abschnitt-027",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "#### Rand, Ausgaben und Modellzeit im Fallformular\n\nDie **Modelldomain** ist das Untersuch",
@@ -1925,7 +1953,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-026"
+            "block": "en-027"
           },
           "abgleich": {
             "quelle_sha256": "1cb8c689f04736a54f050470091a516832ebeac7e010b3a24b2ec8455983762c",
@@ -1943,7 +1971,7 @@
           ]
         },
         {
-          "id": "abschnitt-027",
+          "id": "abschnitt-028",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Domain, Materialien und vollständige Modelleingaben exportieren\n\nUnter **Simulation** ",
@@ -1953,7 +1981,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-027"
+            "block": "en-028"
           },
           "abgleich": {
             "quelle_sha256": "390edc7ab5283443fe21970c9f084b13f2ed9737f2d2492a240fa1215989d28d",
@@ -1971,7 +1999,7 @@
           ]
         },
         {
-          "id": "abschnitt-028",
+          "id": "abschnitt-029",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Lauf kennzeichnen\n\nIm Fallformular, Schritt **Prüfen**, lassen sich ein freier Zweck u",
@@ -1981,7 +2009,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-028"
+            "block": "en-029"
           },
           "abgleich": {
             "quelle_sha256": "9909e81b14f89ed736ff92533d3b5b5aef71f1a6d4ec55e49a4bf90a774e5029",
@@ -1999,7 +2027,7 @@
           ]
         },
         {
-          "id": "abschnitt-029",
+          "id": "abschnitt-030",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Pipelineübersicht im Adminbereich\n\nDie projektübergreifende Übersicht und die Eingriff",
@@ -2009,7 +2037,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-029"
+            "block": "en-030"
           },
           "abgleich": {
             "quelle_sha256": "9377ce9ca1129d13d3a2d48887fe58bb5fe48a590e072922766c959593c31c5e",
@@ -2027,7 +2055,7 @@
           ]
         },
         {
-          "id": "abschnitt-030",
+          "id": "abschnitt-031",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Batch: mehrere Simulationen planen\n\nDie Weboberfläche plant keine Batches mehr; neue F",
@@ -2037,7 +2065,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-030"
+            "block": "en-031"
           },
           "abgleich": {
             "quelle_sha256": "c08819eac9b5a8c09069319815347ca4188ab9603f01d7e32c29c77c88a7f747",
@@ -2055,7 +2083,7 @@
           ]
         },
         {
-          "id": "abschnitt-031",
+          "id": "abschnitt-032",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 10. Ergebnisse\n\nWähle in **Ergebnisse** einen sichtbaren Lauf und eine verfügbare Model",
@@ -2065,7 +2093,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-031"
+            "block": "en-032"
           },
           "abgleich": {
             "quelle_sha256": "4d0c7628cd96661f062f9ad53934473b5ee9cead21bf7872b80bc16010e08457",
@@ -2083,7 +2111,7 @@
           ]
         },
         {
-          "id": "abschnitt-032",
+          "id": "abschnitt-033",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Werte in Karten und Schnitten ablesen\n\nDer Schalter **Werte am Zeiger** bei den Karten",
@@ -2093,7 +2121,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-032"
+            "block": "en-033"
           },
           "abgleich": {
             "quelle_sha256": "a2897421cee7c11082e2d92c0d93ed96b532a3349aafa3fbdc183dc4a902d894",
@@ -2111,7 +2139,7 @@
           ]
         },
         {
-          "id": "abschnitt-033",
+          "id": "abschnitt-034",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Räumliche Schnitte (Forschung)\n\nUnter „Ausgewählte Simulation“ steht in der Stufe Fors",
@@ -2121,7 +2149,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-033"
+            "block": "en-034"
           },
           "abgleich": {
             "quelle_sha256": "088601c3e1dbe76fb58ac472c3c52c6b18584e18148e68125580b3f8db7f96f8",
@@ -2139,7 +2167,7 @@
           ]
         },
         {
-          "id": "abschnitt-034",
+          "id": "abschnitt-035",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Laden und Vergleichen\n\n**Zeitbezug beim Vergleich.** Ein Vergleich nimmt die zeitlich ",
@@ -2149,7 +2177,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-034"
+            "block": "en-035"
           },
           "abgleich": {
             "quelle_sha256": "b28723c599ce621cfc5dcaaf78dd6c68c905ffe9bca35ac05af87d793f9d4a99",
@@ -2167,7 +2195,7 @@
           ]
         },
         {
-          "id": "abschnitt-035",
+          "id": "abschnitt-036",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Größen in der Ergebnisansicht\n\n**Erklärung mit Grafik:** Der Knopf **i** neben der Grö",
@@ -2177,7 +2205,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-035"
+            "block": "en-036"
           },
           "abgleich": {
             "quelle_sha256": "5397e28bb3c4d2d2a3a830fc17135206985956831afea130f3fdf0444d4c3698",
@@ -2195,7 +2223,7 @@
           ]
         },
         {
-          "id": "abschnitt-036",
+          "id": "abschnitt-037",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 11. Logs und Protokoll\n\nBei einem abgebrochenen Fall zeigt **Warum?** die verfügbare Fe",
@@ -2205,7 +2233,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-036"
+            "block": "en-037"
           },
           "abgleich": {
             "quelle_sha256": "3a4b7a21266f4ac488b7e2d6458e89d85dc9e2dd50dd26063fecfb6c200f2e7b",
@@ -2223,7 +2251,7 @@
           ]
         },
         {
-          "id": "abschnitt-037",
+          "id": "abschnitt-038",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 12. Schaltflächen\n\n| Bereich | Schaltfläche | Wirkung |\n| --- | --- | --- |\n| Untersuch",
@@ -2233,7 +2261,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-037"
+            "block": "en-038"
           },
           "abgleich": {
             "quelle_sha256": "2839219117768611ef67eb5493ff0f9f70b95741a47e383a518dee8f4bda1f94",
@@ -2251,7 +2279,7 @@
           ]
         },
         {
-          "id": "abschnitt-038",
+          "id": "abschnitt-039",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Probleme lösen\n\n- **Projekt oder Szenario fehlt.** Prüfe, ob du mit dem richtigen Zugan",
@@ -2261,7 +2289,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-038"
+            "block": "en-039"
           },
           "abgleich": {
             "quelle_sha256": "00d8fcc189d38cd79b8326c39dfa6c565fff13ac315b117725308b7ca06e3cb4",
@@ -2279,7 +2307,7 @@
           ]
         },
         {
-          "id": "abschnitt-039",
+          "id": "abschnitt-040",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 13. Bekannte Grenzen\n\n- Durchlässige Sonnensegel fehlen als Maßnahme. Ein undurchlässig",
@@ -2289,7 +2317,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-039"
+            "block": "en-040"
           },
           "abgleich": {
             "quelle_sha256": "bb4046f8a73d7b2bc746318c512f27f867ccc964eb40bc68ae928196cdd84024",
@@ -2307,7 +2335,7 @@
           ]
         },
         {
-          "id": "abschnitt-040",
+          "id": "abschnitt-041",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Literatur\n\nAlle Angaben mit Prüfvermerk in [literatur.md](../../literatur/literatur.md)",
@@ -2317,7 +2345,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "en-040"
+            "block": "en-041"
           },
           "abgleich": {
             "quelle_sha256": "f0fcd6b407d7ac6318cdc4c17dddb578470d1881692d0eee5133bf2050d439e0",
@@ -2338,9 +2366,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# KlimaCheck Web – User manual\n\n<!-- source-sha256: a89a08e3474c9d1697e8a49e9923a52995b9c9",
+            "von": "# KlimaCheck Web – User manual\n\n<!-- source-sha256: faee72aed0fe2f5bf2a6553130d6c2486e415c",
             "bis_vor": "## 1. Purpose and limitations\n\nKlimaCheck uses the PALM urban climate model to compare exi",
-            "sha256": "315c18e9fe00ed65e788d6c4bcc804aec05638818c8b1170df8db48ccb5ce407"
+            "sha256": "6239273d27a47783c1703e2faec700a99bdd80bdc9b212b2b4beaf5a0727fb89"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2348,7 +2376,7 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "315c18e9fe00ed65e788d6c4bcc804aec05638818c8b1170df8db48ccb5ce407",
+            "quelle_sha256": "6239273d27a47783c1703e2faec700a99bdd80bdc9b212b2b4beaf5a0727fb89",
             "gegenfassung_sha256": "d9843a801fe6df17cc0908a5d049d312d75ba3f360207329f9fba2b68cd37b3c",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
@@ -2600,7 +2628,7 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## 5. Scenarios\n\n- **Create from Teaching.** Select **Copy from** and provide a unique ID ",
-            "bis_vor": "## 6. Interventions and vegetation\n\nPositions and dimensions use metres. With **Info** sel",
+            "bis_vor": "### Project copy with base model and all scenarios\n\nA **project copy** contains the baseli",
             "sha256": "1f973dde027877d5149d8e896818e0aed2600f1c94479ce0ea961cbe7b5fbee1"
           },
           "sprache": "en",
@@ -2628,9 +2656,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## 6. Interventions and vegetation\n\nPositions and dimensions use metres. With **Info** sel",
-            "bis_vor": "### Shade roof\n\nIn an editable scenario, select **Shade roof**, enter the underside height",
-            "sha256": "15c890c898aa54f127f526556d0828a09313642eedd351175566f2b66ca1fde5"
+            "von": "### Project copy with base model and all scenarios\n\nA **project copy** contains the baseli",
+            "bis_vor": "## 6. Interventions and vegetation\n\nPositions and dimensions use metres. With **Info** sel",
+            "sha256": "970ea66acd3e4a4adeb03681d70f8fdb56395b8139c9cb28dbc8176797a561c5"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2638,8 +2666,8 @@
             "block": "abschnitt-011"
           },
           "abgleich": {
-            "quelle_sha256": "15c890c898aa54f127f526556d0828a09313642eedd351175566f2b66ca1fde5",
-            "gegenfassung_sha256": "27950792ad6ad622b672e18638120e9032d9b1cd3912fe819af760d8cc7d7e53",
+            "quelle_sha256": "970ea66acd3e4a4adeb03681d70f8fdb56395b8139c9cb28dbc8176797a561c5",
+            "gegenfassung_sha256": "a8d814a3594225003d3b82012eb73273a7aa89db620645a1160338c08cae6828",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2657,9 +2685,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Shade roof\n\nIn an editable scenario, select **Shade roof**, enter the underside height",
-            "bis_vor": "### Buildings: add, demolish and edit\n\nOpen **Model building → Materials, profiles and bui",
-            "sha256": "3a686fd84663fedf4e07dfa89837736b62601e89860df99c5c1fd798810c2252"
+            "von": "## 6. Interventions and vegetation\n\nPositions and dimensions use metres. With **Info** sel",
+            "bis_vor": "### Shade roof\n\nIn an editable scenario, select **Shade roof**, enter the underside height",
+            "sha256": "15c890c898aa54f127f526556d0828a09313642eedd351175566f2b66ca1fde5"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2667,8 +2695,8 @@
             "block": "abschnitt-012"
           },
           "abgleich": {
-            "quelle_sha256": "3a686fd84663fedf4e07dfa89837736b62601e89860df99c5c1fd798810c2252",
-            "gegenfassung_sha256": "b90153ff4da05bfdb38d0f460b3d734cf4f1d730e05f694155c35760007bb097",
+            "quelle_sha256": "15c890c898aa54f127f526556d0828a09313642eedd351175566f2b66ca1fde5",
+            "gegenfassung_sha256": "27950792ad6ad622b672e18638120e9032d9b1cd3912fe819af760d8cc7d7e53",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2686,9 +2714,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Buildings: add, demolish and edit\n\nOpen **Model building → Materials, profiles and bui",
-            "bis_vor": "### Green facades and roofs\n\nUse **Green facade** or **Green roof**, draw a rectangle over",
-            "sha256": "3afc1f951b5339327e8d459aa111c40a9a77b2c3ccebc5fcd6acd6fc5029056b"
+            "von": "### Shade roof\n\nIn an editable scenario, select **Shade roof**, enter the underside height",
+            "bis_vor": "### Buildings: add, demolish and edit\n\nOpen **Model building → Materials, profiles and bui",
+            "sha256": "3a686fd84663fedf4e07dfa89837736b62601e89860df99c5c1fd798810c2252"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2696,8 +2724,8 @@
             "block": "abschnitt-013"
           },
           "abgleich": {
-            "quelle_sha256": "3afc1f951b5339327e8d459aa111c40a9a77b2c3ccebc5fcd6acd6fc5029056b",
-            "gegenfassung_sha256": "9c03f883e056b7e647ba7f7e3fe76414a3a6229c31e3024d067edbc4125d7d52",
+            "quelle_sha256": "3a686fd84663fedf4e07dfa89837736b62601e89860df99c5c1fd798810c2252",
+            "gegenfassung_sha256": "b90153ff4da05bfdb38d0f460b3d734cf4f1d730e05f694155c35760007bb097",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2715,9 +2743,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Green facades and roofs\n\nUse **Green facade** or **Green roof**, draw a rectangle over",
-            "bis_vor": "### Map a schoolyard from aerial imagery\n\n1. Under **Study area**, click **Blank project**",
-            "sha256": "191740822211e1ee29b29ac17172cd695febbbd3c35d23fdedfd8a1401774482"
+            "von": "### Buildings: add, demolish and edit\n\nOpen **Model building → Materials, profiles and bui",
+            "bis_vor": "### Green facades and roofs\n\nUse **Green facade** or **Green roof**, draw a rectangle over",
+            "sha256": "3afc1f951b5339327e8d459aa111c40a9a77b2c3ccebc5fcd6acd6fc5029056b"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2725,8 +2753,8 @@
             "block": "abschnitt-014"
           },
           "abgleich": {
-            "quelle_sha256": "191740822211e1ee29b29ac17172cd695febbbd3c35d23fdedfd8a1401774482",
-            "gegenfassung_sha256": "2a7a811e5878eeed2074c4aa6a67dd36032c8ca4e5beaa47e593a9c75e44cdc5",
+            "quelle_sha256": "3afc1f951b5339327e8d459aa111c40a9a77b2c3ccebc5fcd6acd6fc5029056b",
+            "gegenfassung_sha256": "9c03f883e056b7e647ba7f7e3fe76414a3a6229c31e3024d067edbc4125d7d52",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2744,9 +2772,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Map a schoolyard from aerial imagery\n\n1. Under **Study area**, click **Blank project**",
-            "bis_vor": "### Use a plan as a drawing guide\n\nPlace a georeferenced design, such as a planting, pavin",
-            "sha256": "678cdd5fb1368eb39a4b0dba658b531d87eac7756ad83ae72952b9b7c0ce7aaa"
+            "von": "### Green facades and roofs\n\nUse **Green facade** or **Green roof**, draw a rectangle over",
+            "bis_vor": "### Map a schoolyard from aerial imagery\n\n1. Under **Study area**, click **Blank** (blank ",
+            "sha256": "191740822211e1ee29b29ac17172cd695febbbd3c35d23fdedfd8a1401774482"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2754,8 +2782,8 @@
             "block": "abschnitt-015"
           },
           "abgleich": {
-            "quelle_sha256": "678cdd5fb1368eb39a4b0dba658b531d87eac7756ad83ae72952b9b7c0ce7aaa",
-            "gegenfassung_sha256": "d937378863df414d47c140c2b34785c8b02bc12832bf76892facb440c8964842",
+            "quelle_sha256": "191740822211e1ee29b29ac17172cd695febbbd3c35d23fdedfd8a1401774482",
+            "gegenfassung_sha256": "2a7a811e5878eeed2074c4aa6a67dd36032c8ca4e5beaa47e593a9c75e44cdc5",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2773,9 +2801,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Use a plan as a drawing guide\n\nPlace a georeferenced design, such as a planting, pavin",
-            "bis_vor": "### Shade and sun hours\n\nThe basis for shade and sun hours is direct radiation from the PA",
-            "sha256": "e9cea46f5ff6d00bbef93b8c7e54d345b38684a4ad453bfa7653aeeb12f87a3b"
+            "von": "### Map a schoolyard from aerial imagery\n\n1. Under **Study area**, click **Blank** (blank ",
+            "bis_vor": "### Use a plan as a drawing guide\n\nPlace a georeferenced design, such as a planting, pavin",
+            "sha256": "48f1d395842154982f8d046b2cdf3dd1a3666a6a578afa0409ddc7e5a702bc75"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2783,8 +2811,8 @@
             "block": "abschnitt-016"
           },
           "abgleich": {
-            "quelle_sha256": "e9cea46f5ff6d00bbef93b8c7e54d345b38684a4ad453bfa7653aeeb12f87a3b",
-            "gegenfassung_sha256": "91798e243beaa1d22ee1cb505b61b95498f26f4e9ec4152d053a78c01ef3934f",
+            "quelle_sha256": "48f1d395842154982f8d046b2cdf3dd1a3666a6a578afa0409ddc7e5a702bc75",
+            "gegenfassung_sha256": "397c4c3206e72bd6e5b011e9a5a9a4fe80ff705ccb01ae69c6195d6f30f6b494",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2802,9 +2830,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Shade and sun hours\n\nThe basis for shade and sun hours is direct radiation from the PA",
-            "bis_vor": "## 7. Weather profiles\n\nFor the idealised day, air temperature and relative humidity are i",
-            "sha256": "d442e617be384ab9ebd7a03a5e8c04265c402010c448df4e17191d2f9737574f"
+            "von": "### Use a plan as a drawing guide\n\nPlace a georeferenced design, such as a planting, pavin",
+            "bis_vor": "### Shade and sun hours\n\nThe basis for shade and sun hours is direct radiation from the PA",
+            "sha256": "e9cea46f5ff6d00bbef93b8c7e54d345b38684a4ad453bfa7653aeeb12f87a3b"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2812,8 +2840,8 @@
             "block": "abschnitt-017"
           },
           "abgleich": {
-            "quelle_sha256": "d442e617be384ab9ebd7a03a5e8c04265c402010c448df4e17191d2f9737574f",
-            "gegenfassung_sha256": "5d0603445af8b1473a35ff83bb63005fdd5db2a45d90f44d1d79e7792c0a5d76",
+            "quelle_sha256": "e9cea46f5ff6d00bbef93b8c7e54d345b38684a4ad453bfa7653aeeb12f87a3b",
+            "gegenfassung_sha256": "91798e243beaa1d22ee1cb505b61b95498f26f4e9ec4152d053a78c01ef3934f",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2831,9 +2859,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## 7. Weather profiles\n\nFor the idealised day, air temperature and relative humidity are i",
-            "bis_vor": "## 8. Prepare a simulation\n\nNew cases are created in the **case form** under **Plan simula",
-            "sha256": "dfae12e74664d2df8406c57cfdc482b1de2403ea1c2fda369ae5de326d2d6ba7"
+            "von": "### Shade and sun hours\n\nThe basis for shade and sun hours is direct radiation from the PA",
+            "bis_vor": "## 7. Weather profiles\n\nFor the idealised day, air temperature and relative humidity are i",
+            "sha256": "d442e617be384ab9ebd7a03a5e8c04265c402010c448df4e17191d2f9737574f"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2841,8 +2869,8 @@
             "block": "abschnitt-018"
           },
           "abgleich": {
-            "quelle_sha256": "dfae12e74664d2df8406c57cfdc482b1de2403ea1c2fda369ae5de326d2d6ba7",
-            "gegenfassung_sha256": "97a8bbf4ba86f6dac2cbb382d1e6b36ac53dc2d7ff9b274088929c7c4687d2ad",
+            "quelle_sha256": "d442e617be384ab9ebd7a03a5e8c04265c402010c448df4e17191d2f9737574f",
+            "gegenfassung_sha256": "5d0603445af8b1473a35ff83bb63005fdd5db2a45d90f44d1d79e7792c0a5d76",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2860,9 +2888,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## 8. Prepare a simulation\n\nNew cases are created in the **case form** under **Plan simula",
-            "bis_vor": "### Standard case and output scope\n\nIn the **Computation** step, choose a **standard case*",
-            "sha256": "a1efbbdda7d87f32908577227020b582ef1014af3c4f702693a9434ee95ab71f"
+            "von": "## 7. Weather profiles\n\nFor the idealised day, air temperature and relative humidity are i",
+            "bis_vor": "## 8. Prepare a simulation\n\nNew cases are created in the **case form** under **Plan simula",
+            "sha256": "dfae12e74664d2df8406c57cfdc482b1de2403ea1c2fda369ae5de326d2d6ba7"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2870,8 +2898,8 @@
             "block": "abschnitt-019"
           },
           "abgleich": {
-            "quelle_sha256": "a1efbbdda7d87f32908577227020b582ef1014af3c4f702693a9434ee95ab71f",
-            "gegenfassung_sha256": "4306d869431375b7d15053dbeb70d0ef4e43deb8049de1e577fb8c0954b5c431",
+            "quelle_sha256": "dfae12e74664d2df8406c57cfdc482b1de2403ea1c2fda369ae5de326d2d6ba7",
+            "gegenfassung_sha256": "97a8bbf4ba86f6dac2cbb382d1e6b36ac53dc2d7ff9b274088929c7c4687d2ad",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2889,9 +2917,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Standard case and output scope\n\nIn the **Computation** step, choose a **standard case*",
-            "bis_vor": "### PALM parameters for research runs\n\nPALM parameters are available only at the **Researc",
-            "sha256": "0c359d1d7d61746abf8cc71219a84606a81fb65e1a6c939fdbe96391a5a00359"
+            "von": "## 8. Prepare a simulation\n\nNew cases are created in the **case form** under **Plan simula",
+            "bis_vor": "### Standard case and output scope\n\nIn the **Computation** step, choose a **standard case*",
+            "sha256": "a1efbbdda7d87f32908577227020b582ef1014af3c4f702693a9434ee95ab71f"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2899,8 +2927,8 @@
             "block": "abschnitt-020"
           },
           "abgleich": {
-            "quelle_sha256": "0c359d1d7d61746abf8cc71219a84606a81fb65e1a6c939fdbe96391a5a00359",
-            "gegenfassung_sha256": "ee1de7912685c0261f6ade832d7ce8803e3294e2fdfeaeddeb01dfa63b571dde",
+            "quelle_sha256": "a1efbbdda7d87f32908577227020b582ef1014af3c4f702693a9434ee95ab71f",
+            "gegenfassung_sha256": "4306d869431375b7d15053dbeb70d0ef4e43deb8049de1e577fb8c0954b5c431",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2918,9 +2946,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### PALM parameters for research runs\n\nPALM parameters are available only at the **Researc",
-            "bis_vor": "## 9. Start and monitor a simulation\n\nUnder **Plan simulation → Simulations of this site**",
-            "sha256": "c9d28b3c670810575f38613ba2c9fd06c58963fb257f588ef1ae99e061d637f7"
+            "von": "### Standard case and output scope\n\nIn the **Computation** step, choose a **standard case*",
+            "bis_vor": "### PALM parameters for research runs\n\nPALM parameters are available only at the **Researc",
+            "sha256": "0c359d1d7d61746abf8cc71219a84606a81fb65e1a6c939fdbe96391a5a00359"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2928,8 +2956,8 @@
             "block": "abschnitt-021"
           },
           "abgleich": {
-            "quelle_sha256": "c9d28b3c670810575f38613ba2c9fd06c58963fb257f588ef1ae99e061d637f7",
-            "gegenfassung_sha256": "4cd149f29d87842fb0880315bac66c6ea6403c19b41f7076ffceadbd15268228",
+            "quelle_sha256": "0c359d1d7d61746abf8cc71219a84606a81fb65e1a6c939fdbe96391a5a00359",
+            "gegenfassung_sha256": "ee1de7912685c0261f6ade832d7ce8803e3294e2fdfeaeddeb01dfa63b571dde",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2947,9 +2975,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## 9. Start and monitor a simulation\n\nUnder **Plan simulation → Simulations of this site**",
-            "bis_vor": "### Resource scheduler\n\nAll new individual and batch cases in an instance use the same que",
-            "sha256": "16b72188138c21fc80c9fc3b073e8d7aa18b482e899b1625f83b27ca863ba287"
+            "von": "### PALM parameters for research runs\n\nPALM parameters are available only at the **Researc",
+            "bis_vor": "## 9. Start and monitor a simulation\n\nUnder **Plan simulation → Simulations of this site**",
+            "sha256": "c9d28b3c670810575f38613ba2c9fd06c58963fb257f588ef1ae99e061d637f7"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2957,8 +2985,8 @@
             "block": "abschnitt-022"
           },
           "abgleich": {
-            "quelle_sha256": "16b72188138c21fc80c9fc3b073e8d7aa18b482e899b1625f83b27ca863ba287",
-            "gegenfassung_sha256": "d22098409063f1758d62c1d1496a1d746e29cde01960770fbe2e427c5f27506c",
+            "quelle_sha256": "c9d28b3c670810575f38613ba2c9fd06c58963fb257f588ef1ae99e061d637f7",
+            "gegenfassung_sha256": "4cd149f29d87842fb0880315bac66c6ea6403c19b41f7076ffceadbd15268228",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -2976,9 +3004,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Resource scheduler\n\nAll new individual and batch cases in an instance use the same que",
-            "bis_vor": "### Case recipe: connect model design and simulation\n\nThe case form follows the **level** ",
-            "sha256": "e8e505621235ef517cfa368371d8e13411b1d43ec41f199b2e35b1704457b365"
+            "von": "## 9. Start and monitor a simulation\n\nUnder **Plan simulation → Simulations of this site**",
+            "bis_vor": "### Resource scheduler\n\nAll new individual and batch cases in an instance use the same que",
+            "sha256": "16b72188138c21fc80c9fc3b073e8d7aa18b482e899b1625f83b27ca863ba287"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2986,8 +3014,8 @@
             "block": "abschnitt-023"
           },
           "abgleich": {
-            "quelle_sha256": "e8e505621235ef517cfa368371d8e13411b1d43ec41f199b2e35b1704457b365",
-            "gegenfassung_sha256": "4a64b2436d0b625ecb0097f994a3bb132b594377993ea351809b288a207a9cc9",
+            "quelle_sha256": "16b72188138c21fc80c9fc3b073e8d7aa18b482e899b1625f83b27ca863ba287",
+            "gegenfassung_sha256": "d22098409063f1758d62c1d1496a1d746e29cde01960770fbe2e427c5f27506c",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3005,9 +3033,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Case recipe: connect model design and simulation\n\nThe case form follows the **level** ",
-            "bis_vor": "#### One form for all cases\n\nThe **case form** stays fixed under **Plan simulation**, abov",
-            "sha256": "78a196af16d975f14341ddf05018c709e9f15ebdc2f2189090d95046684814ce"
+            "von": "### Resource scheduler\n\nAll new individual and batch cases in an instance use the same que",
+            "bis_vor": "### Case recipe: connect model design and simulation\n\nThe case form follows the **level** ",
+            "sha256": "e8e505621235ef517cfa368371d8e13411b1d43ec41f199b2e35b1704457b365"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3015,8 +3043,8 @@
             "block": "abschnitt-024"
           },
           "abgleich": {
-            "quelle_sha256": "78a196af16d975f14341ddf05018c709e9f15ebdc2f2189090d95046684814ce",
-            "gegenfassung_sha256": "d4fe0b920d27e46151b2ebc27919e187b4a6663e902d45fc8f5a16e1f42bd2b3",
+            "quelle_sha256": "e8e505621235ef517cfa368371d8e13411b1d43ec41f199b2e35b1704457b365",
+            "gegenfassung_sha256": "4a64b2436d0b625ecb0097f994a3bb132b594377993ea351809b288a207a9cc9",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3034,9 +3062,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "#### One form for all cases\n\nThe **case form** stays fixed under **Plan simulation**, abov",
-            "bis_vor": "#### Margin, outputs and model time in the case form\n\nThe **model domain** is the study ar",
-            "sha256": "0e4cc240a1d458f330a5ede89b77ed7c0e9bb50ba68c0caeedf011fe612a5c67"
+            "von": "### Case recipe: connect model design and simulation\n\nThe case form follows the **level** ",
+            "bis_vor": "#### One form for all cases\n\nThe **case form** stays fixed under **Plan simulation**, abov",
+            "sha256": "78a196af16d975f14341ddf05018c709e9f15ebdc2f2189090d95046684814ce"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3044,8 +3072,8 @@
             "block": "abschnitt-025"
           },
           "abgleich": {
-            "quelle_sha256": "0e4cc240a1d458f330a5ede89b77ed7c0e9bb50ba68c0caeedf011fe612a5c67",
-            "gegenfassung_sha256": "f4ad90d6caee03c6c87cd0068da0577387c386d98cb3da8f68f8ad471f166621",
+            "quelle_sha256": "78a196af16d975f14341ddf05018c709e9f15ebdc2f2189090d95046684814ce",
+            "gegenfassung_sha256": "d4fe0b920d27e46151b2ebc27919e187b4a6663e902d45fc8f5a16e1f42bd2b3",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3063,9 +3091,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "#### Margin, outputs and model time in the case form\n\nThe **model domain** is the study ar",
-            "bis_vor": "### Export the domain, materials and complete model inputs\n\nUnder **Simulation**, select a",
-            "sha256": "3e9e51b5231b6d0c54603f1bb699bf93efbbc2904c7c9c239950e80f148d2734"
+            "von": "#### One form for all cases\n\nThe **case form** stays fixed under **Plan simulation**, abov",
+            "bis_vor": "#### Margin, outputs and model time in the case form\n\nThe **model domain** is the study ar",
+            "sha256": "0e4cc240a1d458f330a5ede89b77ed7c0e9bb50ba68c0caeedf011fe612a5c67"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3073,8 +3101,8 @@
             "block": "abschnitt-026"
           },
           "abgleich": {
-            "quelle_sha256": "3e9e51b5231b6d0c54603f1bb699bf93efbbc2904c7c9c239950e80f148d2734",
-            "gegenfassung_sha256": "1cb8c689f04736a54f050470091a516832ebeac7e010b3a24b2ec8455983762c",
+            "quelle_sha256": "0e4cc240a1d458f330a5ede89b77ed7c0e9bb50ba68c0caeedf011fe612a5c67",
+            "gegenfassung_sha256": "f4ad90d6caee03c6c87cd0068da0577387c386d98cb3da8f68f8ad471f166621",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3092,9 +3120,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Export the domain, materials and complete model inputs\n\nUnder **Simulation**, select a",
-            "bis_vor": "### Classify a run\n\nIn the case form, **Review** step, enter a purpose and comma-separated",
-            "sha256": "abe8f17eb56d5a02eb63017ff6eb729e4a15507c2eaf75262305aa640cb6a68a"
+            "von": "#### Margin, outputs and model time in the case form\n\nThe **model domain** is the study ar",
+            "bis_vor": "### Export the domain, materials and complete model inputs\n\nUnder **Simulation**, select a",
+            "sha256": "3e9e51b5231b6d0c54603f1bb699bf93efbbc2904c7c9c239950e80f148d2734"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3102,8 +3130,8 @@
             "block": "abschnitt-027"
           },
           "abgleich": {
-            "quelle_sha256": "abe8f17eb56d5a02eb63017ff6eb729e4a15507c2eaf75262305aa640cb6a68a",
-            "gegenfassung_sha256": "390edc7ab5283443fe21970c9f084b13f2ed9737f2d2492a240fa1215989d28d",
+            "quelle_sha256": "3e9e51b5231b6d0c54603f1bb699bf93efbbc2904c7c9c239950e80f148d2734",
+            "gegenfassung_sha256": "1cb8c689f04736a54f050470091a516832ebeac7e010b3a24b2ec8455983762c",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3121,9 +3149,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Classify a run\n\nIn the case form, **Review** step, enter a purpose and comma-separated",
-            "bis_vor": "### Simulation pipeline in the admin area\n\nSee [Admin help](adminhilfe.md#simulation-pipel",
-            "sha256": "7f35158c71697c7a99d011497cf2cab2267e18f40ceef957389a8d7291834051"
+            "von": "### Export the domain, materials and complete model inputs\n\nUnder **Simulation**, select a",
+            "bis_vor": "### Classify a run\n\nIn the case form, **Review** step, enter a purpose and comma-separated",
+            "sha256": "abe8f17eb56d5a02eb63017ff6eb729e4a15507c2eaf75262305aa640cb6a68a"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3131,8 +3159,8 @@
             "block": "abschnitt-028"
           },
           "abgleich": {
-            "quelle_sha256": "7f35158c71697c7a99d011497cf2cab2267e18f40ceef957389a8d7291834051",
-            "gegenfassung_sha256": "9909e81b14f89ed736ff92533d3b5b5aef71f1a6d4ec55e49a4bf90a774e5029",
+            "quelle_sha256": "abe8f17eb56d5a02eb63017ff6eb729e4a15507c2eaf75262305aa640cb6a68a",
+            "gegenfassung_sha256": "390edc7ab5283443fe21970c9f084b13f2ed9737f2d2492a240fa1215989d28d",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3150,9 +3178,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Simulation pipeline in the admin area\n\nSee [Admin help](adminhilfe.md#simulation-pipel",
-            "bis_vor": "### Batch: plan several simulations\n\nThe web interface no longer plans batches; new cases ",
-            "sha256": "f9aa465a9970b8e629b9b6a1277f870ca87c2541bfff3c2a26925d89f8466415"
+            "von": "### Classify a run\n\nIn the case form, **Review** step, enter a purpose and comma-separated",
+            "bis_vor": "### Simulation pipeline in the admin area\n\nSee [Admin help](adminhilfe.md#simulation-pipel",
+            "sha256": "7f35158c71697c7a99d011497cf2cab2267e18f40ceef957389a8d7291834051"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3160,8 +3188,8 @@
             "block": "abschnitt-029"
           },
           "abgleich": {
-            "quelle_sha256": "f9aa465a9970b8e629b9b6a1277f870ca87c2541bfff3c2a26925d89f8466415",
-            "gegenfassung_sha256": "9377ce9ca1129d13d3a2d48887fe58bb5fe48a590e072922766c959593c31c5e",
+            "quelle_sha256": "7f35158c71697c7a99d011497cf2cab2267e18f40ceef957389a8d7291834051",
+            "gegenfassung_sha256": "9909e81b14f89ed736ff92533d3b5b5aef71f1a6d4ec55e49a4bf90a774e5029",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3179,9 +3207,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Batch: plan several simulations\n\nThe web interface no longer plans batches; new cases ",
-            "bis_vor": "## 10. Results\n\nUnder **Results**, select a run you can access and an available local mode",
-            "sha256": "bdf640ac859e3eaaac87c8c6ece03170c259545cbefa4e78b9aacbbc5c44f62c"
+            "von": "### Simulation pipeline in the admin area\n\nSee [Admin help](adminhilfe.md#simulation-pipel",
+            "bis_vor": "### Batch: plan several simulations\n\nThe web interface no longer plans batches; new cases ",
+            "sha256": "f9aa465a9970b8e629b9b6a1277f870ca87c2541bfff3c2a26925d89f8466415"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3189,8 +3217,8 @@
             "block": "abschnitt-030"
           },
           "abgleich": {
-            "quelle_sha256": "bdf640ac859e3eaaac87c8c6ece03170c259545cbefa4e78b9aacbbc5c44f62c",
-            "gegenfassung_sha256": "c08819eac9b5a8c09069319815347ca4188ab9603f01d7e32c29c77c88a7f747",
+            "quelle_sha256": "f9aa465a9970b8e629b9b6a1277f870ca87c2541bfff3c2a26925d89f8466415",
+            "gegenfassung_sha256": "9377ce9ca1129d13d3a2d48887fe58bb5fe48a590e072922766c959593c31c5e",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3208,9 +3236,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## 10. Results\n\nUnder **Results**, select a run you can access and an available local mode",
-            "bis_vor": "### Reading values on maps and sections\n\nThe **Values at pointer** switch in the map tools",
-            "sha256": "a31cee0767b43fb26e2bd75420603c9c9554003922d50bc058f8b6b84f4ee16c"
+            "von": "### Batch: plan several simulations\n\nThe web interface no longer plans batches; new cases ",
+            "bis_vor": "## 10. Results\n\nUnder **Results**, select a run you can access and an available local mode",
+            "sha256": "bdf640ac859e3eaaac87c8c6ece03170c259545cbefa4e78b9aacbbc5c44f62c"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3218,8 +3246,8 @@
             "block": "abschnitt-031"
           },
           "abgleich": {
-            "quelle_sha256": "a31cee0767b43fb26e2bd75420603c9c9554003922d50bc058f8b6b84f4ee16c",
-            "gegenfassung_sha256": "4d0c7628cd96661f062f9ad53934473b5ee9cead21bf7872b80bc16010e08457",
+            "quelle_sha256": "bdf640ac859e3eaaac87c8c6ece03170c259545cbefa4e78b9aacbbc5c44f62c",
+            "gegenfassung_sha256": "c08819eac9b5a8c09069319815347ca4188ab9603f01d7e32c29c77c88a7f747",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3237,9 +3265,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Reading values on maps and sections\n\nThe **Values at pointer** switch in the map tools",
-            "bis_vor": "### Spatial sections (Research)\n\nAt the Research level, the **Spatial section** panel is a",
-            "sha256": "9f85b2d31439945d992cf8820fc643ef8058228b526cae1c94bef2e32dfa41d7"
+            "von": "## 10. Results\n\nUnder **Results**, select a run you can access and an available local mode",
+            "bis_vor": "### Reading values on maps and sections\n\nThe **Values at pointer** switch in the map tools",
+            "sha256": "a31cee0767b43fb26e2bd75420603c9c9554003922d50bc058f8b6b84f4ee16c"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3247,8 +3275,8 @@
             "block": "abschnitt-032"
           },
           "abgleich": {
-            "quelle_sha256": "9f85b2d31439945d992cf8820fc643ef8058228b526cae1c94bef2e32dfa41d7",
-            "gegenfassung_sha256": "a2897421cee7c11082e2d92c0d93ed96b532a3349aafa3fbdc183dc4a902d894",
+            "quelle_sha256": "a31cee0767b43fb26e2bd75420603c9c9554003922d50bc058f8b6b84f4ee16c",
+            "gegenfassung_sha256": "4d0c7628cd96661f062f9ad53934473b5ee9cead21bf7872b80bc16010e08457",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3266,9 +3294,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Spatial sections (Research)\n\nAt the Research level, the **Spatial section** panel is a",
-            "bis_vor": "### Loading and comparing\n\n**Time reference in comparisons.** A comparison takes the outpu",
-            "sha256": "95c4e9ecc4580f5cda08916d9ff6137ed3c59e7230c09c9694fc16c09ed8b6a6"
+            "von": "### Reading values on maps and sections\n\nThe **Values at pointer** switch in the map tools",
+            "bis_vor": "### Spatial sections (Research)\n\nAt the Research level, the **Spatial section** panel is a",
+            "sha256": "9f85b2d31439945d992cf8820fc643ef8058228b526cae1c94bef2e32dfa41d7"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3276,8 +3304,8 @@
             "block": "abschnitt-033"
           },
           "abgleich": {
-            "quelle_sha256": "95c4e9ecc4580f5cda08916d9ff6137ed3c59e7230c09c9694fc16c09ed8b6a6",
-            "gegenfassung_sha256": "088601c3e1dbe76fb58ac472c3c52c6b18584e18148e68125580b3f8db7f96f8",
+            "quelle_sha256": "9f85b2d31439945d992cf8820fc643ef8058228b526cae1c94bef2e32dfa41d7",
+            "gegenfassung_sha256": "a2897421cee7c11082e2d92c0d93ed96b532a3349aafa3fbdc183dc4a902d894",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3295,9 +3323,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Loading and comparing\n\n**Time reference in comparisons.** A comparison takes the outpu",
-            "bis_vor": "### Quantities in the results view\n\n**Illustrated explanations:** Select **i** next to the",
-            "sha256": "1885b4aadb76d99e4f5ea45082a78ed04c4983952508591270f1431a9988129b"
+            "von": "### Spatial sections (Research)\n\nAt the Research level, the **Spatial section** panel is a",
+            "bis_vor": "### Loading and comparing\n\n**Time reference in comparisons.** A comparison takes the outpu",
+            "sha256": "95c4e9ecc4580f5cda08916d9ff6137ed3c59e7230c09c9694fc16c09ed8b6a6"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3305,8 +3333,8 @@
             "block": "abschnitt-034"
           },
           "abgleich": {
-            "quelle_sha256": "1885b4aadb76d99e4f5ea45082a78ed04c4983952508591270f1431a9988129b",
-            "gegenfassung_sha256": "b28723c599ce621cfc5dcaaf78dd6c68c905ffe9bca35ac05af87d793f9d4a99",
+            "quelle_sha256": "95c4e9ecc4580f5cda08916d9ff6137ed3c59e7230c09c9694fc16c09ed8b6a6",
+            "gegenfassung_sha256": "088601c3e1dbe76fb58ac472c3c52c6b18584e18148e68125580b3f8db7f96f8",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3324,9 +3352,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Quantities in the results view\n\n**Illustrated explanations:** Select **i** next to the",
-            "bis_vor": "## 11. Logs and activity history\n\nFor an aborted case, **Why?** shows the available error ",
-            "sha256": "71b7f108beafcb0380e0613bb6687baadea6961e1219005f42307e664f5eefaf"
+            "von": "### Loading and comparing\n\n**Time reference in comparisons.** A comparison takes the outpu",
+            "bis_vor": "### Quantities in the results view\n\n**Illustrated explanations:** Select **i** next to the",
+            "sha256": "1885b4aadb76d99e4f5ea45082a78ed04c4983952508591270f1431a9988129b"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3334,8 +3362,8 @@
             "block": "abschnitt-035"
           },
           "abgleich": {
-            "quelle_sha256": "71b7f108beafcb0380e0613bb6687baadea6961e1219005f42307e664f5eefaf",
-            "gegenfassung_sha256": "5397e28bb3c4d2d2a3a830fc17135206985956831afea130f3fdf0444d4c3698",
+            "quelle_sha256": "1885b4aadb76d99e4f5ea45082a78ed04c4983952508591270f1431a9988129b",
+            "gegenfassung_sha256": "b28723c599ce621cfc5dcaaf78dd6c68c905ffe9bca35ac05af87d793f9d4a99",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3353,9 +3381,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## 11. Logs and activity history\n\nFor an aborted case, **Why?** shows the available error ",
-            "bis_vor": "## 12. Buttons\n\n| Area | Control | Action |\n| --- | --- | --- |\n| Study area | Site, Scena",
-            "sha256": "29cee0b3828eb65f0cd74162cf3227b6e3b24407844fb733c8c68a064523c511"
+            "von": "### Quantities in the results view\n\n**Illustrated explanations:** Select **i** next to the",
+            "bis_vor": "## 11. Logs and activity history\n\nFor an aborted case, **Why?** shows the available error ",
+            "sha256": "71b7f108beafcb0380e0613bb6687baadea6961e1219005f42307e664f5eefaf"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3363,8 +3391,8 @@
             "block": "abschnitt-036"
           },
           "abgleich": {
-            "quelle_sha256": "29cee0b3828eb65f0cd74162cf3227b6e3b24407844fb733c8c68a064523c511",
-            "gegenfassung_sha256": "3a4b7a21266f4ac488b7e2d6458e89d85dc9e2dd50dd26063fecfb6c200f2e7b",
+            "quelle_sha256": "71b7f108beafcb0380e0613bb6687baadea6961e1219005f42307e664f5eefaf",
+            "gegenfassung_sha256": "5397e28bb3c4d2d2a3a830fc17135206985956831afea130f3fdf0444d4c3698",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3382,9 +3410,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## 12. Buttons\n\n| Area | Control | Action |\n| --- | --- | --- |\n| Study area | Site, Scena",
-            "bis_vor": "## Troubleshooting\n\n- **A project or scenario is missing.** Check that you signed in with ",
-            "sha256": "389df8183dda4980241c1926ed9e6c45b359de71f1c69bcfc78739b5664f38df"
+            "von": "## 11. Logs and activity history\n\nFor an aborted case, **Why?** shows the available error ",
+            "bis_vor": "## 12. Buttons\n\n| Area | Control | Action |\n| --- | --- | --- |\n| Study area | Site, Scena",
+            "sha256": "29cee0b3828eb65f0cd74162cf3227b6e3b24407844fb733c8c68a064523c511"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3392,8 +3420,8 @@
             "block": "abschnitt-037"
           },
           "abgleich": {
-            "quelle_sha256": "389df8183dda4980241c1926ed9e6c45b359de71f1c69bcfc78739b5664f38df",
-            "gegenfassung_sha256": "2839219117768611ef67eb5493ff0f9f70b95741a47e383a518dee8f4bda1f94",
+            "quelle_sha256": "29cee0b3828eb65f0cd74162cf3227b6e3b24407844fb733c8c68a064523c511",
+            "gegenfassung_sha256": "3a4b7a21266f4ac488b7e2d6458e89d85dc9e2dd50dd26063fecfb6c200f2e7b",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3411,9 +3439,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Troubleshooting\n\n- **A project or scenario is missing.** Check that you signed in with ",
-            "bis_vor": "## 13. Known limitations\n\n- Permeable shade sails are not available as an intervention. An",
-            "sha256": "bcac7e9741b0eb6051bba0f6bce859f1e2c05857b0ef58926d5b1197edcdd586"
+            "von": "## 12. Buttons\n\n| Area | Control | Action |\n| --- | --- | --- |\n| Study area | Site, Scena",
+            "bis_vor": "## Troubleshooting\n\n- **A project or scenario is missing.** Check that you signed in with ",
+            "sha256": "389df8183dda4980241c1926ed9e6c45b359de71f1c69bcfc78739b5664f38df"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3421,8 +3449,8 @@
             "block": "abschnitt-038"
           },
           "abgleich": {
-            "quelle_sha256": "bcac7e9741b0eb6051bba0f6bce859f1e2c05857b0ef58926d5b1197edcdd586",
-            "gegenfassung_sha256": "00d8fcc189d38cd79b8326c39dfa6c565fff13ac315b117725308b7ca06e3cb4",
+            "quelle_sha256": "389df8183dda4980241c1926ed9e6c45b359de71f1c69bcfc78739b5664f38df",
+            "gegenfassung_sha256": "2839219117768611ef67eb5493ff0f9f70b95741a47e383a518dee8f4bda1f94",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3440,9 +3468,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## 13. Known limitations\n\n- Permeable shade sails are not available as an intervention. An",
-            "bis_vor": "## References\n\nFull references and their verification status are in [literatur.md](../../l",
-            "sha256": "868a2b7de207b95ea9521710ff33f91124c2c296dfab2822911f89ae9009efaa"
+            "von": "## Troubleshooting\n\n- **A project or scenario is missing.** Check that you signed in with ",
+            "bis_vor": "## 13. Known limitations\n\n- Permeable shade sails are not available as an intervention. An",
+            "sha256": "bcac7e9741b0eb6051bba0f6bce859f1e2c05857b0ef58926d5b1197edcdd586"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -3450,8 +3478,8 @@
             "block": "abschnitt-039"
           },
           "abgleich": {
-            "quelle_sha256": "868a2b7de207b95ea9521710ff33f91124c2c296dfab2822911f89ae9009efaa",
-            "gegenfassung_sha256": "bb4046f8a73d7b2bc746318c512f27f867ccc964eb40bc68ae928196cdd84024",
+            "quelle_sha256": "bcac7e9741b0eb6051bba0f6bce859f1e2c05857b0ef58926d5b1197edcdd586",
+            "gegenfassung_sha256": "00d8fcc189d38cd79b8326c39dfa6c565fff13ac315b117725308b7ca06e3cb4",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3469,6 +3497,35 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
+            "von": "## 13. Known limitations\n\n- Permeable shade sails are not available as an intervention. An",
+            "bis_vor": "## References\n\nFull references and their verification status are in [literatur.md](../../l",
+            "sha256": "868a2b7de207b95ea9521710ff33f91124c2c296dfab2822911f89ae9009efaa"
+          },
+          "sprache": "en",
+          "gegenfassung": {
+            "quelle": "M05",
+            "block": "abschnitt-040"
+          },
+          "abgleich": {
+            "quelle_sha256": "868a2b7de207b95ea9521710ff33f91124c2c296dfab2822911f89ae9009efaa",
+            "gegenfassung_sha256": "bb4046f8a73d7b2bc746318c512f27f867ccc964eb40bc68ae928196cdd84024",
+            "vermerk": "Gegenblock in deutscher Quelle gebunden."
+          },
+          "zielbaende": [
+            "band1",
+            "band2"
+          ],
+          "zielabschnitt": "IV.1",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "en-041",
+          "pfad": "docs/web/en/anleitung.md",
+          "adresse": {
+            "kontext_ueberschriften": [],
             "von": "## References\n\nFull references and their verification status are in [literatur.md](../../l",
             "bis_vor": null,
             "sha256": "81439a32124462682c007b36a896bd67203af91a4607834b95acb45510e18ec6"
@@ -3476,7 +3533,7 @@
           "sprache": "en",
           "gegenfassung": {
             "quelle": "M05",
-            "block": "abschnitt-040"
+            "block": "abschnitt-041"
           },
           "abgleich": {
             "quelle_sha256": "81439a32124462682c007b36a896bd67203af91a4607834b95acb45510e18ec6",
@@ -3494,7 +3551,7 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/web/en/anleitung.md": "5e17a3f7fd199f6d55de2f8bf79547df33325ad36357fac8eefb497d2d129d87"
+        "docs/web/en/anleitung.md": "3db2c8ff211cb8403646a3dfbb2d233773969f8ac5e5022cf41592b8204d4685"
       }
     },
     {
@@ -6348,7 +6405,7 @@
     {
       "id": "M10",
       "pfad": "docs/web/de/adminhilfe.md",
-      "datei_sha256": "b5de21c8e0a7f5d8f958e51daa80dc6a5badb6071ed3af50932b5e10c40a9c87",
+      "datei_sha256": "80912031cfcd0adda4bb3122ef445726a9ff8aa894409fcffa48246c5be84b46",
       "bloecke": [
         {
           "id": "abschnitt-001",
@@ -6365,7 +6422,7 @@
           },
           "abgleich": {
             "quelle_sha256": "97e30a28dfb2e7d250796c5420ff4a40c8dcf831bb5b8f959398439c606f8a77",
-            "gegenfassung_sha256": "3d567d3ccfa7ec812e1af5f6f94a69909ba1643780b7ae2f46a3537b9f366be0",
+            "gegenfassung_sha256": "4d5acf956f10dc47017d2eff8412ee51bf62b9db00df5e1d7481451885794b05",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -6733,7 +6790,7 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Terminalbefehle\n\nDen eingerichteten Systemd-Nutzerdienst startest du im Benutzerkonto d",
-            "bis_vor": "## Betrieb und Verwaltung\n\nUnter **Simulationen** liegen Pipeline und Warteschlange. **Ler",
+            "bis_vor": "### Projektkopie ohne Simulationen einladen\n\nFür Ist-Zustand und alle Szenarien dient in d",
             "sha256": "ed9b9e2170621d2fe6b726255623cd13ab3b5de42dd98f817b7c4db25da8054b"
           },
           "sprache": "de",
@@ -6759,6 +6816,60 @@
           "id": "abschnitt-016",
           "adresse": {
             "kontext_ueberschriften": [],
+            "von": "### Projektkopie ohne Simulationen einladen\n\nFür Ist-Zustand und alle Szenarien dient in d",
+            "bis_vor": "### Vollständigen fertigen Fall per scp kopieren\n\nAuf dem **Quellrechner** den gesamten Fa",
+            "sha256": "871f5f1d3ecaa7f1190595250ada26ff72ffc824248e656ff1cfe5e0aeaa52b5"
+          },
+          "sprache": "de",
+          "gegenfassung": {
+            "quelle": "M10",
+            "block": "en-016"
+          },
+          "abgleich": {
+            "quelle_sha256": "871f5f1d3ecaa7f1190595250ada26ff72ffc824248e656ff1cfe5e0aeaa52b5",
+            "gegenfassung_sha256": "8213a63f25512743e6cc2f9ae85f716de8e5886c00828a74346fc61e8ff66013",
+            "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
+          },
+          "zielbaende": [
+            "band2"
+          ],
+          "zielabschnitt": "V",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "abschnitt-017",
+          "adresse": {
+            "kontext_ueberschriften": [],
+            "von": "### Vollständigen fertigen Fall per scp kopieren\n\nAuf dem **Quellrechner** den gesamten Fa",
+            "bis_vor": "## Betrieb und Verwaltung\n\nUnter **Simulationen** liegen Pipeline und Warteschlange. **Ler",
+            "sha256": "a6e489afc036628261a88ae2a2d973cc3beab82898dd72376b9755f363f56dbb"
+          },
+          "sprache": "de",
+          "gegenfassung": {
+            "quelle": "M10",
+            "block": "en-017"
+          },
+          "abgleich": {
+            "quelle_sha256": "a6e489afc036628261a88ae2a2d973cc3beab82898dd72376b9755f363f56dbb",
+            "gegenfassung_sha256": "b4af1c6194ad91e61401ff1ab9c87bb974a261d1f74ca8b6c2b035016567bed1",
+            "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
+          },
+          "zielbaende": [
+            "band2"
+          ],
+          "zielabschnitt": "V",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "abschnitt-018",
+          "adresse": {
+            "kontext_ueberschriften": [],
             "von": "## Betrieb und Verwaltung\n\nUnter **Simulationen** liegen Pipeline und Warteschlange. **Ler",
             "bis_vor": "### Pipelineübersicht im Adminbereich\n\nNach Admin-Anmeldung zeigt **Simulationen · gesamte",
             "sha256": "f8addf4dac7940422b23d8458ffd6be1bcd4b850e46acbbf4fceaed8c15624a6"
@@ -6766,7 +6877,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M10",
-            "block": "en-016"
+            "block": "en-018"
           },
           "abgleich": {
             "quelle_sha256": "f8addf4dac7940422b23d8458ffd6be1bcd4b850e46acbbf4fceaed8c15624a6",
@@ -6783,7 +6894,7 @@
           ]
         },
         {
-          "id": "abschnitt-017",
+          "id": "abschnitt-019",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Pipelineübersicht im Adminbereich\n\nNach Admin-Anmeldung zeigt **Simulationen · gesamte",
@@ -6793,7 +6904,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M10",
-            "block": "en-017"
+            "block": "en-019"
           },
           "abgleich": {
             "quelle_sha256": "e64c4aa5d5e07ecf896ded7ba62913260027d5c41189e5bf1e0536c293f28400",
@@ -6810,7 +6921,7 @@
           ]
         },
         {
-          "id": "abschnitt-018",
+          "id": "abschnitt-020",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Ersteller und Altbestand\n\nWer welche Arbeit sieht, regeln Projektleitung, Mitgliedscha",
@@ -6820,7 +6931,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M10",
-            "block": "en-018"
+            "block": "en-020"
           },
           "abgleich": {
             "quelle_sha256": "b0edf27517ba0c4d5a85591f4dad0f364a3b33c7fd8f4aa828e5a463ac937957",
@@ -6837,7 +6948,7 @@
           ]
         },
         {
-          "id": "abschnitt-019",
+          "id": "abschnitt-021",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Neuigkeiten veröffentlichen\n\n**Admin → Neuigkeiten** bietet Titel, Nachricht und einen",
@@ -6847,7 +6958,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M10",
-            "block": "en-019"
+            "block": "en-021"
           },
           "abgleich": {
             "quelle_sha256": "afa771b6b5f9b1228124c4b559285c5fdfa9b9b60c865eb2d3dc0373632477c4",
@@ -6864,7 +6975,7 @@
           ]
         },
         {
-          "id": "abschnitt-020",
+          "id": "abschnitt-022",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "### Installation und Pfade\n\nEinmalig einrichten: auf einem neuen Rechner `bash install/ins",
@@ -6874,7 +6985,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M10",
-            "block": "en-020"
+            "block": "en-022"
           },
           "abgleich": {
             "quelle_sha256": "f35b0fc4775ebb90a9969cd66b7b8cf2b2d7a9417f8b689eb23b5d9efdc37685",
@@ -6895,9 +7006,9 @@
           "pfad": "docs/web/en/adminhilfe.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# Admin help\n\n<!-- source-sha256: b5de21c8e0a7f5d8f958e51daa80dc6a5badb6071ed3af50932b5e10",
+            "von": "# Admin help\n\n<!-- source-sha256: 80912031cfcd0adda4bb3122ef445726a9ff8aa894409fcffa48246c",
             "bis_vor": "## Everyday admin recipes\n\nUse paths on the same instance where you signed in. Replace pla",
-            "sha256": "3d567d3ccfa7ec812e1af5f6f94a69909ba1643780b7ae2f46a3537b9f366be0"
+            "sha256": "4d5acf956f10dc47017d2eff8412ee51bf62b9db00df5e1d7481451885794b05"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -6905,7 +7016,7 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "3d567d3ccfa7ec812e1af5f6f94a69909ba1643780b7ae2f46a3537b9f366be0",
+            "quelle_sha256": "4d5acf956f10dc47017d2eff8412ee51bf62b9db00df5e1d7481451885794b05",
             "gegenfassung_sha256": "97e30a28dfb2e7d250796c5420ff4a40c8dcf831bb5b8f959398439c606f8a77",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
@@ -7288,7 +7399,7 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Terminal commands\n\nStart the configured systemd user service from the account that runs",
-            "bis_vor": "## Operations and administration\n\n**Runs** opens the pipeline and queue. **Learning paths*",
+            "bis_vor": "### Import a project copy without simulations\n\nUse **Download project copy** and **Import*",
             "sha256": "7600d4287ec0c9b6c151cac121cdb19f7776c848ce6c3a832c18e63f5091d0c2"
           },
           "sprache": "en",
@@ -7315,9 +7426,9 @@
           "pfad": "docs/web/en/adminhilfe.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Operations and administration\n\n**Runs** opens the pipeline and queue. **Learning paths*",
-            "bis_vor": "### Simulation pipeline in the admin area\n\nAfter admin sign-in, **Simulations · full pipel",
-            "sha256": "1fb43174d0b8def943d0b73be389b98526fdc8e7325ec2f248b1e910457b727d"
+            "von": "### Import a project copy without simulations\n\nUse **Download project copy** and **Import*",
+            "bis_vor": "### Copy a complete finished case with scp\n\nOn the **source computer**, copy the entire ca",
+            "sha256": "8213a63f25512743e6cc2f9ae85f716de8e5886c00828a74346fc61e8ff66013"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -7325,8 +7436,8 @@
             "block": "abschnitt-016"
           },
           "abgleich": {
-            "quelle_sha256": "1fb43174d0b8def943d0b73be389b98526fdc8e7325ec2f248b1e910457b727d",
-            "gegenfassung_sha256": "f8addf4dac7940422b23d8458ffd6be1bcd4b850e46acbbf4fceaed8c15624a6",
+            "quelle_sha256": "8213a63f25512743e6cc2f9ae85f716de8e5886c00828a74346fc61e8ff66013",
+            "gegenfassung_sha256": "871f5f1d3ecaa7f1190595250ada26ff72ffc824248e656ff1cfe5e0aeaa52b5",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -7343,9 +7454,9 @@
           "pfad": "docs/web/en/adminhilfe.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Simulation pipeline in the admin area\n\nAfter admin sign-in, **Simulations · full pipel",
-            "bis_vor": "### Creators and legacy work\n\nProject lead, membership and sharing determine who can see w",
-            "sha256": "4c7755768d67054473abdefb95f29b08d76cd783e3d0145ff06014aa35f6be4f"
+            "von": "### Copy a complete finished case with scp\n\nOn the **source computer**, copy the entire ca",
+            "bis_vor": "## Operations and administration\n\n**Runs** opens the pipeline and queue. **Learning paths*",
+            "sha256": "b4af1c6194ad91e61401ff1ab9c87bb974a261d1f74ca8b6c2b035016567bed1"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -7353,8 +7464,8 @@
             "block": "abschnitt-017"
           },
           "abgleich": {
-            "quelle_sha256": "4c7755768d67054473abdefb95f29b08d76cd783e3d0145ff06014aa35f6be4f",
-            "gegenfassung_sha256": "e64c4aa5d5e07ecf896ded7ba62913260027d5c41189e5bf1e0536c293f28400",
+            "quelle_sha256": "b4af1c6194ad91e61401ff1ab9c87bb974a261d1f74ca8b6c2b035016567bed1",
+            "gegenfassung_sha256": "a6e489afc036628261a88ae2a2d973cc3beab82898dd72376b9755f363f56dbb",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -7371,9 +7482,9 @@
           "pfad": "docs/web/en/adminhilfe.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Creators and legacy work\n\nProject lead, membership and sharing determine who can see w",
-            "bis_vor": "### Publish announcements\n\n**Admin → Announcements** provides fields for a title, message ",
-            "sha256": "a4f716bc48e4312697277a7939a613b00767ed570a32b61918962fe279f1b2cd"
+            "von": "## Operations and administration\n\n**Runs** opens the pipeline and queue. **Learning paths*",
+            "bis_vor": "### Simulation pipeline in the admin area\n\nAfter admin sign-in, **Simulations · full pipel",
+            "sha256": "1fb43174d0b8def943d0b73be389b98526fdc8e7325ec2f248b1e910457b727d"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -7381,8 +7492,8 @@
             "block": "abschnitt-018"
           },
           "abgleich": {
-            "quelle_sha256": "a4f716bc48e4312697277a7939a613b00767ed570a32b61918962fe279f1b2cd",
-            "gegenfassung_sha256": "b0edf27517ba0c4d5a85591f4dad0f364a3b33c7fd8f4aa828e5a463ac937957",
+            "quelle_sha256": "1fb43174d0b8def943d0b73be389b98526fdc8e7325ec2f248b1e910457b727d",
+            "gegenfassung_sha256": "f8addf4dac7940422b23d8458ffd6be1bcd4b850e46acbbf4fceaed8c15624a6",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -7399,9 +7510,9 @@
           "pfad": "docs/web/en/adminhilfe.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "### Publish announcements\n\n**Admin → Announcements** provides fields for a title, message ",
-            "bis_vor": "### Installation and paths\n\nFor initial setup on a new computer, use `bash install/install",
-            "sha256": "c81a8571c9bfb2123f3046c3380e6900161d4f7c84f4e347142fb57c0e1a7d28"
+            "von": "### Simulation pipeline in the admin area\n\nAfter admin sign-in, **Simulations · full pipel",
+            "bis_vor": "### Creators and legacy work\n\nProject lead, membership and sharing determine who can see w",
+            "sha256": "4c7755768d67054473abdefb95f29b08d76cd783e3d0145ff06014aa35f6be4f"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -7409,8 +7520,8 @@
             "block": "abschnitt-019"
           },
           "abgleich": {
-            "quelle_sha256": "c81a8571c9bfb2123f3046c3380e6900161d4f7c84f4e347142fb57c0e1a7d28",
-            "gegenfassung_sha256": "afa771b6b5f9b1228124c4b559285c5fdfa9b9b60c865eb2d3dc0373632477c4",
+            "quelle_sha256": "4c7755768d67054473abdefb95f29b08d76cd783e3d0145ff06014aa35f6be4f",
+            "gegenfassung_sha256": "e64c4aa5d5e07ecf896ded7ba62913260027d5c41189e5bf1e0536c293f28400",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -7427,6 +7538,62 @@
           "pfad": "docs/web/en/adminhilfe.md",
           "adresse": {
             "kontext_ueberschriften": [],
+            "von": "### Creators and legacy work\n\nProject lead, membership and sharing determine who can see w",
+            "bis_vor": "### Publish announcements\n\n**Admin → Announcements** provides fields for a title, message ",
+            "sha256": "a4f716bc48e4312697277a7939a613b00767ed570a32b61918962fe279f1b2cd"
+          },
+          "sprache": "en",
+          "gegenfassung": {
+            "quelle": "M10",
+            "block": "abschnitt-020"
+          },
+          "abgleich": {
+            "quelle_sha256": "a4f716bc48e4312697277a7939a613b00767ed570a32b61918962fe279f1b2cd",
+            "gegenfassung_sha256": "b0edf27517ba0c4d5a85591f4dad0f364a3b33c7fd8f4aa828e5a463ac937957",
+            "vermerk": "Gegenblock in deutscher Quelle gebunden."
+          },
+          "zielbaende": [
+            "band2"
+          ],
+          "zielabschnitt": "V",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "en-021",
+          "pfad": "docs/web/en/adminhilfe.md",
+          "adresse": {
+            "kontext_ueberschriften": [],
+            "von": "### Publish announcements\n\n**Admin → Announcements** provides fields for a title, message ",
+            "bis_vor": "### Installation and paths\n\nFor initial setup on a new computer, use `bash install/install",
+            "sha256": "c81a8571c9bfb2123f3046c3380e6900161d4f7c84f4e347142fb57c0e1a7d28"
+          },
+          "sprache": "en",
+          "gegenfassung": {
+            "quelle": "M10",
+            "block": "abschnitt-021"
+          },
+          "abgleich": {
+            "quelle_sha256": "c81a8571c9bfb2123f3046c3380e6900161d4f7c84f4e347142fb57c0e1a7d28",
+            "gegenfassung_sha256": "afa771b6b5f9b1228124c4b559285c5fdfa9b9b60c865eb2d3dc0373632477c4",
+            "vermerk": "Gegenblock in deutscher Quelle gebunden."
+          },
+          "zielbaende": [
+            "band2"
+          ],
+          "zielabschnitt": "V",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "en-022",
+          "pfad": "docs/web/en/adminhilfe.md",
+          "adresse": {
+            "kontext_ueberschriften": [],
             "von": "### Installation and paths\n\nFor initial setup on a new computer, use `bash install/install",
             "bis_vor": null,
             "sha256": "73a19c2fe3c021ea93975f6d736177780098105bcc67123087893501fe871f2a"
@@ -7434,7 +7601,7 @@
           "sprache": "en",
           "gegenfassung": {
             "quelle": "M10",
-            "block": "abschnitt-020"
+            "block": "abschnitt-022"
           },
           "abgleich": {
             "quelle_sha256": "73a19c2fe3c021ea93975f6d736177780098105bcc67123087893501fe871f2a",
@@ -7452,7 +7619,7 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/web/en/adminhilfe.md": "afe322496565f86b6a0a3c027bd8aaf1fab0dcc2af4087d1f8b1d299db2c6ff1"
+        "docs/web/en/adminhilfe.md": "2839b229ff49e6a2223b9239de04eb2bb460fc9e2614b4f7f97de12a693a5a2a"
       }
     },
     {
@@ -11605,7 +11772,7 @@
     {
       "id": "M17",
       "pfad": "docs/laufverwaltung.md",
-      "datei_sha256": "78c605be83c0799126d51f5c8dd0e9010be65293b9f0713b595d9439994b0d2d",
+      "datei_sha256": "8be624b362933c2798c5a64930d0f3af6239b1ae5ea2e5608f53ddee104533d6",
       "bloecke": [
         {
           "id": "abschnitt-001",
@@ -11622,7 +11789,7 @@
           },
           "abgleich": {
             "quelle_sha256": "b3e526a18db4912187d8bb1d1505049be1a688bbf4f58a2da6e0c7fccec944b1",
-            "gegenfassung_sha256": "5ac1b01fa154c5b26e8f322e9d41c35a4e7c61f6199b1fd5598d58784350c407",
+            "gegenfassung_sha256": "3ab2fa7ce1f9447cbd8755f5731cebf912a037b75b03c9e0146af03723b0f28f",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -11720,7 +11887,7 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Sicherungspunkte: LES in Teilen\n\nFestlegung 06.12.2026: Ein Lauf, der nach Tagen verlor",
-            "bis_vor": "## PALM-Quelltextkorrektur je LES\n\nBefund vom 24.12.2026 (Projektleiter): PALM 25.10.1 bra",
+            "bis_vor": "## Wiederaufnahme nach einem Rechnerneustart\n\nNeue LES-Läufe vermerken die Linux-Bootkennu",
             "sha256": "ad0776a69fa37637c05b06864a5edcad3bf451549ce02b76bd553b6006eba049"
           },
           "sprache": "de",
@@ -11746,6 +11913,33 @@
           "id": "abschnitt-006",
           "adresse": {
             "kontext_ueberschriften": [],
+            "von": "## Wiederaufnahme nach einem Rechnerneustart\n\nNeue LES-Läufe vermerken die Linux-Bootkennu",
+            "bis_vor": "## PALM-Quelltextkorrektur je LES\n\nBefund vom 24.12.2026 (Projektleiter): PALM 25.10.1 bra",
+            "sha256": "2b77f45d0685207292b4a7b24e77d5576e3bbb79811e66adfcf397cbc9b32c63"
+          },
+          "sprache": "de",
+          "gegenfassung": {
+            "quelle": "M17",
+            "block": "en-006"
+          },
+          "abgleich": {
+            "quelle_sha256": "2b77f45d0685207292b4a7b24e77d5576e3bbb79811e66adfcf397cbc9b32c63",
+            "gegenfassung_sha256": "8f7af2009eb6971304554cb099f800b27927dca2939ce1ea69b807ca48f1d0c2",
+            "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
+          },
+          "zielbaende": [
+            "band2"
+          ],
+          "zielabschnitt": "V",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "abschnitt-007",
+          "adresse": {
+            "kontext_ueberschriften": [],
             "von": "## PALM-Quelltextkorrektur je LES\n\nBefund vom 24.12.2026 (Projektleiter): PALM 25.10.1 bra",
             "bis_vor": "## Rechnen ohne Netz\n\nEine Rechnung braucht weder Internet noch eine Netzwerkverbindung. O",
             "sha256": "07e13afd37299e120e53869aaa20b67ba2bffedefdc6edd9a0c8406055c79e06"
@@ -11753,7 +11947,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M17",
-            "block": "en-006"
+            "block": "en-007"
           },
           "abgleich": {
             "quelle_sha256": "07e13afd37299e120e53869aaa20b67ba2bffedefdc6edd9a0c8406055c79e06",
@@ -11770,7 +11964,7 @@
           ]
         },
         {
-          "id": "abschnitt-007",
+          "id": "abschnitt-008",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Rechnen ohne Netz\n\nEine Rechnung braucht weder Internet noch eine Netzwerkverbindung. O",
@@ -11780,7 +11974,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M17",
-            "block": "en-007"
+            "block": "en-008"
           },
           "abgleich": {
             "quelle_sha256": "07fbb7b9d36a5539ae56c5dffa8987b8021986f25b420882ba201c5794132af3",
@@ -11797,7 +11991,7 @@
           ]
         },
         {
-          "id": "abschnitt-008",
+          "id": "abschnitt-009",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## PALM-Fassung prüfen\n\nPALM kann neben der konservativen Fassung in einer schnelleren Fas",
@@ -11807,7 +12001,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M17",
-            "block": "en-008"
+            "block": "en-009"
           },
           "abgleich": {
             "quelle_sha256": "b7cc3729127a00af38f20794af8f6e24cc9992cbe588a0c5f145e90a767adeb5",
@@ -11824,7 +12018,7 @@
           ]
         },
         {
-          "id": "abschnitt-009",
+          "id": "abschnitt-010",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Programmstand von Webserver und Warteschlange\n\nSeit 29.12.2026 (`web/klimacheck_web/pro",
@@ -11834,7 +12028,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M17",
-            "block": "en-009"
+            "block": "en-010"
           },
           "abgleich": {
             "quelle_sha256": "ad02cb25d8beb41c00fed02880e227670cb6aec1c47cbfe6aef1feb2543bfef7",
@@ -11851,7 +12045,7 @@
           ]
         },
         {
-          "id": "abschnitt-010",
+          "id": "abschnitt-011",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Meldungen und Protokoll\n\nDie Datenwurzel sowie Paket-, Szenarien-, Job-, Batch- und Pro",
@@ -11861,7 +12055,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M17",
-            "block": "en-010"
+            "block": "en-011"
           },
           "abgleich": {
             "quelle_sha256": "295c09015640cf72dfda61ab0931965ee93596adf1e86fed2fb9666caa20b720",
@@ -11878,7 +12072,7 @@
           ]
         },
         {
-          "id": "abschnitt-011",
+          "id": "abschnitt-012",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Nachsehen und eingreifen\n\nIn `web/`, mit `$PY = ~/dev/klimacheck/.venv/bin/python`. Die",
@@ -11888,7 +12082,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M17",
-            "block": "en-011"
+            "block": "en-012"
           },
           "abgleich": {
             "quelle_sha256": "fef1458f3c3aa647da00a4b0524976b1c9f697ac0991413fe3e973b984cdaed3",
@@ -11909,9 +12103,9 @@
           "pfad": "docs/laufverwaltung.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# Run management: queue, worker, state\n\n<!-- source-sha256: 78c605be83c0799126d51f5c8dd0e9",
+            "von": "# Run management: queue, worker, state\n\n<!-- source-sha256: 8be624b362933c2798c5a64930d0f3",
             "bis_vor": "## Where the paths come from\n\nAll parts read the same environment file `~/.config/klimache",
-            "sha256": "5ac1b01fa154c5b26e8f322e9d41c35a4e7c61f6199b1fd5598d58784350c407"
+            "sha256": "3ab2fa7ce1f9447cbd8755f5731cebf912a037b75b03c9e0146af03723b0f28f"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -11919,7 +12113,7 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "5ac1b01fa154c5b26e8f322e9d41c35a4e7c61f6199b1fd5598d58784350c407",
+            "quelle_sha256": "3ab2fa7ce1f9447cbd8755f5731cebf912a037b75b03c9e0146af03723b0f28f",
             "gegenfassung_sha256": "b3e526a18db4912187d8bb1d1505049be1a688bbf4f58a2da6e0c7fccec944b1",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
@@ -12022,7 +12216,7 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Save points: LES in parts\n\nDecision of 6 December 2026: losing a run after days of comp",
-            "bis_vor": "## PALM source correction for each LES\n\nFinding of 24 December 2026 (project lead): PALM 2",
+            "bis_vor": "## Resuming after a system restart\n\nNew LES runs record the Linux boot ID in `status.json`",
             "sha256": "35077a53df2c0352db839ba20913c389cd3ce1d8e17ed2f294e0c22e87f5ccdd"
           },
           "sprache": "en",
@@ -12049,9 +12243,9 @@
           "pfad": "docs/laufverwaltung.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## PALM source correction for each LES\n\nFinding of 24 December 2026 (project lead): PALM 2",
-            "bis_vor": "## Computing without a network\n\nA run needs neither the internet nor a network connection.",
-            "sha256": "0c5e7bd8ac74b423174758b0b8edb00be9e3f69a7fe307d51faf8c1efd95c5ec"
+            "von": "## Resuming after a system restart\n\nNew LES runs record the Linux boot ID in `status.json`",
+            "bis_vor": "## PALM source correction for each LES\n\nFinding of 24 December 2026 (project lead): PALM 2",
+            "sha256": "8f7af2009eb6971304554cb099f800b27927dca2939ce1ea69b807ca48f1d0c2"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12059,8 +12253,8 @@
             "block": "abschnitt-006"
           },
           "abgleich": {
-            "quelle_sha256": "0c5e7bd8ac74b423174758b0b8edb00be9e3f69a7fe307d51faf8c1efd95c5ec",
-            "gegenfassung_sha256": "07e13afd37299e120e53869aaa20b67ba2bffedefdc6edd9a0c8406055c79e06",
+            "quelle_sha256": "8f7af2009eb6971304554cb099f800b27927dca2939ce1ea69b807ca48f1d0c2",
+            "gegenfassung_sha256": "2b77f45d0685207292b4a7b24e77d5576e3bbb79811e66adfcf397cbc9b32c63",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12077,9 +12271,9 @@
           "pfad": "docs/laufverwaltung.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Computing without a network\n\nA run needs neither the internet nor a network connection.",
-            "bis_vor": "## Checking the PALM build\n\nBesides the conservative build, PALM can be compiled in a fast",
-            "sha256": "87716841b07952ed32ef3bb6dcbc4a2ff006482b6a4e7784aece12b125d59340"
+            "von": "## PALM source correction for each LES\n\nFinding of 24 December 2026 (project lead): PALM 2",
+            "bis_vor": "## Computing without a network\n\nA run needs neither the internet nor a network connection.",
+            "sha256": "0c5e7bd8ac74b423174758b0b8edb00be9e3f69a7fe307d51faf8c1efd95c5ec"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12087,8 +12281,8 @@
             "block": "abschnitt-007"
           },
           "abgleich": {
-            "quelle_sha256": "87716841b07952ed32ef3bb6dcbc4a2ff006482b6a4e7784aece12b125d59340",
-            "gegenfassung_sha256": "07fbb7b9d36a5539ae56c5dffa8987b8021986f25b420882ba201c5794132af3",
+            "quelle_sha256": "0c5e7bd8ac74b423174758b0b8edb00be9e3f69a7fe307d51faf8c1efd95c5ec",
+            "gegenfassung_sha256": "07e13afd37299e120e53869aaa20b67ba2bffedefdc6edd9a0c8406055c79e06",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12105,9 +12299,9 @@
           "pfad": "docs/laufverwaltung.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Checking the PALM build\n\nBesides the conservative build, PALM can be compiled in a fast",
-            "bis_vor": "## Program state of web server and queue\n\nSince 29.12.2026 (`web/klimacheck_web/programmst",
-            "sha256": "c21215d1695b62f21e3626dd9fc993c5497e66da5acca659111094d9beb4add7"
+            "von": "## Computing without a network\n\nA run needs neither the internet nor a network connection.",
+            "bis_vor": "## Checking the PALM build\n\nBesides the conservative build, PALM can be compiled in a fast",
+            "sha256": "87716841b07952ed32ef3bb6dcbc4a2ff006482b6a4e7784aece12b125d59340"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12115,8 +12309,8 @@
             "block": "abschnitt-008"
           },
           "abgleich": {
-            "quelle_sha256": "c21215d1695b62f21e3626dd9fc993c5497e66da5acca659111094d9beb4add7",
-            "gegenfassung_sha256": "b7cc3729127a00af38f20794af8f6e24cc9992cbe588a0c5f145e90a767adeb5",
+            "quelle_sha256": "87716841b07952ed32ef3bb6dcbc4a2ff006482b6a4e7784aece12b125d59340",
+            "gegenfassung_sha256": "07fbb7b9d36a5539ae56c5dffa8987b8021986f25b420882ba201c5794132af3",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12133,9 +12327,9 @@
           "pfad": "docs/laufverwaltung.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Program state of web server and queue\n\nSince 29.12.2026 (`web/klimacheck_web/programmst",
-            "bis_vor": "## Messages and log\n\nWhen a run process starts, it inherits the effective data root and th",
-            "sha256": "7433cb785937357811a24df76d4b612433c8d7d77addd518179b8de26f71fa7f"
+            "von": "## Checking the PALM build\n\nBesides the conservative build, PALM can be compiled in a fast",
+            "bis_vor": "## Program state of web server and queue\n\nSince 29.12.2026 (`web/klimacheck_web/programmst",
+            "sha256": "c21215d1695b62f21e3626dd9fc993c5497e66da5acca659111094d9beb4add7"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12143,8 +12337,8 @@
             "block": "abschnitt-009"
           },
           "abgleich": {
-            "quelle_sha256": "7433cb785937357811a24df76d4b612433c8d7d77addd518179b8de26f71fa7f",
-            "gegenfassung_sha256": "ad02cb25d8beb41c00fed02880e227670cb6aec1c47cbfe6aef1feb2543bfef7",
+            "quelle_sha256": "c21215d1695b62f21e3626dd9fc993c5497e66da5acca659111094d9beb4add7",
+            "gegenfassung_sha256": "b7cc3729127a00af38f20794af8f6e24cc9992cbe588a0c5f145e90a767adeb5",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12161,9 +12355,9 @@
           "pfad": "docs/laufverwaltung.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Messages and log\n\nWhen a run process starts, it inherits the effective data root and th",
-            "bis_vor": "## Inspecting and intervening\n\nIn `web/`, with `$PY = ~/dev/klimacheck/.venv/bin/python`. ",
-            "sha256": "2ee464c2725f30939633c8c7ab6942a00a3d5aa3be6ce6e44ec339cd6ace2960"
+            "von": "## Program state of web server and queue\n\nSince 29.12.2026 (`web/klimacheck_web/programmst",
+            "bis_vor": "## Messages and log\n\nWhen a run process starts, it inherits the effective data root and th",
+            "sha256": "7433cb785937357811a24df76d4b612433c8d7d77addd518179b8de26f71fa7f"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12171,8 +12365,8 @@
             "block": "abschnitt-010"
           },
           "abgleich": {
-            "quelle_sha256": "2ee464c2725f30939633c8c7ab6942a00a3d5aa3be6ce6e44ec339cd6ace2960",
-            "gegenfassung_sha256": "295c09015640cf72dfda61ab0931965ee93596adf1e86fed2fb9666caa20b720",
+            "quelle_sha256": "7433cb785937357811a24df76d4b612433c8d7d77addd518179b8de26f71fa7f",
+            "gegenfassung_sha256": "ad02cb25d8beb41c00fed02880e227670cb6aec1c47cbfe6aef1feb2543bfef7",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12189,6 +12383,34 @@
           "pfad": "docs/laufverwaltung.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
+            "von": "## Messages and log\n\nWhen a run process starts, it inherits the effective data root and th",
+            "bis_vor": "## Inspecting and intervening\n\nIn `web/`, with `$PY = ~/dev/klimacheck/.venv/bin/python`. ",
+            "sha256": "2ee464c2725f30939633c8c7ab6942a00a3d5aa3be6ce6e44ec339cd6ace2960"
+          },
+          "sprache": "en",
+          "gegenfassung": {
+            "quelle": "M17",
+            "block": "abschnitt-011"
+          },
+          "abgleich": {
+            "quelle_sha256": "2ee464c2725f30939633c8c7ab6942a00a3d5aa3be6ce6e44ec339cd6ace2960",
+            "gegenfassung_sha256": "295c09015640cf72dfda61ab0931965ee93596adf1e86fed2fb9666caa20b720",
+            "vermerk": "Gegenblock in deutscher Quelle gebunden."
+          },
+          "zielbaende": [
+            "band2"
+          ],
+          "zielabschnitt": "V",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "en-012",
+          "pfad": "docs/laufverwaltung.en.md",
+          "adresse": {
+            "kontext_ueberschriften": [],
             "von": "## Inspecting and intervening\n\nIn `web/`, with `$PY = ~/dev/klimacheck/.venv/bin/python`. ",
             "bis_vor": null,
             "sha256": "16d315723e2b07a77c92c9c5b98f61a3ccdba25d34cf5e4dc2aec401f9af5830"
@@ -12196,7 +12418,7 @@
           "sprache": "en",
           "gegenfassung": {
             "quelle": "M17",
-            "block": "abschnitt-011"
+            "block": "abschnitt-012"
           },
           "abgleich": {
             "quelle_sha256": "16d315723e2b07a77c92c9c5b98f61a3ccdba25d34cf5e4dc2aec401f9af5830",
@@ -12214,13 +12436,13 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/laufverwaltung.en.md": "e58248b19f52dbcb4280778575f8d2c0801ff148bdddac98b2af71bee46c94dc"
+        "docs/laufverwaltung.en.md": "ecb26c62d4120d4d5c8c34be93945470bd520de2a943fea45d97575e6b79049c"
       }
     },
     {
       "id": "M18",
       "pfad": "docs/ablage.md",
-      "datei_sha256": "f7a0cc5c9585b6878a3a71b3d487c86a6e962443fa7c846172f0a93a26904f64",
+      "datei_sha256": "b6e65ced5733b971dbe67b97769d2aa596e40db7e541f001dd79d700e99dbfa8",
       "bloecke": [
         {
           "id": "abschnitt-001",
@@ -12308,7 +12530,7 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Wurzel und Aufbau\n\nWurzel ist `KC_DATEN`, frei wählbar (Vorgabe `~/klimacheck_daten` in",
-            "bis_vor": "## Standort und Projekt\n\nEntscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Um",
+            "bis_vor": "## Projektkopie zwischen Installationen\n\nDie Oberfläche bietet eine eigenständige Kopie vo",
             "sha256": "12193cb737f3163be4ef9b1735433e38eea4d6f3a189a179fdf0031228e96e2a"
           },
           "sprache": "de",
@@ -12334,6 +12556,33 @@
           "id": "abschnitt-005",
           "adresse": {
             "kontext_ueberschriften": [],
+            "von": "## Projektkopie zwischen Installationen\n\nDie Oberfläche bietet eine eigenständige Kopie vo",
+            "bis_vor": "## Standort und Projekt\n\nEntscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Um",
+            "sha256": "77da1f25bd446dd9f0adb3693a9fd11fef5c3f5421bce09c8994fedb26937acc"
+          },
+          "sprache": "de",
+          "gegenfassung": {
+            "quelle": "M18",
+            "block": "en-005"
+          },
+          "abgleich": {
+            "quelle_sha256": "77da1f25bd446dd9f0adb3693a9fd11fef5c3f5421bce09c8994fedb26937acc",
+            "gegenfassung_sha256": "13cb0a64dcd37e2c32b77c609f7b126a0c14568f77573b29c303e10951d80c41",
+            "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
+          },
+          "zielbaende": [
+            "band2"
+          ],
+          "zielabschnitt": "I",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "abschnitt-006",
+          "adresse": {
+            "kontext_ueberschriften": [],
             "von": "## Standort und Projekt\n\nEntscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Um",
             "bis_vor": "## Drei Schichten: Eingaben, Ergebnisse, Rohausgabe\n\nFestlegung des Projektleiters, 15.11.",
             "sha256": "459a7cae685b351eb04a2a56d4b579aaa5745c3b6bb8ad7fc026f775dd8a9309"
@@ -12341,7 +12590,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M18",
-            "block": "en-005"
+            "block": "en-006"
           },
           "abgleich": {
             "quelle_sha256": "459a7cae685b351eb04a2a56d4b579aaa5745c3b6bb8ad7fc026f775dd8a9309",
@@ -12358,7 +12607,7 @@
           ]
         },
         {
-          "id": "abschnitt-006",
+          "id": "abschnitt-007",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Drei Schichten: Eingaben, Ergebnisse, Rohausgabe\n\nFestlegung des Projektleiters, 15.11.",
@@ -12368,7 +12617,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M18",
-            "block": "en-006"
+            "block": "en-007"
           },
           "abgleich": {
             "quelle_sha256": "602e17b3444ff3d7b730cd356ecea7dc8f356a70517fd228637e5ba9aa6f6b94",
@@ -12385,7 +12634,7 @@
           ]
         },
         {
-          "id": "abschnitt-007",
+          "id": "abschnitt-008",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Bedienung\n\nEin Einstieg, ohne Pfade und Umgebung von Hand: `site/projekt.sh` lädt die U",
@@ -12395,7 +12644,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M18",
-            "block": "en-007"
+            "block": "en-008"
           },
           "abgleich": {
             "quelle_sha256": "bfbb442408f5d9efb7810ea6bcb62670da6cfa58fe2dac4f1318448e5aac286e",
@@ -12412,7 +12661,7 @@
           ]
         },
         {
-          "id": "abschnitt-008",
+          "id": "abschnitt-009",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Basismodell aus offenen Daten\n\nDas Standortrezept `basis/standort.json` verwendet `down",
@@ -12422,7 +12671,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M18",
-            "block": "en-008"
+            "block": "en-009"
           },
           "abgleich": {
             "quelle_sha256": "0220c5cd9e12900dca963065aa48887f6bf6b40a95870224396498fb6f2d56c9",
@@ -12439,7 +12688,7 @@
           ]
         },
         {
-          "id": "abschnitt-009",
+          "id": "abschnitt-010",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Regeln\n\n- **Name:** Projektordner = `name` im Standortrezept = Standort-ID der Weboberf",
@@ -12449,7 +12698,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M18",
-            "block": "en-009"
+            "block": "en-010"
           },
           "abgleich": {
             "quelle_sha256": "82ad5f583795b76e2c1bc4e38cefb06460466861e9bd07794e14557da2a7ae4a",
@@ -12466,7 +12715,7 @@
           ]
         },
         {
-          "id": "abschnitt-010",
+          "id": "abschnitt-011",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Versionierung\n\n- In git: alle Textdateien (JSON, Markdown, CSV, Prüfsummen).\n- Nicht in",
@@ -12476,7 +12725,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M18",
-            "block": "en-010"
+            "block": "en-011"
           },
           "abgleich": {
             "quelle_sha256": "c80f2fca83a93c136af6f6f2f164b8b91c02446e3e6aeae7886e08add0f7f829",
@@ -12493,7 +12742,7 @@
           ]
         },
         {
-          "id": "abschnitt-011",
+          "id": "abschnitt-012",
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Übergang\n\n- Die Weboberfläche liest Paket und Varianten zuerst aus `projekte/<id>/`, so",
@@ -12503,7 +12752,7 @@
           "sprache": "de",
           "gegenfassung": {
             "quelle": "M18",
-            "block": "en-011"
+            "block": "en-012"
           },
           "abgleich": {
             "quelle_sha256": "8856eecc928fdca0af70b51003ae058619fd5adbcd5587c0fbabdae30eb501eb",
@@ -12609,7 +12858,7 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Root and layout\n\n`KC_DATEN` is configurable. The default `~/klimacheck_daten` is define",
-            "bis_vor": "## Sites and projects\n\nDecision of 15 November 2026 (project lead), using the existing fol",
+            "bis_vor": "## Project copies between installations\n\nThe interface exchanges an independent copy of th",
             "sha256": "f523847c7ffc2e5066e3723d07767829a987149b931a48fc8e9e5e512140a2e1"
           },
           "sprache": "en",
@@ -12636,9 +12885,9 @@
           "pfad": "docs/ablage.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Sites and projects\n\nDecision of 15 November 2026 (project lead), using the existing fol",
-            "bis_vor": "## Three layers: inputs, results and raw output\n\nProject lead decision, 15 November 2026. ",
-            "sha256": "01220c1348602722af6a8db057e838283fd14cf6141d645ac82c6dba5825e65c"
+            "von": "## Project copies between installations\n\nThe interface exchanges an independent copy of th",
+            "bis_vor": "## Sites and projects\n\nDecision of 15 November 2026 (project lead), using the existing fol",
+            "sha256": "13cb0a64dcd37e2c32b77c609f7b126a0c14568f77573b29c303e10951d80c41"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12646,8 +12895,8 @@
             "block": "abschnitt-005"
           },
           "abgleich": {
-            "quelle_sha256": "01220c1348602722af6a8db057e838283fd14cf6141d645ac82c6dba5825e65c",
-            "gegenfassung_sha256": "459a7cae685b351eb04a2a56d4b579aaa5745c3b6bb8ad7fc026f775dd8a9309",
+            "quelle_sha256": "13cb0a64dcd37e2c32b77c609f7b126a0c14568f77573b29c303e10951d80c41",
+            "gegenfassung_sha256": "77da1f25bd446dd9f0adb3693a9fd11fef5c3f5421bce09c8994fedb26937acc",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12664,9 +12913,9 @@
           "pfad": "docs/ablage.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Three layers: inputs, results and raw output\n\nProject lead decision, 15 November 2026. ",
-            "bis_vor": "## Commands\n\n`site/projekt.sh` loads the environment file and calls the project runner.\n\n`",
-            "sha256": "09bac25cfaaa85b29d2678eb92b8766a2ad8e5ee058a1b5a2c8dd9dcee130627"
+            "von": "## Sites and projects\n\nDecision of 15 November 2026 (project lead), using the existing fol",
+            "bis_vor": "## Three layers: inputs, results and raw output\n\nProject lead decision, 15 November 2026. ",
+            "sha256": "01220c1348602722af6a8db057e838283fd14cf6141d645ac82c6dba5825e65c"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12674,8 +12923,8 @@
             "block": "abschnitt-006"
           },
           "abgleich": {
-            "quelle_sha256": "09bac25cfaaa85b29d2678eb92b8766a2ad8e5ee058a1b5a2c8dd9dcee130627",
-            "gegenfassung_sha256": "602e17b3444ff3d7b730cd356ecea7dc8f356a70517fd228637e5ba9aa6f6b94",
+            "quelle_sha256": "01220c1348602722af6a8db057e838283fd14cf6141d645ac82c6dba5825e65c",
+            "gegenfassung_sha256": "459a7cae685b351eb04a2a56d4b579aaa5745c3b6bb8ad7fc026f775dd8a9309",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12692,9 +12941,9 @@
           "pfad": "docs/ablage.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Commands\n\n`site/projekt.sh` loads the environment file and calls the project runner.\n\n`",
-            "bis_vor": "## Base model from open data\n\nThe site recipe `basis/standort.json` uses `download` for th",
-            "sha256": "60194df319df4d4025d059f83e280a168cf001689ece3e36891774c15958a7f7"
+            "von": "## Three layers: inputs, results and raw output\n\nProject lead decision, 15 November 2026. ",
+            "bis_vor": "## Commands\n\n`site/projekt.sh` loads the environment file and calls the project runner.\n\n`",
+            "sha256": "09bac25cfaaa85b29d2678eb92b8766a2ad8e5ee058a1b5a2c8dd9dcee130627"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12702,8 +12951,8 @@
             "block": "abschnitt-007"
           },
           "abgleich": {
-            "quelle_sha256": "60194df319df4d4025d059f83e280a168cf001689ece3e36891774c15958a7f7",
-            "gegenfassung_sha256": "bfbb442408f5d9efb7810ea6bcb62670da6cfa58fe2dac4f1318448e5aac286e",
+            "quelle_sha256": "09bac25cfaaa85b29d2678eb92b8766a2ad8e5ee058a1b5a2c8dd9dcee130627",
+            "gegenfassung_sha256": "602e17b3444ff3d7b730cd356ecea7dc8f356a70517fd228637e5ba9aa6f6b94",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12720,9 +12969,9 @@
           "pfad": "docs/ablage.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Base model from open data\n\nThe site recipe `basis/standort.json` uses `download` for th",
-            "bis_vor": "## Rules\n\n- **Name.** The project folder, `name` in the site recipe, and the interface\n  s",
-            "sha256": "e41e94cfb8b554905c7b094453a4c892b9969f0b3db040ba3545fee30eab21d6"
+            "von": "## Commands\n\n`site/projekt.sh` loads the environment file and calls the project runner.\n\n`",
+            "bis_vor": "## Base model from open data\n\nThe site recipe `basis/standort.json` uses `download` for th",
+            "sha256": "60194df319df4d4025d059f83e280a168cf001689ece3e36891774c15958a7f7"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12730,8 +12979,8 @@
             "block": "abschnitt-008"
           },
           "abgleich": {
-            "quelle_sha256": "e41e94cfb8b554905c7b094453a4c892b9969f0b3db040ba3545fee30eab21d6",
-            "gegenfassung_sha256": "0220c5cd9e12900dca963065aa48887f6bf6b40a95870224396498fb6f2d56c9",
+            "quelle_sha256": "60194df319df4d4025d059f83e280a168cf001689ece3e36891774c15958a7f7",
+            "gegenfassung_sha256": "bfbb442408f5d9efb7810ea6bcb62670da6cfa58fe2dac4f1318448e5aac286e",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12748,9 +12997,9 @@
           "pfad": "docs/ablage.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Rules\n\n- **Name.** The project folder, `name` in the site recipe, and the interface\n  s",
-            "bis_vor": "## Version control\n\n- Git tracks all text files (JSON, Markdown, CSV, checksums).\n- The da",
-            "sha256": "c8cffd153b92d5a171ff8aff830a9cc5d398dc90843ac306ca27b549df632ae2"
+            "von": "## Base model from open data\n\nThe site recipe `basis/standort.json` uses `download` for th",
+            "bis_vor": "## Rules\n\n- **Name.** The project folder, `name` in the site recipe, and the interface\n  s",
+            "sha256": "e41e94cfb8b554905c7b094453a4c892b9969f0b3db040ba3545fee30eab21d6"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12758,8 +13007,8 @@
             "block": "abschnitt-009"
           },
           "abgleich": {
-            "quelle_sha256": "c8cffd153b92d5a171ff8aff830a9cc5d398dc90843ac306ca27b549df632ae2",
-            "gegenfassung_sha256": "82ad5f583795b76e2c1bc4e38cefb06460466861e9bd07794e14557da2a7ae4a",
+            "quelle_sha256": "e41e94cfb8b554905c7b094453a4c892b9969f0b3db040ba3545fee30eab21d6",
+            "gegenfassung_sha256": "0220c5cd9e12900dca963065aa48887f6bf6b40a95870224396498fb6f2d56c9",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12776,9 +13025,9 @@
           "pfad": "docs/ablage.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Version control\n\n- Git tracks all text files (JSON, Markdown, CSV, checksums).\n- The da",
-            "bis_vor": "## Transition\n\n- The web interface looks first for packages and variants in `projekte/<id>",
-            "sha256": "a3aca9fa647e98f59cd1fbe1632732bda49ee19adb059b3ada1613174af73e4e"
+            "von": "## Rules\n\n- **Name.** The project folder, `name` in the site recipe, and the interface\n  s",
+            "bis_vor": "## Version control\n\n- Git tracks all text files (JSON, Markdown, CSV, checksums).\n- The da",
+            "sha256": "c8cffd153b92d5a171ff8aff830a9cc5d398dc90843ac306ca27b549df632ae2"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -12786,8 +13035,8 @@
             "block": "abschnitt-010"
           },
           "abgleich": {
-            "quelle_sha256": "a3aca9fa647e98f59cd1fbe1632732bda49ee19adb059b3ada1613174af73e4e",
-            "gegenfassung_sha256": "c80f2fca83a93c136af6f6f2f164b8b91c02446e3e6aeae7886e08add0f7f829",
+            "quelle_sha256": "c8cffd153b92d5a171ff8aff830a9cc5d398dc90843ac306ca27b549df632ae2",
+            "gegenfassung_sha256": "82ad5f583795b76e2c1bc4e38cefb06460466861e9bd07794e14557da2a7ae4a",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -12804,6 +13053,34 @@
           "pfad": "docs/ablage.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
+            "von": "## Version control\n\n- Git tracks all text files (JSON, Markdown, CSV, checksums).\n- The da",
+            "bis_vor": "## Transition\n\n- The web interface looks first for packages and variants in `projekte/<id>",
+            "sha256": "a3aca9fa647e98f59cd1fbe1632732bda49ee19adb059b3ada1613174af73e4e"
+          },
+          "sprache": "en",
+          "gegenfassung": {
+            "quelle": "M18",
+            "block": "abschnitt-011"
+          },
+          "abgleich": {
+            "quelle_sha256": "a3aca9fa647e98f59cd1fbe1632732bda49ee19adb059b3ada1613174af73e4e",
+            "gegenfassung_sha256": "c80f2fca83a93c136af6f6f2f164b8b91c02446e3e6aeae7886e08add0f7f829",
+            "vermerk": "Gegenblock in deutscher Quelle gebunden."
+          },
+          "zielbaende": [
+            "band2"
+          ],
+          "zielabschnitt": "I",
+          "auslassungsgrund": null,
+          "vorverarbeitung": [
+            "literatur_sammeln"
+          ]
+        },
+        {
+          "id": "en-012",
+          "pfad": "docs/ablage.en.md",
+          "adresse": {
+            "kontext_ueberschriften": [],
             "von": "## Transition\n\n- The web interface looks first for packages and variants in `projekte/<id>",
             "bis_vor": null,
             "sha256": "9b99b6f8bbf03b64bef9aeff25d9173917d5d58524b0c45472956786b8cf6d82"
@@ -12811,7 +13088,7 @@
           "sprache": "en",
           "gegenfassung": {
             "quelle": "M18",
-            "block": "abschnitt-011"
+            "block": "abschnitt-012"
           },
           "abgleich": {
             "quelle_sha256": "9b99b6f8bbf03b64bef9aeff25d9173917d5d58524b0c45472956786b8cf6d82",
@@ -12829,7 +13106,7 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/ablage.en.md": "8eb7f7c8245f49768ad151cc7acd1bcf0d826f1143bc8a69826ad5c65df05284"
+        "docs/ablage.en.md": "bb0308b972743d804d3a3a7fc596ee573b07babcf96407897ea3bbcf7e734d9b"
       }
     },
     {
@@ -24375,7 +24652,7 @@
     {
       "id": "M38",
       "pfad": "docs/werkzeuge.md",
-      "datei_sha256": "83340ef9c3a87c89eb55e025bd562e31437c4a473ce02d53b173e6b1538e10aa",
+      "datei_sha256": "229f3ed50799e093afffead04f61aa2fe101ee8b3c08be7bcb392ff4a2e7f359",
       "bloecke": [
         {
           "id": "abschnitt-001",
@@ -24392,7 +24669,7 @@
           },
           "abgleich": {
             "quelle_sha256": "7a4cf0f8465cbb7d3427327e6c0ea7715bcf8478614714fdc9eaf77f68ffba8a",
-            "gegenfassung_sha256": "53fe96389422fd70199afe6cf68d0913063a740b628b9a926849cb1a05df571c",
+            "gegenfassung_sha256": "474dafff387dbb41862422d2563db24063bee1ea5487aba7c8100f1419736a5f",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -24464,7 +24741,7 @@
             "kontext_ueberschriften": [],
             "von": "## 3. Simulation\n\n| Werkzeug | Zweck | Standardaufruf | Doku |\n| --- | --- | --- | --- |\n|",
             "bis_vor": "## 4. Diagnose und Auswertung\n\n| Werkzeug | Zweck | Standardaufruf | Doku |\n| --- | --- | ",
-            "sha256": "e3545bafe33875f19222338f37fe738ab6e4e6939bdf41455d9a29062255f552"
+            "sha256": "8b89ad1f115b194718733bf57d2501d499de9aae59f8da8d8f9ea981c828db70"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -24472,8 +24749,8 @@
             "block": "en-004"
           },
           "abgleich": {
-            "quelle_sha256": "e3545bafe33875f19222338f37fe738ab6e4e6939bdf41455d9a29062255f552",
-            "gegenfassung_sha256": "d15b34f2d7583f72273b8410184799d035c6391c0d35c3ee90cde26fde98c6ee",
+            "quelle_sha256": "8b89ad1f115b194718733bf57d2501d499de9aae59f8da8d8f9ea981c828db70",
+            "gegenfassung_sha256": "aa5499305d437a70e0393dffdc2e0748ae7791b6fad8e6419589f2489728b437",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -24491,7 +24768,7 @@
             "kontext_ueberschriften": [],
             "von": "## 4. Diagnose und Auswertung\n\n| Werkzeug | Zweck | Standardaufruf | Doku |\n| --- | --- | ",
             "bis_vor": "## 5. Dokumentation\n\nMaterial- und Profileditor: Einstieg im Web über **Modellbau → Materi",
-            "sha256": "588fb511b9b14ab20302ee211500ba252999299855388975fb7ac459eda58a59"
+            "sha256": "a03affa0b81ee07a60bf5592cf5d26428663fc91172bc984af4b54f4f68bd9a9"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -24499,8 +24776,8 @@
             "block": "en-005"
           },
           "abgleich": {
-            "quelle_sha256": "588fb511b9b14ab20302ee211500ba252999299855388975fb7ac459eda58a59",
-            "gegenfassung_sha256": "f23f6182e5419d9a08ad0ba3049196fce87f569a3218b2d436e6fe64f67e20be",
+            "quelle_sha256": "a03affa0b81ee07a60bf5592cf5d26428663fc91172bc984af4b54f4f68bd9a9",
+            "gegenfassung_sha256": "dc9ab683264f2975f0f8d438ad91aadb1f573a6b88b85b9231a6f852d428a076",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -24922,9 +25199,9 @@
           "pfad": "docs/werkzeuge.en.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# Tools – overview with standard commands\n\n<!-- source-sha256: 83340ef9c3a87c89eb55e025bd5",
+            "von": "# Tools – overview with standard commands\n\n<!-- source-sha256: 229f3ed50799e093afffead04f6",
             "bis_vor": "## 1. Setup\n\n| Tool | Purpose | Standard command | Documentation |\n| --- | --- | --- | ---",
-            "sha256": "53fe96389422fd70199afe6cf68d0913063a740b628b9a926849cb1a05df571c"
+            "sha256": "474dafff387dbb41862422d2563db24063bee1ea5487aba7c8100f1419736a5f"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -24932,7 +25209,7 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "53fe96389422fd70199afe6cf68d0913063a740b628b9a926849cb1a05df571c",
+            "quelle_sha256": "474dafff387dbb41862422d2563db24063bee1ea5487aba7c8100f1419736a5f",
             "gegenfassung_sha256": "7a4cf0f8465cbb7d3427327e6c0ea7715bcf8478614714fdc9eaf77f68ffba8a",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
@@ -25008,7 +25285,7 @@
             "kontext_ueberschriften": [],
             "von": "## 3. Simulation\n\n| Tool | Purpose | Standard command | Documentation |\n| --- | --- | --- ",
             "bis_vor": "## 4. Diagnostics and evaluation\n\n| Tool | Purpose | Standard command | Documentation |\n| ",
-            "sha256": "d15b34f2d7583f72273b8410184799d035c6391c0d35c3ee90cde26fde98c6ee"
+            "sha256": "aa5499305d437a70e0393dffdc2e0748ae7791b6fad8e6419589f2489728b437"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -25016,8 +25293,8 @@
             "block": "abschnitt-004"
           },
           "abgleich": {
-            "quelle_sha256": "d15b34f2d7583f72273b8410184799d035c6391c0d35c3ee90cde26fde98c6ee",
-            "gegenfassung_sha256": "e3545bafe33875f19222338f37fe738ab6e4e6939bdf41455d9a29062255f552",
+            "quelle_sha256": "aa5499305d437a70e0393dffdc2e0748ae7791b6fad8e6419589f2489728b437",
+            "gegenfassung_sha256": "8b89ad1f115b194718733bf57d2501d499de9aae59f8da8d8f9ea981c828db70",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -25036,7 +25313,7 @@
             "kontext_ueberschriften": [],
             "von": "## 4. Diagnostics and evaluation\n\n| Tool | Purpose | Standard command | Documentation |\n| ",
             "bis_vor": "## 5. Documentation\n\nMaterial and profile editor: web entry via **Model construction → Mat",
-            "sha256": "f23f6182e5419d9a08ad0ba3049196fce87f569a3218b2d436e6fe64f67e20be"
+            "sha256": "dc9ab683264f2975f0f8d438ad91aadb1f573a6b88b85b9231a6f852d428a076"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -25044,8 +25321,8 @@
             "block": "abschnitt-005"
           },
           "abgleich": {
-            "quelle_sha256": "f23f6182e5419d9a08ad0ba3049196fce87f569a3218b2d436e6fe64f67e20be",
-            "gegenfassung_sha256": "588fb511b9b14ab20302ee211500ba252999299855388975fb7ac459eda58a59",
+            "quelle_sha256": "dc9ab683264f2975f0f8d438ad91aadb1f573a6b88b85b9231a6f852d428a076",
+            "gegenfassung_sha256": "a03affa0b81ee07a60bf5592cf5d26428663fc91172bc984af4b54f4f68bd9a9",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -25479,7 +25756,7 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/werkzeuge.en.md": "f83405000987ceba9f303cec04810f77835db52c0ab278b7a3d50017c568d74e"
+        "docs/werkzeuge.en.md": "83ec867cab0a14adbd282587d0efd2d49efacee819e8859fecc2c96410bd4270"
       }
     }
   ],

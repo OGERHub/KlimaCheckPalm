@@ -1,0 +1,21 @@
+<ns0:svg xmlns:ns0="http://www.w3.org/2000/svg" viewBox="0 0 400 220" font-family="system-ui,sans-serif" font-size="12" fill="#202d32">
+<ns0:title data-i18n="figure.gebaeude.label_1">Gebäude: Höhe, Typ, Material</ns0:title>
+<ns0:defs><ns0:marker id="pc0392b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><ns0:path d="M0,0L10,5L0,10z" fill="#c0392b" /></ns0:marker>
+<ns0:marker id="p50666b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><ns0:path d="M0,0L10,5L0,10z" fill="#50666b" /></ns0:marker>
+<ns0:marker id="p2e6fb5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><ns0:path d="M0,0L10,5L0,10z" fill="#2e6fb5" /></ns0:marker></ns0:defs>
+<ns0:rect width="400" height="220" fill="#eaf3fb" />
+<ns0:rect x="0" y="182" width="400" height="38" fill="#bdb4a6" />
+<ns0:polygon points="190,182 330,182 250,120 130,120" fill="#8e9599" opacity="0.35" />
+<ns0:rect x="90" y="60" width="100" height="122" fill="#c98f6b" />
+<ns0:rect x="86" y="54" width="108" height="8" fill="#6b4f3a" />
+<ns0:g fill="#cfe3f3" stroke="#6b4f3a"><ns0:rect x="104" y="80" width="22" height="20" /><ns0:rect x="152" y="80" width="22" height="20" /><ns0:rect x="104" y="124" width="22" height="20" /><ns0:rect x="152" y="124" width="22" height="20" /></ns0:g>
+<ns0:line x1="70" y1="180" x2="70" y2="58" stroke="#50666b" stroke-width="2" marker-start="url(#p50666b)" marker-end="url(#p50666b)" />
+<ns0:text x="20" y="124" font-weight="600" data-i18n="figure.gebaeude.label_2">Höhe</ns0:text>
+<ns0:text x="200" y="50" font-weight="600" data-i18n="figure.gebaeude.label_3">Dach</ns0:text><ns0:text x="200" y="64" font-size="11" data-i18n="figure.gebaeude.label_4">Material, Begrünung</ns0:text>
+<ns0:text x="200" y="96" font-weight="600" data-i18n="figure.gebaeude.label_5">Wand</ns0:text><ns0:text x="200" y="110" font-size="11" data-i18n="figure.gebaeude.label_6">Aufbau, Dämmung, Fenster</ns0:text>
+<ns0:path d="M192 140 q8 -5 16 0 q8 5 16 0" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#pc0392b)" /><ns0:text x="232" y="146" fill="#c0392b" font-size="11" data-i18n="figure.gebaeude.label_7">Wärmestrahlung</ns0:text>
+<ns0:text x="250" y="174" font-size="11" fill="#50666b" data-i18n="figure.gebaeude.label_8">Schatten</ns0:text>
+<ns0:g stroke="#2e6fb5" stroke-width="2.5" marker-end="url(#p2e6fb5)"><ns0:line x1="10" y1="40" x2="70" y2="40" /><ns0:line x1="10" y1="164" x2="60" y2="164" /></ns0:g>
+<ns0:text x="10" y="32" fill="#2e6fb5" font-size="11" data-i18n="figure.gebaeude.label_9">Wind wird gestaut, umgelenkt</ns0:text>
+<ns0:text x="12" y="207" font-size="11" fill="#50666b" data-i18n="figure.gebaeude.label_10">Gebäudetyp (PALM): Wohn- oder Bürogebäude nach Baujahr; Schule ≈ Büro.</ns0:text>
+</ns0:svg>

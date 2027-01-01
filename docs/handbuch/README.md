@@ -43,6 +43,20 @@ werden nicht entfernt. Nach einem harten Abbruch können `.gen-*`-Ordner
 zur Prüfung zurückbleiben. Die Sperrdatei `.handbuch.lock` selbst bleibt
 stehen; ihre Existenz bedeutet keine laufende Sperre.
 
+## Inhalte dieser Nachführung
+
+Die Quellfassungen enthalten die Projektkopie mit eigenem Ist-Basismodell und
+allen Szenarien ohne Domainabgleich und ohne Simulationsergebnisse, den
+vollständigen Falltransfer per `scp` sowie Wiederanlauf und Sicherungsbelege.
+Die neuen Eingabefelder sind in beiden Sprachen erklärt. Den tatsächlichen
+Bau- und Prüfstand jeder Generation nennt ihr Manifest; STATE unterscheidet
+Implementierung, Tests und Bereitstellung. Die vollständige PDF-Abnahme bleibt
+nach Auftrag der Projektleitung zurückgestellt.
+
+Links auf frühere versionierte Handbuchgenerationen werden im Buch als
+commitgebundene GitHub-Belege geführt. Die alten PDF-/Markdown-Ausgaben werden
+nicht in neue Generationen kopiert.
+
 ## Quellen und Übersetzungen pflegen
 
 `handbuch_quellen.json` bindet jede Datei und jeden Inhaltsblock über SHA-256

@@ -413,7 +413,8 @@ gedacht und enthält keine Simulationen oder Rechenergebnisse.
 1. Auf dem Quellserver das gewünschte Projekt wählen und unter **Szenario** auf
    **Projektkopie herunterladen** klicken. Das benötigt das Exportrecht und die
    Projektleitung oder die Admin-Anmeldung, wie beim bisherigen Modellpaket.
-2. Auf dem Zielserver **Projektkopie einladen** neben der Standortauswahl öffnen.
+2. Auf dem Zielserver **Import** in der kompakten Projektreihe unter der
+   Standort- und Szenarioauswahl öffnen.
    Die ZIP-Datei auswählen und eine neue, freie Projektkennung angeben. Der Titel
    kann übernommen oder geändert werden. Zum Einladen werden Import- und
    Modellierungsrecht benötigt; die Administration kann ebenfalls einladen.
@@ -658,7 +659,7 @@ PALM-Fenster wählen.
 
 ### Schulhof am Luftbild kartieren
 
-1. Klicke unter **Untersuchungsgebiet** auf **Leeres Projekt**. Gib eine Projektkennung, einen
+1. Klicke unter **Untersuchungsgebiet** auf **Leer** (leeres Projekt). Gib eine Projektkennung, einen
    Titel, bei Bedarf ein Kürzel und den Schulhofmittelpunkt in WGS84-Dezimalgrad ein. Der Knopf
    erscheint für entsprechend berechtigte Zugänge. Der Breitengrad steht im ersten
    Koordinatenfeld, der Längengrad im zweiten. Komma und Punkt sind als Dezimalzeichen möglich.
