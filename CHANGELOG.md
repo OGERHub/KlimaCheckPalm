@@ -6,9 +6,14 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
 
-## 0.3 – in Entwicklung
+<a id="03--in-entwicklung"></a>
+
+## 0.3.0-rc – 01.01.2027
 
 Änderungen vom 01.01.2027:
+
+- Aktuellen Stand formal als 0.3 RC (`0.3.0-rc`) kennzeichnen; Programm,
+  Oberfläche, Anleitung, Zitiermetadaten und Handbücher gemeinsam nachführen.
 
 - PDF-Satz der Handbücher nachführen: umbrechbare Kennungen und URLs,
   seitenübergreifende Darstellung langer Tabellenzellen sowie eigenes Titelblatt

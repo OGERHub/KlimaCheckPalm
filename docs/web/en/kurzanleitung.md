@@ -1,6 +1,8 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: bbd958b1d86c8d7c1138cb983ac774805e1622564a529b5334b10699575de386 -->
+<!-- source-sha256: e3ddc06e830785e31ce2c85ff41fe5ea252ae5d3f3fe8fecfd8d52bca01d1769 -->
+
+Version 0.3.0-rc.
 
 Originally written for 0.2.0 and checked against the development of 0.3.
 [User manual](anleitung.md).

@@ -211,7 +211,9 @@ class Ablage(unittest.TestCase):
     def test_fallnamen_und_status(self):
         from klimacheck_web.version import VERSION, fallkennung
         v = fallkennung()                                                  # Versionskennung mit Unterversion
-        self.assertEqual(v, "v" + VERSION.replace(".", "_"))
+        self.assertEqual(v, "v0_3_0_rc")
+        self.assertRegex(v, r"^[a-z0-9_]+$")
+        self.assertEqual(fallkennung("0.3.0-rc"), "v0_3_0_rc")
         self.assertEqual(fallkennung("0.2.1"), "v0_2_1")
         # Laufname <kürzel>_<szenario>_<kennung> (creu 29.12.2026); Kürzel aus dem Titel vorgeschlagen
         from klimacheck_core import laufkennung as lk
@@ -1554,9 +1556,13 @@ class Version(unittest.TestCase):
         repo = WEB.parent
         v = re.search(r'^VERSION = "([^"]+)"', (WEB / "klimacheck_web" / "version.py").read_text(), re.M).group(1)
         self.assertIn(f"<title>KlimaCheck Web {v}</title>", (WEB / "klimacheck_web" / "static" / "index.html").read_text())
-        for f in ("docs/web/de/anleitung.md", "docs/web/de/kurzanleitung.md"):
+        for f in ("docs/web/de/anleitung.md", "docs/web/de/kurzanleitung.md",
+                  "docs/web/en/anleitung.md", "docs/web/en/kurzanleitung.md"):
             self.assertIn(f"Version {v}.", (repo / f).read_text(), f)
         self.assertIn(f"KlimaCheck Web {v})", (WEB / "README.md").read_text())
+        self.assertIn(f'version: "{v}"', (repo / "CITATION.cff").read_text())
+        self.assertIn(f"## {v} –", (repo / "CHANGELOG.md").read_text())
+        self.assertIn(f"`{v}`", (repo / "README.md").read_text())
 
 
 class Groessenkatalog(unittest.TestCase):

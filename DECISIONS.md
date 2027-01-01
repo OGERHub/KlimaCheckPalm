@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Formaler Stand 0.3 RC (01.01.2027)
+
+Die Projektleitung legt den aktuellen Stand als 0.3 RC fest. Die zentrale
+Programmkennung lautet `0.3.0-rc`; Oberfläche, aktuelle Anleitung, Changelog,
+Zitiermetadaten und neu gebaute Handbücher führen diese Kennung gemeinsam.
+Der RC ist ein Veröffentlichungskandidat, keine abschließende fachliche Abnahme.
+Für PALM-kompatible Versionskennungen wird auch der Bindestrich durch einen
+Unterstrich ersetzt (`v0_3_0_rc`); bestehende Fälle und eingefrorene Generationen
+behalten ihre bisherigen Kennungen und Herkunftsnachweise.
+
+
 ## PDF-Tabellen ohne Informationsverlust und Titelblatt mit Logo (01.01.2027)
 
 Die Projektleitung beauftragt die Korrektur überlaufender Tabellen und ein

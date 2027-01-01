@@ -1,5 +1,7 @@
 # KlimaCheck Web – Kurzanleitung
 
+Version 0.3.0-rc.
+
 Grundfassung für 0.2.0, für den Entwicklungsstand 0.3 abgeglichen.
 [Ausführliche Anleitung](anleitung.md).
 

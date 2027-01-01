@@ -1,8 +1,8 @@
 # Teacher's guide: learning path "Planning the schoolyard"
 
-<!-- source-sha256: ba0cb3e6fe0483e2fb5781863dc0175da8dc18aedbcf57839902247a611f37ee -->
+<!-- source-sha256: 3dbbb95e5dfed433c63a73599c003ccd6471d591d010c81f44491dc13896385c -->
 
-For teachers. [User manual](anleitung.md) ·
+Version 0.3.0-rc. For teachers. [User manual](anleitung.md) ·
 [Course setup and permissions](unterrichtsprofile.md#prepare-a-class).
 
 ## Goal

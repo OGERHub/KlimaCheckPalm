@@ -1,4 +1,4 @@
-# web – Weboberfläche
+# web – Weboberfläche (KlimaCheck Web 0.3.0-rc)
 
 Die Administration verwaltet Nutzervorlagen, Abweichungen je Zugang und
 die Lernpfadbibliothek. Die Mitgliedschaft am Projekt regelt zusammen mit

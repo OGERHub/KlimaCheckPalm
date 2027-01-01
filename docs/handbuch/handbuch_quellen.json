@@ -5,7 +5,7 @@
     {
       "id": "M01",
       "pfad": "README.md",
-      "datei_sha256": "b35e893b2bdd93670342238c0f3de4b277d9fb7c1f1e871a4e7a6de493a29e82",
+      "datei_sha256": "3061210b68913d7968954ed5481e24bfbdc44130bb81ba258e852338a1f7ccc1",
       "bloecke": [
         {
           "id": "readme-0",
@@ -86,8 +86,8 @@
           "adresse": {
             "kontext_ueberschriften": [],
             "von": "## Dokumentation / Documentation\n\n| Deutsch | English |\n| --- | --- |\n| **Nutzerhandbuch, ",
-            "bis_vor": "## Versionen und Lizenz / Releases and licence\n\n0.2.0 erschien am 14.12.2026. Die weitere ",
-            "sha256": "563c006cc09b137c90ef654b5d6f795019219f9bd9fcee4cb4614f287f9854b8"
+            "bis_vor": "## Versionen und Lizenz / Releases and licence\n\n0.2.0 erschien am 14.12.2026. Aktueller St",
+            "sha256": "aa55da74ba91da92e5199ac37c709469e66c0289df49c4573253c8d0458bce5a"
           },
           "sprache": "gemeinsam",
           "gegenfassung": null,
@@ -105,8 +105,8 @@
           "id": "readme-4",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "## Versionen und Lizenz / Releases and licence\n\n0.2.0 erschien am 14.12.2026. Die weitere ",
-            "bis_vor": "0.2.0 erschien am 14.12.2026. Die weitere Entwicklung liegt auf `main`.\nDie Veröffentlichu",
+            "von": "## Versionen und Lizenz / Releases and licence\n\n0.2.0 erschien am 14.12.2026. Aktueller St",
+            "bis_vor": "0.2.0 erschien am 14.12.2026. Aktueller Stand ist **0.3 RC (`0.3.0-rc`)**\nvom 01.01.2027 a",
             "sha256": "d2ad2fac7cfe081dbda1cd545d6c9be4a98d96238b1aaeb19667218f0acd4774"
           },
           "sprache": "gemeinsam",
@@ -125,9 +125,9 @@
           "id": "readme-5",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "0.2.0 erschien am 14.12.2026. Die weitere Entwicklung liegt auf `main`.\nDie Veröffentlichu",
-            "bis_vor": "Version 0.2.0 was released on 14 December 2026. Development continues on\n`main`. Releases ",
-            "sha256": "a43f40f54622080ac0312b59c4a9e2f143242976095470205543bd37e1aef12b"
+            "von": "0.2.0 erschien am 14.12.2026. Aktueller Stand ist **0.3 RC (`0.3.0-rc`)**\nvom 01.01.2027 a",
+            "bis_vor": "Version 0.2.0 was released on 14 December 2026. The current version is\n**0.3 RC (`0.3.0-rc",
+            "sha256": "2ee828384f0e1a0f8770084abe75365b6e4b51251f797c6f9db114eccc939268"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -135,8 +135,8 @@
             "block": "readme-6"
           },
           "abgleich": {
-            "quelle_sha256": "a43f40f54622080ac0312b59c4a9e2f143242976095470205543bd37e1aef12b",
-            "gegenfassung_sha256": "5d6b2051a5803d1ba3569c078d0d2c7c31a9a59712dcc96826e084a800773352",
+            "quelle_sha256": "2ee828384f0e1a0f8770084abe75365b6e4b51251f797c6f9db114eccc939268",
+            "gegenfassung_sha256": "baa543e872e1c6d0fb9a53f46fa7b4f847220d6c861676205376407ca1289443",
             "vermerk": "Explizite Inline-Gegenblöcke"
           },
           "zielbaende": [
@@ -152,9 +152,9 @@
           "id": "readme-6",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "Version 0.2.0 was released on 14 December 2026. Development continues on\n`main`. Releases ",
+            "von": "Version 0.2.0 was released on 14 December 2026. The current version is\n**0.3 RC (`0.3.0-rc",
             "bis_vor": "Die [Software](LICENSE) steht unter AGPL-3.0-or-later, die\n[Dokumentation](LICENSE-DOKU) u",
-            "sha256": "5d6b2051a5803d1ba3569c078d0d2c7c31a9a59712dcc96826e084a800773352"
+            "sha256": "baa543e872e1c6d0fb9a53f46fa7b4f847220d6c861676205376407ca1289443"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -162,8 +162,8 @@
             "block": "readme-5"
           },
           "abgleich": {
-            "quelle_sha256": "5d6b2051a5803d1ba3569c078d0d2c7c31a9a59712dcc96826e084a800773352",
-            "gegenfassung_sha256": "a43f40f54622080ac0312b59c4a9e2f143242976095470205543bd37e1aef12b",
+            "quelle_sha256": "baa543e872e1c6d0fb9a53f46fa7b4f847220d6c861676205376407ca1289443",
+            "gegenfassung_sha256": "2ee828384f0e1a0f8770084abe75365b6e4b51251f797c6f9db114eccc939268",
             "vermerk": "Explizite Inline-Gegenblöcke"
           },
           "zielbaende": [
@@ -1088,15 +1088,15 @@
     {
       "id": "M04",
       "pfad": "docs/web/de/kurzanleitung.md",
-      "datei_sha256": "bbd958b1d86c8d7c1138cb983ac774805e1622564a529b5334b10699575de386",
+      "datei_sha256": "e3ddc06e830785e31ce2c85ff41fe5ea252ae5d3f3fe8fecfd8d52bca01d1769",
       "bloecke": [
         {
           "id": "abschnitt-001",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# KlimaCheck Web – Kurzanleitung\n\nGrundfassung für 0.2.0, für den Entwicklungsstand 0.3 ab",
+            "von": "# KlimaCheck Web – Kurzanleitung\n\nVersion 0.3.0-rc.\n\nGrundfassung für 0.2.0, für den Entwi",
             "bis_vor": "## Beispiel: Was bringt ein zusätzlicher Baum am Schulhof?\n\nDu vergleichst den Bestand mit",
-            "sha256": "c3953f24fa5912928aba6e34511aee7a18e495d4c63c726090130042aebee601"
+            "sha256": "b756c100b63bda374d4ae4e35d69de51c4d2171f493c65ed8831cab897e0c6f2"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -1104,8 +1104,8 @@
             "block": "en-001"
           },
           "abgleich": {
-            "quelle_sha256": "c3953f24fa5912928aba6e34511aee7a18e495d4c63c726090130042aebee601",
-            "gegenfassung_sha256": "01115429de947b5b7153259ea516e08496ae59b177cd70fe19586a2d1c72df0e",
+            "quelle_sha256": "b756c100b63bda374d4ae4e35d69de51c4d2171f493c65ed8831cab897e0c6f2",
+            "gegenfassung_sha256": "856c4b84fab6821516048bda50aba6a7fd7b29fe5e70c6bd3e3413eebfebf328",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -1151,9 +1151,9 @@
           "pfad": "docs/web/en/kurzanleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# KlimaCheck Web – Quick guide\n\n<!-- source-sha256: bbd958b1d86c8d7c1138cb983ac774805e1622",
+            "von": "# KlimaCheck Web – Quick guide\n\n<!-- source-sha256: e3ddc06e830785e31ce2c85ff41fe5ea252ae5",
             "bis_vor": "## Example: What would an extra tree do for the schoolyard?\n\nCompare existing conditions w",
-            "sha256": "01115429de947b5b7153259ea516e08496ae59b177cd70fe19586a2d1c72df0e"
+            "sha256": "856c4b84fab6821516048bda50aba6a7fd7b29fe5e70c6bd3e3413eebfebf328"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -1161,8 +1161,8 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "01115429de947b5b7153259ea516e08496ae59b177cd70fe19586a2d1c72df0e",
-            "gegenfassung_sha256": "c3953f24fa5912928aba6e34511aee7a18e495d4c63c726090130042aebee601",
+            "quelle_sha256": "856c4b84fab6821516048bda50aba6a7fd7b29fe5e70c6bd3e3413eebfebf328",
+            "gegenfassung_sha256": "b756c100b63bda374d4ae4e35d69de51c4d2171f493c65ed8831cab897e0c6f2",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -1206,21 +1206,21 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/web/en/kurzanleitung.md": "d849b7e0f1c7fc352742a32f36ac09010cfd303d134b78208eccb200bd866cd6"
+        "docs/web/en/kurzanleitung.md": "4075000ff0616918719eb584108b440f2e500ee62a477691d906523719475824"
       }
     },
     {
       "id": "M05",
       "pfad": "docs/web/de/anleitung.md",
-      "datei_sha256": "faee72aed0fe2f5bf2a6553130d6c2486e415c4708efa41ed280a75480fce1a8",
+      "datei_sha256": "c64ff0512ae2d1347c0cbd7923928cc322e69185413dd38d524d3ccb9c484e2d",
       "bloecke": [
         {
           "id": "abschnitt-001",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# KlimaCheck Web – Anleitung\n\nGrundfassung vom 24.12.2026 für Version 0.2.0, seither absch",
+            "von": "# KlimaCheck Web – Anleitung\n\nVersion 0.3.0-rc.\n\nGrundfassung vom 24.12.2026 für Version 0",
             "bis_vor": "## 1. Zweck und Grenzen\n\nMit KlimaCheck vergleichst du den Bestand und geplante Änderungen",
-            "sha256": "d9843a801fe6df17cc0908a5d049d312d75ba3f360207329f9fba2b68cd37b3c"
+            "sha256": "4eec7d400e9ad3743e5194abefb96cd0141e26a82e6f7c03cfe7c09fdb8498c2"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -1228,8 +1228,8 @@
             "block": "en-001"
           },
           "abgleich": {
-            "quelle_sha256": "d9843a801fe6df17cc0908a5d049d312d75ba3f360207329f9fba2b68cd37b3c",
-            "gegenfassung_sha256": "6239273d27a47783c1703e2faec700a99bdd80bdc9b212b2b4beaf5a0727fb89",
+            "quelle_sha256": "4eec7d400e9ad3743e5194abefb96cd0141e26a82e6f7c03cfe7c09fdb8498c2",
+            "gegenfassung_sha256": "5b25ae51e043169e398b36fc54372d135de67975ae724c3a12714125cc25b517",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -2366,9 +2366,9 @@
           "pfad": "docs/web/en/anleitung.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# KlimaCheck Web – User manual\n\n<!-- source-sha256: faee72aed0fe2f5bf2a6553130d6c2486e415c",
+            "von": "# KlimaCheck Web – User manual\n\n<!-- source-sha256: c64ff0512ae2d1347c0cbd7923928cc322e691",
             "bis_vor": "## 1. Purpose and limitations\n\nKlimaCheck uses the PALM urban climate model to compare exi",
-            "sha256": "6239273d27a47783c1703e2faec700a99bdd80bdc9b212b2b4beaf5a0727fb89"
+            "sha256": "5b25ae51e043169e398b36fc54372d135de67975ae724c3a12714125cc25b517"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -2376,8 +2376,8 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "6239273d27a47783c1703e2faec700a99bdd80bdc9b212b2b4beaf5a0727fb89",
-            "gegenfassung_sha256": "d9843a801fe6df17cc0908a5d049d312d75ba3f360207329f9fba2b68cd37b3c",
+            "quelle_sha256": "5b25ae51e043169e398b36fc54372d135de67975ae724c3a12714125cc25b517",
+            "gegenfassung_sha256": "4eec7d400e9ad3743e5194abefb96cd0141e26a82e6f7c03cfe7c09fdb8498c2",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -3551,7 +3551,7 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/web/en/anleitung.md": "3db2c8ff211cb8403646a3dfbb2d233773969f8ac5e5022cf41592b8204d4685"
+        "docs/web/en/anleitung.md": "ce8a8f7a6a2b0c89d8b0fe9a58fffd83e62ab114b76d22de171bb960c15feb24"
       }
     },
     {
@@ -4080,15 +4080,15 @@
     {
       "id": "M07",
       "pfad": "docs/web/de/handreichung-schulhof.md",
-      "datei_sha256": "ba0cb3e6fe0483e2fb5781863dc0175da8dc18aedbcf57839902247a611f37ee",
+      "datei_sha256": "3dbbb95e5dfed433c63a73599c003ccd6471d591d010c81f44491dc13896385c",
       "bloecke": [
         {
           "id": "abschnitt-001",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# Handreichung: Lernpfad „Schulhof planen“\n\nVersion 0.2.0. Für Lehrkräfte. Bedienung: [Anl",
+            "von": "# Handreichung: Lernpfad „Schulhof planen“\n\nVersion 0.3.0-rc. Für Lehrkräfte. Bedienung: [",
             "bis_vor": "## Ziel\n\nDie Lernenden vergleichen einen heißen Sommertag auf dem Schulhof, so wie er heut",
-            "sha256": "4efbec401e8d4f0dc449df49ca8e95af1d81ff6e7149405b1ffd2e81683d0ee1"
+            "sha256": "8c02cb3a07c441d6dfac71c20ba5923c3a3ee4752ffe1aad91836e2c092f7f76"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -4096,8 +4096,8 @@
             "block": "en-001"
           },
           "abgleich": {
-            "quelle_sha256": "4efbec401e8d4f0dc449df49ca8e95af1d81ff6e7149405b1ffd2e81683d0ee1",
-            "gegenfassung_sha256": "f585454d49883eb860eff46633ff56977737eaa192d29d59212ca6f7dcc79e20",
+            "quelle_sha256": "8c02cb3a07c441d6dfac71c20ba5923c3a3ee4752ffe1aad91836e2c092f7f76",
+            "gegenfassung_sha256": "07b30deacc1921c7b19b1f228432de2965584c0817c906c326db13e964615b79",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -4255,9 +4255,9 @@
           "pfad": "docs/web/en/handreichung-schulhof.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# Teacher's guide: learning path \"Planning the schoolyard\"\n\n<!-- source-sha256: ba0cb3e6fe",
+            "von": "# Teacher's guide: learning path \"Planning the schoolyard\"\n\n<!-- source-sha256: 3dbbb95e5d",
             "bis_vor": "## Goal\n\nThe learners compare a hot summer day in the schoolyard as it is today (the **bas",
-            "sha256": "f585454d49883eb860eff46633ff56977737eaa192d29d59212ca6f7dcc79e20"
+            "sha256": "07b30deacc1921c7b19b1f228432de2965584c0817c906c326db13e964615b79"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -4265,8 +4265,8 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "f585454d49883eb860eff46633ff56977737eaa192d29d59212ca6f7dcc79e20",
-            "gegenfassung_sha256": "4efbec401e8d4f0dc449df49ca8e95af1d81ff6e7149405b1ffd2e81683d0ee1",
+            "quelle_sha256": "07b30deacc1921c7b19b1f228432de2965584c0817c906c326db13e964615b79",
+            "gegenfassung_sha256": "8c02cb3a07c441d6dfac71c20ba5923c3a3ee4752ffe1aad91836e2c092f7f76",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -4426,7 +4426,7 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/web/en/handreichung-schulhof.md": "1378b26a646a0cb10b29a549db340bf16e4aca5282588c3b1a74cea01f8f5870"
+        "docs/web/en/handreichung-schulhof.md": "0fc8bd536a5a8ee1ea9d10c604bc07b5e5a42375dfc5ca65e967ea5e1f64dfe8"
       }
     },
     {
@@ -7625,15 +7625,15 @@
     {
       "id": "M11",
       "pfad": "docs/web/de/netzbetrieb.md",
-      "datei_sha256": "7aaef75047188abea89fc2ccd25cb82b7f1496affd4f3561d6d6c90cb71e8033",
+      "datei_sha256": "fd0f9c02675a0f701c79f893607d23c33d9a69c058997ec7fd75a7e55b5bb527",
       "bloecke": [
         {
           "id": "abschnitt-001",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# KlimaCheck im Netz: Server und Browser auf verschiedenen Rechnern\n\nKlimaCheck 0.2.0 laus",
+            "von": "# KlimaCheck im Netz: Server und Browser auf verschiedenen Rechnern\n\nKlimaCheck 0.3.0-rc l",
             "bis_vor": "## Entfallen seit 13.12.2026\n\n- der Modus ohne Anmeldung und sein Schalter `KC_PUBLIC_MODE",
-            "sha256": "a136493d088f1f51e3b362ccee996b888f3399be5acffaa842dad3c1aeb39dec"
+            "sha256": "f38f2e0cde6d672db04df412edafd2a6036aa55e019dca795e834fdbc59c420b"
           },
           "sprache": "de",
           "gegenfassung": {
@@ -7641,8 +7641,8 @@
             "block": "en-001"
           },
           "abgleich": {
-            "quelle_sha256": "a136493d088f1f51e3b362ccee996b888f3399be5acffaa842dad3c1aeb39dec",
-            "gegenfassung_sha256": "92cf79be53d56706d709eb2f2d9688cfb86beffe64e590b039d80cbfcd4518da",
+            "quelle_sha256": "f38f2e0cde6d672db04df412edafd2a6036aa55e019dca795e834fdbc59c420b",
+            "gegenfassung_sha256": "60d5fa64640e157bf3b998646a0aaae767515bc8ee7cf17a60d4733fcdc40239",
             "vermerk": "Explizite Gegenblock-Zuordnung; Inhaltsprüfsummen, keine fachliche Neubewertung."
           },
           "zielbaende": [
@@ -8064,9 +8064,9 @@
           "pfad": "docs/web/en/netzbetrieb.md",
           "adresse": {
             "kontext_ueberschriften": [],
-            "von": "# KlimaCheck on a network: server and browser on separate computers\n\n<!-- source-sha256: 7",
+            "von": "# KlimaCheck on a network: server and browser on separate computers\n\n<!-- source-sha256: f",
             "bis_vor": "## Removed on 13 December 2026\n\n- the mode without sign-in and its switch `KC_PUBLIC_MODE`",
-            "sha256": "92cf79be53d56706d709eb2f2d9688cfb86beffe64e590b039d80cbfcd4518da"
+            "sha256": "60d5fa64640e157bf3b998646a0aaae767515bc8ee7cf17a60d4733fcdc40239"
           },
           "sprache": "en",
           "gegenfassung": {
@@ -8074,8 +8074,8 @@
             "block": "abschnitt-001"
           },
           "abgleich": {
-            "quelle_sha256": "92cf79be53d56706d709eb2f2d9688cfb86beffe64e590b039d80cbfcd4518da",
-            "gegenfassung_sha256": "a136493d088f1f51e3b362ccee996b888f3399be5acffaa842dad3c1aeb39dec",
+            "quelle_sha256": "60d5fa64640e157bf3b998646a0aaae767515bc8ee7cf17a60d4733fcdc40239",
+            "gegenfassung_sha256": "f38f2e0cde6d672db04df412edafd2a6036aa55e019dca795e834fdbc59c420b",
             "vermerk": "Gegenblock in deutscher Quelle gebunden."
           },
           "zielbaende": [
@@ -8509,7 +8509,7 @@
         }
       ],
       "gegenfassungen_sha256": {
-        "docs/web/en/netzbetrieb.md": "36623280c7fbb64debc0be9dba382279ba2703dfd67e99d520073e058db52c1d"
+        "docs/web/en/netzbetrieb.md": "87539e4581a02adb10e45e3453bf599920116a212c643841212dc05b861a3404"
       }
     },
     {

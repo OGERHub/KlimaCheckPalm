@@ -1,6 +1,6 @@
 # Handreichung: Lernpfad „Schulhof planen“
 
-Version 0.2.0. Für Lehrkräfte. Bedienung: [Anleitung](anleitung.md), Einrichtung: [Unterrichtsprofile](unterrichtsprofile.md#unterricht-vorbereiten).
+Version 0.3.0-rc. Für Lehrkräfte. Bedienung: [Anleitung](anleitung.md), Einrichtung: [Unterrichtsprofile](unterrichtsprofile.md#unterricht-vorbereiten).
 
 ## Ziel
 

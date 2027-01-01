@@ -1,6 +1,6 @@
 # KlimaCheck im Netz: Server und Browser auf verschiedenen Rechnern
 
-KlimaCheck 0.2.0 lauscht nur auf `127.0.0.1` (`web/starten.sh`). Andere Rechner erreichen den Webserver über einen
+KlimaCheck 0.3.0-rc lauscht nur auf `127.0.0.1` (`web/starten.sh`). Andere Rechner erreichen den Webserver über einen
 HTTPS-Tunnel oder Proxy, im Betrieb über den Cloudflare-Tunnel. Jede Anfrage braucht einen
 [Zugang](zugaenge.md) mit Login und Passwort oder die Admin-Anmeldung, auch am Rechner selbst
 ([Entscheidung 13.12.2026](../../../DECISIONS.md)). Kurzfassung in der [Anleitung](anleitung.md), Abschnitt 1.

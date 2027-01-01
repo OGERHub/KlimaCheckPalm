@@ -2,9 +2,9 @@ cff-version: 1.2.0
 message: "If you use this software, please cite KlimaCheck."
 title: "KlimaCheck – Mikroklima verstehen, Räume klimaangepasst gestalten"
 type: software
-version: "0.2.0"
-date-released: "2026-12-14"
-# Konzept-DOI (alle Versionen); die Versions-DOI von 0.2.0 wird nach der Reservierung auf Zenodo eingetragen.
+version: "0.3.0-rc"
+date-released: "2027-01-01"
+# Konzept-DOI (alle Versionen); für 0.3 RC ist keine eigene Versions-DOI eingetragen.
 doi: 10.5281/zenodo.24750414
 identifiers:
   - type: doi

@@ -1,5 +1,41 @@
 # STATE – Stand der Umsetzung
 
+## Formaler Stand 0.3 RC (01.01.2027)
+
+Der aktuelle Stand heißt **0.3 RC**, technisch `0.3.0-rc` (Festlegung der
+Projektleitung). Programm, Oberflächentitel, aktuelle deutsche und englische
+Anleitung, Changelog und Zitiermetadaten sind darauf abgeglichen. Der RC ändert
+den dokumentierten Funktions- und Prüfstand nicht. Die folgenden Abschnitte
+halten die vorherigen Arbeitsstände fest.
+
+Alle vier Handbücher sind mit `0.3.0-rc` und dem KlimaCheck-Logo auf den
+Titelblättern neu gebaut. README und `docs/handbuch/aktuell` verweisen auf
+`20270101T151448Z-4-c65f27a2-0ad89cd235`. Basis ist Commit `8deab82` plus
+die RC-Nachführung. Band 1 hat 85/82 Seiten, Band 2 hat 371/365 Seiten (DE/EN).
+Der volle Bau mit `--streng-sprache` bestand: keine Sprachrückfälle oder fehlenden
+Druckzeichen, keine Seiteninhalte außerhalb der physischen Seitengrenzen;
+Inhaltsverzeichnis und interne Sprungziele sind geprüft. Die bekannte kleine
+Satzwarnung von 0,65079 Punkt in Band 2 DE bleibt im Protokoll sichtbar.
+Versionskennung und Logo wurden in allen vier tatsächlichen PDF-Titelblättern
+geprüft. Die Manifestprüfung bestand unmittelbar nach dem Bau für alle 225
+gebundenen Ausgabedateien.
+
+48 Tests zu Versionsgleichheit, PALM-kompatibler Versionskennung, Fallnamen
+und Sprachmodulen bestanden mit getrenntem temporären Datenverzeichnis.
+Protokolle: `/tmp/klimacheck-version-03rc-tests.log` und
+`/tmp/klimacheck-handbuch-03rc-20270101.log`.
+Bestehende PALM-Fälle und vorherige Buchgenerationen behalten ihre Kennungen.
+Nach dem Bau wurden nur README-Ausgabelinks, dieser Status und das Quellenregister
+zur Publikation nachgeführt; der eingefrorene Quellsnapshot bleibt nachvollziehbar.
+Die Änderung ist lokaler Arbeitsstand, noch nicht committet oder auf Ada
+bereitgestellt. Eine vollständige fachliche und redaktionelle Abnahme bleibt offen.
+
+Die abschließende Dokumentationsprüfung bleibt wegen der Buchsnapshot-Verweise
+rot: 6.828 Befunde in vier Generationen sowie acht A5-Meldungen zu den neuen,
+noch nicht in Git aufgenommenen Buchdateien. Außerhalb dieser Generationsverweise
+kamen keine weiteren Meldungen hinzu. Protokoll:
+`/tmp/klimacheck-dokumentation-03rc-20270101.log`.
+
 ## PDF-Tabellensatz und Logo-Titelblatt geprüft (01.01.2027)
 
 Alle vier PDFs sind mit korrigiertem Tabellensatz und eigenem Titelblatt mit dem

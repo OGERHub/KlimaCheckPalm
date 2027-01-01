@@ -87,9 +87,9 @@ grid, simulation mode and output.
 
 | Deutsch | English |
 | --- | --- |
-| **Nutzerhandbuch, Band 1:** [PDF](docs/handbuch/staende/20270101T144618Z-3-e22e5278-05ce4f9c41/band1.de.pdf) · [Markdown](docs/handbuch/staende/20270101T144618Z-3-e22e5278-05ce4f9c41/band1.de.md) | **User manual, volume 1:** [PDF](docs/handbuch/staende/20270101T144618Z-3-e22e5278-05ce4f9c41/band1.en.pdf) · [Markdown](docs/handbuch/staende/20270101T144618Z-3-e22e5278-05ce4f9c41/band1.en.md) |
-| **Administrations- und Methodenhandbuch, Band 2:** [PDF](docs/handbuch/staende/20270101T144618Z-3-e22e5278-05ce4f9c41/band2.de.pdf) · [Markdown](docs/handbuch/staende/20270101T144618Z-3-e22e5278-05ce4f9c41/band2.de.md) | **Administration and methods manual, volume 2:** [PDF](docs/handbuch/staende/20270101T144618Z-3-e22e5278-05ce4f9c41/band2.en.pdf) · [Markdown](docs/handbuch/staende/20270101T144618Z-3-e22e5278-05ce4f9c41/band2.en.md) |
-| [Handbücher bauen und nachführen](docs/handbuch/README.md); Tabellensatz, Titelblätter und Seiten technisch geprüft; redaktionelle Abnahme offen ([Stand](STATE.md#pdf-tabellensatz-und-logo-titelblatt-geprüft-01012027)) | [Building and maintaining the manuals](docs/handbuch/README.en.md); table layout, title pages and page bounds technically checked; editorial acceptance pending ([status, German](STATE.md#pdf-tabellensatz-und-logo-titelblatt-geprüft-01012027)) |
+| **Nutzerhandbuch, Band 1:** [PDF](docs/handbuch/staende/20270101T151448Z-4-c65f27a2-0ad89cd235/band1.de.pdf) · [Markdown](docs/handbuch/staende/20270101T151448Z-4-c65f27a2-0ad89cd235/band1.de.md) | **User manual, volume 1:** [PDF](docs/handbuch/staende/20270101T151448Z-4-c65f27a2-0ad89cd235/band1.en.pdf) · [Markdown](docs/handbuch/staende/20270101T151448Z-4-c65f27a2-0ad89cd235/band1.en.md) |
+| **Administrations- und Methodenhandbuch, Band 2:** [PDF](docs/handbuch/staende/20270101T151448Z-4-c65f27a2-0ad89cd235/band2.de.pdf) · [Markdown](docs/handbuch/staende/20270101T151448Z-4-c65f27a2-0ad89cd235/band2.de.md) | **Administration and methods manual, volume 2:** [PDF](docs/handbuch/staende/20270101T151448Z-4-c65f27a2-0ad89cd235/band2.en.pdf) · [Markdown](docs/handbuch/staende/20270101T151448Z-4-c65f27a2-0ad89cd235/band2.en.md) |
+| [Handbücher bauen und nachführen](docs/handbuch/README.md); Tabellensatz, Titelblätter und Seiten technisch geprüft; redaktionelle Abnahme offen ([Stand](STATE.md#formaler-stand-03-rc-01012027)) | [Building and maintaining the manuals](docs/handbuch/README.en.md); table layout, title pages and page bounds technically checked; editorial acceptance pending ([status, German](STATE.md#formaler-stand-03-rc-01012027)) |
 | [Kurzanleitung](docs/web/de/kurzanleitung.md) · [Webanleitung](docs/web/de/anleitung.md) · [Adminhilfe](docs/web/de/adminhilfe.md) | [Quick guide](docs/web/en/kurzanleitung.md) · [User guide](docs/web/en/anleitung.md) · [Admin help](docs/web/en/adminhilfe.md) |
 | [Lernpfad Schulhof planen](docs/web/de/handreichung-schulhof.md) · [Unterrichtsprofile, Rollen und Rechte](docs/web/de/unterrichtsprofile.md) | [Planning the schoolyard](docs/web/en/handreichung-schulhof.md) · [Teaching profiles, roles and permissions](docs/web/en/unterrichtsprofile.md) |
 | [Physikalische Grundlagen](SCIENCE.md) · [Eigene KlimaCheck-Physik und Belege](docs/palm/eigene-physik.md) | [Physical basis](SCIENCE.en.md) · [KlimaCheck calculations and evidence](docs/palm/eigene-physik.en.md) |
@@ -110,12 +110,14 @@ nicht belegt. A complete installation check has not yet been documented.
 
 ## Versionen und Lizenz / Releases and licence
 
-0.2.0 erschien am 14.12.2026. Die weitere Entwicklung liegt auf `main`.
+0.2.0 erschien am 14.12.2026. Aktueller Stand ist **0.3 RC (`0.3.0-rc`)**
+vom 01.01.2027 auf `main`.
 Die Veröffentlichungen sind unter dem Konzept-DOI 10.5281/zenodo.24750414
 zusammengefasst. [Release-Notiz 0.2.0](docs/release-0.2.0.md).
 
-Version 0.2.0 was released on 14 December 2026. Development continues on
-`main`. Releases are grouped under concept DOI 10.5281/zenodo.24750414.
+Version 0.2.0 was released on 14 December 2026. The current version is
+**0.3 RC (`0.3.0-rc`)**, dated 1 January 2027, on `main`. Releases are
+grouped under concept DOI 10.5281/zenodo.24750414.
 [0.2.0 release notes (German)](docs/release-0.2.0.md).
 
 Die [Software](LICENSE) steht unter AGPL-3.0-or-later, die

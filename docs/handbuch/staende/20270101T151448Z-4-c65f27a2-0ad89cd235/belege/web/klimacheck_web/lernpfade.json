@@ -1,0 +1,753 @@
+{
+  "erkundung": {
+    "titel": {
+      "de": "Ort erkunden",
+      "en": "Explore a place"
+    },
+    "einleitung": {
+      "de": "Beschreibe hier den Ort und die Frage, die den Einstieg leitet.",
+      "en": "Describe the place and the question that guides the activity."
+    },
+    "schritte": [
+      {
+        "id": "einstieg",
+        "titel": {
+          "de": "Kontext",
+          "en": "Context"
+        },
+        "auftrag": {
+          "de": "Erläutere den Ort und das Thema.",
+          "en": "Introduce the place and topic."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "beobachtung",
+        "titel": {
+          "de": "Beobachten",
+          "en": "Observe"
+        },
+        "auftrag": {
+          "de": "Lege fest, worauf die Teilnehmenden achten sollen.",
+          "en": "State what participants should look for."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "abschluss",
+        "titel": {
+          "de": "Einordnung",
+          "en": "Interpretation"
+        },
+        "auftrag": {
+          "de": "Wähle eine Frage, mit der Beobachtungen eingeordnet werden.",
+          "en": "Choose a question to help interpret the observations."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      }
+    ]
+  },
+  "beteiligung": {
+    "titel": {
+      "de": "Orte gemeinsam beurteilen",
+      "en": "Assess places together"
+    },
+    "einleitung": {
+      "de": "Beschreibe die Entscheidungsfrage, den Gegenstand und den Handlungsspielraum.",
+      "en": "Describe the decision, the subject and what participants can influence."
+    },
+    "schritte": [
+      {
+        "id": "ausgangslage",
+        "titel": {
+          "de": "Ausgangslage",
+          "en": "Background"
+        },
+        "auftrag": {
+          "de": "Erkläre Anlass, Ort und den Stand der Entscheidung.",
+          "en": "Explain the reason, the site and the current stage of the decision."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "perspektiven",
+        "titel": {
+          "de": "Perspektiven",
+          "en": "Perspectives"
+        },
+        "auftrag": {
+          "de": "Formuliere, welche Erfahrungen, Orte und Sichtweisen berücksichtigt werden sollen.",
+          "en": "Specify which experiences, places and viewpoints should be considered."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "beitrag",
+        "titel": {
+          "de": "Beitrag festhalten",
+          "en": "Record a contribution"
+        },
+        "auftrag": {
+          "de": "Bitte um eine begründete Einschätzung oder einen Vorschlag.",
+          "en": "Invite a reasoned view or proposal."
+        },
+        "beleg": {
+          "de": "Ort, Anliegen und Begründung sind festgehalten.",
+          "en": "The place, concern and reason are recorded."
+        },
+        "grafik": "",
+        "aktionen": []
+      }
+    ]
+  },
+  "forschungsfrage": {
+    "titel": {
+      "de": "Fragestellung untersuchen",
+      "en": "Investigate a question"
+    },
+    "einleitung": {
+      "de": "Formuliere die zu untersuchende Frage und grenze das Untersuchungsgebiet ein.",
+      "en": "Set out the question and define the study area."
+    },
+    "schritte": [
+      {
+        "id": "frage",
+        "titel": {
+          "de": "Fragestellung und Annahmen",
+          "en": "Question and assumptions"
+        },
+        "auftrag": {
+          "de": "Beschreibe die Frage, die zu vergleichenden Bedingungen und deine Annahmen.",
+          "en": "Describe the question, comparison conditions and assumptions."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "methode",
+        "titel": {
+          "de": "Daten und Vorgehen",
+          "en": "Data and method"
+        },
+        "auftrag": {
+          "de": "Lege Daten, Auswertebereich, Zeitbezug und Vergleichsregel fest.",
+          "en": "Define the data, evaluation area, timing and comparison rule."
+        },
+        "beleg": {
+          "de": "Die Auswertung kann anhand der Angaben nachvollzogen werden.",
+          "en": "The information is sufficient to trace the analysis."
+        },
+        "grafik": "",
+        "aktionen": [
+          "planen"
+        ]
+      },
+      {
+        "id": "befund",
+        "titel": {
+          "de": "Befund und Grenzen",
+          "en": "Findings and limitations"
+        },
+        "auftrag": {
+          "de": "Stelle Befunde dar und erkläre, für welche Bedingungen sie gelten.",
+          "en": "Report the findings and state the conditions under which they apply."
+        },
+        "beleg": {
+          "de": "Befund und Aussagegrenze sind dokumentiert.",
+          "en": "The findings and their scope are documented."
+        },
+        "grafik": "",
+        "aktionen": []
+      }
+    ]
+  },
+  "hotspot": {
+    "titel": {
+      "de": "Vom Hotspot zur Maßnahme",
+      "en": "From hotspot to intervention"
+    },
+    "einleitung": {
+      "de": "Abschluss des Themenblocks Hitze in einer Sitzung: Übertrage eure Satellitenanalyse auf einen Marburger Beispielort (Liebigstraße oder Steinmühle). Pflicht sind die fünf Denk- und Dokumentationsschritte. Kartenaktionen sind Hilfen; neue Simulationen sind keine Voraussetzung. Ergebnisse werden nur verwendet, wenn passende Oberflächenfälle vorliegen.",
+      "en": "Finish the unit on heat in one session. Apply your satellite analysis to a sample site in Marburg (Liebigstraße or Steinmühle). Complete the five reasoning and documentation steps. The map tools are optional aids. You can complete the lesson using existing runs. Use model results only when suitable surface-mode cases are available."
+    },
+    "schritte": [
+      {
+        "id": "hotspot",
+        "titel": {
+          "de": "Hotspot → Frage",
+          "en": "Hotspot → question"
+        },
+        "auftrag": {
+          "de": "Pflicht: Wähle einen auffälligen Bereich eurer Satelliten-LST-Karte. Notiere Ort und Datenbezug: bei einer Szene Aufnahmedatum und Tageszeit, beim Sommermittel den Zeitraum und die Zahl gültiger Beobachtungen. Übertrage die Lage auf den Beispielort und formuliere eine Frage: Warum wird diese Oberfläche heiß? LST beschreibt die vom Satelliten erfasste Oberflächentemperatur; sie ist weder Lufttemperatur noch ein Maß der menschlichen Wärmebelastung.",
+          "en": "Required: Select a striking area on your satellite LST map. Record the location and the time basis of the data. For a single scene, record the acquisition date and time of day. For a summer mean, record the period and the number of valid observations. Relate the location to the sample site and ask a question: why does this surface get hot? LST is surface temperature measured by the satellite. Air temperature and human heat stress are separate quantities."
+        },
+        "beleg": {
+          "de": "Ort und Zeitbezug sind genannt; Beobachtung und offene Frage sind getrennt. Bei anderem Beispielort ist die Übertragung ausdrücklich als Analogie gekennzeichnet.",
+          "en": "Identify the location and time basis. Keep the observation and the open question distinct. If you use a different sample site, explicitly state that the comparison is an analogy."
+        },
+        "grafik": "oberflaeche",
+        "aktionen": [
+          "ansehen"
+        ]
+      },
+      {
+        "id": "hypothese",
+        "titel": {
+          "de": "Hypothese → Prozess",
+          "en": "Hypothesis → process"
+        },
+        "auftrag": {
+          "de": "Pflicht: Formuliere eine überprüfbare Hypothese zu Material, Sonneneinstrahlung, Schatten oder Wasserverfügbarkeit. Erkläre die erwartete Wirkung mit Strahlung, Wärmespeicherung und Verdunstung. Prüfe auf der Karte, was das Modell tatsächlich enthält. Das vereinfachte Modell reproduziert eure Satellitenaufnahme nicht automatisch.",
+          "en": "Required: Formulate a testable hypothesis about material, sunlight, shade or water availability. Explain the expected effect in terms of radiation, heat storage and evaporation. Use the map to check what the model includes. The simplified model does not automatically reproduce the satellite observation."
+        },
+        "beleg": {
+          "de": "Eine Ursache und ein physikalischer Wirkungsweg sind genannt; mindestens eine fehlende oder angenommene Modelleingabe ist benannt.",
+          "en": "Identify one cause and one physical mechanism, and name at least one missing or assumed model input."
+        },
+        "grafik": "bilanz",
+        "aktionen": [
+          "ansehen"
+        ]
+      },
+      {
+        "id": "massnahme",
+        "titel": {
+          "de": "Eine Maßnahme",
+          "en": "One intervention"
+        },
+        "auftrag": {
+          "de": "Pflicht: Entscheide dich für genau eine Maßnahme: Baum für Schatten oder entsiegelte Fläche für veränderte Speicherung und mögliche Verdunstung. Beschreibe Lage und erwartete Wirkung. Optional: Setze sie auf der Karte in einer eigenen Szenariokopie. Vergleiche bei gleichem Wetter, Datum, Zeitfenster und Modellgitter; ändere nicht gleichzeitig das Wetter. Verdunstung setzt verfügbares Wasser voraus.",
+          "en": "Required: Choose exactly one intervention: a tree for shade or an unsealed area to change heat storage and allow evaporation. Describe its location and expected effect. Optionally, draw it on the map in your own copy of the scenario. Compare cases with the same weather, date, time window and grid. Keep the weather fixed. Evaporation requires available water."
+        },
+        "beleg": {
+          "de": "Eine Maßnahme ist räumlich beschrieben, ihre Wirkung begründet und die konstant zu haltenden Bedingungen sind festgehalten. Digitalisieren ist optional.",
+          "en": "Describe one intervention and its location, explain its expected effect and record the conditions to keep fixed. Drawing the intervention is optional."
+        },
+        "grafik": "baum",
+        "aktionen": [
+          "baum",
+          "rechteck"
+        ]
+      },
+      {
+        "id": "befund",
+        "titel": {
+          "de": "Befund oder Prognose",
+          "en": "Finding or prediction"
+        },
+        "auftrag": {
+          "de": "Pflicht: Prüfe, ob ein passendes Ist-/Maßnahmenpaar im Oberflächenmodus vorhanden ist. Falls ja: Vergleiche zur gleichen Uhrzeit Oberflächentemperatur und mittlere Strahlungstemperatur (Tₘᵣₜ); notiere Ort, Größe, Einheit und Richtung der Differenz. Falls nein: Dokumentiere deine erwartete Wirkung ausdrücklich als Prognose und den fehlenden Modellvergleich. Für den Kurs keinen neuen Lauf abwarten. Im Oberflächenmodus sind Luft und Wind vorgegeben; eine berechnete Luftabkühlung lässt sich daraus nicht ableiten.",
+          "en": "Required: Check whether a suitable baseline–intervention pair exists in surface mode. If it does, compare surface temperature and mean radiant temperature (Tₘᵣₜ) at the same time. Record the location, quantity, unit and direction of the difference. Otherwise, record your expected effect explicitly as a prediction and note that a model comparison is unavailable. Continue the lesson without waiting for a new run. Surface mode uses prescribed air and wind, so the results cannot establish modelled air cooling."
+        },
+        "beleg": {
+          "de": "Ein tatsächlicher Modellbefund mit Fall- und Zeitbezug oder eine klar bezeichnete, noch ungeprüfte Prognose liegt vor. LST, Tₘᵣₜ und Lufttemperatur sind unterschieden.",
+          "en": "Record either an actual model finding with its case and time or a clearly labelled untested prediction. Distinguish LST, Tₘᵣₜ and air temperature."
+        },
+        "grafik": "mrt",
+        "aktionen": [
+          "vergleichen"
+        ]
+      },
+      {
+        "id": "urteil",
+        "titel": {
+          "de": "Urteil → Grenzen",
+          "en": "Judgement → limitations"
+        },
+        "auftrag": {
+          "de": "Pflicht: Beantworte deine Ausgangsfrage in wenigen Sätzen. Trenne Satellitenbeobachtung, physikalische Hypothese und gegebenenfalls Modellbefund. Nenne zwei Grenzen, etwa wolkenlosen Idealtag, vorgegebene Luft/Wind, Bodenfeuchte, Zeitpunkt oder vereinfachte Geometrie. Welche zusätzliche Beobachtung könnte deine Erklärung prüfen? Lade die Lernnotiz als Ergebnis herunter. Optional außerhalb der Sitzung: LES als Hausaufgabe vertiefen; sie ist hier nicht freigeschaltet.",
+          "en": "Required: Answer your initial question in a few sentences. Distinguish satellite observations, physical hypotheses and any model findings. Name two limitations, such as an idealised clear day, prescribed air and wind, soil moisture, time of day or simplified geometry. What additional observation could test your explanation? Download the learning note as your result. Optional homework: explore LES in more depth. LES is disabled in this lesson."
+        },
+        "beleg": {
+          "de": "Eine begründete Antwort, zwei Grenzen und ein Prüfangebot sind notiert; die Lernnotiz unterscheidet Messung, Prognose und Modellrechnung.",
+          "en": "Record a reasoned answer, two limitations and a way to test your explanation. Distinguish measurements, predictions and model results in the learning note."
+        },
+        "grafik": "luft",
+        "aktionen": []
+      }
+    ]
+  },
+  "schulhof_kartieren": {
+    "titel": {
+      "de": "Lernpfad Schulhof",
+      "en": "Schoolyard mapping guide"
+    },
+    "einleitung": {
+      "de": "Zeichne den bestehenden Schulhof anhand des Luftbilds nach. Prüfe die Kartierung auf der Karte und halte unsichere Angaben in der Lernnotiz fest.",
+      "en": "Trace the existing schoolyard from the aerial image. Review your mapping on the map and record uncertainty in your learning notes."
+    },
+    "schritte": [
+      {
+        "id": "extent",
+        "titel": {
+          "de": "Mittelpunkt und Gebiet",
+          "en": "Centre and study area"
+        },
+        "auftrag": {
+          "de": "Bestimme den Mittelpunkt des Schulhofs in einer Karte. Trage beim Anlegen Breitengrad und Längengrad in WGS84-Dezimalgrad ein. Wähle die volle Breite und Länge so, dass Hof, Gebäudekanten und relevante Bäume im Raster liegen.",
+          "en": "Find the centre of the schoolyard on a map. Enter latitude and longitude in WGS84 decimal degrees. Set the full width and length so the yard, building edges and relevant trees fit inside the grid."
+        },
+        "beleg": {
+          "de": "Die Schulanlage liegt im gewählten Ausschnitt. Mittelpunkt und Ausdehnung in Metern sind in der Lernnotiz festgehalten.",
+          "en": "The school grounds fit in the selected area. The centre and dimensions in metres are recorded in the learning notes."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "aerial",
+        "titel": {
+          "de": "Luftbild ausrichten und lesen",
+          "en": "Read the aerial image"
+        },
+        "auftrag": {
+          "de": "Blende das Luftbild ein und stelle die Deckkraft so ein, dass du Bild und Modellraster erkennst. Suche zwei bekannte Merkmale, etwa eine Gebäudeecke und einen Weg. Prüfe die Quelle unter der Karte und notiere erkennbare Änderungen seit der Aufnahme.",
+          "en": "Show the aerial image and adjust opacity until you can see both the image and the model grid. Find two familiar features, such as a building corner and a path. Check the source below the map and note visible changes since the image was taken."
+        },
+        "beleg": {
+          "de": "Zwei Merkmale und die Bildquelle sind benannt. Unklare Stellen sind für eine spätere Prüfung markiert.",
+          "en": "You have identified two features and the imagery source. Areas of uncertainty are recorded for later review."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "trace",
+        "titel": {
+          "de": "Schulhof nachzeichnen",
+          "en": "Trace the schoolyard"
+        },
+        "auftrag": {
+          "de": "Wähle das Szenario kartierung und öffne Maßnahmen. Zeichne Gebäudegrundrisse, unterscheide befestigte und begrünte Flächen und setze erkennbare Bäume. Gebäudehöhen und Baummaße brauchen eine zusätzliche Quelle oder eine dokumentierte Schätzung.",
+          "en": "Select the kartierung scenario and open Interventions. Trace building footprints, distinguish paved and planted surfaces, and place visible trees. Building heights and tree dimensions need a separate source or a documented estimate."
+        },
+        "beleg": {
+          "de": "Beläge, vorhandene Gebäude und sichtbare Bäume sind soweit bekannt eingezeichnet. Unsichere Maße und Flächen sind notiert.",
+          "en": "Surfaces, existing buildings and visible trees are mapped where known. Uncertain dimensions and areas are recorded."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "check",
+        "titel": {
+          "de": "Kartierung kontrollieren",
+          "en": "Review the mapping"
+        },
+        "auftrag": {
+          "de": "Blende das Luftbild kurz aus. Prüfe in der Materialansicht die Flächen und lies mit dem Zeiger Boden und Vegetation ab. Vergleiche anschließend mit dem Luftbild und korrigiere auffällige Grenzen.",
+          "en": "Hide the aerial image for a moment. Inspect surfaces in the material view and use the pointer to read ground cover and vegetation. Then compare against the aerial image and correct any mismatched boundaries."
+        },
+        "beleg": {
+          "de": "Kartierte und nur angenommene Bereiche sind unterschieden. Die Lernnotiz ist heruntergeladen, die Variante bei Bedarf als JSON gesichert.",
+          "en": "Mapped and assumed areas are distinguished. You have downloaded your learning notes and, if needed, exported the variant as JSON."
+        },
+        "grafik": "",
+        "aktionen": []
+      }
+    ]
+  },
+  "schulhof_hitze": {
+    "titel": {
+      "de": "Wo verändert Rasen die Hitze?",
+      "en": "Where does grass change heat exposure?"
+    },
+    "einleitung": {
+      "de": "Untersucht eine Entsiegelung mit einem vorbereiteten Ist-/Maßnahmenpaar. Der Vergleich nutzt gespeicherte Ergebnisse.",
+      "en": "Investigate the removal of paving with a prepared baseline and intervention pair. The comparison uses stored results."
+    },
+    "schritte": [
+      {
+        "id": "ort",
+        "titel": {
+          "de": "Ort und Frage",
+          "en": "Place and question"
+        },
+        "grafik": "",
+        "aktionen": [
+          "ansehen"
+        ],
+        "auftrag": {
+          "de": "Markiert eine Stelle, an der ihr in der Pause sitzen würdet. Welche Fläche betrachtet ihr, und wie könnte der Untergrund dort die Wärme beeinflussen?",
+          "en": "Choose a place where you might sit during a break. What surface are you looking at, and how might it affect the heat there?"
+        },
+        "beleg": {
+          "de": "Ein Ort, sein Untergrund und eine prüfbare Frage sind notiert.",
+          "en": "You have recorded the location, its surface and a testable question."
+        }
+      },
+      {
+        "id": "erwartung",
+        "titel": {
+          "de": "Eine Erwartung begründen",
+          "en": "Give a reason for your prediction"
+        },
+        "grafik": "oberflaeche",
+        "aktionen": [],
+        "auftrag": {
+          "de": "Sagt voraus, wie sich die Oberflächentemperatur ändert, wenn Pflaster durch Rasen ersetzt wird. Welche Rolle könnten Wärmespeicherung und Wasser spielen?",
+          "en": "Predict how surface temperature might change when paving is replaced by grass. How might heat storage and water matter?"
+        },
+        "beleg": {
+          "de": "Eure Prognose nennt die Größe, die erwartete Richtung und einen physikalischen Grund.",
+          "en": "Your prediction gives the quantity, expected direction and a physical reason."
+        }
+      },
+      {
+        "id": "vergleich",
+        "titel": {
+          "de": "Ist und Maßnahme vergleichen",
+          "en": "Compare baseline and intervention"
+        },
+        "grafik": "mrt",
+        "aktionen": [
+          "vergleichen"
+        ],
+        "auftrag": {
+          "de": "Lest im Vergleich zur gleichen Modellortszeit die Oberflächentemperatur an einer Stelle innerhalb und einer Stelle außerhalb der Maßnahme ab. Haltet die Einheit und die Richtung fest.",
+          "en": "At the same local model time, read the surface temperature inside and outside the intervention area. Record the unit and direction."
+        },
+        "beleg": {
+          "de": "Zwei Stellen, die Uhrzeit und die beiden Differenzen mit Einheit sind genannt.",
+          "en": "You have listed two locations, the time and both differences with their units."
+        }
+      },
+      {
+        "id": "urteil",
+        "titel": {
+          "de": "Antwort und Grenze",
+          "en": "Answer and limitation"
+        },
+        "grafik": "luft",
+        "aktionen": [],
+        "auftrag": {
+          "de": "Vergleicht Befund und Erwartung. Legt dar, welche offene Frage ihr mit einem Thermometer oder einer weiteren Rechnung untersuchen würdet.",
+          "en": "Compare the finding with your prediction. Identify an open question you could investigate with a thermometer or another simulation."
+        },
+        "beleg": {
+          "de": "Eure Antwort bezieht sich auf das Laufpaar und unterscheidet Oberflächen- von Lufttemperatur.",
+          "en": "Your answer refers to the run pair and distinguishes surface temperature from air temperature."
+        }
+      }
+    ]
+  },
+  "mikroklima_messen_modellieren": {
+    "titel": {
+      "de": "Mikroklima auf der Spur",
+      "en": "Tracing the microclimate"
+    },
+    "einleitung": {
+      "de": "Im Projekt HumF habt ihr im Praktikum das Mikroklima untersucht. Erklärt einen beobachteten Unterschied mit Messdaten und einem KlimaCheck-Modell. Übt die Arbeitsschritte zuerst mit dem Idealtag und den als synthetisch gekennzeichneten Beispieldaten. Wiederholt die Untersuchung anschließend mit euren eigenen Beobachtungen.",
+      "en": "You investigated the HumF microclimate in a field practical. Explain an observed difference with measurements and a KlimaCheck model. First practise with an ideal day and the example data labelled synthetic. Then repeat the investigation with your own observations."
+    },
+    "schritte": [
+      {
+        "id": "frage",
+        "titel": {
+          "de": "Eine Frage für HumF",
+          "en": "A question for HumF"
+        },
+        "auftrag": {
+          "de": "Wählt zwei Messorte mit einem plausiblen Kontrast, etwa Sonne und Schatten oder versiegelt und begrünt. Legt fest, ob ihr die Temperatur der Oberfläche oder der Luft untersucht. Formuliert vor der Auswertung, wann und warum ihr einen Unterschied erwartet.",
+          "en": "Choose two measurement sites with a plausible contrast, such as sun and shade or paving and vegetation. Specify whether you are investigating surface or air temperature. State when and why you expect a difference before examining the results."
+        },
+        "beleg": {
+          "de": "Eine überprüfbare Frage und eine begründete Erwartung für zwei benannte Orte.",
+          "en": "A testable question and a justified prediction for two named sites."
+        },
+        "grafik": "kursort",
+        "aktionen": [
+          "ansehen"
+        ]
+      },
+      {
+        "id": "messung",
+        "titel": {
+          "de": "Sensoren und Messwerte einordnen",
+          "en": "Locate sensors and document observations"
+        },
+        "auftrag": {
+          "de": "Haltet Sensor-ID, Koordinaten, Messhöhe über Grund, gemessene Größe, Einheit und Aufstellung fest. Prüft Schatten und Belag am Messort. Für Oberflächentemperatur beschreibt ihr die anvisierte Fläche. Für Lufttemperatur sind Messhöhe, Abschattung des Geräts und Belüftung wichtig. Gebt Zeitstempel mit UTC-Offset und Dauer der Mittelung an. Markiert Lücken und behaltet die Originaldatei. Bittet die Kursleitung, die aufbereitete CSV mit Herkunft zu importieren.",
+          "en": "Record the sensor ID, coordinates, height above ground, quantity, unit and setup. Check shade and surface at the site. Describe the target for surface temperature, or document sensor height, shielding and ventilation for air temperature. Include an explicit UTC offset and averaging duration. Flag gaps and keep the original file. Ask the course lead to import the prepared CSV with provenance."
+        },
+        "beleg": {
+          "de": "Ein Sensorprotokoll und eine Beobachtungsreihe mit dokumentierter Aufbereitung.",
+          "en": "A sensor inventory and an observation series with documented processing."
+        },
+        "grafik": "kursesensor",
+        "aktionen": [
+          "messen"
+        ]
+      },
+      {
+        "id": "fall",
+        "titel": {
+          "de": "Den Modellfall zum Messtag bauen",
+          "en": "Match the case to the observation day"
+        },
+        "auftrag": {
+          "de": "Prüft Geometrie, Belag und Vegetation um beide Sensoren. Legt Datum, Zeitsystem und Fenster für den Messtag fest. Wählt einen passenden Hintergrundantrieb, zum Beispiel eine geeignete Stationsreihe. Haltet fest, welche Daten den Antrieb liefern und welche unabhängig für den Vergleich bleiben. Für die Übung wählt ihr einen Idealtag mit dem Datum der synthetischen Datei. Eine Oberflächenrechnung eignet sich für Oberflächentemperatur. Räumliche Unterschiede der Lufttemperatur brauchen eine geeignete atmosphärische Rechnung und eine passende Ausgabe.",
+          "en": "Check geometry, surface and vegetation around both sensors. Set the date, time system and observation window. Choose suitable background forcing, for example a representative station series. Document which data drive the model and which remain independent for comparison. For practice, use an ideal day matching the synthetic file date. A surface run can address surface temperature. Spatial differences in air temperature require a suitable atmospheric run and matching output."
+        },
+        "beleg": {
+          "de": "Ein Fallrezept mit Modellstand, Antrieb, Zeitfenster und gewünschter Ausgabe. Dokumentiert Abweichungen zwischen Wetterantrieb und Messtag.",
+          "en": "A case recipe with geometry, forcing, observation window and output. Record differences between forcing and the observation day."
+        },
+        "grafik": "kurszeit",
+        "aktionen": [
+          "planen"
+        ]
+      },
+      {
+        "id": "vergleich",
+        "titel": {
+          "de": "Messung und Modell zusammenführen",
+          "en": "Bring measurements and model results together"
+        },
+        "auftrag": {
+          "de": "Wählt die Beobachtungsreihe, einen fertigen Lauf und die gleiche Messgröße. Prüft die Position der Sensoren im gespeicherten Kerngitter und vergleicht dieselben UTC-Zeitpunkte oder Mittelungsfenster. Vergleicht Lufttemperatur hier nur für die 2-m-Ausgabe einer LES mit Messungen in derselben Höhe. Begründet fehlende Paare. Nennt für einen Zeitraum, wann und wo das Modell zu warm oder zu kühl ist.",
+          "en": "Select the observation series, a completed run and the same quantity. Check sensor locations on the saved core grid and match UTC timestamps or averaging windows. For air temperature, match the LES 2 m output to observations at that height. Explain unmatched records. Report where and when the model is warmer or cooler over one period."
+        },
+        "beleg": {
+          "de": "Eine Tabelle oder Grafik mit gemeinsamen Zeitpunkten, zwei Orten und Modell minus Beobachtung.",
+          "en": "A table or chart with matching times, two locations and model minus observation."
+        },
+        "grafik": "kursvergleich",
+        "aktionen": [
+          "messen"
+        ]
+      },
+      {
+        "id": "schluss",
+        "titel": {
+          "de": "Den Unterschied erklären",
+          "en": "Explain the difference"
+        },
+        "auftrag": {
+          "de": "Bewertet eure Hypothese. Unterscheidet Fehler im Zeit- oder Raumbezug, Messunsicherheit und Abweichungen durch Modellannahmen. Prüft eine Erklärung, indem ihr genau eine Modellannahme oder Eingabe nachvollziehbar ändert. Wiederholt den Ablauf danach mit den Praktikumsdaten. Eine Übereinstimmung mit den synthetischen Beispielen belegt nur, dass der Vergleichsweg funktioniert.",
+          "en": "Evaluate your hypothesis. Distinguish time or location errors, measurement uncertainty and departures caused by modelling assumptions. Test one explanation by changing a single documented assumption or input. Then repeat the process with field observations. Agreement with the synthetic example demonstrates the comparison workflow."
+        },
+        "beleg": {
+          "de": "Eine begründete Antwort, eine Grenze eurer Aussage und ein nächster prüfbarer Schritt.",
+          "en": "A justified answer, a limit to your conclusion and a next testable step."
+        },
+        "grafik": "",
+        "aktionen": [
+          "messen"
+        ]
+      }
+    ]
+  },
+  "schulhof_planen": {
+    "titel": {
+      "de": "Schulhof planen",
+      "en": "Planning the schoolyard"
+    },
+    "einleitung": {
+      "de": "Ihr vergleicht einen heißen Sommertag auf eurem Schulhof, so wie er heute ist (das Ist), mit dem Plan eurer Lehrkraft. Beide Rechnungen sind schon fertig. Danach könnt ihr selbst eine Idee ausprobieren.",
+      "en": "You compare a hot summer day in your schoolyard as it is today (the baseline) with your teacher's plan. Both calculations are already done. Afterwards you can try out an idea of your own."
+    },
+    "schritte": [
+      {
+        "id": "ort",
+        "titel": {
+          "de": "Zwei Orte",
+          "en": "Two places"
+        },
+        "auftrag": {
+          "de": "Sucht auf der Karte zwei Orte aus: einen, der mittags in der Sonne liegt, und einen im Schatten. Schreibt auf, wo die beiden Orte sind, zum Beispiel „am Tor“ und „unter dem Baum“.",
+          "en": "Choose two places on the map: one that is in the sun at midday and one in the shade. Write down where the two places are, for example “at the gate” and “under the tree”."
+        },
+        "beleg": {
+          "de": "Zwei Orte sind notiert: ein sonniger und ein schattiger.",
+          "en": "Two places are written down: a sunny one and a shady one."
+        },
+        "grafik": "kursort",
+        "aktionen": [
+          "ansehen",
+          "ist_zeigen"
+        ]
+      },
+      {
+        "id": "vermutung",
+        "titel": {
+          "de": "Eure Vermutung",
+          "en": "Your guess"
+        },
+        "auftrag": {
+          "de": "Wo ist es mittags für Menschen wärmer, und um wie viel? Schreibt eure Vermutung mit einem Grund auf, bevor ihr die Ergebnisse anseht.",
+          "en": "Where is it warmer for people at midday, and by how much? Write down your guess with a reason before you look at the results."
+        },
+        "beleg": {
+          "de": "Eure Vermutung nennt einen Ort, ob es wärmer oder kühler ist, und einen Grund.",
+          "en": "Your guess names a place, whether it is warmer or cooler, and a reason."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "ist_tag",
+        "titel": {
+          "de": "Der Tag heute (Ist)",
+          "en": "The day today (baseline)"
+        },
+        "auftrag": {
+          "de": "Öffnet das Ist. Lest an beiden Orten die Werte über den Tag ab, zum Beispiel um 10, 13 und 16 Uhr. Schreibt jedes Mal die Uhrzeit und die Einheit dazu.\n\nAchtung: Eine Strahlungstemperatur von 60 °C heißt nicht, dass die Luft oder ein Mensch 60 °C warm ist. Sie fasst nur zusammen, wie viel Sonne und Wärme der Flächen ringsum ankommt.\n\nAchtung: UTCI ist die gefühlte Belastung in °C. Es ist kein Wert vom Thermometer.",
+          "en": "Open the baseline. Read the values at both places over the day, for example at 10, 13 and 16 o'clock. Each time, write down the time and the unit.\n\nNote: A radiant temperature of 60 °C does not mean that the air or a person is 60 °C warm. It only sums up how much sunshine and heat from the surrounding surfaces arrive.\n\nNote: UTCI is the felt heat stress in °C. It is not a thermometer reading."
+        },
+        "beleg": {
+          "de": "Für beide Orte stehen mindestens drei Uhrzeiten mit Wert und Einheit da.",
+          "en": "For both places there are at least three times with value and unit."
+        },
+        "grafik": "kurszeit",
+        "aktionen": [
+          "ist_zeigen"
+        ]
+      },
+      {
+        "id": "plan",
+        "titel": {
+          "de": "Der Plan eurer Lehrkraft",
+          "en": "Your teacher's plan"
+        },
+        "auftrag": {
+          "de": "Öffnet den Plan. Seht auf der Karte nach, was eure Lehrkraft verändert hat, zum Beispiel Bäume oder einen anderen Boden. Schreibt die Änderungen auf.\n\nAchtung: Graue Flächen haben keinen Wert. Sie sind nicht kühl.",
+          "en": "Open the plan. Look at the map to see what your teacher has changed, for example trees or a different ground. Write down the changes.\n\nNote: Grey areas have no value. They are not cool."
+        },
+        "beleg": {
+          "de": "Die Änderungen des Plans sind notiert.",
+          "en": "The changes in the plan are written down."
+        },
+        "grafik": "baum",
+        "aktionen": [
+          "plan_zeigen"
+        ]
+      },
+      {
+        "id": "vergleich",
+        "titel": {
+          "de": "Ist und Plan vergleichen",
+          "en": "Compare baseline and plan"
+        },
+        "auftrag": {
+          "de": "Öffnet den Vergleich. Lest an euren beiden Orten zur selben Uhrzeit ab, um wie viel sich der Wert durch den Plan ändert. Schreibt die Uhrzeit, beide Orte und die Einheit auf.\n\nAchtung: Der Unterschied an einem Ort gilt nicht für den ganzen Schulhof.",
+          "en": "Open the comparison. At your two places, read at the same time how much the plan changes the value. Write down the time, both places and the unit.\n\nNote: The difference at one place does not hold for the whole schoolyard."
+        },
+        "beleg": {
+          "de": "Für beide Orte stehen Uhrzeit, Unterschied und Einheit da.",
+          "en": "For both places the time, the difference and the unit are written down."
+        },
+        "grafik": "kursvergleich",
+        "aktionen": [
+          "vergleichen"
+        ]
+      },
+      {
+        "id": "antwort",
+        "titel": {
+          "de": "Eure Antwort",
+          "en": "Your answer"
+        },
+        "auftrag": {
+          "de": "Vergleicht das Ergebnis mit eurer Vermutung aus Schritt 2. Stimmt sie? Nennt zwei Grenzen des Modells, also Dinge, die das Modell nicht oder nur vereinfacht zeigt.\n\nAchtung: Luft und Wind sind vorgegeben. Das Modell zeigt vor allem Sonne, Schatten und Boden.",
+          "en": "Compare the result with your guess from step 2. Was it right? Name two limits of the model, that is, things the model does not show or shows only in a simple way.\n\nNote: Air and wind are given in advance. The model mainly shows sun, shade and ground."
+        },
+        "beleg": {
+          "de": "Ihr sagt, ob eure Vermutung stimmt, und nennt zwei Grenzen.",
+          "en": "You say whether your guess was right and name two limits."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "idee",
+        "titel": {
+          "de": "Selbst ausprobieren: eure Idee",
+          "en": "Try it yourself: your idea"
+        },
+        "auftrag": {
+          "de": "Legt eure eigene Idee an. Ändert zuerst nur eine Sache, zum Beispiel einen Baum oder eine Fläche Rasen. Dann wisst ihr später, woher ein Unterschied kommt.",
+          "en": "Create your own idea. First change only one thing, for example one tree or one patch of grass. Then you will know later where a difference comes from."
+        },
+        "beleg": {
+          "de": "Eure Idee enthält genau eine Änderung.",
+          "en": "Your idea contains exactly one change."
+        },
+        "grafik": "begruenung",
+        "aktionen": [
+          "idee",
+          "baum",
+          "rechteck"
+        ]
+      },
+      {
+        "id": "rechnen",
+        "titel": {
+          "de": "Selbst ausprobieren: berechnen",
+          "en": "Try it yourself: compute"
+        },
+        "auftrag": {
+          "de": "Lasst eure Idee berechnen. Tag, Wetter und Einstellungen sind dieselben wie beim Ist, damit ihr vergleichen könnt. Die Rechnung dauert eine Weile; die Seite zeigt euch, wie weit sie ist.",
+          "en": "Have your idea computed. Day, weather and settings are the same as for the baseline, so that you can compare. The calculation takes a while; the page shows you how far it has got."
+        },
+        "beleg": {
+          "de": "Die Rechnung eurer Idee ist fertig.",
+          "en": "The calculation of your idea is done."
+        },
+        "grafik": "",
+        "aktionen": [
+          "berechnen"
+        ]
+      },
+      {
+        "id": "vergleich_idee",
+        "titel": {
+          "de": "Selbst ausprobieren: vergleichen",
+          "en": "Try it yourself: compare"
+        },
+        "auftrag": {
+          "de": "Vergleicht eure Idee zuerst mit dem Ist und dann mit dem Plan. Lest wieder an euren beiden Orten zur selben Uhrzeit ab. Was wirkt stärker, und warum?",
+          "en": "Compare your idea first with the baseline and then with the plan. Again, read the values at your two places at the same time. What has the stronger effect, and why?"
+        },
+        "beleg": {
+          "de": "Für beide Vergleiche stehen Uhrzeit, Unterschied und Einheit da, dazu ein Grund.",
+          "en": "For both comparisons the time, the difference and the unit are written down, together with a reason."
+        },
+        "grafik": "kursvergleich",
+        "aktionen": [
+          "idee_ist",
+          "idee_plan"
+        ]
+      }
+    ]
+  }
+}

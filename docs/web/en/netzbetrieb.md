@@ -1,8 +1,8 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: 7aaef75047188abea89fc2ccd25cb82b7f1496affd4f3561d6d6c90cb71e8033 -->
+<!-- source-sha256: fd0f9c02675a0f701c79f893607d23c33d9a69c058997ec7fd75a7e55b5bb527 -->
 
-KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
+KlimaCheck 0.3.0-rc listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
 [account](../de/zugaenge.md) with username and password, or the admin sign-in, including on the server itself
 ([decision of 13 December 2026](../../../DECISIONS.md)). A short version is in the [user manual](anleitung.md), section 1.

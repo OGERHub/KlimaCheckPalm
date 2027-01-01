@@ -1,6 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: faee72aed0fe2f5bf2a6553130d6c2486e415c4708efa41ed280a75480fce1a8 -->
+<!-- source-sha256: c64ff0512ae2d1347c0cbd7923928cc322e69185413dd38d524d3ccb9c484e2d -->
+
+Version 0.3.0-rc.
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section

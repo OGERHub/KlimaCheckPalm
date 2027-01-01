@@ -1,5 +1,7 @@
 # KlimaCheck Web – Anleitung
 
+Version 0.3.0-rc.
+
 Grundfassung vom 24.12.2026 für Version 0.2.0, seither abschnittsweise für
 die Entwicklung von 0.3 ergänzt. Den Umfang der Einzelabgleiche führt
 [STATE](../../../STATE.md). Kurzfassung: [Kurzanleitung](kurzanleitung.md).
