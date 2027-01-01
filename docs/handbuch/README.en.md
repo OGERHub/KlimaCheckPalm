@@ -47,11 +47,35 @@ scenarios, without domain matching or simulation results; complete case transfer
 with `scp`; and restart recovery with checkpoint records. The new input fields
 have help texts in both languages. Each generation's manifest records its actual
 build and checks; STATE distinguishes implementation, tests and deployment.
-Full PDF acceptance remains deferred at the project lead's request.
+Following the report of overflowing tables, all four PDFs are built with the
+technical typesetting and page checks. Full scientific and editorial acceptance
+remains outstanding.
 
 Links to earlier versioned manual generations become commit-bound GitHub
 references in the books. Old PDF and Markdown outputs are not copied into new
 generations.
+
+## PDF typesetting and cover
+
+Each PDF has a separate cover with the existing KlimaCheck logo, volume title,
+product version, source revision and date. The original image
+`docs/logo/kc_logo.png` is embedded unchanged and recorded in the manifest.
+
+Long identifiers, paths and URLs may wrap without replacing characters or
+shortening values. Compact comparison tables remain tables; suitable wider
+tables use landscape pages. Text-heavy or very wide tables are printed as
+labelled entries for each row. Their paragraphs can continue across pages so that
+even a single long cell remains fully readable. Markdown retains the original
+table structure.
+
+`web/tests/test_handbuch_renderer.py` renders a real PDF containing a multi-page
+table cell, long identifiers, a landscape table and the logo cover. It checks end
+markers, page bounds, missing glyphs and overflow warnings. The page-bound check
+accounts for landscape page rotation. PDF destinations are compared using the
+actual identifier encoding of the installed Pandoc writer, including umlauts.
+Command blocks avoid unbreakable syntax-colour groups so that long lines can
+wrap. The table of contents reserves space for multi-digit page numbers and
+uses a third XeLaTeX pass when needed.
 
 ## Maintaining sources and translations
 

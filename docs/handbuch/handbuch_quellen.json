@@ -5,7 +5,7 @@
     {
       "id": "M01",
       "pfad": "README.md",
-      "datei_sha256": "587f2295c802c3a5524fdf1d63a82ae80f4b6f0251b1ef027dd3f794d8fd40c3",
+      "datei_sha256": "b35e893b2bdd93670342238c0f3de4b277d9fb7c1f1e871a4e7a6de493a29e82",
       "bloecke": [
         {
           "id": "readme-0",
@@ -87,7 +87,7 @@
             "kontext_ueberschriften": [],
             "von": "## Dokumentation / Documentation\n\n| Deutsch | English |\n| --- | --- |\n| **Nutzerhandbuch, ",
             "bis_vor": "## Versionen und Lizenz / Releases and licence\n\n0.2.0 erschien am 14.12.2026. Die weitere ",
-            "sha256": "c0d0bc5aa86bade8de0247b8a35354f1413d8e8be350be99a2a09916475a75cd"
+            "sha256": "563c006cc09b137c90ef654b5d6f795019219f9bd9fcee4cb4614f287f9854b8"
           },
           "sprache": "gemeinsam",
           "gegenfassung": null,

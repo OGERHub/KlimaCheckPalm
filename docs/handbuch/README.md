@@ -50,12 +50,36 @@ allen Szenarien ohne Domainabgleich und ohne Simulationsergebnisse, den
 vollständigen Falltransfer per `scp` sowie Wiederanlauf und Sicherungsbelege.
 Die neuen Eingabefelder sind in beiden Sprachen erklärt. Den tatsächlichen
 Bau- und Prüfstand jeder Generation nennt ihr Manifest; STATE unterscheidet
-Implementierung, Tests und Bereitstellung. Die vollständige PDF-Abnahme bleibt
-nach Auftrag der Projektleitung zurückgestellt.
+Implementierung, Tests und Bereitstellung. Nach der Beanstandung überlaufender
+Tabellen werden alle vier PDFs mit der technischen Satz- und Seitenprüfung
+gebaut. Eine vollständige fachliche und redaktionelle Abnahme bleibt offen.
 
 Links auf frühere versionierte Handbuchgenerationen werden im Buch als
 commitgebundene GitHub-Belege geführt. Die alten PDF-/Markdown-Ausgaben werden
 nicht in neue Generationen kopiert.
+
+## PDF-Satz und Titelblatt
+
+Jede PDF-Fassung erhält ein eigenes Titelblatt mit dem bestehenden KlimaCheck-Logo,
+Bandtitel, Produktversion, Quellstand und Datum. Das Originalbild
+`docs/logo/kc_logo.png` wird unverändert eingebettet und im Manifest gebunden.
+
+Lange Kennungen, Dateipfade und URLs dürfen im Druck umbrechen, ohne dass Zeichen
+ersetzt oder Werte gekürzt werden. Kompakte Vergleichstabellen bleiben Tabellen;
+passende breitere Tabellen stehen im Querformat. Textreiche oder sehr breite
+Tabellen erscheinen zeilenweise als beschriftete Einträge. Deren Absätze können
+über Seiten umbrechen, damit auch eine einzelne lange Zelle vollständig lesbar
+bleibt. Die Markdown-Ausgabe behält die ursprüngliche Tabellenstruktur.
+
+Die Satzprobe in `web/tests/test_handbuch_renderer.py` rendert eine mehrseitige
+Tabellenzelle, lange Kennungen, eine Querformattabelle und das Titelblatt mit Logo
+als echtes PDF. Sie prüft die abschließenden Textmarken, die Seitengrenzen,
+Schriftzeichen und Überlaufwarnungen. Die Seitenprüfung berücksichtigt die
+Drehung von Querformatseiten. PDF-Sprungziele werden mit der tatsächlichen
+Bezeichnerkodierung des verwendeten Pandoc-Writers verglichen, einschließlich
+Umlauten. Befehlsblöcke werden ohne untrennbare Syntaxfarbgruppen gesetzt;
+auch ihre langen Zeilen dürfen umbrechen. Das Inhaltsverzeichnis bekommt Platz
+für mehrstellige Seitenzahlen und bei Bedarf einen dritten XeLaTeX-Lauf.
 
 ## Quellen und Übersetzungen pflegen
 

@@ -1,5 +1,53 @@
 # STATE – Stand der Umsetzung
 
+## PDF-Tabellensatz und Logo-Titelblatt geprüft (01.01.2027)
+
+Alle vier PDFs sind mit korrigiertem Tabellensatz und eigenem Titelblatt mit dem
+Original-Logo `docs/logo/kc_logo.png` neu gebaut. Aktuelle Generation:
+`20270101T144618Z-3-e22e5278-05ce4f9c41`, Basiscommit `502af35` plus
+Arbeitsstand dieser Satzkorrektur. README und `docs/handbuch/aktuell` zeigen auf
+diese Ausgabe. Band 1 hat 85/82 Seiten (DE/EN), Band 2 hat 371/365 Seiten.
+Die folgenden Abschnitte halten die vorherigen Arbeitsstände fest.
+
+Lange Kennungen, Dateipfade, URLs und Befehlszeilen können umbrechen. Kompakte
+Tabellen bleiben Tabellen; passende breite Tabellen stehen im Querformat.
+Textreiche Tabellen erscheinen mit den ursprünglichen Spaltennamen als
+seitenübergreifende Einträge. Zellen, Werte und Quellen werden nicht gekürzt;
+die Markdown-Fassungen behalten ihre Tabellenstruktur. Das Titelblatt nennt
+Band, Produktversion, Quellstand und Datum. Logo und Schriften sind im Manifest
+mit Prüfsummen gebunden; alle tatsächlich verwendeten PDF-Schriften sind eingebettet.
+
+Der volle Bau mit `--streng-sprache` bestand für alle vier Bücher einschließlich
+PDF-Seitengrenzen, Inhaltsverzeichnis, benannter Sprungziele mit Umlauten und
+interner Verweise. Keine Seite hat Text außerhalb ihrer physischen Grenzen;
+keine Druckzeichen fehlen, keine Sprachrückfälle. Drei Druckprotokolle sind
+frei von Überlaufwarnungen. Band 2 DE meldet noch einen Absatz mit 0,65079 Punkt
+Mehrbreite bei einer Literaturkennungsfolge; er liegt vollständig innerhalb
+der Seite. Diese kleine Satzwarnung bleibt im Manifest und Druckprotokoll sichtbar.
+Titelblatt und Tabellenbeispiel wurden zusätzlich als gerenderte Seiten angesehen.
+Das ist eine technische Satzprüfung, keine vollständige redaktionelle oder
+wissenschaftliche Abnahme.
+
+Sieben tatsächlich ausgeführte Komponenten-/Satztests bestanden, darunter eine
+mehrseitige echte PDF-Zelle mit Endmarke, lange Kennungen und URLs, Sonderzeichen,
+Querformat, erhaltene Spaltensprungziele sowie das Titelblatt mit Original-Logo.
+Die künstliche Satzprobe hat keine Überlaufwarnungen oder fehlenden Druckzeichen.
+Protokolle: `/tmp/klimacheck-pdf-satzprobe-tests.log` und
+`/tmp/klimacheck-handbuch-pdf-layout-final-20270101.log`.
+Die Manifestprüfung bestand unmittelbar nach dem Bau für alle 225 gebundenen
+Ausgabedateien. Anschließend wurden nur README-Ausgabelinks, dieser Status und
+das Quellenregister zur Publikation nachgeführt; der eingefrorene Quellsnapshot
+im Manifest bleibt der tatsächliche Baustand. Der Arbeitsstand ist noch nicht
+committet oder auf Ada bereitgestellt.
+
+Die abschließende Dokumentationsprüfung bleibt rot: 5.117 Verweisbefunde in
+den drei Buchgenerationen und acht A5-Meldungen zu den noch nicht in Git
+aufgenommenen neuen Buchdateien. Außerhalb dieser Generationsverweise kamen
+keine weiteren Meldungen hinzu. Diese Verweisprüfung ist vom bestandenen
+PDF-Satznachweis zu unterscheiden. Die neue Generation muss vollständig in
+den nächsten Commit aufgenommen werden. Protokoll:
+`/tmp/klimacheck-pdf-dokumentation-20270101.log`.
+
 ## Handbücher nachgeführt (01.01.2027)
 
 Beide Bände sind in Deutsch und Englisch als Markdown und PDF neu ausgegeben:

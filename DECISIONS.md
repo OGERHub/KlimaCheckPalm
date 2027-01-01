@@ -1,5 +1,19 @@
 # DECISIONS – Entscheidungen
 
+## PDF-Tabellen ohne Informationsverlust und Titelblatt mit Logo (01.01.2027)
+
+Die Projektleitung beauftragt die Korrektur überlaufender Tabellen und ein
+Titelblatt mit dem bestehenden KlimaCheck-Logo. Lange Codewörter, Dateipfade
+und URLs erhalten im PDF Umbruchmöglichkeiten, ohne ihre Zeichen zu verändern.
+Kompakte Tabellen bleiben Tabellen; sehr breite oder textreiche Tabellen werden
+für den Druck als zeilenweise beschriftete, über Seiten umbrechbare Einträge
+geführt. Keine Zellen, Werte oder Quellen werden gekürzt oder ausgelassen.
+Die Markdown-Fassungen behalten ihre Tabellenstruktur. Jede PDF-Fassung erhält
+ein eigenes Titelblatt mit `docs/logo/kc_logo.png`, Bandtitel, Version und Datum.
+Der neue Satz wird an echten PDFs auf Informationsvollständigkeit und Überläufe
+geprüft; die vorherige Vertagung zusätzlicher Prüfrunden ersetzt diesen Nachweis
+für die hier ausdrücklich beanstandeten Fehler nicht.
+
 ## Kompakte Projektaktionen unter der Auswahl (01.01.2027)
 
 Die Projektleitung beanstandet die langen Schaltflächen und den Umbruch auf

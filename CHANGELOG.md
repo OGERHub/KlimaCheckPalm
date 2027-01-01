@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 01.01.2027:
 
+- PDF-Satz der Handbücher nachführen: umbrechbare Kennungen und URLs,
+  seitenübergreifende Darstellung langer Tabellenzellen sowie eigenes Titelblatt
+  mit bestehendem KlimaCheck-Logo. Neue echte PDF-Satzprobe; tatsächlicher Bau-
+  und Prüfstand in STATE.md.
+
 - Projektkopie als ZIP herunterladen und auf einem anderen KlimaCheck-Server als
   eigenes Projekt mit eigenem Basismodell und allen Szenarien einladen. Kein
   Abgleich vorhandener Domains, keine Simulationsergebnisse; Oberfläche und

@@ -435,6 +435,9 @@ def bauen(root,ziel,sprachen,streng,pruefung_spaeter=False):
                 grafikpaar(snap/d,snap/s);m['grafikpaare'].append({'drawio':d,'svg':s,'sha256_drawio':before[d],'sha256_svg':before[s],'quellblock':'M17/'+name})
             books=modelle(snap,config,sprachen,streng,m)
             verweise(snap,staging,config,books,m,url,tracked)
+            logo_assets={}
+            logo_rel=asset(snap,staging,'README.md','docs/logo/kc_logo.png','de',logo_assets,{})
+            m['grafiken'].extend(logo_assets.values())
             for name,item in books.items():
                 lang=item['lang'];band=name.split('.')[0];ast=item['ast']
                 title='KlimaCheck · '+TITEL[band][lang]
@@ -448,7 +451,7 @@ def bauen(root,ziel,sprachen,streng,pruefung_spaeter=False):
                 ast=item['ast']
                 print('Setze PDF: '+name,flush=True)
                 work=Path(tmp)/name;work.mkdir()
-                druck=pdf(ast,staging/(name+'.pdf'),work)
+                druck=pdf(ast,staging/(name+'.pdf'),work,logo=staging/logo_rel)
                 if pruefung_spaeter:
                     checks={'status':'PDF-Abnahme auf Auftrag der Projektleitung zurückgestellt'}
                 else:
