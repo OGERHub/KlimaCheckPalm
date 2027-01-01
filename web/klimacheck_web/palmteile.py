@@ -44,7 +44,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import sprachmodul
+from . import sprachmodul, wiederanlauf
 
 SICHERUNG_MIN_VORGABE = 60.0          # Festlegung 06.12.2026: Zielabstand der Sicherungspunkte in Minuten Wandzeit
 GESICHERT = 3                         # Rückgabewert: auf Wunsch („Anhalten und sichern“) gesichert und beendet
@@ -155,6 +155,8 @@ def sicherungen(job: Path, fall: str) -> list[Path]:
 def _altlasten_bereinigen(job: Path, fall: str) -> None:
     """Vor einem frischen Start (ohne --fortsetzen) alte Teil-Reste entfernen; SVF/ bleibt bis zum Laufende liegen."""
     (job / "INPUT" / f"{fall}_p3dr").unlink(missing_ok=True)
+    (job / wiederanlauf.DATEI).unlink(missing_ok=True)
+    (job / wiederanlauf.PALM_FERTIG).unlink(missing_ok=True)
     for ordner, muster in (
         ("RESTART", f"{fall}_d3d*"),
         ("OUTPUT", f"{fall}_*.nc"),
@@ -242,9 +244,11 @@ def _gespeicherter_stand(job: Path) -> tuple[float | None, int | None]:
 
 def aufraeumen_ende(job: Path, fall: str) -> None:
     """Nach dem vollständigen Lauf: Restart-Daten und Sichtfaktoren werden nicht mehr gebraucht."""
+    wiederanlauf.palm_abschliessen(job, fall)
     for d, muster in (("RESTART", f"{fall}_d3d*"), ("SVF", f"{fall}_svf*")):
         for p in (job / d).glob(muster):
             p.unlink(missing_ok=True)
+    (job / wiederanlauf.DATEI).unlink(missing_ok=True)
 
 
 def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str, *, fortsetzen: bool = False,
@@ -256,6 +260,10 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
     minuten = minuten or sicherung_min()
     (job / SICHERN).unlink(missing_ok=True)
     _status(job, teile=True)                          # nur solche Läufe lassen sich sichern (warteschlange.sichern)
+    if fortsetzen and wiederanlauf.palm_fertig(job, fall):
+        # Stromausfall zwischen PALM-Ende und Abschluss der Nachbearbeitung.
+        aufraeumen_ende(job, fall)
+        return 0
 
     hat_p3d = (job / "INPUT" / f"{fall}_p3d").is_file()
     ende = endzeit_s(job, fall) if hat_p3d else None
@@ -274,10 +282,15 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
             with log.open("a") as f:
                 f.write(T("no_restart_data") + "\n")
             return 1
-        t_rc = modellzeit_s(job, fall)
-        t_st, teil_st = _gespeicherter_stand(job)
-        t_stand = max(x for x in (0.0, t_rc, t_st) if x is not None)
-        teil = (teil_st + 1) if teil_st is not None else max(1, len(list((job / "MONITORING").glob(f"{fall}_rc*"))))
+        stand = wiederanlauf.vorbereiten(job, fall)
+        if stand is not None:
+            # RUN_CONTROL kann bereits zur später unterbrochenen Rechnung gehören.
+            t_stand, teil = stand["modellzeit_s"], stand["teil"] + 1
+        else:
+            t_rc = modellzeit_s(job, fall)
+            t_st, teil_st = _gespeicherter_stand(job)
+            t_stand = max(x for x in (0.0, t_rc, t_st) if x is not None)
+            teil = (teil_st + 1) if teil_st is not None else max(1, len(list((job / "MONITORING").glob(f"{fall}_rc*"))))
     else:
         if sicherungen(job, fall) and not verwerfen:   # Sicherung nie stillschweigend löschen (creu 24.12.2026)
             with log.open("a") as f:
@@ -380,13 +393,14 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
             with log.open("a") as f:
                 f.write(T("restart_missing", part=teil) + "\n")
             return 1
-        for alt in sicherungen(job, fall):
-            if alt != neu[-1]:
-                alt.unlink(missing_ok=True)            # erst nach vollständig geschriebener neuer Sicherung
         t_stand = t
         stand = {"modellzeit_s": round(t, 2), "endzeit_s": ende, "datei": neu[-1].name, "teil": teil,
                  "zeit": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        wiederanlauf.speichern(job, fall, stand)
         _status(job, sicherung=stand, teil=teil)
+        for alt in sicherungen(job, fall):
+            if alt != neu[-1]:
+                alt.unlink(missing_ok=True)            # erst nach dauerhaft quittierter neuer Sicherung
         with log.open("a") as f:
             f.write(T("saved", part=teil, model_time=f"{t:.0f}", end_time=f"{ende:.0f}", file=neu[-1].name) + "\n")
         if (job / SICHERN).exists():

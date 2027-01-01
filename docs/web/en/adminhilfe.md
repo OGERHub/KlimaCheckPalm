@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: b5de21c8e0a7f5d8f958e51daa80dc6a5badb6071ed3af50932b5e10c40a9c87 -->
+<!-- source-sha256: 4e6470b60a6f8dccab8d1a622b494ed819d814e8a670305895d311c9e78661a2 -->
 
 ## Everyday admin recipes
 
@@ -429,6 +429,49 @@ language with `--sprache en` or `--sprache de`.
 
 Further commands are listed in the web tool directory at `/werkzeuge` and in
 [Run management](../../laufverwaltung.en.md).
+
+### Copy a complete finished case with scp
+
+On the **source computer**, copy the entire case directory into the existing
+`KC_JOBS` of the running destination instance. Read the source and destination
+paths from their respective environment files; the paths may differ. Replace
+the placeholders below with the actual paths and SSH account:
+
+```bash
+scp -rp /SOURCE-JOBS/CASE USER@DESTINATION:/DESTINATION-JOBS/
+```
+
+For the finished Liebig case from **hal2 to Ada**, run this on hal2:
+
+```bash
+scp -rp "$HOME/dev/_palm_runs/JOBS/kc_palm_liebig_v2_liebig_2027_plan_try2015_sommer_20150710_v0_2_0_1" creu@192.168.178.39:/home/creu/dev/_palm_runs/JOBS/
+```
+
+The source case must have finished (`FERTIG`, status `done`). `-r` copies
+recursively and `-p` preserves timestamps and file modes. An existing destination
+directory with the same name is supplemented; existing files with matching names
+may be overwritten. Do not use this command for a run that is still writing files.
+
+Copy the **entire directory**, including `INPUT/`, `OUTPUT/`, `MONITORING/`, any
+`USER_CODE/` and `RESTART/`, case metadata, `<case>_rezept.json`, the scenario
+package, reports, logs, `status.json` and `FERTIG`. This keeps the frozen simulation
+recipe and the actual model inputs with the results. Copying only `OUTPUT/` is
+insufficient.
+
+Project association comes from `standort_id` in `<case>_fall.json`; the recipe also
+records the project and scenario. Preserve identifiers, filenames and the recipe.
+Project `palm_liebig_v2` already exists on Ada. When copying has finished, select
+that project and scenario `liebig_2027_plan` there and reload the case list. The
+list reads case metadata directly from `KC_JOBS`; displaying the copied case does
+not require restarting the web server or rerunning the simulation.
+
+A job directory does not include external project files or shared caches. If the
+project is missing at the destination, also transfer its complete
+`KC_DATEN/projekte/<project>` directory. Rebuilding or rerunning a case additionally
+requires the forcing data, HOSTRADA and other data referenced by the recipe, plus
+PALM and its execution environment on the destination. Absolute recipe paths must
+resolve to the intended data there. Copying a case alone does not configure this
+environment or create accounts.
 
 ## Operations and administration
 

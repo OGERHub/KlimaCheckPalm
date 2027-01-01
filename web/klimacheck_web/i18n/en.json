@@ -4258,6 +4258,8 @@
  "log.queue.saved": "{case_id}: saved at model time {model_time_s} s; cores and memory released",
  "log.queue.save_requested": "{case_id}: save and stop requested",
  "log.queue.queued_resume": "{case_id}: queued, continuing from the save point at model time {model_time_s} s",
+ "log.queue.boot_resume": "{case_id}: automatically queued after system restart, save point at model time {model_time_s} s",
+ "log.queue.boot_finish": "{case_id}: queued again after system restart; PALM has finished, post-processing will continue",
  "log.queue.palm_source_added": "{case_id}: PALM source correction {file} added before the start",
  "log.queue.step.palm_resume": "PALM from save point",
  "log.palm_parts.part_start": "=== KlimaCheck: PALM part {part}, save point every {minutes} min: {command}",

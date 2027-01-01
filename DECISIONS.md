@@ -1,5 +1,59 @@
 # DECISIONS – Entscheidungen
 
+## Vollständige Fälle per scp in den Adminwerkzeugen dokumentieren (01.01.2027)
+
+Die Projektleitung beauftragt eine Anleitung zum Kopieren vollständiger fertiger
+Fallordner mit `scp -rp`, sichtbar unter Admin → Werkzeuge und in der Adminhilfe
+auf Deutsch und Englisch. Der ganze Jobordner einschließlich Fallrezept, Eingaben,
+Ausgaben und Status wird übertragen; Kennungen und eingefrorene Rezepte bleiben
+erhalten. Ziel ist das `KC_JOBS` der laufenden Zielinstanz. Bereits außerhalb des
+Jobordners liegende Projektdaten und gemeinsame Datenbestände sind gesondert
+zu übertragen. Eine neue Importoberfläche ist damit nicht beauftragt.
+
+## Wiederaufnahme nach Stromausfall; getrennter PALM-Kurztest (01.01.2027)
+
+Der Test übernimmt die installierte `.palm.iofiles` in seine eigene
+Arbeitskopie; `restart_data_path` zeigt dort wie der Controller auf die
+eigenen Jobs. Ein vorhandener Testbestand kann mit `--wiederholen` erneut
+verwendet werden. Sein bisheriger Job und Testbericht bleiben archiviert,
+die unveränderte PALM-Übersetzung wird weiterverwendet. Lebende Testläufe
+werden dabei nicht ersetzt. Damit erfordert eine Korrektur des Testaufbaus
+keine erneute Übersetzung aller fallbezogenen Quellen.
+
+Der sehr kurze Referenzfall erhält den Stoppmerker für den ersten PALM-Teil
+bereits über einen eigenen `IC:`-Befehl der Testkonfiguration vor dem
+Modellstart. Damit hängt das Erreichen einer Sicherung nicht vom
+Pollingintervall des Laufprozesses ab. Ein unerwartet vollständig beendeter
+Anfangslauf ohne erreichte Unterbrechungsphase beendet den Test sofort als
+fehlgeschlagen. Testabbruch und Fehler werden im Testmanifest vermerkt.
+
+Technische Nachführung des Kurztests: Vor dem PALM-Lauf wird die dort
+benötigte MPI-Fensteroperation mit einem winzigen eigenen MPI-Programm
+geprüft. Scheitert die Standardauswahl, wird `osc=pt2pt` ausschließlich
+für die Testprozesse versucht und nur nach bestandener Probe übernommen.
+Beide Ergebnisse werden im Testordner protokolliert. Produktive
+MPI-Einstellungen bleiben unverändert. Anlass ist der echte Abbruch
+des Einprozess-Kurztests beim Schreiben der Restart-Daten mit
+`MPI_Win_create: MPI_ERR_WIN` auf hal2 mit Open MPI 4.1.6.
+
+Die Projektleitung beauftragt die automatische Fortsetzung zuvor laufender
+LES-Rechnungen nach einem Rechnerneustart. Die bestehende Warteschlange und
+Fortsetzungsfunktion bleiben der Startweg; bewusst angehaltene, gesicherte,
+abgebrochene und fertige Rechnungen werden nicht automatisch gestartet.
+Die Bootkennung unterscheidet einen Rechnerneustart von einem Webneustart.
+Ein abgeschlossener Sicherungspunkt wird vor dem Entfernen seines Vorgängers
+dauerhaft vermerkt. Nicht abgeschlossene Folgedateien werden bei der
+Fortsetzung getrennt aufbewahrt, damit sie keine vollständigen Sicherungen
+oder Ausgabezyklen ersetzen.
+
+Der Nachweis erfolgt mit einem kleinen echten PALM-Fall: nach einer Minute
+Modellzeit sichern, einen Stromausfall durch Beenden ausschließlich der
+Testprozesse und Wechsel der Test-Bootkennung simulieren, anschließend
+weiterrechnen. Keine großen Standortszenarien, kein Neustart des Rechners und
+kein Eingriff in produktive Ausgabeverzeichnisse. Testdaten liegen getrennt
+unter `/tmp`; für die Webprobe ist Port 8011 auf hal2 vorgesehen. Die
+BIOS-Einstellung auf Ada bleibt eine getrennte manuelle Aufgabe.
+
 ## Handbücher in der README verlinken und Git-Übergabe vorbereiten (31.12.2026)
 
 Die Projektleitung beauftragt die Verlinkung beider Handbuchbände in Deutsch

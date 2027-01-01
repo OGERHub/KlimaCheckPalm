@@ -49,7 +49,7 @@ from klimacheck_core import laufkennung  # noqa: E402
 from klimacheck_core import ressourcen as rs  # noqa: E402
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 
-from . import palmteile, sprachmodul  # noqa: E402
+from . import palmteile, sprachmodul, wiederanlauf  # noqa: E402
 
 WEB = Path(__file__).resolve().parents[1]
 WARTEND = "queued"
@@ -67,9 +67,7 @@ def ordner(k) -> Path:
 
 
 def _atomar(pfad: Path, daten: dict) -> None:
-    tmp = pfad.with_name(pfad.name + ".tmp")
-    tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    tmp.replace(pfad)
+    wiederanlauf.json_sichern(pfad, daten)
 
 
 @contextmanager
@@ -158,6 +156,11 @@ def eintrag(k, fall: str) -> dict | None:
 
 
 def lebt(st: dict | None) -> bool:
+    # PID und Prozessstart können nach einem Rechnerneustart erneut vorkommen.
+    if st and st.get("systemstart"):
+        boot = wiederanlauf.systemstart()
+        if boot and boot != st["systemstart"]:
+            return False
     return bool(st and st.get("pid") and st.get("pid_start") is not None
                 and rs.prozesskennung(st["pid"]) == st["pid_start"])
 
@@ -439,7 +442,8 @@ def _starten(k, e: dict, kerne: int, ram: int, reserve: int) -> dict:
                              stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env=umgebung)
     _KINDER[p.pid] = p
     status_setzen(job, zustand="building", schritt=None, reasons=[], message=None, pid=p.pid,
-                  pid_start=rs.prozesskennung(p.pid), kerne=kerne, ram=ram, reserve=reserve, gestartet=jetzt())
+                  pid_start=rs.prozesskennung(p.pid), kerne=kerne, ram=ram, reserve=reserve, gestartet=jetzt(),
+                  systemstart=wiederanlauf.systemstart())
     protokoll(k, fall, "log.queue.started", case_id=fall, pid=p.pid, cores=kerne, ram_gib=round(ram / rs.GIB, 1))
     return {"id": fall, "gruppe": p.pid, "kerne": kerne, "ram": ram, "reserve": reserve}
 
@@ -447,6 +451,7 @@ def _starten(k, e: dict, kerne: int, ram: int, reserve: int) -> dict:
 def durchgang(k, proc: Path = Path("/proc")) -> None:
     """Einmal prüfen: beendete Läufe abschließen, dann in Reihenfolge starten, solange Kerne und RAM reichen."""
     with _warteschlangensperre(k):
+        boot = wiederanlauf.systemstart(proc)
         for pid, p in list(_KINDER.items()):
             if p.poll() is not None:
                 del _KINDER[pid]
@@ -464,12 +469,34 @@ def durchgang(k, proc: Path = Path("/proc")) -> None:
                 Path(e["_datei"]).unlink(missing_ok=True)
             elif st.get("zustand") in AKTIV:
                 if lebt(st):
+                    if boot and not st.get("systemstart"):
+                        status_setzen(job, systemstart=boot)
                     belegt.append({"id": e["fall"], "gruppe": st["pid"], "kerne": st.get("kerne", 0),
                                    "ram": st.get("ram", 0), "reserve": st.get("reserve", 0)})
                 elif (job / "FERTIG").exists():
                     _abschliessen(k, e, "done", None)
                 elif (job / "GESICHERT").exists():
                     _abschliessen(k, e, "saved", Meldung("msg.run.saved", "Gesichert; Fortsetzung ab der Sicherung möglich"))
+                elif (boot and st.get("systemstart") and st["systemstart"] != boot
+                      and st.get("teile") is True and not st.get("angehalten")
+                      and not st.get("sichern_angefordert") and not e.get("pausiert")
+                      and not (job / palmteile.SICHERN).exists()
+                      and (stand := (wiederanlauf.lesen(job, fall)
+                                     or wiederanlauf.palm_fertig(job, fall))) is not None):
+                    # Den Eintrag behalten und über die reguläre Ressourcenprüfung wieder starten.
+                    e["fortsetzen"] = True
+                    e.pop("sicherung_verwerfen", None)
+                    _atomar(e["_datei"], {n: v for n, v in e.items() if n != "_datei"})
+                    status_setzen(job, zustand=WARTEND, schritt=None, reasons=[], message=_wartehinweis(),
+                                  pid=None, pid_start=None, beendet=None,
+                                  sicherung=None if stand.get("palm_fertig") else stand,
+                                  wiederaufnahme_nach_systemstart=boot)
+                    if stand.get("palm_fertig"):
+                        protokoll(k, fall, "log.queue.boot_finish", case_id=fall)
+                    else:
+                        protokoll(k, fall, "log.queue.boot_resume", case_id=fall,
+                                  model_time_s=stand["modellzeit_s"])
+                    wartend.append(e)
                 else:
                     _abschliessen(k, e, "failed", Meldung("msg.run.process_ended_unfinished",
                                                           "Laufprozess endete ohne Abschluss", log_file="lauf.log"))

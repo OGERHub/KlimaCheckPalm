@@ -1,5 +1,198 @@
 # STATE – Stand der Umsetzung
 
+## PALM-Wiederanlauf im getrennten Kurztest bestanden (01.01.2027)
+
+Die Projektleitung führte den echten PALM-/HTTP-Test auf hal2 aus, auf Basis
+von `004de50` plus Arbeitsstand. Der Bericht
+`/tmp/kc-wiederanlauf-3cqqyfyr/test.json` meldet `bestanden`. Nach hartem Abbruch
+der eigenen Testprozesse zwischen PALM-Teilen und simulierter neuer Bootkennung
+reihte die echte Warteschlange den Fall genau einmal erneut ein. PALM setzte
+ab der quittierten Sicherung bei 80 Modellsekunden bis 120 Modellsekunden fort;
+der Fall erreichte `done` und `FERTIG` (01.01.2027, 11:49:46 UTC).
+Die RUN_CONTROL-Dateien belegen die Abschnitte 0–20, 20–80 und 80–120 Sekunden.
+Die MPI-Fensterprobe bestand mit `pt2pt`. Die angestrebte Sicherung nach einer
+Modellminute lag wegen der Zeitschrittgrenze tatsächlich bei 80 Sekunden.
+
+Das belegt den Ablauf mit echtem PALM, echter Warteschlange und getrenntem
+Webserver auf Port 8011. Ein physischer Stromausfall, Rechnerneustart und die
+Einrichtung auf Ada wurden damit nicht geprüft oder ausgeführt. Schon mit altem
+Code laufende Rechnungen erhalten die neuen Sicherungsbelege nicht nachträglich.
+Details und Aufruf: [Laufverwaltung](docs/laufverwaltung.md#wiederaufnahme-nach-einem-rechnerneustart).
+
+Der vollständige Falltransfer per `scp -rp` ist in den Adminwerkzeugen und der
+[Adminhilfe](docs/web/de/adminhilfe.md#vollständigen-fertigen-fall-per-scp-kopieren)
+zweisprachig dokumentiert, einschließlich Rezepten, Projektzuordnung und getrennt
+liegenden Datenbeständen. Die Übertragung des Liebig-Falls nach Ada und dessen
+Anzeige dort sind hier nicht als ausgeführt nachgewiesen.
+
+Am 01.01.2027 bestanden auf diesem Arbeitsstand alle 75 Tests aus
+`validation.palm.test_wiederanlauf_test`, `web.tests.test_wiederanlauf`,
+`web.tests.test_palmteile`, `web.tests.test_batch` und `web.tests.test_werkzeuge`.
+Die neu gebauten Adminhilfen enthalten Anleitung und Liebig-Beispiel in beiden
+Sprachen; der Werkzeugverweis führt auf ihren vorhandenen Terminalanker.
+Die Literaturprüfung ist synchron. Die vollständige Dokumentationsprüfung bleibt
+wegen 1.695 Verweismeldungen ausschließlich im unveränderten Bestand unter
+`docs/handbuch/` rot; diese Befunde wurden nicht bearbeitet. Protokoll:
+`/tmp/klimacheck-falltransfer-dokumentation-20270101.log`.
+
+Die nachfolgenden vier Abschnitte dokumentieren frühere fehlgeschlagene Versuche
+und damalige Zwischenstände; der oben genannte Lauf ersetzt deren offenen
+PALM-Wiederanlaufnachweis.
+
+## Echte Restart-Datei geschrieben; Testpfade angeglichen (01.01.2027)
+
+Im echten Test unter `/tmp/kc-wiederanlauf-3cqqyfyr` funktionierten der
+erste Stoppmerker und das Schreiben der Restart-Daten. PALM endete normal.
+Die Testkopie hatte jedoch die installierte `.palm.iofiles` nicht übernommen
+und `restart_data_path` auf den temporären Arbeitskatalog gesetzt. Dadurch
+lag die 6.381.600 Byte große Datei unter `palm/tmp/<fall>/RESTART`, während
+der Controller unter `jobs/<fall>/RESTART` suchte und den Lauf als Fehler
+beendete. Der Wiederanlauf ist deshalb weiterhin nicht bestanden.
+
+Die Testvorbereitung kopiert jetzt auch die installierte `.palm.iofiles`
+und setzt den Restart-Pfad auf die eigenen Jobs. Unter
+`/tmp/kc-wiederanlauf-tbh0194y` wurde die Zielauflösung der tatsächlichen
+I/O-Datei geprüft. Eine Kopie der echten Restart-Datei wurde im aufgelösten
+Verzeichnis vom Controller erkannt und dauerhaft quittiert; die Modellzeit
+20 Sekunden wurde aus dem tatsächlichen RUN_CONTROL gelesen. Das ist eine
+Pfad-/Dateiprüfung, keine echte PALM-Fortsetzung.
+
+Mit `--wiederholen <Testordner>` kann der vorhandene Test erneut ausgeführt
+werden. Der vorige Job einschließlich Ausgaben und Bericht bleibt unter
+`fehlversuche/` erhalten; Eingaben und fallbezogene Quellen werden für den
+neuen Versuch kopiert, die vorhandene Übersetzung bleibt bestehen. Ein
+lebender Testjob wird nicht ersetzt. Die Korrektur des I/O-Pfads wird auch
+auf den wiederverwendeten Testbestand angewandt. Die 22 direkt betroffenen
+Komponententests bestanden. Die eigentliche automatische Fortsetzung muss
+im normalen Terminal erneut geprüft werden; auf Ada wurde nichts umgestellt.
+
+## PALM-Minimalfall fertig; Unterbrechungsphase noch nicht nachgewiesen (01.01.2027)
+
+Im echten Test der Projektleitung unter `/tmp/kc-wiederanlauf-9is3vmep`
+bestand die MPI-Fensterprobe mit `pt2pt`. Der Anfangslauf endete regulär
+mit `FERTIG` und Zustand `done`; RUN_CONTROL enthält die Modellzeit
+120 Sekunden. Laut Status dauerte Vorbereitung/Übersetzung und Lauf
+von 11:19:42 bis 11:20:26 UTC insgesamt 44 Sekunden.
+
+Die eigentliche Rechnung war schneller als das normale PALM-Polling.
+Der Test erreichte deshalb keinen Zwischenhalt und wartete anschließend
+unnötig auf die Unterbrechungsphase. Das war ein weiterer Fehler der
+Teststeuerung, kein bestandener Wiederanlauftest.
+
+Die Testkonfiguration setzt den ersten `DO_STOP_NOW` nun einmalig bereits
+über PALMs `IC:`-Befehl vor dem Modellstart. Ein echter Shelltest prüft,
+dass der Merker im Laufverzeichnis nur beim ersten Aufruf entsteht.
+Ein vollständig beendeter Anfangslauf ohne erreichte Unterbrechungsphase
+wird sofort als Testfehler gemeldet. Fehler und manueller Abbruch werden
+auch in `test.json` vermerkt. Die 20 direkt betroffenen Komponententests
+bestanden nach dieser Korrektur. Der neue Ablauf mit Sicherung,
+hartem Testprozessabbruch und automatischer Fortsetzung bleibt bis zum
+erneuten echten Lauf ungeprüft. Die früher offen gebliebene MPI-Probe
+und der PALM-Anfangslauf sind durch den oben genannten echten Lauf belegt.
+
+## PALM-Kurztest: Restart-Ausgabe scheitert an MPI (01.01.2027)
+
+Der erneute echte Kurztest der Projektleitung unter
+`/tmp/kc-wiederanlauf-dh5gfg3l` übersetzte PALM und erreichte Initialisierung
+und Zeitschritte. Beim Schreiben der ersten Restart-Datei brach er mit
+`MPI_Win_create: MPI_ERR_WIN` ab. Es gibt damit weiterhin keinen erfolgreichen
+echten Wiederanlaufnachweis. Der zuvor fehlende RRTMG-Pfad trat nicht mehr auf.
+
+Das Testwerkzeug prüft jetzt vor dem Web-/PALM-Start die benötigte
+MPI-Fensteroperation mit einem winzigen eigenen C-MPI-Programm. Nach einem
+Fehler der Standardauswahl versucht es `osc=pt2pt`; nur eine Variante mit
+erfolgreicher Probe wird ausschließlich in die Testumgebung übernommen.
+Die Versuche stehen unter `mpi_probe.json` im jeweiligen Testordner.
+Open MPI 4.1.6 und die Verfügbarkeit von `pt2pt` wurden lokal aus
+`mpirun --version` und `ompi_info` ermittelt. Daraus allein folgt noch nicht,
+dass die Variante den tatsächlichen Fehler behebt.
+
+Der C-Probecode wurde unter `/tmp/kc-mpi-probe-quelle-u74e9xd7` erfolgreich
+übersetzt. Die 18 Vorbereitungs-/Wiederanlauf-Komponententests bestanden;
+die Tests der Komponentenauswahl ersetzen die MPI-Prozesse und belegen keine
+echte erfolgreiche MPI-Fensteroperation. Diese Operation und der vollständige
+PALM-Wiederanlauf bleiben wegen der Socket-Sperre der Agenten-Sandbox hier
+ungeprüft. Der erneute echte Kurztest muss im normalen Terminal erfolgen.
+Produktive MPI-Einstellungen und Rechnungen wurden nicht umgestellt.
+
+## Wiederanlauf ergänzt; echter PALM-/HTTP-Nachweis blockiert (01.01.2027)
+
+Nachtrag zum echten, von der Projektleitung gestarteten Kurztest unter
+`/tmp/kc-wiederanlauf-qns2k4aj`: Der Anfangslauf scheiterte vor PALM an
+der fehlenden Bibliothekskopie `quellen/../lib/rrtmg/src/Makefile`.
+Das war ein Fehler der Testvorbereitung. Sie kopiert jetzt auch das
+benachbarte RRTMG-Verzeichnis in den getrennten PALM-Bestand. Ein
+Regressionstest prüft diese relative Abhängigkeit. Die Testteile verwenden
+dieselbe fallbezogene Übersetzung weiter, statt sie für jeden Teil erneut
+zu erstellen (`palmrun -V`, ausschließlich im Kurztest).
+
+Nach dieser Korrektur wurde unter `/tmp/kc-wiederanlauf-vo1bdyae` der echte
+Übersetzungsschritt mit den drei fallbezogenen Fortran-Dateien auf einem
+Compilerprozess ausgeführt: `palmbuild` endete mit Rückgabe 0 und erzeugte
+das PALM-Programm. Protokoll und Ergebnis stehen dort unter
+`uebersetzen_mit_usercode.log` und `uebersetzungspruefung.json`. Der
+Vorbereitungs-Regressionstest bestand. Das belegt die Übersetzung, noch
+nicht den PALM-Modellstart oder die Wiederaufnahme. Der vollständige
+Kurztest muss außerhalb der Agenten-Sandbox erneut ausgeführt werden.
+
+Auf Basis von `004de50` plus Arbeitsstand sind Bootkennung und automatische
+Wiedereinreihung zuvor aktiver LES-Läufe nach einem Rechnerneustart ergänzt.
+Der normale Fortsetzungsweg mit der gespeicherten Startkonfiguration bleibt
+erhalten. Webneustarts, bewusstes Anhalten/Sichern und abgeschlossene oder
+abgebrochene Läufe lösen keinen automatischen Neustart aus. Neue dauerhafte
+Sicherungsbelege werden vor dem Entfernen der Vorgängersicherung geschrieben;
+unvollständige Folgezyklen bleiben getrennt unter `.unterbrochen` erhalten.
+Ein PALM-Endmerker ermöglicht das Fortsetzen noch offener Nachbearbeitung.
+Bereits mit älterem Code laufende Prozesse schreiben diese Belege nicht;
+ein Webneustart allein rüstet sie nicht nach. Einzelheiten und Grenzen:
+[Laufverwaltung](docs/laufverwaltung.md#wiederaufnahme-nach-einem-rechnerneustart).
+
+Am 01.01.2027 bestanden vor der RRTMG-Korrektur 68 Tests aus `test_wiederanlauf`, `test_palmteile`,
+`test_batch`, `test_werkzeuge` und der Kurztestvorbereitung auf diesem
+damaligen Arbeitsstand, darunter 16 direkte Vorbereitungs-/Wiederanlauftests.
+Nach der RRTMG-Korrektur und der Wiederverwendung der Übersetzung bestanden
+diese 16 Tests erneut. Diese Prüfungen
+verwenden temporäre Daten und für die Zustandsprüfungen teilweise ersetzte
+Ressourcen-/Startfunktionen. Sie sind kein echter PALM-Wiederanlaufnachweis.
+
+Der neue [Kurztest](validation/palm/wiederanlauf_test.py) bereitet PALMs
+installiertes `example_cbl` vor: ein MPI-Prozess, Sicherung nach 60 und Ende
+nach 120 Modellsekunden, eigener Webserver auf Port 8011, sämtliche
+schreibbaren Quell-, Build-, Job- und Datenpfade in einem neuen `/tmp`-Ordner.
+Die Vorbereitung mit tatsächlicher PALM-Vorlage und eigener Quellkopie
+wurde unter `/tmp/kc-wiederanlauf-vwlavycz` ausgeführt. Dort wurden auch
+die echten PALM-Quelltextkorrekturen sowie die Start- und Fortsetzungs-
+Fassungsermittlung ohne Modellstart erfolgreich aufgerufen. Die Testvorlage
+stammt aus dem gebundenen PALM-Quellstand `d0c15822` (GPL-3.0); Pfad und
+SHA-256 stehen im Testmanifest.
+
+Der Socketstart auf 8011 scheitert in der Agenten-Sandbox bereits mit
+`PermissionError: Operation not permitted`. Ein getrennter nativer
+PALM-Startversuch unter `/tmp/kc-wiederanlauf-250xog1w` erreichte `mpirun`,
+scheiterte aber ebenfalls an der Socket-Sperre: Open MPI/PMIx meldete
+`socket() failed with errno=1` und konnte den Listener nicht starten.
+Bei diesem Versuch verweigerte die Sandbox auch PALMs Schreibversuche
+im ursprünglichen Quellordner. Das Testrezept wurde deshalb auf eine
+eigene Quellkopie umgestellt; die korrigierte Vorbereitung ist geprüft,
+der native Lauf danach nicht. Es wurde keine Rechteerhöhung versucht.
+
+Offen sind der tatsächliche PALM-Anfangslauf, der harte Testprozessabbruch,
+die automatische echte Fortsetzung über die neue Webinstanz auf 8011
+und ein späterer Test nach einem realen Rechnerneustart. Der Arbeitsstand
+ist nicht auf Ada bereitgestellt, nicht committet und nicht als vollständig
+funktionsgeprüft oder abnahmebereit bezeichnet. Es wurden weder produktive
+Dienste neu gestartet noch vorhandene Standortszenarien gerechnet.
+
+Literaturabgleich und Hilfebau wurden ausgeführt; die gebauten Hilfeseiten
+blieben unverändert. Die vollständige Dokumentationsprüfung ist nicht
+bestanden: Sie meldet unter anderem fehlende Anker und Ziele im unveränderten
+Handbuchsnapshot unter `docs/handbuch/staende/`. Dieser separate Befund
+wurde nicht durch Änderungen am Snapshot oder durch Prüfausnahmen behoben.
+Die neun in diesem Auftrag neu hinzugefügten lokalen Markdown-Verweise
+wurden mit den Ankerregeln des vorhandenen Prüfskripts gezielt geprüft;
+sie hatten keine Befunde. `git diff --check` bestand. Ein vollständiger
+Installationsprüflauf und eine Bereitstellung auf Ada bleiben offen.
+
 ## README-Handbuchlinks und Git-Übergabe vorbereitet (31.12.2026)
 
 Die README verlinkt beide Bände in beiden Sprachen als PDF und Markdown

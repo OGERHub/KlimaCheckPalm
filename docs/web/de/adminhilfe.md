@@ -437,6 +437,49 @@ lässt sich per `--sprache de` oder `--sprache en` wählen.
 Weitere Aufrufe stehen im Werkzeugverzeichnis der Oberfläche unter `/werkzeuge`
 und in der [Laufverwaltung](../../laufverwaltung.md#nachsehen-und-eingreifen).
 
+### Vollständigen fertigen Fall per scp kopieren
+
+Auf dem **Quellrechner** den gesamten Fallordner in das vorhandene `KC_JOBS` der
+laufenden Zielinstanz kopieren. Quell- und Zielpfad aus deren jeweiliger
+Umgebungsdatei übernehmen; sie müssen nicht gleich sein. In diesem Schema die
+Platzhalter durch die tatsächlichen Pfade und den SSH-Zugang ersetzen:
+
+```bash
+scp -rp /QUELL-JOBS/FALL BENUTZER@ZIELRECHNER:/ZIEL-JOBS/
+```
+
+Für den fertigen Liebig-Fall von **hal2 nach Ada** lautet der Aufruf auf hal2:
+
+```bash
+scp -rp "$HOME/dev/_palm_runs/JOBS/kc_palm_liebig_v2_liebig_2027_plan_try2015_sommer_20150710_v0_2_0_1" creu@192.168.178.39:/home/creu/dev/_palm_runs/JOBS/
+```
+
+Der Quellfall muss fertig sein (`FERTIG`, Status `done`). `-r` kopiert rekursiv,
+`-p` erhält Zeitstempel und Dateimodi. Ein gleichnamiger Zielordner wird ergänzt;
+vorhandene gleichnamige Dateien können überschrieben werden. Diesen Aufruf nicht
+für einen noch schreibenden Lauf verwenden.
+
+Den **ganzen Ordner** übernehmen, einschließlich `INPUT/`, `OUTPUT/`,
+`MONITORING/`, vorhandenem `USER_CODE/` und `RESTART/`, Fallangaben,
+`<fall>_rezept.json`, Szenario-Paket, Berichten, Protokollen, `status.json` und
+`FERTIG`. So bleiben auch das eingefrorene Simulationsrezept und die tatsächlich
+verwendeten Modelleingaben beim Ergebnis. Nur `OUTPUT/` zu kopieren reicht nicht.
+
+Die Projektzuordnung stammt aus `standort_id` in `<fall>_fall.json`; das Rezept
+enthält ebenfalls Projekt und Szenario. Kennungen, Dateinamen und Rezept nicht
+nachträglich umschreiben. Auf Ada ist das Projekt `palm_liebig_v2` bereits vorhanden.
+Nach Ende der Kopie dort dieses Projekt und das Szenario `liebig_2027_plan` wählen
+und die Fallliste neu laden. Die Liste liest die Fallangaben direkt aus `KC_JOBS`;
+ein Webneustart oder erneuter Rechenlauf ist dafür nicht erforderlich.
+
+Ein Jobordner enthält keine außerhalb liegenden Projektdateien oder gemeinsamen
+Caches. Fehlt das Projekt auf dem Ziel, auch seinen vollständigen Ordner
+`KC_DATEN/projekte/<projekt>` übertragen. Für erneuten Fallbau bzw. erneutes Rechnen
+müssen zusätzlich die vom Rezept benötigten Antriebe, HOSTRADA- und anderen
+Datenbestände sowie PALM und seine Rechenumgebung auf dem Ziel vorhanden sein.
+Absolute Rezeptpfade müssen dort auf die vorgesehenen Daten zeigen. Die einfache
+Fallkopie richtet weder diese Umgebung noch neue Zugangskonten ein.
+
 ## Betrieb und Verwaltung
 
 Unter **Simulationen** liegen Pipeline und Warteschlange. **Lernpfade** öffnet die

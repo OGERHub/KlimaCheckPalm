@@ -46,10 +46,11 @@ def _links(text: str, doku: Path, sprache: str, katalog: dict) -> list[dict]:
     for titel, ziel in re.findall(r"\[([^\]]+)\]\(([^)]+)\)", text):
         pfad = (doku.parent / ziel.partition("#")[0]).resolve()
         anker = HILFE_ANKER.get(pfad.name) if pfad.parent == REPO / "docs/web/de" else None
+        admin = pfad.parent == REPO / "docs/web/de" and pfad.name == "adminhilfe.md"
         links.append({
             "text": katalog.get(f"references.{titel}", titel), "ziel": ziel,
-            "href": f"/hilfe#{anker}" if anker else None,
-            "sprache": sprache if anker and (pfad.parent.with_name(sprache) / pfad.name).is_file() else "de",
+            "href": "/hilfe/admin#admin-befehle" if admin else (f"/hilfe#{anker}" if anker else None),
+            "sprache": sprache if (anker or admin) and (pfad.parent.with_name(sprache) / pfad.name).is_file() else "de",
         })
     return links
 

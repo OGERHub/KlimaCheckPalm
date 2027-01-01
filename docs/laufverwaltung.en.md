@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 78c605be83c0799126d51f5c8dd0e9010be65293b9f0713b595d9439994b0d2d -->
+<!-- source-sha256: 8be624b362933c2798c5a64930d0f3af6239b1ae5ea2e5608f53ddee104533d6 -->
 
 English version of the [German page](laufverwaltung.md). How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -205,6 +205,70 @@ flowchart LR
   what is lost. `warteschlange einreihen <case>` checks the same (`--sicherung-verwerfen`). `palmteile` itself also
   aborts a restart when a save point exists and deletes nothing, except with `--sicherung-verwerfen`; the queue sets
   the switch only when discarding was confirmed (entry `sicherung_verwerfen`, 29.12.2026).
+
+## Resuming after a system restart
+
+New LES runs record the Linux boot ID in `status.json`. After a system restart,
+the queue automatically schedules a previously active run with an acknowledged
+save point for continuation. Restarting only the web server does not trigger
+this mechanism; live run processes continue. Intentionally paused runs, runs
+with a save-and-stop request, saved, cancelled and completed runs are not
+automatically restarted. The existing entry's execution configuration and
+resource management still apply.
+
+After a successful PALM part, `.sicherung.json` is durably written to the job
+directory before deleting the preceding save point. It records the restart
+file name, size, model time and completed output and monitoring cycles.
+Continuation uses this state; a later RUN_CONTROL entry from interrupted work
+must not advance the saved time. Unacknowledged subsequent cycles are preserved
+under `.unterbrochen/<identifier>/`, outside the regular reader paths.
+Once PALM has finished, `.palm_fertig.json` bridges the interval until
+post-processing completes; a power failure in this phase does not rerun PALM.
+
+These durable records are written by the new run process. Restarting the web
+server alone does not add them to computations already running older code.
+Such runs can be saved normally and then continued with the new code. Old
+save points remain available for manual continuation; automatic continuation
+requires an acknowledged record.
+
+The isolated [short test](../validation/palm/wiederanlauf_test.py) uses the
+installed PALM `example_cbl`, retaining its grid and physical settings. Only
+timing is shortened: a save point after 60 model seconds and completion after
+120 model seconds. It uses one MPI process, private source/build copies and
+data under `/tmp`, and port 8011. Between PALM parts the test forcibly terminates
+only its own processes, changes the boot ID only in its test status, and
+restarts its web instance. This simulates recovery, rather than demonstrating
+an actual power failure.
+
+```bash
+"${KC_VENV:-$HOME/dev/klimacheck/.venv}/bin/python" validation/palm/wiederanlauf_test.py
+```
+
+Before starting PALM, a tiny C-MPI probe checks the window operation needed
+for restart data. If the default selection fails, it tries `osc=pt2pt`.
+Only a successful variant is applied to the private test environment;
+results are recorded in `mpi_probe.json`. Production MPI settings are
+unchanged. Continuation parts reuse the case-specific build (`-V`).
+The first stop flag is set once through PALM's `IC:` command before model
+startup, so even this very short reference case reaches an intermediate
+stop. If it finishes without reaching the interruption phase, the test
+reports an error immediately. Failures and cancellation are recorded in `test.json`.
+
+`--vorbereiten` only prepares the isolated test files. See [STATE.md](../STATE.md)
+for the current test status and remaining technical limitations.
+The private copy includes the installed `.palm.iofiles`; its restart path
+points to its own jobs. `--wiederholen <test-directory>` reuses an existing
+test setup. The previous job and test report are preserved under
+`fehlversuche/`, and the existing executable is reused. A live test job is
+not replaced.
+
+The real test passed on hal2 on 1 January 2027, using `004de50` plus working
+changes: the actual checkpoint was at 80 model seconds. After forcibly terminating
+the test processes and simulating a new boot ID, automatic continuation reached
+120 seconds with `done` and `FERTIG`. Report:
+`/tmp/kc-wiederanlauf-3cqqyfyr/test.json`. The 60-second threshold is a target;
+the actual checkpoint time depends on the time steps. A physical power failure
+and deployment on Ada remain untested.
 
 ## PALM source correction for each LES
 

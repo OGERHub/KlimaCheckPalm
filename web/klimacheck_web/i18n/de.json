@@ -4258,6 +4258,8 @@
  "log.queue.saved": "{case_id}: gesichert bei Modellzeit {model_time_s} s; Kerne und Arbeitsspeicher frei",
  "log.queue.save_requested": "{case_id}: Sichern und Beenden angefordert",
  "log.queue.queued_resume": "{case_id}: eingereiht, Fortsetzung ab Sicherung bei Modellzeit {model_time_s} s",
+ "log.queue.boot_resume": "{case_id}: nach Rechnerneustart automatisch eingereiht, Sicherung bei Modellzeit {model_time_s} s",
+ "log.queue.boot_finish": "{case_id}: nach Rechnerneustart erneut eingereiht; PALM ist fertig, Nachbearbeitung wird fortgesetzt",
  "log.queue.palm_source_added": "{case_id}: PALM-Quelltextkorrektur {file} vor dem Start nachgetragen",
  "log.queue.step.palm_resume": "PALM ab Sicherung",
  "log.palm_parts.part_start": "=== KlimaCheck: PALM-Teil {part}, Sicherung alle {minutes} min: {command}",

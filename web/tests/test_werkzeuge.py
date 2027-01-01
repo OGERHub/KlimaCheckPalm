@@ -53,6 +53,14 @@ class TestWerkzeuge(unittest.TestCase):
         self.assertTrue(any(d["href"] == "/hilfe#anleitung" and d["sprache"] == "en" for d in links))
         self.assertTrue(any(d["text"] == "Data storage" and d["sprache"] == "de" for d in links))
 
+    def test_falltransfer_verlinkt_die_sprachlich_passende_adminhilfe(self):
+        for sprache in ("de", "en"):
+            with self.subTest(sprache=sprache):
+                eintrag = next(e for g in w.werkzeuge(sprache=sprache)
+                               for e in g["eintraege"] if e["werkzeug"].strip("`") == "scp")
+                self.assertEqual(eintrag["doku"][0]["href"], "/hilfe/admin#admin-befehle")
+                self.assertEqual(eintrag["doku"][0]["sprache"], sprache)
+
     def test_rezepte(self):
         with tempfile.TemporaryDirectory() as d:
             w0 = Path(d)

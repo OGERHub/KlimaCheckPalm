@@ -8,6 +8,20 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.3 – in Entwicklung
 
+Änderungen vom 01.01.2027:
+
+- Wiederaufnahme zuvor aktiver LES-Läufe nach einem Rechnerneustart über die
+  bestehende Warteschlange ergänzt: dauerhafte Sicherungsbelege, Bootkennung,
+  getrennte Aufbewahrung unvollständiger Folgezyklen und Wiederaufnahme der
+  Nachbearbeitung nach PALM-Rechenende. Ein getrennter kleiner PALM-Test für
+  Port 8011 bestand auf hal2 mit echtem PALM: Fortsetzung ab 80 bis 120
+  Modellsekunden nach simuliertem Bootwechsel und hartem Testprozessabbruch.
+  Ein physischer Stromausfall wurde nicht geprüft. Umfang und Grenzen:
+  [Arbeitsstand](STATE.md#palm-wiederanlauf-im-getrennten-kurztest-bestanden-01012027).
+- Vollständigen Falltransfer per `scp -rp` einschließlich Simulationsrezepten,
+  Eingaben, Ausgaben, Projektzuordnung und getrennt liegenden Datenbeständen in
+  Adminwerkzeugen und Adminhilfe auf Deutsch und Englisch dokumentiert.
+
 Änderungen vom 31.12.2026:
 
 - Ein undurchlässiges Schattendach lässt sich als Szenariomaßnahme zeichnen,

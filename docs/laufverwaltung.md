@@ -210,6 +210,73 @@ flowchart LR
   `--sicherung-verwerfen`; die Warteschlange setzt den Schalter nur, wenn das Verwerfen bestätigt wurde
   (Eintrag `sicherung_verwerfen`, 29.12.2026).
 
+## Wiederaufnahme nach einem Rechnerneustart
+
+Neue LES-Läufe vermerken die Linux-Bootkennung in `status.json`. Nach einem
+Rechnerneustart reiht die Warteschlange einen vorher aktiven Lauf mit
+quittierter Sicherung automatisch als Fortsetzung ein. Ein Neustart nur des
+Webservers löst diese Automatik nicht aus; lebende Laufprozesse bleiben bestehen.
+Bewusst angehaltene, zum Sichern vorgemerkte, gesicherte, abgebrochene und
+fertige Läufe werden nicht automatisch gestartet. Es gelten weiterhin die
+Startkonfiguration und die Ressourcenverwaltung des vorhandenen Eintrags.
+
+Nach einem erfolgreichen PALM-Teil wird `.sicherung.json` dauerhaft im
+Jobordner geschrieben, bevor der vorige Sicherungspunkt gelöscht wird. Der
+Beleg bindet Restart-Dateiname, Größe, Modellzeit und abgeschlossene Ausgabe-
+und Monitoringzyklen. Bei der Fortsetzung zählt dieser Stand; ein späterer
+RUN_CONTROL-Eintrag einer unterbrochenen Rechnung darf ihn nicht vorverlegen.
+Unquittierte Folgezyklen bleiben unter `.unterbrochen/<Kennung>/` erhalten
+und werden aus den regulären Leserpfaden genommen. Nach PALM-Rechenende
+überbrückt `.palm_fertig.json` die Zeit bis zum Abschluss der Nachbearbeitung;
+bei einem Stromausfall in dieser Phase wird PALM nicht erneut gerechnet.
+
+Die dauerhaften Belege werden erst vom neuen Laufprozess geschrieben. Bereits
+mit älterem Code laufende Rechnungen erhalten diese Funktion nicht allein durch
+einen Webneustart. Sie können regulär gesichert und anschließend mit dem neuen
+Code fortgesetzt werden. Alte Sicherungen bleiben manuell verwendbar; ohne
+quittierten Beleg gibt es keine automatische Fortsetzung.
+
+Der getrennte [Kurztest](../validation/palm/wiederanlauf_test.py) verwendet
+PALMs installiertes `example_cbl`, unverändertes Gitter und unveränderte
+physikalische Einstellungen. Nur die Zeitsteuerung wird für eine Sicherung
+nach 60 Modellsekunden und ein Ende nach 120 Modellsekunden gekürzt. Ein
+MPI-Prozess, eigene Quell-/Buildkopien und eigene Daten unter `/tmp` sowie
+Port 8011 verhindern Eingriffe in laufende Standortrechnungen. Zwischen den
+PALM-Teilen beendet der Test nur seine Prozesse hart, ändert die Bootkennung
+nur im eigenen Teststatus und startet seine Webinstanz erneut. Das simuliert
+den Wiederanlauf; es ist kein Nachweis eines tatsächlichen Stromausfalls.
+
+```bash
+"${KC_VENV:-$HOME/dev/klimacheck/.venv}/bin/python" validation/palm/wiederanlauf_test.py
+```
+
+Vor dem PALM-Start prüft eine kleine C-MPI-Probe die für Restart-Daten
+benötigte Fensteroperation. Nach einem Fehler der Standardauswahl wird
+`osc=pt2pt` versucht. Nur eine erfolgreiche Variante wird in die eigene
+Testumgebung übernommen; die Ergebnisse stehen in `mpi_probe.json`.
+Das verändert keine produktiven MPI-Einstellungen. Der Test verwendet
+seine fallbezogene Übersetzung für die Fortsetzungsteile weiter (`-V`).
+Der erste Stoppmerker wird einmalig über PALMs `IC:`-Befehl vor dem
+Modellstart gesetzt, damit auch der sehr kurze Referenzfall einen
+Zwischenhalt erreicht. Endet er ohne die Unterbrechungsphase vollständig,
+meldet der Test sofort einen Fehler. Fehler und Abbruch stehen in `test.json`.
+
+`--vorbereiten` erstellt ausschließlich den Testbestand. Den aktuellen
+Prüfstatus und verbleibende technische Grenzen führt [STATE.md](../STATE.md).
+Die Testkopie übernimmt die installierte `.palm.iofiles`; der Restart-Pfad
+zeigt auf ihre eigenen Jobs. Mit `--wiederholen <Testordner>` lässt sich ein
+vorhandener Testbestand erneut verwenden. Der vorige Job und Testbericht
+bleiben unter `fehlversuche/` erhalten, die vorhandene Übersetzung wird
+weiterverwendet. Einen noch lebenden Testjob ersetzt das Werkzeug nicht.
+
+Der echte Test bestand auf hal2 am 01.01.2027 auf Basis von `004de50` plus
+Arbeitsstand: Sicherung tatsächlich bei 80 Modellsekunden, nach hartem
+Testprozessabbruch und simulierter neuer Bootkennung automatische Fortsetzung
+bis 120 Sekunden mit `done` und `FERTIG`. Bericht:
+`/tmp/kc-wiederanlauf-3cqqyfyr/test.json`. Die 60 Sekunden sind die Zielgrenze;
+der tatsächlich erreichte Sicherungszeitpunkt hängt von den Zeitschritten ab.
+Ein physischer Stromausfall und die Einrichtung auf Ada bleiben ungeprüft.
+
 ## PALM-Quelltextkorrektur je LES
 
 Befund vom 24.12.2026 (Projektleiter): PALM 25.10.1 brach in der LES `kc_palm_liebig_ist_ist_v0_2_0_1` beim Start von
