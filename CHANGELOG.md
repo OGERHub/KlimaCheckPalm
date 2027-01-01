@@ -10,6 +10,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 Änderungen vom 01.01.2027:
 
+- Projektkopie als ZIP herunterladen und auf einem anderen KlimaCheck-Server als
+  eigenes Projekt mit eigenem Basismodell und allen Szenarien einladen. Kein
+  Abgleich vorhandener Domains, keine Simulationsergebnisse; Oberfläche und
+  Anleitung in Deutsch und Englisch. Nachweis und Grenzen stehen in STATE.md.
+
 - Wiederaufnahme zuvor aktiver LES-Läufe nach einem Rechnerneustart über die
   bestehende Warteschlange ergänzt: dauerhafte Sicherungsbelege, Bootkennung,
   getrennte Aufbewahrung unvollständiger Folgezyklen und Wiederaufnahme der

@@ -153,6 +153,26 @@ class Benutzer:
                 self._schreiben(d)
                 raise
 
+    def projektkopie_registrieren(self, akteur, sid, titel, szenarien, ablegen):
+        """Kopie privat dem einladenden Zugang zuordnen; keine fremden Konten übernehmen."""
+        import copy
+        with profile._sperre:
+            d = self._lesen()
+            vorher = copy.deepcopy(d)
+            z = None if akteur.get("admin") else za.nach_id(d, akteur["id"])
+            if not akteur.get("admin") and (z is None or not z.get("aktiv", True) or z.get("gast")):
+                raise KeinZugang("msg.access.user_access_required", "Aktiver Zugang mit Modellierungsrecht erforderlich")
+            za.projekt_eintragen(d, z, sid, None, titel)
+            for name, angaben in szenarien.items():
+                d.setdefault("szenarioeigentum", {})[sid + "/" + name] = {
+                    **eigentum(akteur), **{k: angaben[k] for k in ("typ", "tags", "archiviert") if k in angaben}}
+            self._schreiben(za.pruefe(d))
+            try:
+                ablegen()
+            except BaseException:
+                self._schreiben(vorher)
+                raise
+
     def lesen(self):
         with profile._sperre:
             return self._lesen()

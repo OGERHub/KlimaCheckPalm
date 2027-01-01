@@ -63,7 +63,7 @@ def speicher(r):
 
 async def asgi(app, methode, url, daten=None, cookie=None, headers=None, content_type="application/json"):
     u = urlsplit(url)
-    body = json.dumps(daten).encode() if daten is not None else b""
+    body = daten if isinstance(daten, bytes) else (json.dumps(daten).encode() if daten is not None else b"")
     h = [(b"host", b"testserver")]
     if daten is not None and content_type is not None:
         h.append((b"content-type", content_type.encode()))

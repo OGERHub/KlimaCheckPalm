@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 4e6470b60a6f8dccab8d1a622b494ed819d814e8a670305895d311c9e78661a2 -->
+<!-- source-sha256: 5f72037a49d0f4e245a89b9dea86deb16f196f60d98acf78e71c51b215873d5c -->
 
 ## Everyday admin recipes
 
@@ -429,6 +429,14 @@ language with `--sprache en` or `--sprache de`.
 
 Further commands are listed in the web tool directory at `/werkzeuge` and in
 [Run management](../../laufverwaltung.en.md).
+
+### Import a project copy without simulations
+
+Use **Download project copy** and **Import project copy** in the interface to
+transfer the baseline and all scenarios. This creates a separate project with its
+own base model on the destination server. The case transfer with `scp` below
+covers complete calculated cases. Steps and permissions:
+[Project copy](anleitung.md#project-copy-with-base-model-and-all-scenarios).
 
 ### Copy a complete finished case with scp
 

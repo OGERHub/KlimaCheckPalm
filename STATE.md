@@ -1,5 +1,52 @@
 # STATE – Stand der Umsetzung
 
+## Projektkopie mit Basismodell und allen Szenarien (01.01.2027)
+
+Im Arbeitsstand auf Basis von `4c49c5d` sind ZIP-Download und Binär-Upload einer
+Projektkopie ergänzt. Die Oberfläche bietet **Projektkopie herunterladen** unter
+Szenario und **Projektkopie einladen** neben der Standortauswahl. Der Import legt
+ein neues privates Projekt mit eigenem Basispaket und allen aktuellen Varianten
+an. Vorhandene Modelldomains werden nicht verglichen oder wiederverwendet.
+Ein lokales `ist.json` erhält auch einen bisher über eine Kartierungsvariante
+dargestellten Ist-Zustand. Eigene Eingaben und Herkunft bleiben bei der Kopie;
+Quellen einer geteilten Basis werden nach den vorhandenen Exportrechten übernommen.
+Simulationen, Ergebnisse, Wetter-/Rechenrezepte und Quellkonten sind ausgeschlossen.
+Der einladende Zugang leitet die neue Kopie. Bestehende Projekte werden nicht
+überschrieben. [Bedienung](docs/web/de/anleitung.md#projektkopie-mit-basismodell-und-allen-szenarien),
+[Format und Ablage](docs/ablage.md#projektkopie-zwischen-installationen).
+
+Geprüft am 01.01.2027 mit echten ASGI-Anfragen und tatsächlichen Dateien in zwei
+getrennten temporären Datenordnern: Projekt anlegen, Varianten einschließlich
+Schattendach speichern, ZIP herunterladen, unter einem anderen Zugang auf der
+Zielinstallation einladen, Ist und sämtliche Szenarien öffnen, Beschreibung
+ändern, mit einer neuen Speicherinstanz erneut laden und wieder exportieren.
+Auch bei einer bereits vorhandenen gleichen Basis verwendet die Kopie ihr eigenes
+Paket; das Quellprojekt und das bestehende Zielprojekt bleiben im Test unverändert.
+Ein weiterer Test erhält den kartierten Ist einer geteilten Basis einschließlich
+separater Quelldatei. Fehlerfälle prüfen fremde ZIP-Pfade, unlesbares ZIP, bereits
+vergebene Kennung und bestehende Zugangsrechte.
+
+Alle 100 Tests der abschließenden Auswahl aus `test_projektkopie`, der Klasse
+`Zugangsmodell`, `Wegtabelle`, `OffenesProfil`, `test_sprachmodul`, `test_werkzeuge`
+und `test_opendata` bestanden. Protokoll:
+`/tmp/klimacheck-projektkopie-abschluss-tests.log`. Die drei JavaScript-Tests der
+Klick-/Uploadhandler mit DOM-Attrappen, die bestehende Profil-UI-Prüfung und die
+Syntaxprüfung des Inline-JavaScripts bestanden ebenfalls. Nach Ergänzung der beiden Feldhilfen im Importdialog wurden die Projektkopie-,
+Sprach- und Werkzeugtests erneut ausgeführt; das Protokoll liegt unter
+`/tmp/klimacheck-projektkopie-feldhilfe-tests.log`. Eine echte interaktive
+Browsersitzung wurde nicht durchgeführt. Beide Sprachfassungen der Nutzer- und
+Adminhilfe sind aus abgeglichenen Quellen neu gebaut.
+
+Ein breiterer vorheriger Lauf mit 111 Tests hatte sieben Zeitüberschreitungen
+nach jeweils fünf Sekunden in nicht getakteten ASGI-Testaufrufen (`TunnelSchutz`
+und `LaufnotizModellZwei`); diese Tests wurden nicht verändert oder abgeschwächt.
+Zwei dort ebenfalls gemeldete unterschiedliche Hilfeanker wurden angeglichen;
+die Sprachprüfungen sind im abschließenden Lauf grün. Der breitere Lauf ist damit
+nicht als vollständig bestanden belegt. Protokoll des Zwischenstands:
+`/tmp/klimacheck-projektkopie-tests.log`. Es wurden keine PALM-Läufe, produktiven
+Projekte oder Dienste gestartet, verändert oder übertragen. Noch kein Commit
+und keine Bereitstellung auf Ada durch den Agenten.
+
 ## PALM-Wiederanlauf im getrennten Kurztest bestanden (01.01.2027)
 
 Die Projektleitung führte den echten PALM-/HTTP-Test auf hal2 aus, auf Basis

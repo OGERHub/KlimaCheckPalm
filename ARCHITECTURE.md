@@ -149,6 +149,10 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   Basismodell mit Eingaben, Plänen und **kuratierter Meteorologie**; Projekt = Arbeit an einem Standort mit eigenen
   Varianten, Klimafassungen, Fällen, Ergebnissen. Erbprojekte verweisen mit `"standort"` in `projekt.json`.
   Meteorologie wird vom Standort gespiegelt (Verweis), geändert nur im Projekt, zurück nur durch Kuratieren.
+- **Projektkopie:** ZIP-Austausch von Ist-Basismodell und allen Szenarien als neues,
+  eigenständiges Projekt ohne Domainabgleich und ohne Simulationen. Ein lokales
+  `ist.json` hält auch eine bisher vom Basisprojekt bezogene Ist-Variante fest.
+  [Ablage und Format](docs/ablage.md#projektkopie-zwischen-installationen).
 - **Basismodell:** offene Daten über Landesadapter mit QGIS-Nachkartierung (DECISIONS 22.12.2026). Kein Rückweg von Ergebnissen nach QGIS.
 - **Fallnamen** `<projektkürzel>_<szenario>_<kennung>`, die Kennung eine Prüfsumme der Rechenparameter
   (`laufkennung.py`, DECISIONS 29.12.2026); höchstens 80 Zeichen (PALM).

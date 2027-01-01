@@ -222,7 +222,7 @@ def zuordnung_v2(request, d):
 
 
 # Wege mit Binärkörper (Upload); die Angaben für die Anfrageprüfung (standort) stehen in der Abfrage
-BINAERKOERPER = {"/api/plan", "/api/messreihe/hochladen"}
+BINAERKOERPER = {"/api/plan", "/api/messreihe/hochladen", "/api/projekt/import"}
 LESEN_POST = {"/api/antrieb/vorschau", "/api/fall/fft_vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
               "/api/modell/export", "/api/export", "/api/lieferung/roh"}
 GAST_AUSWERTUNGEN = threading.BoundedSemaphore(4)
@@ -2174,6 +2174,47 @@ def projekt_quellobjekte(standort: str):
         quellen = opendata.quellobjekte(gpkg, kern) if gpkg else {}
         return {**quellen, **vektorvorlagen.vorlagen(sp._projekt(standort))}
     return _fehler(laden)
+
+
+@app.get("/api/projekt/kopie")
+def projektkopie_export(standort: str, request: Request):
+    from . import projektkopie
+    from starlette.background import BackgroundTask
+
+    sid = sp._sid(standort)
+    z = getattr(request.state, "nutzerprofil", None)
+    akteur = profile.AKTEUR.get() or {}
+    if z and not akteur.get("admin") and z.get("rollen", {}).get(sid) != "leitung":
+        raise profile.Verbotenmeldung("msg.access.model_package_lead_only",
+                                      "Nur die Projektleitung kann das Modellpaket exportieren")
+    basis = sp.standort_von(sid)
+    basisquellen = bool(akteur.get("admin") or not z or z.get("rollen", {}).get(basis) == "leitung")
+    ordnung = benutzer_speicher().lesen()
+    pfad = _fehler(lambda: projektkopie.exportieren(sp, sid, ordnung.get("szenarioeigentum"),
+                                                  basisquellen=basisquellen))
+    return FileResponse(pfad, media_type="application/zip", filename=f"{sid}_projektkopie.zip",
+                        background=BackgroundTask(pfad.unlink))
+
+
+@app.post("/api/projekt/import")
+async def projektkopie_import(name: str, request: Request, titel: str = ""):
+    from . import projektkopie
+    from tempfile import TemporaryDirectory
+
+    akteur = profile.AKTEUR.get()
+    z = getattr(request.state, "nutzerprofil", None)
+    if not akteur or not leerprojekt_erlaubt(akteur["admin"], profile.AKTUELL.get(), z):
+        raise profile.rechtmeldung("szenarien_bearbeiten", "Eine Projektkopie braucht einen Modellierungszugang")
+
+    def registrieren(titel, szenarien, ablegen):
+        benutzer_speicher().projektkopie_registrieren(akteur, name, titel, szenarien, ablegen)
+
+    with TemporaryDirectory(prefix="klimacheck-projektupload-") as temp:
+        pfad = Path(temp) / "projekt.zip"
+        with pfad.open("wb") as f:
+            async for block in request.stream():
+                f.write(block)
+        return await run_in_threadpool(_fehler, lambda: projektkopie.importieren(sp, pfad, name, titel, registrieren))
 
 
 @app.get('/api/projekt/modellpaket')

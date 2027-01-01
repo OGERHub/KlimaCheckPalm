@@ -249,6 +249,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <label><span data-i18n="ui.results.control_site">Standort</span> <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)." data-i18n-title="ui.page.standort_title"></select></label>
  <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" data-i18n-title="ui.page.projektneu_title" data-i18n="ui.page.projektneu">+ Projekt</button>
  <button id="leerprojektneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.blank.open">Leeres Projekt</button>
+ <button id="projektkopieimport" type="button" hidden data-i18n="ui.project.copy.import">Projektkopie einladen</button>
  <label><span data-i18n="ui.results.control_scenario">Szenario</span> <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten." data-i18n-title="ui.page.szenario_title"></select></label>
   </div>
  <p id="schutzversion" class="warn" hidden data-i18n="ui.page.schutzversion">Die neuen Schutzfunktionen benötigen einen aktualisierten Webserver. Bis dahin bleibt diese Ansicht lesend; nach dem Serverneustart bitte die Seite neu laden.</p>
@@ -328,6 +329,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row"><label><span data-i18n="ui.scenario.type">Typ</span> <input id="sztyp" value="maßnahme" list="sztypen" maxlength="80" required></label><datalist id="sztypen"><option value="maßnahme" label="maßnahme" data-i18n-label="ui.scenario.type_option.intervention"><option value="referenz" label="referenz" data-i18n-label="ui.scenario.type_option.reference"><option value="unterricht" label="unterricht" data-i18n-label="ui.scenario.type_option.teaching"><option value="forschung" label="forschung" data-i18n-label="ui.scenario.type_option.research"><option value="test" label="test" data-i18n-label="ui.scenario.type_option.test"></datalist><label><span data-i18n="ui.scenario.tags">Tags (mindestens einer, Komma trennt)</span> <input id="sztags" maxlength="1000" placeholder="z. B. Bäume, Schatten" data-i18n-placeholder="ui.scenario.tags_example" required></label></div>
   </div>
   <div class="row"><button id="szexport" title="Szenario als JSON-Datei herunterladen." data-i18n-title="ui.page.szexport_title" data-i18n="ui.page.szexport">Export</button>
+   <button id="projektkopieexport" type="button" data-i18n="ui.project.copy.export">Projektkopie herunterladen</button>
    <button id="modellpaketexport" type="button" data-i18n="ui.vector.bundle">Modellpaket mit Ursprungsdaten herunterladen</button>
    <label class="knopf" title="Szenario aus JSON-Datei anlegen (Name aus dem Feld oben oder dem Dateinamen); wird vorher geprüft." data-i18n-title="ui.page.t_szenario_aus_json_datei_anlegen"><span data-i18n="ui.display.import">Import</span><input id="szimport" type="file" accept=".json" style="display:none"></label>
    <button id="szloeschen" title="Nur die Übersicht ändern; Szenariodateien und Ergebnisse bleiben erhalten." data-i18n-title="ui.page.szloeschen_title" data-i18n="ui.scenario.archive">Archivieren</button></div>
@@ -1187,6 +1189,36 @@ function neuesStandortprojekt(openData){
  document.body.appendChild(d);
  if(openData){d.classList.add('ff-schwebend');d.show()}else d.showModal();
 }
+$('projektkopieexport').onclick=()=>{
+ if(Z)window.location.assign('/api/projekt/kopie?'+new URLSearchParams({standort:Z.standort}));
+};
+$('projektkopieimport').onclick=()=>{
+ const d=document.createElement('dialog');d.className='ff-dialog';
+ const t=(key,de)=>besc(seitentext('ui.project.copy.'+key,de));
+ d.innerHTML=`<h2>${t('import','Projektkopie einladen')}</h2>
+  <p>${t('instructions','Die ZIP-Datei enthält das Basismodell und alle Szenarien. Es entsteht ein eigenständiges Projekt ohne Verbindung zum ursprünglichen Server und ohne Simulationsergebnisse.')}</p>
+  <form><label>${t('file','Projektkopie (ZIP)')} <input data-hilfe="projektkopie_datei" type="file" name="datei" accept=".zip,application/zip" required></label>
+   <label>${t('name','Neue Projektkennung')} <input data-hilfe="projekt_kennung" name="name" pattern="[a-z0-9_]{1,24}" maxlength="24" required></label>
+   <label>${t('title','Titel (leer: aus der Kopie)')} <input data-hilfe="projektkopie_titel" name="titel"></label>
+   <p role="status" aria-live="polite"></p>
+   <div class="row"><button type="submit">${t('import','Projektkopie einladen')}</button>
+   <button type="button" data-cancel>${besc(seitentext('ui.project.cancel','Abbrechen'))}</button></div></form>`;
+ const f=d.querySelector('form'),status=d.querySelector('[role=status]'),start=d.querySelector('[type=submit]');
+ d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});
+ f.onsubmit=async e=>{
+  e.preventDefault();start.disabled=true;status.textContent=seitentext('ui.project.copy.uploading','Projektkopie wird eingeladen …');
+  try{
+   const q=new URLSearchParams({name:f.elements.name.value.trim(),titel:f.elements.titel.value.trim()});
+   const r=await api('/api/projekt/import?'+q,{method:'POST',headers:{'Content-Type':'application/zip'},body:f.elements.datei.files[0]});
+   d.close();await KCProfil.laden();STANDORTE=await api('/api/standorte');standortListe();$('standort').value=r.id;metaCache={};verlinkterFall=null;
+   await laden('ist');KCProfil.anwenden();
+   meldung(seitentext('ui.project.copy.imported','Projektkopie {project} eingeladen.',{project:r.id}));
+  }catch(e){if(d.open)status.textContent=e.message;else meldung(e.message,1)}
+  finally{start.disabled=false}
+ };
+ document.body.appendChild(d);d.showModal();
+};
+
 $('leerprojektneu').onclick=()=>neuesStandortprojekt(false);
 $('opendataneu').onclick=()=>neuesStandortprojekt(true);
 

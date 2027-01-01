@@ -73,17 +73,18 @@ var KCProfil = (() => {
   if(!stand)return;
   if(elem('leerprojektneu'))elem('leerprojektneu').hidden=!stand.leerprojekt;
   if(elem('opendataneu'))elem('opendataneu').hidden=!stand.opendata_import;
+  if(elem('projektkopieimport'))elem('projektkopieimport').hidden=!stand.leerprojekt||!recht('importieren');
   const sicher=stand.szenarioschutz===1;if(elem('schutzversion'))elem('schutzversion').hidden=sicher;
   if(!sicher)for(const id of ['szneu','szimport','szbeschreiben','szloeschen','zurueck','rechnen','nurbauen','rezeptbau']){if(elem(id))elem(id).disabled=true}
   document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>weg(e,!werkzeug(e.dataset.w)));
-  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen',vektorupload:'plaene_hochladen',modellpaketexport:'exportieren'};
+  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen',vektorupload:'plaene_hochladen',modellpaketexport:'exportieren',projektkopieexport:'exportieren'};
   const projektwahl=elem('standort').selectedOptions[0];
   const bereich=projektwahl?.dataset.bereich;
   const referenz=stand.konto&&(bereich==='geteilt'||!!stand.ansicht_als);   // Zugangsmodell 3: geteilt heißt nur lesen
   const zugewiesen=bereich==='mitglied';
-  const referenzAktionen=['szneu','szimport','rechnen','nurbauen','vektorupload','modellpaketexport'];
+  const referenzAktionen=['szneu','szimport','rechnen','nurbauen','vektorupload','modellpaketexport','projektkopieexport'];
   // Mitglieder legen eigene Varianten an und rechnen sie (Schritt 4); Import und Paketwege bleiben bei der Leitung
-  const mitgliedGesperrt=['szimport','vektorupload','modellpaketexport'];
+  const mitgliedGesperrt=['szimport','vektorupload','modellpaketexport','projektkopieexport'];
   Object.entries(zuordnung).forEach(([id,r])=>{
    const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&bereich==='leitung'&&!referenz);
    weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam

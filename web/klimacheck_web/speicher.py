@@ -679,6 +679,11 @@ class Speicher:
     def szenario(self, sid: str, name: str, kopf: dict | None = None) -> dict:
         """``kopf``: bereits gelesener Paketkopf, damit ein Aufrufer bei einem Paketstand bleibt."""
         if name == "ist":
+            self._sid(sid)
+            # Eigenständige Projektkopien halten auch einen kartierten Ist-Zustand lokal.
+            ist = self._projekt(sid) / "ist.json"
+            if ist.is_file():
+                return json.loads(ist.read_text(encoding="utf-8"))
             name_basis = (self.standort(sid)[1] if kopf is None else kopf).get("basis_szenario")
             if not name_basis:
                 return {"name": "ist", "basis": sid, "massnahmen": []}
@@ -1147,7 +1152,7 @@ class Speicher:
         laub, gerechnet, laub_fehler = self._laub(a)
         szenarien = self.szenarien(sid)
         sichtbar = [n for n in szenarien if profile.szenario_erlaubt(sid, n)]
-        basis = kopf.get("basis_szenario") if self.standort_von(sid) == sid else None
+        basis = kopf.get("basis_szenario") if self.standort_von(sid) == sid and not (self._projekt(sid) / "ist.json").exists() else None
         if basis != "ist" and basis in sichtbar:
             sichtbar = [n for n in sichtbar if n != "ist"]
             if name == "ist":

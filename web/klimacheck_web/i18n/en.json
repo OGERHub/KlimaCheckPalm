@@ -5331,5 +5331,20 @@
  "msg.case_build.shade_roof_layers": "Shade roof: entered underside {entered_m} m above ground; model underside {lower_m} m, top {upper_m} m ({cell_count} cells). The numerical roof body occupies one grid layer; this is not a physical material thickness.",
  "msg.case_build.shade_roof_bridge_default": "Shade roof: PALM bridge defaults (building type 7) apply to {cell_count} cells without a custom roof construction.",
  "ui.intervention.hint.schattendach": "Choose underside height and roof construction, then draw an area. Height 0 removes the roof.",
- "ui.shade_roof.hint_title": "Shade roof: underside height and construction"
+ "ui.shade_roof.hint_title": "Shade roof: underside height and construction",
+ "ui.project.copy.import": "Import project copy",
+ "ui.project.copy.export": "Download project copy",
+ "ui.project.copy.instructions": "The ZIP contains the base model and all scenarios. It creates an independent project with no link to the original server and no simulation results.",
+ "ui.project.copy.file": "Project copy (ZIP)",
+ "ui.project.copy.name": "New project identifier",
+ "ui.project.copy.title": "Title (leave empty to keep the copied title)",
+ "ui.project.copy.uploading": "Importing project copy …",
+ "ui.project.copy.imported": "Project copy {project} imported.",
+ "msg.project.copy_invalid": "The file is not a readable complete project copy.",
+ "field.ui.project_copy_file.title": "Project copy (ZIP)",
+ "field.ui.project_copy_file.short": "ZIP file with the base model and all scenarios of the source project.",
+ "field.ui.project_copy_file.text": "ZIP file created with “Download project copy” on the source server. It is imported here as a separate project with its own base model. Existing domains are not compared; simulations and results are excluded.",
+ "field.ui.project_copy_title.title": "Project copy title",
+ "field.ui.project_copy_title.short": "Display name of the new project; leave empty to keep the copied title.",
+ "field.ui.project_copy_title.text": "You can give the copy a new display name. If left empty, the source project title is retained. The project identifier determines the new project directory."
 }

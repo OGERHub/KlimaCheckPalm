@@ -88,6 +88,35 @@ the root unless their own variables are set. `install/04_klimacheck.sh` writes
   protokoll/                    web interface log
 ```
 
+## Project copies between installations
+
+The interface exchanges an independent copy of the base model and all scenarios
+as a ZIP. `projektkopie.json` records format `klimacheck-projektkopie`, version 1,
+the source project, creation time, existing scenario types/tags and a SHA-256 for
+each file. Under `projekt/` it contains:
+
+- `paket/`: the actual base package, including a previously shared base;
+- `ist.json`: a frozen baseline scenario, including an existing mapping variant
+  that represented the baseline;
+- `varianten/*.json`: all current variants;
+- `projekt.json`: the original title and short name;
+- available project `eingaben/`, `basis/` and `HERKUNFT.md`; when exported by the
+  base project's lead or an admin, its sources also appear under `basisquellen/`.
+
+Import creates a new root project with its own `paket/` and local `ist.json`.
+It retains the title, interventions and scientific descriptions, and assigns a
+new project short name. Base model and scenario files are copied without matching
+existing domains. Source and destination remain independent. Package and input
+provenance are preserved.
+
+The importing account owns the new private project. Source accounts and access
+permissions are not transferred. Machine data, weather/calculation recipes,
+queues and results are excluded. Binary endpoints:
+`GET /api/projekt/kopie?standort=<project>` and
+`POST /api/projekt/import?name=<new_id>&titel=<optional>` with a ZIP body.
+Existing permission-table and modelling rules apply.
+[Instructions](web/en/anleitung.md#project-copy-with-base-model-and-all-scenarios).
+
 ## Sites and projects
 
 Decision of 15 November 2026 (project lead), using the existing folder layout:

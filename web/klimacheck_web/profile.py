@@ -769,6 +769,8 @@ WEGRECHTE = {
     ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
     ("POST", "/api/export"): "exportieren", ("POST", "/api/lieferung/roh"): "exportieren",
     ("GET", "/api/projekt/modellpaket"): "exportieren",
+    ("GET", "/api/projekt/kopie"): "exportieren",
+    ("POST", "/api/projekt/import"): "importieren",
     ("POST", "/api/modell/export"): "exportieren",
     ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
 

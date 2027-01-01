@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: a89a08e3474c9d1697e8a49e9923a52995b9c9e6e3b6795384f74af500328233 -->
+<!-- source-sha256: 803d1d2541621e5fe49d4e117cfcc38eb3a7e7bfb7ebdc25ab839110183b12f9 -->
 
 English edition of the [German manual](../de/anleitung.md), based on the
 24 December 2026 edition for version 0.2.0 and subsequently updated section
@@ -385,6 +385,36 @@ a layer under **Imported features** also returns to that map.
   its files. Find it under **Archive** to restore it. Earlier saved versions are accessible
   to the creator, project lead and administrators. Select a version as the source for a new
   copy to continue from it. [Keep your work organised](betriebsanleitung.md#keep-your-work-organised)
+
+### Project copy with base model and all scenarios
+
+A **project copy** contains the baseline and all saved variants as an independent
+copy. It transfers a project between two KlimaCheck servers without simulations
+or calculation results.
+
+1. On the source server, select the project and click **Download project copy**
+   under **Scenario**. As with the existing model package, this requires export
+   permission and the project lead role or admin sign-in.
+2. On the destination server, open **Import project copy** beside the site selector.
+   Select the ZIP and enter a new, available project identifier. Keep or change
+   the title. Importing requires import and modelling permissions; admins may
+   also import.
+3. Click **Import project copy**. The interface opens the new project's baseline.
+   Its variants appear in the scenario selector and can be edited and saved again.
+
+The copy has its own base model even if the source project shared a base model
+with other projects. Existing domains are neither compared nor reused. Changes
+to the source and copy are independent. The importing account leads the new
+private project and owns its imported variants. Source accounts and access rights
+are not transferred.
+
+The ZIP includes the site package, saved baseline, all current scenario files and
+available project inputs and provenance. Original inputs from a shared base are
+included when the exporting account also leads that base project or is an admin.
+Variants retain their interventions, descriptions, learning objectives, types and
+tags where available. Weather collections, calculation recipes, queues, PALM jobs
+and result directories are outside this exchange. To run a new calculation on the
+destination, select weather and calculation settings there.
 
 ## 6. Interventions and vegetation
 

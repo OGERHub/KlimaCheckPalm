@@ -5331,5 +5331,20 @@
  "msg.case_build.shade_roof_layers": "Schattendach: eingegebene Unterkante {entered_m} m über Grund; im Modell Unterkante {lower_m} m, Oberkante {upper_m} m ({cell_count} Zellen). Der numerische Dachkörper ist eine Rasterlage dick; dies ist keine reale Materialdicke.",
  "msg.case_build.shade_roof_bridge_default": "Schattendach: Für {cell_count} Zellen ohne eigenen Dachaufbau gelten PALMs Brückenvorgaben (Gebäudetyp 7).",
  "ui.intervention.hint.schattendach": "Unterkante und Dachaufbau wählen, dann eine Fläche zeichnen. Unterkante 0 entfernt das Dach.",
- "ui.shade_roof.hint_title": "Schattendach: Unterkante und Dachaufbau"
+ "ui.shade_roof.hint_title": "Schattendach: Unterkante und Dachaufbau",
+ "ui.project.copy.import": "Projektkopie einladen",
+ "ui.project.copy.export": "Projektkopie herunterladen",
+ "ui.project.copy.instructions": "Die ZIP-Datei enthält das Basismodell und alle Szenarien. Es entsteht ein eigenständiges Projekt ohne Verbindung zum ursprünglichen Server und ohne Simulationsergebnisse.",
+ "ui.project.copy.file": "Projektkopie (ZIP)",
+ "ui.project.copy.name": "Neue Projektkennung",
+ "ui.project.copy.title": "Titel (leer: aus der Kopie)",
+ "ui.project.copy.uploading": "Projektkopie wird eingeladen …",
+ "ui.project.copy.imported": "Projektkopie {project} eingeladen.",
+ "msg.project.copy_invalid": "Die Datei ist keine lesbare vollständige Projektkopie.",
+ "field.ui.project_copy_file.title": "Projektkopie (ZIP)",
+ "field.ui.project_copy_file.short": "ZIP-Datei mit Basismodell und sämtlichen Szenarien des Quellprojekts.",
+ "field.ui.project_copy_file.text": "Auf dem Quellserver mit „Projektkopie herunterladen“ erzeugte ZIP-Datei. Sie wird hier als eigenes Projekt mit eigenem Basismodell eingeladen. Vorhandene Modelldomains werden nicht verglichen; Simulationen und Ergebnisse sind nicht enthalten.",
+ "field.ui.project_copy_title.title": "Titel der Projektkopie",
+ "field.ui.project_copy_title.short": "Anzeigename des neuen Projekts; leer übernimmt den Titel aus der Kopie.",
+ "field.ui.project_copy_title.text": "Du kannst der Kopie einen eigenen Anzeigenamen geben. Wenn das Feld leer bleibt, wird der Titel des Quellprojekts übernommen. Der neue Projektordner wird durch die Projektkennung bestimmt."
 }

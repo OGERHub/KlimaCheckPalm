@@ -510,6 +510,22 @@
    "text": "Zugang, der das Projekt leitet. Die Leitung ändert im Projekt alle Varianten und Läufe wie der Admin, auch das Ist. Ohne Auswahl leitet nur der Admin.",
    "quelle": "adminhilfe.md#projekt-anlegen-leitung-und-mitglieder-festlegen",
    "seite": "verwaltung"
+  },
+  "projektkopie_datei": {
+   "text_key": "field.ui.project_copy_file",
+   "titel": "Projektkopie (ZIP)",
+   "kurz": "ZIP-Datei mit Basismodell und sämtlichen Szenarien des Quellprojekts.",
+   "text": "Auf dem Quellserver mit „Projektkopie herunterladen“ erzeugte ZIP-Datei. Sie wird hier als eigenes Projekt mit eigenem Basismodell eingeladen. Vorhandene Modelldomains werden nicht verglichen; Simulationen und Ergebnisse sind nicht enthalten.",
+   "quelle": "anleitung.md#projektkopie-mit-basismodell-und-allen-szenarien",
+   "seite": "hauptseite"
+  },
+  "projektkopie_titel": {
+   "text_key": "field.ui.project_copy_title",
+   "titel": "Titel der Projektkopie",
+   "kurz": "Anzeigename des neuen Projekts; leer übernimmt den Titel aus der Kopie.",
+   "text": "Du kannst der Kopie einen eigenen Anzeigenamen geben. Wenn das Feld leer bleibt, wird der Titel des Quellprojekts übernommen. Der neue Projektordner wird durch die Projektkennung bestimmt.",
+   "quelle": "anleitung.md#projektkopie-mit-basismodell-und-allen-szenarien",
+   "seite": "hauptseite"
   }
  }
 }

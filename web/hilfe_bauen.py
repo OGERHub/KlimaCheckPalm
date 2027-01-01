@@ -32,6 +32,12 @@ _AUSGABEN: dict[Path, bytes] | None = None
 HILFE_ANKER = {"kurzanleitung.md": "kurzanleitung", "anleitung.md": "anleitung",
                "netzbetrieb.md": "netzbetrieb", "betriebsanleitung.md": "betrieb"}
 ABSCHNITTSANKER = {
+    "Projektkopie mit Basismodell und allen Szenarien": "projektkopie",
+    "Project copy with base model and all scenarios": "projektkopie",
+    "Projektkopie ohne Simulationen einladen": "admin-projektkopie",
+    "Import a project copy without simulations": "admin-projektkopie",
+    "Vollständigen fertigen Fall per scp kopieren": "fall-kopieren",
+    "Copy a complete finished case with scp": "fall-kopieren",
     "2. Start": "einsteigen", "2. Getting started": "einsteigen",
     "4. Standorte": "modell-szenario", "4. Sites": "modell-szenario",
     "8. Simulation vorbereiten": "simulation-planen", "8. Prepare a simulation": "simulation-planen",

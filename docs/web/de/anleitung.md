@@ -404,6 +404,37 @@ führt ebenfalls zurück zur Kernkarte.
   zugänglich. Wähle eine solche Fassung als Vorlage, um mit einer neuen Kopie weiterzuarbeiten.
   [Ordnung halten](betriebsanleitung.md#ordnung-halten)
 
+### Projektkopie mit Basismodell und allen Szenarien
+
+Eine **Projektkopie** enthält den Ist-Zustand und sämtliche gespeicherten Varianten
+als eigenständige Kopie. Sie ist für den Austausch zwischen zwei KlimaCheck-Servern
+gedacht und enthält keine Simulationen oder Rechenergebnisse.
+
+1. Auf dem Quellserver das gewünschte Projekt wählen und unter **Szenario** auf
+   **Projektkopie herunterladen** klicken. Das benötigt das Exportrecht und die
+   Projektleitung oder die Admin-Anmeldung, wie beim bisherigen Modellpaket.
+2. Auf dem Zielserver **Projektkopie einladen** neben der Standortauswahl öffnen.
+   Die ZIP-Datei auswählen und eine neue, freie Projektkennung angeben. Der Titel
+   kann übernommen oder geändert werden. Zum Einladen werden Import- und
+   Modellierungsrecht benötigt; die Administration kann ebenfalls einladen.
+3. **Projektkopie einladen** anklicken. Die Oberfläche öffnet das neue Projekt
+   mit seinem Ist-Zustand. Die Szenarioauswahl enthält seine Varianten. Sie lassen
+   sich bearbeiten und wieder speichern.
+
+Die Kopie hat ein eigenes Basismodell, auch wenn das Quellprojekt bisher ein
+Basismodell mit anderen Projekten geteilt hat. Vorhandene Domains werden nicht
+verglichen oder wiederverwendet. Änderungen an Quelle und Kopie sind unabhängig.
+Der einladende Zugang leitet das neue private Projekt und erhält die importierten
+Varianten. Konten und Zugangsrechte des Quellservers werden nicht übertragen.
+
+Das ZIP enthält das Standortpaket, den gespeicherten Ist-Zustand, alle aktuellen
+Szenariodateien sowie vorhandene eigene Eingaben und Herkunftsangaben. Ursprüngliche
+Eingaben einer gemeinsam genutzten Basis sind enthalten, wenn der exportierende
+Zugang auch deren Projekt leitet oder Admin ist. Varianten behalten ihre Maßnahmen,
+Beschreibung, Lernziele, Typen und Tags, soweit diese vorliegen. Wetterbestände,
+Rechenrezepte, Warteschlangen, PALM-Jobs und Ergebnisordner gehören nicht zu diesem
+Austausch. Für eine neue Rechnung auf dem Zielserver dort Wetter und Rechnung wählen.
+
 ## 6. Maßnahmen und Vegetation
 
 Lagen und Maße in Metern. Das Werkzeug **Info** zeigt per Klick Koordinate, Belag (mit PALM-Typ),

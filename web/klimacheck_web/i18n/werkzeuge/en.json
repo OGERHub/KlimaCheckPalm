@@ -256,5 +256,6 @@
   "purposes.scripts/steinmuehle_ist_flaechen.py": "Correct the five marked baseline areas in palm_steinmuehle_ist: 1/2 get a sand surface while keeping the existing loam subsoil; 3/4/5 become building parts with the values of the adjoining buildings. Without an option, show a read-only plan. --ausfuehren backs up replaced files under KC_DATEN/.sicherung/, records provenance and updates the project manifest. Existing cases remain unchanged.",
   "purposes.validation/palm/wiederanlauf_test.py": "Isolated real PALM short test: example_cbl, save after 60 model seconds, forcibly terminate its own processes and automatically continue through the queue; private web server on port 8011, all test data/source copies under /tmp",
   "purposes.scp": "Copy a complete finished case, including recipe, inputs, outputs and status, from the source computer into the destination instance’s KC_JOBS; preserve identifiers",
-  "references.Adminhilfe": "Admin help"
+  "references.Adminhilfe": "Admin help",
+  "purposes.web/klimacheck_web/projektkopie.py": "Download and import an independent ZIP project copy with its base model and all scenarios, without matching domains or including simulation results"
 }

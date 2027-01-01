@@ -240,6 +240,9 @@ QUELLEBENEN = {
 
 
 def kartierung(standortordner):
+    # Eine eigenständige Projektkopie bewahrt gemeinsam genutzte Ursprungsdaten separat.
+    if not (standortordner / 'eingaben/standort.json').is_file() and (standortordner / 'basisquellen/eingaben/standort.json').is_file():
+        standortordner = standortordner / 'basisquellen'
     eingaben = (standortordner / 'eingaben').resolve()
     try:
         konfig = json.loads((eingaben / 'standort.json').read_text(encoding='utf-8'))

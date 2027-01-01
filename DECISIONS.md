@@ -1,5 +1,16 @@
 # DECISIONS – Entscheidungen
 
+## Projektkopie mit Basismodell und allen Szenarien (01.01.2027)
+
+Die Projektleitung bestätigt den Austausch einer eigenständigen Projektkopie:
+Ist-Zustand (Basismodell) und sämtliche zugehörigen Szenarien, ohne Simulationen
+und Rechenergebnisse. Download und Upload erfolgen als ZIP. Beim Einladen wird
+ein eigenes Projekt mit eigenem Basismodell angelegt; es gibt keinen Abgleich
+und keine Kopplung an vorhandene Modelldomains. Bereits vorhandene Projekte
+werden nicht verändert. Der bisherige Export eines einzelnen Szenarios und das
+Modellpaket bleiben erhalten. Die bestehenden Export- und Modellierungsrechte
+sowie die Projektzuständigkeit gelten auch für diesen Austausch.
+
 ## Vollständige Fälle per scp in den Adminwerkzeugen dokumentieren (01.01.2027)
 
 Die Projektleitung beauftragt eine Anleitung zum Kopieren vollständiger fertiger

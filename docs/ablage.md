@@ -90,6 +90,35 @@ git-Repository.
   protokoll/                     Protokoll der Weboberfläche
 ```
 
+## Projektkopie zwischen Installationen
+
+Die Oberfläche bietet eine eigenständige Kopie von Basismodell und allen
+Szenarien als ZIP. Das Archiv enthält `projektkopie.json` mit Formatkennung
+`klimacheck-projektkopie`, Version 1, Ursprungsprojekt, Erstellzeit, vorhandenen
+Szenariotypen/-tags und SHA-256 je Datei. Unter `projekt/` liegen:
+
+- `paket/`: tatsächliches Basispaket, auch bei bisher geteilter Basis;
+- `ist.json`: eingefrorener Ist-Szenariostand, einschließlich einer bestehenden
+  Kartierungsvariante, die bisher den Ist-Zustand dargestellt hat;
+- `varianten/*.json`: sämtliche aktuellen Varianten;
+- `projekt.json`: Titel und Kürzel des Ursprungs;
+- vorhandene eigene `eingaben/`, `basis/` und `HERKUNFT.md`; bei Export durch die
+  Leitung des Basisprojekts oder Admin zusätzlich dessen Quellen unter `basisquellen/`.
+
+Der Import legt ein neues Wurzelprojekt mit eigenem `paket/` und lokalem
+`ist.json` an. Er übernimmt Titel, Maßnahmen und fachliche Beschreibungen; das
+neue Projekt bekommt ein eigenes Kürzel. Die Basismodell- und Szenariodateien
+werden kopiert, vorhandene Domains nicht abgeglichen. Quelle und Ziel bleiben
+unabhängig. Herkunft bleibt im Paket und in den Eingaben erhalten.
+
+Der neue private Projekteigentümer ist der einladende Zugang. Quellkonten und
+Zugangsfreigaben werden nicht übertragen. Rechnerdaten, Klima-/Rechenrezepte,
+Warteschlangen und Ergebnisse bleiben außerhalb der Kopie. Binärtransfer:
+`GET /api/projekt/kopie?standort=<projekt>` und
+`POST /api/projekt/import?name=<neue_kennung>&titel=<optional>` mit ZIP-Körper.
+Die bestehende Rechtetabelle und Modellierungsberechtigung gelten weiter.
+[Bedienung](web/de/anleitung.md#projektkopie-mit-basismodell-und-allen-szenarien).
+
 ## Standort und Projekt
 
 Entscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Umzug:

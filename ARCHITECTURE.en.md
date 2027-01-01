@@ -1,4 +1,4 @@
-<!-- source-sha256: 156323d3ba20cc61fc63346b6a574a6ae3aa6d40d446b907e95e8ebf57d0bbdb -->
+<!-- source-sha256: c0b82fe8b4332a90556d2d2ea9f89b3330d62cf8499a60e7470138395bd477d1 -->
 # ARCHITECTURE – binding structure
 
 English counterpart of [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -165,6 +165,10 @@ path in [STATE.md](STATE.md#software-4-wie-ein-fall-entsteht).
   projects reference it with `"standort"` in `projekt.json`. Meteorology is
   mirrored from the site (reference), changed only in the project and returned
   only through curation.
+- **Project copy:** ZIP exchange of the baseline model and all scenarios as a new,
+  independent project without domain matching or simulations. A local `ist.json`
+  also preserves a baseline variant previously inherited from the base project.
+  [Storage and format](docs/ablage.en.md#project-copies-between-installations).
 - **Base model:** open data through state adapters with QGIS remapping
   (DECISIONS 22.12.2026). No return path from results to QGIS.
 - **Case names** `<projektkürzel>_<szenario>_<kennung>`, where the identifier is
